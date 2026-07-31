@@ -1,4 +1,4 @@
-# Claude-v3
+# Context for Claude
 
 ## Purpose
 This file is the repository-aligned source of truth for how the MCP family docs must be organized and written.
