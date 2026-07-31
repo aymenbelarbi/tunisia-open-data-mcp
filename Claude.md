@@ -2,7 +2,7 @@
 
 ## Purpose
 This file is the repository-aligned source of truth for how the MCP family docs must be organized and written.
-It corrects the previous drift by binding every MCP spec to the exact repo tree defined in the deep folder architecture document.
+
 
 ## Repository contract
 The repository is a monorepo rooted at `tunisia-gov-data-mcp/` with top-level code, docs, fixtures, and release assets separated cleanly.
