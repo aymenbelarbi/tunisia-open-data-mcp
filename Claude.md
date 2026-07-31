@@ -1,0 +1,105 @@
+# Claude-v3
+
+## Purpose
+This file is the repository-aligned source of truth for how the MCP family docs must be organized and written.
+It corrects the previous drift by binding every MCP spec to the exact repo tree defined in the deep folder architecture document.
+
+## Repository contract
+The repository is a monorepo rooted at `tunisia-gov-data-mcp/` with top-level code, docs, fixtures, and release assets separated cleanly.
+The core doc tree is `docs/00-index/`, `docs/01-program/`, `docs/02-server-specs/`, `docs/03-build-playbook/`, `docs/04-ops-reference/`, `docs/05-architecture/`, `docs/06-runbooks/`, `docs/07-reference/`, `docs/08-generated/`, and `docs/09-archive/`.
+The server specs live only in `docs/02-server-specs/`, and the per-MCP markdown files must stay there rather than in portal code folders or ad hoc locations.
+
+## File placement rules
+- Root only for high-trust repo files such as `README.md`, `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODEOWNERS`, `.gitignore`, and `.editorconfig`.
+- Design and implementation docs go in `docs/`.
+- MCP spec files go in `docs/02-server-specs/`.
+- Build guidance, Claude prompts, and implementation checklists go in `docs/03-build-playbook/`.
+- Operational and runbook material goes in `docs/04-ops-reference/`, `docs/06-runbooks/`, and `docs/07-reference/`.
+- Generated diagrams, tables, and exports go in `docs/08-generated/`.
+- Superseded drafts go in `docs/09-archive/`.
+
+## Canonical MCP spec files
+The repository must contain these spec files in `docs/02-server-specs/`:
+- `MCP-01-data-gov-tn.md`
+- `MCP-02-agridata-tn-2.md`
+- `MCP-03-ins-dataportal-3.md`
+- `MCP-04-data-transport-tn-4.md`
+- `MCP-05-openculture-gov-tn-5.md`
+- `MCP-06-opendata-interieur-gov-tn-6.md`
+- `MCP-07-environnement-gov-tn-7.md`
+- `MCP-08-data-industrie-gov-tn-8.md`
+- `MCP-09-registre-data-gov-tn-9.md`
+
+## Shared Rust architecture rules
+All MCP implementations are Rust binaries in `servers/`, with shared crates in `crates/`.
+CKAN-based MCPs share a reusable `ckan-client` crate, while INS uses its own `ins-client` crate, and file-ingestion sources use `file-ingest` plus `html-crawl` where appropriate.
+The architecture should stay modular: protocol adapter, tool registry, domain services, and infrastructure adapters are separate concerns.
+
+## MCP family grouping
+### Tier 1
+- `data.gov.tn`
+- `agridata.tn`
+- `dataportal.ins.tn`
+
+### Tier 2
+- `data.transport.tn`
+- `openculture.gov.tn`
+- `opendata.interieur.gov.tn`
+
+### Tier 3
+- `environnement.gov.tn`
+- `data.industrie.gov.tn`
+- `registre.data.gov.tn`
+
+## Spec-writing constraints
+Every MCP spec must state the exact portal, tier, purpose, base URLs, endpoint family, Rust crate layout, query patterns, cache policy, and forbidden operations.
+Every spec must distinguish verified facts from reconnaissance items that still need confirmation.
+No spec may assume a generic CKAN path prefix unless that portal was confirmed to use it.
+No spec may invent endpoints, folder paths, or resource maps that are not supported by the source material.
+
+## CKAN rule
+For CKAN portals, the spec must explicitly list the Action API endpoints that are used and the ones that are excluded.
+The spec must note whether the portal uses `/api/3/action/`, `/api/action/`, or a different prefix.
+The shared client must support configurable base host and path prefix, because the portals in this family are not uniform.
+
+## Non-CKAN rule
+If the portal is not CKAN, the spec must say so clearly and must describe the correct ingestion method.
+That means INS gets an XML/statistical API spec, and environment-style portals get a file-crawl and parse spec.
+No file should pretend those portals are generic CKAN instances.
+
+## Detail requirements for each MCP file
+Each MCP markdown file must include:
+- Document control.
+- Domain and use cases.
+- Base URLs and endpoints.
+- Data model for Rust.
+- Query patterns and higher-order logic.
+- MCP tool definitions.
+- Auth, rate limiting, and security.
+- Error handling.
+- Rust crate architecture.
+- Testing plan.
+- Deployment notes.
+
+## Endpoint documentation rule
+List endpoints as exact URLs or exact action names when they are verified.
+If an endpoint is only partially verified, mark it as reconnaissance-required.
+Always include links to any portal docs pages, API info pages, or public dataset pages that were observed.
+
+## Writing style rules
+Use direct, implementation-oriented language.
+Avoid vague language like "maybe", "probably", or "high-level" in sections that are supposed to be specifications.
+Use those words only in reconnaissance sections where confirmation is genuinely missing.
+
+## Update workflow
+When adding or revising a spec:
+1. Verify the repo location against this file.
+2. Verify the MCP tier and portal type.
+3. Verify the exact endpoint family.
+4. Write the spec in `docs/02-server-specs/`.
+5. Put implementation guidance in `docs/03-build-playbook/` only if it applies across multiple MCPs.
+6. Put generated assets elsewhere, never inside the spec directory.
+
+## Conflict rule
+If any prior note, draft, or file conflicts with this architecture contract, this file wins.
+The next file written must obey this layout exactly and must not reference the wrong repo tree.
