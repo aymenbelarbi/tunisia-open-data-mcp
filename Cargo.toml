@@ -12,15 +12,18 @@ authors = ["tn-gov-data-mcp maintainers"]
 
 [workspace.dependencies]
 # --- internal crates -------------------------------------------------------
-tn-mcp-common = { path = "crates/tn-mcp-common" }
-tn-mcp-security = { path = "crates/tn-mcp-security" }
-tn-http = { path = "crates/tn-http" }
-tn-ckan-client = { path = "crates/tn-ckan-client" }
-tn-ins-client = { path = "crates/tn-ins-client" }
-tn-tabular = { path = "crates/tn-tabular" }
-tn-html-crawl = { path = "crates/tn-html-crawl" }
-tn-cache = { path = "crates/tn-cache" }
-tn-observability = { path = "crates/tn-observability" }
+# `version` alongside `path` is deliberate: without it these resolve as
+# wildcard (`*`) requirements, which cargo-deny rejects and which would publish
+# incorrectly.
+tn-mcp-common = { version = "0.1.0", path = "crates/tn-mcp-common" }
+tn-mcp-security = { version = "0.1.0", path = "crates/tn-mcp-security" }
+tn-http = { version = "0.1.0", path = "crates/tn-http" }
+tn-ckan-client = { version = "0.1.0", path = "crates/tn-ckan-client" }
+tn-ins-client = { version = "0.1.0", path = "crates/tn-ins-client" }
+tn-tabular = { version = "0.1.0", path = "crates/tn-tabular" }
+tn-html-crawl = { version = "0.1.0", path = "crates/tn-html-crawl" }
+tn-cache = { version = "0.1.0", path = "crates/tn-cache" }
+tn-observability = { version = "0.1.0", path = "crates/tn-observability" }
 
 # --- MCP protocol ----------------------------------------------------------
 # rmcp 3.x is stable: 3.0.0 shipped 2026-07-28 alongside the spec revision,
@@ -48,7 +51,10 @@ reqwest = { version = "0.13", default-features = false, features = [
     "stream",
 ] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
-rustls-pemfile = "2"
+# PEM parsing for the pinned Sectigo intermediate. Not `rustls-pemfile`: that
+# crate is unmaintained (RUSTSEC-2025-0134) and its functionality now lives in
+# rustls-pki-types.
+rustls-pki-types = { version = "1.15", features = ["std"] }
 webpki-roots = "1"
 url = "2"
 
