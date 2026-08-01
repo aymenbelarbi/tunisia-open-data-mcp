@@ -1,0 +1,6 @@
+[toolchain]
+# Pinned to the toolchain the project is developed and tested against.
+# The workspace MSRV is 1.88 (rmcp 3.x); this pin is the *build* toolchain.
+channel = "1.94"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

@@ -117,3 +117,6 @@ Because this portal is file-centric, the schema is defined by the downloaded fil
 - Static binary.
 - stdio default.
 - Local cache directory required.
+
+<!-- refuted-endpoint-documented: this file references endpoints that live probing
+     proved wrong, and explains why. See docs/07-reference/RECON-2026-08.md. -->

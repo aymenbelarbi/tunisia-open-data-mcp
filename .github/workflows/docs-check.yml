@@ -1,0 +1,27 @@
+name: Docs check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "docs/**"
+      - "*.md"
+      - "scripts/check-docs.sh"
+      - ".github/workflows/docs-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  structure:
+    name: Doc tree consistency
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate doc tree
+        run: ./scripts/check-docs.sh
+
+  # Link validation lives in scripts/check-docs.sh alongside the other doc
+  # checks, so it can be run locally before pushing rather than only in CI.

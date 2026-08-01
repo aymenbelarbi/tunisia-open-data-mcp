@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+### Added — workspace foundation
+- Real cargo workspace (resolver 3, edition 2024) replacing the empty
+  `members = []` stub and the placeholder `Cargo.lock`. `cargo check --workspace` now
+  succeeds where it previously failed with "the workspace has no members".
+- Nine shared crates and the bundled `tn-opendata-mcp` server, scaffolded with their design
+  constraints documented in module docs. The full dependency graph — `rmcp` 3.1,
+  `reqwest` 0.13 on rustls, `calamine`, `scraper`, `quick-xml` — resolves and compiles.
+- `rust-toolchain.toml` (1.94; workspace MSRV 1.88), `.gitignore`, `.editorconfig`,
+  `CODE_OF_CONDUCT.md`, issue templates including one for portal drift, and a PR template.
+- Expanded `README.md`, `CONTRIBUTING.md` and `SECURITY.md` to cover transports, trust
+  assumptions, the plaintext-HTTP portals and the broken certificate chain.
+- `docs/01-program/README.md`, which the indexes referenced but which did not exist.
+- CI (`ci.yml`), security scanning with SBOM generation (`security-scan.yml`) and doc-tree
+  validation (`docs-check.yml`), plus `deny.toml`.
+- `scripts/check-docs.sh` — validates that indexes name only files that exist, that no
+  committed doc is an empty stub, that internal links resolve, and that endpoints live
+  probing refuted cannot silently reappear.
+
+### Changed
+- Workspace lints deny `unwrap`, `expect`, `panic` and `indexing_slicing`, and forbid
+  `unsafe`. Portal responses are untrusted input, so panicking on malformed upstream data
+  is a denial-of-service vector rather than a style question.
+- `cargo-deny` bans `openssl`, `openssl-sys` and `native-tls`: the family's TLS decision is
+  rustls plus a pinned intermediate, and a second backend would fragment it.
+- CI enforces three invariants by grep — no TLS verification bypasses, no portal write
+  operations, and no `datastore_search_sql`. Patterns match call sites rather than bare
+  words so that documentation explaining *why* these are banned does not fail the build.
+- `RUST-SHARED-CRATES.md` updated: `tn-file-ingest` became `tn-tabular` and was promoted to
+  a core dependency; `tn-http` was added to own TLS, retry and rate limiting in one place.
+
 ### Added
 - `docs/07-reference/RECON-2026-08.md` — measured ground truth for all portals, with
   reproducible evidence and a re-verification script. This is now the source of truth for

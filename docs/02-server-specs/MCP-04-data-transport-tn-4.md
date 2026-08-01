@@ -145,3 +145,6 @@ Use filters and fuzzy matching for origin/destination text.
 - Static binary.
 - stdio default.
 - Pre-flight CKAN validation on startup.
+
+<!-- refuted-endpoint-documented: this file references endpoints that live probing
+     proved wrong, and explains why. See docs/07-reference/RECON-2026-08.md. -->

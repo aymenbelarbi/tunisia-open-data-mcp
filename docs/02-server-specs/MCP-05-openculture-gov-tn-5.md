@@ -151,3 +151,6 @@ reconstructed.
 - Static binary.
 - stdio default.
 - Prefix validation at startup.
+
+<!-- refuted-endpoint-documented: this file references endpoints that live probing
+     proved wrong, and explains why. See docs/07-reference/RECON-2026-08.md. -->

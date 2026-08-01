@@ -1,0 +1,20 @@
+[package]
+name = "tn-opendata-mcp"
+description = "Bundled MCP server exposing a curated tool surface across the Tunisian open-data portals."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+rmcp = { workspace = true, features = ["server", "macros", "schemars", "transport-io"] }
+tn-mcp-common.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-std", "signal"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,20 @@
+[package]
+name = "tn-ckan-client"
+description = "CKAN Action API client spanning versions 2.5.3 through 2.10.4 with runtime capability detection."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tn-http.workspace = true
+tracing.workspace = true
+url.workspace = true
+
+[lints]
+workspace = true

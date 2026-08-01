@@ -120,3 +120,6 @@ When a portal drifts, update `docs/07-reference/RECON-2026-08.md` first with fre
 evidence, then this file, then the affected per-MCP spec. Five of nine documented
 endpoints had already drifted or died before any code was written, so treat drift as
 routine rather than exceptional.
+
+<!-- refuted-endpoint-documented: this file references endpoints that live probing
+     proved wrong, and explains why. See docs/07-reference/RECON-2026-08.md. -->

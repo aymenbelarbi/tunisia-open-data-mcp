@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Cheap checks that need no compilation. Run first so obvious problems fail
+  # in seconds rather than after a full build.
+  guards:
+    name: Safety guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # catalog.data.gov.tn ships a broken certificate chain, which makes
+      # disabling verification the tempting shortcut. The correct fix is the
+      # pinned Sectigo intermediate in tn-http. Make the shortcut unmergeable.
+      #
+      # These patterns match *call sites*, not prose: the crate docs and this
+      # workflow both name `danger_accept_invalid_certs`, and a bare-word grep
+      # would fail on its own definition.
+      - name: No TLS verification bypasses
+        run: |
+          if grep -rInE --include='*.rs' --exclude-dir='.github' \
+               -e 'danger_accept_invalid_(certs|hostnames)[[:space:]]*\(' \
+               -e '\.dangerous\(\)' \
+               -e 'impl[[:space:]]+ServerCertVerifier' \
+               . ; then
+            echo "::error::TLS verification bypass at a call site. Pin the correct intermediate instead — see crates/tn-http and docs/06-runbooks/troubleshooting.md"
+            exit 1
+          fi
+          if grep -rInE --include='*.sh' --exclude-dir='.github' \
+               -e 'curl[^|]*(--insecure|[[:space:]]-k[[:space:]])' . ; then
+            echo "::error::curl invoked with certificate verification disabled."
+            exit 1
+          fi
+          echo "No TLS bypasses found."
+
+      # Every portal client is read-only by design. These CKAN actions mutate
+      # upstream data and must never appear in code, only in documentation.
+      - name: No portal write operations
+        run: |
+          if grep -rInE --include='*.rs' \
+               -e '"(package|resource)_(create|update|delete)"' \
+               -e '"datastore_(create|upsert|delete)"' \
+               . ; then
+            echo "::error::Portal write operation referenced in code. This family is read-only."
+            exit 1
+          fi
+          echo "No write operations found."
+
+      # Returns HTTP 500 with an HTML body on data.gov.tn, so calling it is a
+      # bug. Matched as a string literal to leave the crate docs free to explain
+      # why it is absent.
+      - name: No datastore_search_sql
+        run: |
+          if grep -rInE --include='*.rs' -e '"datastore_search_sql"' . ; then
+            echo "::error::datastore_search_sql is unusable upstream (HTTP 500, HTML body). Use datastore_search filters."
+            exit 1
+          fi
+          echo "No datastore_search_sql usage found."
+
+  fmt:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+
+  clippy:
+    name: Clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # Default CI runs against fixtures and mocks only. Live portal tests are
+      # feature-gated: several portals are measurably flaky (registre returned
+      # 502 on ~10 consecutive attempts, interieur resets TCP connections), so
+      # live checks in required CI would produce false failures.
+      - run: cargo test --workspace --all-targets
+      - run: cargo test --workspace --doc
+
+  msrv:
+    name: MSRV (1.88)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@1.88
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --workspace --all-features

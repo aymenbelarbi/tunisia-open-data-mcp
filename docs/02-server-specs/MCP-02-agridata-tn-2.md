@@ -172,3 +172,6 @@ Same generic tools as MCP-01.
 - stdio by default.
 - No database required.
 - Document cache refresh and map update commands.
+
+<!-- refuted-endpoint-documented: this file references endpoints that live probing
+     proved wrong, and explains why. See docs/07-reference/RECON-2026-08.md. -->

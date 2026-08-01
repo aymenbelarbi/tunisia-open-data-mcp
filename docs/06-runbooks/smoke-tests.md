@@ -86,3 +86,6 @@ For each stdio binary, via the MCP inspector or an `examples/` client config:
    graceful degradation — a download link and a pointer to `readtabularresource` — not an
    error. This is the majority path on the national catalog and the easiest thing to
    regress.
+
+<!-- refuted-endpoint-documented: this file references endpoints that live probing
+     proved wrong, and explains why. See docs/07-reference/RECON-2026-08.md. -->

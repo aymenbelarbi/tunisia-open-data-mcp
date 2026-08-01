@@ -1,0 +1,19 @@
+[package]
+name = "tn-ins-client"
+description = "Plain-XML-over-HTTP client for the INS Prognoz statistics portal. XXE-safe by construction."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+quick-xml.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tn-http.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,36 @@
+# Rust
+/target/
+**/*.rs.bk
+*.pdb
+
+# Work products — only finalized material is committed
+/output/
+
+# Local caches written by stateful servers (INS catalogue, parsed files,
+# crawl indexes). Never commit these: a stale cache in git is worse than none.
+/.cache/
+**/cache/*.json
+**/cache/*.bin
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Downloaded certificates — the pinned Sectigo intermediate is vendored
+# deliberately under crates/tn-http/assets/, but ad-hoc downloads are not.
+/*.crt
+/*.pem
+!crates/tn-http/assets/*.pem

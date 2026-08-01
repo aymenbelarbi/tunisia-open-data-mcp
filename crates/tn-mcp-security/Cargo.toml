@@ -1,0 +1,16 @@
+[package]
+name = "tn-mcp-security"
+description = "Host allowlists, payload caps and log redaction. Security decisions live here, never in the model."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+url.workspace = true
+
+[lints]
+workspace = true
