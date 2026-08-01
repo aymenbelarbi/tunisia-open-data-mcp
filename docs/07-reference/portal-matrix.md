@@ -1,1 +1,21 @@
 # Portal Matrix
+
+> **This document has moved.** The matrix is maintained in one place.
+
+- **Canonical portal matrix:** [`docs/04-ops-reference/PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md)
+- **Measured evidence:** [`RECON-2026-08.md`](./RECON-2026-08.md)
+
+## One-line status (2026-08-01)
+
+| MCP | Status |
+|---|---|
+| 01 data.gov.tn | Live — CKAN 2.9.7, 2,897 datasets, TLS pin required |
+| 02 agridata | Live — CKAN 2.10.4, 1,132 datasets, 62% DataStore |
+| 03 INS | Live — Prognoz POX, 78 cubes, HTTP only |
+| 04 transport | Live at corrected host, 136 datasets |
+| 05 openculture | Live — CKAN 2.5.3, 328 datasets, HTTP only |
+| 06 interieur | Live, no API — CakePHP scrape, 210 datasets |
+| 07 environnement | Live — 7 xlsx files at corrected path |
+| 08 industrie | **Dead** — Drupal 7, failed database |
+| 09 registre | Live but near-empty — 6 entries, 3 test, 0 open |
+| 10 openbaladiati | No API — WordPress; reached via MCP-01 |

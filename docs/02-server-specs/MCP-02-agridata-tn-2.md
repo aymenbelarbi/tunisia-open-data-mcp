@@ -3,8 +3,10 @@
 ## 0. Document control
 - **MCP name:** tn-agridata-mcp
 - **Tier:** 1
-- **Source portal:** https://agridata.tn and https://catalog.agridata.tn
-- **Underlying platform:** CKAN v3 with DataStore extension
+- **Source portal:** https://catalog.agridata.tn
+- **Underlying platform:** CKAN 2.10.4 with DataStore and xloader
+- **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
+- **Scale:** 1,132 datasets, 43+ organizations, 62% of resources DataStore-active
 - **Target language:** Rust
 - **Dependency model:** Reuses `tn-ckan-client` from MCP-01.
 
@@ -31,9 +33,16 @@ The agriculture portal publishes datasets on crop production, livestock, irrigat
 - No real-time weather guarantee.
 
 ## 2. Base URLs and endpoints
-### Confirmed bases
-- `http://www.agridata.tn/api/3/action/`
-- `https://catalog.agridata.tn/fr/api/3/action/`
+### Verified base
+- `https://catalog.agridata.tn/api/3/action/` — canonical.
+- `https://catalog.agridata.tn/fr/api/3/action/` also 200; `/en/` returns a 404 CKAN error page.
+
+### Do not use `www.agridata.tn`
+`http://www.agridata.tn/api/3/action/` is **not an API**. That host is a marketing/CMS
+front-end that returns **HTTP 200 with HTML for every path**, including nonexistent ones.
+This is more dangerous than a 404, because a naive client sees success and non-JSON.
+
+Also note the apex `https://agridata.tn` fails TLS — the certificate covers `www.` only.
 
 ### CKAN endpoints used
 - `package_search`
@@ -44,7 +53,6 @@ The agriculture portal publishes datasets on crop production, livestock, irrigat
 - `group_list`
 - `group_show`
 - `datastore_search`
-- `datastore_search_sql`
 
 ### Higher-value endpoint usage
 - Use `group_list` for theme discovery.
@@ -81,6 +89,30 @@ Raw field names vary by resource, so a `resources.toml` mapping file must be mai
 - Confirm raw columns with `getresourceschema`.
 - Populate `resources.toml`.
 
+#### Already verified (2026-08-01)
+DataStore is live and returns readings timestamped the same day. Confirmed resources:
+
+| Resource id | Content |
+|---|---|
+| `257e23dd-c58c-462b-ab52-d75a02c4980e` | DeltaT, °C |
+| `858f385d-88dc-43c5-864f-de2774efb856` | Température, °c |
+| `8db5d2d8-586a-4dd3-bedd-9690295b6fe3` | Solar radiation, W/m2 |
+
+Climate tables use a uniform **long format**: `_id, Date, nom_ar, nom_fr, unite, valeur`,
+with all values typed `text` — normalisation must parse numbers from strings rather than
+relying on DataStore types.
+
+Theme volumes: `q=production` 387, `q=eau` 104, `q=pluviometrie` 92, `q=barrage` 77,
+`q=peche` 66, `q=climat` 17. Formats: XLSX 775, CSV 168, XLS 143, PDF 66, GeoJSON 11.
+
+Organizations are 24 regional `crda-*` units plus national directorates (`dgacta`, `dgre`,
+`dgf`, `dgeda`, `avfa`, fisheries, production). Groups include `donnees-climatiques`,
+`pluviometrie`, `barrages`, `eau-potable`, `production-agricole`, `foret`.
+
+**Caveat:** DataStore coverage is per-resource, not universal — e.g.
+`station-climatique-sousse-chott-meriam-dgacta` has three CSVs all with
+`datastore_active: false`. Always check before querying.
+
 ### Runtime query patterns
 - Use generic CKAN tools for catalog discovery.
 - Use specialized convenience tools for climate, crop, and water data.
@@ -106,7 +138,8 @@ Same generic tools as MCP-01.
 - Default rate limit: 5 req/s, burst 10.
 - Cache metadata 1 hour.
 - Cache some row results briefly.
-- Restrict outbound hosts to agridata.tn and catalog.agridata.tn.
+- Restrict the outbound host to catalog.agridata.tn. Do **not** allowlist www.agridata.tn:
+  it is a CMS that answers every path with HTTP 200 HTML.
 
 ## 7. Error handling
 - Missing mapped resource ID should fail clearly.

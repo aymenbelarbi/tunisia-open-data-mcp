@@ -1,1 +1,27 @@
 # Limitation Log
+
+> **This document has moved.** Limitations are maintained in one place.
+
+- **Canonical limitations list:** [`docs/04-ops-reference/KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md)
+- **Measured evidence:** [`RECON-2026-08.md`](./RECON-2026-08.md)
+
+## Dated log of limitations as they were discovered
+
+| Date | Limitation | Status |
+|---|---|---|
+| 2026-08-01 | `*.data.gov.tn` ships the wrong TLS intermediate; chain will not build without a pin | Open — workaround in place; report upstream |
+| 2026-08-01 | `datastore_search_sql` returns HTTP 500 with an HTML body on data.gov.tn | Open — endpoint not implemented |
+| 2026-08-01 | Only 7.5% of national-catalog resources are DataStore-queryable | Open — mitigated by `tabular` file reading |
+| 2026-08-01 | `www.openculture.gov.tn` and `dataportal.ins.tn` serve no HTTPS | Open — plaintext declared explicitly |
+| 2026-08-01 | `www.agridata.tn` returns HTTP 200 HTML for every path | Open — host excluded from allowlist |
+| 2026-08-01 | `national_theme` polluted with UUIDs and `ntheme_test` (151 datasets) | Open — use `group_list` |
+| 2026-08-01 | Transport `taxis-collectifs` header row consumed as a column name | Open — upstream defect |
+| 2026-08-01 | data.industrie.gov.tn — Drupal 7 with a failed database, HTTP 500 everywhere | Open — portal parked |
+| 2026-08-01 | registre.data.gov.tn holds 6 entries, 3 test records, 0 open | Open — deprioritised |
+| 2026-08-01 | Three CKAN versions in play; two portals omit `ckan_version` | Open — runtime capability detection |
+| 2026-08-01 | INS `GetData` response schema unmapped | Open — spike required |
+| 2026-08-01 | Interior portal detail-page URL pattern undetermined | Open — extract from a live listing |
+
+Add a dated row whenever a new limitation is discovered, and update the Status column when
+one is resolved or an upstream fix lands. A limitation that disappears is itself a finding
+— record it rather than deleting the row.

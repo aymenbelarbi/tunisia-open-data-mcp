@@ -1,15 +1,107 @@
 # Known Limitations
 
 ## Purpose
-This document records the current known uncertainties and constraints in the Tunisia MCP family.
+Records the measured uncertainties and constraints in the Tunisia MCP family. Verified
+2026-08-01; evidence in `docs/07-reference/RECON-2026-08.md`.
 
-## Current limitations
-- MCP-06 backend is not fully confirmed.
-- MCP-08 API prefix is not yet confirmed.
-- MCP-07 depends on file discovery and parser safety.
-- MCP-09 depends on HTML inventory stability.
-- MCP-05 requires a special configurable action prefix.
-- Dynamic tool registration should not be treated as universally reliable across clients.
+## Upstream defects we must work around
+
+### `*.data.gov.tn` serves a broken TLS certificate chain
+The leaf `CN=*.data.gov.tn` is issued by `Sectigo Public Server Authentication CA DV R36`,
+but the server presents the unrelated legacy `Sectigo RSA Domain Validation Secure Server
+CA` as its intermediate. The chain cannot build. Browsers cope by chasing the AIA
+extension; **rustls does not**. Affects MCP-01 and MCP-09.
+
+Mitigation: pin the correct intermediate as an extra trust anchor. **Never disable
+certificate verification** — CI enforces this. Worth reporting upstream to
+`opendata@tunisia.gov.tn`; if fixed, the pin can be dropped.
+
+### `datastore_search_sql` returns HTTP 500
+On data.gov.tn this endpoint returns a 39 KB HTML error page rather than JSON. It is
+unusable. MCP-01's SQL guardrail section and the `sqlguard` crate are therefore not built.
+
+### Two portals serve no HTTPS at all
+`www.openculture.gov.tn` and `dataportal.ins.tn` reset connections on port 443. All
+traffic to them is plaintext. This must be explicit in configuration and logs and visible
+to operators — never a silent downgrade.
+
+### `www.agridata.tn` returns HTTP 200 HTML for every path
+Including nonexistent ones. A naive client sees success and non-JSON. This host is not an
+API and must not be allowlisted.
+
+### `national_theme` on data.gov.tn is polluted
+Values are raw UUIDs plus literal test data — `ntheme_test` on 151 datasets,
+`AAAAX-BBBBX-00015`, comma-joined multi-values. Unusable as a facet; use `group_list`.
+
+### Malformed upstream tables
+Transport's `taxis-collectifs` resource consumed its header row as a column name, so the
+field id is a full line of text and the table is a single-column dump. Header detection
+must be heuristic and must report low confidence rather than emitting garbage.
+
+Openculture has a field id containing a stray space (`Nombre_de _emprunteurs`) — field ids
+must be used verbatim, never reconstructed.
+
+INS cube names contain literal `&#x9;` tab entities and descriptions contain mojibake (a
+stray Arabic combining mark inside the French word `Cِette`).
+
+## Coverage limitations
+
+### Most of the national catalog is not row-queryable
+Only **73 of 971 sampled resources (7.5%)** on data.gov.tn are `datastore_active`. The
+catalog is dominated by files: XLSX 1,212 · CSV 1,203 · XLS 492 · PDF 419. Agridata is far
+better at 62%. Tools must check per resource and degrade to file reading or a download
+link. PDF content is not readable in v1.
+
+### Three CKAN versions, two of which do not report their version
+2.5.3 (openculture) / 2.9.7 (data.gov.tn) / 2.10.4 (agridata). `status_show` omits
+`ckan_version` on agridata and transport. Capability detection at runtime is required.
+CKAN 2.5.3 is from 2016 and lacks much of the modern Action API surface.
+
+## Portals that are unavailable
+
+### MCP-08 industrie — dead
+Drupal 7 with a failed database; identical HTTP 500 on every path. Apache itself is
+healthy (`/robots.txt` returns a normal 403), so only the application is broken. The
+sibling `industrie.gov.tn` returns 503. **Parked.** Its 280 datasets are served through
+the national catalog.
+
+### MCP-10 openbaladiati — no API
+WordPress, no machine-readable interface, despite supplying ~204 resources to the national
+catalog. **Parked**, served through MCP-01.
+
+### MCP-09 registre — almost no content
+6 entries, 3 of them test records, and `?status=open` returns zero. It is an inventory of
+*not-yet-open* data, not a data catalog. Does not justify a dedicated binary at current
+volume.
+
+## Reliability limitations
+
+| Portal | Observed behaviour |
+|---|---|
+| registre.data.gov.tn | 502 on ~10 consecutive attempts before recovering |
+| opendata.interieur.gov.tn | DNS round-robins 3 IPs; intermittent TCP resets; **HEAD requests rejected** |
+| dataportal.ins.tn | Transient `503 DNS resolution failure`, succeeded on retry |
+
+Retry with backoff is a baseline requirement. **Live portal tests must not run in required
+CI** — they would produce false failures.
+
+## Open unknowns
+
+- The INS `GetData` response schema is unmapped. `GetStructure` is mapped (78 cubes).
+  Requires a spike; the 79-page user guide may document it.
+- The interior portal's dataset **detail-page URL pattern** is undetermined — row links did
+  not match the guessed `/fr/datas/view/…`.
+- Whether transport's Keycloak protects any non-public action; only anonymous reads were tested.
+- Whether CKAN `resource_id` values are stable across xloader re-runs. If they are not,
+  committed resource maps will drift silently.
+- Rate limits and CORS policy on all portals — not probed.
+
+## Protocol limitations
+
+Dynamic tool registration should not be treated as universally reliable across clients.
+Keep the bundled tool surface curated and static.
 
 ## Operational consequence
-Treat uncertain servers as conditional until verified. Prefer fail-closed behavior over guessing.
+
+Treat uncertain servers as conditional until verified. Prefer fail-closed behaviour over
+guessing, and surface upstream drift as an explicit warning rather than an empty result.

@@ -1,1 +1,76 @@
 # Cache Refresh
+
+## Purpose
+How each cached surface is refreshed, and what may be served while a refresh is in flight.
+
+## The rule
+**Every stateful cache has exactly one owner and explicit refresh rules.** Two processes
+sharing a cache directory is a configuration error. A **stale but complete** cache may be
+served during refresh; a **partial** cache must never be presented as complete.
+
+## What is cached, and for how long
+
+| Surface | Server | Suggested TTL | Notes |
+|---|---|---|---|
+| CKAN catalog metadata | MCP-01/02/04/05 | 1 hour | Changes slowly |
+| DataStore rows | MCP-01/02/04/05 | minutes | agridata publishes hourly station readings |
+| Parsed tabular files | all (via `tabular`) | 24 hours | Files change rarely; parsing is expensive |
+| Resource maps (`resources.toml`) | MCP-02/04/05 | committed to git | Validated at startup, not fetched |
+| INS catalogue (78 cubes) | MCP-03 | 24 hours+ | Metadata only; observations always live |
+| Environment workbooks | MCP-07 | 24 hours | 7 files, small |
+| Interior crawl index | MCP-06 | 12 hours | 210 datasets, 21 pages |
+| Register inventory | MCP-09 | 12 hours | 6 entries |
+
+Metadata should always outlive row data. Never cache INS observations beyond a short
+deduplication window — the spec requires that portal downtime fail clearly rather than
+silently serving stale statistics.
+
+## Bulk refresh for the national catalog
+
+Prefer the DCAT bulk export over pagination when the `dcat` capability is detected:
+
+```sh
+curl -sS --cacert /tmp/bundle-fixed.pem "https://catalog.data.gov.tn/dcat.json"       # 194 KB
+curl -sS --cacert /tmp/bundle-fixed.pem "https://catalog.data.gov.tn/catalog.jsonld"  # 612 KB
+```
+
+One request instead of 29 paginated `package_search` calls. `/catalog.json` returns 500 —
+do not use it.
+
+## Refresh procedures
+
+### CKAN metadata
+Re-run paginated `package_search` (or the DCAT dump) into a temporary index, then swap
+atomically. Never mutate the live index in place.
+
+### INS catalogue
+```sh
+curl -sS -X POST "http://dataportal.ins.tn/WebApi/GetStructure" \
+  -H 'Content-Type: text/xml; charset=UTF-8' --data '<QueryMessage></QueryMessage>'
+```
+Expect 78 `<Source>` elements. A materially different count means the catalogue changed —
+investigate before overwriting the cache.
+
+### Environment files
+Re-scrape `https://www.environnement.gov.tn/open-data` for `.xlsx` links under
+`/fileadmin/Contenu/inventaire_donnees/`, then re-download and re-parse. **If discovery
+returns zero links, abort the refresh and keep the existing cache** — zero links means the
+page shape changed, not that the ministry deleted its data.
+
+### Interior / register crawls
+Crawl into a staging index. Both hosts are flaky (registre 502s, interieur TCP resets), so
+a crawl that ends with fewer pages than expected is incomplete: keep the previous index and
+raise a warning.
+
+## Refresh triggers
+
+- Scheduled TTL expiry.
+- Operator command.
+- **Drift signal** — a mapped `resource_id` no longer resolves, a resource stops being
+  `datastore_active`, or a scraper's selectors match zero elements. These indicate the
+  cache is describing a world that no longer exists.
+
+## After a refresh
+
+Emit refresh duration, item counts before and after, and any dropped items. A refresh that
+silently halves the catalog should be visible in metrics, not discovered by a user.

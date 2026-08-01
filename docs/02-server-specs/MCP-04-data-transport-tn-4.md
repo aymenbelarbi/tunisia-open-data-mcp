@@ -3,8 +3,10 @@
 ## 0. Document control
 - **MCP name:** tn-transport-mcp
 - **Tier:** 2
-- **Source portal:** http://data.transport.tn
-- **Underlying platform:** CKAN family
+- **Source portal:** https://catalogue-data.transport.tn
+- **Underlying platform:** CKAN with DataStore, xloader, tabledesigner and Keycloak
+- **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
+- **Scale:** 136 datasets
 - **Target language:** Rust
 - **Dependency model:** Reuses `tn-ckan-client`.
 
@@ -30,8 +32,18 @@ This portal publishes transport reference data such as stops, collective taxi li
 - No write operations.
 
 ## 2. Base URLs and endpoints
-### Confirmed base URL
-- `http://data.transport.tn/api/3/action/`
+### Verified base URL
+- `https://catalogue-data.transport.tn/api/3/action/` — canonical (`/fr/api/3/action/` also 200).
+
+### `data.transport.tn` is not the API host
+`http://data.transport.tn/api/3/action/status_show` returns **404 HTML**, as do
+`/api/action/`, `/fr/api/3/action/` and `/data.json`. That host is a portal front-end.
+The earlier "confirmed base URL" in this spec was wrong.
+
+The wider estate, revealed by the front-end's CSP `frame-ancestors`:
+`catalogue-data.transport.tn` (the API), `sso-data.transport.tn` (Keycloak),
+`s3-data.transport.tn` (object storage). Human-facing API documentation lives at
+`https://data.transport.tn/fr/api-documentation/`.
 
 ### CKAN endpoints used
 - `package_search`
@@ -44,8 +56,29 @@ This portal publishes transport reference data such as stops, collective taxi li
 - `datastore_search`
 - `datastore_search_sql`
 
-### Reconnaissance note
-Confirm the exact dataset and column names before finalizing the normalization layer.
+### Verified datasets (2026-08-01)
+Stops and taxi lines exist and are DataStore-active:
+
+- `referentiel-national-d-arret` — "Référentiel National d'arrêt", XLSX + CSV, both
+  `datastore_active: true`
+- `referentiel-d-arret-de-la-transtu`
+- `arrets-par-lignes-de-transport-du-reseau-metro-de-la-transtu`
+- `taxis-collectifs` — "Lignes des taxis collectifs", 4 CSVs, all DataStore-active
+
+GTFS is present: `q=gtfs` → 9 datasets including `horaires-des-voyages-de-la-transtu-gtfs`
+and `horaires-des-bus-de-la-sntri-gtfs1`; one resource has format `pb` (protobuf, likely
+GTFS-Realtime). `q=arret` → 6, `q=bus` → 24. Groups: `transport-terrestre`,
+`transport-maritime`, `transport-aerien`, `logistique`, `meteorologie`.
+Formats: CSV 116, XLSX 98, ZIP 8, GeoJSON 1.
+
+### Known-bad upstream data
+The `taxis-collectifs` table consumed its header row as a column name — the field id is
+the literal string `"LIGNE:ARIANA- X20 -CITE ELBASATIN BELM'NIHLA-CENTRE COMMERCIAL"`,
+so it is a single-column dump rather than tidy data. Header detection must be heuristic
+and must report low confidence rather than emitting garbage silently.
+
+Column names for the remaining datasets still need confirmation before the normalization
+layer is finalized.
 
 ## 3. Data model
 ### Shared types
@@ -79,7 +112,10 @@ Use filters and fuzzy matching for origin/destination text.
 - Default rate limit: 5 req/s, burst 10.
 - Cache metadata 1 hour.
 - Cache the stop index for longer, because stops change slowly.
-- Restrict outbound host to data.transport.tn.
+- Restrict outbound host to catalogue-data.transport.tn (plus s3-data.transport.tn if
+  resource downloads resolve there).
+- Only anonymous reads were tested. Whether any non-public action requires Keycloak
+  authentication is UNKNOWN — assume it may, and fail closed.
 
 ## 7. Error handling
 - Invalid latitude/longitude should fail validation.

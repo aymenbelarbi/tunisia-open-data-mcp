@@ -4,11 +4,25 @@
 - **MCP name:** tn-registre-mcp
 - **Tier:** 3
 - **Source portal:** https://registre.data.gov.tn
-- **Underlying platform:** Inventory/register web application with CKAN mirror support
+- **Underlying platform:** **Django** application (backend domain `datasetregister.gov.tn`). No API.
 - **Target language:** Rust
-- **Dependency model:** Mostly metadata-driven, may rely on CKAN mirror data for structured access.
+- **Dependency model:** `html-crawl` — scraping is the only access path.
+- **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
+- **Scale:** **6 entries, 3 of them test records, 0 open.** Lowest priority in the family.
 
 ## 1. Domain and use cases
+
+**Read the content volume before building this.** The register is *not a data catalog* —
+it is an inventory of **not-yet-open** data with an opening-request workflow. As of
+2026-08-01 it holds **6 entries**, of which **3 are obvious test records**
+(`jeu de données de test`, `jeu de données numéro 4`, `jeu de données n°2`). The three
+real entries are health datasets: `Surveillance COVID-19`, the Hepatitis C elimination
+plan, and a West Nile Virus early-warning system. **`?status=open` returns zero results**,
+consistent with detail pages showing `Donnée non ouverte`.
+
+**Recommendation:** do not build a dedicated binary for six records. Expose the register
+as a thin metadata tool on the bundled server, and revisit if the inventory grows.
+
 The register tracks metadata about public datasets: title, theme, source, collection period, frequency, and status.
 
 ### What this MCP should expose
@@ -29,14 +43,42 @@ The register tracks metadata about public datasets: title, theme, source, collec
 - No invention of unavailable dataset content.
 
 ## 2. Base URLs and endpoints
-### Register roots
-- `https://registre.data.gov.tn/fr/inventaire/jeux-de-donnees`
-- `https://registre.data.gov.tn/fr/inventaire/jeux-de-donnees?status=open`
-- dataset detail pages under `/fr/inventaire/jeu-de-donnees/...`
+### Verified routes
+- `/` → 302 → `/fr/`
+- `/fr/inventaire/jeux-de-donnees` → 200, 129,747 bytes, **6 entries, single page (`1/1`)**
+- `/fr/inventaire/jeu-de-donnees/<id>/<slug>` — real examples: `/187/surveillance-covid-19`,
+  `/156/jeu-de-donnees-de-test`, `/77/jeu-de-donnees-numero-4`, `/2/jeu-de-donnees-ndeg2`
+- Query params that exist: `?status=`, `?organisme_id=<n>`, `?theme_nat=<n>`
 
-### Retrieval model
-- Primary access is HTML browsing.
-- Secondary access may be via CKAN-published inventory files.
+### There is no API
+`/api`, `/api/`, `/data.json`, `/catalog.json`, `/api/3/action/status_show` and `/fr/api`
+all return 404 HTML. No `fetch`/XHR endpoints appear in the inline JS and there is no
+`__NEXT_DATA__`. Scraping is the only option.
+
+### TLS
+This host is `*.data.gov.tn` and therefore has the **same broken certificate chain** as
+MCP-01 — it needs the pinned Sectigo intermediate. See MCP-01 §2 and
+`docs/07-reference/RECON-2026-08.md` §2.2.
+
+### HTML structure
+Each entry is a `<div class="data__card">` containing `data__card-info`,
+`dataset__title` and `date`, wrapped in `item_in unlock`.
+
+Detail pages expose: Producteur, Description, Mots clés, **Statut d'ouverture**, the count
+of opening-priority requests, then a "Métadonnées avancées" table with Périodicité, Année
+première collecte, Année de fin, Précision de la source, Thème organisation, Thème
+national, Couverture géographique.
+
+### Corrections to earlier assumptions
+- **`?page=2` returns 404.** Pagination is not `?page=`; with a single page there is
+  nothing to page.
+- **`?status=open` yields zero datasets** (200, 53,460 bytes, no cards) — it "works" but
+  the register contains no open data.
+- There is no CKAN-published inventory mirror; that secondary access path does not exist.
+
+### Reliability
+The host returned a branded 502 "Service indisponible" page on ~10 consecutive attempts
+before recovering. Aggressive retry with backoff is mandatory.
 
 ## 3. Data model
 ### Core types

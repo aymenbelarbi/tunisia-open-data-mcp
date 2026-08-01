@@ -4,9 +4,11 @@
 - **MCP name:** tn-datagovtn-mcp
 - **Tier:** 1
 - **Source portal:** https://catalog.data.gov.tn
-- **Underlying platform:** CKAN v3 with DataStore extension
+- **Underlying platform:** CKAN 2.9.7 with DataStore extension (verified via `status_show`; the `3` in `/api/3/` is the API version, not the software version)
 - **Target language:** Rust
 - **Spec status:** Ready for implementation
+- **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
+- **Scale:** 2,897 datasets, 220 organizations
 - **Dependency model:** Base CKAN adapter crate reused by other CKAN-backed MCPs.
 
 ## 1. Domain and use cases
@@ -34,8 +36,25 @@ The national data portal is the central Tunisian open-data catalog. It aggregate
 - No proxying arbitrary external URLs.
 
 ## 2. Base URLs and endpoints
-### Confirmed base URL
-- `https://catalog.data.gov.tn/fr/api/3/action/`
+### Verified base URL
+- `https://catalog.data.gov.tn/api/3/action/` — canonical.
+- `https://catalog.data.gov.tn/fr/api/3/action/` also returns 200 but the locale prefix is unnecessary.
+- `https://catalog.data.gov.tn/en/api/3/action/` returns **404** — only the `fr` and `ar` locales exist.
+
+### TLS: broken certificate chain (portal defect)
+This portal serves a certificate chain that does not validate against any standard trust
+store. The leaf `CN=*.data.gov.tn` is issued by `Sectigo Public Server Authentication CA
+DV R36`, but the server presents the unrelated legacy `Sectigo RSA Domain Validation
+Secure Server CA` as its intermediate.
+
+Browsers succeed only because they follow the leaf's Authority Information Access
+extension. **rustls does not implement AIA fetching**, so the Rust client must pin the
+correct intermediate (obtainable from
+`http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt`, valid to 2036) as an
+extra trust anchor.
+
+**Certificate verification must never be disabled.** See
+`docs/07-reference/RECON-2026-08.md` §2.2 for evidence and the verified workaround.
 
 ### CKAN Action API endpoints used
 - `package_search`
@@ -47,7 +66,14 @@ The national data portal is the central Tunisian open-data catalog. It aggregate
 - `group_show`
 - `tag_list`
 - `datastore_search`
-- `datastore_search_sql`
+
+### Bulk catalog export (DCAT)
+`dcat_json_interface` is installed. These return 200 and give whole-catalog sync in a
+single request instead of 29 paginated `package_search` calls:
+- `/catalog.jsonld` (612 KB), `/catalog.xml`, `/catalog.ttl`, `/dcat.json` (194 KB)
+- `/api/3/action/dcat_datasets_list`
+
+`/catalog.json` returns 500 — do not use it.
 
 ### Excluded endpoints
 - `datastore_create`
@@ -64,7 +90,11 @@ The national data portal is the central Tunisian open-data catalog. It aggregate
 - Use `package_show` for full dataset metadata.
 - Use `resource_show` for resource-level metadata.
 - Use `datastore_search` for safe table queries.
-- Use `datastore_search_sql` only with strict SQL guardrails.
+
+### `datastore_search_sql` is unusable — do not implement
+Live probing returns **HTTP 500 with a 39 KB HTML error page**, not a JSON error. The
+endpoint is not available on this portal. Row access is via `datastore_search` filters
+only, which is also the safer design.
 
 ## 3. Data model
 ### Shared CKAN types
@@ -90,6 +120,25 @@ pub struct Package { pub id: String, pub name: String, pub title: String, /* ...
 pub struct Resource { pub id: String, pub format: Option<String>, pub url: String, /* ... */ }
 ```
 
+### Non-vanilla fields (ckanext-scheming)
+Packages on this portal carry fields beyond the CKAN base schema. The following are
+verified present and are an asset — they enable real spatial and temporal filtering:
+
+```
+spatial_geoLevel  spatial_geoName  spatial_locationType  spatial_locationValue
+temporal_startDate  temporal_endDate  temporal_frequency  rating  ratings_count  reuses_list
+```
+
+Arabic content lives in **flat sibling fields**, not language dicts: `title_ar`,
+`notes_ar`, `tag_string_ar`, `tag_string_fr`. Although `ckanext-fluent` is installed,
+`title` and `notes` are plain strings and `*_translated` are null across all sampled
+packages — parse them as strings.
+
+**`national_theme` must not be used as a facet.** Its values are raw UUIDs plus literal
+test data: `ntheme_test` appears on 151 datasets, alongside `AAAAX-BBBBX-00015` and
+comma-joined multi-values. Use `group_list` for theme navigation, which returns clean
+slugs.
+
 ### Field normalization rule
 This MCP must preserve raw CKAN fields in generic responses and expose normalized higher-level structs only where the schema is stable and known.
 
@@ -101,23 +150,26 @@ Use paginated `package_search` with `rows` and `start` until all datasets are co
 Use `q` for free text and `fq` for organization/theme/format facets.
 
 ### DataStore access
-- Use `datastore_search` for safe row retrieval.
-- Use `datastore_search_sql` only when the query can be validated as a single read-only SELECT.
+- Use `datastore_search` for row retrieval.
+- **Coverage is sparse: only 73 of 971 sampled resources (7.5%) are `datastore_active`.**
+  Tools must check per resource and degrade to a download link when a resource is not
+  queryable — this is the common path, not an edge case.
 
-### SQL guardrail policy
-- Allow only SELECT queries.
-- Enforce a LIMIT if missing.
-- Reject dangerous keywords.
-- Never interpolate raw user text unescaped.
+### Reading file resources
+Because the catalog is dominated by files (XLSX 1,212 · CSV 1,203 · XLS 492 · PDF 419 ·
+GeoJSON 62), a DataStore-only design reaches under a tenth of the datasets. Row access to
+the remainder goes through the shared `tabular` crate, which downloads and parses the
+resource under a host allowlist, size caps and a format allowlist.
 
 ## 5. Tool definitions
 ### Generic tools
-- `searchdatasets`
+- `searchdatasets` — free text plus organization, group, format, spatial and temporal filters
 - `getdatasetdetails`
 - `getresourceschema`
-- `queryresourcerows`
-- `listorganizations`
-- `listthemes`
+- `queryresourcerows` — DataStore; reaches ~7.5% of resources
+- `readtabularresource` — downloads and parses XLSX/XLS/CSV; reaches the rest
+- `listorganizations` (220 organizations)
+- `listthemes` — backed by `group_list`, **never** `national_theme`
 - `getdownloadlink`
 
 ### Recommended tool contracts
@@ -129,24 +181,32 @@ Each tool must expose JSON Schema input/output definitions, stable names, and de
 - Default rate limit: 5 req/s, burst 10.
 - Backoff on 429/5xx.
 - Cache metadata longer than table rows.
-- Restrict outbound host to catalog.data.gov.tn.
-- Log sanitized SQL calls.
+- Restrict outbound hosts to catalog.data.gov.tn plus the harvested resource hosts
+  (catalog.agridata.tn, www.openculture.gov.tn, data.transport.tn, openbaladiati.tn),
+  since resource download URLs legitimately point at other portals. Anything outside the
+  known family must be refused.
+- Pin the correct Sectigo intermediate; never disable certificate verification.
 
 ## 7. Error handling
 - CKAN `success=false` becomes a structured MCP error.
 - Empty result set is not an error.
-- Non-queryable resource should instruct user to use download link.
-- Bad SQL or malformed filters should be rejected before network call.
+- Non-queryable resource should return a structured result naming the download link and
+  the `readtabularresource` tool — not an error. This is the majority case.
+- Malformed filters should be rejected before the network call.
 
 ## 8. Rust crate architecture
 ### Suggested crate layout
 - `tn-datagovtn-mcp`
 - `tn-ckan-client`
 - `tn-mcp-common`
-- `sqlguard`
+- `tn-http` (owns the pinned TLS intermediate, retry/backoff, rate limiting)
+- `tabular` (XLSX/CSV reading for the ~92% of resources not in DataStore)
 - `cache`
 - `client`
 - `tools/*`
+
+There is no `sqlguard` crate: `datastore_search_sql` is unusable on this portal, so there
+is no SQL surface to guard.
 
 ### Environment variables
 - `TNDATAGOVTN_BASE_URL`

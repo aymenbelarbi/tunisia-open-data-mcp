@@ -4,9 +4,11 @@
 - **MCP name:** tn-environnement-mcp
 - **Tier:** 3
 - **Source portal:** https://www.environnement.gov.tn/open-data
-- **Underlying platform:** File-based open-data publication plus inventories
+- **Underlying platform:** TYPO3 CMS publishing static .xlsx inventory files
 - **Target language:** Rust
-- **Dependency model:** Separate ETL-oriented adapter, not a standard CKAN client.
+- **Dependency model:** Shared `tabular` + `html-crawl` crates, not a CKAN client.
+- **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
+- **Scale:** 7 files
 
 ## 1. Domain and use cases
 The environment portal publishes downloadable files and inventories from environment-related agencies and programs.
@@ -28,13 +30,41 @@ The environment portal publishes downloadable files and inventories from environ
 - No pretending the portal has a unified API if it does not.
 
 ## 2. Base URLs and endpoints
-### Confirmed portal roots
-- `https://www.environnement.gov.tn/open-data`
-- selected file URLs under `https://www.environnement.gov.tn/fileadmin/Contenu/Open-Data/...`
+### Verified portal root
+- `https://www.environnement.gov.tn/open-data` — 200, TYPO3 CMS, 41,580 bytes, title
+  "Open Data - ME". **TLS is valid here** — no workaround needed. `/open-data/` with a
+  trailing slash 307-redirects.
+
+### The documented file path is wrong
+`/fileadmin/Contenu/Open-Data/` **returns 403 and is referenced by zero links on the
+page.** The real location is:
+
+- `https://www.environnement.gov.tn/fileadmin/Contenu/inventaire_donnees/`
+
+### The complete inventory — exactly 7 files, all .xlsx
+| File | Agency |
+|---|---|
+| `inventaire_ANGED.xlsx` | waste management |
+| `inventaire_ANPE.xlsx` | environmental protection |
+| `inventaire_APAL.xlsx` | coastal protection |
+| `inventaire_BNG.xlsx` | gene bank |
+| `inventaire_CITET.xlsx` | clean technology centre |
+| `inventaire_ME.xlsx` | the ministry |
+| `inventaire_ONAS.xlsx` | sanitation |
+
+All HEAD-verify 200 with
+`Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`.
+There are no XLS, CSV or PDF files, and no pagination.
 
 ### Retrieval model
-- Primarily HTML page discovery plus file downloads.
-- ETL ingestion into local storage is the recommended runtime strategy.
+- HTML page discovery plus file downloads.
+- `/sitemap.xml` and `/rss.xml` return 404, but the TYPO3 SEO sitemap works at
+  `https://www.environnement.gov.tn/?type=1533906435` (200 `application/xml`). It indexes
+  **pages, not files**, so file discovery still requires HTML parsing.
+
+### Scope note
+Seven workbooks do not justify a bespoke ETL pipeline. Use the shared `tabular` crate and
+keep this server thin.
 
 ## 3. Data model
 ### Core types

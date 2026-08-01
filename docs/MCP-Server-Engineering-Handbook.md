@@ -106,7 +106,15 @@ This layout supports one shared codebase with multiple user-facing binaries, whi
 
 The official MCP ecosystem now includes TypeScript, Python, Go, C#, Java, Kotlin, Swift, Rust, and several other language SDKs, though the maturity tiers differ by language.[cite:257][cite:251]
 
-The 2026-07-28 spec release updated the Tier 1 SDKs in TypeScript, Python, Go, and C# first, while the official Rust SDK supports the new spec in beta and is currently classified as Tier 2.[cite:240][cite:251][cite:249]
+The 2026-07-28 spec release updated the Tier 1 SDKs in TypeScript, Python, Go, and C# first, while the official Rust SDK trailed slightly.[cite:240][cite:251][cite:249]
+
+> **Correction (verified 2026-08-01).** The Rust SDK is no longer beta. `rmcp` **3.0.0**
+> was published on 2026-07-28 — the same day as the specification revision — and **3.1.0**
+> followed on 2026-07-31. Both are stable releases, MSRV 1.88. The "beta / Tier 2"
+> characterisation above reflects the state during the beta window (`3.0.0-beta.1` through
+> `beta.5`, 2026-07-23 to 2026-07-28) and is now out of date. This project targets
+> `rmcp` 3.1 with features `server`, `macros`, `schemars`, `transport-io` and
+> `transport-streamable-http-server`.
 
 The Rust SDK repository exposes the `rmcp` core crate and associated macros, with async support built around Tokio.[cite:249][cite:253]
 

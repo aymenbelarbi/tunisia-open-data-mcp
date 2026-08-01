@@ -4,9 +4,10 @@
 - **MCP name:** tn-interieur-mcp
 - **Tier:** 2
 - **Source portal:** https://opendata.interieur.gov.tn
-- **Underlying platform:** Likely CKAN, but not fully confirmed in the spec-writing stage.
+- **Underlying platform:** Custom **CakePHP** application on Apache. **Not CKAN.** Confirmed 2026-08-01.
 - **Target language:** Rust
-- **Dependency model:** Prefer `tn-ckan-client` if CKAN is confirmed; otherwise keep a fallback adapter boundary.
+- **Dependency model:** `html-crawl` — there is no API to adapt to.
+- **Scale:** 210 datasets
 
 ## 1. Domain and use cases
 The interior ministry portal contains road safety, administrative division, municipal, regional, and mapping data.
@@ -29,19 +30,43 @@ The interior ministry portal contains road safety, administrative division, muni
 
 ## 2. Base URLs and endpoints
 ### Portal root
-- `https://opendata.interieur.gov.tn/`
+- `https://opendata.interieur.gov.tn/` — 200 `text/html`, `Server: Apache`, PHP session
+  cookie `data-mi-cookie`. Arabic-first (`<html lang="ar">`), title
+  «موقع البيانات المفتوحة لوزارة الداخلية». TLS is valid.
 
-### Reconnaissance requirements
-- Confirm whether the portal exposes CKAN Action API endpoints.
-- If yes, test the action path and catalog shape.
-- If not, treat the server as a lower-confidence adapter that may rely on the national catalog mirror.
+### There is no API — this is settled
+`/api/3/action/status_show` → **404 HTML**. `/data.json` → **404**. No DKAN or Drupal
+markers (no `/sites/`, no `/core/`, no generator meta). The reconnaissance requirement in
+the previous version of this spec is now closed: **scraping is the only option.**
+
+### Verified routes (CakePHP named parameters)
+```
+/fr/datas/index                                          listing
+/fr/datas/index/page:2/sort:Data.created/direction:desc  pagination + sort
+/fr/datas/index/type:11                                  facet
+/fr/datas/index/categorie:7                              facet
+```
+
+- **210 datasets**, 21 pages of 10 — the page states
+  "Page 1 sur 21, affichage de 10 enregistrement(s) sur 210".
+- Facets `type:1..11`, `categorie:1..11`. Sortable on `type_id`, `categorie_id`, `vues`,
+  `notes`, `created`, `modified`, `source_id`.
+- Listing markup: `<div class="datas index">` wrapping `<table class="table border-top">`.
+
+### Reliability constraints
+DNS round-robins three IPs (196.203.196.30, 196.203.66.252, 193.95.69.66) with
+intermittent TCP resets. **HEAD requests are reset — use GET.** Retry with backoff is
+mandatory, not optional.
+
+### Still UNKNOWN
+The dataset detail-page URL pattern. Row links did not match the guessed
+`/fr/datas/view/…`; extract a real row link from the listing before building the detail
+fetcher.
 
 ## 3. Data model
-### If CKAN is confirmed
-Reuse the standard CKAN models.
-
-### If not confirmed
-Use a conservative, source-specific model for administrative reference data and keep the adapter narrow.
+CKAN models do not apply. Use a conservative, source-specific model derived from the
+listing table and detail pages, and keep the adapter narrow. Content is road safety,
+administrative divisions, municipal and regional data.
 
 ## 4. Query patterns
 - Start with catalog discovery.
@@ -66,9 +91,11 @@ Use a conservative, source-specific model for administrative reference data and 
 
 ## 8. Rust crate architecture
 - `tn-interieur-mcp`
-- optional `ckan-adapter`
-- optional fallback `web-scrape` adapter only if necessary
+- `html-crawl` (shared) — the only access path
+- `cache` (shared) — cache the crawled index; refresh on a schedule
 - `tools/*`
+
+There is no CKAN adapter for this portal.
 
 ## 9. Testing plan
 - Backend verification tests.

@@ -3,8 +3,10 @@
 ## 0. Document control
 - **MCP name:** tn-openculture-mcp
 - **Tier:** 2
-- **Source portal:** http://www.openculture.gov.tn
-- **Underlying platform:** CKAN with legacy `apiaction` prefix
+- **Source portal:** http://www.openculture.gov.tn — **HTTP only, no TLS available**
+- **Underlying platform:** CKAN 2.5.3 (2016-era) with DataStore and datapusher
+- **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
+- **Scale:** 328 datasets
 - **Target language:** Rust
 - **Dependency model:** Reuses `tn-ckan-client`, but with configurable prefix support.
 
@@ -30,10 +32,28 @@ This portal publishes cultural institutions, events, heritage, and statistics.
 
 ## 2. Base URLs and endpoints
 ### Verified base URL
-- `http://www.openculture.gov.tn/apiaction/`
+- `http://www.openculture.gov.tn/api/3/action/` — canonical.
+- `/api/action/` and `/fr/api/3/action/` also return 200. Both the apex and `www.` respond.
 
-### Required client behavior
-The CKAN client must support a configurable action-path prefix because this portal does not use the same prefix as the CKAN portals above.
+### The `/apiaction/` prefix does not exist
+`http://www.openculture.gov.tn/apiaction/status_show` returns **404** (154 bytes). The
+earlier "verified base URL" in this spec was almost certainly a typo for `/api/3/action/`.
+This portal uses the standard CKAN prefix like every other portal in the family.
+
+The client should still support a configurable action-path prefix — the `/fr/` locale
+variants make it useful — but this portal is no longer the justification for it.
+
+### No HTTPS — plaintext only
+`https://www.openculture.gov.tn/` fails with `Recv failure: Connection reset by peer`.
+Port 443 is not served. All traffic to this portal, including any query parameters,
+travels in the clear. This is a real security constraint: it must be explicit in
+configuration and logs, surfaced to operators, and recorded in `KNOWN-LIMITATIONS.md` —
+never silently downgraded.
+
+### CKAN 2.5.3 compatibility
+This is a 2016 release and predates much of the modern Action API surface — no `activity`
+plugin, different `package_search` facet behaviour. The shared client must detect
+capabilities at runtime rather than assuming parity with the 2.9/2.10 portals.
 
 ### CKAN endpoints used
 - `package_search`
@@ -64,11 +84,31 @@ Use CKAN generic structs.
 The actual DataStore columns must be confirmed from live schema discovery before the normalization layer is finalized.
 
 ## 4. Query patterns
-### Mandatory reconnaissance
-1. Confirm the action prefix.
-2. Enumerate datasets.
-3. Inspect schemas for institution and event datasets.
-4. Populate `resources.toml`.
+### Reconnaissance status (2026-08-01)
+
+Steps 1 and 2 are **done**: the prefix is `/api/3/action/` and the portal holds 328
+datasets. Steps 3 and 4 remain.
+
+Verified content — `q=festival` 52, `q=patrimoine` 45, `q=bibliotheque` 30, `q=musee` 18,
+`q=theatre` 8. Real dataset names include `liste-et-localisation-de-musees-nationaux`,
+`geolocalisation-des-festivals-d-ete-nabeul-2019`,
+`liste-de-l-inventaire-du-patrimoine-immateriel`, `subventions-arts-plastiques-2024`.
+
+Organizations: `ministere-des-affaires-culturelles`, `bibliotheque-nationale`,
+`centre-national-du-cinema-et-de-l-image-cnci`,
+`agence-de-mise-en-valeur-du-patrimoine-et-de-promotion-culturelle`,
+`centre-des-musiques-arabes-et-mediterraneennes-ennejma-ezzahra`. 12 groups including
+`patrimoine`, `arts-sceniques`, `arts-plastiques`, `livre`,
+`manifestations-et-festivals-culturels`, `budget`, `culture-par-region`.
+
+Formats: CSV 298, XLSX 183, XLS 100, PDF 36, GeoJSON 3, KML 1 — CSV-dominant, unlike agridata.
+
+**DataStore is populated and better typed than agridata's.** Resource
+`8694dfae-bde5-449f-83fc-9bb6d023932c` returns real typed fields: `Annee` (numeric),
+`Nombre_BP`, `Nombre_BP_IT`, `Nombre_de_lecteurs`, `Nombre_de_Abonnes`,
+`Nombre_de_livres_lus`, `Nombre_de_livres_pretes`. Note one field id contains a stray
+space — `Nombre_de _emprunteurs` — so field ids must be used verbatim, never
+reconstructed.
 
 ## 5. Tool definitions
 - `findculturalinstitutions`

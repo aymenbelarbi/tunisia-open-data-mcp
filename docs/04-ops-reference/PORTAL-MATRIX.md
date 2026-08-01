@@ -1,21 +1,50 @@
 # Portal Matrix
 
 ## Purpose
-This document gives maintainers a quick comparison of all nine MCPs.
+Quick comparison of every portal in the family. Reflects measured state as of 2026-08-01
+(`docs/07-reference/RECON-2026-08.md`).
 
-| MCP | Source type | Transport | Stateful cache | Main risk | Default stance |
-|---|---|---|---|---|---|
-| MCP-01 | CKAN | stdio | Low | SQL misuse | Core stable server |
-| MCP-02 | CKAN | stdio | Medium | resource-map drift | Reuse CKAN core |
-| MCP-03 | XML BI service | stdio | Medium | XML parsing | Separate adapter |
-| MCP-04 | CKAN | stdio | Medium | spatial index drift | CKAN + local index |
-| MCP-05 | CKAN legacy prefix | stdio | Medium | prefix mismatch | Configurable prefix |
-| MCP-06 | Uncertain | limited | Unknown | backend instability | Disable unless verified |
-| MCP-07 | File-based | stdio | High | parser/file safety | ETL-backed |
-| MCP-08 | Likely CKAN | limited | Unknown | API uncertainty | Verify before enabling |
-| MCP-09 | Inventory register | stdio | Medium | HTML drift | Cache and cross-link |
+## Matrix
+
+| MCP | Source type | Reachable | Datasets | DataStore | Stateful cache | Main risk | Default stance |
+|---|---|---|---|---|---|---|---|
+| MCP-01 data.gov.tn | CKAN 2.9.7 | Yes, TLS pin needed | 2,897 | 7.5% | Low | broken cert chain; file-heavy catalog | **Core server** |
+| MCP-02 agridata | CKAN 2.10.4 | Yes | 1,132 | 62% | Medium | resource-map drift | Reuse CKAN core |
+| MCP-03 INS | Prognoz POX/XML | Yes, **HTTP only** | 78 cubes | n/a | Medium | XML parsing; `GetData` schema unmapped | Separate adapter |
+| MCP-04 transport | CKAN (host corrected) | Yes | 136 | partial | Medium | malformed upstream tables | CKAN + local index |
+| MCP-05 openculture | CKAN 2.5.3 | Yes, **HTTP only** | 328 | partial | Medium | 2016-era API surface; no TLS | CKAN core + capability gates |
+| MCP-06 interieur | Custom CakePHP | Yes, flaky | 210 | none | Medium | TCP resets; HTML drift | Scrape with retry |
+| MCP-07 environnement | TYPO3 static files | Yes | 7 files | n/a | Low | parser/file safety | Shared `tabular` crate |
+| MCP-08 industrie | Drupal 7, dead DB | **No — HTTP 500** | 0 | n/a | n/a | portal offline | **Parked** |
+| MCP-09 registre | Django | Yes, flaky | **6 (3 test, 0 open)** | none | Low | 502s; near-zero content | **Lowest priority** |
+| MCP-10 openbaladiati | WordPress | Yes, no API | ~204 resources | n/a | n/a | no machine interface | **Parked** — via MCP-01 |
+
+## Reading the matrix
+
+**Four portals are live CKAN** and share one client — but across **three different CKAN
+versions** (2.5.3 / 2.9.7 / 2.10.4), two of which do not report their version. Capability
+detection at runtime is required; version assumptions are not safe.
+
+**The national catalog harvests the sector portals.** `catalog.data.gov.tn` already carries
+280 industrie, 232 openculture, 148 transport and 43 agridata datasets. This is what makes
+MCP-08 and MCP-10 parkable without losing their content.
+
+**DataStore coverage varies by an order of magnitude** — 7.5% on the national catalog
+versus 62% on agridata. Tools must check per resource, not per portal, and degrade to file
+reading or a download link.
+
+**Two portals serve no HTTPS at all** (openculture, INS). That is a documented constraint
+to surface to operators, not something to hide.
+
+**Three portals are measurably flaky**: registre returned 502 on ~10 consecutive attempts,
+interieur resets TCP connections and rejects HEAD, and INS returned a transient DNS
+failure. Retry with backoff is a baseline requirement, and live tests must stay out of
+required CI.
 
 ## Interpretation
-- Stateless CKAN servers are easiest to support.
-- File and inventory servers need stronger refresh discipline.
-- Unverified servers should fail closed until confirmed.
+
+- Stateless CKAN servers are the easiest to support and carry the most data.
+- File and inventory servers need stronger refresh discipline and must never present a
+  partial crawl as complete.
+- Dead or API-less portals fail closed and are served through the national catalog where
+  possible.

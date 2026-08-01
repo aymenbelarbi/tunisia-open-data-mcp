@@ -21,6 +21,10 @@ This manifest is the index for the Tunisia MCP documentation suite. It groups th
 - MCP-07-environnement-gov-tn-7.md
 - MCP-08-data-industrie-gov-tn-8.md
 - MCP-09-registre-data-gov-tn-9.md
+- MCP-10-openbaladiati-10.md
+
+## Layer 2b — Evidence
+- 07-reference/RECON-2026-08.md — measured portal ground truth (2026-08-01)
 
 ## Layer 3 — Build/playbook docs
 - CLAUDE-CODE-PLAYBOOK.md
@@ -46,5 +50,18 @@ This manifest is the index for the Tunisia MCP documentation suite. It groups th
 ## Shared rules
 - Read the program-level docs before any server-specific spec.
 - Implement from the per-MCP spec only after checking the shared architecture and transport docs.
+- **Check `07-reference/RECON-2026-08.md` before trusting any endpoint claim.** No spec may
+  state a base URL that is not verified there.
 - Treat all remote content and portal responses as untrusted input.
 - Keep the bundled default server curated and static; do not depend on dynamic tool registration as the primary UX.
+
+## Current family status (2026-08-01)
+
+| Live | Live, no API | Parked |
+|---|---|---|
+| MCP-01, 02, 03, 04, 05, 07 | MCP-06, 09 | MCP-08 (dead portal), MCP-10 (no API) |
+
+Four portals run CKAN across **three different versions** (2.5.3 / 2.9.7 / 2.10.4), two of
+which do not report their version — the shared client detects capabilities at runtime.
+Two portals serve **no HTTPS at all**. One portal requires a **pinned TLS intermediate**
+because it ships a broken certificate chain.

@@ -29,6 +29,7 @@ The repository must contain these spec files in `docs/02-server-specs/`:
 - `MCP-07-environnement-gov-tn-7.md`
 - `MCP-08-data-industrie-gov-tn-8.md`
 - `MCP-09-registre-data-gov-tn-9.md`
+- `MCP-10-openbaladiati-10.md`
 
 ## Shared Rust architecture rules
 All MCP implementations are Rust binaries in `servers/`, with shared crates in `crates/`.
@@ -85,6 +86,16 @@ Each MCP markdown file must include:
 List endpoints as exact URLs or exact action names when they are verified.
 If an endpoint is only partially verified, mark it as reconnaissance-required.
 Always include links to any portal docs pages, API info pages, or public dataset pages that were observed.
+
+## Evidence rule
+An endpoint may be labelled "Confirmed" or "Verified" only if it is backed by a live probe
+recorded in `docs/07-reference/RECON-2026-08.md`. That document is the single source of
+truth for portal facts; `docs/04-ops-reference/ENDPOINT-REFERENCE.md` is the derived
+summary, and the per-MCP specs derive from both.
+
+This rule exists because the first generation of specs labelled five base URLs "Confirmed"
+or "Verified" that live probing proved false. When a portal drifts, update the evidence
+document first, then the endpoint reference, then the affected spec.
 
 ## Writing style rules
 Use direct, implementation-oriented language.

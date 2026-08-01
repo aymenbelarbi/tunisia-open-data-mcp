@@ -1,1 +1,152 @@
 # Troubleshooting
+
+## Purpose
+Symptom-first guide to the failures this family actually produces. Measured behaviour is
+recorded in `docs/07-reference/RECON-2026-08.md`.
+
+---
+
+## TLS: "unable to get local issuer certificate" on `*.data.gov.tn`
+
+**Cause.** The portal ships the wrong intermediate. The leaf `CN=*.data.gov.tn` is issued
+by `Sectigo Public Server Authentication CA DV R36`, but the server presents the unrelated
+legacy `Sectigo RSA Domain Validation Secure Server CA`. The chain cannot build. Browsers
+work only because they chase the AIA extension; **rustls does not**.
+
+**Confirm it:**
+```sh
+echo | openssl s_client -connect catalog.data.gov.tn:443 -servername catalog.data.gov.tn 2>&1 \
+  | grep -E 'verify error|Verification error'
+```
+
+**Fix.** Ensure the pinned intermediate is present and unexpired:
+```sh
+curl -sS -o /tmp/inter.crt http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt
+openssl x509 -inform DER -in /tmp/inter.crt -noout -subject -dates
+```
+It should be `Sectigo Public Server Authentication CA DV R36`, valid to 2036-03-21.
+
+**Never** set `danger_accept_invalid_certs` or pass `-k`. CI greps for these and fails the
+build. If the pin has expired or the portal has fixed its chain, update the pin — do not
+bypass verification.
+
+Affects MCP-01 and MCP-09 (both are `*.data.gov.tn`).
+
+---
+
+## Portal returns HTTP 200 but the body is HTML, not JSON
+
+**Cause.** Almost certainly pointed at `www.agridata.tn`, which is a marketing CMS that
+answers **every path** with 200 HTML — including nonexistent ones. This is worse than a
+404 because naive error handling treats it as success.
+
+**Fix.** Use `https://catalog.agridata.tn/api/3/action/`. Keep `www.agridata.tn` off the
+host allowlist entirely.
+
+**Generalise:** always validate `Content-Type` and the CKAN `success` field, not just the
+status code.
+
+---
+
+## HTTP 404 from a CKAN action that should exist
+
+Check in order:
+
+1. **Wrong host.** transport's API is `catalogue-data.transport.tn`, not
+   `data.transport.tn`. openculture's prefix is `/api/3/action/`, not `/apiaction/`.
+2. **`/en/` locale.** data.gov.tn and agridata serve only `fr` and `ar`; `/en/api/3/action/`
+   returns 404. Use the bare `/api/3/action/`.
+3. **CKAN 2.5.3.** openculture is a 2016 release and lacks parts of the modern Action API.
+   Check the detected capability rather than assuming parity.
+
+---
+
+## Connection reset on port 443
+
+**Expected** for `www.openculture.gov.tn` and `dataportal.ins.tn` — neither serves HTTPS at
+all. This is not a TLS trust failure; the port is closed.
+
+Confirm the configuration declares plaintext for that host deliberately. If a config change
+accidentally forced HTTPS on these portals, this is the symptom.
+
+`agridata.tn` (apex, no `www.`) fails differently — its certificate covers `www.` only.
+
+---
+
+## Intermittent connection failures
+
+| Portal | Behaviour | Handling |
+|---|---|---|
+| registre.data.gov.tn | 502 branded error page, seen on ~10 consecutive attempts | Retry with backoff; do not declare it down after one failure |
+| opendata.interieur.gov.tn | DNS round-robins 3 IPs; intermittent TCP resets | Retry; **use GET, never HEAD** — HEAD is reset |
+| dataportal.ins.tn | Transient `503 DNS resolution failure` | Retry; succeeded immediately on second attempt during recon |
+
+If retries are exhausted, return a clear source-unavailable error. Do not serve stale rows
+as if they were live.
+
+---
+
+## `datastore_search_sql` returns HTML / 500
+
+**Expected.** The endpoint is unusable on data.gov.tn and is deliberately not implemented.
+If code is calling it, that code is wrong — use `datastore_search` filters.
+
+---
+
+## "Resource is not queryable"
+
+**This is the majority case, not a bug.** Only 7.5% of national-catalog resources are
+`datastore_active` (agridata is 62%). The correct behaviour is to return the download link
+and point at `readtabularresource`.
+
+If the tool returns an *error* instead of that structured response, the degradation path
+has regressed.
+
+---
+
+## Row data looks wrong: one column containing whole lines
+
+**Known upstream defect.** Transport's `taxis-collectifs` table consumed its header row as
+a column name — the field id is the literal string
+`"LIGNE:ARIANA- X20 -CITE ELBASATIN BELM'NIHLA-CENTRE COMMERCIAL"`.
+
+Not fixable from our side. The parser should flag low header confidence rather than
+presenting the dump as tidy data.
+
+---
+
+## Numbers arriving as strings
+
+**Expected** on agridata: its climate tables are long-format with **every value typed
+`text`**, including `valeur`. Parse numerically from the string; do not trust the declared
+DataStore type.
+
+---
+
+## Field name lookups failing on openculture
+
+At least one field id contains a stray space — `Nombre_de _emprunteurs`. Field ids must be
+used verbatim as returned by the schema call, never reconstructed or normalised.
+
+---
+
+## INS: garbled text in cube names or descriptions
+
+**Expected.** Cube names contain literal `&#x9;` tab entities and descriptions contain
+mojibake — a stray Arabic combining mark inside the French word `Cِette`. Normalise
+whitespace for display; never let a decoding failure drop the whole response.
+
+---
+
+## Theme list is full of UUIDs and `ntheme_test`
+
+The code is reading `national_theme`, which is polluted with raw UUIDs and test data
+(`ntheme_test` on 151 datasets). Switch to `group_list`, which returns clean slugs.
+
+---
+
+## industrie portal returns HTTP 500 on everything
+
+**Expected and permanent as of 2026-08-01.** Drupal 7 with a failed database; Apache is
+healthy but the application is not. The portal is parked — its 280 datasets are served
+through MCP-01. See `docs/02-server-specs/MCP-08-data-industrie-gov-tn-8.md`.

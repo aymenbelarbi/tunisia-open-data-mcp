@@ -18,6 +18,11 @@
 - MCP-07-environnement-gov-tn-7.md
 - MCP-08-data-industrie-gov-tn-8.md
 - MCP-09-registre-data-gov-tn-9.md
+- MCP-10-openbaladiati-10.md (parked — no API; reached via MCP-01)
+
+## Evidence
+- 07-reference/RECON-2026-08.md — measured portal ground truth. **Read this before trusting
+  any endpoint claim in a spec.**
 
 ## Build/playbook docs
 - CLAUDE-CODE-PLAYBOOK.md
@@ -39,3 +44,10 @@
 - DATA-MODEL-REFERENCE.md
 - KNOWN-LIMITATIONS.md
 - RELEASE.md
+
+## Runbooks
+- 06-runbooks/startup.md
+- 06-runbooks/smoke-tests.md
+- 06-runbooks/troubleshooting.md
+- 06-runbooks/cache-refresh.md
+- 06-runbooks/incident-response.md
