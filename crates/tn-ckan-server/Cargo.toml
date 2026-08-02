@@ -10,7 +10,7 @@ authors.workspace = true
 
 [dependencies]
 futures.workspace = true
-rmcp = { workspace = true, features = ["server", "macros", "schemars"] }
+rmcp = { workspace = true, features = ["server", "macros", "schemars", "transport-io"] }
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -25,6 +25,7 @@ tn-tabular = { workspace = true, features = ["mcp"] }
 url.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "sync"] }
 tracing.workspace = true
+tracing-subscriber.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }

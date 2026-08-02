@@ -38,6 +38,7 @@ mod discovery;
 mod profile;
 mod registry;
 mod rows;
+mod runtime;
 mod server;
 
 pub use discovery::{DatasetSummary, ResourceSummary, SearchArgs, SearchResults};
@@ -47,6 +48,7 @@ pub use rows::{
     QueryArgs, QueryColumn, QueryOutcome, QueryResult, ReadArgs, TabularColumn, TabularResult,
     parsed_file_cache,
 };
+pub use runtime::{init_tracing, serve_stdio};
 pub use server::{
     CkanMcpServer, DatasetArgs, DatasetDetail, PortalArgs, PortalReport, ResourceArgs,
     ResourceSchema, SchemaField, ThemeList,

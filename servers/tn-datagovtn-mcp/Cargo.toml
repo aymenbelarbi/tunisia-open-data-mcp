@@ -1,0 +1,17 @@
+[package]
+name = "tn-datagovtn-mcp"
+description = "MCP server for the national open data catalog, pinned to a single portal."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+tn-ckan-server.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-std"] }
+
+[lints]
+workspace = true
