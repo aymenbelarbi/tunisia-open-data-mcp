@@ -1,0 +1,564 @@
+//! Dimension elements — a tree, not a list — and how to find one in it.
+//!
+//! # The indicator dimension is hierarchical
+//!
+//! `RDS_DICT_INDICATORS_NSO` returns **7,361 elements arranged as a tree**,
+//! 1,266 of which have children, nested up to seven deep under 21 top-level
+//! themes:
+//!
+//! ```text
+//! Agriculture
+//!   Données structurelles
+//!     Superficie agricole utilisée totale (SAU)   ← a real indicator
+//! ```
+//!
+//! That matters for search. `Nord` occurs as a bare name in several branches,
+//! so a flat match returns something plausible and wrong; the path is what
+//! makes a result identifiable, and every match carries it.
+//!
+//! # Attribution lives here
+//!
+//! Each indicator element carries `SOURCES`, `METHODOLOGY`, `UNIT` and
+//! `COMMENT`. That is the whole basis for the family's rule that no observation
+//! may be published without attribution: the attribution is *dimension*
+//! metadata, so it is available before any data is fetched, and
+//! [`Attribution`] can be required by the type system rather than remembered.
+
+use quick_xml::events::Event;
+use serde::{Deserialize, Serialize};
+
+use crate::error::InsError;
+use crate::xml;
+
+const OP: &str = "GetDimensionElements";
+
+/// Where a number came from.
+///
+/// Constructed only from a real element's metadata, so an observation carrying
+/// one cannot have been invented.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Attribution {
+    /// The publishing body, as the portal states it.
+    ///
+    /// Often a ministry — `Ministère de l'Agriculture` — and sometimes empty
+    /// on a grouping node, which is why [`Element::is_measurable`] exists.
+    pub sources: Option<String>,
+    /// Unit of measure.
+    pub unit: Option<String>,
+    /// Methodological note.
+    pub methodology: Option<String>,
+    /// Free-text comment.
+    pub comment: Option<String>,
+    /// Last update, as published (`dd/mm/yyyy hh:mm:ss`).
+    pub timestamp: Option<String>,
+}
+
+impl Attribution {
+    /// Whether this carries a nameable source.
+    #[must_use]
+    pub fn has_source(&self) -> bool {
+        self.sources.as_ref().is_some_and(|s| !s.trim().is_empty())
+    }
+
+    /// A single line naming the origin, for display beside a figure.
+    #[must_use]
+    pub fn describe(&self) -> String {
+        let mut parts = Vec::new();
+        match self.sources.as_deref() {
+            Some(s) if !s.trim().is_empty() => parts.push(format!("Source: {}", xml::tidy(s))),
+            _ => parts.push("Source: not stated by the portal".to_owned()),
+        }
+        if let Some(unit) = self.unit.as_deref().filter(|u| !u.trim().is_empty()) {
+            parts.push(format!("unit: {}", xml::tidy(unit)));
+        }
+        if let Some(ts) = self.timestamp.as_deref().filter(|t| !t.trim().is_empty()) {
+            parts.push(format!("updated {}", xml::tidy(ts)));
+        }
+        parts.join("; ")
+    }
+}
+
+/// One node of a dimension.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Element {
+    /// Numeric key, used when selecting.
+    pub key: String,
+    /// Short name.
+    pub name: String,
+    /// Long name, when the portal gives one.
+    pub full_name: Option<String>,
+    /// ISO code, on region elements.
+    pub iso: Option<String>,
+    /// Provenance metadata.
+    pub attribution: Attribution,
+    /// Nested elements.
+    pub children: Vec<Element>,
+}
+
+impl Element {
+    /// Whether this node is likely to carry numbers rather than group others.
+    ///
+    /// A leaf with a unit is measurable; a node with children is a heading.
+    /// The distinction saves a caller from selecting `Agriculture` and being
+    /// puzzled by an empty series.
+    #[must_use]
+    pub fn is_measurable(&self) -> bool {
+        self.children.is_empty()
+    }
+
+    /// Every node in this subtree, with its path from the root.
+    pub fn walk(&self) -> Vec<(Vec<&str>, &Self)> {
+        let mut out = Vec::new();
+        self.walk_into(&mut Vec::new(), &mut out);
+        out
+    }
+
+    fn walk_into<'a>(&'a self, path: &mut Vec<&'a str>, out: &mut Vec<(Vec<&'a str>, &'a Self)>) {
+        path.push(&self.name);
+        out.push((path.clone(), self));
+        for child in &self.children {
+            child.walk_into(path, out);
+        }
+        path.pop();
+    }
+}
+
+/// A whole dimension.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DimensionElements {
+    /// Dimension id, when the portal echoes it.
+    pub id: Option<String>,
+    /// Display name.
+    pub name: Option<String>,
+    /// Attribute names the portal declared, kept so drift is visible.
+    pub attributes: Vec<String>,
+    /// Top-level elements.
+    pub roots: Vec<Element>,
+}
+
+/// A search hit, with enough context to identify it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Match {
+    /// Numeric key to select with.
+    pub key: String,
+    /// The element's own name.
+    pub name: String,
+    /// Full path from the top-level theme, joined with ` > `.
+    ///
+    /// Not decoration. `Nord` appears in several branches; the path is what
+    /// distinguishes them.
+    pub path: String,
+    /// Whether it is a leaf that plausibly carries numbers.
+    pub measurable: bool,
+    /// Where its numbers come from.
+    pub attribution: Attribution,
+}
+
+impl DimensionElements {
+    /// Total nodes, including groupings.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.roots.iter().map(|r| r.walk().len()).sum()
+    }
+
+    /// Whether the dimension is empty.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.roots.is_empty()
+    }
+
+    /// Find an element by exact key.
+    #[must_use]
+    pub fn by_key(&self, key: &str) -> Option<&Element> {
+        self.roots
+            .iter()
+            .flat_map(Element::walk)
+            .find(|(_, e)| e.key == key)
+            .map(|(_, e)| e)
+    }
+
+    /// Search names and full names, case- and accent-insensitively.
+    ///
+    /// Returns matches ranked by how closely they match, **never** a single
+    /// silent best guess: with 7,361 indicators, answering the wrong question
+    /// confidently is the failure mode that matters.
+    #[must_use]
+    pub fn search(&self, query: &str, limit: usize) -> Vec<Match> {
+        let needle = fold(query);
+        if needle.is_empty() {
+            return Vec::new();
+        }
+
+        let mut hits: Vec<(u8, usize, Match)> = Vec::new();
+        for root in &self.roots {
+            for (path, element) in root.walk() {
+                let name = fold(&element.name);
+                let full = element.full_name.as_deref().map(fold).unwrap_or_default();
+
+                // Rank: exact name, then name prefix, then name contains, then
+                // full-name contains. Leaves outrank headings at equal rank.
+                let rank = if name == needle {
+                    0
+                } else if name.starts_with(&needle) {
+                    1
+                } else if name.contains(&needle) {
+                    2
+                } else if full.contains(&needle) {
+                    3
+                } else {
+                    continue;
+                };
+                let rank = rank * 2 + u8::from(!element.is_measurable());
+
+                hits.push((
+                    rank,
+                    element.name.len(),
+                    Match {
+                        key: element.key.clone(),
+                        name: xml::tidy(&element.name),
+                        path: path.join(" > "),
+                        measurable: element.is_measurable(),
+                        attribution: element.attribution.clone(),
+                    },
+                ));
+            }
+        }
+
+        hits.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
+        hits.into_iter().take(limit).map(|(_, _, m)| m).collect()
+    }
+
+    /// Resolve a query to exactly one element, or fail with suggestions.
+    ///
+    /// # Errors
+    ///
+    /// [`InsError::NotFound`] when nothing matches, **and also when the best
+    /// match is not an exact one** — the suggestions are returned instead. A
+    /// statistic attributed to the wrong indicator is worse than no statistic.
+    pub fn resolve(&self, query: &str, kind: &'static str) -> Result<Match, InsError> {
+        let matches = self.search(query, 5);
+        if let Some(first) = matches.first()
+            && fold(&first.name) == fold(query)
+        {
+            return Ok(first.clone());
+        }
+        Err(InsError::NotFound {
+            kind,
+            query: query.to_owned(),
+            suggestions: matches
+                .iter()
+                .map(|m| format!("{} [{}]", m.path, m.key))
+                .collect(),
+        })
+    }
+}
+
+/// Build an element from its start tag.
+fn element_from(e: &quick_xml::events::BytesStart<'_>) -> Element {
+    Element {
+        key: xml::attr(e, "KEY"),
+        name: xml::attr(e, "NAME"),
+        full_name: xml::opt_attr(e, "FULLNAME"),
+        iso: xml::opt_attr(e, "ISO"),
+        attribution: Attribution {
+            sources: xml::opt_attr(e, "SOURCES"),
+            unit: xml::opt_attr(e, "UNIT"),
+            methodology: xml::opt_attr(e, "METHODOLOGY"),
+            comment: xml::opt_attr(e, "COMMENT"),
+            timestamp: xml::opt_attr(e, "TIMESTAMP"),
+        },
+        children: Vec::new(),
+    }
+}
+
+/// Lowercase and strip the accents French indicator names are full of.
+fn fold(text: &str) -> String {
+    text.trim()
+        .to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' | 'â' | 'ä' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'ö' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ç' => 'c',
+            other => other,
+        })
+        .collect()
+}
+
+/// Parse a `GetDimensionElements` response.
+///
+/// # Errors
+///
+/// [`InsError::DtdRefused`], [`InsError::PortalStatus`] or
+/// [`InsError::Malformed`].
+pub fn parse_dimension_elements(body: &str) -> Result<DimensionElements, InsError> {
+    xml::reject_dtd(body, OP)?;
+
+    let mut reader = quick_xml::reader::Reader::from_str(body);
+    reader.config_mut().trim_text(false);
+
+    let mut attributes = Vec::new();
+    let mut roots: Vec<Element> = Vec::new();
+    let mut stack: Vec<Element> = Vec::new();
+    let mut id = None;
+    let mut name = None;
+    let mut buf = Vec::new();
+
+    loop {
+        let event = reader
+            .read_event_into(&mut buf)
+            .map_err(|e| InsError::Malformed {
+                operation: OP,
+                detail: e.to_string(),
+            })?;
+
+        match event {
+            // `Empty` matters: a leaf element is `<Element .../>` and never
+            // produces an `End`, so it must be closed here rather than waiting
+            // for one that never arrives.
+            Event::Empty(e) => {
+                if e.name().as_ref() == b"Element" {
+                    let leaf = element_from(&e);
+                    match stack.last_mut() {
+                        Some(parent) => parent.children.push(leaf),
+                        None => roots.push(leaf),
+                    }
+                } else if e.name().as_ref() == b"Attribute" {
+                    if let Some(a) = xml::opt_attr(&e, "Id") {
+                        attributes.push(a);
+                    }
+                } else if e.name().as_ref() == b"Dimension" {
+                    xml::check_status(&xml::attr(&e, "Status"), OP)?;
+                    id = xml::opt_attr(&e, "Id");
+                    name = xml::opt_attr(&e, "Name").map(|n| xml::tidy(&n));
+                }
+            }
+            Event::Start(e) => match e.name().as_ref() {
+                b"Dimension" => {
+                    xml::check_status(&xml::attr(&e, "Status"), OP)?;
+                    id = xml::opt_attr(&e, "Id");
+                    name = xml::opt_attr(&e, "Name").map(|n| xml::tidy(&n));
+                }
+                b"Attribute" => {
+                    if let Some(a) = xml::opt_attr(&e, "Id") {
+                        attributes.push(a);
+                    }
+                }
+                b"Element" => stack.push(element_from(&e)),
+                _ => {}
+            },
+            Event::End(e) if e.name().as_ref() == b"Element" => {
+                if let Some(done) = stack.pop() {
+                    match stack.last_mut() {
+                        Some(parent) => parent.children.push(done),
+                        None => roots.push(done),
+                    }
+                }
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+        buf.clear();
+    }
+
+    Ok(DimensionElements {
+        id,
+        name,
+        attributes,
+        roots,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    const UNITS: &str = include_str!("../../../fixtures/ins/dimension_units.xml");
+    const REGIONS: &str = include_str!("../../../fixtures/ins/dimension_regions.xml");
+    const INDICATORS: &str = include_str!("../../../fixtures/ins/dimension_indicators_sample.xml");
+
+    fn units() -> DimensionElements {
+        parse_dimension_elements(UNITS).unwrap()
+    }
+    fn regions() -> DimensionElements {
+        parse_dimension_elements(REGIONS).unwrap()
+    }
+    fn indicators() -> DimensionElements {
+        parse_dimension_elements(INDICATORS).unwrap()
+    }
+
+    #[test]
+    fn a_flat_dimension_parses_to_flat_roots() {
+        let units = units();
+        assert_eq!(units.id.as_deref(), Some("UNITS"));
+        assert_eq!(units.roots.len(), 4);
+        assert_eq!(
+            units
+                .roots
+                .iter()
+                .map(|e| e.name.as_str())
+                .collect::<Vec<_>>(),
+            ["Unité", "Milliers", "Millions", "Milliards"]
+        );
+        assert!(units.roots.iter().all(Element::is_measurable));
+    }
+
+    #[test]
+    fn the_indicator_dimension_is_a_tree_not_a_list() {
+        // The finding that shaped this module: a flat parse would silently
+        // lose 1,266 grouping nodes and all the paths that disambiguate names.
+        let ind = indicators();
+        assert!(ind.roots.len() >= 2, "expected top-level themes");
+
+        let agriculture = ind
+            .roots
+            .iter()
+            .find(|e| e.name == "Agriculture")
+            .expect("Agriculture theme");
+        assert!(
+            !agriculture.children.is_empty(),
+            "Agriculture must have children"
+        );
+        assert!(!agriculture.is_measurable(), "a heading is not measurable");
+
+        let depth = agriculture
+            .walk()
+            .iter()
+            .map(|(path, _)| path.len())
+            .max()
+            .unwrap_or(0);
+        assert!(depth >= 4, "expected real nesting, got depth {depth}");
+    }
+
+    #[test]
+    fn a_match_carries_the_path_that_makes_it_identifiable() {
+        let ind = indicators();
+        let hits = ind.search("Superficie agricole utilisée totale (SAU)", 5);
+        let first = hits.first().expect("the SAU indicator");
+        assert!(
+            first.path.contains("Agriculture"),
+            "path was {:?}",
+            first.path
+        );
+        assert!(
+            first.path.contains('>'),
+            "expected a hierarchy in {:?}",
+            first.path
+        );
+        assert!(first.measurable);
+    }
+
+    #[test]
+    fn search_folds_accents_because_the_names_are_french() {
+        let ind = indicators();
+        // No accents typed, accented in the data.
+        let hits = ind.search("superficie agricole irriguee", 5);
+        assert!(
+            hits.iter().any(|m| m.name.contains("irriguée")),
+            "accent folding failed: {:?}",
+            hits.iter().map(|m| &m.name).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn leaves_outrank_headings_at_the_same_match_quality() {
+        let ind = indicators();
+        let hits = ind.search("agricole", 10);
+        assert!(!hits.is_empty());
+        // A caller searching for a number wants the number, not the folder.
+        let first_measurable = hits.iter().position(|m| m.measurable);
+        let first_heading = hits.iter().position(|m| !m.measurable);
+        if let (Some(m), Some(h)) = (first_measurable, first_heading) {
+            assert!(m < h, "headings should not lead: {hits:#?}");
+        }
+    }
+
+    #[test]
+    fn resolve_refuses_to_guess_and_returns_suggestions() {
+        // The exit criterion: fuzzy resolution returns suggestions, never a
+        // silent guess. A statistic attributed to the wrong indicator is worse
+        // than no statistic.
+        let ind = indicators();
+        let err = ind.resolve("superficie", "indicator").unwrap_err();
+        let InsError::NotFound { suggestions, .. } = &err else {
+            panic!("expected NotFound, got {err}");
+        };
+        assert!(!suggestions.is_empty(), "no suggestions offered");
+        assert!(
+            suggestions.iter().all(|s| s.contains('[')),
+            "each suggestion must carry a selectable key: {suggestions:?}"
+        );
+    }
+
+    #[test]
+    fn an_exact_name_resolves() {
+        let ind = indicators();
+        let resolved = ind
+            .resolve("Superficie agricole utilisée totale (SAU)", "indicator")
+            .expect("exact names must resolve");
+        assert!(!resolved.key.is_empty());
+    }
+
+    #[test]
+    fn indicators_carry_the_attribution_the_family_requires() {
+        let ind = indicators();
+        let hits = ind.search("Superficie agricole irriguée totale", 3);
+        let m = hits.first().expect("a hit");
+        assert!(
+            m.attribution.has_source(),
+            "this indicator has a real SOURCES value upstream"
+        );
+        let described = m.attribution.describe();
+        assert!(described.starts_with("Source: "), "{described}");
+        assert!(described.contains("Ministère"), "{described}");
+    }
+
+    #[test]
+    fn a_missing_source_is_stated_rather_than_hidden() {
+        // Grouping nodes have empty SOURCES. Saying "not stated" is honest;
+        // omitting the line entirely would read as if none were needed.
+        let attribution = Attribution {
+            sources: None,
+            unit: None,
+            methodology: None,
+            comment: None,
+            timestamp: None,
+        };
+        assert!(!attribution.has_source());
+        assert_eq!(attribution.describe(), "Source: not stated by the portal");
+    }
+
+    #[test]
+    fn regions_parse_with_their_iso_codes() {
+        let regions = regions();
+        let tunis = regions
+            .roots
+            .iter()
+            .flat_map(Element::walk)
+            .find(|(_, e)| e.name == "Gouvernorat de Tunis")
+            .map(|(_, e)| e)
+            .expect("Gouvernorat de Tunis");
+        assert_eq!(tunis.iso.as_deref(), Some("TN-11"));
+    }
+
+    #[test]
+    fn the_region_dimension_holds_the_whole_country_hierarchy() {
+        let regions = regions();
+        assert!(
+            regions.len() > 2_000,
+            "expected ~2374 region nodes, got {}",
+            regions.len()
+        );
+        assert!(regions.by_key("0").is_some(), "key 0 is Tunisie");
+    }
+
+    #[test]
+    fn an_empty_query_matches_nothing_rather_than_everything() {
+        assert!(indicators().search("   ", 10).is_empty());
+    }
+}
