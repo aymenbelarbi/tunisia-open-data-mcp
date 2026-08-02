@@ -1,0 +1,39 @@
+[package]
+name = "tn-ckan-server"
+description = "The CKAN MCP server, as a library. Four portals share one implementation with different profiles."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+futures.workspace = true
+rmcp = { workspace = true, features = ["server", "macros", "schemars", "transport-io"] }
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tn-cache.workspace = true
+# `mcp` gives `From<CkanError> for ToolFailure`, and pulls in `tn-http/mcp` too,
+# so transport and CKAN failures classify identically.
+tn-ckan-client = { workspace = true, features = ["mcp"] }
+tn-http.workspace = true
+tn-mcp-common.workspace = true
+tn-mcp-security.workspace = true
+tn-tabular = { workspace = true, features = ["mcp"] }
+url.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "sync"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+
+[features]
+# Live portal tests. Excluded from required CI: several portals are measurably
+# flaky and would produce false failures.
+live-tests = []
+
+[lints]
+workspace = true

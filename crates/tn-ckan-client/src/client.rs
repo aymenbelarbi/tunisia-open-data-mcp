@@ -1,6 +1,7 @@
 //! The CKAN Action API client.
 
 use serde::de::DeserializeOwned;
+use std::collections::BTreeMap;
 use tn_http::{HostAllowlist, PortalClient, PortalClientConfig};
 use url::Url;
 
@@ -306,6 +307,57 @@ impl CkanClient {
         .await
     }
 
+    /// Query a DataStore resource with filters, projection and paging.
+    ///
+    /// The richer counterpart to [`Self::datastore_search`]. Everything CKAN's
+    /// filter API can express is here; everything it cannot — comparisons,
+    /// joins, aggregation — would have needed `datastore_search_sql`, which
+    /// returns HTTP 500 with an HTML body on data.gov.tn and is therefore
+    /// deliberately absent from this crate.
+    ///
+    /// # Errors
+    ///
+    /// [`CkanError::Unsupported`] when the portal has no DataStore at all, or
+    /// [`CkanError::Api`] when it rejects the query — an unknown column name is
+    /// the usual cause.
+    pub async fn datastore_query(
+        &self,
+        resource_id: &str,
+        query: &DatastoreQuery,
+    ) -> Result<DatastoreSearchResult, CkanError> {
+        if !self.capabilities.supports_row_queries() {
+            return Err(CkanError::Unsupported {
+                portal: self.portal.clone(),
+                capability: "datastore_search",
+            });
+        }
+
+        let limit = query.limit.to_string();
+        let offset = query.offset.to_string();
+        let filters = query.filters_json();
+        let fields = (!query.fields.is_empty()).then(|| query.fields.join(","));
+
+        let mut params: Vec<(&str, &str)> = vec![
+            ("resource_id", resource_id),
+            ("limit", &limit),
+            ("offset", &offset),
+        ];
+        if let Some(filters) = filters.as_deref() {
+            params.push(("filters", filters));
+        }
+        if let Some(fields) = fields.as_deref() {
+            params.push(("fields", fields));
+        }
+        if let Some(q) = query.q.as_deref() {
+            params.push(("q", q));
+        }
+        if let Some(sort) = query.sort.as_deref() {
+            params.push(("sort", sort));
+        }
+
+        self.call("datastore_search", &params).await
+    }
+
     /// Fetch one page of the catalog as DCAT JSON.
     ///
     /// # This is paginated, not a bulk dump
@@ -351,6 +403,87 @@ impl CkanClient {
 
     /// Datasets returned per page by [`Self::dcat_page`].
     pub const DCAT_PAGE_SIZE: usize = 100;
+}
+
+/// Parameters for [`CkanClient::datastore_query`].
+///
+/// `datastore_search` takes exact-match `filters` as a JSON object, a full-text
+/// `q`, and a `fields` projection. Notably it does **not** take comparisons —
+/// there is no "greater than" — and the SQL endpoint that would provide them
+/// returns HTTP 500 on data.gov.tn, so exact match and full text are the whole
+/// query surface. That is also the safer design: a filter API cannot be
+/// injected into the way a SQL string can.
+#[derive(Debug, Clone, Default)]
+pub struct DatastoreQuery {
+    /// Exact-match column filters.
+    pub filters: BTreeMap<String, String>,
+    /// Full-text search across the resource.
+    pub q: Option<String>,
+    /// Columns to return. Empty means all.
+    pub fields: Vec<String>,
+    /// Sort expression, e.g. `year desc`.
+    pub sort: Option<String>,
+    /// Page size.
+    pub limit: u32,
+    /// Offset.
+    pub offset: u32,
+}
+
+impl DatastoreQuery {
+    /// A query returning `limit` rows from the start.
+    #[must_use]
+    pub fn new(limit: u32) -> Self {
+        Self {
+            limit,
+            ..Self::default()
+        }
+    }
+
+    /// Require a column to equal a value.
+    #[must_use]
+    pub fn filter(mut self, column: impl Into<String>, value: impl Into<String>) -> Self {
+        self.filters.insert(column.into(), value.into());
+        self
+    }
+
+    /// Restrict the columns returned.
+    #[must_use]
+    pub fn fields(mut self, fields: impl IntoIterator<Item = String>) -> Self {
+        self.fields = fields.into_iter().collect();
+        self
+    }
+
+    /// Full-text search within the resource.
+    #[must_use]
+    pub fn text(mut self, q: impl Into<String>) -> Self {
+        self.q = Some(q.into());
+        self
+    }
+
+    /// Skip rows.
+    #[must_use]
+    pub fn offset(mut self, offset: u32) -> Self {
+        self.offset = offset;
+        self
+    }
+
+    /// Sort expression.
+    #[must_use]
+    pub fn sort(mut self, sort: impl Into<String>) -> Self {
+        self.sort = Some(sort.into());
+        self
+    }
+
+    /// The `filters` parameter as CKAN wants it: a JSON object.
+    ///
+    /// Serialised rather than hand-built, so a column name or value containing
+    /// a quote produces valid JSON instead of a broken query.
+    fn filters_json(&self) -> Option<String> {
+        if self.filters.is_empty() {
+            return None;
+        }
+        serde_json::to_string(&self.filters).ok()
+    }
 }
 
 /// Parameters for [`CkanClient::package_search`].

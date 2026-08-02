@@ -1,0 +1,676 @@
+//! Finding datasets, and being honest about what a filter costs.
+//!
+//! # Sparse filters are the trap here
+//!
+//! `ckanext-scheming` gives the national catalog spatial and temporal fields,
+//! and Solr does index them — every one probed is usable as an `fq`. The
+//! problem is coverage. Measured against 2,897 datasets on
+//! `catalog.data.gov.tn`:
+//!
+//! | Field | Datasets carrying it | Share |
+//! |---|---|---|
+//! | `spatial_geoName` | 53 | 1.8% |
+//! | `spatial_geoLevel` | 209 | 7.2% |
+//! | `temporal_startDate` | 160 | 5.5% |
+//! | `temporal_frequency` | 630 | 21.7% |
+//!
+//! So "datasets covering Sfax, updated yearly" is a filter that quietly
+//! discards 98% of the catalog — and a caller cannot tell an empty result from
+//! a sparsely-populated field. Every sparse filter therefore attaches a
+//! [`Caveat::PartialCoverage`] naming its coverage.
+//!
+//! Two related surprises from the same probe: `spatial_geoName` values are in
+//! **Arabic** (`كامل تراب الجمهورية`), and `spatial_geoLevel` values are
+//! lowercase English (`national`). A caller filtering for `"Sfax"` finds one
+//! dataset.
+//!
+//! # `national_theme` is not used
+//!
+//! It is a scheming field polluted with raw UUIDs and test junk —
+//! `ntheme_test` appears on 151 datasets. `groups` is clean, indexed, and
+//! covers 42% of the catalog for a single theme.
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use tn_cache::{Clock as _, SystemClock};
+use tn_ckan_client::{CkanClient, Package, Resource, SearchQuery};
+use tn_mcp_common::{Caveat, Provenance, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_mcp_security::{Budget, redact_url, validate};
+
+use crate::profile::{PortalId, PortalProfile};
+
+/// Largest page a single search may return.
+const MAX_LIMIT: u32 = 50;
+/// Default page size.
+const DEFAULT_LIMIT: u32 = 10;
+
+/// Measured coverage of the sparse scheming filters on the national catalog.
+///
+/// `(field, datasets_carrying_it, catalog_size)`, from
+/// `crates/tn-ckan-client/tests/solr_fields.rs` against `catalog.data.gov.tn`
+/// in 2026-08. Used to warn rather than to gate: the filters work, they are
+/// just narrow.
+const SPARSE_COVERAGE: &[(&str, u32, u32)] = &[
+    ("spatial_geoName", 53, 2_897),
+    ("spatial_geoLevel", 209, 2_897),
+    ("temporal_frequency", 630, 2_897),
+];
+
+/// Arguments to `search_tunisian_open_data`.
+#[derive(Debug, Default, Deserialize, JsonSchema)]
+pub struct SearchArgs {
+    /// Portal to search. Defaults to `data-gov-tn`, the national catalog,
+    /// which harvests the sector portals.
+    #[serde(default)]
+    pub portal: Option<PortalId>,
+
+    /// Free-text query. Matches French and Arabic titles, descriptions and
+    /// tags, because CKAN indexes `title`, `title_ar`, `tag_string_fr` and
+    /// `tag_string_ar` together.
+    #[serde(default)]
+    pub query: Option<String>,
+
+    /// Theme slug from `list_themes`, for example
+    /// `agriculture-ressources-hydrauliques-et-peche-maritime`.
+    #[serde(default)]
+    pub theme: Option<String>,
+
+    /// Resource format, such as `CSV`, `XLSX` or `XLS`. Matches datasets
+    /// having at least one resource in that format.
+    #[serde(default)]
+    pub format: Option<String>,
+
+    /// Geographic name. **Values are in Arabic** on the national catalog, and
+    /// only ~1.8% of datasets carry this field at all.
+    #[serde(default)]
+    pub spatial_name: Option<String>,
+
+    /// Geographic level, lowercase English such as `national`. Present on
+    /// ~7.2% of datasets.
+    #[serde(default)]
+    pub spatial_level: Option<String>,
+
+    /// Update frequency, such as `monthly` or `annual`. Present on ~21.7% of
+    /// datasets.
+    #[serde(default)]
+    pub temporal_frequency: Option<String>,
+
+    /// Keep only datasets with at least one DataStore-queryable resource.
+    ///
+    /// Applied to the returned page, not in the query — CKAN does not index
+    /// `datastore_active` — so it narrows the page rather than the search.
+    #[serde(default)]
+    pub datastore_only: Option<bool>,
+
+    /// Results per page, 1–50. Defaults to 10.
+    #[serde(default)]
+    pub limit: Option<u32>,
+
+    /// Offset for paging. Defaults to 0.
+    #[serde(default)]
+    pub offset: Option<u32>,
+}
+
+/// A dataset, trimmed to what a model needs to choose one.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct DatasetSummary {
+    /// CKAN name (slug). Pass this to `get_dataset_metadata`.
+    pub name: String,
+    /// CKAN UUID.
+    pub id: String,
+    /// Title, usually French.
+    pub title: String,
+    /// Arabic title, when present.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title_ar: Option<String>,
+    /// Description, bounded and sanitised.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notes: Option<String>,
+    /// Publishing organisation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub organization: Option<String>,
+    /// Theme slugs.
+    pub themes: Vec<String>,
+    /// Distinct resource formats present.
+    pub formats: Vec<String>,
+    /// How many resources this dataset has.
+    pub resource_count: usize,
+    /// How many are DataStore-queryable.
+    ///
+    /// Zero is the common case and is not a defect: it means the data is in
+    /// files, so use the tabular tools rather than a row query.
+    pub datastore_resource_count: usize,
+    /// Geographic scope, when the dataset declares one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spatial_name: Option<String>,
+    /// Update frequency, when declared.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temporal_frequency: Option<String>,
+    /// Last modification recorded by CKAN.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_modified: Option<String>,
+}
+
+/// A page of search results.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct SearchResults {
+    /// Portal searched.
+    pub portal: PortalId,
+    /// Datasets matching the query across the whole catalog.
+    pub total_matched: u64,
+    /// Datasets in this page.
+    pub returned: usize,
+    /// Offset to pass for the next page, absent when this is the last one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<u32>,
+    /// The datasets.
+    pub datasets: Vec<DatasetSummary>,
+}
+
+/// Build the Solr filter string, collecting caveats for sparse fields.
+fn build_filters(args: &SearchArgs) -> Result<(Vec<String>, Vec<Caveat>), ToolFailure> {
+    let mut filters = Vec::new();
+    let mut caveats = Vec::new();
+
+    // A theme is a CKAN group slug, so it validates like any other name — and
+    // it is interpolated into a query string, so it must.
+    if let Some(theme) = &args.theme {
+        validate::ckan_name(theme).map_err(|e| {
+            ToolFailure::new(
+                ToolErrorKind::InvalidArguments,
+                format!("{e}. Call `list_themes` for the valid slugs."),
+            )
+        })?;
+        filters.push(format!("groups:\"{theme}\""));
+    }
+
+    if let Some(format) = &args.format {
+        let format = format.trim();
+        if !format
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-')
+        {
+            return Err(ToolFailure::new(
+                ToolErrorKind::InvalidArguments,
+                format!("format `{format}` is not a plausible format name"),
+            ));
+        }
+        filters.push(format!("res_format:\"{}\"", format.to_ascii_uppercase()));
+    }
+
+    // The sparse three. Values here are portal content — Arabic place names,
+    // for instance — so they are quoted rather than character-validated, and
+    // any embedded quote is dropped so the filter cannot be broken open.
+    let mut sparse = |field: &str, value: &Option<String>, filters: &mut Vec<String>| {
+        if let Some(value) = value {
+            let cleaned = value.replace(['"', '\\'], "");
+            filters.push(format!("{field}:\"{cleaned}\""));
+            if let Some((_, carrying, total)) =
+                SPARSE_COVERAGE.iter().find(|(name, _, _)| *name == field)
+            {
+                caveats.push(Caveat::PartialCoverage {
+                    detail: format!(
+                        "filtering on `{field}` restricts the search to the {carrying} of \
+                         {total} datasets that declare it ({:.1}% of the catalog); datasets \
+                         that simply omit the field are excluded, not absent",
+                        f64::from(*carrying) * 100.0 / f64::from(*total)
+                    ),
+                });
+            }
+        }
+    };
+    sparse("spatial_geoName", &args.spatial_name, &mut filters);
+    sparse("spatial_geoLevel", &args.spatial_level, &mut filters);
+    sparse("temporal_frequency", &args.temporal_frequency, &mut filters);
+
+    Ok((filters, caveats))
+}
+
+/// Summarise a package for a search result.
+fn summarise(package: &Package, budget: &Budget) -> (DatasetSummary, bool) {
+    let mut sanitised = false;
+    let mut clean = |text: &str| -> String {
+        let (out, changed) = budget.sanitize_text(text);
+        sanitised |= changed;
+        out
+    };
+
+    let mut formats: Vec<String> = package
+        .resources
+        .iter()
+        .filter_map(|r| r.format.as_ref())
+        .map(|f| f.trim().to_ascii_uppercase())
+        .filter(|f| !f.is_empty())
+        .collect();
+    formats.sort_unstable();
+    formats.dedup();
+
+    let title = clean(&package.title);
+    let title_ar = package.title_ar.as_deref().map(&mut clean);
+    let notes = package.notes.as_deref().map(&mut clean);
+
+    let summary = DatasetSummary {
+        name: package.name.clone(),
+        id: package.id.clone(),
+        title,
+        title_ar,
+        notes,
+        organization: package.organization.as_ref().map(|o| o.name.clone()),
+        themes: package.groups.iter().map(|g| g.name.clone()).collect(),
+        formats,
+        resource_count: package.resources.len(),
+        datastore_resource_count: package
+            .resources
+            .iter()
+            .filter(|r| r.datastore_active)
+            .count(),
+        spatial_name: package.spatial_geo_name.clone(),
+        temporal_frequency: package.temporal_frequency.clone(),
+        last_modified: package.metadata_modified.clone(),
+    };
+    (summary, sanitised)
+}
+
+/// Run a search against one portal.
+pub(crate) async fn search(
+    client: &CkanClient,
+    profile: &PortalProfile,
+    args: &SearchArgs,
+) -> Result<ResultEnvelope<SearchResults>, ToolFailure> {
+    let limit = args.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
+    let offset = args.offset.unwrap_or(0);
+
+    let (filters, mut caveats) = build_filters(args)?;
+
+    // `SearchQuery::text` is a constructor rather than a setter, so the free-text
+    // case builds a different starting value than the filter-only case.
+    let mut query = match args
+        .query
+        .as_deref()
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+    {
+        Some(text) => SearchQuery::text(text),
+        None => SearchQuery::default(),
+    }
+    .rows(limit)
+    .start(offset);
+    for filter in &filters {
+        query = query.filter(filter.clone());
+    }
+
+    let result = client.package_search(&query).await?;
+
+    let budget = Budget::preview();
+    let mut sanitised_any = false;
+    let mut datasets: Vec<DatasetSummary> = result
+        .results
+        .iter()
+        .map(|p| {
+            let (summary, sanitised) = summarise(p, &budget);
+            sanitised_any |= sanitised;
+            summary
+        })
+        .collect();
+
+    // `datastore_active` lives on the resource and is not indexed, so this can
+    // only narrow the page that came back. Say so rather than letting the
+    // caller read `returned` as a catalog-wide count.
+    let requested_datastore_only = args.datastore_only.unwrap_or(false);
+    if requested_datastore_only {
+        let before = datasets.len();
+        datasets.retain(|d| d.datastore_resource_count > 0);
+        if datasets.len() < before {
+            caveats.push(Caveat::PartialCoverage {
+                detail: format!(
+                    "`datastore_only` removed {} of {before} results from this page after the \
+                     search ran; CKAN does not index `datastore_active`, so `total_matched` \
+                     still counts datasets that were filtered out here",
+                    before - datasets.len()
+                ),
+            });
+        }
+    }
+
+    let returned = datasets.len();
+    let consumed = u64::from(offset) + result.results.len() as u64;
+    let next_offset = (consumed < result.count && !result.results.is_empty())
+        .then(|| offset + result.results.len() as u32);
+
+    if sanitised_any {
+        caveats.push(Caveat::PortalSourcedText);
+    }
+    if profile.is_plaintext() {
+        caveats.push(Caveat::PlaintextTransport {
+            host: profile.host().to_owned(),
+        });
+    }
+
+    let provenance = Provenance::new(profile.id.as_str(), SystemClock.now_unix())
+        .from_url(dataset_search_url(profile));
+
+    Ok(ResultEnvelope::new(
+        SearchResults {
+            portal: profile.id,
+            total_matched: result.count,
+            returned,
+            next_offset,
+            datasets,
+        },
+        provenance,
+    )
+    .with_caveats(caveats))
+}
+
+/// The search endpoint, redacted for provenance.
+fn dataset_search_url(profile: &PortalProfile) -> String {
+    let raw = format!("{}/api/3/action/package_search", profile.base_url);
+    url::Url::parse(&raw).map_or(raw, |u| redact_url(&u))
+}
+
+/// A resource, with the answer to "how do I read this?".
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct ResourceSummary {
+    /// Resource UUID.
+    pub id: String,
+    /// Resource name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// Declared format, uppercased.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub format: Option<String>,
+    /// Whether rows can be queried directly.
+    pub datastore_active: bool,
+    /// Size in bytes, when the portal reports one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size_bytes: Option<u64>,
+    /// Download URL.
+    pub url: String,
+    /// Which tool to use on this resource next.
+    pub access: String,
+}
+
+/// Describe how a resource can be read.
+///
+/// This is the sentence that decides the model's next call, so it names a tool
+/// rather than describing a situation.
+fn access_hint(resource: &Resource) -> String {
+    if resource.datastore_active {
+        return "Rows are queryable directly: use `query_tabular_dataset` with this \
+                resource_id."
+            .to_owned();
+    }
+    // Empty-string formats occur upstream and must fall to the `None` arm:
+    // a hint reading "Format `` is neither…" tells the caller nothing.
+    match resource
+        .format
+        .as_deref()
+        .map(str::trim)
+        .filter(|f| !f.is_empty())
+        .map(str::to_ascii_uppercase)
+        .as_deref()
+    {
+        Some("CSV" | "TSV" | "XLSX" | "XLS") => {
+            "Not in the DataStore, but the file is machine-readable: use \
+             `read_tabular_resource` to download and parse it."
+                .to_owned()
+        }
+        Some("PDF") => "PDF, which this server does not parse. There is no way to read \
+                        rows from it here; look for another resource on the same dataset."
+            .to_owned(),
+        Some(other) => format!(
+            "Format `{other}` is neither DataStore-queryable nor a supported tabular file, \
+             so rows cannot be read here. The download URL is provided as-is."
+        ),
+        None => "The portal declares no format for this resource, so it cannot be parsed \
+                 without downloading it blind. Treat the URL as a plain download."
+            .to_owned(),
+    }
+}
+
+/// Summarise a resource.
+pub(crate) fn summarise_resource(resource: &Resource) -> ResourceSummary {
+    ResourceSummary {
+        id: resource.id.clone(),
+        name: resource.name.clone(),
+        format: resource
+            .format
+            .as_deref()
+            .map(str::trim)
+            .filter(|f| !f.is_empty())
+            .map(str::to_ascii_uppercase),
+        datastore_active: resource.datastore_active,
+        size_bytes: resource.size_bytes(),
+        url: resource.url.clone(),
+        access: access_hint(resource),
+    }
+}
+
+/// Resolve a portal argument, defaulting to the national catalog.
+pub(crate) fn portal_or_default(portal: Option<PortalId>) -> PortalId {
+    portal.unwrap_or(PortalId::DataGovTn)
+}
+
+/// Validate a dataset identifier before it becomes part of a request path.
+pub(crate) fn checked_dataset_id(value: &str) -> Result<&str, ToolFailure> {
+    validate::ckan_name_or_uuid(value).map_err(|e| {
+        ToolFailure::new(
+            ToolErrorKind::InvalidArguments,
+            format!("{e}. Use the `name` or `id` from a search result."),
+        )
+    })
+}
+
+/// Validate a resource UUID.
+pub(crate) fn checked_resource_id(value: &str) -> Result<&str, ToolFailure> {
+    validate::ckan_uuid(value).map_err(|e| {
+        ToolFailure::new(
+            ToolErrorKind::InvalidArguments,
+            format!("{e}. Use the `id` of a resource from `get_dataset_metadata`."),
+        )
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(
+        clippy::expect_used,
+        clippy::unwrap_used,
+        clippy::panic,
+        clippy::indexing_slicing
+    )]
+
+    use super::*;
+
+    #[test]
+    fn sparse_filters_always_carry_a_coverage_caveat() {
+        // The trap this module exists to close: "datasets covering Sfax" reads
+        // like a narrowing, but discards 98% of the catalog on a technicality.
+        let args = SearchArgs {
+            spatial_name: Some("Sfax".to_owned()),
+            ..SearchArgs::default()
+        };
+        let (filters, caveats) = build_filters(&args).unwrap();
+        assert_eq!(filters, ["spatial_geoName:\"Sfax\""]);
+        assert_eq!(caveats.len(), 1);
+        let Caveat::PartialCoverage { detail } = &caveats[0] else {
+            panic!("expected partial coverage, got {:?}", caveats[0]);
+        };
+        assert!(detail.contains("53 of 2897"), "{detail}");
+        assert!(detail.contains("excluded, not absent"), "{detail}");
+    }
+
+    #[test]
+    fn every_sparse_filter_is_covered_by_the_table() {
+        for (field, value) in [
+            (
+                "spatial_geoName",
+                SearchArgs {
+                    spatial_name: Some("x".into()),
+                    ..Default::default()
+                },
+            ),
+            (
+                "spatial_geoLevel",
+                SearchArgs {
+                    spatial_level: Some("x".into()),
+                    ..Default::default()
+                },
+            ),
+            (
+                "temporal_frequency",
+                SearchArgs {
+                    temporal_frequency: Some("x".into()),
+                    ..Default::default()
+                },
+            ),
+        ] {
+            let (_, caveats) = build_filters(&value).unwrap();
+            assert_eq!(caveats.len(), 1, "{field} produced no coverage caveat");
+        }
+    }
+
+    #[test]
+    fn dense_filters_do_not_cry_wolf() {
+        // groups covers 42% and res_format 41%; warning on those would train
+        // the model to ignore the warning that matters.
+        let args = SearchArgs {
+            theme: Some("agriculture-ressources-hydrauliques-et-peche-maritime".to_owned()),
+            format: Some("csv".to_owned()),
+            ..SearchArgs::default()
+        };
+        let (filters, caveats) = build_filters(&args).unwrap();
+        assert_eq!(
+            filters,
+            [
+                "groups:\"agriculture-ressources-hydrauliques-et-peche-maritime\"",
+                "res_format:\"CSV\"",
+            ]
+        );
+        assert!(caveats.is_empty());
+    }
+
+    #[test]
+    fn a_bad_theme_slug_points_at_list_themes() {
+        let args = SearchArgs {
+            theme: Some("../../status_show".to_owned()),
+            ..SearchArgs::default()
+        };
+        let err = build_filters(&args).unwrap_err();
+        assert_eq!(err.kind(), ToolErrorKind::InvalidArguments);
+        assert!(err.message().contains("list_themes"), "{}", err.message());
+    }
+
+    #[test]
+    fn portal_supplied_values_cannot_break_out_of_the_filter() {
+        // Spatial values are portal content — Arabic place names — so they are
+        // quoted rather than restricted, and quotes are stripped so a value
+        // cannot terminate the term and append its own.
+        let args = SearchArgs {
+            spatial_name: Some("x\" OR *:*  \"".to_owned()),
+            ..SearchArgs::default()
+        };
+        let (filters, _) = build_filters(&args).unwrap();
+        assert_eq!(filters, ["spatial_geoName:\"x OR *:*  \""]);
+        assert_eq!(
+            filters[0].matches('"').count(),
+            2,
+            "exactly one quoted term"
+        );
+    }
+
+    #[test]
+    fn arabic_spatial_values_survive_intact() {
+        // The real value on the national catalog. Mangling it would make the
+        // filter useless for the only content that populates it.
+        let args = SearchArgs {
+            spatial_name: Some("كامل تراب الجمهورية".to_owned()),
+            ..SearchArgs::default()
+        };
+        let (filters, _) = build_filters(&args).unwrap();
+        assert!(filters[0].contains("كامل تراب الجمهورية"), "{}", filters[0]);
+    }
+
+    #[test]
+    fn the_access_hint_names_a_tool_rather_than_describing_a_situation() {
+        let mut resource = Resource {
+            id: "id".into(),
+            package_id: None,
+            name: None,
+            name_ar: None,
+            description: None,
+            format: Some("CSV".into()),
+            url: "https://example.tn/f.csv".into(),
+            datastore_active: true,
+            mimetype: None,
+            size: None,
+            last_modified: None,
+            created: None,
+            extra: Default::default(),
+        };
+        assert!(access_hint(&resource).contains("query_tabular_dataset"));
+
+        resource.datastore_active = false;
+        assert!(access_hint(&resource).contains("read_tabular_resource"));
+
+        // PDF is 419 resources on the national catalog and readable by nothing
+        // here, so the hint must not imply a retry will help.
+        resource.format = Some("PDF".into());
+        let pdf = access_hint(&resource);
+        assert!(pdf.contains("does not parse"), "{pdf}");
+        assert!(!pdf.contains("read_tabular_resource"), "{pdf}");
+
+        resource.format = None;
+        assert!(access_hint(&resource).contains("no format"));
+
+        // A blank format string reaches the same arm as a missing one: the
+        // national catalog really does publish resources with `format: ""`,
+        // and "Format `` is neither…" tells the caller nothing.
+        resource.format = Some("   ".into());
+        assert!(access_hint(&resource).contains("no format"));
+    }
+
+    #[test]
+    fn resource_formats_are_normalised_for_matching() {
+        let resource = Resource {
+            id: "id".into(),
+            package_id: None,
+            name: Some("f".into()),
+            name_ar: None,
+            description: None,
+            format: Some(" csv ".into()),
+            url: "https://example.tn/f.csv".into(),
+            datastore_active: false,
+            mimetype: None,
+            size: None,
+            last_modified: None,
+            created: None,
+            extra: Default::default(),
+        };
+        assert_eq!(summarise_resource(&resource).format.as_deref(), Some("CSV"));
+    }
+
+    #[test]
+    fn the_default_portal_is_the_one_that_harvests_the_others() {
+        assert_eq!(portal_or_default(None), PortalId::DataGovTn);
+        assert_eq!(
+            portal_or_default(Some(PortalId::Agridata)),
+            PortalId::Agridata
+        );
+    }
+
+    #[test]
+    fn identifiers_are_validated_with_a_pointer_to_where_to_get_one() {
+        assert!(checked_dataset_id("referentiel-national-d-arret").is_ok());
+        let err = checked_dataset_id("../status_show").unwrap_err();
+        assert!(err.message().contains("search result"), "{}", err.message());
+
+        assert!(checked_resource_id("7940df8b-7f90-4b59-83e4-fa58b37c8a7b").is_ok());
+        let err = checked_resource_id("not-a-uuid").unwrap_err();
+        assert!(
+            err.message().contains("get_dataset_metadata"),
+            "{}",
+            err.message()
+        );
+    }
+}

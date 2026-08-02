@@ -19,6 +19,7 @@ tn-mcp-common = { version = "0.1.0", path = "crates/tn-mcp-common" }
 tn-mcp-security = { version = "0.1.0", path = "crates/tn-mcp-security" }
 tn-http = { version = "0.1.0", path = "crates/tn-http" }
 tn-ckan-client = { version = "0.1.0", path = "crates/tn-ckan-client" }
+tn-ckan-server = { version = "0.1.0", path = "crates/tn-ckan-server" }
 tn-ins-client = { version = "0.1.0", path = "crates/tn-ins-client" }
 tn-tabular = { version = "0.1.0", path = "crates/tn-tabular" }
 tn-html-crawl = { version = "0.1.0", path = "crates/tn-html-crawl" }

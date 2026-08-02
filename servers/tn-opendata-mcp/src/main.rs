@@ -1,35 +1,23 @@
 //! Bundled MCP server for the Tunisian government open-data portals.
 //!
-//! This is the default artifact. Portal-specific binaries exist for debugging
-//! and specialist installs, but most users should run this one.
+//! This is the default artifact, serving all four CKAN portals from one
+//! process. That matters beyond convenience: because the national catalog
+//! harvests the sector portals, a bundled server can answer from a sibling when
+//! one portal is down, which a single-portal binary cannot.
+//!
+//! The four per-portal binaries exist for debugging and specialist installs.
+//!
+//! Everything of substance is in `tn-ckan-server`. This binary chooses portals.
 //!
 //! Transport is stdio; Streamable HTTP arrives with remote mode (M6).
 
 use anyhow::Result;
-
-fn init_tracing() {
-    // Logs go to stderr: stdout carries the JSON-RPC stream and must not be
-    // polluted by diagnostics.
-    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
-    tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .with_writer(std::io::stderr)
-        .init();
-}
+use tn_ckan_server::{PortalId, init_tracing, serve_stdio};
 
 #[tokio::main]
 async fn main() -> Result<()> {
     init_tracing();
-
-    tracing::info!(
-        version = env!("CARGO_PKG_VERSION"),
-        "tn-opendata-mcp starting"
-    );
-
-    // Portal registry and tool surface land in M3. Until then the binary builds
-    // and runs but serves nothing, which is the honest state of the workspace.
-    tracing::warn!("no portals are wired yet — see milestone M3");
-
-    Ok(())
+    serve_stdio("tn-opendata-mcp", &PortalId::ALL)
+        .await
+        .map_err(|e| anyhow::anyhow!("{e}"))
 }

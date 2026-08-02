@@ -1,0 +1,55 @@
+//! The CKAN MCP server, as a library.
+//!
+//! Four portals — the national catalog, agriculture, transport and culture —
+//! run the same CKAN software with different configuration. So they get one
+//! implementation and four [`PortalProfile`]s, not four copied crates: a fix to
+//! search behaviour lands once, and the differences between the portals are
+//! visible in a single file instead of diffused across four.
+//!
+//! `servers/` holds only thin binaries over this crate — the bundled
+//! `tn-opendata-mcp` serving all four, and the per-portal binaries serving one
+//! each.
+//!
+//! # Degrading rather than failing
+//!
+//! Three portals in this family are measurably flaky and one serves no HTTPS at
+//! all. [`PortalRegistry::connect_all`] therefore never fails: a portal that
+//! does not answer becomes [`PortalStatus::Unavailable`] with its reason kept
+//! verbatim, and the server starts anyway.
+//!
+//! That matters more than it sounds. A server that refuses to start unless all
+//! four portals answer is a server that is frequently down for no reason — and
+//! when it is down, there is nobody left to explain why.
+//!
+//! # Example
+//!
+//! ```no_run
+//! use std::sync::Arc;
+//! use tn_ckan_server::{CkanMcpServer, PortalRegistry};
+//!
+//! # async fn example() -> Result<(), Box<dyn std::error::Error>> {
+//! let registry = Arc::new(PortalRegistry::connect_all().await);
+//! let server = CkanMcpServer::new("tn-opendata-mcp", registry);
+//! # Ok(())
+//! # }
+//! ```
+
+mod discovery;
+mod profile;
+mod registry;
+mod rows;
+mod runtime;
+mod server;
+
+pub use discovery::{DatasetSummary, ResourceSummary, SearchArgs, SearchResults};
+pub use profile::{DatastoreCoverage, PortalId, PortalProfile};
+pub use registry::{PortalRegistry, PortalStatus};
+pub use rows::{
+    QueryArgs, QueryColumn, QueryOutcome, QueryResult, ReadArgs, TabularColumn, TabularResult,
+    parsed_file_cache,
+};
+pub use runtime::{init_tracing, serve_stdio};
+pub use server::{
+    CkanMcpServer, DatasetArgs, DatasetDetail, PortalArgs, PortalReport, ResourceArgs,
+    ResourceSchema, SchemaField, ThemeList,
+};

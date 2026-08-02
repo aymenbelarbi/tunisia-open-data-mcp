@@ -1,0 +1,387 @@
+//! Which portals exist, and what is peculiar about each.
+//!
+//! Four CKAN servers running the same code with different configuration. Making
+//! that a value rather than four copied crates is the whole point: a fix to
+//! search behaviour lands once.
+
+use std::fmt;
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use tn_ckan_client::CkanClientConfig;
+use tn_http::TlsProfile;
+use tn_mcp_common::{ToolErrorKind, ToolFailure};
+
+/// A portal in the CKAN family.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum PortalId {
+    /// The national catalog. Largest, and the one that harvests the others.
+    DataGovTn,
+    /// Agriculture. Small catalog, but by far the best DataStore coverage.
+    Agridata,
+    /// Transport.
+    Transport,
+    /// Culture. **Plaintext HTTP only** — it serves no HTTPS at all.
+    Openculture,
+}
+
+impl PortalId {
+    /// Every portal, in a fixed order.
+    ///
+    /// Fixed rather than incidental: this order reaches the model through
+    /// `list_portals`, and a listing that reshuffles between calls invalidates
+    /// client and prompt caches for no reason.
+    pub const ALL: [Self; 4] = [
+        Self::DataGovTn,
+        Self::Agridata,
+        Self::Transport,
+        Self::Openculture,
+    ];
+
+    /// The stable identifier used in tool arguments.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::DataGovTn => "data-gov-tn",
+            Self::Agridata => "agridata",
+            Self::Transport => "transport",
+            Self::Openculture => "openculture",
+        }
+    }
+
+    /// Resolve a caller-supplied portal identifier.
+    ///
+    /// # Errors
+    ///
+    /// [`ToolFailure`] with [`ToolErrorKind::InvalidArguments`], listing the
+    /// valid values — a model that mistyped one can fix it from the message.
+    pub fn parse(value: &str) -> Result<Self, ToolFailure> {
+        Self::ALL
+            .into_iter()
+            .find(|p| p.as_str() == value)
+            .ok_or_else(|| {
+                ToolFailure::new(
+                    ToolErrorKind::InvalidArguments,
+                    format!(
+                        "unknown portal `{value}`; expected one of: {}",
+                        Self::ALL
+                            .iter()
+                            .map(|p| p.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ),
+                )
+            })
+    }
+}
+
+impl fmt::Display for PortalId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// How much of a portal's catalog is queryable row-by-row.
+///
+/// Reported as a **measurement with its sample size**, not as a live figure.
+/// Computing it live would mean walking every resource in the catalog on every
+/// call; quoting it without the sample size would imply a precision the probe
+/// does not have.
+// Serialize but not Deserialize: these values are compiled in and only ever
+// travel outwards, so the `&'static str` fields cost nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum DatastoreCoverage {
+    /// Sampled during reconnaissance.
+    Measured {
+        /// Resources found `datastore_active`.
+        active: u32,
+        /// Resources examined.
+        sampled: u32,
+        /// When, as `YYYY-MM`.
+        measured: &'static str,
+    },
+    /// Never sampled. Say so rather than guessing.
+    Unsampled,
+}
+
+impl DatastoreCoverage {
+    /// Share of sampled resources that were queryable, as a percentage.
+    #[must_use]
+    pub fn share_percent(self) -> Option<f64> {
+        match self {
+            Self::Measured {
+                active, sampled, ..
+            } if sampled > 0 => Some(f64::from(active) * 100.0 / f64::from(sampled)),
+            _ => None,
+        }
+    }
+
+    /// A sentence for the model, since a bare ratio invites over-reading.
+    #[must_use]
+    pub fn describe(self) -> String {
+        match self {
+            Self::Measured {
+                active,
+                sampled,
+                measured,
+            } => format!(
+                "{active} of {sampled} resources sampled in {measured} were DataStore-queryable \
+                 ({:.0}%). Coverage is per-resource: always check `datastore_active` on the \
+                 resource itself rather than assuming from this figure.",
+                self.share_percent().unwrap_or(0.0)
+            ),
+            Self::Unsampled => "DataStore coverage has not been measured for this portal. \
+                 Check `datastore_active` per resource."
+                .to_owned(),
+        }
+    }
+}
+
+/// Static configuration for one portal.
+///
+/// Everything here is a measured fact about the portal rather than a
+/// preference, which is why it is code and not a config file: a deployment that
+/// could set `openculture` to HTTPS would be a deployment that could not reach
+/// openculture.
+#[derive(Debug, Clone, Copy)]
+pub struct PortalProfile {
+    /// Which portal.
+    pub id: PortalId,
+    /// Human-facing name.
+    pub title: &'static str,
+    /// Base URL, including scheme.
+    pub base_url: &'static str,
+    /// Datasets counted during reconnaissance, for rough scale.
+    pub dataset_count: u32,
+    /// Measured row-query coverage.
+    pub datastore_coverage: DatastoreCoverage,
+    /// What the model should know before choosing this portal.
+    pub notes: &'static str,
+}
+
+impl PortalProfile {
+    /// The profile for a portal.
+    #[must_use]
+    pub const fn of(id: PortalId) -> Self {
+        match id {
+            PortalId::DataGovTn => Self {
+                id,
+                title: "Tunisian national open data catalog",
+                base_url: "https://catalog.data.gov.tn",
+                dataset_count: 2_897,
+                datastore_coverage: DatastoreCoverage::Measured {
+                    active: 73,
+                    sampled: 971,
+                    measured: "2026-08",
+                },
+                notes: "The largest catalog, and it harvests the sector portals — so it \
+                        usually holds a copy of what the others publish. Most resources are \
+                        files (XLSX 1212, CSV 1203, XLS 492, PDF 419) rather than queryable \
+                        tables.",
+            },
+            PortalId::Agridata => Self {
+                id,
+                title: "Agriculture, water resources and fisheries",
+                base_url: "https://catalog.agridata.tn",
+                dataset_count: 1_132,
+                datastore_coverage: DatastoreCoverage::Measured {
+                    active: 284,
+                    sampled: 455,
+                    measured: "2026-08",
+                },
+                notes: "By far the best row-query coverage in the family. Climate station \
+                        readings update hourly, and every value is typed as text upstream — \
+                        including the numbers.",
+            },
+            PortalId::Transport => Self {
+                id,
+                title: "Transport",
+                base_url: "https://catalogue-data.transport.tn",
+                dataset_count: 136,
+                datastore_coverage: DatastoreCoverage::Unsampled,
+                notes: "Small catalog with better-typed DataStore columns than agridata. \
+                        Reports no CKAN version and has no DCAT bulk export, so capability \
+                        detection matters here.",
+            },
+            PortalId::Openculture => Self {
+                id,
+                title: "Culture",
+                base_url: "http://www.openculture.gov.tn",
+                dataset_count: 328,
+                datastore_coverage: DatastoreCoverage::Unsampled,
+                notes: "Serves no HTTPS at all — port 443 resets — so every request and \
+                        response crosses the network unauthenticated. Results carry a \
+                        plaintext-transport caveat.",
+            },
+        }
+    }
+
+    /// The host, for TLS and allowlist decisions.
+    #[must_use]
+    pub fn host(&self) -> &'static str {
+        // Deliberately not parsed: these are literals in this file, and a
+        // parse here would introduce a failure mode for a value that cannot
+        // vary at runtime.
+        match self.id {
+            PortalId::DataGovTn => "catalog.data.gov.tn",
+            PortalId::Agridata => "catalog.agridata.tn",
+            PortalId::Transport => "catalogue-data.transport.tn",
+            PortalId::Openculture => "www.openculture.gov.tn",
+        }
+    }
+
+    /// The transport security profile this portal requires.
+    ///
+    /// Derived from [`tn_http::TlsProfile::for_host`] rather than stored, so
+    /// there is one source of truth for which hosts need the pinned Sectigo
+    /// intermediate and which serve no TLS. `profile_tls_matches_reality` pins
+    /// the answers so the quirk stays visible in review.
+    #[must_use]
+    pub fn tls(&self) -> TlsProfile {
+        TlsProfile::for_host(self.host())
+    }
+
+    /// Whether this portal is reached over plain HTTP.
+    ///
+    /// Surfaced to the model as a caveat rather than hidden: the content was
+    /// not authenticated in transit, and that is a property of the answer.
+    #[must_use]
+    pub fn is_plaintext(&self) -> bool {
+        matches!(self.tls(), TlsProfile::PlaintextHttp)
+    }
+
+    /// Build the CKAN client configuration for this portal.
+    ///
+    /// # Errors
+    ///
+    /// [`ToolFailure`] with [`ToolErrorKind::Internal`] if the base URL in this
+    /// file does not parse — a bug here, not a condition.
+    pub fn client_config(&self) -> Result<CkanClientConfig, ToolFailure> {
+        CkanClientConfig::new(self.base_url).map_err(|e| {
+            ToolFailure::new(
+                ToolErrorKind::Internal,
+                format!("portal {} has an unusable base URL: {e}", self.id),
+            )
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    #[test]
+    fn profile_tls_matches_reality() {
+        // The quirk this abstraction exists to keep visible. Each of these was
+        // measured, and two of them are surprising.
+        assert_eq!(
+            PortalProfile::of(PortalId::DataGovTn).tls(),
+            TlsProfile::Pinned,
+            "data.gov.tn sends the wrong intermediate; the chain needs the pin"
+        );
+        assert_eq!(
+            PortalProfile::of(PortalId::Agridata).tls(),
+            TlsProfile::Standard
+        );
+        assert_eq!(
+            PortalProfile::of(PortalId::Transport).tls(),
+            TlsProfile::Standard
+        );
+        assert_eq!(
+            PortalProfile::of(PortalId::Openculture).tls(),
+            TlsProfile::PlaintextHttp,
+            "openculture serves no HTTPS; port 443 resets"
+        );
+    }
+
+    #[test]
+    fn exactly_one_portal_is_plaintext() {
+        let plaintext: Vec<_> = PortalId::ALL
+            .iter()
+            .filter(|id| PortalProfile::of(**id).is_plaintext())
+            .collect();
+        assert_eq!(plaintext, [&PortalId::Openculture]);
+    }
+
+    #[test]
+    fn base_urls_match_their_hosts_and_schemes() {
+        for id in PortalId::ALL {
+            let profile = PortalProfile::of(id);
+            assert!(
+                profile.base_url.contains(profile.host()),
+                "{id}: base URL {} does not contain host {}",
+                profile.base_url,
+                profile.host()
+            );
+            let expects_https = !profile.is_plaintext();
+            assert_eq!(
+                profile.base_url.starts_with("https://"),
+                expects_https,
+                "{id}: scheme disagrees with the TLS profile"
+            );
+        }
+    }
+
+    #[test]
+    fn every_profile_builds_a_client_config() {
+        for id in PortalId::ALL {
+            PortalProfile::of(id)
+                .client_config()
+                .unwrap_or_else(|e| panic!("{id}: {e}"));
+        }
+    }
+
+    #[test]
+    fn portal_ids_round_trip_and_reject_junk() {
+        for id in PortalId::ALL {
+            assert_eq!(PortalId::parse(id.as_str()).unwrap(), id);
+        }
+        let err = PortalId::parse("data.gov.tn").unwrap_err();
+        assert_eq!(err.kind(), ToolErrorKind::InvalidArguments);
+        // The message has to name the alternatives, or a mistyped argument is
+        // a dead end.
+        assert!(err.message().contains("data-gov-tn"), "{}", err.message());
+    }
+
+    #[test]
+    fn the_portal_order_is_fixed() {
+        // `list_portals` output ordering is a client-cache contract.
+        assert_eq!(
+            PortalId::ALL.map(PortalId::as_str),
+            ["data-gov-tn", "agridata", "transport", "openculture"]
+        );
+    }
+
+    #[test]
+    fn coverage_reports_its_sample_size_or_admits_it_has_none() {
+        let national = PortalProfile::of(PortalId::DataGovTn).datastore_coverage;
+        let share = national.share_percent().expect("measured");
+        assert!((share - 7.5).abs() < 0.1, "expected ~7.5%, got {share}");
+        assert!(
+            national.describe().contains("971"),
+            "sample size must be stated"
+        );
+
+        let transport = PortalProfile::of(PortalId::Transport).datastore_coverage;
+        assert_eq!(transport.share_percent(), None);
+        assert!(
+            transport.describe().contains("not been measured"),
+            "an unsampled portal must say so rather than imply zero"
+        );
+    }
+
+    #[test]
+    fn agridata_has_the_best_coverage_and_the_national_catalog_the_worst() {
+        // The finding that justified `tn-tabular`, kept as an assertion so a
+        // future edit to these figures is deliberate.
+        let share = |id| PortalProfile::of(id).datastore_coverage.share_percent();
+        assert!(share(PortalId::Agridata) > share(PortalId::DataGovTn));
+        assert!(share(PortalId::DataGovTn).unwrap_or(100.0) < 10.0);
+    }
+}
