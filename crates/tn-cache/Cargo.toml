@@ -12,8 +12,14 @@ authors.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["fs", "sync"] }
+# `io-util` for the ownership lock marker; `fs` and `sync` for everything else.
+tokio = { workspace = true, features = ["fs", "io-util", "sync"] }
 tracing.workspace = true
+# Cache keys become filenames, so they are validated rather than trusted.
+tn-mcp-security.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
 
 [lints]
 workspace = true

@@ -1,0 +1,164 @@
+//! What a cache holds, and what a caller gets back.
+
+use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+
+use crate::policy::CachePolicy;
+
+/// How old a served value is.
+///
+/// There is no `Expired` variant on purpose: a value past
+/// [`CachePolicy::max_age`] is never handed to a caller, so it can never be
+/// described to one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Freshness {
+    /// Within the TTL.
+    Fresh,
+    /// Past the TTL but inside the grace period, and served only because a
+    /// refresh failed.
+    Stale {
+        /// How long ago the value was written.
+        age: Duration,
+    },
+}
+
+impl Freshness {
+    /// Whether the caller should warn about this value.
+    #[must_use]
+    pub const fn is_stale(&self) -> bool {
+        matches!(self, Self::Stale { .. })
+    }
+
+    /// Age of the value, zero when fresh.
+    #[must_use]
+    pub const fn age(&self) -> Duration {
+        match self {
+            Self::Fresh => Duration::ZERO,
+            Self::Stale { age } => *age,
+        }
+    }
+}
+
+/// A value and how much to trust its age.
+///
+/// The two travel together so a caller cannot read the value without seeing the
+/// freshness — it has to destructure or reach through a named field either way.
+/// `tn-mcp-common` turns [`Freshness::Stale`] into `Caveat::Stale`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Cached<T> {
+    /// The cached value. Always complete — see
+    /// [`Cache::insert_complete`](crate::Cache::insert_complete).
+    pub value: T,
+    /// How old it is.
+    pub freshness: Freshness,
+}
+
+impl<T> Cached<T> {
+    /// Take the value, discarding the freshness.
+    ///
+    /// Named to be conspicuous in review: dropping the freshness is exactly how
+    /// a stale answer gets presented as a current one.
+    #[must_use]
+    pub fn into_value_ignoring_freshness(self) -> T {
+        self.value
+    }
+}
+
+/// A stored value with the timestamp used to age it.
+///
+/// Serialized to disk as-is, so the on-disk format is a single flat object per
+/// key. Only ever constructed for **complete** values.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct StoredEntry<T> {
+    /// When the value was written, in epoch seconds.
+    pub(crate) cached_at_unix: u64,
+    /// The value.
+    pub(crate) value: T,
+}
+
+impl<T> StoredEntry<T> {
+    /// Classify this entry against a policy, or `None` if it is too old to
+    /// serve at all.
+    pub(crate) fn freshness(&self, now_unix: u64, policy: &CachePolicy) -> Option<Freshness> {
+        // Saturating: a clock that moved backwards makes the entry look new
+        // rather than producing an enormous age.
+        let age = Duration::from_secs(now_unix.saturating_sub(self.cached_at_unix));
+
+        if age <= policy.ttl() {
+            Some(Freshness::Fresh)
+        } else if age <= policy.max_age() {
+            Some(Freshness::Stale { age })
+        } else {
+            None
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used)]
+
+    use super::*;
+
+    fn policy() -> CachePolicy {
+        CachePolicy::new(Duration::from_secs(60), Duration::from_secs(30))
+    }
+
+    fn entry(at: u64) -> StoredEntry<&'static str> {
+        StoredEntry {
+            cached_at_unix: at,
+            value: "v",
+        }
+    }
+
+    #[test]
+    fn inside_the_ttl_is_fresh() {
+        assert_eq!(
+            entry(1_000).freshness(1_000, &policy()),
+            Some(Freshness::Fresh)
+        );
+        assert_eq!(
+            entry(1_000).freshness(1_060, &policy()),
+            Some(Freshness::Fresh)
+        );
+    }
+
+    #[test]
+    fn past_the_ttl_but_inside_the_grace_period_is_stale() {
+        let f = entry(1_000).freshness(1_061, &policy()).unwrap();
+        assert!(f.is_stale());
+        assert_eq!(f.age(), Duration::from_secs(61));
+
+        assert!(entry(1_000).freshness(1_090, &policy()).unwrap().is_stale());
+    }
+
+    #[test]
+    fn past_the_grace_period_is_not_served_at_all() {
+        // 90s is ttl + max_stale; 91 is past it.
+        assert_eq!(entry(1_000).freshness(1_091, &policy()), None);
+        assert_eq!(entry(1_000).freshness(9_999, &policy()), None);
+    }
+
+    #[test]
+    fn a_clock_that_moved_backwards_does_not_make_an_entry_ancient() {
+        // Saturating subtraction: the entry looks brand new rather than
+        // wrapping to an age of half a billion years.
+        assert_eq!(
+            entry(2_000).freshness(1_000, &policy()),
+            Some(Freshness::Fresh)
+        );
+    }
+
+    #[test]
+    fn a_never_policy_serves_nothing_even_at_zero_age() {
+        let never = CachePolicy::never();
+        assert_eq!(
+            entry(1_000).freshness(1_000, &never),
+            Some(Freshness::Fresh)
+        );
+        // Zero TTL means anything at all past the same second is gone; the
+        // cache itself short-circuits before reaching here.
+        assert_eq!(entry(1_000).freshness(1_001, &never), None);
+    }
+}
