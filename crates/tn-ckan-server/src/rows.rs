@@ -1,0 +1,648 @@
+//! Reading rows — from the DataStore when possible, from the file when not.
+//!
+//! # "Not queryable" is the answer, not the error
+//!
+//! 7.5% of national-catalog resources are DataStore-active. So a caller asking
+//! for rows from a resource that has none is doing the normal thing, and
+//! answering with an error would make the common case look like a fault.
+//!
+//! [`query_rows`] therefore returns a **successful** structured result when a
+//! resource is not queryable: it says so, gives the download URL, and names
+//! `read_tabular_resource`. The model gets a next step rather than a diagnosis.
+//!
+//! # Downloads are the untrusted path
+//!
+//! A resource URL comes from portal metadata, so it is attacker-influencable in
+//! the general case and legitimately points off-host in the ordinary case — the
+//! national catalog harvests the sector portals, and ~204 sampled resources
+//! point at `openbaladiati.tn`. Downloads therefore go through
+//! [`tn_http::PortalClient`] built for the URL's own host against
+//! [`tn_http::HostAllowlist::portal_family`], which refuses anything outside
+//! the known family, and through `tn-tabular`'s format allowlist, size caps and
+//! zip-bomb checks.
+
+use std::sync::Arc;
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
+use tn_ckan_client::{CkanClient, DatastoreQuery, Resource};
+use tn_http::{HostAllowlist, PortalClient, PortalClientConfig};
+use tn_mcp_common::{Caveat, Provenance, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_mcp_security::{redact_url, validate};
+use tn_tabular::{Cell, HeaderConfidence, IngestLimits, TabularFormat, TabularTable};
+use url::Url;
+
+use crate::discovery;
+use crate::profile::{PortalId, PortalProfile};
+
+/// Largest row window a single call may return.
+const MAX_ROWS: u32 = 500;
+/// Default row window.
+const DEFAULT_ROWS: u32 = 50;
+
+/// Arguments to `query_tabular_dataset`.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct QueryArgs {
+    /// Portal holding the resource. Defaults to `data-gov-tn`.
+    #[serde(default)]
+    pub portal: Option<PortalId>,
+    /// Resource UUID, from `get_dataset_metadata`.
+    pub resource_id: String,
+    /// Exact-match column filters, as `{"column": "value"}`.
+    ///
+    /// CKAN's DataStore supports equality and full text only — there are no
+    /// comparisons. The SQL endpoint that would provide them returns HTTP 500
+    /// on the national catalog and is not used.
+    #[serde(default)]
+    pub filters: Option<std::collections::BTreeMap<String, String>>,
+    /// Full-text search within the resource.
+    #[serde(default)]
+    pub query: Option<String>,
+    /// Columns to return. Empty or absent returns all.
+    #[serde(default)]
+    pub fields: Option<Vec<String>>,
+    /// Sort expression, such as `annee desc`.
+    #[serde(default)]
+    pub sort: Option<String>,
+    /// Rows to return, 1–500. Defaults to 50.
+    #[serde(default)]
+    pub limit: Option<u32>,
+    /// Rows to skip.
+    #[serde(default)]
+    pub offset: Option<u32>,
+}
+
+/// Arguments to `read_tabular_resource`.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ReadArgs {
+    /// Portal holding the resource. Defaults to `data-gov-tn`.
+    #[serde(default)]
+    pub portal: Option<PortalId>,
+    /// Resource UUID, from `get_dataset_metadata`.
+    pub resource_id: String,
+    /// Rows to return, 1–500. Defaults to 50.
+    #[serde(default)]
+    pub limit: Option<u32>,
+    /// Rows to skip.
+    #[serde(default)]
+    pub offset: Option<u32>,
+}
+
+/// What came back from a row query.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "outcome", rename_all = "snake_case")]
+pub enum QueryOutcome {
+    /// The resource is DataStore-backed and rows were returned.
+    Rows {
+        /// Columns, with the type CKAN reports.
+        columns: Vec<QueryColumn>,
+        /// The rows, as column-name to value maps.
+        rows: Vec<serde_json::Map<String, serde_json::Value>>,
+        /// Rows returned here.
+        returned: usize,
+        /// Rows matching the query in total, when the portal reports it.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        total: Option<u64>,
+        /// Offset for the next page, absent at the end.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        next_offset: Option<u32>,
+    },
+    /// The resource has no DataStore entry — the common case.
+    ///
+    /// Not an error. The download URL and the tool that can read it are here.
+    NotQueryable {
+        /// Why rows are unavailable.
+        reason: String,
+        /// Declared format, when the portal states one.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        format: Option<String>,
+        /// Where the file lives.
+        download_url: String,
+        /// What to call instead.
+        next_step: String,
+    },
+}
+
+/// One column of a DataStore result.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct QueryColumn {
+    /// Column name, verbatim.
+    pub name: String,
+    /// The type CKAN reports, which may not be the type of the data.
+    pub datastore_type: String,
+}
+
+/// A row query's result.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct QueryResult {
+    /// Portal queried.
+    pub portal: PortalId,
+    /// Resource queried.
+    pub resource_id: String,
+    /// Rows, or the reason there are none.
+    #[serde(flatten)]
+    pub outcome: QueryOutcome,
+}
+
+/// A parsed file.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct TabularResult {
+    /// Portal the resource belongs to.
+    pub portal: PortalId,
+    /// Resource read.
+    pub resource_id: String,
+    /// Format parsed.
+    pub format: String,
+    /// Sheet, for workbooks.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sheet: Option<String>,
+    /// Columns with types inferred from the data, not from any declaration.
+    pub columns: Vec<TabularColumn>,
+    /// The row window requested.
+    pub rows: Vec<Vec<serde_json::Value>>,
+    /// Rows in this window.
+    pub returned: usize,
+    /// Rows parsed from the file in total.
+    pub total_rows_parsed: usize,
+    /// Offset for the next window, absent at the end.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<u32>,
+    /// How much to trust the column names.
+    pub header_confidence: String,
+    /// Where the file came from.
+    pub source_url: String,
+}
+
+/// A parsed column.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct TabularColumn {
+    /// Name as it appears in the file, used verbatim.
+    pub name: String,
+    /// Type inferred by sampling the values actually present.
+    pub inferred_type: String,
+}
+
+/// Run a row query, degrading to a download pointer when there is no DataStore.
+pub(crate) async fn query_rows(
+    client: &CkanClient,
+    profile: &PortalProfile,
+    args: &QueryArgs,
+) -> Result<ResultEnvelope<QueryResult>, ToolFailure> {
+    let resource_id = discovery::checked_resource_id(&args.resource_id)?;
+    let limit = args.limit.unwrap_or(DEFAULT_ROWS).clamp(1, MAX_ROWS);
+    let offset = args.offset.unwrap_or(0);
+
+    let resource = client.resource_show(resource_id).await?;
+
+    if !resource.datastore_active {
+        return Ok(not_queryable(profile, resource_id, &resource));
+    }
+
+    let mut query = DatastoreQuery::new(limit).offset(offset);
+    if let Some(filters) = &args.filters {
+        for (column, value) in filters {
+            // Column names reach CKAN inside a JSON object, which the client
+            // serialises rather than concatenates — but a name with a path
+            // separator or control character is a caller mistake worth naming.
+            if column.trim().is_empty() || column.chars().any(char::is_control) {
+                return Err(ToolFailure::new(
+                    ToolErrorKind::InvalidArguments,
+                    format!("filter column {column:?} is not a usable column name"),
+                ));
+            }
+            query = query.filter(column.clone(), value.clone());
+        }
+    }
+    if let Some(fields) = &args.fields
+        && !fields.is_empty()
+    {
+        query = query.fields(fields.clone());
+    }
+    if let Some(text) = args
+        .query
+        .as_deref()
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+    {
+        query = query.text(text);
+    }
+    if let Some(sort) = args
+        .sort
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        query = query.sort(sort);
+    }
+
+    let page = client.datastore_query(resource_id, &query).await?;
+
+    let returned = page.records.len();
+    let consumed = u64::from(offset) + returned as u64;
+    let next_offset = page
+        .total
+        .filter(|total| consumed < *total)
+        .map(|_| offset + returned as u32);
+
+    let mut caveats = Vec::new();
+    if page.fields.iter().all(|f| f.field_type == "text") && !page.fields.is_empty() {
+        caveats.push(Caveat::UncertainHeader {
+            detail: "every column on this resource is typed `text` upstream, including any \
+                     numeric readings — parse values rather than trusting the declared type"
+                .to_owned(),
+        });
+    }
+
+    let result = QueryResult {
+        portal: profile.id,
+        resource_id: resource_id.to_owned(),
+        outcome: QueryOutcome::Rows {
+            columns: page
+                .fields
+                .into_iter()
+                .map(|f| QueryColumn {
+                    name: f.id,
+                    datastore_type: f.field_type,
+                })
+                .collect(),
+            rows: page.records,
+            returned,
+            total: page.total,
+            next_offset,
+        },
+    };
+
+    Ok(finish(result, profile, caveats))
+}
+
+/// The degradation path: a structured answer, not a failure.
+fn not_queryable(
+    profile: &PortalProfile,
+    resource_id: &str,
+    resource: &Resource,
+) -> ResultEnvelope<QueryResult> {
+    let format = resource
+        .format
+        .as_deref()
+        .map(str::trim)
+        .filter(|f| !f.is_empty())
+        .map(str::to_ascii_uppercase);
+
+    let next_step = match format.as_deref() {
+        Some("CSV" | "TSV" | "XLSX" | "XLS") => format!(
+            "Call `read_tabular_resource` with resource_id `{resource_id}` — this server \
+             will download and parse the file and return typed rows."
+        ),
+        Some("PDF") => "This is a PDF. Nothing in this server can extract rows from it; \
+                        check the dataset for another resource."
+            .to_owned(),
+        Some(other) => format!(
+            "Format `{other}` is not parseable here. The download URL is provided so it can \
+             be fetched directly if needed."
+        ),
+        None => "The portal declares no format, so the file cannot be parsed without \
+                 downloading it blind. The URL is provided as-is."
+            .to_owned(),
+    };
+
+    let result = QueryResult {
+        portal: profile.id,
+        resource_id: resource_id.to_owned(),
+        outcome: QueryOutcome::NotQueryable {
+            reason: "this resource is not loaded into CKAN's DataStore, so it has no rows to \
+                     query. That is the usual case rather than a fault: most resources in \
+                     this family are files."
+                .to_owned(),
+            format,
+            download_url: resource.url.clone(),
+            next_step,
+        },
+    };
+
+    finish(result, profile, Vec::new())
+}
+
+/// Download and parse a resource file.
+pub(crate) async fn read_tabular(
+    client: &CkanClient,
+    profile: &PortalProfile,
+    cache: &Cache<TabularTable>,
+    args: &ReadArgs,
+) -> Result<ResultEnvelope<TabularResult>, ToolFailure> {
+    let resource_id = discovery::checked_resource_id(&args.resource_id)?;
+    let limit = args.limit.unwrap_or(DEFAULT_ROWS).clamp(1, MAX_ROWS) as usize;
+    let offset = args.offset.unwrap_or(0) as usize;
+
+    let resource = client.resource_show(resource_id).await?;
+
+    // Format is decided before anything is fetched, so an unreadable resource
+    // costs no download at all.
+    let format_hint = resource
+        .format
+        .as_deref()
+        .or(resource.mimetype.as_deref())
+        .unwrap_or("");
+    let format = TabularFormat::parse(format_hint)?;
+
+    let url = Url::parse(&resource.url).map_err(|e| {
+        ToolFailure::new(
+            ToolErrorKind::UpstreamRejected,
+            format!("the portal gave an unusable download URL for {resource_id}: {e}"),
+        )
+    })?;
+
+    let key = validate::cache_key(&format!("tabular-{resource_id}")).map_err(|e| {
+        ToolFailure::new(ToolErrorKind::Internal, format!("cache key rejected: {e}"))
+    })?;
+
+    let table = match cache.get(&key).await {
+        Some(hit) => hit,
+        None => {
+            let bytes = download(&url).await?;
+            let table = tn_tabular::parse(&bytes, format, &IngestLimits::default())?;
+            let _ = cache.insert_complete(&key, table.clone()).await;
+            tn_cache::Cached {
+                value: table,
+                freshness: tn_cache::Freshness::Fresh,
+            }
+        }
+    };
+
+    let mut caveats = Vec::new();
+    if let tn_cache::Freshness::Stale { age } = table.freshness {
+        caveats.push(Caveat::Stale {
+            age_seconds: age.as_secs(),
+        });
+    }
+    let table = table.value;
+
+    if table.truncated {
+        caveats.push(Caveat::Truncated {
+            returned: table.row_count(),
+            limit: IngestLimits::default().max_rows,
+        });
+    }
+    match table.header_confidence {
+        HeaderConfidence::High => {}
+        HeaderConfidence::Low => caveats.push(Caveat::UncertainHeader {
+            detail: "the first row may be data rather than column labels; column names here \
+                     are a best guess"
+                .to_owned(),
+        }),
+        HeaderConfidence::None => caveats.push(Caveat::UncertainHeader {
+            detail: "no header row was detected, so columns are named positionally \
+                     (`column_1`, `column_2`, …)"
+                .to_owned(),
+        }),
+    }
+
+    let total = table.row_count();
+    let window: Vec<Vec<serde_json::Value>> = table
+        .rows
+        .iter()
+        .skip(offset)
+        .take(limit)
+        .map(|row| row.iter().map(cell_to_json).collect())
+        .collect();
+    let returned = window.len();
+    let next_offset = (offset + returned < total).then(|| (offset + returned) as u32);
+
+    let result = TabularResult {
+        portal: profile.id,
+        resource_id: resource_id.to_owned(),
+        format: format.to_string(),
+        sheet: table.sheet_name.clone(),
+        columns: table
+            .columns
+            .iter()
+            .map(|c| TabularColumn {
+                name: c.name.clone(),
+                inferred_type: format!("{:?}", c.inferred_type).to_lowercase(),
+            })
+            .collect(),
+        rows: window,
+        returned,
+        total_rows_parsed: total,
+        next_offset,
+        header_confidence: format!("{:?}", table.header_confidence).to_lowercase(),
+        source_url: redact_url(&url),
+    };
+
+    Ok(finish(result, profile, caveats))
+}
+
+/// Fetch a resource file through the allowlist.
+///
+/// The client is built for the URL's **own** host rather than the portal's,
+/// because harvested resources legitimately live elsewhere in the family. The
+/// allowlist is what makes that safe.
+async fn download(url: &Url) -> Result<Vec<u8>, ToolFailure> {
+    let host = url.host_str().ok_or_else(|| {
+        ToolFailure::new(
+            ToolErrorKind::HostNotAllowed,
+            format!("download URL has no host: {}", redact_url(url)),
+        )
+    })?;
+
+    let client = PortalClient::for_host(
+        host,
+        HostAllowlist::portal_family(),
+        PortalClientConfig::default(),
+    )?;
+    Ok(client.get_bytes(url).await?)
+}
+
+/// Convert a parsed cell to JSON, preserving the inferred type.
+fn cell_to_json(cell: &Cell) -> serde_json::Value {
+    match cell {
+        Cell::Null => serde_json::Value::Null,
+        Cell::Integer(i) => serde_json::Value::from(*i),
+        Cell::Float(f) => serde_json::Number::from_f64(*f)
+            .map_or_else(|| serde_json::Value::from(f.to_string()), Into::into),
+        Cell::Boolean(b) => serde_json::Value::from(*b),
+        Cell::Text(s) => serde_json::Value::from(s.clone()),
+    }
+}
+
+/// Attach provenance and the caveats every result on this portal needs.
+fn finish<T>(data: T, profile: &PortalProfile, mut caveats: Vec<Caveat>) -> ResultEnvelope<T> {
+    if profile.is_plaintext() {
+        caveats.push(Caveat::PlaintextTransport {
+            host: profile.host().to_owned(),
+        });
+    }
+    ResultEnvelope::new(
+        data,
+        Provenance::new(profile.id.as_str(), SystemClock.now_unix()),
+    )
+    .with_caveats(caveats)
+}
+
+/// The cache for parsed files.
+///
+/// In memory rather than on disk: the disk layer takes an exclusive lock on its
+/// directory, which would make two `tn-opendata-mcp` processes on one machine a
+/// startup failure. A stdio server is commonly launched per client, so that
+/// trade is wrong here. Files change slowly, but a process lifetime is short
+/// enough that re-parsing on restart costs little.
+#[must_use]
+pub fn parsed_file_cache() -> Arc<Cache<TabularTable>> {
+    Arc::new(Cache::in_memory(presets::parsed_files()))
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(
+        clippy::expect_used,
+        clippy::unwrap_used,
+        clippy::panic,
+        clippy::indexing_slicing
+    )]
+
+    use super::*;
+    use tn_mcp_security::Budget;
+
+    fn resource(format: Option<&str>, active: bool) -> Resource {
+        Resource {
+            id: "7940df8b-7f90-4b59-83e4-fa58b37c8a7b".into(),
+            package_id: None,
+            name: Some("f".into()),
+            name_ar: None,
+            description: None,
+            format: format.map(str::to_owned),
+            url: "https://catalog.data.gov.tn/dataset/x/resource/y/download/f.csv".into(),
+            datastore_active: active,
+            mimetype: None,
+            size: None,
+            last_modified: None,
+            created: None,
+            extra: Default::default(),
+        }
+    }
+
+    #[test]
+    fn a_non_queryable_resource_is_a_success_carrying_a_next_step() {
+        // The heart of #26: 92.5% of the national catalog lands here, so this
+        // must not look like a failure.
+        let profile = PortalProfile::of(PortalId::DataGovTn);
+        let envelope = not_queryable(&profile, "res-1", &resource(Some("CSV"), false));
+
+        let QueryOutcome::NotQueryable {
+            reason,
+            format,
+            download_url,
+            next_step,
+        } = &envelope.data.outcome
+        else {
+            panic!("expected NotQueryable");
+        };
+
+        assert!(
+            reason.contains("usual case rather than a fault"),
+            "{reason}"
+        );
+        assert_eq!(format.as_deref(), Some("CSV"));
+        assert!(download_url.contains("download"));
+        assert!(
+            next_step.contains("read_tabular_resource"),
+            "the model needs a tool name, not a diagnosis: {next_step}"
+        );
+    }
+
+    #[test]
+    fn a_pdf_does_not_get_pointed_at_a_tool_that_cannot_read_it() {
+        let profile = PortalProfile::of(PortalId::DataGovTn);
+        let envelope = not_queryable(&profile, "res-1", &resource(Some("PDF"), false));
+        let QueryOutcome::NotQueryable { next_step, .. } = &envelope.data.outcome else {
+            panic!("expected NotQueryable");
+        };
+        assert!(!next_step.contains("read_tabular_resource"), "{next_step}");
+        assert!(next_step.contains("another resource"), "{next_step}");
+    }
+
+    #[test]
+    fn a_plaintext_portal_adds_its_caveat_to_every_result() {
+        let profile = PortalProfile::of(PortalId::Openculture);
+        let envelope = not_queryable(&profile, "res-1", &resource(Some("CSV"), false));
+        assert!(
+            envelope
+                .caveats
+                .iter()
+                .any(|c| matches!(c, Caveat::PlaintextTransport { .. })),
+            "openculture serves no HTTPS; the answer crossed the network unauthenticated"
+        );
+    }
+
+    #[test]
+    fn cells_keep_their_inferred_type_in_json() {
+        assert_eq!(cell_to_json(&Cell::Integer(3)), serde_json::json!(3));
+        assert_eq!(cell_to_json(&Cell::Float(1.5)), serde_json::json!(1.5));
+        assert_eq!(cell_to_json(&Cell::Null), serde_json::Value::Null);
+        assert_eq!(cell_to_json(&Cell::Boolean(true)), serde_json::json!(true));
+        assert_eq!(
+            cell_to_json(&Cell::Text("x".into())),
+            serde_json::json!("x")
+        );
+        // NaN and infinity have no JSON representation; fall back to text
+        // rather than emitting invalid JSON.
+        assert_eq!(
+            cell_to_json(&Cell::Float(f64::NAN)),
+            serde_json::json!("NaN")
+        );
+    }
+
+    #[tokio::test]
+    async fn an_off_family_download_url_is_refused_before_any_request() {
+        let url = Url::parse("https://example.com/evil.csv").unwrap();
+        let failure = download(&url).await.unwrap_err();
+        assert_eq!(failure.kind(), ToolErrorKind::HostNotAllowed);
+        assert!(!failure.kind().is_retryable());
+    }
+
+    #[tokio::test]
+    async fn the_cms_that_fakes_success_is_refused_as_a_download_host() {
+        // `www.agridata.tn` answers every path with HTTP 200 and HTML, so a
+        // download from it can never be distinguished from a working one.
+        let url = Url::parse("https://www.agridata.tn/data.csv").unwrap();
+        assert_eq!(
+            download(&url).await.unwrap_err().kind(),
+            ToolErrorKind::HostNotAllowed
+        );
+    }
+
+    #[tokio::test]
+    async fn a_harvested_sibling_host_is_allowed() {
+        // The national catalog harvests the sector portals, so resource URLs
+        // legitimately point off-host. Refusing those would break the majority
+        // of downloads.
+        for host in [
+            "catalog.agridata.tn",
+            "www.openculture.gov.tn",
+            "openbaladiati.tn",
+        ] {
+            let url = Url::parse(&format!("https://{host}/f.csv")).unwrap();
+            // The request itself will fail without a network; what matters is
+            // that it was not refused by the allowlist.
+            if let Err(failure) = download(&url).await {
+                assert_ne!(
+                    failure.kind(),
+                    ToolErrorKind::HostNotAllowed,
+                    "{host} should be reachable in principle"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_row_window_stays_inside_the_security_budget() {
+        // If MAX_ROWS ever exceeded the budget, a single call could return
+        // more than the security layer says a tool result may contain.
+        let budget = Budget::default();
+        assert!(
+            MAX_ROWS as usize <= budget.max_rows,
+            "MAX_ROWS {MAX_ROWS} exceeds the {} row budget",
+            budget.max_rows
+        );
+    }
+}

@@ -15,6 +15,7 @@ use tn_mcp_security::Budget;
 use crate::discovery;
 use crate::profile::{DatastoreCoverage, PortalId, PortalProfile};
 use crate::registry::{PortalRegistry, PortalStatus};
+use crate::rows;
 
 /// Instructions shown to the model before it calls anything.
 ///
@@ -104,6 +105,8 @@ impl PortalReport {
 #[derive(Clone)]
 pub struct CkanMcpServer {
     registry: Arc<PortalRegistry>,
+    /// Parsed spreadsheets, so re-reading a file within a session is free.
+    parsed_files: Arc<tn_cache::Cache<tn_tabular::TabularTable>>,
     name: String,
     tool_router: ToolRouter<Self>,
 }
@@ -124,6 +127,7 @@ impl CkanMcpServer {
     pub fn new(name: impl Into<String>, registry: Arc<PortalRegistry>) -> Self {
         Self {
             registry,
+            parsed_files: rows::parsed_file_cache(),
             name: name.into(),
             tool_router: Self::tool_router(),
         }
@@ -348,6 +352,46 @@ impl CkanMcpServer {
             });
         }
         Ok(Json(self.apply_transport_caveat(envelope, profile)))
+    }
+
+    /// Query rows from a DataStore-backed resource.
+    #[tool(
+        name = "query_tabular_dataset",
+        description = "Query rows from a resource loaded into CKAN's DataStore, with \
+                       exact-match column filters, full-text search, field selection and \
+                       paging. When the resource has no DataStore entry — the common case, \
+                       since only about 7.5% of the national catalog does — this returns a \
+                       successful result saying so, with the download URL and the name of the \
+                       tool that can read the file, rather than an error."
+    )]
+    pub async fn query_tabular_dataset(
+        &self,
+        Parameters(args): Parameters<rows::QueryArgs>,
+    ) -> Result<Json<ResultEnvelope<rows::QueryResult>>, ToolFailure> {
+        let id = discovery::portal_or_default(args.portal);
+        let (client, profile) = self.portal(id)?;
+        Ok(Json(rows::query_rows(client, profile, &args).await?))
+    }
+
+    /// Download and parse a resource file.
+    #[tool(
+        name = "read_tabular_resource",
+        description = "Download a resource file and return typed rows. This is how most of \
+                       the catalog is actually read: XLSX, CSV and XLS resources vastly \
+                       outnumber DataStore-backed ones. Column types are inferred from the \
+                       data rather than from any declaration, and results say plainly when the \
+                       header row is uncertain or when rows were truncated. PDF and other \
+                       formats are refused rather than guessed at."
+    )]
+    pub async fn read_tabular_resource(
+        &self,
+        Parameters(args): Parameters<rows::ReadArgs>,
+    ) -> Result<Json<ResultEnvelope<rows::TabularResult>>, ToolFailure> {
+        let id = discovery::portal_or_default(args.portal);
+        let (client, profile) = self.portal(id)?;
+        Ok(Json(
+            rows::read_tabular(client, profile, &self.parsed_files, &args).await?,
+        ))
     }
 
     /// Look up a portal's client and profile together.

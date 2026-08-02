@@ -9,6 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tn-mcp-common = { workspace = true, optional = true }
 calamine.workspace = true
 zip.workspace = true
 csv.workspace = true
@@ -19,6 +20,11 @@ tracing.workspace = true
 
 [dev-dependencies]
 zip.workspace = true
+
+[features]
+# Off by default: a consumer that only parses spreadsheets should not compile
+# the MCP SDK. See `tn-http`'s `mcp` feature.
+mcp = ["dep:tn-mcp-common"]
 
 [lints]
 workspace = true

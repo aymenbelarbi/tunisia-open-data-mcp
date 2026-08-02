@@ -21,6 +21,7 @@ tn-ckan-client = { workspace = true, features = ["mcp"] }
 tn-http.workspace = true
 tn-mcp-common.workspace = true
 tn-mcp-security.workspace = true
+tn-tabular = { workspace = true, features = ["mcp"] }
 url.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "sync"] }
 tracing.workspace = true

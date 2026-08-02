@@ -2170,6 +2170,7 @@ dependencies = [
  "tn-http",
  "tn-mcp-common",
  "tn-mcp-security",
+ "tn-tabular",
  "tokio",
  "tracing",
  "url",
@@ -2264,6 +2265,7 @@ dependencies = [
  "encoding_rs",
  "serde",
  "thiserror",
+ "tn-mcp-common",
  "tracing",
  "zip",
 ]

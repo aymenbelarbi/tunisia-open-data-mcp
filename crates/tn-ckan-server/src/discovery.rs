@@ -400,10 +400,13 @@ fn access_hint(resource: &Resource) -> String {
                 resource_id."
             .to_owned();
     }
+    // Empty-string formats occur upstream and must fall to the `None` arm:
+    // a hint reading "Format `` is neither…" tells the caller nothing.
     match resource
         .format
         .as_deref()
         .map(str::trim)
+        .filter(|f| !f.is_empty())
         .map(str::to_ascii_uppercase)
         .as_deref()
     {
@@ -618,6 +621,12 @@ mod tests {
         assert!(!pdf.contains("read_tabular_resource"), "{pdf}");
 
         resource.format = None;
+        assert!(access_hint(&resource).contains("no format"));
+
+        // A blank format string reaches the same arm as a missing one: the
+        // national catalog really does publish resources with `format: ""`,
+        // and "Format `` is neither…" tells the caller nothing.
+        resource.format = Some("   ".into());
         assert!(access_hint(&resource).contains("no format"));
     }
 

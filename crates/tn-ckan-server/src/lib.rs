@@ -37,11 +37,16 @@
 mod discovery;
 mod profile;
 mod registry;
+mod rows;
 mod server;
 
 pub use discovery::{DatasetSummary, ResourceSummary, SearchArgs, SearchResults};
 pub use profile::{DatastoreCoverage, PortalId, PortalProfile};
 pub use registry::{PortalRegistry, PortalStatus};
+pub use rows::{
+    QueryArgs, QueryColumn, QueryOutcome, QueryResult, ReadArgs, TabularColumn, TabularResult,
+    parsed_file_cache,
+};
 pub use server::{
     CkanMcpServer, DatasetArgs, DatasetDetail, PortalArgs, PortalReport, ResourceArgs,
     ResourceSchema, SchemaField, ThemeList,
