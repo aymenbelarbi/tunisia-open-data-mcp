@@ -1,12 +1,66 @@
 //! Protocol glue shared by every server in the family.
 //!
 //! Domain logic must not depend on [`rmcp`] directly — it goes through this
-//! crate — so the SDK stays replaceable.
+//! crate — so the SDK stays replaceable. This crate has no domain dependencies
+//! of its own in return: it knows nothing about CKAN, HTTP or spreadsheets.
 //!
-//! Two rules from the 2026-07-28 specification shape this crate:
+//! Two rules from the 2026-07-28 specification shape it:
 //!
 //! - **Stateless core.** No hidden per-connection business state. Where a
 //!   workflow needs continuity, mint an explicit handle with a documented
-//!   expiry and require it back on the next call.
+//!   expiry and require it back on the next call. rmcp 3.1 has machinery for
+//!   exactly this (SEP-2322 multi-round-trip, `CallToolResponse::InputRequired`
+//!   and `requestState`); nothing in this family needs a second round yet, so
+//!   it is deliberately unused. When something does, note that `requestState`
+//!   is echoed back by the client **verbatim** and must be verified before it
+//!   is trusted.
 //! - **Deterministic catalogs.** `tools/list` must return the same order every
-//!   time, so client-side caches and prompt caches stay stable.
+//!   time, so client-side and prompt caches stay stable.
+//!
+//! # What this crate does *not* do
+//!
+//! It does not wrap `rmcp::handler::server::router::tool::ToolRouter`.
+//!
+//! That was the original plan, until reading the SDK showed the requirement was
+//! already met: `ToolRouter` stores routes in a `HashMap`, but `list_all()`
+//! sorts by name before returning them. Wrapping it would have added a layer
+//! that fights the `#[tool_router]` and `#[tool]` macros — which also generate
+//! `ServerHandler::get_tool`, whose absence silently disables argument
+//! validation — in exchange for a property the SDK already guarantees.
+//!
+//! So ordering is *verified* rather than reimplemented; see
+//! `tests/tool_surface.rs`, which fails if a future SDK version stops sorting.
+//!
+//! # What it does do
+//!
+//! - [`ToolFailure`] — the error taxonomy, and the one place that decides
+//!   between `Err(ErrorData)` (opaque to the caller) and
+//!   `Ok(CallToolResult::error(...))` (read by the model). Getting this
+//!   backwards is silent and expensive; see [`error`] for the reasoning.
+//! - [`ResultEnvelope`] — every successful result in one shape: the answer, its
+//!   provenance, and what is wrong with it. The corpus is full of results that
+//!   are correct and misleading at once, so [`Caveat`] is a first-class part of
+//!   the return type rather than a note in a description.
+//! - [`ServerIdentity`] — `get_info`, with the protocol version pinned to
+//!   `2026-07-28`. It has to be set explicitly: rmcp's `LATEST` is `2025-11-25`.
+
+/// The MCP SDK, re-exported.
+///
+/// Server crates depend on this crate rather than on `rmcp` directly, so
+/// "domain logic must not depend on the SDK" is something the dependency graph
+/// can be checked against instead of something a reviewer has to remember. It
+/// also pins one SDK version for the whole family: two crates on different
+/// `rmcp` minors would fail to exchange `ErrorData` at all.
+pub use rmcp;
+
+pub mod error;
+
+mod envelope;
+mod identity;
+
+pub use envelope::{Caveat, Provenance, ResultEnvelope};
+pub use error::{ToolErrorKind, ToolFailure};
+pub use identity::ServerIdentity;
+
+/// Shorthand for a tool body that may fail.
+pub type ToolResult<T> = Result<T, ToolFailure>;

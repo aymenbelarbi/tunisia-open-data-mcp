@@ -58,6 +58,10 @@ mod error;
 mod retry;
 mod tls;
 
+/// Conversion into the MCP tool-error taxonomy. Enabled by the `mcp` feature.
+#[cfg(feature = "mcp")]
+mod mcp;
+
 pub use allowlist::HostAllowlist;
 pub use client::{DEFAULT_MAX_RESPONSE_BYTES, PortalClient, PortalClientConfig};
 pub use error::HttpError;

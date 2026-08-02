@@ -9,6 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tn-mcp-common = { workspace = true, optional = true }
 futures.workspace = true
 governor.workspace = true
 reqwest.workspace = true
@@ -29,6 +30,10 @@ tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }
 # Live portal tests. Excluded from required CI: three portals in this family are
 # measurably flaky and would produce false failures.
 live-tests = []
+
+# Off by default: a consumer that only wants HTTP should not compile the MCP
+# SDK. Servers turn it on to get `From<HttpError> for ToolFailure`.
+mcp = ["dep:tn-mcp-common"]
 
 [lints]
 workspace = true

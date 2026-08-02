@@ -1,0 +1,119 @@
+//! Mapping transport failures onto the MCP tool-error taxonomy.
+//!
+//! Enabled by the `mcp` feature, which is off by default. The orphan rule
+//! requires this impl to live in the crate that owns [`HttpError`] or the one
+//! that owns `ToolFailure`; putting it there would give a protocol-glue crate a
+//! dependency on HTTP, and putting it here unconditionally would make every
+//! consumer of this crate compile the MCP SDK. A feature avoids both, and keeps
+//! the mapping in one place instead of one copy per server.
+
+use tn_mcp_common::{ToolErrorKind, ToolFailure};
+
+use crate::error::HttpError;
+
+impl From<HttpError> for ToolFailure {
+    fn from(error: HttpError) -> Self {
+        let message = error.to_string();
+        let kind = match &error {
+            // The model can act on these: try a sibling portal, or wait.
+            HttpError::Transport { .. }
+            | HttpError::UpstreamServerError { .. }
+            | HttpError::RateLimited { .. } => ToolErrorKind::PortalUnavailable,
+
+            HttpError::UpstreamClientError { status, .. } if *status == 404 => {
+                ToolErrorKind::NotFound
+            }
+            HttpError::UpstreamClientError { .. } => ToolErrorKind::UpstreamRejected,
+
+            HttpError::HostNotAllowed { .. } | HttpError::PlaintextNotPermitted { .. } => {
+                ToolErrorKind::HostNotAllowed
+            }
+
+            HttpError::ResponseTooLarge { .. } => ToolErrorKind::BudgetExceeded,
+
+            // A broken chain or a malformed body is not something the caller
+            // chose and not something a retry fixes, but it *is* a property of
+            // the portal — so the model still gets to read it rather than
+            // receiving an opaque protocol error.
+            HttpError::PinnedCertificate(_) | HttpError::MalformedJson { .. } => {
+                ToolErrorKind::UpstreamRejected
+            }
+
+            // These mean this server was configured or built wrong.
+            HttpError::UrlMissingHost { .. } | HttpError::ClientBuild(_) => ToolErrorKind::Internal,
+        };
+
+        let failure = Self::new(kind, message);
+        match kind {
+            ToolErrorKind::PortalUnavailable => failure.suggesting(
+                "This portal is intermittently unavailable. Retry, or try the national \
+                 catalog at catalog.data.gov.tn, which harvests the sector portals.",
+            ),
+            _ => failure,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used)]
+
+    use super::*;
+
+    #[test]
+    fn flaky_portals_become_readable_retryable_tool_errors() {
+        // registre answered 502 on roughly ten consecutive attempts. If that
+        // reached the model as a protocol error it would see only "tool result
+        // missing due to internal error".
+        let failure: ToolFailure = HttpError::UpstreamServerError {
+            host: "registre.data.gov.tn".to_owned(),
+            status: 502,
+            attempts: 5,
+        }
+        .into();
+
+        assert_eq!(failure.kind(), ToolErrorKind::PortalUnavailable);
+        assert!(!failure.kind().is_protocol_error());
+        assert!(failure.kind().is_retryable());
+        assert!(failure.message().contains("502"));
+    }
+
+    #[test]
+    fn a_404_is_not_found_rather_than_a_generic_rejection() {
+        let failure: ToolFailure = HttpError::UpstreamClientError {
+            host: "catalog.data.gov.tn".to_owned(),
+            status: 404,
+            body_excerpt: String::new(),
+        }
+        .into();
+        assert_eq!(failure.kind(), ToolErrorKind::NotFound);
+
+        let other: ToolFailure = HttpError::UpstreamClientError {
+            host: "catalog.data.gov.tn".to_owned(),
+            status: 400,
+            body_excerpt: String::new(),
+        }
+        .into();
+        assert_eq!(other.kind(), ToolErrorKind::UpstreamRejected);
+    }
+
+    #[test]
+    fn an_off_family_host_is_reported_as_such_and_is_not_retryable() {
+        let failure: ToolFailure = HttpError::HostNotAllowed {
+            host: "www.agridata.tn".to_owned(),
+        }
+        .into();
+        assert_eq!(failure.kind(), ToolErrorKind::HostNotAllowed);
+        assert!(!failure.kind().is_retryable());
+    }
+
+    #[test]
+    fn misconfiguration_stays_a_protocol_error() {
+        // Nothing the model did, and nothing it can do.
+        let failure: ToolFailure = HttpError::UrlMissingHost {
+            url: "file:///etc/passwd".to_owned(),
+        }
+        .into();
+        assert!(failure.kind().is_protocol_error());
+    }
+}

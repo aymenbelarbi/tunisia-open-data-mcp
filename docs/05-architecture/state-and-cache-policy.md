@@ -1,0 +1,170 @@
+# State and Cache Policy
+
+## Purpose
+
+Where state is allowed to live, who owns it, and what a caller is told about its age.
+`crate-boundaries.md` has promised this file since the repository was documentation-only;
+it is written now because M2 decided the questions rather than speculating about them.
+
+The operational counterpart is `docs/06-runbooks/cache-refresh.md`, which says *how* to
+refresh each surface. This document says what the code guarantees.
+
+---
+
+## 1. The MCP servers are stateless; the caches are not
+
+The 2026-07-28 revision has a stateless core, and this family keeps to it: no
+per-connection business state, no hidden continuation, nothing that makes the second call
+depend on the first having reached the same process.
+
+Two consequences that are easy to get wrong:
+
+- **A tool call must be answerable on its own.** Anything a follow-up call needs must be in
+  the arguments, not in a session.
+- **Where a workflow genuinely needs continuity**, mint an explicit handle with a
+  documented expiry and require it back. rmcp 3.1 provides the mechanism — SEP-2322
+  multi-round-trip, `CallToolResponse::InputRequired`, and `requestState`. Nothing in this
+  family needs it yet, so it is unused. When something does: **`requestState` is echoed
+  back by the client verbatim**, so a stateless server that puts meaning in it must verify
+  integrity before trusting it, or keep the state server-side and use the field as an
+  opaque handle.
+
+Caches are the exception, and they are exceptions with owners.
+
+## 2. Every stateful cache has exactly one owner
+
+Two processes sharing a cache directory is a configuration error, not a deployment mode.
+It is enforced, not documented: `tn_cache::Cache::open` takes a lock file with an exclusive
+create, and a second opener gets `CacheError::AlreadyOwned` naming the file to remove.
+
+The lock is released on drop, so a clean restart works. A process that dies without
+dropping leaves the lock behind and the next start fails with an actionable message — a
+stale lock is a question for an operator, not something to steal silently.
+
+Consequences for deployment:
+
+- One process per cache directory. Scaling horizontally means separate directories, not a
+  shared one.
+- `Cache` is `Clone`, and every clone is the *same* cache. Cloning is how a server shares
+  one cache across tasks; constructing a second `Cache` over the same directory is the
+  error above.
+
+## 3. Stale is a state. Partial is not a state.
+
+The rule: **a stale but complete cache may be served during a refresh; a partial one may
+never be presented as complete.**
+
+Both halves are properties of the API rather than conventions:
+
+| Rule | How it is enforced |
+|---|---|
+| Only complete values are published | `insert_complete` is the only publishing method. There is no method that stores a partial value. |
+| A short refresh does not destroy a good value | `record_incomplete(key, reason)` takes a reason and **no value**. It logs and counts; the previous complete value stays. |
+| Age cannot be skipped | `get` returns `Cached { value, freshness }`. Reading the data means seeing the freshness. |
+| Nothing too old is served | A value past `ttl + max_stale` is not returned, which is why `Freshness` has no `Expired` variant — there is no such value to describe. |
+
+`Freshness::Stale` becomes `tn_mcp_common::Caveat::Stale`, which becomes a sentence in the
+tool result. A stale answer is never presented as a current one.
+
+## 4. TTLs
+
+Two durations with different meanings:
+
+- **`ttl`** — how long a value is fresh. Callers get it with no caveat.
+- **`max_stale`** — a grace period measured **from the end of the TTL**. A value in this
+  window is served only when a refresh has just failed, and only labelled stale.
+
+Past `ttl + max_stale` the cache misses and the upstream error reaches the caller. That
+last property is the point: *serve stale forever* is not something the type can express.
+
+The table lives in `tn_cache::policy::presets`, mirroring the runbook:
+
+| Surface | TTL | Grace | Why |
+|---|---|---|---|
+| CKAN catalog metadata | 1 h | 6 h | Changes over days. registre answered 502 on ~10 consecutive attempts; a six-hour-old listing beats an error. |
+| DataStore rows | 5 min | 15 min | agridata publishes station readings hourly. |
+| Parsed tabular files | 24 h | 24 h | Parsing is the expensive step; the environment ministry publishes seven workbooks. |
+| INS catalogue (78 cubes) | 24 h | 12 h | Metadata only. |
+| **INS observations** | **never** | — | MCP-03 requires downtime to fail clearly rather than serve old statistics. |
+| HTML crawl indices | 12 h | 12 h | Interior (210 datasets, 21 pages) and register. Both hosts are flaky. |
+
+The invariant behind every row: **metadata outlives rows.**
+
+`CachePolicy::never()` is a real policy, not an absence of one. Reads always miss and
+writes are dropped, so a surface that must never be cached can be routed through the same
+code path as everything else and still behave live.
+
+### Why these constants live in a shared crate
+
+`RUST-SHARED-CRATES.md` says shared crates must not contain portal-specific business rules.
+These sit close to that line. They are kept in `presets` anyway, clearly labelled as the
+runbook's defaults and overridable per server, because the alternative is nine servers
+each inventing an answer to "how long is a catalog listing good for".
+
+## 5. Time is wall-clock, and injectable
+
+Freshness is computed from epoch seconds, not `Instant`: an `Instant` is meaningless across
+the restart the disk layer exists to survive.
+
+A clock that moves backwards — NTP step, VM snapshot resume — makes entries look *younger*.
+The failure direction is serving something stale slightly longer, never serving something
+that was never written. `SystemClock` returns 0 for a pre-epoch clock, which makes
+everything look maximally old and forces a refetch; a broken clock should cost a request,
+not hand back data of unknown age.
+
+`ManualClock` is public API, not a test fixture. Testing a twelve-hour crawl TTL should not
+take twelve hours, and should not be done by shortening the TTL until the test no longer
+covers the real policy.
+
+## 6. Durability is best-effort by design
+
+A disk write that fails is logged and swallowed; the in-memory value is still published.
+The value was fetched successfully, and turning a degraded cache into a failed request is
+the wrong trade.
+
+Writes are atomic: staged to `<key>.json.tmp` and renamed. A reader sees the old complete
+entry or the new one, never a half-written index.
+
+Entries that no longer decode are skipped with a warning at load rather than failing the
+open. A cache is a performance artifact; a schema change should cost one refetch, not a
+process that will not start.
+
+## 7. Cache keys are validated, not trusted
+
+Entry files are named after their key, verbatim — not hashed. A hash would have to stay
+byte-stable across compiler and dependency upgrades for a persisted cache to remain
+readable, and `DefaultHasher` explicitly does not promise that. Legible filenames also make
+a cache directory inspectable during an incident.
+
+The cost is that every safety property must be established up front, so keys go through
+`tn_mcp_security::validate::cache_key` and arrive as a `SafeKey` that `tn-cache` requires.
+It rejects anything outside printable ASCII, which covers more than it looks:
+
+- path separators, `..`, absolute paths and NUL;
+- `U+202E RIGHT-TO-LEFT OVERRIDE` — `char::is_control` covers category Cc but **not** Cf,
+  so a naive control-character check lets it through and a key reads one way while
+  rendering another;
+- composed versus decomposed Unicode, which macOS normalises, silently merging two distinct
+  keys onto one file;
+- Windows reserved device names (`con`, `nul`, `com1`…), refused on every platform so a
+  cache cannot work on Linux and fail on Windows.
+
+The ownership lock is `.owner.lock`, and keys may not begin with a dot — so no entry can
+ever collide with it, without a runtime check.
+
+## 8. What is not cached
+
+- **INS observations.** See above.
+- **Anything partial.** Not a policy — there is no API for it.
+- **Resource maps** (`resources.toml`). Committed to git and validated at startup, not
+  fetched.
+- **Secrets.** This family reads public data and holds no credentials. If a deployment adds
+  authentication at the MCP edge, those credentials stay out of the cache and out of logs
+  (`tn_mcp_security::Redacted`).
+
+## 9. Refresh triggers
+
+TTL expiry, an operator command, or a **drift signal** — a mapped `resource_id` that no
+longer resolves, a resource that stops being `datastore_active`, a scraper whose selectors
+match zero elements, or a rising `Cache::incomplete_records()` count. Each means the cache
+is describing a world that no longer exists.

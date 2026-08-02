@@ -1,0 +1,124 @@
+//! Mapping CKAN failures onto the MCP tool-error taxonomy.
+//!
+//! Enabled by the `mcp` feature, off by default. See `tn_http::mcp` for why the
+//! mapping lives in the client crate rather than in `tn-mcp-common`.
+
+use tn_mcp_common::{ToolErrorKind, ToolFailure};
+
+use crate::error::CkanError;
+
+/// CKAN error classes that mean "no such thing", as opposed to "no".
+///
+/// CKAN reports a missing dataset as `success: false` with HTTP 200, so the
+/// status code cannot be used to tell absence from rejection.
+const NOT_FOUND_TYPES: &[&str] = &["Not Found Error", "NotFound", "ObjectNotFound"];
+
+impl From<CkanError> for ToolFailure {
+    fn from(error: CkanError) -> Self {
+        // Transport failures already have a mapping; do not duplicate it.
+        if let CkanError::Http(http) = error {
+            return http.into();
+        }
+
+        let message = error.to_string();
+        let kind = match &error {
+            CkanError::Api { error_type, .. } => {
+                let is_missing = error_type
+                    .as_deref()
+                    .is_some_and(|t| NOT_FOUND_TYPES.contains(&t));
+                if is_missing {
+                    ToolErrorKind::NotFound
+                } else {
+                    ToolErrorKind::UpstreamRejected
+                }
+            }
+            // A portal that answers `success: true` with no result is broken,
+            // not misconfigured here — the model should hear about it.
+            CkanError::MissingResult { .. } => ToolErrorKind::UpstreamRejected,
+            CkanError::Unsupported { .. } => ToolErrorKind::UnsupportedResource,
+            CkanError::UrlBuild { .. } => ToolErrorKind::Internal,
+            // Handled above; the compiler cannot see that.
+            CkanError::Http(_) => ToolErrorKind::PortalUnavailable,
+        };
+
+        let failure = Self::new(kind, message);
+        match &error {
+            CkanError::Unsupported { capability, .. } => failure.suggesting(format!(
+                "This portal does not have {capability}. Fall back to paginated \
+                 `package_search`, which every portal in the family supports."
+            )),
+            _ => failure,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    #[test]
+    fn a_missing_dataset_is_not_found_despite_arriving_as_http_200() {
+        // CKAN signals absence in the body, not the status line.
+        let failure: ToolFailure = CkanError::Api {
+            portal: "catalog.data.gov.tn".to_owned(),
+            action: "package_show".to_owned(),
+            message: "Not found".to_owned(),
+            error_type: Some("Not Found Error".to_owned()),
+        }
+        .into();
+        assert_eq!(failure.kind(), ToolErrorKind::NotFound);
+        assert!(!failure.kind().is_protocol_error());
+    }
+
+    #[test]
+    fn other_api_rejections_are_distinguished_from_absence() {
+        let failure: ToolFailure = CkanError::Api {
+            portal: "catalog.data.gov.tn".to_owned(),
+            action: "datastore_search".to_owned(),
+            message: "Bad query".to_owned(),
+            error_type: Some("ValidationError".to_owned()),
+        }
+        .into();
+        assert_eq!(failure.kind(), ToolErrorKind::UpstreamRejected);
+    }
+
+    #[test]
+    fn a_missing_capability_tells_the_model_what_to_do_instead() {
+        // transport lacks `dcat_json_interface`. Saying only "unsupported"
+        // leaves the model with nowhere to go.
+        let failure: ToolFailure = CkanError::Unsupported {
+            portal: "data.transport.tn".to_owned(),
+            capability: "dcat_json_interface",
+        }
+        .into();
+        assert_eq!(failure.kind(), ToolErrorKind::UnsupportedResource);
+        assert!(!failure.kind().is_retryable());
+
+        let response = failure.into_tool_response().expect("a tool error");
+        let tn_mcp_common::rmcp::model::CallToolResponse::Complete(result) = response else {
+            panic!("expected a completed result");
+        };
+        let structured = result.structured_content.expect("structured payload");
+        assert!(
+            structured
+                .get("suggestion")
+                .and_then(serde_json::Value::as_str)
+                .is_some_and(|s| s.contains("package_search")),
+            "the fallback path must be named"
+        );
+    }
+
+    #[test]
+    fn transport_failures_keep_their_http_classification() {
+        let failure: ToolFailure = CkanError::Http(tn_http::HttpError::UpstreamServerError {
+            host: "registre.data.gov.tn".to_owned(),
+            status: 502,
+            attempts: 5,
+        })
+        .into();
+        assert_eq!(failure.kind(), ToolErrorKind::PortalUnavailable);
+        assert!(failure.kind().is_retryable());
+    }
+}

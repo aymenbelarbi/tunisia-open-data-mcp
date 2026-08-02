@@ -61,6 +61,10 @@ mod client;
 mod error;
 pub mod models;
 
+/// Conversion into the MCP tool-error taxonomy. Enabled by the `mcp` feature.
+#[cfg(feature = "mcp")]
+mod mcp;
+
 pub use capabilities::{Capabilities, StatusShow};
 pub use client::{CkanClient, CkanClientConfig, SearchQuery};
 pub use error::CkanError;

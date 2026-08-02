@@ -9,6 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tn-mcp-common = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -23,6 +24,10 @@ tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 # Live portal tests. Excluded from required CI: several portals are measurably
 # flaky and would produce false failures.
 live-tests = []
+
+# See `tn-http`'s `mcp` feature; this one enables it transitively so the two
+# mappings cannot be pulled in separately and drift apart.
+mcp = ["dep:tn-mcp-common", "tn-http/mcp"]
 
 [lints]
 workspace = true

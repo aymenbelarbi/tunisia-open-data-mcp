@@ -27,15 +27,23 @@ silently serving stale statistics.
 
 ## Bulk refresh for the national catalog
 
-Prefer the DCAT bulk export over pagination when the `dcat` capability is detected:
+The DCAT endpoints are an alternative to `package_search`, **not a single-request dump**.
+`/dcat.json` is paginated at 100 records per page; the 194 KB below is one page, not the
+catalog. An earlier version of this runbook claimed "one request instead of 29" — that was
+wrong, and the correction is recorded in `docs/07-reference/RECON-2026-08.md`.
 
 ```sh
-curl -sS --cacert /tmp/bundle-fixed.pem "https://catalog.data.gov.tn/dcat.json"       # 194 KB
-curl -sS --cacert /tmp/bundle-fixed.pem "https://catalog.data.gov.tn/catalog.jsonld"  # 612 KB
+curl -sS --cacert /tmp/bundle-fixed.pem "https://catalog.data.gov.tn/dcat.json?page=1"  # 194 KB, 100 records
+curl -sS --cacert /tmp/bundle-fixed.pem "https://catalog.data.gov.tn/catalog.jsonld"    # 612 KB
 ```
 
-One request instead of 29 paginated `package_search` calls. `/catalog.json` returns 500 —
-do not use it.
+So the choice between DCAT and `package_search` is about **shape**, not request count:
+DCAT gives standards-conformant metadata, `package_search` gives CKAN's own fields
+including the `spatial_*` and `temporal_*` extensions this family relies on. Page until a
+page comes back short, exactly as with `package_search`, and gate the whole path on the
+detected `dcat_bulk` capability — `dcat_json_interface` is **not** installed on transport.
+
+`/catalog.json` returns 500. Do not use it.
 
 ## Refresh procedures
 

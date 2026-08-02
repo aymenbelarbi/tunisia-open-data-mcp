@@ -1,0 +1,321 @@
+//! The error taxonomy, and the single place it meets the SDK.
+//!
+//! # Why this exists
+//!
+//! `ServerHandler::call_tool` returns `Result<CallToolResponse, ErrorData>`,
+//! and the two arms are not two ways of saying the same thing. rmcp's own
+//! documentation is blunt about it: an `Err(ErrorData)` is a JSON-RPC protocol
+//! error, *"MCP clients typically render protocol errors opaquely; **the caller
+//! will not see your message**"*. Only `Ok(CallToolResult::error(...))` carries
+//! text the model can read and act on.
+//!
+//! Getting that backwards is silent and expensive. Return a portal outage as a
+//! protocol error and the model is told "tool result missing due to internal
+//! error" — it cannot learn that agridata is down, so it cannot try the
+//! national catalog instead. Return a malformed-argument bug as a tool error
+//! and the model happily retries the same broken call.
+//!
+//! So the decision is made once, here, by [`ToolErrorKind::is_protocol_error`],
+//! and every server routes through [`ToolFailure::into_tool_response`].
+
+use rmcp::ErrorData;
+use rmcp::model::{CallToolResponse, CallToolResult, ContentBlock};
+
+/// What went wrong, and — implicitly — who needs to hear about it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ToolErrorKind {
+    // ---- protocol errors: the caller made an impossible request, or we broke
+    /// Arguments did not match the tool's schema, or failed validation.
+    InvalidArguments,
+    /// No such tool.
+    UnknownTool,
+    /// An invariant in this server was violated. A bug, not a condition.
+    Internal,
+
+    // ---- tool errors: the request was reasonable, the world did not cooperate
+    /// The portal could not be reached, or returned a server error.
+    ///
+    /// Three portals in this family are measurably flaky, so this is the most
+    /// common tool error and the one the model most needs to read: the right
+    /// response is often to try a sibling portal.
+    PortalUnavailable,
+    /// The dataset, resource or organisation does not exist.
+    NotFound,
+    /// The resource exists but cannot be read in a useful form.
+    ///
+    /// PDF is the common case — 419 resources on the national catalog — and no
+    /// amount of retrying will change it.
+    UnsupportedResource,
+    /// The URL pointed somewhere outside the portal family.
+    HostNotAllowed,
+    /// The answer would exceed what a single tool call may return.
+    BudgetExceeded,
+    /// The portal answered, and said no.
+    UpstreamRejected,
+}
+
+impl ToolErrorKind {
+    /// Whether this failure is the protocol's problem rather than the model's.
+    ///
+    /// Protocol errors are opaque to the caller by design; everything else is
+    /// information the model should act on.
+    #[must_use]
+    pub const fn is_protocol_error(self) -> bool {
+        matches!(
+            self,
+            Self::InvalidArguments | Self::UnknownTool | Self::Internal
+        )
+    }
+
+    /// Whether retrying the identical call could plausibly succeed.
+    ///
+    /// Reported to the model so it does not hammer a resource that will never
+    /// be readable, nor give up on a portal that is merely flaky.
+    #[must_use]
+    pub const fn is_retryable(self) -> bool {
+        matches!(self, Self::PortalUnavailable)
+    }
+
+    /// Stable machine-readable tag, included in tool-error payloads.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::InvalidArguments => "invalid_arguments",
+            Self::UnknownTool => "unknown_tool",
+            Self::Internal => "internal",
+            Self::PortalUnavailable => "portal_unavailable",
+            Self::NotFound => "not_found",
+            Self::UnsupportedResource => "unsupported_resource",
+            Self::HostNotAllowed => "host_not_allowed",
+            Self::BudgetExceeded => "budget_exceeded",
+            Self::UpstreamRejected => "upstream_rejected",
+        }
+    }
+}
+
+/// A tool call that did not produce an answer.
+#[derive(Debug, Clone, thiserror::Error)]
+#[error("{message}")]
+pub struct ToolFailure {
+    kind: ToolErrorKind,
+    message: String,
+    /// What the model could try instead. Omitted when there is nothing useful
+    /// to suggest — an empty platitude costs context and teaches nothing.
+    suggestion: Option<String>,
+}
+
+impl ToolFailure {
+    /// Build a failure.
+    pub fn new(kind: ToolErrorKind, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+            suggestion: None,
+        }
+    }
+
+    /// Add a concrete alternative for the model to try.
+    #[must_use]
+    pub fn suggesting(mut self, suggestion: impl Into<String>) -> Self {
+        self.suggestion = Some(suggestion.into());
+        self
+    }
+
+    /// The classification.
+    #[must_use]
+    pub const fn kind(&self) -> ToolErrorKind {
+        self.kind
+    }
+
+    /// The human-readable message.
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// Arguments failed validation.
+    pub fn invalid_arguments(message: impl Into<String>) -> Self {
+        Self::new(ToolErrorKind::InvalidArguments, message)
+    }
+
+    /// A portal is unreachable or erroring.
+    pub fn portal_unavailable(message: impl Into<String>) -> Self {
+        Self::new(ToolErrorKind::PortalUnavailable, message)
+    }
+
+    /// Something was asked for that does not exist.
+    pub fn not_found(message: impl Into<String>) -> Self {
+        Self::new(ToolErrorKind::NotFound, message)
+    }
+
+    /// An invariant broke.
+    pub fn internal(message: impl Into<String>) -> Self {
+        Self::new(ToolErrorKind::Internal, message)
+    }
+
+    /// Turn this failure into whatever `call_tool` should return.
+    ///
+    /// This is the only place in the workspace that decides between the two
+    /// arms, which is the point: the distinction is invisible at the call site
+    /// and catastrophic to get wrong.
+    ///
+    /// # Errors
+    ///
+    /// [`ErrorData`] when — and only when — [`ToolErrorKind::is_protocol_error`]
+    /// is true for this failure's kind.
+    pub fn into_tool_response(self) -> Result<CallToolResponse, ErrorData> {
+        if self.kind.is_protocol_error() {
+            return Err(match self.kind {
+                ToolErrorKind::InvalidArguments => ErrorData::invalid_params(self.message, None),
+                ToolErrorKind::UnknownTool => ErrorData::invalid_request(self.message, None),
+                _ => ErrorData::internal_error(self.message, None),
+            });
+        }
+
+        // Structured, so a client that reads `structured_content` gets fields
+        // rather than prose; rmcp mirrors the same JSON into `content` as text,
+        // so a client that only reads content still sees it.
+        let mut payload = serde_json::json!({
+            "error": self.kind.as_str(),
+            "message": self.message,
+            "retryable": self.kind.is_retryable(),
+        });
+        if let Some(suggestion) = self.suggestion
+            && let Some(obj) = payload.as_object_mut()
+        {
+            obj.insert("suggestion".to_owned(), serde_json::Value::from(suggestion));
+        }
+
+        Ok(CallToolResult::structured_error(payload).into())
+    }
+}
+
+/// Render a failure as plain content, for callers that want to embed it.
+#[must_use]
+pub fn failure_content(failure: &ToolFailure) -> Vec<ContentBlock> {
+    vec![ContentBlock::text(failure.message.clone())]
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    /// Every kind, and which side of `call_tool`'s return type it must land on.
+    ///
+    /// Table-driven on purpose: a new variant added without a decision here
+    /// fails to compile the match in `as_str`, and a variant classified wrongly
+    /// fails this test rather than degrading nine servers silently.
+    const EXPECTED: &[(ToolErrorKind, bool)] = &[
+        (ToolErrorKind::InvalidArguments, true),
+        (ToolErrorKind::UnknownTool, true),
+        (ToolErrorKind::Internal, true),
+        (ToolErrorKind::PortalUnavailable, false),
+        (ToolErrorKind::NotFound, false),
+        (ToolErrorKind::UnsupportedResource, false),
+        (ToolErrorKind::HostNotAllowed, false),
+        (ToolErrorKind::BudgetExceeded, false),
+        (ToolErrorKind::UpstreamRejected, false),
+    ];
+
+    #[test]
+    fn every_kind_lands_on_the_intended_side() {
+        for (kind, is_protocol) in EXPECTED {
+            let response = ToolFailure::new(*kind, "boom").into_tool_response();
+            assert_eq!(
+                response.is_err(),
+                *is_protocol,
+                "{} was routed to the wrong arm of call_tool",
+                kind.as_str()
+            );
+            assert_eq!(kind.is_protocol_error(), *is_protocol);
+        }
+    }
+
+    #[test]
+    fn a_portal_outage_reaches_the_model_with_its_message_intact() {
+        // The failure this taxonomy exists to prevent: reporting a 502 as a
+        // protocol error, where the client shows "tool result missing due to
+        // internal error" and the model never learns the portal is down.
+        let response = ToolFailure::portal_unavailable("registre.data.gov.tn returned HTTP 502")
+            .suggesting("try catalog.data.gov.tn, which harvests the same datasets")
+            .into_tool_response()
+            .expect("a portal outage must not be a protocol error");
+
+        let CallToolResponse::Complete(result) = response else {
+            panic!("expected a completed result");
+        };
+        assert_eq!(result.is_error, Some(true), "it is still a failure");
+
+        let structured = result.structured_content.expect("structured payload");
+        assert_eq!(
+            structured.get("error").and_then(|v| v.as_str()),
+            Some("portal_unavailable")
+        );
+        assert_eq!(
+            structured.get("retryable").and_then(|v| v.as_bool()),
+            Some(true)
+        );
+        assert!(
+            structured
+                .get("message")
+                .and_then(|v| v.as_str())
+                .is_some_and(|m| m.contains("502")),
+            "the model must be able to read what happened"
+        );
+        assert!(structured.get("suggestion").is_some());
+
+        // And the same text is in `content` for clients that ignore
+        // structured_content.
+        assert!(!result.content.is_empty());
+    }
+
+    #[test]
+    fn malformed_arguments_stay_a_protocol_error() {
+        let err = ToolFailure::invalid_arguments("`rows` must be a positive integer")
+            .into_tool_response()
+            .expect_err("bad arguments are the protocol's problem");
+        assert_eq!(err.code, rmcp::model::ErrorCode::INVALID_PARAMS);
+    }
+
+    #[test]
+    fn only_transport_flakiness_is_advertised_as_retryable() {
+        // A PDF will not become readable on the second attempt, and saying so
+        // stops the model burning calls on it.
+        assert!(ToolErrorKind::PortalUnavailable.is_retryable());
+        assert!(!ToolErrorKind::UnsupportedResource.is_retryable());
+        assert!(!ToolErrorKind::NotFound.is_retryable());
+        assert!(!ToolErrorKind::HostNotAllowed.is_retryable());
+    }
+
+    #[test]
+    fn a_failure_without_a_suggestion_does_not_invent_one() {
+        let response = ToolFailure::not_found("no dataset named `nope`")
+            .into_tool_response()
+            .unwrap();
+        let CallToolResponse::Complete(result) = response else {
+            panic!("expected a completed result");
+        };
+        let structured = result.structured_content.unwrap();
+        assert!(
+            structured.get("suggestion").is_none(),
+            "an empty platitude costs context and teaches nothing"
+        );
+    }
+
+    #[test]
+    fn tags_are_stable_and_distinct() {
+        // These strings reach the model and may end up in user-visible logs.
+        let mut seen = std::collections::BTreeSet::new();
+        for (kind, _) in EXPECTED {
+            assert!(
+                seen.insert(kind.as_str()),
+                "duplicate tag {}",
+                kind.as_str()
+            );
+        }
+        assert_eq!(seen.len(), EXPECTED.len());
+    }
+}
