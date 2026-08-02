@@ -131,10 +131,26 @@ pub fn pinned_certificate_expiring_soon() -> bool {
 
 /// Build a `reqwest` client for the given profile.
 ///
-/// [`TlsProfile::Pinned`] forces the plain rustls backend rather than the platform
-/// verifier, because reqwest refuses to merge extra roots into a verifier that does not
-/// support it — and reqwest 0.13's `rustls` feature selects the platform verifier by
-/// default.
+/// # Both HTTPS profiles use the platform verifier
+///
+/// Worth stating precisely, because it is easy to assume otherwise and an earlier version
+/// of this comment did. Reading reqwest 0.13.4's `ClientBuilder::build`, the verifier is
+/// chosen by `tls_certs_only`, **not** by `tls_backend_rustls`:
+///
+/// - no extra roots → `rustls_platform_verifier::Verifier::new`;
+/// - extra roots via `tls_certs_merge` → `Verifier::new_with_extra_roots` — still the
+///   platform verifier, now also trusting what we supplied;
+/// - `tls_certs_only` → a pure `webpki` verifier trusting *only* the supplied roots.
+///
+/// So [`TlsProfile::Pinned`] does not bypass the system trust store; it augments it with
+/// the one intermediate `*.data.gov.tn` fails to send. `tls_backend_rustls()` is still
+/// required, because merging roots is unsupported on the default backend.
+///
+/// Switching to `tls_certs_only` was considered and rejected: it would make trust identical
+/// across platforms, but at the cost of OS trust policy and revocation, and it would break
+/// every host behind an intercepting proxy — whose CA is in the system store and not in
+/// `webpki-roots`. For a read-only client against public government portals that trade is
+/// the wrong way round.
 pub(crate) fn build_client(
     profile: TlsProfile,
     connect_timeout: Duration,
@@ -155,6 +171,8 @@ pub(crate) fn build_client(
                 .tls_backend_rustls()
                 .tls_certs_merge(pinned_certificates()?)
         }
+        // Standard keeps reqwest's default verifier, so OS trust policy applies.
+        // PlaintextHttp has nothing to configure: no TLS is negotiated at all.
         TlsProfile::Standard | TlsProfile::PlaintextHttp => builder,
     };
 

@@ -2157,6 +2157,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "tn-ckan-server"
+version = "0.1.0"
+dependencies = [
+ "futures",
+ "rmcp",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tn-cache",
+ "tn-ckan-client",
+ "tn-http",
+ "tn-mcp-common",
+ "tn-mcp-security",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "tn-html-crawl"
 version = "0.1.0"
 dependencies = [
@@ -2230,7 +2248,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "rmcp",
- "tn-mcp-common",
+ "tn-ckan-server",
  "tokio",
  "tracing",
  "tracing-subscriber",

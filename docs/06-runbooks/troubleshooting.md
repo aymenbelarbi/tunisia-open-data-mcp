@@ -58,13 +58,32 @@ echo | openssl s_client -connect catalog.agridata.tn:443 -servername catalog.agr
 
 If the issuer is not the portal's real CA, the chain you are debugging is not the portal's.
 
-**Observed example.** `catalog.agridata.tn` failed with
+**Observed example.** `catalog.agridata.tn` and `catalogue-data.transport.tn` fail with
 `InvalidCertificate(Other(OtherError(NameConstraintViolation)))` behind an intercepting
-proxy, and succeeded on the same machine with proxy variables unset. Its own chain
-(TunTrust) is fine. This is why `agridata_needs_no_pin` is `#[ignore]`d by default.
+proxy, and succeed on the same machine with proxy variables unset. Their own chains
+(TunTrust) are fine. This is why `agridata_needs_no_pin` is `#[ignore]`d by default.
 
 Note this is the *opposite* of the `*.data.gov.tn` case below, which is a genuine portal
 defect and reproduces everywhere.
+
+**How to tell them apart in thirty seconds.** `curl` uses OpenSSL and the system CA bundle;
+`tn-http` uses `rustls-platform-verifier`, which reads the same store but enforces name
+constraints more strictly. So:
+
+```sh
+curl -sS -o /dev/null -w '%{http_code}\n' https://catalog.agridata.tn/api/3/action/status_show
+```
+
+- **`200` from curl but `NameConstraintViolation` from the server** → the proxy's CA, not
+  the portal. Nothing to fix in this repository.
+- **Both fail** → the portal, or the network path to it. Keep going down this runbook.
+
+Do **not** "fix" this by switching the client to `tls_certs_only` with `webpki-roots`. It
+looks appealing — identical trust on every platform — but it excludes the system store
+entirely, so behind a proxy *every* host would fail, including the ones that work today.
+The verifier choice in `tn_http::tls::build_client` records this decision; see its doc
+comment for how reqwest 0.13 actually selects a verifier (it is `tls_certs_only` that
+decides, **not** `tls_backend_rustls`).
 
 ---
 
