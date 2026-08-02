@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Added — `tn-tabular`
+- XLSX, XLS, CSV and TSV ingestion — the crate that lifts catalog coverage from the 7.5%
+  of resources CKAN's DataStore can answer to nearly all of them.
+- **Decompression-bomb protection**: XLSX is a zip container, so the central directory is
+  inspected *before* anything is expanded. A synthesised bomb is refused; a genuine
+  ministry workbook is not.
+- Format allowlist, input size caps, per-row/column/cell caps, and no formula or macro
+  evaluation. Truncated results are flagged rather than passed off as complete.
+- Heuristic header detection reporting `HeaderConfidence`, so the `taxis-collectifs`
+  shape — a header row consumed upstream into a column name — is surfaced as low
+  confidence instead of presented as tidy data.
+- UTF-8 BOM stripping and a Windows-1252 fallback. Both are real: the agridata CSV fixture
+  begins with a BOM, which a naive parser turns into a column named `\u{feff}Date`.
+- Fixtures are genuine downloads — a real environment-ministry workbook and the head of a
+  real agridata climate resource.
+
+### Fixed
+- **A failing doctest reached `main`.** The `tn-ckan-client` doc example still called
+  `dcat_bulk_export()` after it was renamed to `dcat_page()`. The verification command used
+  before that merge piped `cargo test` through `head -8`, which truncated the output above
+  the failure — the check hid the very thing it existed to catch. Workspace verification now
+  asserts on the exit code instead of reading truncated output.
+
 ### Added — `tn-ckan-client`
 - CKAN Action API client spanning the four live portals, with **runtime capability
   detection** rather than version detection — two of the four omit `ckan_version` from

@@ -1,0 +1,262 @@
+//! The parsed table and its cells.
+
+use serde::{Deserialize, Serialize};
+
+/// One cell value.
+///
+/// Deliberately not a bare `String`: the whole point of parsing a spreadsheet rather than
+/// serving a download link is that callers get typed values back.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Cell {
+    /// Empty cell.
+    Null,
+    /// Whole number.
+    Integer(i64),
+    /// Real number.
+    Float(f64),
+    /// Boolean.
+    Boolean(bool),
+    /// Text, including anything that looked numeric but did not parse cleanly.
+    Text(String),
+}
+
+impl Cell {
+    /// Render for display, with `Null` becoming an empty string.
+    #[must_use]
+    pub fn as_display(&self) -> String {
+        match self {
+            Self::Null => String::new(),
+            Self::Integer(i) => i.to_string(),
+            Self::Float(f) => f.to_string(),
+            Self::Boolean(b) => b.to_string(),
+            Self::Text(s) => s.clone(),
+        }
+    }
+
+    /// Numeric value, parsing from text where necessary.
+    ///
+    /// This matters more than it looks: agridata types **every** value in its climate
+    /// tables as `text`, including readings like `30.5`, so a caller that trusted the
+    /// declared type would get strings where it expected numbers.
+    #[must_use]
+    pub fn as_f64(&self) -> Option<f64> {
+        match self {
+            Self::Integer(i) => Some(*i as f64),
+            Self::Float(f) => Some(*f),
+            Self::Text(s) => s.trim().replace(',', ".").parse().ok(),
+            Self::Null | Self::Boolean(_) => None,
+        }
+    }
+
+    /// Whether the cell holds nothing.
+    #[must_use]
+    pub fn is_null(&self) -> bool {
+        matches!(self, Self::Null) || matches!(self, Self::Text(s) if s.trim().is_empty())
+    }
+}
+
+/// Inferred column type, from sampling the values actually present.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ColumnType {
+    /// Every non-empty value parsed as an integer.
+    Integer,
+    /// Every non-empty value parsed as a number.
+    Float,
+    /// Every non-empty value parsed as a boolean.
+    Boolean,
+    /// Mixed or textual.
+    Text,
+    /// No non-empty values at all.
+    Empty,
+}
+
+/// A column.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Column {
+    /// Name as it appears in the source, used **verbatim**.
+    ///
+    /// Never reconstructed or tidied: one portal has a field id containing a stray space
+    /// (`Nombre_de _emprunteurs`), and callers matching on a "cleaned" name would miss it.
+    pub name: String,
+    /// Type inferred from the data, not from any declaration.
+    pub inferred_type: ColumnType,
+}
+
+/// How much to trust that the first row was a header.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HeaderConfidence {
+    /// The first row looks like labels and the rows below look like data.
+    High,
+    /// Ambiguous — the header may actually be data, or vice versa.
+    ///
+    /// Callers should surface this rather than presenting the table as tidy. Transport's
+    /// `taxis-collectifs` resource is the cautionary case: its header row was consumed as a
+    /// column name upstream, leaving a field id that is a whole line of text.
+    Low,
+    /// No header was detected; columns are positional.
+    None,
+}
+
+/// A parsed table.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TabularTable {
+    /// Column definitions.
+    pub columns: Vec<Column>,
+    /// Rows, each the same length as `columns`.
+    pub rows: Vec<Vec<Cell>>,
+    /// Whether the row cap truncated the result.
+    ///
+    /// **Never** present a truncated table as complete.
+    pub truncated: bool,
+    /// How much to trust the header.
+    pub header_confidence: HeaderConfidence,
+    /// Sheet the data came from, for workbooks.
+    pub sheet_name: Option<String>,
+}
+
+impl TabularTable {
+    /// Number of rows returned, which may be fewer than the file holds if `truncated`.
+    #[must_use]
+    pub fn row_count(&self) -> usize {
+        self.rows.len()
+    }
+
+    /// Column names in order.
+    pub fn column_names(&self) -> impl Iterator<Item = &str> {
+        self.columns.iter().map(|c| c.name.as_str())
+    }
+
+    /// Index of a column by exact name.
+    #[must_use]
+    pub fn column_index(&self, name: &str) -> Option<usize> {
+        self.columns.iter().position(|c| c.name == name)
+    }
+
+    /// Whether the caller should treat this result as provisional.
+    ///
+    /// True when rows were dropped or the header is uncertain — either way the table is
+    /// not a faithful representation of the file.
+    #[must_use]
+    pub fn needs_caveat(&self) -> bool {
+        self.truncated || self.header_confidence != HeaderConfidence::High
+    }
+}
+
+/// Infer a column's type from its values.
+pub(crate) fn infer_column_type(values: impl Iterator<Item = Cell>) -> ColumnType {
+    let mut seen = false;
+    let mut all_int = true;
+    let mut all_num = true;
+    let mut all_bool = true;
+
+    for cell in values {
+        if cell.is_null() {
+            continue;
+        }
+        seen = true;
+        match &cell {
+            Cell::Integer(_) => {
+                all_bool = false;
+            }
+            Cell::Float(_) => {
+                all_int = false;
+                all_bool = false;
+            }
+            Cell::Boolean(_) => {
+                all_int = false;
+                all_num = false;
+            }
+            Cell::Text(s) => {
+                let t = s.trim();
+                let as_bool = matches!(
+                    t.to_ascii_lowercase().as_str(),
+                    "true" | "false" | "vrai" | "faux"
+                );
+                if !as_bool {
+                    all_bool = false;
+                }
+                if t.parse::<i64>().is_err() {
+                    all_int = false;
+                }
+                // Comma decimal separators are routine in French-language data.
+                if t.replace(',', ".").parse::<f64>().is_err() {
+                    all_num = false;
+                }
+            }
+            Cell::Null => {}
+        }
+    }
+
+    if !seen {
+        ColumnType::Empty
+    } else if all_bool {
+        ColumnType::Boolean
+    } else if all_int {
+        ColumnType::Integer
+    } else if all_num {
+        ColumnType::Float
+    } else {
+        ColumnType::Text
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used)]
+
+    use super::*;
+
+    #[test]
+    fn text_that_looks_numeric_still_reads_as_a_number() {
+        // The agridata case: every reading typed as text upstream.
+        assert_eq!(Cell::Text("30.5".into()).as_f64(), Some(30.5));
+        assert_eq!(Cell::Text(" 6.0 ".into()).as_f64(), Some(6.0));
+        // French decimal comma.
+        assert_eq!(Cell::Text("1,5".into()).as_f64(), Some(1.5));
+        assert_eq!(Cell::Text("not a number".into()).as_f64(), None);
+    }
+
+    #[test]
+    fn blank_text_counts_as_null() {
+        assert!(Cell::Null.is_null());
+        assert!(Cell::Text("   ".into()).is_null());
+        assert!(!Cell::Text("0".into()).is_null());
+    }
+
+    #[test]
+    fn column_types_are_inferred_from_data_not_declarations() {
+        let ints = vec![Cell::Text("1".into()), Cell::Text("2".into()), Cell::Null];
+        assert_eq!(infer_column_type(ints.into_iter()), ColumnType::Integer);
+
+        let floats = vec![Cell::Text("1.5".into()), Cell::Integer(2)];
+        assert_eq!(infer_column_type(floats.into_iter()), ColumnType::Float);
+
+        let mixed = vec![Cell::Text("1".into()), Cell::Text("abc".into())];
+        assert_eq!(infer_column_type(mixed.into_iter()), ColumnType::Text);
+
+        let nothing = vec![Cell::Null, Cell::Text("  ".into())];
+        assert_eq!(infer_column_type(nothing.into_iter()), ColumnType::Empty);
+    }
+
+    #[test]
+    fn a_truncated_or_uncertain_table_demands_a_caveat() {
+        let mut t = TabularTable {
+            columns: vec![],
+            rows: vec![],
+            truncated: false,
+            header_confidence: HeaderConfidence::High,
+            sheet_name: None,
+        };
+        assert!(!t.needs_caveat());
+
+        t.truncated = true;
+        assert!(t.needs_caveat());
+
+        t.truncated = false;
+        t.header_confidence = HeaderConfidence::Low;
+        assert!(t.needs_caveat());
+    }
+}

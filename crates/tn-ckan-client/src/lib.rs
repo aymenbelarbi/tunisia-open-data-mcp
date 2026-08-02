@@ -37,8 +37,9 @@
 //!
 //! // Behaviour follows detected capabilities, never a version comparison.
 //! if client.capabilities().supports_bulk_export() {
-//!     let catalog = client.dcat_bulk_export().await?;
-//!     let _ = catalog;
+//!     // Paginated at 100 per page — not a bulk dump, despite the capability's name.
+//!     let first_page = client.dcat_page(1).await?;
+//!     let _ = first_page;
 //! }
 //!
 //! let page = client

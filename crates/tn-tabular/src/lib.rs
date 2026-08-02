@@ -1,23 +1,64 @@
-//! Tabular file ingestion — XLSX, XLS and CSV.
+//! Tabular file ingestion — XLSX, XLS, CSV and TSV.
 //!
-//! This crate is what makes the family useful. The national catalog is
-//! dominated by files (XLSX 1,212 · CSV 1,203 · XLS 492 · PDF 419) while only
-//! 7.5% of its resources are DataStore-queryable, so a DataStore-only design
-//! reaches under a tenth of the datasets.
+//! # Why this crate is core, not a Tier-3 extra
 //!
-//! # Every file is hostile until parsed
+//! Only **7.5%** of resources on the national catalog are DataStore-queryable (73 of 971
+//! sampled). The catalog is dominated by files: XLSX 1,212 · CSV 1,203 · XLS 492 ·
+//! PDF 419. A DataStore-only design therefore reaches under a tenth of the datasets, and
+//! reading these files directly is what turns the family from a demo into something
+//! useful.
 //!
-//! Files are downloaded from government portals, two of them over plaintext
-//! HTTP. Therefore: a strict format allowlist, hard size caps before and during
-//! decompression (XLSX is a zip container), and **no macro or formula
-//! evaluation** — cached values only.
+//! # Every file here is untrusted input
+//!
+//! These are downloaded from government portals, two of which serve no TLS at all. The
+//! defences are consequently not decorative:
+//!
+//! - **Format allowlist.** XLSX, XLS, CSV, TSV. Nothing else — notably not PDF.
+//! - **Size caps** applied before parsing.
+//! - **Decompression-bomb checks.** XLSX is a zip container, so the archive's central
+//!   directory is inspected *before* anything is expanded.
+//! - **No formula or macro evaluation.** Cached values only.
+//! - **Row, column and cell caps** bounding output regardless of input.
 //!
 //! # Upstream data is not tidy
 //!
-//! Transport's `taxis-collectifs` table consumed its header row as a column
-//! name: the field id is the literal string
-//! `"LIGNE:ARIANA- X20 -CITE ELBASATIN BELM'NIHLA-CENTRE COMMERCIAL"`, making
-//! it a single-column dump. Header detection is heuristic and reports low
-//! confidence rather than presenting garbage as structured data.
+//! Two measured quirks shape the API. Transport's `taxis-collectifs` resource consumed its
+//! header row into a column name, so header detection is heuristic and reports
+//! [`HeaderConfidence`] rather than pretending. And agridata types **every** value in its
+//! climate tables as text, including numeric readings, so [`Cell::as_f64`] parses from
+//! text rather than trusting a declared type.
 //!
-//! Encoding detection matters too — French and Arabic content is common.
+//! A truncated or low-confidence result is flagged via [`TabularTable::needs_caveat`] and
+//! must never be presented as a faithful view of the file.
+//!
+//! # Example
+//!
+//! ```no_run
+//! use tn_tabular::{IngestLimits, TabularFormat, parse};
+//!
+//! # fn example(bytes: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
+//! // The format hint comes from CKAN's `format` field, whose casing varies by portal.
+//! let format = TabularFormat::parse("CSV")?;
+//! let table = parse(bytes, format, &IngestLimits::preview())?;
+//!
+//! for column in &table.columns {
+//!     println!("{} ({:?})", column.name, column.inferred_type);
+//! }
+//! if table.needs_caveat() {
+//!     // truncated, or the header may not be a header — say so to the caller
+//! }
+//! # Ok(())
+//! # }
+//! ```
+
+mod error;
+mod format;
+mod limits;
+mod parse;
+mod table;
+
+pub use error::TabularError;
+pub use format::TabularFormat;
+pub use limits::IngestLimits;
+pub use parse::parse;
+pub use table::{Cell, Column, ColumnType, HeaderConfidence, TabularTable};

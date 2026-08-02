@@ -2243,6 +2243,7 @@ dependencies = [
  "serde",
  "thiserror",
  "tracing",
+ "zip",
 ]
 
 [[package]]

@@ -60,6 +60,9 @@ url = "2"
 
 # --- file parsing ----------------------------------------------------------
 calamine = "0.36"
+# Used directly to inspect a workbook's central directory *before* decompressing it,
+# which is the only way to catch a zip bomb rather than discover it as an OOM.
+zip = { version = "8", default-features = false, features = ["deflate"] }
 csv = "1"
 encoding_rs = "0.8"
 
