@@ -3,13 +3,45 @@
 //! Every portal response is untrusted input until validated, and security
 //! decisions are made here rather than delegated to the model.
 //!
-//! The host allowlist is subtler than it looks: resource download URLs come
-//! from portal metadata and legitimately point at *other* hosts, because the
-//! national catalog harvests the sector portals. So the allowlist covers the
-//! known family (`catalog.agridata.tn`, `www.openculture.gov.tn`,
-//! `data.transport.tn`, `openbaladiati.tn`, …) and refuses everything else —
-//! it cannot simply be "the portal we are configured for".
+//! # What is *not* here
 //!
-//! `www.agridata.tn` is deliberately excluded: it answers every path with
-//! HTTP 200 and an HTML body, so it can never be distinguished from a working
-//! API by status code alone.
+//! The **host allowlist lives in [`tn-http`]**, not in this crate, despite what
+//! an earlier draft of this file said. It has to: an allowlist is only worth
+//! anything if it sits on the code path that opens the connection, and that is
+//! `tn_http::PortalClient`. A second copy here would be advisory, and an
+//! advisory allowlist is a comment. (The subtlety it has to handle is still
+//! real — resource download URLs legitimately point at *sibling* portals,
+//! because the national catalog harvests them — but it is handled there.)
+//!
+//! Transport byte caps belong to `tn_http::PortalClientConfig` and parser
+//! limits to `tn_tabular::IngestLimits`, for the same reason: enforcement
+//! belongs where the bytes are.
+//!
+//! # What is here
+//!
+//! The two boundaries nothing else covers.
+//!
+//! **Caller input that becomes something else.** A tool argument that ends up
+//! as a filename or as a segment of an upstream URL is the classic traversal
+//! vector, and this repository has a real instance of it: `tn-cache` names
+//! files after cache keys. [`validate::cache_key`] returns a [`SafeKey`] that
+//! `tn-cache` demands, so traversal is a type error rather than a review
+//! comment.
+//!
+//! **Portal text that reaches the model.** [`Budget`] bounds how much of it a
+//! single tool call may return and neutralises the characters that let a string
+//! render differently from how it reads. It deliberately does not try to detect
+//! prompt injection — see [`Budget::sanitize_text`] for why, and for the
+//! Arabic-shaping characters it must leave alone.
+//!
+//! [`tn-http`]: https://docs.rs/tn-http
+
+mod budget;
+mod error;
+mod redact;
+pub mod validate;
+
+pub use budget::Budget;
+pub use error::SecurityError;
+pub use redact::{Redacted, redact_url};
+pub use validate::SafeKey;
