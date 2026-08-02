@@ -19,6 +19,7 @@
 //! and every server routes through [`ToolFailure::into_tool_response`].
 
 use rmcp::ErrorData;
+use rmcp::handler::server::tool::IntoCallToolResult;
 use rmcp::model::{CallToolResponse, CallToolResult, ContentBlock};
 
 /// What went wrong, and — implicitly — who needs to hear about it.
@@ -188,6 +189,25 @@ impl ToolFailure {
         }
 
         Ok(CallToolResult::structured_error(payload).into())
+    }
+}
+
+/// Let a tool body return `Result<_, ToolFailure>` directly.
+///
+/// This is what makes the taxonomy unavoidable rather than merely available:
+/// with it, a tool written as
+///
+/// ```ignore
+/// #[tool] async fn search(&self, ...) -> Result<Json<Envelope>, ToolFailure>
+/// ```
+///
+/// routes every failure through [`ToolFailure::into_tool_response`] with no
+/// call-site decision at all. Writing `-> Result<Json<T>, ErrorData>` instead
+/// would silently make *every* failure a protocol error, which is the exact
+/// mistake this module exists to prevent.
+impl IntoCallToolResult for ToolFailure {
+    fn into_call_tool_result(self) -> Result<CallToolResponse, ErrorData> {
+        self.into_tool_response()
     }
 }
 

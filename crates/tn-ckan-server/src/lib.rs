@@ -34,10 +34,15 @@
 //! # }
 //! ```
 
+mod discovery;
 mod profile;
 mod registry;
 mod server;
 
+pub use discovery::{DatasetSummary, ResourceSummary, SearchArgs, SearchResults};
 pub use profile::{DatastoreCoverage, PortalId, PortalProfile};
 pub use registry::{PortalRegistry, PortalStatus};
-pub use server::{CkanMcpServer, PortalReport};
+pub use server::{
+    CkanMcpServer, DatasetArgs, DatasetDetail, PortalArgs, PortalReport, ResourceArgs,
+    ResourceSchema, SchemaField, ThemeList,
+};

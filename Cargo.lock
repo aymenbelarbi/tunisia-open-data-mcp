@@ -2172,6 +2172,7 @@ dependencies = [
  "tn-mcp-security",
  "tokio",
  "tracing",
+ "url",
 ]
 
 [[package]]
