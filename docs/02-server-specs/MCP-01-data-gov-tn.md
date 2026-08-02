@@ -67,9 +67,11 @@ extra trust anchor.
 - `tag_list`
 - `datastore_search`
 
-### Bulk catalog export (DCAT)
-`dcat_json_interface` is installed. These return 200 and give whole-catalog sync in a
-single request instead of 29 paginated `package_search` calls:
+### Catalog export (DCAT)
+`dcat_json_interface` is installed. These return 200 and provide standards-compliant DCAT
+metadata. **They are paginated at 100 datasets per page** (`?page=N`, 1-based), so a full
+catalog sync is still ~29 requests — the same as `package_search`. Use DCAT for
+interoperability, not to reduce request count:
 - `/catalog.jsonld` (612 KB), `/catalog.xml`, `/catalog.ttl`, `/dcat.json` (194 KB)
 - `/api/3/action/dcat_datasets_list`
 

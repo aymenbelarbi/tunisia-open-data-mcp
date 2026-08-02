@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### Added — `tn-ckan-client`
+- CKAN Action API client spanning the four live portals, with **runtime capability
+  detection** rather than version detection — two of the four omit `ckan_version` from
+  `status_show` entirely, so there is no version to branch on.
+- Models that deserialise across CKAN 2.5.3, 2.9.7 and 2.10.4, preserving unmodelled fields
+  in an `extra` map. Includes the `spatial_*` and `temporal_*` scheming fields the original
+  specs ignored, and the flat Arabic siblings (`title_ar`, `notes_ar`).
+- Recorded fixtures from all four live portals under `fixtures/ckan/`, so version tolerance
+  is tested without network.
+- `datastore_search` gated on the detected capability. No `datastore_search_sql` — that
+  endpoint returns HTTP 500 with an HTML body.
+
+### Fixed — a wrong claim this project had been repeating
+- **`/dcat.json` is paginated at 100 datasets per page, not a whole-catalog dump.** The
+  reconnaissance notes, `ENDPOINT-REFERENCE.md`, the MCP-01 spec and this crate's own first
+  draft all claimed it collapsed a catalog sync into one request. Measured while writing
+  the live test: `?page=1` and `?page=2` each return 100 distinct datasets and `?page=30`
+  returns an empty array, so 2,897 datasets still take ~29 requests. DCAT buys a
+  standards-compliant representation, not fewer requests. Corrected everywhere, and
+  `dcat_bulk_export()` is now `dcat_page(page)`.
+- A live test asserted an unquoted nonsense string would match zero datasets. CKAN tokenises
+  on hyphens, so `zzzzz-no-such-dataset-zzzzz` actually matches **1,449** datasets. The test
+  now quotes an underscore-joined token.
+
+### Notes
+- Two live tests are `#[ignore]`d for the same reason as `tn-http`'s: reaching agridata and
+  transport requires a trust decision, which any TLS-intercepting proxy answers about
+  itself. Run with `--include-ignored` on an unintercepted network.
+
 ### Added — `tn-http`
 - The pinned Sectigo intermediate that makes `catalog.data.gov.tn` reachable at all.
   Vendored with its provenance, expiry and reason recorded in the asset header, scoped to

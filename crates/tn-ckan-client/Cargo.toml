@@ -16,5 +16,13 @@ tn-http.workspace = true
 tracing.workspace = true
 url.workspace = true
 
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+
+[features]
+# Live portal tests. Excluded from required CI: several portals are measurably
+# flaky and would produce false failures.
+live-tests = []
+
 [lints]
 workspace = true

@@ -1,21 +1,69 @@
-//! CKAN Action API client for the four live portals.
+//! CKAN Action API client for the four live portals in the family.
 //!
 //! # Why capability detection, not version detection
 //!
-//! The family spans three CKAN releases — 2.5.3 (openculture, 2016-era),
-//! 2.9.7 (data.gov.tn) and 2.10.4 (agridata) — and **two of the four portals
-//! omit `ckan_version` from `status_show` entirely**. Behaviour therefore keys
-//! off the `extensions` list observed at startup, never off a version number.
+//! The family spans CKAN 2.5.3 (openculture, 2016-era), 2.9.7 (data.gov.tn) and 2.10.4
+//! (agridata) — and **two of the four portals omit `ckan_version` from `status_show`
+//! entirely**. A version number is not reliably available to branch on, so behaviour keys
+//! off the `extensions` list observed at startup instead. See [`Capabilities`].
 //!
-//! # `datastore_search_sql` is not implemented
+//! The differences are not cosmetic. `dcat_json_interface`, which serves
+//! standards-compliant DCAT metadata, is present on three portals and **absent on
+//! transport**. It is paginated at 100 datasets per page like `package_search`, so it buys
+//! interoperability rather than fewer requests — a correction to an earlier draft of this
+//! crate that claimed otherwise.
 //!
-//! On data.gov.tn it returns HTTP 500 with a 39 KB HTML error page rather than
-//! a JSON error. There is no SQL surface to guard, so there is no SQL guard.
-//! Row access is via `datastore_search` filters, which is also the safer shape.
+//! # `datastore_search_sql` is deliberately absent
+//!
+//! On data.gov.tn it returns HTTP 500 with a 39 KB HTML error page rather than a JSON
+//! error. There is no SQL surface, so there is no SQL guard; row access is via
+//! `datastore_search` filters, which is also the safer design. CI fails the build if the
+//! string literal reappears.
 //!
 //! # DataStore coverage is a per-resource question
 //!
-//! Measured: 73 of 971 sampled resources on data.gov.tn are `datastore_active`
-//! (7.5%), against 62% on agridata. "Not queryable" is the common answer on the
-//! national catalog, so it is modelled as a normal result carrying a download
-//! link — not as an error.
+//! Measured: 73 of 971 sampled resources on data.gov.tn are `datastore_active` (7.5%),
+//! against 284 of 455 on agridata (62%). "Not queryable" is the *common* answer on the
+//! national catalog, so callers must check `Resource::datastore_active` and fall back to
+//! reading the file rather than treating it as an error.
+//!
+//! # Example
+//!
+//! ```no_run
+//! use tn_ckan_client::{CkanClient, CkanClientConfig, SearchQuery};
+//!
+//! # async fn example() -> Result<(), Box<dyn std::error::Error>> {
+//! let client = CkanClient::connect(CkanClientConfig::data_gov_tn()?).await?;
+//!
+//! // Behaviour follows detected capabilities, never a version comparison.
+//! if client.capabilities().supports_bulk_export() {
+//!     let catalog = client.dcat_bulk_export().await?;
+//!     let _ = catalog;
+//! }
+//!
+//! let page = client
+//!     .package_search(&SearchQuery::text("agriculture").rows(10))
+//!     .await?;
+//! for pkg in &page.results {
+//!     if pkg.has_queryable_resource() {
+//!         // rows are available through datastore_search
+//!     } else {
+//!         // the common case: fall back to downloading and parsing the file
+//!     }
+//! }
+//! # Ok(())
+//! # }
+//! ```
+
+mod capabilities;
+mod client;
+mod error;
+pub mod models;
+
+pub use capabilities::{Capabilities, StatusShow};
+pub use client::{CkanClient, CkanClientConfig, SearchQuery};
+pub use error::CkanError;
+pub use models::{
+    CkanEnvelope, DatastoreField, DatastoreSearchResult, Group, Organization, Package,
+    PackageSearchResult, Resource, Tag,
+};

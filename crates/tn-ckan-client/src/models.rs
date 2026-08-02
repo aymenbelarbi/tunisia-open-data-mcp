@@ -1,0 +1,399 @@
+//! CKAN data shapes.
+//!
+//! Two rules govern this module, both learned from measurement:
+//!
+//! 1. **Tolerate variance.** These types must deserialise across CKAN 2.5.3, 2.9.7 and
+//!    2.10.4 with different extension sets. Almost every field is optional with a default,
+//!    and unrecognised fields are preserved rather than dropped.
+//! 2. **Keep the raw payload.** The per-MCP specs require raw source fields to stay
+//!    available alongside normalised ones, so every type carries an `extra` map.
+//!
+//! # Fields the original specs missed
+//!
+//! `ckanext-scheming` adds genuinely useful metadata the specs' data model ignored —
+//! `spatial_*` and `temporal_*` make real geographic and time filtering possible.
+//!
+//! Arabic content lives in **flat sibling fields** (`title_ar`, `notes_ar`), not in
+//! language dicts. `ckanext-fluent` is installed on some portals but `*_translated` is
+//! null throughout, so titles are plain strings.
+//!
+//! `national_theme` is deliberately **not** modelled as a usable facet: its values are raw
+//! UUIDs mixed with literal test data (`ntheme_test` on 151 datasets). Use groups instead.
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+/// The envelope every CKAN Action API response is wrapped in.
+///
+/// The explicit bounds stop serde's derive from demanding `T: Default` merely because
+/// `result` carries `#[serde(default)]`.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(bound(
+    deserialize = "T: serde::Deserialize<'de>",
+    serialize = "T: serde::Serialize"
+))]
+pub struct CkanEnvelope<T> {
+    /// Link to the endpoint's own help text.
+    #[serde(default)]
+    pub help: Option<String>,
+    /// Whether the call succeeded.
+    pub success: bool,
+    /// The payload. Absent when `success` is false.
+    #[serde(default)]
+    pub result: Option<T>,
+    /// The failure detail. Absent when `success` is true.
+    #[serde(default)]
+    pub error: Option<CkanApiError>,
+}
+
+/// CKAN's structured error object.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CkanApiError {
+    /// CKAN's error class, e.g. `Not Found Error`.
+    #[serde(rename = "__type", default)]
+    pub error_type: Option<String>,
+    /// Human-readable message.
+    #[serde(default)]
+    pub message: Option<String>,
+    /// Anything else CKAN attached.
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// A paginated `package_search` result.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct PackageSearchResult {
+    /// Total matches, which may far exceed the returned page.
+    #[serde(default)]
+    pub count: u64,
+    /// The page of datasets.
+    #[serde(default)]
+    pub results: Vec<Package>,
+    /// Facet counts, when requested.
+    #[serde(default)]
+    pub search_facets: Map<String, Value>,
+}
+
+/// A CKAN dataset.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct Package {
+    /// Stable UUID.
+    #[serde(default)]
+    pub id: String,
+    /// URL slug.
+    #[serde(default)]
+    pub name: String,
+    /// Display title. A plain string on every portal measured.
+    #[serde(default)]
+    pub title: String,
+    /// Arabic title, a flat sibling rather than a language dict.
+    #[serde(default)]
+    pub title_ar: Option<String>,
+    /// Description.
+    #[serde(default)]
+    pub notes: Option<String>,
+    /// Arabic description.
+    #[serde(default)]
+    pub notes_ar: Option<String>,
+    #[serde(default)]
+    pub metadata_created: Option<String>,
+    #[serde(default)]
+    pub metadata_modified: Option<String>,
+    #[serde(default)]
+    pub license_id: Option<String>,
+    #[serde(default)]
+    pub license_title: Option<String>,
+    #[serde(default)]
+    pub num_resources: u32,
+    #[serde(default)]
+    pub organization: Option<Organization>,
+    #[serde(default)]
+    pub groups: Vec<Group>,
+    #[serde(default)]
+    pub tags: Vec<Tag>,
+    #[serde(default)]
+    pub resources: Vec<Resource>,
+
+    // --- ckanext-scheming additions, absent on portals without it ---
+    /// Administrative level of the coverage, e.g. governorate.
+    #[serde(rename = "spatial_geoLevel", default)]
+    pub spatial_geo_level: Option<String>,
+    /// Named place the dataset covers.
+    #[serde(rename = "spatial_geoName", default)]
+    pub spatial_geo_name: Option<String>,
+    #[serde(rename = "spatial_locationType", default)]
+    pub spatial_location_type: Option<String>,
+    #[serde(rename = "spatial_locationValue", default)]
+    pub spatial_location_value: Option<String>,
+    /// Start of the period covered.
+    #[serde(rename = "temporal_startDate", default)]
+    pub temporal_start_date: Option<String>,
+    /// End of the period covered.
+    #[serde(rename = "temporal_endDate", default)]
+    pub temporal_end_date: Option<String>,
+    /// How often the dataset is refreshed.
+    #[serde(default)]
+    pub temporal_frequency: Option<String>,
+
+    /// Everything else the portal sent, preserved verbatim.
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+impl Package {
+    /// Resources that can be queried row-by-row through the DataStore.
+    ///
+    /// Usually a minority: only 7.5% of sampled national-catalog resources qualify.
+    pub fn datastore_resources(&self) -> impl Iterator<Item = &Resource> {
+        self.resources.iter().filter(|r| r.datastore_active)
+    }
+
+    /// Whether any resource is row-queryable.
+    #[must_use]
+    pub fn has_queryable_resource(&self) -> bool {
+        self.datastore_resources().next().is_some()
+    }
+}
+
+/// A file or API endpoint attached to a dataset.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct Resource {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub package_id: Option<String>,
+    #[serde(default)]
+    pub name: Option<String>,
+    /// Arabic name, a flat sibling.
+    #[serde(default)]
+    pub name_ar: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    /// Declared format, e.g. `CSV`, `XLSX`. Casing varies by portal.
+    #[serde(default)]
+    pub format: Option<String>,
+    /// Download URL. **Untrusted**: it routinely points at a different portal, because the
+    /// national catalog harvests its siblings. Always check it against the host allowlist.
+    #[serde(default)]
+    pub url: String,
+    /// Whether rows are loaded into the DataStore and therefore queryable.
+    ///
+    /// The single most consequential field in this module: it decides whether a caller
+    /// queries rows or falls back to downloading and parsing the file.
+    #[serde(default)]
+    pub datastore_active: bool,
+    #[serde(default)]
+    pub mimetype: Option<String>,
+    /// Declared size. CKAN is inconsistent about whether this is a number or a string, so
+    /// it is kept raw; use [`Resource::size_bytes`].
+    #[serde(default)]
+    pub size: Option<Value>,
+    #[serde(default)]
+    pub last_modified: Option<String>,
+    #[serde(default)]
+    pub created: Option<String>,
+
+    /// Everything else the portal sent.
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+impl Resource {
+    /// Declared size in bytes, coping with CKAN reporting it as a number or a string.
+    #[must_use]
+    pub fn size_bytes(&self) -> Option<u64> {
+        match self.size.as_ref()? {
+            Value::Number(n) => n.as_u64(),
+            Value::String(s) => s.trim().parse().ok(),
+            _ => None,
+        }
+    }
+
+    /// Uppercased format, for matching without worrying about portal casing.
+    #[must_use]
+    pub fn normalised_format(&self) -> Option<String> {
+        self.format
+            .as_ref()
+            .map(|f| f.trim().trim_start_matches('.').to_ascii_uppercase())
+            .filter(|f| !f.is_empty())
+    }
+}
+
+/// A publishing body.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct Organization {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// A theme grouping.
+///
+/// Preferred over `national_theme` for navigation, which is polluted with UUIDs and test
+/// data.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct Group {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// A free-text tag.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct Tag {
+    #[serde(default)]
+    pub id: Option<String>,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub display_name: Option<String>,
+}
+
+/// A page of DataStore rows.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct DatastoreSearchResult {
+    #[serde(default)]
+    pub resource_id: String,
+    /// Column definitions, including CKAN's synthetic `_id`.
+    #[serde(default)]
+    pub fields: Vec<DatastoreField>,
+    /// The rows, kept as raw objects because column names vary per resource.
+    #[serde(default)]
+    pub records: Vec<Map<String, Value>>,
+    /// Total matching rows, when the portal reports it.
+    #[serde(default)]
+    pub total: Option<u64>,
+}
+
+/// A DataStore column.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct DatastoreField {
+    /// Column name, used verbatim.
+    ///
+    /// Do not reconstruct or normalise these: at least one portal has a field id
+    /// containing a stray space (`Nombre_de _emprunteurs`), and one upstream table
+    /// consumed its header row into the id.
+    #[serde(default)]
+    pub id: String,
+    /// Declared type. Frequently `text` even for numeric data — agridata types every
+    /// climate reading as text — so parse from the string rather than trusting this.
+    #[serde(rename = "type", default)]
+    pub field_type: String,
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    /// Every fixture must deserialise. This is the real test of version tolerance.
+    #[test]
+    fn package_search_deserialises_on_all_four_portals() {
+        for (portal, raw) in [
+            (
+                "data-gov-tn",
+                include_str!("../../../fixtures/ckan/data-gov-tn/package_search_rows1.json"),
+            ),
+            (
+                "agridata",
+                include_str!("../../../fixtures/ckan/agridata/package_search_rows1.json"),
+            ),
+            (
+                "transport",
+                include_str!("../../../fixtures/ckan/transport/package_search_rows1.json"),
+            ),
+            (
+                "openculture",
+                include_str!("../../../fixtures/ckan/openculture/package_search_rows1.json"),
+            ),
+        ] {
+            let env: CkanEnvelope<PackageSearchResult> = serde_json::from_str(raw)
+                .unwrap_or_else(|e| panic!("{portal} package_search failed to parse: {e}"));
+            assert!(env.success, "{portal} reported success=false");
+            let result = env
+                .result
+                .unwrap_or_else(|| panic!("{portal} had no result"));
+            assert!(result.count > 0, "{portal} reported zero datasets");
+            assert_eq!(result.results.len(), 1, "{portal} should return one row");
+        }
+    }
+
+    #[test]
+    fn arabic_siblings_are_plain_strings_not_language_dicts() {
+        let raw = include_str!("../../../fixtures/ckan/data-gov-tn/package_search_rows1.json");
+        let env: CkanEnvelope<PackageSearchResult> = serde_json::from_str(raw).unwrap();
+        let pkg = env
+            .result
+            .and_then(|r| r.results.into_iter().next())
+            .expect("one package");
+        // If this ever fails, ckanext-fluent has started emitting dicts and the model
+        // needs revisiting.
+        assert!(!pkg.title.is_empty(), "title should be a plain string");
+        assert!(pkg.title_ar.is_some(), "expected a flat title_ar sibling");
+    }
+
+    #[test]
+    fn raw_fields_survive_round_tripping() {
+        let raw = include_str!("../../../fixtures/ckan/data-gov-tn/package_search_rows1.json");
+        let env: CkanEnvelope<PackageSearchResult> = serde_json::from_str(raw).unwrap();
+        let pkg = env
+            .result
+            .and_then(|r| r.results.into_iter().next())
+            .expect("one package");
+        // Fields we do not model explicitly must still be reachable.
+        assert!(
+            pkg.extra.contains_key("state") || pkg.extra.contains_key("type"),
+            "unmodelled fields should be preserved in `extra`, got keys: {:?}",
+            pkg.extra.keys().collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn resource_size_copes_with_numbers_and_strings() {
+        let numeric = Resource {
+            size: Some(Value::from(1234_u64)),
+            ..Resource::default()
+        };
+        let textual = Resource {
+            size: Some(Value::from("5678")),
+            ..Resource::default()
+        };
+        let nonsense = Resource {
+            size: Some(Value::from("not a number")),
+            ..Resource::default()
+        };
+        assert_eq!(numeric.size_bytes(), Some(1234));
+        assert_eq!(textual.size_bytes(), Some(5678));
+        assert_eq!(nonsense.size_bytes(), None);
+    }
+
+    #[test]
+    fn formats_normalise_across_portal_casing() {
+        let mk = |f: &str| Resource {
+            format: Some(f.to_owned()),
+            ..Resource::default()
+        };
+        assert_eq!(mk("csv").normalised_format().as_deref(), Some("CSV"));
+        assert_eq!(mk(".XLSX").normalised_format().as_deref(), Some("XLSX"));
+        assert_eq!(
+            mk("  GeoJSON ").normalised_format().as_deref(),
+            Some("GEOJSON")
+        );
+        assert_eq!(mk("").normalised_format(), None);
+    }
+}

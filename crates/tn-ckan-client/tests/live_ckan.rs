@@ -1,0 +1,195 @@
+//! Live CKAN tests.
+//!
+//! Feature-gated and out of required CI: three portals in this family are measurably
+//! flaky and would produce false failures. Run deliberately:
+//!
+//! ```sh
+//! cargo test -p tn-ckan-client --features live-tests
+//! ```
+//!
+//! These double as drift detection. Every assertion below encodes a fact measured during
+//! reconnaissance, so a failure means either the portal changed or the recon document is
+//! stale — both worth knowing. See `docs/07-reference/RECON-2026-08.md`.
+
+#![cfg(feature = "live-tests")]
+#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+use tn_ckan_client::{CkanClient, CkanClientConfig, CkanError, SearchQuery};
+
+#[tokio::test]
+async fn data_gov_tn_capabilities_match_reconnaissance() {
+    let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
+        .await
+        .expect("data.gov.tn should connect (requires the pinned intermediate)");
+
+    let caps = client.capabilities();
+    assert_eq!(caps.ckan_version.as_deref(), Some("2.9.7"));
+    assert!(caps.datastore, "datastore extension expected");
+    assert!(caps.dcat_bulk, "dcat_json_interface expected");
+    assert!(caps.scheming, "scheming_datasets expected");
+    assert!(caps.harvest, "this portal harvests its siblings");
+}
+
+/// The two portals that report no version must still be fully usable.
+///
+/// This is the case that makes version-based branching untenable.
+///
+/// Ignored by default for the same reason as `tn-http`'s `agridata_needs_no_pin`: reaching
+/// this host requires a trust decision, and any TLS-intercepting proxy answers it about
+/// the middlebox. Observed as `InvalidCertificate(NameConstraintViolation)` in such an
+/// environment. Run with `--include-ignored` on an unintercepted network.
+#[tokio::test]
+#[ignore = "requires an unintercepted TLS path to catalog.agridata.tn"]
+async fn agridata_works_without_reporting_a_version() {
+    let client = CkanClient::connect(CkanClientConfig::agridata().unwrap())
+        .await
+        .expect("agridata should connect");
+
+    assert_eq!(
+        client.capabilities().ckan_version,
+        None,
+        "agridata omits ckan_version; behaviour must not depend on it"
+    );
+    assert!(client.capabilities().supports_row_queries());
+
+    let page = client
+        .package_search(&SearchQuery::default().rows(0))
+        .await
+        .expect("package_search should succeed");
+    assert!(
+        page.count > 1000,
+        "agridata dataset count collapsed to {}",
+        page.count
+    );
+}
+
+/// The DCAT interface must be *gated*, not assumed — transport lacks the extension.
+///
+/// Ignored by default: same TLS-interception caveat as the agridata test above.
+#[tokio::test]
+#[ignore = "requires an unintercepted TLS path to catalogue-data.transport.tn"]
+async fn bulk_export_is_gated_on_the_detected_capability() {
+    let transport = CkanClient::connect(CkanClientConfig::transport().unwrap())
+        .await
+        .expect("transport should connect");
+
+    assert!(
+        !transport.capabilities().supports_bulk_export(),
+        "transport has no dcat_json_interface; if this changed, update the recon doc"
+    );
+
+    match transport.dcat_page(1).await {
+        Err(CkanError::Unsupported { capability, .. }) => {
+            assert_eq!(capability, "dcat json interface");
+        }
+        Err(other) => panic!("expected Unsupported, got {other}"),
+        Ok(_) => panic!("transport unexpectedly served a bulk export"),
+    }
+}
+
+/// Where the capability is present, DCAT works — and is paginated.
+///
+/// This test exists because an earlier draft asserted `/dcat.json` returned the whole
+/// catalog in one request. It does not: it pages at 100, so the claim was wrong and the
+/// docs now say so.
+#[tokio::test]
+async fn dcat_is_paginated_at_one_hundred_not_a_bulk_dump() {
+    let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
+        .await
+        .expect("data.gov.tn should connect");
+
+    let first = client.dcat_page(1).await.expect("page 1 should succeed");
+    assert_eq!(
+        first.len(),
+        CkanClient::DCAT_PAGE_SIZE,
+        "dcat.json page size changed"
+    );
+
+    let second = client.dcat_page(2).await.expect("page 2 should succeed");
+    assert_eq!(second.len(), CkanClient::DCAT_PAGE_SIZE);
+    assert_ne!(
+        first.first().map(ToString::to_string),
+        second.first().map(ToString::to_string),
+        "pages 1 and 2 returned the same first dataset — pagination is not working"
+    );
+
+    // Well past the end of a ~2,897 dataset catalog.
+    let past_end = client
+        .dcat_page(500)
+        .await
+        .expect("page 500 should succeed");
+    assert!(past_end.is_empty(), "expected an empty page past the end");
+}
+
+/// The measured DataStore ratio is the fact that justifies the whole tabular crate.
+#[tokio::test]
+async fn most_national_catalog_resources_are_files_not_tables() {
+    let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
+        .await
+        .expect("data.gov.tn should connect");
+
+    let page = client
+        .package_search(&SearchQuery::default().rows(100))
+        .await
+        .expect("package_search should succeed");
+
+    let (active, total) = page
+        .results
+        .iter()
+        .flat_map(|p| p.resources.iter())
+        .fold((0_usize, 0_usize), |(a, t), r| {
+            (a + usize::from(r.datastore_active), t.saturating_add(1))
+        });
+
+    assert!(total > 0, "expected resources in the sample");
+    let ratio = (active as f64) / (total as f64);
+    // Recon measured 7.5%. Assert the shape of the claim, not the exact figure.
+    assert!(
+        ratio < 0.5,
+        "DataStore coverage was {active}/{total} ({:.1}%) — recon measured ~7.5%; if this \
+         has genuinely risen, the tabular fallback is less critical than documented",
+        ratio * 100.0
+    );
+}
+
+/// An empty result set is a normal answer, not an error.
+#[tokio::test]
+async fn no_matches_is_not_an_error() {
+    let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
+        .await
+        .expect("data.gov.tn should connect");
+
+    let page = client
+        // Quoted and underscore-joined: CKAN tokenises on hyphens, so an unquoted
+        // "zzzzz-no-such-dataset-zzzzz" actually matches 1,449 datasets.
+        .package_search(&SearchQuery::text("\"qqzzxx_nonexistent_token_9182\""))
+        .await
+        .expect("an empty search must succeed rather than error");
+    assert_eq!(page.count, 0);
+    assert!(page.results.is_empty());
+}
+
+/// Groups are the usable theme axis; `national_theme` is polluted with UUIDs and test data.
+#[tokio::test]
+async fn group_list_returns_clean_slugs() {
+    let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
+        .await
+        .expect("data.gov.tn should connect");
+
+    let groups = client
+        .group_list()
+        .await
+        .expect("group_list should succeed");
+    assert!(groups.len() > 5, "expected several themes, got {groups:?}");
+    assert!(
+        groups.iter().any(|g| g.contains("agriculture")),
+        "expected an agriculture theme among {groups:?}"
+    );
+    // Slugs, not UUIDs — the distinction that makes this usable and national_theme not.
+    assert!(
+        groups
+            .iter()
+            .all(|g| !g.chars().all(|c| c.is_ascii_hexdigit() || c == '-')),
+        "group_list should return readable slugs, not UUIDs"
+    );
+}

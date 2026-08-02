@@ -44,9 +44,14 @@ error page, not JSON. Do not implement it, and do not build a SQL guard for it.
 **Write operations are excluded family-wide**: `package_create/update/delete`,
 `resource_create`, `datastore_create/upsert/delete`, and any authenticated write.
 
-## Bulk export (data.gov.tn only)
+## DCAT export (data.gov.tn, agridata, openculture — **not** transport)
 
-`dcat_json_interface` is installed. Whole-catalog sync in one request:
+`dcat_json_interface` is installed on three of the four CKAN portals.
+
+**It is paginated at 100 datasets per page**, so the national catalog still takes ~29
+requests. The sizes below are one page each, not the whole catalog. Use `?page=N` (1-based);
+a page past the end returns an empty array. Choose DCAT for standards-compliant metadata,
+not to save requests.
 
 ```
 /catalog.jsonld                    612 KB
