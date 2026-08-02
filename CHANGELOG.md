@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+### Added — `tn-http`
+- The pinned Sectigo intermediate that makes `catalog.data.gov.tn` reachable at all.
+  Vendored with its provenance, expiry and reason recorded in the asset header, scoped to
+  `*.data.gov.tn` via a `TlsProfile` enum so it is not trusted for unrelated hosts.
+  **Proven by a live test**: the portal verifies with the pin and fails to verify without
+  it, both against the real chain and with verification fully enabled.
+- Typed `TlsProfile` covering the three measured realities — pinned, standard, and the two
+  portals that serve no TLS at all. Plain HTTP is a distinct variant that must be chosen,
+  never a fallback from a failed handshake.
+- Exponential backoff with full jitter, `Retry-After` handling, and a per-portal rate
+  limiter. Tuned to observed behaviour: registre needed ~10 attempts to recover.
+- Host allowlist spanning the harvested family, since resource URLs come from portal
+  metadata and legitimately point at sibling portals. `www.agridata.tn` is permanently
+  denied — it answers every path with HTTP 200 and HTML, so it cannot be told apart from a
+  working API by status code.
+- Size-capped streaming reads, and an error taxonomy separating transport, upstream 5xx,
+  upstream 4xx and policy failures with an `is_transient()` predicate.
+
+### Fixed
+- The approach recorded in issue #18 was stale. reqwest 0.13 deprecated
+  `add_root_certificate`, and `tls_certs_merge` *errors* when the verifier cannot merge
+  roots — which is the default for reqwest's `rustls` feature. The pinned profile therefore
+  forces the plain rustls backend explicitly.
+
+### Notes
+- `agridata_needs_no_pin` is `#[ignore]`d by default. It failed with
+  `InvalidCertificate(NameConstraintViolation)` behind a TLS-intercepting proxy and passed
+  on the same machine with proxy variables unset: the assertion is about trust anchors, so
+  any middlebox answers it about itself rather than the portal. Recorded in
+  `docs/06-runbooks/troubleshooting.md` so the next person does not mistake it for a portal
+  defect.
+
 ### Added — workspace foundation
 - Real cargo workspace (resolver 3, edition 2024) replacing the empty
   `members = []` stub and the placeholder `Cargo.lock`. `cargo check --workspace` now

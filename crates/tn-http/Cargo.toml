@@ -9,6 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+futures.workspace = true
 governor.workspace = true
 reqwest.workspace = true
 rustls.workspace = true
@@ -16,8 +17,18 @@ rustls-pki-types.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["time"] }
 tracing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 url.workspace = true
 webpki-roots.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }
+
+[features]
+# Live portal tests. Excluded from required CI: three portals in this family are
+# measurably flaky and would produce false failures.
+live-tests = []
 
 [lints]
 workspace = true

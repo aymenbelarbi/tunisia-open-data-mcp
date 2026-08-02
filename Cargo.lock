@@ -2168,10 +2168,13 @@ dependencies = [
 name = "tn-http"
 version = "0.1.0"
 dependencies = [
+ "futures",
  "governor",
  "reqwest",
  "rustls",
  "rustls-pki-types",
+ "serde",
+ "serde_json",
  "thiserror",
  "tokio",
  "tracing",

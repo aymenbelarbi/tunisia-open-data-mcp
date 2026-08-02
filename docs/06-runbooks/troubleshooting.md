@@ -34,6 +34,40 @@ Affects MCP-01 and MCP-09 (both are `*.data.gov.tn`).
 
 ---
 
+## TLS errors that are your network, not the portal
+
+Before treating any certificate failure as a portal defect, check whether something
+between you and the portal is re-terminating TLS — a corporate middlebox, or the egress
+proxy used by some CI sandboxes. Those substitute their own chain, so what you are
+diagnosing is the middlebox.
+
+The tell is a certificate error that **changes when proxy environment variables change**:
+
+```sh
+# same command, two results = interception, not a portal problem
+cargo test -p tn-http --features live-tests --test live_tls
+env -u HTTPS_PROXY -u https_proxy cargo test -p tn-http --features live-tests --test live_tls
+```
+
+Confirm what the peer actually presents:
+
+```sh
+echo | openssl s_client -connect catalog.agridata.tn:443 -servername catalog.agridata.tn 2>/dev/null \
+  | grep -E '^( [0-9] s:| [0-9] i:|Verification)'
+```
+
+If the issuer is not the portal's real CA, the chain you are debugging is not the portal's.
+
+**Observed example.** `catalog.agridata.tn` failed with
+`InvalidCertificate(Other(OtherError(NameConstraintViolation)))` behind an intercepting
+proxy, and succeeded on the same machine with proxy variables unset. Its own chain
+(TunTrust) is fine. This is why `agridata_needs_no_pin` is `#[ignore]`d by default.
+
+Note this is the *opposite* of the `*.data.gov.tn` case below, which is a genuine portal
+defect and reproduces everywhere.
+
+---
+
 ## Portal returns HTTP 200 but the body is HTML, not JSON
 
 **Cause.** Almost certainly pointed at `www.agridata.tn`, which is a marketing CMS that
