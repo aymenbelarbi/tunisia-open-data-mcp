@@ -45,6 +45,13 @@
 - KNOWN-LIMITATIONS.md
 - RELEASE.md
 
+## Architecture
+Repo-wide technical decisions too large for `ARCHITECTURE.md`.
+- 05-architecture/repo-architecture.md
+- 05-architecture/crate-boundaries.md
+- 05-architecture/dependency-matrix.md — who may depend on whom, and the `mcp` feature
+- 05-architecture/state-and-cache-policy.md — where state lives, and what callers are told about its age
+
 ## Runbooks
 - 06-runbooks/startup.md
 - 06-runbooks/smoke-tests.md
