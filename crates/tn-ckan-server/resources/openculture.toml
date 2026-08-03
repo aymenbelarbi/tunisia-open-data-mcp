@@ -1,0 +1,124 @@
+# Resource map for www.openculture.gov.tn
+#
+# Per docs/03-build-playbook/RESOURCE-MAP-WORKFLOW.md: raw and normalised names
+# are both visible here, the file is deliberately small, and a resource that
+# disappears fails loudly rather than returning nothing.
+#
+# WHY ONLY NINE OF EIGHTY-SEVEN
+#
+# The portal has 87 queryable resources behind the culture search terms, and
+# they return 87 different schemas. Mapping all of them would be neither small
+# nor reviewable, and most are subsidy and statistics tables that name no
+# entity and carry no coordinates. These nine are the ones that answer
+# "where is it and what is it called" — 1,519 rows between them.
+#
+# WHY THE COLUMN NAMES LOOK WRONG
+#
+# They are not transcription errors. The portal really does spell them this
+# way, and this file records what it sends rather than what it should have:
+#
+#   Non_ de _ festivals   `Non` for `Nom`, with spaces around the separators
+#   musse_name_f          `musse` for `musee`
+#   Categoris             for `Categorie`
+#   Lattitude / lattitude two of the four spellings of latitude in use
+#   المهرجان              a resource keyed entirely in Arabic
+#
+# Every value below was read from a live `datastore_search` on 2026-08-03, not
+# from a dataset title. See fixtures/ckan/openculture_datastore_schemas.json for
+# the full survey and docs/07-reference/RECON-2026-08.md § MCP-05.
+#
+# TO REVALIDATE
+#
+#   cargo test -p tn-ckan-server --features live-tests --test resource_map_live -- --ignored
+
+portal = "openculture"
+surveyed = "2026-08-03"
+
+# --------------------------------------------------------------- sites
+#
+# Permanent things: monuments, archaeological sites, museums, libraries.
+
+[[resource]]
+collection = "sites"
+dataset = "la-liste-des-monuments-tunisiens-classes-en-2020"
+resource_id = "f776cced-8bd4-410c-a464-079f57b5b1c9"
+title = "Liste des monuments classés de Tunisie"
+rows_when_surveyed = 929
+# `Nom_du_site` is the site the monument stands on; `Nom_monument` is the
+# monument itself, which is what someone searching for one means.
+columns = { name = "Nom_monument", latitude = "Latitude", longitude = "Longitude" }
+
+[[resource]]
+collection = "sites"
+dataset = "liste-des-sites-archeologiques"
+resource_id = "309c3fd4-fbb3-4ee5-8aa6-14aff45f6de3"
+title = "Liste des sites archéologiques"
+rows_when_surveyed = 190
+# `Toponyme` — the place name. No `Nom` column at all on this one.
+columns = { name = "Toponyme", latitude = "Latitude", longitude = "Longitude" }
+
+[[resource]]
+collection = "sites"
+dataset = "liste-et-localisation-de-musees-nationaux"
+resource_id = "649bd78e-95ed-4820-9a83-0b5ececce7ec"
+title = "Liste et Localisation des Musées nationaux"
+rows_when_surveyed = 302
+# `musse_name_f` is the portal's spelling. The Arabic sibling is
+# `musee_name_a`, correctly spelled, which is how the typo is identifiable.
+columns = { name = "musse_name_f", latitude = "lattitude", longitude = "longitude" }
+
+[[resource]]
+collection = "sites"
+dataset = "liste-des-bibliotheques-regionales-et-leurs-coordonnees-2020"
+resource_id = "7b3ae5c1-2be1-4e1f-b8aa-306489f1e7bf"
+title = "Liste des bibliothèques régionales et leurs coordonnées en 2020"
+rows_when_surveyed = 24
+columns = { name = "Nom-Bibliotheque", latitude = "Latitude", longitude = "Longitude", venue = "Adresse" }
+
+[[resource]]
+collection = "sites"
+dataset = "geolocalisation-musees-sites-sousse-fr"
+resource_id = "5443bffd-c3f8-4f87-862a-f9af23004a22"
+title = "Géolocalisation des musées et des sites archéologiques de la région de Sousse en 2024"
+rows_when_surveyed = 7
+columns = { name = "musee_site_fr", latitude = "lattitude", longitude = "longitude" }
+
+# -------------------------------------------------------------- events
+#
+# Festivals. Dated and recurring rather than permanent, so a caller asking
+# "what is on" wants these and not the sites above.
+
+[[resource]]
+collection = "events"
+dataset = "geolocalisation-de-festivals"
+resource_id = "5235f775-fe83-40b5-bace-ca12161e0e72"
+title = "Géolocalisation de Festivals"
+rows_when_surveyed = 6
+columns = { name = "Nom-de-festival", latitude = "lattitude", longitude = "longitude" }
+
+[[resource]]
+collection = "events"
+dataset = "geolocalisation-des-festivals-d-ete-nabeul-2019"
+resource_id = "dffa2305-86b9-4edc-bcc3-7ae04905bccf"
+title = "Géolocalisation des festivals d'été Nabeul 2019"
+rows_when_surveyed = 31
+columns = { name = "Non_ de _ festivals", latitude = "Lattitude", longitude = "Longitude", venue = "Espace", category = "Categoris" }
+
+[[resource]]
+collection = "events"
+dataset = "geolocalisation-des-festivals-ete-sousse-2024-ar"
+resource_id = "1c7985e3-aa90-44a5-8f95-51d7e496b9ea"
+title = "Géolocalisation des festivals d'été de Sousse en 2024"
+rows_when_surveyed = 18
+columns = { name = "Non_de_festival_ete_2024", latitude = "Latitude", longitude = "Longitude", venue = "Espace", category = "Categories" }
+
+[[resource]]
+collection = "events"
+dataset = "festivals-des-evenements-culturels-et-des-sites-archeologiques-dans-le-gouvernorat-de-tozeur"
+resource_id = "36447c3b-4cbb-4da0-852e-8afb9f1d1a02"
+title = "Géolocalisation des festivals et des sites archéologiques de Tozeur"
+rows_when_surveyed = 12
+# The only resource here with no Latin column, and the only one using bare
+# axis letters. Its sibling resource is the same shape with `الموقع` (site)
+# instead of `المهرجان` (festival) — the same dataset, two different subjects.
+columns = { name = "المهرجان", latitude = "Y", longitude = "X" }

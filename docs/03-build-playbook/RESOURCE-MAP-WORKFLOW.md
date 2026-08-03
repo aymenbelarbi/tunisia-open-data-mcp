@@ -23,3 +23,46 @@ This document defines how resource maps and column mappings should be created an
 - Keep raw names and normalized names visible in the mapping file.
 - Fail clearly when a mapped resource disappears.
 - Keep the mapping file small and reviewable.
+
+## Implementation — openculture, 2026-08-03
+
+The first map through this workflow, and it changed what step 4 can mean.
+
+**Steps 1–3** ran as `crates/tn-ckan-server/tests/openculture_survey.rs`: every
+queryable resource behind the culture search terms, with its live
+`datastore_search` field list. Recorded in
+`fixtures/ckan/openculture_datastore_schemas.json`.
+
+**Step 4 could not be a plain table.** 87 resources returned 87 different
+schemas. Latitude is spelled `Latitude`, `Lattitude`, `lattitude` and `Y`; names
+carry the portal's own typos (`Non` for `Nom`, `musse` for `musee`); two
+resources of the *same dataset* disagree. So the mapping is two layers:
+
+- `crates/tn-ckan-server/resources/openculture.toml` — **the source of truth**.
+  Pins nine resources with raw and normalised names side by side, per the rules
+  below. Nine of eighty-seven, because the rest are aggregate tables that name
+  no entity and carry no coordinates.
+- `crates/tn-ckan-server/src/columns.rs` — **the validator**. When a pinned
+  column stops existing it inspects the live schema and reports what the column
+  probably became, turning "the mapping broke" into "`Lattitude` is now
+  `Latitude`".
+
+The file is authoritative and the resolver never overrides it. Resolving at run
+time instead would have made the mapping invisible to review, with no diff when
+the portal changed.
+
+**Step 6** is `resource_map::tests` — twelve tests, including that every mapped
+column exists in the recorded survey, that a vanished resource reports *missing*
+rather than an empty list, and that a renamed column reports its likely
+replacement.
+
+**Step 7** is `crates/tn-ckan-server/tests/resource_map_live.rs`, which checks
+the committed map against the portal. Last run: 9 of 9 intact, row counts
+unchanged.
+
+### One rule learned here
+
+An unreachable portal is not drift. This portal returned HTTP 503 for several
+minutes mid-survey and recovered unaided, so revalidation reports and skips
+rather than failing — otherwise the check cries wolf and gets ignored, which
+costs more than the drift it was meant to catch.

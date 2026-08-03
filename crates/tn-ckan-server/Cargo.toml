@@ -19,6 +19,10 @@ tn-cache.workspace = true
 # so transport and CKAN failures classify identically.
 tn-ckan-client = { workspace = true, features = ["mcp"] }
 tn-http.workspace = true
+# The committed resource map is TOML: raw column names beside normalised
+# ones, small enough to review in a diff.
+thiserror.workspace = true
+toml.workspace = true
 tn-mcp-common.workspace = true
 tn-mcp-remote.workspace = true
 tn-observability.workspace = true

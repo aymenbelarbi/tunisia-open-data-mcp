@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Added — `tn-ckan-server` resource map
+- `resources/openculture.toml` pins nine of the culture portal's eighty-seven queryable
+  resources — the ones that answer "where is it and what is it called", 1,519 rows — with
+  raw and normalised column names side by side, per `RESOURCE-MAP-WORKFLOW.md`.
+- The file records the portal's spelling rather than a corrected one: `Non_ de _ festivals`,
+  `musse_name_f`, `Categoris`, `Lattitude`. "Fixing" any of them would silently return
+  nothing, so a test asserts each verbatim.
+- **A vanished resource reports *missing*, never an empty list** — the failure the workflow
+  doc singles out, because an empty list reads as "Tunisia has no classified monuments".
+- **A renamed column reports what it probably became.** The resolver inspects the live
+  schema on drift, so `Lattitude` being corrected upstream to `Latitude` is a one-line fix
+  rather than an investigation.
+- Live revalidation in `tests/resource_map_live.rs` (workflow step 7). Last run: 9 of 9
+  intact, row counts unchanged. An unreachable portal is reported and skipped, not treated
+  as drift — this portal 503s for minutes at a time and a check that cries wolf gets
+  ignored.
+
 ### Added — `tn-ckan-server` column resolver
 - `columns` maps the culture portal's real, unnormalised column names onto normalised
   fields. Grounded entirely in a live survey of **87 queryable resources**, recorded in

@@ -38,6 +38,7 @@ mod columns;
 mod discovery;
 mod profile;
 mod registry;
+mod resource_map;
 mod rows;
 mod runtime;
 mod server;
@@ -46,6 +47,9 @@ pub use columns::{Field, has_coordinates, resolve, resolve_all};
 pub use discovery::{DatasetSummary, ResourceSummary, SearchArgs, SearchResults};
 pub use profile::{DatastoreCoverage, PortalId, PortalProfile};
 pub use registry::{PortalRegistry, PortalStatus};
+pub use resource_map::{
+    MapError, MappedResource, ResourceHealth, ResourceMap, Validation, validate,
+};
 pub use rows::{
     QueryArgs, QueryColumn, QueryOutcome, QueryResult, ReadArgs, TabularColumn, TabularResult,
     parsed_file_cache,
