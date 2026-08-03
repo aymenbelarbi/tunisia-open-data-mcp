@@ -25,6 +25,7 @@ tn-tabular = { version = "0.1.0", path = "crates/tn-tabular" }
 tn-html-crawl = { version = "0.1.0", path = "crates/tn-html-crawl" }
 tn-cache = { version = "0.1.0", path = "crates/tn-cache" }
 tn-observability = { version = "0.1.0", path = "crates/tn-observability" }
+tn-mcp-remote = { version = "0.1.0", path = "crates/tn-mcp-remote" }
 
 # --- MCP protocol ----------------------------------------------------------
 # rmcp 3.x is stable: 3.0.0 shipped 2026-07-28 alongside the spec revision,
@@ -42,6 +43,21 @@ serde_json = "1"
 quick-xml = { version = "0.41", features = ["serialize"] }
 
 # --- http ------------------------------------------------------------------
+# Server side. All four already arrive with reqwest, so remote mode adds no new
+# third-party crate for its HTTP plumbing — see crates/tn-mcp-remote.
+hyper = { version = "1", features = ["server", "http1", "http2"] }
+hyper-util = { version = "0.1", features = [
+    "server",
+    "server-auto",
+    "server-graceful",
+    "tokio",
+] }
+http = "1"
+http-body-util = "0.1"
+tower-service = "0.3"
+bytes = "1"
+tokio-util = "0.7"
+subtle = "2"
 # rustls only. One portal in this family ships a broken certificate chain; the
 # fix is a pinned intermediate, never disabled verification.
 reqwest = { version = "0.13", default-features = false, features = [

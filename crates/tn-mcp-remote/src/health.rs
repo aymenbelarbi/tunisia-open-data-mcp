@@ -1,0 +1,224 @@
+//! Liveness and readiness.
+//!
+//! # Readiness does not depend on the portals
+//!
+//! The tempting design is `/readyz` → 503 when no portal answers. It is wrong
+//! here, in a way that turns a partial outage into a total one.
+//!
+//! Under an orchestrator, failing readiness removes the pod from service. So
+//! during a ministry outage a rolling deploy would bring up a new pod that
+//! never becomes ready, the old pod would be drained anyway, and the result is
+//! *nothing serving* — caused by a portal being down, which is a normal
+//! Tuesday for this corpus.
+//!
+//! It also contradicts the rest of the design. `PortalRegistry::connect`
+//! degrades rather than failing, and the server keeps `list_portals` working
+//! precisely so a model or an operator can ask **why** data is missing.
+//! Removing it from rotation is removing the only thing that can answer.
+//!
+//! So: readiness means *this process can serve MCP*, which it can as soon as it
+//! is listening. Portal availability is reported in the body, where a dashboard
+//! can alert on it without a load balancer acting on it.
+
+use serde::Serialize;
+
+/// One portal's line in a health response.
+#[derive(Debug, Clone, Serialize)]
+pub struct PortalHealth {
+    /// Portal identifier.
+    pub id: String,
+    /// Whether it answered at startup.
+    pub available: bool,
+}
+
+/// What a probe gets back.
+#[derive(Debug, Clone, Serialize)]
+pub struct HealthReport {
+    /// `"ok"`, always, when the process is answering at all.
+    pub status: &'static str,
+    /// Which server this is.
+    pub server: String,
+    /// Crate version.
+    pub version: &'static str,
+    /// Seconds since start.
+    pub uptime_seconds: u64,
+    /// Per-portal availability. Empty for servers with no portal registry.
+    ///
+    /// Reported, never acted on — see the module documentation.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub portals: Vec<PortalHealth>,
+    /// How many portals answered, of how many configured.
+    pub portals_available: usize,
+    /// Drift signals emitted since startup. Non-zero deserves a look.
+    pub drift_signals: u64,
+    /// Tool calls served, by outcome.
+    pub calls: CallCounts,
+}
+
+/// Tool-call totals, flattened for a dashboard.
+#[derive(Debug, Clone, Copy, Default, Serialize)]
+pub struct CallCounts {
+    /// Calls that answered.
+    pub ok: u64,
+    /// Calls that returned an error the model could read.
+    pub tool_errors: u64,
+    /// Calls rejected before dispatch.
+    pub protocol_errors: u64,
+}
+
+impl HealthReport {
+    /// Build a report from the live counters.
+    #[must_use]
+    pub fn build(
+        server: &str,
+        metrics: &tn_observability::Metrics,
+        portals: Vec<PortalHealth>,
+    ) -> Self {
+        let snapshot = metrics.snapshot();
+        let mut calls = CallCounts::default();
+        for stats in snapshot.tools.values() {
+            calls.ok += stats.ok;
+            calls.tool_errors += stats.tool_errors;
+            calls.protocol_errors += stats.protocol_errors;
+        }
+
+        Self {
+            status: "ok",
+            server: server.to_owned(),
+            version: env!("CARGO_PKG_VERSION"),
+            uptime_seconds: snapshot.uptime_seconds,
+            portals_available: portals.iter().filter(|p| p.available).count(),
+            portals,
+            drift_signals: snapshot.drift_signals,
+            calls,
+        }
+    }
+
+    /// Serialise, falling back to a minimal object rather than failing a probe.
+    ///
+    /// A probe endpoint that can return 500 because of a serialisation bug is a
+    /// probe endpoint that can restart-loop a healthy process.
+    #[must_use]
+    pub fn to_json(&self) -> String {
+        serde_json::to_string(self).unwrap_or_else(|_| r#"{"status":"ok"}"#.to_owned())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use std::time::Duration;
+
+    use tn_observability::{Metrics, Outcome};
+
+    use super::*;
+
+    fn portals() -> Vec<PortalHealth> {
+        vec![
+            PortalHealth {
+                id: "datagovtn".to_owned(),
+                available: true,
+            },
+            PortalHealth {
+                id: "agridata".to_owned(),
+                available: false,
+            },
+        ]
+    }
+
+    #[test]
+    fn a_server_with_every_portal_down_is_still_ok() {
+        // The rule this module exists for. Failing readiness during a ministry
+        // outage would drain the only process that can explain the outage.
+        let metrics = Metrics::new();
+        let all_down = vec![PortalHealth {
+            id: "datagovtn".to_owned(),
+            available: false,
+        }];
+        let report = HealthReport::build("tn-opendata-mcp", &metrics, all_down);
+
+        assert_eq!(report.status, "ok");
+        assert_eq!(report.portals_available, 0);
+    }
+
+    #[test]
+    fn availability_is_reported_even_though_it_is_not_acted_on() {
+        // A dashboard needs the number even when the load balancer must not
+        // use it.
+        let report = HealthReport::build("tn-opendata-mcp", &Metrics::new(), portals());
+        assert_eq!(report.portals_available, 1);
+        assert_eq!(report.portals.len(), 2);
+    }
+
+    #[test]
+    fn call_counts_are_summed_across_every_tool() {
+        let metrics = Metrics::new();
+        metrics.record_call("list_portals", true, Outcome::Ok, Duration::from_millis(1));
+        metrics.record_call("list_themes", true, Outcome::Ok, Duration::from_millis(1));
+        metrics.record_call(
+            "list_themes",
+            true,
+            Outcome::ToolError,
+            Duration::from_millis(1),
+        );
+        metrics.record_call(
+            "nope",
+            false,
+            Outcome::ProtocolError,
+            Duration::from_millis(1),
+        );
+
+        let report = HealthReport::build("tn-opendata-mcp", &metrics, vec![]);
+        assert_eq!(report.calls.ok, 2);
+        assert_eq!(report.calls.tool_errors, 1);
+        assert_eq!(report.calls.protocol_errors, 1);
+    }
+
+    #[test]
+    fn a_server_with_no_registry_omits_the_portal_list_entirely() {
+        // tn-ins-mcp and tn-environnement-mcp have no portal registry, and an
+        // empty array would read as "all portals are down".
+        let report = HealthReport::build("tn-ins-mcp", &Metrics::new(), vec![]);
+        let json = report.to_json();
+        assert!(!json.contains("\"portals\""), "{json}");
+        assert!(json.contains("\"portals_available\":0"), "{json}");
+    }
+
+    #[test]
+    fn the_report_serialises_to_the_keys_a_dashboard_would_query() {
+        let report = HealthReport::build("tn-opendata-mcp", &Metrics::new(), portals());
+        let value: serde_json::Value = serde_json::from_str(&report.to_json()).unwrap();
+
+        for key in [
+            "status",
+            "server",
+            "version",
+            "uptime_seconds",
+            "portals",
+            "portals_available",
+            "drift_signals",
+            "calls",
+        ] {
+            assert!(value.get(key).is_some(), "missing `{key}` in {value}");
+        }
+        assert_eq!(
+            value.pointer("/status").and_then(|s| s.as_str()),
+            Some("ok")
+        );
+    }
+
+    #[test]
+    fn drift_reaches_the_probe_body() {
+        // The one number worth paging on, so it must not need a log scrape.
+        let metrics = Metrics::new();
+        tn_observability::DriftSignal::DatastoreDeactivated {
+            portal: "datagovtn".to_owned(),
+            resource_id: "abc".to_owned(),
+        }
+        .emit(&metrics);
+
+        let report = HealthReport::build("tn-opendata-mcp", &metrics, vec![]);
+        assert_eq!(report.drift_signals, 1);
+    }
+}

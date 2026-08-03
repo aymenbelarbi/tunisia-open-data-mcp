@@ -1,40 +1,175 @@
 # Deployment Guide
 
-## Purpose
-This document explains how to install and run the Tunisia MCP servers in local, team, and remote modes.
+How to install and run the Tunisia MCP servers.
+
+**If you are a local user, you only need [Local stdio](#local-stdio).** Remote
+mode is a separate, opt-in section below; nothing in it applies to a desktop
+install, and stdio is the default with no configuration at all.
 
 ## Deployment modes
-### Local stdio
-Use this for Claude Desktop, Cursor, and developer machines. The server runs as a local binary launched by the client.
 
-### Optional local daemon
-Use this only for cache-heavy or multi-window scenarios where one local process should own the cache.
+### Local stdio
+
+Claude Desktop, Cursor, developer machines. The client launches the binary and
+speaks JSON-RPC over its stdin and stdout. This is the default — no environment
+variable selects it.
+
+```json
+{
+  "mcpServers": {
+    "tn-opendata": { "command": "/usr/local/bin/tn-opendata-mcp" }
+  }
+}
+```
+
+Diagnostics go to stderr, always, because stdout carries the protocol stream.
 
 ### Remote Streamable HTTP
-Use this for team or shared deployments where multiple clients need the same server instance.
+
+Team or shared deployments where several clients use one server instance. Set
+`TN_MCP_TRANSPORT=http`; see [Remote mode](#remote-mode) for everything it
+needs.
+
+**HTTP+SSE is not implemented and will not be.** It is deprecated in the current
+specification and excluded by `TRANSPORTS.md`.
+
+### Optional local daemon
+
+Only for cache-heavy or multi-window scenarios where one local process should
+own the cache. The single-owner rule in `state-and-cache-policy.md` applies:
+two processes must not share a cache directory.
 
 ## Recommended defaults
-- Local users: stdio.
-- Remote users: Streamable HTTP.
-- Avoid SSE for new deployments.
+
+| Use case | Transport |
+|---|---|
+| Claude Desktop, Cursor, developer CLI | stdio |
+| Team server, shared remote service | Streamable HTTP |
+| Anything new | never SSE |
 
 ## Install flow
+
 1. Build or download the release binary.
-2. Place the binary on PATH or configure the client with an explicit path.
-3. Set the required environment variables.
+2. Put it on `PATH`, or configure the client with an explicit path.
+3. Set any environment variables you need — none are required for stdio.
 4. Register the server in the client configuration.
-5. Run a smoke test.
+5. Smoke test: the server should start and answer `tools/list` even with every
+   portal down.
 
-## Environment matrix
-Each server should document its own base URL, rate limit, cache, and log variables in the per-MCP spec.
+## Environment
 
-## Remote deployment notes
-- Add authentication at the MCP edge.
-- Use one cache volume per stateful server.
-- Keep outbound access to the upstream portal allowlisted.
-- Add health and readiness checks.
+Shared by both modes:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `RUST_LOG` | `info` | Log filter |
+| `TN_LOG_FORMAT` | terminal-dependent | `json` or `human` |
+| `TN_DRIFT_BASELINE` | platform state directory | Where portal fingerprints persist; see `OBSERVABILITY.md` |
+| `TN_MCP_TRANSPORT` | `stdio` | `http` selects remote mode |
+
+An unrecognised `TN_MCP_TRANSPORT` falls back to **stdio**. That direction is
+deliberate: a typo should cost a confusing startup, never an open port.
+
+## Remote mode
+
+### Required
+
+```sh
+export TN_MCP_TRANSPORT=http
+export TN_MCP_TOKEN="$(openssl rand -hex 32)"
+```
+
+**The server refuses to start without a token, and there is no flag to disable
+authentication.** The upstream portals are public and keyless, so it is tempting
+to conclude there is nothing to protect. There is: this is a caching, retrying,
+rate-limited front end to four fragile ministry websites, and left open it is a
+convenient amplifier pointed at them. Tokens shorter than 32 characters are
+refused too — a guessable token is worse than an obvious hole, because the
+deployment looks solved and nobody audits it again.
+
+### Settings
+
+| Variable | Default | Notes |
+|---|---|---|
+| `TN_MCP_TOKEN` | *required* | Comma-separated; every listed token is accepted |
+| `TN_MCP_BIND` | `127.0.0.1:8080` | Loopback until you say otherwise |
+| `TN_MCP_ALLOWED_HOSTS` | loopback only | `Host` allowlist; DNS-rebinding protection |
+| `TN_MCP_ALLOWED_ORIGINS` | none | `Origin` check, off unless set |
+| `TN_MCP_RPS` | `10` | Global requests per second |
+| `TN_MCP_BURST` | `20` | Requests allowed at once |
+| `TN_MCP_MAX_BODY_BYTES` | `4194304` | Oversized POSTs get `413` |
+| `TN_MCP_DRAIN_SECONDS` | `20` | Grace period for in-flight requests |
+
+Two defaults are worth explaining:
+
+- **The bind is loopback.** Exposing the port to a network should be something
+  someone typed. When you do, a warning is logged saying so.
+- **The rate limit tracks what the *portals* can absorb**, not what this process
+  could serve. `tn-http` governs each portal at 2–4 requests per second, and
+  unthrottled probing has already taken the INS portal down once during this
+  project.
+
+### Endpoints
+
+| Path | Auth | Purpose |
+|---|---|---|
+| `POST/GET/DELETE /mcp` | required | The MCP endpoint |
+| `GET /healthz` | none | Liveness |
+| `GET /readyz` | none | Readiness, plus portal and call detail |
+
+Probes are unauthenticated and unthrottled on purpose: an orchestrator does not
+carry a bearer token, and a rate-limited liveness probe will eventually restart
+a healthy process under load. Neither body reveals more than `list_portals`
+already returns to any caller.
+
+**Readiness does not depend on the portals.** `/readyz` reports `ok` as long as
+the process can serve MCP, even with every ministry unreachable. Gating on
+portal availability would mean that during an outage a rolling deploy brings up
+a pod that never becomes ready while the old pod is drained anyway — turning a
+partial outage into a total one. It also contradicts the rest of the design:
+these servers keep answering precisely so a model or an operator can ask *why*
+data is missing. Availability is in the response body, where a dashboard can
+alert on it and a load balancer will not act on it.
+
+### Token rotation
+
+`TN_MCP_TOKEN` takes a list so rotation needs no downtime:
+
+1. `TN_MCP_TOKEN=<old>,<new>` and restart.
+2. Move clients to `<new>`.
+3. `TN_MCP_TOKEN=<new>` and restart.
+
+### Behind a proxy
+
+Terminate TLS at a reverse proxy or ingress. This server does not, deliberately:
+deployments of this shape already have a proxy that renews certificates and
+knows the real client address, and a second certificate story would be one more
+thing to let expire — there is already one pinned certificate in this project to
+keep track of.
+
+For the same reason the rate limit is **global, not per client**. Behind a proxy
+every request appears to come from the proxy, and trusting `X-Forwarded-For`
+without knowing the hop count is a spoofing vector. Per-client limits belong at
+the layer that knows who the client is; the global limit here is what protects
+the portals.
+
+### Shutdown
+
+`SIGTERM` and `SIGINT` both start a graceful drain: the listener stops
+accepting, open streams are cancelled, in-flight requests get
+`TN_MCP_DRAIN_SECONDS`, and the metrics snapshot is logged on the way out.
+
+### Not supported yet
+
+**Multi-tenancy.** Do not host several tenants in one process. The cache design
+forbids it: `state-and-cache-policy.md` requires one cache volume per server
+with a single owner, so two tenants would share a cache with no isolation
+between them. Shared hosting needs a design pass first — and one cache volume
+per replica, never a shared directory, which would break the single-owner
+refresh rule.
 
 ## Packaging notes
+
 - Native binary is the primary artifact.
-- OCI image is optional for remote servers.
+- OCI image is optional, and mainly useful for remote servers.
 - Release signing is recommended for all distribution channels.

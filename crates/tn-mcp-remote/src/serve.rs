@@ -1,0 +1,481 @@
+//! The HTTP server: routing, guards, graceful shutdown.
+//!
+//! # Division of labour with rmcp
+//!
+//! rmcp's `StreamableHttpService` already enforces several things it would be a
+//! mistake to reimplement here, because a second implementation is a second
+//! thing to get out of step:
+//!
+//! - **Payload cap.** Enforced while streaming the body, so a lying
+//!   `Content-Length` or a chunked encoding does not get past it. `413`.
+//! - **DNS-rebinding protection.** `Host` must be on the allowlist, which
+//!   defaults to loopback.
+//! - **`Origin` validation**, when origins are configured.
+//! - **Statelessness.** Per SEP-2567, `2026-07-28` requests are always served
+//!   without a session.
+//!
+//! What is added here is what rmcp cannot know: who is allowed to call, how
+//! fast anyone may call, and whether the process is alive.
+//!
+//! # Guard order: authenticate, then rate limit
+//!
+//! Deliberately this way round. The resource being protected is not this
+//! process — it is four fragile ministry websites downstream, and only an
+//! authenticated request ever reaches them. Rate limiting first would let an
+//! unauthenticated flood consume the quota that legitimate clients need, which
+//! converts a nuisance into an outage.
+//!
+//! Authentication costs a few constant-time byte comparisons, so doing it first
+//! is affordable. A flood of unauthenticated requests still costs connections;
+//! that is a job for the firewall or reverse proxy in front, which is the layer
+//! that can actually drop packets.
+
+use std::convert::Infallible;
+use std::num::NonZeroU32;
+use std::sync::Arc;
+
+use bytes::Bytes;
+use governor::clock::Clock as _;
+use governor::{DefaultDirectRateLimiter, Quota, RateLimiter};
+use http::{Method, Request, Response, StatusCode};
+use http_body_util::combinators::BoxBody;
+use http_body_util::{BodyExt as _, Full};
+use hyper::body::Incoming;
+use hyper_util::rt::{TokioExecutor, TokioIo};
+use hyper_util::server::conn::auto::Builder as ConnectionBuilder;
+use hyper_util::server::graceful::GracefulShutdown;
+use rmcp::ServerHandler;
+use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
+use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
+use tn_observability::Metrics;
+use tokio::net::TcpListener;
+use tokio_util::sync::CancellationToken;
+use tower_service::Service as _;
+
+use crate::auth::Authenticator;
+use crate::config::RemoteConfig;
+use crate::health::{HealthReport, PortalHealth};
+
+/// The body type rmcp's service returns, which everything here must match.
+type ServedBody = BoxBody<Bytes, Infallible>;
+
+/// Remote mode failed to start or to run.
+#[derive(Debug, thiserror::Error)]
+pub enum RemoteError {
+    /// The listener could not be opened.
+    #[error("cannot listen on {address}: {source}")]
+    Bind {
+        /// The address that was tried.
+        address: std::net::SocketAddr,
+        /// Why it failed.
+        #[source]
+        source: std::io::Error,
+    },
+}
+
+/// The MCP endpoint path.
+///
+/// One path, not a family. The specification puts every method — POST, GET for
+/// the stream, DELETE for session teardown — on a single endpoint, and a
+/// server that invented `/mcp/v1` would be one clients have to be told about.
+pub const MCP_PATH: &str = "/mcp";
+/// Liveness probe path.
+pub const HEALTH_PATH: &str = "/healthz";
+/// Readiness probe path.
+pub const READY_PATH: &str = "/readyz";
+
+/// Everything a request needs to be routed.
+///
+/// Not generic over the factory: `StreamableHttpService` already holds it
+/// behind an `Arc<dyn Fn>`, so threading the concrete type through here would
+/// buy nothing and infect every signature.
+struct Edge<S> {
+    server: String,
+    authenticator: Authenticator,
+    limiter: Arc<DefaultDirectRateLimiter>,
+    metrics: Arc<Metrics>,
+    portals: Vec<PortalHealth>,
+    mcp: StreamableHttpService<S, LocalSessionManager>,
+}
+
+/// Derived `Clone` would demand `S: Clone`, which no server type needs to be —
+/// every field here is cheap to clone on its own.
+impl<S> Clone for Edge<S> {
+    fn clone(&self) -> Self {
+        Self {
+            server: self.server.clone(),
+            authenticator: self.authenticator.clone(),
+            limiter: Arc::clone(&self.limiter),
+            metrics: Arc::clone(&self.metrics),
+            portals: self.portals.clone(),
+            mcp: self.mcp.clone(),
+        }
+    }
+}
+
+/// Serve MCP over Streamable HTTP until a shutdown signal arrives.
+///
+/// `factory` builds one server value per session. It returns a `Result` because
+/// that is rmcp's contract; a server that cannot be built yields `500` for that
+/// request rather than taking the process down.
+///
+/// # Errors
+///
+/// [`RemoteError::Bind`] if the address is unavailable. Individual connection
+/// failures are logged and dropped: one client hanging up mid-request is not a
+/// reason to stop serving the others.
+pub async fn serve_http<S, F>(
+    name: &str,
+    config: &RemoteConfig,
+    metrics: Arc<Metrics>,
+    portals: Vec<PortalHealth>,
+    factory: F,
+) -> Result<(), RemoteError>
+where
+    S: ServerHandler + Send + 'static,
+    F: Fn() -> Result<S, std::io::Error> + Send + Sync + 'static,
+{
+    let listener = TcpListener::bind(config.bind)
+        .await
+        .map_err(|source| RemoteError::Bind {
+            address: config.bind,
+            source,
+        })?;
+    serve_on(listener, name, config, metrics, portals, factory).await
+}
+
+/// As [`serve_http`], on a listener the caller already opened.
+///
+/// Two reasons this is public rather than an implementation detail. A
+/// deployment can hand over a socket it opened itself — socket activation, or a
+/// privileged port dropped to an unprivileged process. And binding to port `0`
+/// becomes usable: the caller can read the real port back before serving, which
+/// a function that binds internally can never offer.
+///
+/// # Errors
+///
+/// As [`serve_http`], minus the bind failure that has already happened.
+pub async fn serve_on<S, F>(
+    listener: TcpListener,
+    name: &str,
+    config: &RemoteConfig,
+    metrics: Arc<Metrics>,
+    portals: Vec<PortalHealth>,
+    factory: F,
+) -> Result<(), RemoteError>
+where
+    S: ServerHandler + Send + 'static,
+    F: Fn() -> Result<S, std::io::Error> + Send + Sync + 'static,
+{
+    let cancellation = CancellationToken::new();
+
+    // `StreamableHttpServerConfig` is `#[non_exhaustive]`, so it is built by
+    // mutation rather than by a struct literal. That is the point of the
+    // attribute: a field added by a future rmcp keeps its own default here
+    // instead of failing to compile or, worse, being silently zeroed.
+    let mut http = StreamableHttpServerConfig::default();
+    // Sessions off. The 2026-07-28 core is stateless, and the legacy session
+    // mode exists only for older clients — enabling it would give this server
+    // per-connection state the specification says it should not have.
+    http.legacy_session_mode = false;
+    // Simple request/response tools get `application/json` rather than an SSE
+    // stream, falling back automatically when a tool emits a notification
+    // before its result.
+    http.json_response = true;
+    http.cancellation_token = cancellation.clone();
+    http.allowed_hosts = config.allowed_hosts.clone();
+    http.allowed_origins = config.allowed_origins.clone();
+    http.max_request_body_bytes = config.max_body_bytes;
+
+    let mcp = StreamableHttpService::new(factory, Arc::new(LocalSessionManager::default()), http);
+
+    let edge = Edge {
+        server: name.to_owned(),
+        authenticator: Authenticator::new(&config.tokens),
+        limiter: Arc::new(RateLimiter::direct(
+            Quota::per_second(positive(config.requests_per_second))
+                .allow_burst(positive(config.burst)),
+        )),
+        metrics: Arc::clone(&metrics),
+        portals,
+        mcp,
+    };
+
+    // The listener's own address, not the configured one: they differ whenever
+    // port 0 was requested, and logging the configured value would print `:0`.
+    let bound = listener.local_addr().unwrap_or(config.bind);
+
+    tracing::info!(
+        server = name,
+        bind = %bound,
+        tokens = edge.authenticator.len(),
+        rps = config.requests_per_second,
+        endpoint = MCP_PATH,
+        "remote mode listening"
+    );
+    if config.is_publicly_bound() {
+        // Not an error — plenty of deployments should. Logged because "I did
+        // not realise it was reachable" is how this goes wrong.
+        tracing::warn!(
+            bind = %config.bind,
+            "bound beyond loopback; every request is authenticated, but check what can route here"
+        );
+    }
+
+    let builder = ConnectionBuilder::new(TokioExecutor::new());
+    let graceful = GracefulShutdown::new();
+    let mut shutdown = std::pin::pin!(shutdown_signal());
+
+    loop {
+        let (stream, peer) = tokio::select! {
+            accepted = listener.accept() => match accepted {
+                Ok(pair) => pair,
+                Err(e) => {
+                    // A failed accept is usually one client, not the listener.
+                    tracing::warn!(error = %e, "accept failed; continuing");
+                    continue;
+                }
+            },
+            () = &mut shutdown => break,
+        };
+
+        let edge = edge.clone();
+        let connection = builder.serve_connection_with_upgrades(
+            TokioIo::new(stream),
+            hyper::service::service_fn(move |request| {
+                let edge = edge.clone();
+                async move { Ok::<_, Infallible>(route(edge, request).await) }
+            }),
+        );
+        let watched = graceful.watch(connection.into_owned());
+
+        tokio::spawn(async move {
+            if let Err(e) = watched.await {
+                tracing::debug!(%peer, error = %e, "connection ended");
+            }
+        });
+    }
+
+    tracing::info!("shutdown signal received; draining");
+    // Cancel first so rmcp stops accepting new work and closes open streams,
+    // then give in-flight requests their window. Without the cancellation an
+    // open SSE stream would keep the drain waiting for the full timeout every
+    // time.
+    cancellation.cancel();
+
+    tokio::select! {
+        () = graceful.shutdown() => tracing::info!("all connections closed"),
+        () = tokio::time::sleep(config.drain_timeout) => {
+            tracing::warn!(
+                seconds = config.drain_timeout.as_secs(),
+                "drain timed out; closing anyway"
+            );
+        }
+    }
+
+    metrics.log_snapshot();
+    Ok(())
+}
+
+/// Route one request.
+async fn route<S>(mut edge: Edge<S>, request: Request<Incoming>) -> Response<ServedBody>
+where
+    S: ServerHandler + Send + 'static,
+{
+    let path = request.uri().path();
+
+    // Probes are unauthenticated and unthrottled, deliberately. An orchestrator
+    // does not carry a bearer token, and a liveness probe that can be rate
+    // limited will eventually restart a healthy process under load. Neither
+    // body says more than `list_portals` already publishes to any caller.
+    match (request.method(), path) {
+        (&Method::GET, HEALTH_PATH) => {
+            return json(StatusCode::OK, r#"{"status":"ok"}"#);
+        }
+        (&Method::GET, READY_PATH) => {
+            let report = HealthReport::build(&edge.server, &edge.metrics, edge.portals.clone());
+            return json(StatusCode::OK, &report.to_json());
+        }
+        _ => {}
+    }
+
+    if path != MCP_PATH {
+        return json(
+            StatusCode::NOT_FOUND,
+            r#"{"error":"not_found","endpoint":"/mcp"}"#,
+        );
+    }
+
+    let presented = request
+        .headers()
+        .get(http::header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok());
+
+    if let Err(failure) = edge.authenticator.check(presented) {
+        // The reason is logged, not returned: distinguishing "missing" from
+        // "wrong" in the response would be a free oracle.
+        tracing::warn!(reason = failure.as_str(), "request refused");
+        return unauthorized();
+    }
+
+    if let Err(denied) = edge.limiter.check() {
+        let after = denied
+            .wait_time_from(governor::clock::DefaultClock::default().now())
+            .as_secs()
+            .max(1);
+        tracing::warn!(retry_after_seconds = after, "rate limited");
+        return retry_after(after);
+    }
+
+    edge.mcp
+        .call(request)
+        .await
+        .unwrap_or_else(|never| match never {})
+}
+
+/// A JSON response with the given status.
+fn json(status: StatusCode, body: &str) -> Response<ServedBody> {
+    Response::builder()
+        .status(status)
+        .header(http::header::CONTENT_TYPE, "application/json")
+        .body(Full::new(Bytes::from(body.to_owned())).boxed())
+        .unwrap_or_else(|_| {
+            // Unreachable: the status and header are constants. Building an
+            // empty response is still better than panicking inside a request.
+            Response::new(Full::new(Bytes::new()).boxed())
+        })
+}
+
+/// `401`, with the challenge the specification expects.
+fn unauthorized() -> Response<ServedBody> {
+    let mut response = json(
+        StatusCode::UNAUTHORIZED,
+        r#"{"error":"unauthorized","detail":"Bearer token required"}"#,
+    );
+    if let Ok(challenge) = http::HeaderValue::from_str(r#"Bearer realm="mcp""#) {
+        response
+            .headers_mut()
+            .insert(http::header::WWW_AUTHENTICATE, challenge);
+    }
+    response
+}
+
+/// `429`, telling the client when to come back.
+fn retry_after(seconds: u64) -> Response<ServedBody> {
+    let mut response = json(
+        StatusCode::TOO_MANY_REQUESTS,
+        r#"{"error":"rate_limited","detail":"Too many requests; see Retry-After"}"#,
+    );
+    if let Ok(value) = http::HeaderValue::from_str(&seconds.to_string()) {
+        response
+            .headers_mut()
+            .insert(http::header::RETRY_AFTER, value);
+    }
+    response
+}
+
+/// A rate of at least one.
+///
+/// Zero would mean "serve nothing", which nobody configures on purpose and
+/// which `governor` cannot express anyway.
+fn positive(value: u32) -> NonZeroU32 {
+    NonZeroU32::new(value).unwrap_or(NonZeroU32::MIN)
+}
+
+/// Resolve when the process is asked to stop.
+///
+/// `SIGTERM` as well as `SIGINT`, because an orchestrator sends the first and
+/// a terminal sends the second — a server that only handled Ctrl-C would be
+/// killed hard by every rolling deploy.
+async fn shutdown_signal() {
+    let interrupt = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut stream) => {
+                stream.recv().await;
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "cannot listen for SIGTERM; Ctrl-C only");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        () = interrupt => tracing::info!(signal = "SIGINT", "stopping"),
+        () = terminate => tracing::info!(signal = "SIGTERM", "stopping"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    #[test]
+    fn a_zero_rate_becomes_one_rather_than_nothing() {
+        assert_eq!(positive(0), NonZeroU32::MIN);
+        assert_eq!(positive(7).get(), 7);
+    }
+
+    #[test]
+    fn the_unauthorized_response_carries_a_challenge() {
+        // Without `WWW-Authenticate` a client cannot tell that a credential is
+        // what is wanted, and the specification asks for it.
+        let response = unauthorized();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            response
+                .headers()
+                .get(http::header::WWW_AUTHENTICATE)
+                .and_then(|v| v.to_str().ok()),
+            Some(r#"Bearer realm="mcp""#)
+        );
+    }
+
+    #[test]
+    fn the_rate_limited_response_says_when_to_return() {
+        let response = retry_after(3);
+        assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(
+            response
+                .headers()
+                .get(http::header::RETRY_AFTER)
+                .and_then(|v| v.to_str().ok()),
+            Some("3")
+        );
+    }
+
+    #[test]
+    fn every_response_this_module_builds_is_json() {
+        for response in [
+            unauthorized(),
+            retry_after(1),
+            json(StatusCode::NOT_FOUND, "{}"),
+        ] {
+            assert_eq!(
+                response
+                    .headers()
+                    .get(http::header::CONTENT_TYPE)
+                    .and_then(|v| v.to_str().ok()),
+                Some("application/json")
+            );
+        }
+    }
+
+    #[test]
+    fn the_endpoint_paths_are_the_conventional_ones() {
+        // Clients and orchestrators both guess these; inventing our own would
+        // be a thing every deployment has to be told.
+        assert_eq!(MCP_PATH, "/mcp");
+        assert_eq!(HEALTH_PATH, "/healthz");
+        assert_eq!(READY_PATH, "/readyz");
+    }
+}

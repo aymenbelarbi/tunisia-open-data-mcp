@@ -12,6 +12,7 @@ use anyhow::{Context as _, Result};
 use rmcp::ServiceExt as _;
 use rmcp::transport::stdio;
 use tn_html_crawl::EnvironnementMcpServer;
+use tn_mcp_remote::{RemoteConfig, Transport, serve_http};
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -24,6 +25,25 @@ async fn main() -> Result<()> {
     // even for a client that never asks, and this is a ministry website.
     let server = EnvironnementMcpServer::new().context("failed to build the environment client")?;
     let metrics = std::sync::Arc::clone(server.metrics());
+
+    // stdio unless asked otherwise, and an unrecognised value falls back to
+    // stdio — the mode that cannot be exposed to a network by accident.
+    if Transport::from_env() == Transport::Http {
+        let config = RemoteConfig::from_env().context("remote mode configuration")?;
+        // One prototype cloned per session, so every client shares the
+        // discovered workbook list and the parsed spreadsheets instead of
+        // re-scraping a ministry website per connection.
+        serve_http(
+            "tn-environnement-mcp",
+            &config,
+            metrics,
+            Vec::new(),
+            move || Ok(server.clone()),
+        )
+        .await
+        .context("Streamable HTTP service failed")?;
+        return Ok(());
+    }
 
     let service = server
         .serve(stdio())

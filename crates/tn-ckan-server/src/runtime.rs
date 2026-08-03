@@ -53,6 +53,63 @@ pub async fn serve_stdio(
     Ok(())
 }
 
+/// Connect to `portals`, then serve MCP over Streamable HTTP.
+///
+/// Remote mode is a second transport, never a replacement: `TRANSPORTS.md`
+/// keeps stdio as the default and the primary install story, and a local user
+/// should never have to know this exists.
+///
+/// # Errors
+///
+/// If the configuration is rejected — a missing or weak token is the usual
+/// reason — or the address cannot be bound. Unlike stdio, both are worth
+/// refusing to start over: a remote server that came up unauthenticated is the
+/// failure this whole path is guarding against.
+pub async fn serve_remote(
+    name: &'static str,
+    portals: &[PortalId],
+) -> Result<(), Box<dyn std::error::Error>> {
+    tn_observability::log_startup(name, env!("CARGO_PKG_VERSION"));
+
+    // Read the configuration *before* touching the network. Failing on a
+    // missing token after four portal handshakes wastes the portals' capacity
+    // to tell an operator something knowable at line one.
+    let config = tn_mcp_remote::RemoteConfig::from_env()?;
+
+    let metrics = Arc::new(Metrics::new());
+    let registry = Arc::new(PortalRegistry::connect(portals).await);
+    if registry.available_count() == 0 {
+        tracing::error!("no portal answered at startup; serving diagnostics only");
+    }
+
+    check_pinned_certificate(&metrics);
+    check_capability_drift(&registry, &metrics);
+
+    let health = registry
+        .entries()
+        .map(|(profile, status)| tn_mcp_remote::PortalHealth {
+            id: profile.id.to_string(),
+            available: status.is_available(),
+        })
+        .collect();
+
+    // One prototype, cloned per session rather than rebuilt. Every field behind
+    // it is an `Arc`, so clones share the registry, the parsed-file cache and
+    // the counters — whereas rebuilding would give each session a cold cache
+    // and re-fetch the same spreadsheet for every client.
+    let prototype = CkanMcpServer::with_metrics(name, registry, Arc::clone(&metrics));
+
+    tn_mcp_remote::serve_http(
+        name,
+        &config,
+        metrics,
+        health,
+        move || Ok(prototype.clone()),
+    )
+    .await?;
+    Ok(())
+}
+
 /// Compare each available portal's CKAN extensions against the last startup.
 ///
 /// Only *available* portals are observed. Recording an unreachable portal as

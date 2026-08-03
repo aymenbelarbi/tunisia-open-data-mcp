@@ -10,6 +10,7 @@ use anyhow::{Context as _, Result};
 use rmcp::ServiceExt as _;
 use rmcp::transport::stdio;
 use tn_ins_client::InsMcpServer;
+use tn_mcp_remote::{RemoteConfig, Transport, serve_http};
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -23,6 +24,24 @@ async fn main() -> Result<()> {
     // startup instant and costs nothing if the client never asks.
     let server = InsMcpServer::new().context("failed to build the INS client")?;
     let metrics = std::sync::Arc::clone(server.metrics());
+
+    // stdio unless asked otherwise, and an unrecognised value falls back to
+    // stdio — the mode that cannot be exposed to a network by accident.
+    if Transport::from_env() == Transport::Http {
+        // Read the configuration before anything else: a missing token is
+        // knowable at line one, and failing later wastes the portal's time.
+        let config = RemoteConfig::from_env().context("remote mode configuration")?;
+        // One prototype cloned per session, not rebuilt. Every field is an
+        // `Arc`, so clones share the 2.3 MB indicator dictionary rather than
+        // each client re-fetching it from a portal that takes 40 seconds
+        // to send it.
+        serve_http("tn-ins-mcp", &config, metrics, Vec::new(), move || {
+            Ok(server.clone())
+        })
+        .await
+        .context("Streamable HTTP service failed")?;
+        return Ok(());
+    }
 
     let service = server
         .serve(stdio())

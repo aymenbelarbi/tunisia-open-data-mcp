@@ -48,8 +48,10 @@ pub use rows::{
     QueryArgs, QueryColumn, QueryOutcome, QueryResult, ReadArgs, TabularColumn, TabularResult,
     parsed_file_cache,
 };
-pub use runtime::{init_tracing, serve_stdio};
+pub use runtime::{init_tracing, serve_remote, serve_stdio};
 pub use server::{
     CkanMcpServer, DatasetArgs, DatasetDetail, PortalArgs, PortalReport, ResourceArgs,
     ResourceSchema, SchemaField, ThemeList,
 };
+/// Transport selection, re-exported so the CKAN binaries need one import.
+pub use tn_mcp_remote::Transport;

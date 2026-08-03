@@ -1,0 +1,44 @@
+[package]
+name = "tn-mcp-remote"
+description = "Streamable HTTP transport, edge authentication and health probes for the Tunisia open-data MCP servers."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+# hyper directly rather than axum. Three routes do not justify a router, and
+# hyper/hyper-util/http-body-util/tower-service are already in the tree via
+# reqwest — so this transport adds almost nothing to the supply chain, while
+# axum would add a dozen crates for `match path { .. }`.
+bytes.workspace = true
+governor.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+rmcp = { workspace = true, features = [
+    "server",
+    "transport-streamable-http-server",
+] }
+serde.workspace = true
+serde_json.workspace = true
+# Constant-time token comparison. Already in the tree via rustls.
+subtle.workspace = true
+thiserror.workspace = true
+tn-observability.workspace = true
+tokio = { workspace = true, features = ["rt", "net", "signal", "time", "macros"] }
+tokio-util.workspace = true
+tower-service.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+# A real HTTP client for the edge tests: unit tests cannot prove the auth check
+# is reached, only that it is correct.
+reqwest.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+
+[lints]
+workspace = true
