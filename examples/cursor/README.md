@@ -17,7 +17,7 @@ because the portals are public and keyless.
 ## Verifying
 
 Cursor lists MCP servers in Settings → MCP. `tn-opendata` should appear with
-seven tools. If it shows zero, the binary path is wrong or the file is not
+nine tools. If it shows zero, the binary path is wrong or the file is not
 valid JSON — a trailing comma is the usual cause.
 
 ## Environment

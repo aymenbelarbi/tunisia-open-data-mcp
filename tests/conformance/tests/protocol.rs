@@ -368,3 +368,82 @@ async fn the_tool_surface_matches_the_golden_record() {
          tests/conformance/golden/tool-surface.txt to:\n\n{actual}\n"
     );
 }
+
+// -------------------------------------------------------- documented counts
+
+/// The English word for a small number, for prose that spells counts out.
+///
+/// Only the range a tool surface plausibly occupies. Beyond it the README
+/// should use digits, and so should this.
+fn spelled(n: usize) -> String {
+    const WORDS: [&str; 21] = [
+        "zero",
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+        "ten",
+        "eleven",
+        "twelve",
+        "thirteen",
+        "fourteen",
+        "fifteen",
+        "sixteen",
+        "seventeen",
+        "eighteen",
+        "nineteen",
+        "twenty",
+    ];
+    WORDS.get(n).map_or_else(|| n.to_string(), ToString::to_string)
+}
+
+/// The README must state the real number of tools, per server and in total.
+///
+/// This guards the defect that produced it. The README claimed "twelve tools"
+/// while `tools/list` returned fifteen, and the examples claimed seven where
+/// the bundled server returned nine — numbers a first-time reader disproves
+/// with the very first command they run. Nothing in the tree noticed, because
+/// the tool surface was guarded and the prose about it was not.
+///
+/// Deliberately checks the *rendered numeral*, not a comment or a marker: the
+/// thing that misleads a reader is the word on the page.
+#[tokio::test]
+async fn the_readme_states_the_real_tool_counts() {
+    let readme = include_str!("../../../README.md");
+
+    let mut total = 0;
+    for surface in surfaces().await {
+        let count = surface.tools.len();
+        total += count;
+
+        // e.g. `### \`tn-ins-mcp\` — national statistics (4 tools)`
+        let heading = format!("({count} tools)");
+        assert!(
+            readme.contains(&heading),
+            "README has no `{heading}` heading for {} — it serves {count} tools. \
+             Update the section heading in `## 7. All fifteen tools`.",
+            surface.server
+        );
+    }
+
+    let spelled_total = spelled(total);
+    assert!(
+        readme.contains(&format!("{spelled_total} tools")),
+        "README never says `{spelled_total} tools`, but the family serves {total}. \
+         Update the status blockquote and the `## All … tools` heading."
+    );
+
+    // And the stale number must be gone, not merely joined by the right one.
+    for wrong in [total.saturating_sub(1), total + 1] {
+        let phrase = format!("{} tools", spelled(wrong));
+        assert!(
+            !readme.contains(&phrase),
+            "README still says `{phrase}`; the family serves {total}"
+        );
+    }
+}
