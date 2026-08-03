@@ -33,12 +33,18 @@ assistant to **six Tunisian government data portals**: roughly **4,500 datasets*
 government datasets list it under two spellings — each result names the dataset it
 came from, so you can see that rather than having it quietly deduplicated away.)*
 
-> **Status: alpha — v0.1.0, [available to download](../../releases).**
+> **Status: alpha — v0.1.0 prepared, awaiting its tag.**
 > Three server programs are built and serve **fifteen tools** across six portals. Two
 > further portals are unreachable from CI and have no server yet. See
 > [open issues](../../issues) for what remains and
 > [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) for measured, dated evidence
 > about every portal.
+>
+> The release build is verified — a `workflow_dispatch` dry run produced archives for all
+> five targets plus the SBOM — but pushing the `v0.1.0` tag needs a credential this
+> environment does not have. Until someone runs `git push origin v0.1.0`, the
+> [Releases page](../../releases) is empty and [Option B](#option-b--build-from-source)
+> is the way in.
 
 ---
 
@@ -199,7 +205,7 @@ flowchart LR
 
 ## 4. Install
 
-### Option A — download a pre-built binary *(recommended)*
+### Option A — download a pre-built binary *(recommended, once v0.1.0 is tagged)*
 
 Go to the [**Releases page**](../../releases) and download the archive for your machine.
 Each archive contains **all seven programs**, and needs nothing else installed.
