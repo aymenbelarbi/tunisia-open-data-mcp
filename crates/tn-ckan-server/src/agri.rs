@@ -80,24 +80,42 @@ const INSPECT_LIMIT: usize = 25;
 /// Terms are the portal's French, and deliberately broad — the year/place
 /// filter downstream does the discriminating, so a false positive here costs
 /// one schema fetch rather than a wrong answer.
+///
+/// # Every term is `text:`-qualified, and that is not decoration
+///
+/// The first version of this module shipped `production OR peche OR recolte OR
+/// rendement` and **returned nothing**. CKAN's bare `q` searches a narrow
+/// default field with AND-ish minimum-should-match, so a bare `A OR B` is
+/// *narrower* than `A` alone — measured on agridata:
+///
+/// | Query | Datasets |
+/// |---|---|
+/// | `production` | 387 |
+/// | `production OR peche` | 50 |
+/// | `text:production OR text:peche` | **403** |
+///
+/// `text` is Solr's catch-all field, and qualifying every term is what makes
+/// `OR` mean union. The terms below are asserted against that expectation by
+/// `every_subject_qualifies_its_terms`, because this failed silently once: the
+/// tool answered, the answer was empty, and nothing said why.
 #[derive(Debug, Clone, Copy)]
 pub struct Subject {
     /// Name used in messages.
     pub label: &'static str,
-    /// Free-text terms, OR-ed by Solr.
+    /// Free-text terms, `text:`-qualified so Solr unions them.
     pub terms: &'static str,
 }
 
-/// Crop, livestock and fisheries output.
+/// Crop, livestock and fisheries output. 403 datasets, measured 2026-08-03.
 pub const CROP_PRODUCTION: Subject = Subject {
     label: "crop production",
-    terms: "production OR peche OR recolte OR rendement",
+    terms: "text:production OR text:peche OR text:recolte OR text:rendement",
 };
 
-/// Water: dams, aquifers, irrigation, supply.
+/// Water: dams, aquifers, irrigation, supply. 191 datasets, measured 2026-08-03.
 pub const WATER_RESOURCES: Subject = Subject {
     label: "water resources",
-    terms: "eau OR barrage OR nappe OR irrigation OR puits",
+    terms: "text:eau OR text:barrage OR text:nappe OR text:irrigation OR text:puits",
 };
 
 /// Arguments to the two discovery tools.
@@ -490,6 +508,36 @@ mod tests {
         let (year, _, measures) = classify(&cols(&["Annee", "2006", "2007", "2008"]));
         assert_eq!(year.as_deref(), Some("Annee"));
         assert_eq!(measures, cols(&["2006", "2007", "2008"]));
+    }
+
+    #[test]
+    fn every_subject_qualifies_its_terms() {
+        // The bug this catches shipped and returned nothing. CKAN's bare `q`
+        // is AND-ish, so `production OR peche` matched 50 datasets where
+        // `production` alone matched 387. Only `text:`-qualified terms union.
+        //
+        // A unit test cannot ask the portal, but it can assert the shape that
+        // makes the query mean what the doc comment says it means.
+        for subject in [CROP_PRODUCTION, WATER_RESOURCES] {
+            assert!(
+                subject.terms.contains(" OR "),
+                "`{}` is a single term; the union syntax is untested by this subject",
+                subject.label
+            );
+            for term in subject.terms.split(" OR ") {
+                assert!(
+                    term.trim().starts_with("text:"),
+                    "`{}` has an unqualified term `{term}` — a bare term makes Solr \
+                     narrow the whole query instead of widening it",
+                    subject.label
+                );
+                assert!(
+                    term.trim().len() > "text:".len(),
+                    "`{}` has an empty term",
+                    subject.label
+                );
+            }
+        }
     }
 
     #[test]

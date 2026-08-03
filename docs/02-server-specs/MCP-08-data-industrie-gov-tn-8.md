@@ -11,6 +11,40 @@
 - **Supported access path:** the 280 industrie datasets harvested into
   `catalog.data.gov.tn`, served by MCP-01.
 
+## 0.1 Implementation status — 2026-08-03
+
+**No server, and no dedicated tools — but the subject matter is served.** The portal is
+dead (`http=000` on every probe, Drupal 7 with a failed database). The question this
+section answers is the one that matters: its data is harvested into the national catalog,
+so could § 5's four tools be built against *that* instead?
+
+**Measured on `catalog.data.gov.tn`, 2026-08-03:**
+
+| § 5 asked for | Datasets | DataStore-active resources | What the resources actually are |
+|---|---|---|---|
+| `searchpetroleumcontracts` | 64 | **0** | PDF 174 · XLS 23 · CSV 23 |
+| `getenergybalance` | 278 | 4 | PDF 180 · XLS 152 · CSV 69 |
+| `getminingproduction` | 276 | 4 | PDF 342 · XLS 155 · CSV 72 |
+| `getusefuladdresses` | 53 | 26 | XLS 36 · XLSX 16 · CSV 12 |
+
+The subjects are well represented. **They are almost entirely files, not rows** —
+consistent with the national catalog's measured 7.5% DataStore coverage. Petroleum
+contracts are 174 PDFs and *zero* queryable resources, so a `searchpetroleumcontracts`
+returning rows has nothing to return.
+
+**So these four stay unbuilt, and the generic tools cover them:**
+`search_tunisian_open_data` finds the datasets, `read_tabular_resource` reads the XLS and
+CSV, and `read_pdf_resource` reads the PDFs — 96% of national-catalog PDFs carry a text
+layer, which is what makes the petroleum contracts reachable at all. That tool is in no
+spec; it exists because the 419-PDF gap was measured rather than accepted.
+
+**A correction worth recording.** An earlier probe here used `q=petrole OR q=energie` style
+queries and reported 0 and 1 datasets, nearly closing this as "no data". CKAN's bare `q`
+searches a narrow default field with AND-ish minimum-should-match, so `A OR B` is
+**narrower** than `A` alone — `production OR peche` matched 50 on agridata where
+`production` alone matched 387. Only `text:`-qualified terms union. The table above uses
+`text:petrole OR text:hydrocarbure OR …`.
+
 ## 1. Domain and use cases
 The industry portal publishes energy, mining, petroleum, industrial infrastructure, and useful-address data.
 
