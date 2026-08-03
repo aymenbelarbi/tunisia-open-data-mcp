@@ -81,6 +81,26 @@ for index in docs/00-index/DOCS-INDEX.md docs/00-index/00-MCP-FAMILY-MANIFEST.md
   done < <(grep -oE '^- [`]?[A-Za-z0-9._/-]+\.md' "$index" | sed 's/^- //; s/`//g; s#.*/##' | sort -u)
 done
 
+# --- 5b. …and every document on disk must be named by the index -------------
+# The forward check above catches an index entry with no file. It cannot catch
+# a file with no index entry, which is the failure that actually happened: the
+# 530-line MCP-Server-Engineering-Handbook.md and five reference documents sat
+# unreachable from DOCS-INDEX.md for two milestones, and nothing said so.
+#
+# Matching is by basename, mirroring the forward check. `09-archive/` is exempt
+# because it holds superseded material on purpose.
+echo "==> Index completeness"
+INDEX="docs/00-index/DOCS-INDEX.md"
+if [ -f "$INDEX" ]; then
+  indexed=$(grep -oE '[A-Za-z0-9._-]+\.md' "$INDEX" | sort -u)
+  while IFS= read -r doc; do
+    name=$(basename "$doc")
+    if ! printf '%s\n' "$indexed" | grep -qxF "$name"; then
+      err "$doc is not named in $INDEX — add it, or move it to docs/09-archive/"
+    fi
+  done < <(find docs -name '*.md' -not -path 'docs/09-archive/*')
+fi
+
 # --- 6. Relative markdown links must resolve --------------------------------
 echo "==> Internal links"
 while IFS= read -r file; do
