@@ -61,8 +61,23 @@ jobs:
       - uses: actions/checkout@v5
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
+
+      # `targets:` on the action above would be a no-op here, and silently so.
+      # It adds the target to the toolchain the action installed — `stable` —
+      # but `rust-toolchain.toml` pins 1.94, so that is the toolchain cargo
+      # actually runs. Every cross build then failed with `can't find crate for
+      # \`core\`: the <target> target may not be installed`, while the two host
+      # targets passed, which is exactly the shape that makes this look like a
+      # per-platform problem rather than one cause.
+      #
+      # `rustup target add` with no `--toolchain` resolves through
+      # `rust-toolchain.toml`, so the target lands on the pinned toolchain —
+      # and the release binaries are built with the same compiler as everything
+      # else, which is what the pin is for.
+      - name: Add the target to the pinned toolchain
+        shell: bash
+        run: rustup target add "${{ matrix.target }}"
+
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}

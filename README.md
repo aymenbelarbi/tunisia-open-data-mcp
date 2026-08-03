@@ -234,7 +234,7 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"cli","version":"0"}}}' \
   '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
-  | tn-opendata-mcp 2>/dev/null | tail -1 | grep -o '"name"' | wc -l
+  | tn-opendata-mcp 2>/dev/null | tail -1 | grep -o '"name":"[a-z_]*"' | wc -l
 # expect: 9
 ```
 
