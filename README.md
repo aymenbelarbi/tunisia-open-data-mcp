@@ -33,12 +33,12 @@ assistant to **six Tunisian government data portals**: roughly **4,500 datasets*
 government datasets list it under two spellings — each result names the dataset it
 came from, so you can see that rather than having it quietly deduplicated away.)*
 
-> **Status: alpha, v0.1.0, not yet released as a download.**
+> **Status: alpha — v0.1.0, [available to download](../../releases).**
 > Three server programs are built and serve **fifteen tools** across six portals. Two
 > further portals are unreachable from CI and have no server yet. See
 > [open issues](../../issues) for what remains and
 > [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) for measured, dated evidence
-> about every portal. Today you build from source; see [Install](#4-install).
+> about every portal.
 
 ---
 
@@ -199,23 +199,21 @@ flowchart LR
 
 ## 4. Install
 
-> **v0.1.0 has not been tagged yet, so there is nothing on the Releases page to
-> download.** Building from source is currently the only path. Option A below describes
-> what the download will look like once a release is cut, so the instructions are ready
-> when it is.
-
-### Option A — download a pre-built binary *(once a release exists)*
+### Option A — download a pre-built binary *(recommended)*
 
 Go to the [**Releases page**](../../releases) and download the archive for your machine.
-Each archive contains **all seven programs**.
+Each archive contains **all seven programs**, and needs nothing else installed.
 
 | Your computer | Archive to download |
 |---|---|
-| Mac, Apple Silicon (M1/M2/M3/M4) | `tn-gov-data-mcp-<version>-aarch64-apple-darwin.tar.gz` |
-| Mac, Intel | `tn-gov-data-mcp-<version>-x86_64-apple-darwin.tar.gz` |
-| Windows | `tn-gov-data-mcp-<version>-x86_64-pc-windows-msvc.zip` |
-| Linux, Intel/AMD | `tn-gov-data-mcp-<version>-x86_64-unknown-linux-musl.tar.gz` |
-| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-<version>-aarch64-unknown-linux-musl.tar.gz` |
+| Mac, Apple Silicon (M1/M2/M3/M4) | `tn-gov-data-mcp-0.1.0-aarch64-apple-darwin.tar.gz` |
+| Mac, Intel | `tn-gov-data-mcp-0.1.0-x86_64-apple-darwin.tar.gz` |
+| Windows | `tn-gov-data-mcp-0.1.0-x86_64-pc-windows-msvc.zip` |
+| Linux, Intel/AMD | `tn-gov-data-mcp-0.1.0-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-0.1.0-aarch64-unknown-linux-musl.tar.gz` |
+
+**Linux archives are statically linked (musl)**, so they run on any Linux distribution
+without matching a system C library.
 
 Not sure which Mac you have? Apple menu → *About This Mac*. If it says "Apple M…", take
 the Apple Silicon one.
@@ -248,9 +246,12 @@ simply waits on stdin, which is exactly what your AI app will do to it.
 **Verify what you downloaded** (recommended, and easy):
 
 ```sh
-# The release publishes SHA256SUMS alongside the archives
-sha256sum -c tn-gov-data-mcp-0.1.0-aarch64-apple-darwin.tar.gz.sha256
+# Download SHA256SUMS from the same release, put it next to the archive, then:
+sha256sum -c --ignore-missing SHA256SUMS
 ```
+
+`--ignore-missing` because `SHA256SUMS` covers all five archives and you downloaded one;
+without it, the four you did not download are reported as failures.
 
 Releases also carry [SLSA build provenance](https://slsa.dev/) and a CycloneDX SBOM, so
 you can prove an archive came from this repository's CI and see every dependency in it.

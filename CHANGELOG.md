@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.1.0 — 2026-08-03
+
+First release. Fifteen tools across six Tunisian government portals, from three server
+programs, distributed as static binaries for five targets with SLSA provenance and a
+CycloneDX SBOM.
+
 ### Fixed — a plain-HTTP download reported as if it were secure
 - `read_tabular_resource` attached the `plaintext_transport` caveat based on the
   **portal's** scheme, not the host it actually downloaded from. The national catalog is
