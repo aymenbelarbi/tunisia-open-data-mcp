@@ -9,6 +9,10 @@
 - **Dependency model:** `html-crawl` — scraping is the only access path.
 - **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
 - **Scale:** **6 entries, 3 of them test records, 0 open.** Lowest priority in the family.
+- **Spec status:** **NO SERVER BUILT.** Reachable on 2026-08-01, unreachable from the
+  development network by 2026-08-03 — `RECON-2026-08.md` § 6.2 records transport failure
+  after five attempts. Tracked in issue #34. Even reachable, three usable records would
+  not justify a binary. The spec below is design intent.
 
 ## 1. Domain and use cases
 

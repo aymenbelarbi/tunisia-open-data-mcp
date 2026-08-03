@@ -10,6 +10,18 @@
 - **Target language:** Rust
 - **Dependency model:** Reuses `tn-ckan-client` from MCP-01.
 
+
+## 0.1 Implementation status — 2026-08-03
+
+Built and merged, as `tn-agridata-mcp` and as one of the four portals in the bundled
+`tn-opendata-mcp`. This portal shares `tn-ckan-server` with MCP-01, MCP-04 and MCP-05 and
+differs only by profile, so its tool surface is identical to MCP-01's — see
+[`MCP-01-data-gov-tn.md`](./MCP-01-data-gov-tn.md) § 0.1 for the name mapping.
+
+Measured here and nowhere else: **284 of 455 sampled resources are DataStore-active
+(62%)**, by far the best row-query coverage in the family, and every value is typed as
+text upstream — including the numbers.
+
 ## 1. Domain and use cases
 The agriculture portal publishes datasets on crop production, livestock, irrigation, climate stations, water resources, fisheries, and agricultural cooperatives.
 

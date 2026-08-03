@@ -10,6 +10,42 @@
 - **Target language:** Rust
 - **Dependency model:** Reuses `tn-ckan-client`, but with configurable prefix support.
 
+
+## 0.1 Implementation status — 2026-08-03
+
+Built and merged, as `tn-openculture-mcp` and as one of the four portals in the bundled
+`tn-opendata-mcp`. The generic CKAN tools are shared with MCP-01 (see its § 0.1); the two
+domain tools are specific to this portal.
+
+| Spec name | Implemented as | Notes |
+|---|---|---|
+| `findculturalinstitutions` | **`find_cultural_sites`** | Renamed. "Institutions" excludes monuments and archaeological sites, which are most of what the tool returns. |
+| `findculturalevents` | `find_cultural_events` | |
+
+Both read a **pinned resource map** rather than searching:
+[`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml), nine
+resources of the portal's 87, verified against the live portal on 2026-08-03.
+
+Why pinned, and why only nine: the 87 queryable resources return **87 different schemas**,
+most of them subsidy and statistics tables that name no entity and carry no coordinates.
+The nine are the ones that answer "where is it and what is it called" — 1,452 rows,
+of which ~1,210 map.
+
+Three upstream properties the map exists to absorb, each found by measurement rather than
+by reading a dataset title:
+
+- Column names carry the portal's own typos — `Non_ de _ festivals`, `musse_name_f`,
+  `Categoris` — and latitude is spelled four different ways. The file records what the
+  portal sends, not what it should have.
+- One resource is keyed entirely in Arabic (`المهرجان`, with bare `X`/`Y` axes).
+- The 929 classified monuments store coordinates as degrees-minutes-seconds
+  (`36°55'3.90"N`), and the national museums populate the French name column for only 63
+  of 302 rows. Both were silently dropping rows until the map declared a fallback and the
+  parser learned DMS.
+
+`resource_map_live` revalidates the file against the portal and names the column that
+changed when one drifts.
+
 ## 1. Domain and use cases
 This portal publishes cultural institutions, events, heritage, and statistics.
 

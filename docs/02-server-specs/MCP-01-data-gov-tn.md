@@ -11,6 +11,28 @@
 - **Scale:** 2,897 datasets, 220 organizations
 - **Dependency model:** Base CKAN adapter crate reused by other CKAN-backed MCPs.
 
+
+## 0.1 Implementation status — 2026-08-03
+
+Built and merged, as `tn-datagovtn-mcp` and as one of the four portals in the bundled
+`tn-opendata-mcp`. The spec's § 5 names are the design intent; these are what `tools/list`
+returns.
+
+| Spec name | Implemented as | Notes |
+|---|---|---|
+| `searchdatasets` | `search_tunisian_open_data` | Free text over French and Arabic, plus theme, format, spatial and temporal filters |
+| `getdatasetdetails` | `get_dataset_metadata` | Each resource carries an `access` sentence naming the tool to use next |
+| `getresourceschema` | `get_resource_schema` | Reports "no schema" as a normal outcome, not an error |
+| `queryresourcerows` | `query_tabular_dataset` | DataStore; reaches ~7.5% of resources |
+| `readtabularresource` | `read_tabular_resource` | XLSX/XLS/CSV; reaches most of the rest |
+| `listthemes` | `list_themes` | Backed by `group_list`, never `national_theme` |
+| — | `list_portals` | Not in the spec. Added because a model needs to know which portals answered before it chooses one. |
+| `listorganizations` | *not built* | 220 organizations, but nothing asked for them; `search_tunisian_open_data` covers the use case |
+| `getdownloadlink` | *not built* | The URL is already on every resource in `get_dataset_metadata`; a tool returning one field of another tool's output is a round trip for nothing |
+
+Renaming to `snake_case` was deliberate and applies family-wide: the conformance suite
+asserts it, so the catalogue reads as one surface rather than three.
+
 ## 1. Domain and use cases
 The national data portal is the central Tunisian open-data catalog. It aggregates datasets from ministries and public agencies and provides discovery, metadata, and tabular row query capabilities.
 

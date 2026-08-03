@@ -10,6 +10,17 @@
 - **Target language:** Rust
 - **Dependency model:** Reuses `tn-ckan-client`.
 
+
+## 0.1 Implementation status — 2026-08-03
+
+Built and merged, as `tn-transport-mcp` and as one of the four portals in the bundled
+`tn-opendata-mcp`. Shares `tn-ckan-server`; tool surface identical to MCP-01's, see
+[`MCP-01-data-gov-tn.md`](./MCP-01-data-gov-tn.md) § 0.1.
+
+The domain tools this spec proposed — stop and collective-taxi-line lookups — are **not
+built**; see issue #28. The generic CKAN tools reach the same 136 datasets today, and the
+local spatial index the spec assumes has no measured demand yet.
+
 ## 1. Domain and use cases
 This portal publishes transport reference data such as stops, collective taxi lines, and transport infrastructure.
 

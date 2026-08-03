@@ -10,6 +10,22 @@
 - **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
 - **Scale:** 7 files
 
+
+## 0.1 Implementation status — 2026-08-03
+
+Built and merged as `tn-environnement-mcp`. Two tools, not the four in § 5.
+
+| Spec name | Implemented as | Notes |
+|---|---|---|
+| `listenvironmentfiles` | `list_environment_inventories` | Seven agencies: ANGED, ANPE, APAL, BNG, CITET, ME, ONAS |
+| `queryenvironmentrecords` | `read_environment_inventory` | Parses one agency's workbook into typed rows |
+| `getfilemetadata` | *not built* | The file list already carries the metadata; a second call to learn a file name is a round trip for nothing |
+| `refreshenvironmentcatalogue` | *not a tool* | Caching is internal. A refresh tool would expose an operational lever to a model, which is the same reason MCP-03 dropped its own. |
+
+`list_environment_inventories` returns an **error** rather than an empty list if the
+ministry's page changes shape: zero workbooks means the markup changed, not that seven
+agencies withdrew their data.
+
 ## 1. Domain and use cases
 The environment portal publishes downloadable files and inventories from environment-related agencies and programs.
 

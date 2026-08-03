@@ -8,6 +8,10 @@
 - **Target language:** Rust
 - **Dependency model:** `html-crawl` — there is no API to adapt to.
 - **Scale:** 210 datasets
+- **Spec status:** **NO SERVER BUILT.** The portal was reachable on 2026-08-01 and stopped
+  answering from the development network by 2026-08-03 — `RECON-2026-08.md` § 6.2 records
+  transport failure after five attempts. Tracked in issue #33. The spec below is design
+  intent, not a description of shipped software.
 
 ## 1. Domain and use cases
 The interior ministry portal contains road safety, administrative division, municipal, regional, and mapping data.

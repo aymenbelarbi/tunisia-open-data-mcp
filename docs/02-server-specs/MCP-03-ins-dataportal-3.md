@@ -152,8 +152,15 @@ Use fuzzy matching for place names and transliteration variance.
 
 ### Environment variables
 - `TN_INS_BASE_URL`
-- `TN_INS_RPS`
-- `TN_INS_CATALOGUE_CACHE_PATH`
+- `TN_INS_CACHE_DIR` — the only INS-specific variable that exists. It names a *directory*,
+  not a file, because `Cache::open` takes a single-owner lockfile inside it. Unset, the
+  catalogue lives in memory and is refetched on the next start; it is opt-in so a
+  stdio server spawned by a desktop client does not scatter state through a home
+  directory uninvited.
+
+`TN_INS_RPS` and `TN_INS_CATALOGUE_CACHE_PATH` were specified and are **not implemented**:
+the rate limit is a portal profile in `tn-http`, and the cache path became
+`TN_INS_CACHE_DIR` when the single-owner lock made a directory the unit of ownership.
 
 ## 9. Testing plan
 - Fixture tests for XML request/response pairs.
@@ -165,5 +172,7 @@ Use fuzzy matching for place names and transliteration variance.
 ## 10. Deployment notes
 - Static binary.
 - stdio default.
-- Cache directory required.
-- Document first-run cache creation.
+- Cache directory **optional**, via `TN_INS_CACHE_DIR`. Without it the catalogue is
+  fetched on each start — 67 KB, plus 2.3 MB for the indicator dictionary on first use.
+- First run creates the directory and its lockfile; a second process against the same
+  directory fails at startup with `CacheError::AlreadyOwned` rather than corrupting it.
