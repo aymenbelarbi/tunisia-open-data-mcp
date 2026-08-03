@@ -4,11 +4,19 @@
 
 ### Added — four tools, each preceded by a measurement
 
-- **`list_climate_stations`** and **`get_climate_observations`** (agridata). 25 automatic
-  weather stations, 156,156 hourly readings, 12 measurements each. No pinned resource map:
-  a survey of 183 queryable resources found **151 distinct schemas**, but the 28
-  `station-climatique-*` datasets all share one, so stations resolve at call time. Values
-  are text upstream, so anything that is not a finite number is excluded **and counted**.
+- **`list_climate_stations`** and **`get_climate_observations`** (agridata). Automatic
+  weather stations publishing hourly readings. No pinned resource map: a survey of 183
+  queryable resources found **151 distinct schemas**, but the `station-climatique-*`
+  datasets all share one, so stations resolve at call time. Values are text upstream, so
+  anything that is not a finite number is excluded **and counted**. Each station's
+  measurement list is read from its own rows — see *Fixed*, below, for why that is not a
+  detail.
+- **`find_crop_production_data`** and **`find_water_resource_data`** (agridata). MCP-02 § 5
+  asks for normalised crop and water records; a survey of every DataStore resource matching
+  those subjects found **309 distinct schemas across 360 resources**, so these return *which
+  tables are queryable* — with their real columns and row counts — rather than a normalised
+  record that would need 309 mappings and would drop what it failed to map. The filter is
+  the value: DataStore-active, non-empty, and keyed by a period and an area, **178 of 360**.
 - **`find_transport_stops`** (transport). 10,902 stops across five pinned resources. The
   survey excluded `cartographie-des-stations-sntri`, which has 319 rows, columns named
   `stop-lat`/`stop-lon`, and every coordinate null — it would have added rows that vanish
@@ -31,12 +39,65 @@
   verdict cannot be reported from too little evidence. `pdf_survey` did exactly that on its
   first run, classifying 1 of 30 and failing.
 
+### Fixed — a measurement vocabulary guessed from one station, applied to all of them
+
+`get_climate_observations` refused fifteen measurements the portal actually records, and
+returned a **successful empty result** for a sixteenth.
+
+`MEASUREMENTS` was a twelve-entry constant derived from one station's first 500 rows and
+then used as a gate. Re-measured against every station that answers: **27 distinct
+measurements, 2 to 13 per station, one station out of seventeen matching the constant.**
+The stations are two firmware families sharing no measurement name — eight report
+`Température`, five report `HC Air temperature`, none report both — so the accent-folding
+fallback mapped the French name onto the English one and filtered on a string those
+stations never emit. On `station-climatique-sidi-bouzid-crra-dgacta`, whose entire output
+is temperature: **0 rows before, 90 after.**
+
+The test that should have caught it asserted `units.len() == 12`, agreeing with the
+constant because both came from the same sample. **It certified the defect.**
+
+- Vocabularies are now read **per station, at call time**, via
+  `datastore_search?fields=nom_fr,unite&distinct=true` — 12 rows out of 30,768, so there
+  was never an efficiency argument for guessing. `Station` carries its own `measurements`;
+  `Stations.measurements_available` is gone.
+- An unrecognised name is **passed to the portal rather than rejected**, and an empty answer
+  comes back labelled, naming what the station does record.
+- An exact fold-match wins; a substring matching two of a station's measurements is an
+  **error listing them**, not a silent choice.
+- Every unit a name is reported in is returned. Three disagree with themselves upstream,
+  including `Pression atmosphérique` as both `hPa` and `mm/j`.
+- New `DatastoreQuery::distinct`, dropped unless a field projection is present.
+
+Tracked as #40. This is the fourth time in this project that a threshold or vocabulary set
+from a single sample turned out to certify a bug rather than catch one — and the first time
+the sample was mine.
+
+### Fixed — the accent fold could not fold an uppercase accent
+
+Found while fixing the above. All three copies lowercased with `to_ascii_lowercase`, which
+leaves `É` untouched, so `Évapotranspiration Horaire` — a real measurement at two stations
+— could not be reached by typing `evapotranspiration`. The copies in `climate`, `culture`
+and `agri` are now one function in `columns.rs` that lowercases *before* mapping accents.
+
+### Fixed — the tool-count guard read only the README
+
+Five other documents drifted in the same turn it was passing. The rule is now negative,
+which is what makes it general: no listed document may state an `N tools` count that no
+combination of servers actually serves. Two false positives from earlier drafts are fixed
+and recorded — `3 tools` matching inside `13 tools`, and `one tools` matching inside
+`twenty-one tools`. Tracked as #41.
+
 ### Changed
 
+- `Field::Year` and `Field::Place` join the column resolver, with the spellings measured
+  across 360 agridata resources. `Ressources` is deliberately **not** accepted as a place:
+  it names a kind of water resource, and taking it would gain two tables while telling the
+  caller a category column held the governorate.
 - `culture::find` generalised to `find_in`, taking a map and a portal, so the geo
   implementation — DMS parsing, Tunisia bounds, haversine ordering, drift reporting — is
   shared rather than duplicated. `CulturalPlace`/`CulturalPlaces` are now `Place`/`Places`.
 - The plaintext-transport caveat is keyed on the portal profile rather than hardcoded.
+- `PdfText::char_count` removed: public API, called by nothing.
 - `SECURITY-MODEL.md`'s threat list became a table naming, per threat, the code that
   implements the control **and what it does not cover**.
 

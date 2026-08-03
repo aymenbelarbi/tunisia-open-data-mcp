@@ -42,15 +42,60 @@ Values are raw UUIDs plus literal test data — `ntheme_test` on 151 datasets,
 `AAAAX-BBBBX-00015`, comma-joined multi-values. Unusable as a facet; use `group_list`.
 
 ### Malformed upstream tables
-Transport's `taxis-collectifs` resource consumed its header row as a column name, so the
-field id is a full line of text and the table is a single-column dump. Header detection
-must be heuristic and must report low confidence rather than emitting garbage.
+Transport's `taxis-collectifs` consumed its header row as a column name, so the field id is
+a full line of text and the table is a single-column dump. Header detection must be
+heuristic and must report low confidence rather than emitting garbage. **This is not one
+resource — it is all twenty of them**; see below.
 
 Openculture has a field id containing a stray space (`Nombre_de _emprunteurs`) — field ids
 must be used verbatim, never reconstructed.
 
 INS cube names contain literal `&#x9;` tab entities and descriptions contain mojibake (a
 stray Arabic combining mark inside the French word `Cِette`).
+
+### Agridata climate stations disagree with themselves about units
+
+Measured 2026-08-03 across every station that answers. Three `nom_fr` values are reported
+in more than one `unite`:
+
+| Measurement | Units seen | |
+|---|---|---|
+| `Température` | `°C`, `°c` | case only |
+| `Point de Rosée` | `°C`, `°c` | case only |
+| `Pression atmosphérique` | `hPa`, **`mm/j`** | millimetres per day is a rainfall unit and cannot be a pressure |
+
+`get_climate_observations` returns the unit verbatim per reading and `list_climate_stations`
+returns **every** unit a station reports for a name, so the disagreement reaches the caller.
+It is not normalised: picking one would hide an upstream data error behind a tidy answer.
+
+**The same corpus is also not one vocabulary.** 27 distinct measurements, 2 to 13 per
+station, across two firmware families that share no name — eight stations report
+`Température`, five report `HC Air temperature`, none report both. Any code treating the
+station vocabulary as uniform is wrong; the first version of `get_climate_observations` did,
+and refused fifteen real measurements (#40).
+
+### Agridata's crop and water tables share almost nothing
+
+**309 distinct schemas across 360 DataStore resources**, measured 2026-08-03 over everything
+matching `production`, `eau`, `barrage` or `peche`. Nine in ten share a schema with nothing
+else; the largest cluster is 12 resources and 187 rows. The crop and the unit live in
+*column names* (`Production lait bovin (tonne)`), several tables are pivots with years as
+columns, and some are transliterated Arabic without diacritics.
+
+Consequence: MCP-02's normalised `CropProductionRecord` / `WaterResourceRecord` are not
+buildable. `find_crop_production_data` and `find_water_resource_data` return which tables are
+queryable instead — **178 of the 360** carry a resolvable period and area column and a row.
+
+### The collective-taxi dataset is malformed on every resource, not one
+
+`taxis-collectifs` has **21 resources, 20 DataStore-active, and every one has a single
+column whose *name* is the first taxi line's description** — the header row was consumed
+upstream, per governorate file. Six of the twenty hold zero rows. Many are transliterated
+Arabic (`lkhT`, `by'r mshrq@`); some contain embedded newlines and numbered lists.
+
+An earlier note here described this as one broken resource. It is the whole dataset.
+Consequence: MCP-04's `findtaxilines` cannot answer "origin/destination for line L" —
+there are no origin, destination or line-id columns to map.
 
 ### INS silently drops an unrecognised dimension filter
 A `<Dimension Id>` the portal does not recognise is **not rejected**. The filter is

@@ -31,17 +31,72 @@ text upstream — including the numbers.
 | `getwaterresources` | *not built* | See below |
 
 **Why the climate tools need no resource map.** A survey of 183 queryable resources found
-**151 distinct schemas** — worse than openculture. But the 28 datasets named
+**151 distinct schemas** — worse than openculture. But the datasets named
 `station-climatique-*` all share exactly one: `Date, nom_ar, nom_fr, unite, valeur`, every
-column typed `text`. One schema means stations resolve at call time from the name prefix.
-25 stations, 156,156 observations, 12 measurements each with a consistent unit.
+column typed `text`. One schema means stations resolve at call time from the name prefix,
+and a pinned map would be a file to maintain for no benefit.
 
-**Why crop and water do not.** They are inside those other 151 schemas — water tables
-alone appear under at least three mutually incompatible column sets, and one resource is
-keyed in mojibake'd Arabic. That is an openculture-sized pinning job, not a tool, and it
-stays open on #28 with the number attached.
+**One schema is not one vocabulary, and confusing the two shipped a bug.** The first
+version baked the *values* of `nom_fr` into a twelve-entry constant taken from one station's
+first 500 rows, and used it both to advertise what a station records and to reject anything
+else. Re-measured 2026-08-03 across every station that answers:
 
-Evidence: `fixtures/ckan/agridata_datastore_schemas.json`, regenerable with
+| | |
+|---|---|
+| Distinct measurements | **27** |
+| Per station | **2 to 13** |
+| Stations the constant described correctly | **1 of 17** |
+| Real measurements it refused | **15**, incl. `Air pressure`, `Température`, `Rayonnement solaire` |
+
+The stations are two firmware families with **no shared measurement name**: eight report
+`Température`, five report `HC Air temperature`, none report both. The accent-folding
+fallback mapped the French name onto the English one, so a station whose entire output is
+temperature returned a *successful* result with zero rows.
+
+Vocabularies are now read per station from its own rows —
+`datastore_search?fields=nom_fr,unite&distinct=true`, which answers in 12 rows out of
+30,768, so there was never an efficiency argument for guessing. An unrecognised name is
+passed through rather than rejected: "no rows for that here" is a claim this code can make,
+"the portal does not record that" is not. Tracked as #40.
+
+Three names carry more than one unit upstream — `Température` and `Point de Rosée` as both
+`°C` and `°c`, and `Pression atmosphérique` as both `hPa` and `mm/j`, which is a rainfall
+unit and cannot be a pressure. Every unit a station reports for a name is returned, so the
+contradiction is visible rather than resolved arbitrarily.
+
+**Why crop and water return tables rather than records.** § 5 asks for normalised
+`CropProductionRecord` and `WaterResourceRecord`. Surveying the corpus those would be built
+from says that cannot be done honestly. Measured 2026-08-03 across every DataStore-active
+resource matching `production`, `eau`, `barrage` or `peche`:
+
+| | |
+|---|---|
+| Resources | **360** |
+| Distinct schemas | **309** |
+| Largest cluster | 12 resources, 187 rows |
+
+Nine in ten resources share a schema with nothing else. The crop and the unit are written
+into *column names* — `Production lait bovin (tonne)`, `Amande_production_tonne`,
+`lmsHt lmbdhwr@ mn lqmH lSlb` — several tables are pivots with years as columns, and some
+are transliterated Arabic. A normalised record would need 309 mappings, most covering one
+resource, and would quietly drop whatever it failed to map.
+
+So `find_crop_production_data` and `find_water_resource_data` return **which tables are
+queryable, with their real columns and row counts**, for `query_tabular_dataset` to read.
+The filter is the value — DataStore-active, non-empty, and carrying a resolvable period and
+area column: **178 of the 360**, a figure pinned by a test over the recorded fixture. No
+resource map is pinned, because the top fifteen resources cover barely half the rows and
+keyword classification is unreliable — `la-production-des-cereales` lands in "water" on a
+naive title match, since its columns mention irrigation.
+
+**`listagriculturalcooperatives` is not built, and the number is why.** The portal holds
+**one** cooperative dataset — *Sociétés Coopératives de Services Agricoles, Gouvernorat de
+Jendouba* — covering one governorate of 24. A nationally-named tool over a single
+governorate is the same defect as the climate constant: a confident answer from one sample.
+Its rows remain reachable through `query_tabular_dataset`.
+
+Evidence: `fixtures/ckan/agridata_datastore_schemas.json` (the climate corpus) and
+`fixtures/ckan/agridata_domain_schemas.json` (crop and water), regenerable with
 `./scripts/survey-portal.sh agridata` or the `agridata_survey` live test.
 
 ## 1. Domain and use cases
