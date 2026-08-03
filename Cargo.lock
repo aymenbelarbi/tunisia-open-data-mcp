@@ -2167,6 +2167,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "tn-conformance"
+version = "0.1.0"
+dependencies = [
+ "rmcp",
+ "serde_json",
+ "tn-ckan-server",
+ "tn-html-crawl",
+ "tn-ins-client",
+ "tokio",
+]
+
+[[package]]
 name = "tn-datagovtn-mcp"
 version = "0.1.0"
 dependencies = [

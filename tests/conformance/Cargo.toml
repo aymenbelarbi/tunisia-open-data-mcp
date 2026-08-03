@@ -1,0 +1,23 @@
+[package]
+name = "tn-conformance"
+description = "Protocol conformance suite for the whole MCP family. Not published."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+
+[dev-dependencies]
+rmcp = { workspace = true, features = ["server", "macros", "schemars"] }
+serde_json.workspace = true
+tn-ckan-server.workspace = true
+tn-html-crawl.workspace = true
+tn-ins-client.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+
+[lints]
+workspace = true

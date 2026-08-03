@@ -566,6 +566,17 @@ impl ServerHandler for CkanMcpServer {
     }
 }
 
+impl CkanMcpServer {
+    /// The tools this server advertises, for introspection and conformance tests.
+    ///
+    /// Sorted by name, because `ToolRouter::list_all` sorts — a property the
+    /// conformance suite pins rather than assumes.
+    #[must_use]
+    pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
+        self.tool_router.list_all()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]

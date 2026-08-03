@@ -1,0 +1,24 @@
+# The published tool surface of the whole family, `<server> <tool>`, sorted.
+#
+# This file is a contract with clients, not a build artefact. Every line is a
+# name someone may have written into a prompt, a config, or an evaluation
+# harness; removing or renaming one breaks them silently, at call time, in the
+# field. Making that show up here as a reviewable diff is the entire point.
+#
+# To change it deliberately: run
+#     cargo test -p tn-conformance --test protocol
+# and paste the surface from the failure message. Lines beginning with `#` and
+# blank lines are ignored, so this header survives regeneration.
+
+tn-environnement-mcp list_environment_inventories
+tn-environnement-mcp read_environment_inventory
+tn-ins-mcp describe_ins_cube
+tn-ins-mcp list_ins_cubes
+tn-ins-mcp search_ins_indicators
+tn-opendata-mcp get_dataset_metadata
+tn-opendata-mcp get_resource_schema
+tn-opendata-mcp list_portals
+tn-opendata-mcp list_themes
+tn-opendata-mcp query_tabular_dataset
+tn-opendata-mcp read_tabular_resource
+tn-opendata-mcp search_tunisian_open_data
