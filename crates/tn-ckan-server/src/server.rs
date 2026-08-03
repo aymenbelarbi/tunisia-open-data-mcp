@@ -184,6 +184,41 @@ impl CkanMcpServer {
         crate::culture::find_json(&std::sync::Arc::new(client.clone()), "events", &args).await
     }
 
+    /// List the agriculture portal's climate stations.
+    #[tool(
+        name = "list_climate_stations",
+        description = "List Tunisia's automatic climate stations — 28 of them, publishing \
+                       hourly readings of temperature, humidity, rainfall, solar radiation \
+                       and wind. Returns each station's identifier, which get_climate_observations \
+                       needs, and the twelve measurements every station records. Call this \
+                       first: the identifiers are long portal slugs that cannot be guessed."
+    )]
+    pub async fn list_climate_stations(
+        &self,
+        Parameters(args): Parameters<crate::climate::StationArgs>,
+    ) -> Result<Json<ResultEnvelope<crate::climate::Stations>>, ToolFailure> {
+        let client = self.registry.client(PortalId::Agridata)?;
+        crate::climate::list_stations_json(&std::sync::Arc::new(client.clone()), &args).await
+    }
+
+    /// Read observations from one climate station.
+    #[tool(
+        name = "get_climate_observations",
+        description = "Fetch hourly weather readings from one Tunisian climate station, \
+                       optionally narrowed to a measurement and a date range. Values are \
+                       returned as numbers with their unit; readings the portal stores as \
+                       non-numeric text are excluded and counted rather than coerced. A \
+                       station name matching more than one station is an error naming the \
+                       candidates, never a silent choice. Use list_climate_stations first."
+    )]
+    pub async fn get_climate_observations(
+        &self,
+        Parameters(args): Parameters<crate::climate::ObservationArgs>,
+    ) -> Result<Json<ResultEnvelope<crate::climate::Observations>>, ToolFailure> {
+        let client = self.registry.client(PortalId::Agridata)?;
+        crate::climate::observations_json(&std::sync::Arc::new(client.clone()), &args).await
+    }
+
     /// The portals this server can reach.
     #[must_use]
     pub fn registry(&self) -> &PortalRegistry {

@@ -18,8 +18,10 @@ tn-ins-mcp list_ins_cubes
 tn-ins-mcp search_ins_indicators
 tn-opendata-mcp find_cultural_events
 tn-opendata-mcp find_cultural_sites
+tn-opendata-mcp get_climate_observations
 tn-opendata-mcp get_dataset_metadata
 tn-opendata-mcp get_resource_schema
+tn-opendata-mcp list_climate_stations
 tn-opendata-mcp list_portals
 tn-opendata-mcp list_themes
 tn-opendata-mcp query_tabular_dataset

@@ -1,0 +1,4960 @@
+{
+  "portal": "agridata",
+  "surveyed": "2026-08-03",
+  "gathered_by": "scripts/survey-agridata.sh (curl)",
+  "provenance_caveat": "Fetched through an intercepting TLS proxy: the chain was not authenticated end to end by this machine. Good enough to design a schema map from, not the last word. Regenerate with `cargo test -p tn-ckan-server --features live-tests --test agridata_survey -- --ignored` on a network without interception.",
+  "resource_count": 183,
+  "distinct_schemas": 151,
+  "resources": [
+    {
+      "dataset": "station-climatique-station-cta-bne-khaled-dggree-accbat-2016-nabeul-fieldclimate",
+      "dataset_title": "Station Climatique [STATION CTA BNE KHALED - DGGREE - ACCBAT - 2016 - NABEUL] FieldClimate",
+      "organization": "direction-generale-du-genie-rural",
+      "resource_id": "aad3a977-bc2f-461f-a3fd-a5260cc588fd",
+      "resource_name": "STATION CTA BNE KHALED - DGGREE - ACCBAT - 2016 - NABEUL",
+      "rows": 30768,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2026-08-03 18:00:00",
+        "nom_ar": "Dew Point",
+        "nom_fr": "Dew Point",
+        "unite": "°C",
+        "valeur": "25.1"
+      }
+    },
+    {
+      "dataset": "station-climatique-station-mahdia-gda-bir-ben-kemla-sous-serre-dggree-2024-mahdia-fieldclimate",
+      "dataset_title": "Station Climatique [Station Mahdia  GDA BIR BEN KEMLA (SOUS SERRE)  - DGGREE - 2024 - Mahdia] FieldClimate",
+      "organization": "direction-generale-du-genie-rural",
+      "resource_id": "257e23dd-c58c-462b-ab52-d75a02c4980e",
+      "resource_name": "Station Mahdia  GDA BIR BEN KEMLA (SOUS SERRE)  - DGGREE - 2024 - Mahdia",
+      "rows": 28204,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2026-08-03 18:00:00",
+        "nom_ar": "Battery",
+        "nom_fr": "Battery",
+        "unite": "mV",
+        "valeur": "6577.0"
+      }
+    },
+    {
+      "dataset": "station-climatique-station-bizerte-gda-ghezala-fieldclimate",
+      "dataset_title": "Station Climatique [Station Bizerte  GDA Ghezala ] FieldClimate",
+      "organization": "direction-generale-du-genie-rural",
+      "resource_id": "e38cef0f-552b-4418-b2e7-a7996ca73f32",
+      "resource_name": "Station Bizerte  GDA Ghezala",
+      "rows": 12237,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2026-08-03 17:00:00",
+        "nom_ar": "Dew Point",
+        "nom_fr": "Dew Point",
+        "unite": "°C",
+        "valeur": "19.3"
+      }
+    },
+    {
+      "dataset": "station-climatique-station-jendouba-gda-bouhertma-fieldclimate",
+      "dataset_title": "Station Climatique [Station Jendouba GDA BOUHERTMA] FieldClimate",
+      "organization": "direction-generale-du-genie-rural",
+      "resource_id": "8db5d2d8-586a-4dd3-bedd-9690295b6fe3",
+      "resource_name": "Station Jendouba GDA BOUHERTMA",
+      "rows": 17948,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2026-08-03 18:00:00",
+        "nom_ar": "Battery",
+        "nom_fr": "Battery",
+        "unite": "mV",
+        "valeur": "6776.0"
+      }
+    },
+    {
+      "dataset": "station-climatique-station-cfpa-bouchrik-prosim-dggree-2023-nabeul-a-fieldclimate",
+      "dataset_title": "Station Climatique [STATION CFPA BOUCHRIK - PROSIM - DGGREE - 2023 - NABEUL - A] FieldClimate",
+      "organization": "direction-generale-du-genie-rural",
+      "resource_id": "e034744f-6d43-42f5-a220-de0e574dc8a7",
+      "resource_name": "STATION CFPA BOUCHRIK - PROSIM - DGGREE - 2023 - NABEUL - A",
+      "rows": 22209,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2026-08-03 18:00:00",
+        "nom_ar": "Solar radiation",
+        "nom_fr": "Solar radiation",
+        "unite": "W/m2",
+        "valeur": "157.0"
+      }
+    },
+    {
+      "dataset": "station-climatique-station-gda-bir-ben-kemla-prosim-dggree-2023-a-fieldclimate",
+      "dataset_title": "Station Climatique [STATION GDA BIR BEN KEMLA - PROSIM - DGGREE - 2023 - A- Mahdia] FieldClimate",
+      "organization": "direction-generale-du-genie-rural",
+      "resource_id": "ec7daec9-da4b-47a4-9ea9-f6b5ca820955",
+      "resource_name": "STATION GDA BIR BEN KEMLA - PROSIM - DGGREE - 2023 - A",
+      "rows": 29067,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2026-08-03 18:00:00",
+        "nom_ar": "KZ Solar radiation",
+        "nom_fr": "KZ Solar radiation",
+        "unite": "W/m2",
+        "valeur": "169.0"
+      }
+    },
+    {
+      "dataset": "station-climatique-sidi-bouzid-crra-dgacta",
+      "dataset_title": "Station Climatique [Sidi Bouzid - CRRA] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "858f385d-88dc-43c5-864f-de2774efb856",
+      "resource_name": "Capteur d'humidité du sol à 10 cm de la station climatique",
+      "rows": 270,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2026-06-24 06:00:00",
+        "nom_ar": "Température",
+        "nom_fr": "Température",
+        "unite": "°c",
+        "valeur": "30.5"
+      }
+    },
+    {
+      "dataset": "station-climatique-sidi-bouzid-crra-dgacta",
+      "dataset_title": "Station Climatique [Sidi Bouzid - CRRA] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "cb1c3a7e-2e83-4665-adee-87514b088b46",
+      "resource_name": "Capteur d'humidité du sol à 20 cm de la station climatique",
+      "rows": 270,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2026-06-24 06:00:00",
+        "nom_ar": "Contenu volumétrique d'eau",
+        "nom_fr": "Contenu volumétrique d'eau",
+        "unite": "%",
+        "valeur": "-2.0"
+      }
+    },
+    {
+      "dataset": "station-climatique-sidi-bouzid-crra-dgacta",
+      "dataset_title": "Station Climatique [Sidi Bouzid - CRRA] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "e704b6cf-1f64-4057-aafc-007b65ca8721",
+      "resource_name": "Capteur d'humidité du sol à 30 cm de la station climatique",
+      "rows": 270,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2026-06-24 06:00:00",
+        "nom_ar": "Température",
+        "nom_fr": "Température",
+        "unite": "°c",
+        "valeur": "31.2"
+      }
+    },
+    {
+      "dataset": "station-climatique-kef-tajerouine-dgacta",
+      "dataset_title": "Station Climatique [Kef - Tajerouine] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "c9bfd969-8ffa-48af-9fba-e5123f785053",
+      "resource_name": "Capteur d'humidité du sol à 30 cm de la station climatique",
+      "rows": 150,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2026-07-14 18:00:00",
+        "nom_ar": "Températur",
+        "nom_fr": "Température",
+        "unite": "°c",
+        "valeur": "29.5"
+      }
+    },
+    {
+      "dataset": "station-climatique-station-gda-bir-ben-kemla-prosim-dggree-2023-b-fieldclimate",
+      "dataset_title": "Station Climatique [STATION GDA BIR BEN KEMLA - PROSIM - DGGREE - 2023 - B] FieldClimate",
+      "organization": "direction-generale-du-genie-rural",
+      "resource_id": "8492a4dc-fd1d-430c-8722-13379770e3a6",
+      "resource_name": "STATION GDA BIR BEN KEMLA - PROSIM - DGGREE - 2023 - B",
+      "rows": 4926,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2026-07-06 16:00:00",
+        "nom_ar": "Solar Panel",
+        "nom_fr": "Solar Panel",
+        "unite": "mV",
+        "valeur": "10022.0"
+      }
+    },
+    {
+      "dataset": "station-climatique-zaghouan-oued-sbaihia-dgacta",
+      "dataset_title": "Station Climatique [Zaghouan Oued Sbaihia] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "0de2e45f-3de7-423f-9004-d888663dce62",
+      "resource_name": "Capteur Mouillage foliaire de la station climatique",
+      "rows": 18,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2025-05-25 08:00:00",
+        "nom_ar": "Mouillage foliaire supérieure",
+        "nom_fr": "Mouillage foliaire supérieure",
+        "unite": "%",
+        "valeur": "0.0"
+      }
+    },
+    {
+      "dataset": "station-climatique-zaghouan-oued-sbaihia-dgacta",
+      "dataset_title": "Station Climatique [Zaghouan Oued Sbaihia] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "3c978c99-d206-45b5-9459-229e4c31ca9d",
+      "resource_name": "Capteur d'environnement de la station climatique",
+      "rows": 119,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2026-01-20 21:00:01",
+        "nom_ar": "Point de Rosée",
+        "nom_fr": "Point de Rosée",
+        "unite": "°C",
+        "valeur": "8.8"
+      }
+    },
+    {
+      "dataset": "station-climatique-zaghouan-oued-sbaihia-dgacta",
+      "dataset_title": "Station Climatique [Zaghouan Oued Sbaihia] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "8610dfb5-ce46-4972-b365-7c6d28f00f22",
+      "resource_name": "Capteur d'humidité du sol à 10 cm de la station climatique",
+      "rows": 39,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2026-01-20 21:00:00",
+        "nom_ar": "Contenu volumétrique d'eau",
+        "nom_fr": "Contenu volumétrique d'eau",
+        "unite": "%",
+        "valeur": "21.1"
+      }
+    },
+    {
+      "dataset": "station-climatique-zaghouan-oued-sbaihia-dgacta",
+      "dataset_title": "Station Climatique [Zaghouan Oued Sbaihia] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "b163ab24-4668-4385-9aab-722b08ca0dfe",
+      "resource_name": "Capteur d'humidité du sol à 20 cm de la station climatique",
+      "rows": 45,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2026-01-20 21:00:00",
+        "nom_ar": "Température",
+        "nom_fr": "Température",
+        "unite": "°C",
+        "valeur": "10.2"
+      }
+    },
+    {
+      "dataset": "station-climatique-bizerte-ghezala-dgacta",
+      "dataset_title": "Station Climatique [Bizerte Ghezala] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "daa3eddd-505d-4f86-947b-a98325f0de1a",
+      "resource_name": "Capteur d'environnement de la station climatique",
+      "rows": 27,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2025-12-19 07:00:02",
+        "nom_ar": "Humidité relative",
+        "nom_fr": "Humidité relative",
+        "unite": "%",
+        "valeur": "100.0"
+      }
+    },
+    {
+      "dataset": "station-climatique-siliana-nmeyria-dgacta",
+      "dataset_title": "Station Climatique [Siliana Nmeyria] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "eae15d2f-1325-4fe5-93f5-710560c906ea",
+      "resource_name": "Capteur d'environnement de la station climatique",
+      "rows": 180,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2025-12-18 22:00:00",
+        "nom_ar": "Direction du vent",
+        "nom_fr": "Direction du vent",
+        "unite": "Deg",
+        "valeur": "150.6"
+      }
+    },
+    {
+      "dataset": "station-climatique-siliana-nmeyria-dgacta",
+      "dataset_title": "Station Climatique [Siliana Nmeyria] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "ad955806-a579-4e62-b678-729933cc65de",
+      "resource_name": "Capteur d'humidité du sol à 10 cm de la station climatique",
+      "rows": 60,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2025-12-18 22:00:00",
+        "nom_ar": "Température",
+        "nom_fr": "Température",
+        "unite": "°C",
+        "valeur": "11.2"
+      }
+    },
+    {
+      "dataset": "station-climatique-kairouan-sbikha-dgacta",
+      "dataset_title": "Station Climatique [Kairouan Sbikha] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "ee39a916-d176-4944-83e4-49ee758ea747",
+      "resource_name": "Capteur d'environnement de la station climatique",
+      "rows": 27,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2025-12-16 05:00:00",
+        "nom_ar": "Évapotranspiration Horaire",
+        "nom_fr": "Évapotranspiration Horaire",
+        "unite": "mm/h",
+        "valeur": "0.0"
+      }
+    },
+    {
+      "dataset": "station-climatique-station-cfpa-bouchrik-prosim-dggree-2023-nabeul-b-fieldclimate",
+      "dataset_title": "Station Climatique [STATION CFPA BOUCHRIK - PROSIM - DGGREE - 2023 - NABEUL - B] FieldClimate",
+      "organization": "direction-generale-du-genie-rural",
+      "resource_id": "4ada1b81-a2cb-492f-9075-0c3c93779583",
+      "resource_name": "STATION CFPA BOUCHRIK - PROSIM - DGGREE - 2023 - NABEUL - B",
+      "rows": 6640,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2025-12-25 09:00:00",
+        "nom_ar": "Solar Panel",
+        "nom_fr": "Solar Panel",
+        "unite": "mV",
+        "valeur": "6842.0"
+      }
+    },
+    {
+      "dataset": "station-climatique-kef-el-ksour-dgacta",
+      "dataset_title": "Station Climatique [Kef - El Ksour] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "9c21b049-4561-4f45-8b9c-8ca5a9530cc6",
+      "resource_name": "Capteur d'environnement de la station climatique",
+      "rows": 72,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2025-10-24 07:00:00",
+        "nom_ar": "Point de Rosée",
+        "nom_fr": "Point de Rosée",
+        "unite": "°c",
+        "valeur": "10.0"
+      }
+    },
+    {
+      "dataset": "station-climatique-bizerte-fretissa-mateur-dgacta",
+      "dataset_title": "Station Climatique [Bizerte Fretissa Mateur] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "168a6195-65cf-42e5-9c7d-bf3e9f019d59",
+      "resource_name": "Capteur d'environnement de la station climatique",
+      "rows": 72,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2025-10-24 07:00:00",
+        "nom_ar": "Humidité relative",
+        "nom_fr": "Humidité relative",
+        "unite": "%",
+        "valeur": "94.6"
+      }
+    },
+    {
+      "dataset": "station-climatique-beja-tibar-dgacta",
+      "dataset_title": "Station Climatique [Beja Tibar] DGACTA",
+      "organization": "dgacta",
+      "resource_id": "313c6c94-46c5-4229-b520-152ae4032d5d",
+      "resource_name": "Capteur d'environnement de la station climatique",
+      "rows": 162,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2025-09-26 23:00:00",
+        "nom_ar": "درجة الحرارة",
+        "nom_fr": "Température",
+        "unite": "°C",
+        "valeur": "17.8"
+      }
+    },
+    {
+      "dataset": "station-climatique-dggree-jendouba-gda-bouhertma",
+      "dataset_title": "Station Climatique - DGGREE - Jendouba GDA BOUHERTMA",
+      "organization": "direction-generale-du-genie-rural",
+      "resource_id": "91f1c4b8-ef0e-49e6-896e-ab6af1290fc0",
+      "resource_name": "Données climatiques de la station ",
+      "rows": 1188,
+      "fields": [
+        "_id:int",
+        "date:text",
+        "sensor_name:text",
+        "aggregation_type:text",
+        "unit:text",
+        "value:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "date": "2024-12-14 12:00:00+00",
+        "sensor_name": "Solar radiation",
+        "aggregation_type": "avg",
+        "unit": "W/m2",
+        "value": "382"
+      }
+    },
+    {
+      "dataset": "station-climatique-dggree-bizerte-gda-ghezala",
+      "dataset_title": "Station Climatique - DGGREE - Bizerte GDA Ghezala",
+      "organization": "direction-generale-du-genie-rural",
+      "resource_id": "5ae01acd-9b08-4194-9700-469ad025d98a",
+      "resource_name": "Données climatiques de la station ",
+      "rows": 1188,
+      "fields": [
+        "_id:int",
+        "date:text",
+        "sensor_name:text",
+        "aggregation_type:text",
+        "unit:text",
+        "value:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "date": "2024-12-14 11:00:00+00",
+        "sensor_name": "Solar radiation",
+        "aggregation_type": "avg",
+        "unit": "W/m2",
+        "value": "546"
+      }
+    },
+    {
+      "dataset": "quantiter-puviometrique-mensuelle-de-annee-2024",
+      "dataset_title": "Pluviometrie mensuelle - Gouvernorat de Ben Arous",
+      "organization": "crda-ben-arous",
+      "resource_id": "2f1a2bd6-6da8-4c10-bbe0-6084de05aefc",
+      "resource_name": " Puviometrie mensuelle en mm - Gouvernorat  de  Ben Arous en 2025",
+      "rows": 108,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Mois:text",
+        "Station:text",
+        "Quantite_pluviometrie_mm:text",
+        "Moyenne_mensuelle_mm:text",
+        "Nombre_jours_pluvieux_mm:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2025",
+        "Mois": "janvier",
+        "Station": "ben_arous",
+        "Quantite_pluviometrie_mm": "117",
+        "Moyenne_mensuelle_mm": "64.6",
+        "Nombre_jours_pluvieux_mm": "7"
+      }
+    },
+    {
+      "dataset": "station-kebili-avfa",
+      "dataset_title": "DONNÉES CLIMATIQUES STATION Kébili AVFA",
+      "organization": "avfa",
+      "resource_id": "4d564a84-5d8d-43a8-a371-24e97120f76c",
+      "resource_name": "Informations générales",
+      "rows": 1,
+      "fields": [
+        "_id:int",
+        "nom:text",
+        "Longitude:text",
+        "Latitude:text",
+        "elevation:text",
+        "intervalle d'enregistrement:text",
+        "donnees depuis:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "nom": "Station Kébili",
+        "Longitude": "33.736489",
+        "Latitude": "8.982449",
+        "elevation": "158.7",
+        "intervalle d'enregistrement": "15 minutes",
+        "donnees depuis": "13/02/2017 11:19"
+      }
+    },
+    {
+      "dataset": "pluviometrie-annuelle-sfax",
+      "dataset_title": "Pluviométrie annuelle (2021)",
+      "organization": "crda-sfax",
+      "resource_id": "46c08b74-5449-493f-be81-8c62fc763c37",
+      "resource_name": "Pluviométrie annuelle du gouvernorat de Sfax",
+      "rows": 16,
+      "fields": [
+        "_id:int",
+        "Delegation:text",
+        "Moyenne annuelle_mm:text",
+        "Pluviometrie_enregistree_mm:text",
+        "Pourcentage (%):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Delegation": "صفاقس المدينة",
+        "Moyenne annuelle_mm": "241.1",
+        "Pluviometrie_enregistree_mm": "192",
+        "Pourcentage (%)": "79.6"
+      }
+    },
+    {
+      "dataset": "pluviometrie-gouvernorat-de-kef",
+      "dataset_title": "Pluviométrie - Gouvernorat de Kef",
+      "organization": "crda-kef",
+      "resource_id": "27f5c27c-acad-4a68-93be-2868b65c9f78",
+      "resource_name": "Répartition de la pluviométrie mensuelle par délégation",
+      "rows": 36,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "septembre:text",
+        "octobre:text",
+        "novembre:text",
+        "decembre:text",
+        "janvier:text",
+        "fevrier:text",
+        "mars:text",
+        "avril:text",
+        "mai:text",
+        "juin:text",
+        "juillet:text",
+        "aout:text",
+        "Total:text",
+        "Moyenne_annuelle_precipitations:text",
+        "Taux_couverture_%:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022-2023",
+        "Delegation": "الكاف الشرقية",
+        "septembre": "30",
+        "octobre": "10.4",
+        "novembre": "107",
+        "decembre": "12.8",
+        "janvier": "27.4",
+        "fevrier": "9.8",
+        "mars": "1",
+        "avril": "22.4",
+        "mai": "91",
+        "juin": "43.7",
+        "juillet": "4",
+        "aout": "5",
+        "Total": "364.3",
+        "Moyenne_annuelle_precipitations": "406.4",
+        "Taux_couverture_%": "90"
+      }
+    },
+    {
+      "dataset": "pluviometrie-gouvernorat-de-tunis",
+      "dataset_title": "Pluviométrie - Gouvernorat de Tunis",
+      "organization": "crda-tunis",
+      "resource_id": "009630d6-2663-49a2-ac12-2fcf474d2e67",
+      "resource_name": "Pluviométrie - Gouvernorat de Tunis",
+      "rows": 552,
+      "fields": [
+        "_id:int",
+        "Annee hydrologique:text",
+        "Mois:text",
+        "Station:text",
+        "Nombre_jours_pluvieux:text",
+        "Precipitations_en_millimetres:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee hydrologique": "2018/2019",
+        "Mois": "Septembre",
+        "Station": "Manoubia",
+        "Nombre_jours_pluvieux": "6",
+        "Precipitations_en_millimetres": "47,5"
+      }
+    },
+    {
+      "dataset": "pluviometrie-gouvernorat-beja",
+      "dataset_title": "Pluviométrie - Gouvernorat de Béja",
+      "organization": "crda-beja",
+      "resource_id": "bc708ba8-e2af-4817-8ef7-dea301f2ba97",
+      "resource_name": "Répartition de la pluviométrie mensuelle par délégation",
+      "rows": 114,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Station:text",
+        "Moyenne/Mois:text",
+        "Septembre:text",
+        "Octobre:text",
+        "Novembre:text",
+        "Decembre:text",
+        "Janvier:text",
+        "Fevrier:text",
+        "Mars:text",
+        "Avril:text",
+        "Mai:text",
+        "Juin:text",
+        "Juillet:text",
+        "Aout:text",
+        "Total:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Station": "باجة الشمالية",
+        "Moyenne/Mois": "المعدل",
+        "Septembre": "38",
+        "Octobre": "66",
+        "Novembre": "68",
+        "Decembre": "98",
+        "Janvier": "105",
+        "Fevrier": "83",
+        "Mars": "64",
+        "Avril": "54",
+        "Mai": "31",
+        "Juin": "15",
+        "Juillet": "4.2",
+        "Aout": "7.8",
+        "Total": "634"
+      }
+    },
+    {
+      "dataset": "2017-2018",
+      "dataset_title": "Pluviométrie enregistrée - Gouvernorat de Monastir",
+      "organization": "crda-monastir",
+      "resource_id": "8c6e3b27-63d3-41d9-bf2c-a3c48d76199d",
+      "resource_name": "Pluviométrie enregistrée campagne agricole 2017-2018 Monastir",
+      "rows": 169,
+      "fields": [
+        "_id:int",
+        "delegation:text",
+        "mois:text",
+        "cumul_mm:text",
+        "pluviometrie_du_mois_mm:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "delegation": "monastir",
+        "mois": "sept_17",
+        "cumul_mm": "25",
+        "pluviometrie_du_mois_mm": null
+      }
+    },
+    {
+      "dataset": "2017-2018",
+      "dataset_title": "Pluviométrie enregistrée - Gouvernorat de Monastir",
+      "organization": "crda-monastir",
+      "resource_id": "96bb71a5-8bd2-4fff-a5fa-aee769a005ba",
+      "resource_name": "Pluviométrie enregistrée campagne agricole 2016-2017 Monastir",
+      "rows": 169,
+      "fields": [
+        "_id:int",
+        "delegation:text",
+        "mois:text",
+        "total_mensuel:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "delegation": "monastir",
+        "mois": "sept_16",
+        "total_mensuel": "119.5"
+      }
+    },
+    {
+      "dataset": "2017-2018",
+      "dataset_title": "Pluviométrie enregistrée - Gouvernorat de Monastir",
+      "organization": "crda-monastir",
+      "resource_id": "09c0e0be-383e-4f11-bda9-46dce6dd9d60",
+      "resource_name": "Pluviométrie (campagne agricole 2024/2025) - Gouvernorat de Monastir",
+      "rows": 169,
+      "fields": [
+        "_id:int",
+        "Delegation:text",
+        "Mois:text",
+        "Cumul_mm:text",
+        "Pluviometrie_du_mois_mm:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Delegation": "monastir",
+        "Mois": "sept_24",
+        "Cumul_mm": "65",
+        "Pluviometrie_du_mois_mm": "65"
+      }
+    },
+    {
+      "dataset": "saison-2021-2022",
+      "dataset_title": "Evolution de la Pluviométrie - Gouvernorat Medenine",
+      "organization": "crda-medenine",
+      "resource_id": "eaec7289-00b6-4f0a-9e85-b3f9fdfee884",
+      "resource_name": "Pluviométrie  - Gouvernorat de Médenine",
+      "rows": 18,
+      "fields": [
+        "_id:int",
+        "Campagne agricole:text",
+        "Station:text",
+        "Septembre:text",
+        "Octobre:text",
+        "Novembre:text",
+        "Decembre:text",
+        "Janvier:text",
+        "Fevrier:text",
+        "Mars:text",
+        "Avril:text",
+        "Mai:text",
+        "Juin:text",
+        "Juiller:text",
+        "Aout:text",
+        "Total:text",
+        "Moyenne annuelle:text",
+        "Difference:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Campagne agricole": "2022/2023",
+        "Station": "حومة السوق",
+        "Septembre": "8.0",
+        "Octobre": "0",
+        "Novembre": "14.0",
+        "Decembre": "1.5",
+        "Janvier": "2.5",
+        "Fevrier": "14.5",
+        "Mars": "0",
+        "Avril": "0",
+        "Mai": "43.0",
+        "Juin": "0",
+        "Juiller": "0",
+        "Aout": "0",
+        "Total": "83.5",
+        "Moyenne annuelle": "222.0",
+        "Difference": "-138.5"
+      }
+    },
+    {
+      "dataset": "pluviometrie-moyenne-sur-tout-le-pays-mm",
+      "dataset_title": "Pluviométrie moyenne sur tout le pays (millimètre)",
+      "organization": "dgre",
+      "resource_id": "fcaa1f35-55a4-45d0-a2c3-522ed5d9affd",
+      "resource_name": "Pluviométrie moyenne sur tout le pays (mm)",
+      "rows": 5,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Pluviometrie moyenne sur tout le pays (mm):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2017",
+        "Pluviometrie moyenne sur tout le pays (mm)": "223"
+      }
+    },
+    {
+      "dataset": "pluviometrie-enregistree-au-niveau-de-differentes-stations-kebili",
+      "dataset_title": "Pluviométrie enregistrée au niveau de différentes stations - Kébili",
+      "organization": "crda-kebili",
+      "resource_id": "0d9b9019-7f77-4471-bd8b-d8fc629c33d0",
+      "resource_name": "Pluviométrie enregistrée au niveau de différentes stations -Kébili ",
+      "rows": 8,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Station:text",
+        "Quantite_pluviometrie:text",
+        "Moyenne_annuelle_mm:text",
+        "Nombre_jours_pluvieux:text",
+        "Moyene _deficit_par_rapport_annee_derniere_%:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2021-2022",
+        "Station": "الفلاحة قبلــي",
+        "Quantite_pluviometrie": "43.1",
+        "Moyenne_annuelle_mm": "94.5",
+        "Nombre_jours_pluvieux": "13",
+        "Moyene _deficit_par_rapport_annee_derniere_%": "45.6"
+      }
+    },
+    {
+      "dataset": "exploitation-de-la-nappe-phreatique-kebili-2022",
+      "dataset_title": "Exploitation des eaux souterraines - Gouvernorat de Kébili",
+      "organization": "crda-kebili",
+      "resource_id": "ace700cf-27d2-4332-bfe2-12e18e00290a",
+      "resource_name": "Exploitation des eaux souterraines - Gouvernorat  de Kébili ",
+      "rows": 27,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Sources:text",
+        "Ressources_million_m3:text",
+        "Exploitation_million_m3:text",
+        "Taux_exploitation_(%):text",
+        "Nombre_puits:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Sources": "       المياه الجوفية : المائدة السطحية",
+        "Ressources_million_m3": "5.49",
+        "Exploitation_million_m3": "3.14",
+        "Taux_exploitation_(%)": "57.19",
+        "Nombre_puits": "306"
+      }
+    },
+    {
+      "dataset": "repartition-des-ressources-en-eaux-selon-la-nappe-moyenne",
+      "dataset_title": "Répartition des ressources en eaux selon la nappe",
+      "organization": "crda-sfax",
+      "resource_id": "2201aa9e-f267-4fe7-82be-53d4ec611f57",
+      "resource_name": "Répartition des ressources en eaux selon la nappe",
+      "rows": 16,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Type_nappe:text",
+        "Profondeur:text",
+        "Stock_hydrique_(Mm3):text",
+        "exploitation_%:text",
+        "Nombre_puits_controle:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2021",
+        "Type_nappe": "Profonde",
+        "Profondeur": "m  450  <",
+        "Stock_hydrique_(Mm3)": "25.5",
+        "exploitation_%": "140",
+        "Nombre_puits_controle": "10"
+      }
+    },
+    {
+      "dataset": "exploitation-de-la-nappe-superficielle-kebili",
+      "dataset_title": "Nappe phréatique - Gouvernorat de Kébili",
+      "organization": "crda-kebili",
+      "resource_id": "663aae3d-f8f2-4897-a940-e63531490a53",
+      "resource_name": "Exploitation et caractéristiques des nappes phréatiques ",
+      "rows": 16,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "nappe:text",
+        "profondeur_m:text",
+        "taux_salinite_g/l:text",
+        "ressources_mm3/an:text",
+        "exploitation_mm3/an:text",
+        "(%)taux_exploitation:text",
+        "nombre_puits:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "nappe": "واحات قبلي",
+        "profondeur_m": "8,8-2,5",
+        "taux_salinite_g/l": "16-3,8",
+        "ressources_mm3/an": "0.94",
+        "exploitation_mm3/an": "0.0265",
+        "(%)taux_exploitation": "2.82",
+        "nombre_puits": "24"
+      }
+    },
+    {
+      "dataset": "exploitation-de-la-nappes-profondes-kebili",
+      "dataset_title": "Nappes profondes- Kébili",
+      "organization": "crda-kebili",
+      "resource_id": "aa1cc08c-21c5-458a-b8dd-a5e5359434c1",
+      "resource_name": "Exploitation et caractéristiques  de la nappes profondes",
+      "rows": 16,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nappe:text",
+        "Profondeur_m:text",
+        "Taux_salinite_g/l:text",
+        "Ressources_million m3/an:text",
+        "Exploitation_million m3/an:text",
+        "(%)Taux_exploitation:text",
+        "Nombre_puits:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Nappe": "1- المركب النهائي",
+        "Profondeur_m": null,
+        "Taux_salinite_g/l": null,
+        "Ressources_million m3/an": null,
+        "Exploitation_million m3/an": null,
+        "(%)Taux_exploitation": null,
+        "Nombre_puits": null
+      }
+    },
+    {
+      "dataset": "evolution-des-ressources-hydriques-par-nappe-profonde",
+      "dataset_title": "Evolution des ressources hydriques par nappe profonde - Gouvernorat de Zaghouan",
+      "organization": "crda-zaghouan",
+      "resource_id": "d2b7620c-76af-4f8e-bf8a-f8d2f5920f2e",
+      "resource_name": "Evolution des ressources hydriques par nappe profonde - Gouvernorat de Zaghouan",
+      "rows": 29,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom de la nappe_fr:text",
+        "Nom de la nappe_ar:text",
+        "Nombre de puits:text",
+        "Ressources (Mm3 ):text",
+        "Exploitation (Mm3):text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2021",
+        "Nom de la nappe_fr": "EL FAHS",
+        "Nom de la nappe_ar": "الفحص",
+        "Nombre de puits": "189",
+        "Ressources (Mm3 )": "9.37",
+        "Exploitation (Mm3)": "11.06",
+        "None": null
+      }
+    },
+    {
+      "dataset": "exploitation-de-la-nappes-profondes-crda-mahdia",
+      "dataset_title": "Nappes profondes- Gouvernorat de Mahdia",
+      "organization": "crda-mahdia",
+      "resource_id": "64720db5-e03f-4def-ac45-629808e0cd96",
+      "resource_name": "Evolution des ressources hydriques par nappe profonde - CRDA Mahdia",
+      "rows": 38,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom_nappe:text",
+        "Code:text",
+        "Nbre_puits:text",
+        "Ressources_(Mm3):text",
+        "Exploitation_(Mm3):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2021",
+        "Nom_nappe": "المهدية قصور الساف",
+        "Code": "51230",
+        "Nbre_puits": "1535",
+        "Ressources_(Mm3)": "2.91",
+        "Exploitation_(Mm3)": "5.8"
+      }
+    },
+    {
+      "dataset": "lacs-et-retenues-collinaires",
+      "dataset_title": "Lacs et retenues collinaires",
+      "organization": "crda-sfax",
+      "resource_id": "e2284b19-27bc-4c9d-8240-5d1859e6c6e9",
+      "resource_name": "Lacs et retenues collinaires",
+      "rows": 70,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nom_lac_ou_barrage:text",
+        "Nature_ouvrage:text",
+        "Zone:text",
+        "Annee_construction:text",
+        "Capacite_stockage_m3:text",
+        "Quantite_remplie_m3:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2021",
+        "Delegation": "عقارب",
+        "Nom_lac_ou_barrage": "القنة",
+        "Nature_ouvrage": "بحيرة جبلية",
+        "Zone": "القنة",
+        "Annee_construction": "1994",
+        "Capacite_stockage_m3": "100000",
+        "Quantite_remplie_m3": "0"
+      }
+    },
+    {
+      "dataset": "evolution-des-ressources-hydriques-par-nappe-phreatique-pendant-2020",
+      "dataset_title": "Evolution des ressources hydriques par nappe phréatique -  Gouvernorat de Zaghouan",
+      "organization": "crda-zaghouan",
+      "resource_id": "d60b9a51-cbbd-4fb2-8fa7-0385134fbb24",
+      "resource_name": "Evolution des ressources hydriques par nappe phréatique - Gouvernorat de Zaghouan",
+      "rows": 25,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom de nappe_fr:text",
+        "Nom de nappe_ar:text",
+        "Nbre de puits:text",
+        "Ressources (Mm3):text",
+        "Exploitation (Mm3):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Nom de nappe_fr": "EL FAHS",
+        "Nom de nappe_ar": "الفحص",
+        "Nbre de puits": "787",
+        "Ressources (Mm3)": "5",
+        "Exploitation (Mm3)": "4.9"
+      }
+    },
+    {
+      "dataset": "les-puits-profonds-realises-en-2018-dans-la-region-de-gafsa",
+      "dataset_title": "les puits profonds réalisés en 2018 dans la région de Gafsa",
+      "organization": "crda-gafsa",
+      "resource_id": "f15168ec-de45-49d5-940d-56bf5b65649e",
+      "resource_name": "Les puits publics profonds réalisés en 2018 a GAFSA",
+      "rows": 25,
+      "fields": [
+        "_id:int",
+        "lmshrw`:text",
+        "lshrk@:text",
+        "lm`tmdy@:text",
+        "sm lby'r:text",
+        "`mq lHfr(m):text",
+        "ldfq_(l/th):text",
+        "`mq lmnswb lmy'y(m):text",
+        "lnkhfD_mtr:text",
+        "lmlwH@_Grm_ltr:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "lmshrw`": "مشروع التنمية الفلاحية المندمجة بشمال ولاية قفصة لسنة 2014",
+        "lshrk@": "التجهيز المائي",
+        "lm`tmdy@": "السند",
+        "sm lby'r": "الجديدة الحصب",
+        "`mq lHfr(m)": "372",
+        "ldfq_(l/th)": "10",
+        "`mq lmnswb lmy'y(m)": "26.27",
+        "lnkhfD_mtr": "125",
+        "lmlwH@_Grm_ltr": "2.0"
+      }
+    },
+    {
+      "dataset": "repartition-des-points-d-eau-de-paturage",
+      "dataset_title": "ٌRépartition des points d'eau de pâturage - Gouvernorat de Médenine",
+      "organization": "crda-medenine",
+      "resource_id": "bbed0af6-6b9d-4006-b7c9-b241adcde7e3",
+      "resource_name": "Répartition des points d'eau de pâturage - Gouvernorat de Médenine",
+      "rows": 51,
+      "fields": [
+        "_id:int",
+        "Delegation:text",
+        "Nom de puit:text",
+        "Profondeur (m):text",
+        "Debit (litre/seconde):text",
+        "Remarques:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Delegation": "بنقردان ",
+        "Nom de puit": "محيجرة 1   ",
+        "Profondeur (m)": "60",
+        "Debit (litre/seconde)": "4",
+        "Remarques": "مراعي "
+      }
+    },
+    {
+      "dataset": "ressources-en-eau-tozeur",
+      "dataset_title": "Nappe profonde - Gouvernorat  de Tozeur",
+      "organization": "crda-tozeur",
+      "resource_id": "d992964c-736d-43f5-9581-27062c7537ad",
+      "resource_name": "Nappe profonde - Gouvernorat Tozeur ",
+      "rows": 36,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom de la nappe:text",
+        "Profondeur (m):text",
+        "Salinite (g/l):text",
+        "Ressources disponibles Mm3 / an:text",
+        "Quantites prelevees Mm3 / an:text",
+        "Nombre de puits:text",
+        "Nombre de puits equipes:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2021",
+        "Nom de la nappe": "Complexe Terminal:",
+        "Profondeur (m)": null,
+        "Salinite (g/l)": null,
+        "Ressources disponibles Mm3 / an": null,
+        "Quantites prelevees Mm3 / an": null,
+        "Nombre de puits": null,
+        "Nombre de puits equipes": null
+      }
+    },
+    {
+      "dataset": "20212022",
+      "dataset_title": "Situation des ressources en eaux - Sidi Bouzid",
+      "organization": "crda-sidi-bouzid",
+      "resource_id": "3617b8cf-2e2f-4389-9882-ac10b31335ea",
+      "resource_name": "Situation des ressources en eaux-Sidi Bouzid",
+      "rows": 11,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Ressources:text",
+        "Ressources_en_eau_mobilisables_(mm3/an):text",
+        "Quantite_de_ ressources_exploitees_mm3:text",
+        "Pourcentage_des_ressources_exploitees %:text",
+        "Nbre_etablissements:text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2021",
+        "Ressources": "مجموع مياه السيلان",
+        "Ressources_en_eau_mobilisables_(mm3/an)": "110",
+        "Quantite_de_ ressources_exploitees_mm3": "47",
+        "Pourcentage_des_ressources_exploitees %": "42.73",
+        "Nbre_etablissements": "39 بحيرة جبلية و1250 منشأة فرش وتغذية وحماية وإصلاح مجاري الأودية  ",
+        "None": null
+      }
+    },
+    {
+      "dataset": "nappe-phreatique",
+      "dataset_title": "Nappe phréatique - Gouvernorat de Tozeur",
+      "organization": "crda-tozeur",
+      "resource_id": "fa3f138d-7fef-4c14-a725-5bdb70eb45f2",
+      "resource_name": "Nappe phréatique - Gouvernorat de Tozeur",
+      "rows": 24,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom de la nappe:text",
+        "Profondeur (m):text",
+        "Salinite (g/l):text",
+        "Ressources disponibles Mm3 / an:text",
+        "Quantites prelevees Mm3 / an:text",
+        "Nombre de puits:text",
+        "Nombre de puits equipes:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2021",
+        "Nom de la nappe": "Djérid",
+        "Profondeur (m)": "50-10",
+        "Salinite (g/l)": "8---4",
+        "Ressources disponibles Mm3 / an": "36",
+        "Quantites prelevees Mm3 / an": "37.56",
+        "Nombre de puits": "5427",
+        "Nombre de puits equipes": "4823"
+      }
+    },
+    {
+      "dataset": "2018-analyses-eau-sol",
+      "dataset_title": "Prélèvements  pour l' analyses de l 'eau et du sol CRDA de Gafsa en 2018",
+      "organization": "crda-gafsa",
+      "resource_id": "e0f2bc55-a1b7-473d-80a5-41f5c5aa22af",
+      "resource_name": "Les prélèvements pour l'analyse de l'eau et du sol CRDA de gafsa 2018",
+      "rows": 5,
+      "fields": [
+        "_id:int",
+        "type_analyse_sol:text",
+        "nbr_echantillon_sol:text",
+        "type_analyse_eau:text",
+        "nbr_echantillon_eau:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "type_analyse_sol": "التوصيل الكهربائي",
+        "nbr_echantillon_sol": "3188",
+        "type_analyse_eau": "  - التوصيل الكهربائي",
+        "nbr_echantillon_eau": "500"
+      }
+    },
+    {
+      "dataset": "lac-collinaire",
+      "dataset_title": "Situation des lacs collinaires - Gouvernorat de Bizerte",
+      "organization": "crda-bizerte",
+      "resource_id": "3b463edd-a8ce-4bd5-8980-85fe8547fb5f",
+      "resource_name": "Situation des lacs collinaires - Gouvernorat de Bizerte",
+      "rows": 462,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nom du lac collinaire:text",
+        "Capacite de stockage (mille m3):text",
+        "Stock actuel (mille m3):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Delegation": "بنزرت الشمالية",
+        "Nom du lac collinaire": "عين الباردة",
+        "Capacite de stockage (mille m3)": "100",
+        "Stock actuel (mille m3)": "75"
+      }
+    },
+    {
+      "dataset": "exploitation-des-nappes-profondes-gouvernorat-de-tunis",
+      "dataset_title": "Evolution des ressources hydriques par nappe profonde - Gouvernorat de Tunis",
+      "organization": "crda-tunis",
+      "resource_id": "6acf144a-fd09-433c-984b-975c6fa02101",
+      "resource_name": "Evolution des ressources hydriques par nappe profonde - Gouvernorat de Tunis",
+      "rows": 25,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom de la nappe:text",
+        "Nombre de puits:text",
+        "Ressources (Mm3 ):text",
+        "Exploitation (Mm3):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Nom de la nappe": "Tunis",
+        "Nombre de puits": "8",
+        "Ressources (Mm3 )": "1",
+        "Exploitation (Mm3)": "0.34"
+      }
+    },
+    {
+      "dataset": "situation-des-ressources-en-eaux-2018-tozeur",
+      "dataset_title": "Ressources en eaux - Gouvernorat de Tozeur",
+      "organization": "crda-tozeur",
+      "resource_id": "06472aae-a795-4c86-82a3-23eaa0feb66f",
+      "resource_name": " Ressources en eaux- Gouvernorat Tozeur ",
+      "rows": 16,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Source_fr:text",
+        "Source_ar:text",
+        "Ressources_disponible_Mm3_an:text",
+        "Quantites_prelevees_Mm3_an:text",
+        "Nombre_puits_total:text",
+        "Nombre_puits_equipes:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2021",
+        "Source_fr": "Nappes phréatiques",
+        "Source_ar": "المائدة السطحية",
+        "Ressources_disponible_Mm3_an": "48.1",
+        "Quantites_prelevees_Mm3_an": "45.32",
+        "Nombre_puits_total": "6229",
+        "Nombre_puits_equipes": "5576"
+      }
+    },
+    {
+      "dataset": "exploitation-des-puits-gouvernorat-de-tunis",
+      "dataset_title": "Evolution des ressources hydriques par nappe phréatique - Gouvernorat de Tunis",
+      "organization": "crda-tunis",
+      "resource_id": "b4fd2c8f-db0d-4219-9142-9ee159ae03fa",
+      "resource_name": "Evolution des ressources hydriques par nappe phréatique - Gouvernorat de Tunis",
+      "rows": 29,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom de la nappe:text",
+        "Nombre de puits:text",
+        "Ressources (Mm3 ):text",
+        "Exploitation (Mm3):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2010",
+        "Nom de la nappe": "وادي شافرو",
+        "Nombre de puits": "-",
+        "Ressources (Mm3 )": "-",
+        "Exploitation (Mm3)": "-"
+      }
+    },
+    {
+      "dataset": "ressources-en-eaux-gouvernorat-beja",
+      "dataset_title": "Ressources en eaux - Gouvernorat de Beja",
+      "organization": "crda-beja",
+      "resource_id": "3d55ff56-c4b7-4631-b548-ddb25cab935b",
+      "resource_name": "Situation des ressources en eaux dans le gouvernorat de Béja ",
+      "rows": 35,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Source:text",
+        "Ressources mobilisables (million m3):text",
+        "Ressources mobilisees (million m3):text",
+        "Ressources exploitees (million m3):text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Source": "المياه الجوفية",
+        "Ressources mobilisables (million m3)": "53.9",
+        "Ressources mobilisees (million m3)": "49.9",
+        "Ressources exploitees (million m3)": "17.89",
+        "None": null
+      }
+    },
+    {
+      "dataset": "repartition-des-ressources-en-eau-selon-la-nappe-superficielle-gouvenorat-de-bizerte",
+      "dataset_title": "Répartition des ressources en eau selon la nappe phréatique (2020-2024) - Gouvernorat de Bizerte",
+      "organization": "crda-bizerte",
+      "resource_id": "38f4cced-6235-42c9-ac0b-f15e9cd782d8",
+      "resource_name": "Répartition des ressources en eau selon la nappe superficielle",
+      "rows": 70,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom de la nappe:text",
+        "Delegation:text",
+        "Puits equipes avec electricite:text",
+        "Puits equipes avec gazoil:text",
+        "Total equipes:text",
+        "Puits non equipes:text",
+        "Nombre total de puits:text",
+        "Ressources (million m3):text",
+        "Exploitation (million m3):text",
+        "Taux d'exploitation:text",
+        "Salinite (g/litre):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Nom de la nappe": "كاف عباد12110",
+        "Delegation": "سجنان",
+        "Puits equipes avec electricite": "15",
+        "Puits equipes avec gazoil": "105",
+        "Total equipes": "120",
+        "Puits non equipes": "180",
+        "Nombre total de puits": "300",
+        "Ressources (million m3)": "1",
+        "Exploitation (million m3)": "0.62",
+        "Taux d'exploitation": "0.62",
+        "Salinite (g/litre)": "1 – 3"
+      }
+    },
+    {
+      "dataset": "les-grands-barrages-dans-le-gouvernorat-de-bizerte",
+      "dataset_title": "Grands Barrages et Barrages Collinaires -  Gouvernorat de  Bizerte",
+      "organization": "crda-bizerte",
+      "resource_id": "294c3fb5-5c4f-46a9-8e42-552564e322ca",
+      "resource_name": "Grands  Barrages - Gouvernorat de  Bizerte",
+      "rows": 50,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom du barrage:text",
+        "Delegation:text",
+        "Capacite de stockage (million m3):text",
+        "Quantite stockee (million m3):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Nom du barrage": "جوميــــــن",
+        "Delegation": "جومين",
+        "Capacite de stockage (million m3)": "118.77",
+        "Quantite stockee (million m3)": "38.374"
+      }
+    },
+    {
+      "dataset": "les-grands-barrages-dans-le-gouvernorat-de-bizerte",
+      "dataset_title": "Grands Barrages et Barrages Collinaires -  Gouvernorat de  Bizerte",
+      "organization": "crda-bizerte",
+      "resource_id": "a2a179a1-6818-4b18-905a-71371babe658",
+      "resource_name": "Barrages Collinaires - Gouvernorat de Bizerte",
+      "rows": 128,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom du barrage collinaire:text",
+        "Delegation:text",
+        "Capacite de stockage (mille m3):text",
+        "Quantite stockee (mille m3):text",
+        "Quantite exploitee (mille m3):text",
+        "Remarques:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Nom du barrage collinaire": " القلتة",
+        "Delegation": "ماطر",
+        "Capacite de stockage (mille m3)": "843",
+        "Quantite stockee (mille m3)": "300",
+        "Quantite exploitee (mille m3)": "200",
+        "Remarques": "منطقة سقوية عمومية"
+      }
+    },
+    {
+      "dataset": "les-lacs-collinaires-gouvernorat-de-ariana",
+      "dataset_title": "Les lacs collinaires - Gouvernorat de Ariana",
+      "organization": "crda-ariana",
+      "resource_id": "4f933355-9fcc-4f1d-a2c4-8ec2098f3f49",
+      "resource_name": "Répartition des lacs collinaires",
+      "rows": 88,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Code_geographique:text",
+        "Nombre_lacs:text",
+        "Capacite_retention_mille m3:text",
+        "Reserve_mille m3:text",
+        "Exploitation:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "Delegation": "أريانة المدينة",
+        "Code_geographique": "1251",
+        "Nombre_lacs": "2",
+        "Capacite_retention_mille m3": "75",
+        "Reserve_mille m3": "5",
+        "Exploitation": "0"
+      }
+    },
+    {
+      "dataset": "niveau-de-stress-hydrique",
+      "dataset_title": "Niveau de stress hydrique en Tunisie",
+      "organization": "onagri-dept",
+      "resource_id": "016750d3-dd22-4615-95a4-e4bc094c9bf4",
+      "resource_name": "Niveau de stress hydrique (%) en Tunisie.",
+      "rows": 4,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Niveau de stress hydrique (%):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2019",
+        "Niveau de stress hydrique (%)": "109.8"
+      }
+    },
+    {
+      "dataset": "ressources-hydriques-gouvernorat-de-ariana",
+      "dataset_title": "Ressources hydriques - Gouvernorat de Ariana",
+      "organization": "crda-ariana",
+      "resource_id": "ea6b66a3-aaa6-4798-9373-0adb0fae658b",
+      "resource_name": "Evolution des ressources hydriques par nappe phréatique ",
+      "rows": 33,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nappe:text",
+        "Nombre_puits:text",
+        "Ressources_Mm3:text",
+        "Exploitation_Mm3:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "Nappe": "الحوض السفلي لمجردة",
+        "Nombre_puits": "222",
+        "Ressources_Mm3": "3",
+        "Exploitation_Mm3": "2.4"
+      }
+    },
+    {
+      "dataset": "ressources-hydriques-gouvernorat-de-ariana",
+      "dataset_title": "Ressources hydriques - Gouvernorat de Ariana",
+      "organization": "crda-ariana",
+      "resource_id": "cf1ea1bd-be35-4757-a480-b74021b08219",
+      "resource_name": "Evolution des ressources hydriques par nappe profonde ",
+      "rows": 44,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nappe:text",
+        "Nombre_puits:text",
+        "Ressources_Mm3:text",
+        "Exploitation_Mm3:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "Nappe": "مائدة سهل مجردة رسوبيات",
+        "Nombre_puits": "15",
+        "Ressources_Mm3": "3",
+        "Exploitation_Mm3": "0.22"
+      }
+    },
+    {
+      "dataset": "repartition-des-ressources-en-eau-selon-la-nappe-profonde",
+      "dataset_title": "Répartition des ressources en eau selon la nappe profonde (2020-2024) - Gouvernorat de Bizerte)",
+      "organization": "crda-bizerte",
+      "resource_id": "77d5dafd-2196-4fc1-b722-56b5183c4570",
+      "resource_name": "Répartition des ressources en eau selon la nappe profonde (2020-2024) - Gouvernorat de Bizerte",
+      "rows": 67,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom de la nappa:text",
+        "Delegation:text",
+        "Nombre de puits:text",
+        "Ressources (million m3):text",
+        "Debit (litre/seconde):text",
+        "Exploitation pour l'eau potable (millionm3):text",
+        "Exploitation pour l'agriculture (million m3):text",
+        "Exploitation pour l'industrie (million m3):text",
+        "Exploitation Total (million m3):text",
+        "Salinite (g/litre):text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Nom de la nappa": "بنزرت الشمالية 12211",
+        "Delegation": "بنزرت الشمالية",
+        "Nombre de puits": "11",
+        "Ressources (million m3)": "4.7",
+        "Debit (litre/seconde)": "6.98",
+        "Exploitation pour l'eau potable (millionm3)": "0.2",
+        "Exploitation pour l'agriculture (million m3)": "0.01",
+        "Exploitation pour l'industrie (million m3)": "0.004",
+        "Exploitation Total (million m3)": "0.21400000000000002",
+        "Salinite (g/litre)": "0,3-2,7",
+        "None": null
+      }
+    },
+    {
+      "dataset": "evolution-des-ressources-hydriques-par-nappes-phreatique",
+      "dataset_title": "Evolution des ressources hydriques par nappes phréatique - Gouvernorat de Nabeul",
+      "organization": "crda-nabeul",
+      "resource_id": "d53851ed-bc2c-41c4-9731-d902aee6654e",
+      "resource_name": "Evolution des ressources hydriques par nappes phréatique",
+      "rows": 18,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre_des_puits:text",
+        "Ressources_en_million_m3:text",
+        "Exploitation_en_million_m3:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "Grombalia",
+        "Nombre_des_puits": "8819",
+        "Ressources_en_million_m3": "51",
+        "Exploitation_en_million_m3": "106.03"
+      }
+    },
+    {
+      "dataset": "evolution-des-ressources-hydriques-par-nappe-profonde-gouvernorat-de-nabeul",
+      "dataset_title": "Evolution des ressources hydriques par nappe profonde –  Gouvernorat de Nabeul",
+      "organization": "crda-nabeul",
+      "resource_id": "96fea6ff-e244-4e7a-b774-d253d00e6275",
+      "resource_name": "Evolution des ressources hydriques par nappe profonde –  Gouvernorat de Nabeul",
+      "rows": 21,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre de puits:text",
+        "Ressources (Mm3 ):text",
+        "Exploitation (Mm3):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "Grombalia",
+        "Nombre de puits": "1674",
+        "Ressources (Mm3 )": "9.5",
+        "Exploitation (Mm3)": "54.41"
+      }
+    },
+    {
+      "dataset": "evolution-de-l-exploitation-des-lacs-collinaires",
+      "dataset_title": "Evolution de l'exploitation des lacs collinaires (2022-2024) - Gouvernorat de Nabeul",
+      "organization": "crda-nabeul",
+      "resource_id": "06e2466b-6822-4e70-8bf5-c5fab6a5fb0f",
+      "resource_name": "Evolution de l'exploitation des lacs collinaires (2022-2024) - Gouvernorat de Nabeul",
+      "rows": 36,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre_des_lacs:text",
+        "Capacite_de_retention_en_mille_metre_cube:text",
+        "Reserve_mille_metre_cube:text",
+        "Exploitation_mille_metre_cube:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "Nabeul",
+        "Nombre_des_lacs": "8",
+        "Capacite_de_retention_en_mille_metre_cube": "165",
+        "Reserve_mille_metre_cube": "2",
+        "Exploitation_mille_metre_cube": "25"
+      }
+    },
+    {
+      "dataset": "evolution-de-l-exploitation-des-barrages-et-des-barrages-collinaires",
+      "dataset_title": "Evolution de l'exploitation des grands barrages et des barrages collinaires - Gouvernorat de Nabeul",
+      "organization": "crda-nabeul",
+      "resource_id": "2b2cd2dc-300c-4d49-beb0-951bc7d24a0f",
+      "resource_name": "Evolution de l'exploitation des barrages et des barrages collinaires - Gouvernorat de Nabeul",
+      "rows": 45,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre_des_barrages:text",
+        "Capacite_de_retention_mille_metre_cube:text",
+        "Reserve_mille_metre_cube:text",
+        "Exploitation_mille_metre_cube:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "NABEUL",
+        "Nombre_des_barrages": "3",
+        "Capacite_de_retention_mille_metre_cube": "790",
+        "Reserve_mille_metre_cube": null,
+        "Exploitation_mille_metre_cube": null
+      }
+    },
+    {
+      "dataset": "ressources-en-eaux-gouvernorat-de-kef",
+      "dataset_title": "Ressources en eaux - Gouvernorat de Kef",
+      "organization": "crda-kef",
+      "resource_id": "1c99bf91-163d-40e2-98c8-cdb6411d4062",
+      "resource_name": "Situation des ressources en eaux : Les puits, les barrages et les lacs",
+      "rows": 35,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nbe_puits_surface_equipe:text",
+        "Nbe_puits_surface_non_equipe:text",
+        "Total_Puits_surface:text",
+        "Nbe_puits_profonds_equipe:text",
+        "Nbe_puits_profonds_non_equipe:text",
+        "Total_Puits_profonds:text",
+        "Nbe_puits_profonds_(+50m):text",
+        "Nbe_puits_profonds_(-50m):text",
+        "Nbre_grands_barrages:text",
+        "Capacite_grands_barrages_(Mm3):text",
+        "Nbre_Barrages_collinaires:text",
+        "Capacite_Barrages_collinaires_(Mm3):text",
+        "Nbre_lacs_collinaires:text",
+        "Capacite_lacs_collinaires:text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Delegation": "الكاف الشرقية",
+        "Nbe_puits_surface_equipe": "362",
+        "Nbe_puits_surface_non_equipe": "11",
+        "Total_Puits_surface": "373",
+        "Nbe_puits_profonds_equipe": "40",
+        "Nbe_puits_profonds_non_equipe": "8",
+        "Total_Puits_profonds": "48",
+        "Nbe_puits_profonds_(+50m)": "29",
+        "Nbe_puits_profonds_(-50m)": "19",
+        "Nbre_grands_barrages": "0",
+        "Capacite_grands_barrages_(Mm3)": "0",
+        "Nbre_Barrages_collinaires": "2",
+        "Capacite_Barrages_collinaires_(Mm3)": "6.9",
+        "Nbre_lacs_collinaires": "8",
+        "Capacite_lacs_collinaires": "0.35",
+        "None": null
+      }
+    },
+    {
+      "dataset": "ressources-en-eaux-gouvernorat-de-kef",
+      "dataset_title": "Ressources en eaux - Gouvernorat de Kef",
+      "organization": "crda-kef",
+      "resource_id": "655734f4-bad9-42ee-9889-662cd429762f",
+      "resource_name": "Situation des ressources en eaux : Les eaux souterraines et eaux de ruissellement",
+      "rows": 18,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Ressources:text",
+        "Salinite_(g/l):text",
+        "Ressources_mobilisables_(m m3):text",
+        "Ressources_mobilises_(m m3):text",
+        "Ressources_exploites_(m m3):text",
+        "Taux_mobilisation_%:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Ressources": "المياه الجوفية/المائدة السطحيـة",
+        "Salinite_(g/l)": "0,8 الى 3,0",
+        "Ressources_mobilisables_(m m3)": "25.09",
+        "Ressources_mobilises_(m m3)": "25.09",
+        "Ressources_exploites_(m m3)": "25.09",
+        "Taux_mobilisation_%": "105"
+      }
+    },
+    {
+      "dataset": "donnees-climatiques-gouvernorat-de-siliana",
+      "dataset_title": "Données climatiques - Gouvernorat de Siliana",
+      "organization": "crda-siliana",
+      "resource_id": "86c886d9-d557-422d-b249-363d46e443d7",
+      "resource_name": "Les précipitations  enregistrées pendant la saison agricole",
+      "rows": 55,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Pluviometrie_campagne_mm:text",
+        "Moyenne_annuelle_pluviometrie:text",
+        "Difference_a_la_moyenne:text",
+        "Nbre_jour_precipitation:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Delegation": "Siliana Nord",
+        "Pluviometrie_campagne_mm": "412",
+        "Moyenne_annuelle_pluviometrie": "408",
+        "Difference_a_la_moyenne": "4",
+        "Nbre_jour_precipitation": "54"
+      }
+    },
+    {
+      "dataset": "donnees-climatiques-gouvernorat-de-siliana",
+      "dataset_title": "Données climatiques - Gouvernorat de Siliana",
+      "organization": "crda-siliana",
+      "resource_id": "563f0dab-dc97-43b9-8bfd-ded9d3f35472",
+      "resource_name": "Les moyennes mensuelle et annuelle du pluviométrie ",
+      "rows": 667,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Station:text",
+        "Moy_annuelle_mm:text",
+        "Periode_observation:text",
+        "Nbre_annee:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Delegation": "Siliana Nord",
+        "Station": "الإدارة الفنية",
+        "Moy_annuelle_mm": "416",
+        "Periode_observation": "1966-2020",
+        "Nbre_annee": "54"
+      }
+    },
+    {
+      "dataset": "donnees-climatiques-gouvernorat-de-siliana",
+      "dataset_title": "Données climatiques - Gouvernorat de Siliana",
+      "organization": "crda-siliana",
+      "resource_id": "3fe73d36-de9b-4dbd-8ce1-f07ad5361971",
+      "resource_name": "Température moyenne",
+      "rows": 45,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Temperature_moy_ pendant_periode_plus_froide:text",
+        "Temperature_moy_ pendant_periode_plus_chaude:text",
+        "Difference:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Delegation": "Siliana (N+ S)",
+        "Temperature_moy_ pendant_periode_plus_froide": "6 – 17",
+        "Temperature_moy_ pendant_periode_plus_chaude": "21 – 36",
+        "Difference": "15 – 19"
+      }
+    },
+    {
+      "dataset": "moyenne-des-precipitations-beja",
+      "dataset_title": "Moyenne des précipitations dans le Gouvernorat de Béja",
+      "organization": "crda-beja",
+      "resource_id": "37530c67-3f86-4054-a311-4caaab50c497",
+      "resource_name": "Moyenne des précipitations (mm) dans le Gouvernorat de Béja",
+      "rows": 13,
+      "fields": [
+        "_id:int",
+        "Mois-fr:text",
+        "Mois-ar:text",
+        "Beja_Nord - bj@ lshmly@:text",
+        "Beja_Sud - bj@ ljnwby@:text",
+        "Amdoun - `mdwn:text",
+        "Nefza - nfz@:text",
+        "Teboursouk - tbrsq:text",
+        "Medjez_El_Bab - mjz_lbb:text",
+        "Testour - tstwr:text",
+        "Goubellat - qblT:text",
+        "Thibar - tybr:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Mois-fr": "Septembre",
+        "Mois-ar": "سبتمبر",
+        "Beja_Nord - bj@ lshmly@": "38,0",
+        "Beja_Sud - bj@ ljnwby@": "35,8",
+        "Amdoun - `mdwn": "36,0",
+        "Nefza - nfz@": "37,0",
+        "Teboursouk - tbrsq": "37,0",
+        "Medjez_El_Bab - mjz_lbb": "41,0",
+        "Testour - tstwr": "26,0",
+        "Goubellat - qblT": "24,0",
+        "Thibar - tybr": "37,0"
+      }
+    },
+    {
+      "dataset": "les-stations-pluviometriques-dans-le-gouvernorat-de-gafsa",
+      "dataset_title": "les stations pluviométriques dans le gouvernorat de Gafsa",
+      "organization": "crda-gafsa",
+      "resource_id": "f77c1231-fbef-4fe0-8a7d-42237b777f7c",
+      "resource_name": "Cumul de la pluviométrie enregistrée gouvernorat de gafsa 2017-2018",
+      "rows": 10,
+      "fields": [
+        "_id:int",
+        "station:text",
+        "cumul_2017-2018_mm:text",
+        "nbr_ de_jour:text",
+        "moyenne_annuelle_mm:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "station": "قفصة",
+        "cumul_2017-2018_mm": "203.8",
+        "nbr_ de_jour": "39",
+        "moyenne_annuelle_mm": "185.1"
+      }
+    },
+    {
+      "dataset": "station-de-kasserine-foussena-dgacta",
+      "dataset_title": "Station Climatique [Kasserine Foussena] - DGACTA",
+      "organization": "dgacta",
+      "resource_id": "8e659d6a-612d-47ae-b819-18eb5d677d4a",
+      "resource_name": "Capteur d'environnement de la station climatique",
+      "rows": 696,
+      "fields": [
+        "_id:int",
+        "date:text",
+        "parameter:text",
+        "value:text",
+        "unite:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "date": "2025-05-16 01:00:00",
+        "parameter": "Humidité relative",
+        "value": "86.7",
+        "unite": "%"
+      }
+    },
+    {
+      "dataset": "station-de-kasserine-foussena-dgacta",
+      "dataset_title": "Station Climatique [Kasserine Foussena] - DGACTA",
+      "organization": "dgacta",
+      "resource_id": "338c4121-cdc5-46cf-b309-3e414e571a95",
+      "resource_name": "Capteur de pluviométrie dans la station climatique",
+      "rows": 72,
+      "fields": [
+        "_id:int",
+        "Date:text",
+        "nom_ar:text",
+        "nom_fr:text",
+        "unite:text",
+        "valeur:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Date": "2025-10-24 07:00:00",
+        "nom_ar": "Évapotranspiration journalière",
+        "nom_fr": "Évapotranspiration journalière",
+        "unite": "mm/j",
+        "valeur": "3.52"
+      }
+    },
+    {
+      "dataset": "barrages-collinaires",
+      "dataset_title": "Les barrages collinaires du Gouvernorat de Béja",
+      "organization": "crda-beja",
+      "resource_id": "d05959d7-0324-40a1-9df1-f9063f5b2a31",
+      "resource_name": "Barrages collinaires - Gouvernorat de Béja",
+      "rows": 23,
+      "fields": [
+        "_id:int",
+        "Nom_fr:text",
+        "Nom_ar:text",
+        "Delegation:text",
+        "Secteur:text",
+        "Anee_de_creation:text",
+        "Capacite-normale_mille_m3:text",
+        "Capacite-maximale_mille_m3:text",
+        "Latitude_m:text",
+        "longitude_m:text",
+        "Latitude_DD:text",
+        "longitude_DD:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Nom_fr": "El Khobza",
+        "Nom_ar": "الخبزة",
+        "Delegation": "Goubellat",
+        "Secteur": "Kheniguet Ed D'hen",
+        "Anee_de_creation": "1982",
+        "Capacite-normale_mille_m3": "45",
+        "Capacite-maximale_mille_m3": "250",
+        "Latitude_m": "547 710",
+        "longitude_m": "4 069 681",
+        "Latitude_DD": " 36,774335°",
+        "longitude_DD": "  9,534618°"
+      }
+    },
+    {
+      "dataset": "barrages-collinaires-gouvernorat-de-sfax",
+      "dataset_title": "Barrages Collinaires - Gouvernorat de Sfax",
+      "organization": "crda-sfax",
+      "resource_id": "4dbcfec7-c55c-4132-85b4-392400a0beb7",
+      "resource_name": "       Barrages Collinaires - Gouvernorat de Sfax",
+      "rows": 12,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Barrage collinaire:text",
+        "Zone:text",
+        "Capacite de stockage (mille m3):text",
+        "Quantite mobilisee (mille m3):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "صفاقس الجنوبية",
+        "Barrage collinaire": "سيدي صالح ",
+        "Zone": "سيدي عبد الكافي ",
+        "Capacite de stockage (mille m3)": "2700",
+        "Quantite mobilisee (mille m3)": "0"
+      }
+    },
+    {
+      "dataset": "barrage-2021",
+      "dataset_title": "Evolution de l'exploitation des grands  barrages et des barrages collinaires-Gouvernorat de Zaghouan",
+      "organization": "crda-zaghouan",
+      "resource_id": "ca829cdf-7d35-40ef-ba23-c977bc60f098",
+      "resource_name": "Evolution de l'exploitation des barrages - Gouvernorat de Zaghouan",
+      "rows": 30,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre de barrages et des barrages collinaires:text",
+        "Capacite de retention (mille m3):text",
+        "Reserve (mille m3):text",
+        "Exploitation (mille m3):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Delegation": "Zaghouan",
+        "Nombre de barrages et des barrages collinaires": "3",
+        "Capacite de retention (mille m3)": "3910",
+        "Reserve (mille m3)": "1686",
+        "Exploitation (mille m3)": "321.9"
+      }
+    },
+    {
+      "dataset": "evolution-de-l-exploitation-des-grands-barrages-et-des-barrages-collinaires-gouvernorat-de-tunis",
+      "dataset_title": "Evolution de l'exploitation des grands barrages et des barrages collinaires - Gouvernorat de Tunis",
+      "organization": "crda-tunis",
+      "resource_id": "26bea4af-d0e2-4b70-8ffb-aed3e50cce08",
+      "resource_name": "Evolution de l'exploitation des grands barrages et des barrages collinaires - Gouvernorat de Tunis",
+      "rows": 9,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre de barrages et barrages colliniaires:text",
+        "Capacite de retention (mille m3):text",
+        "Reserve (mille m3):text",
+        "Exploitation (mille m3):text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Delegation": "Hrairia",
+        "Nombre de barrages et barrages colliniaires": "2",
+        "Capacite de retention (mille m3)": "15300",
+        "Reserve (mille m3)": "62212",
+        "Exploitation (mille m3)": "59497",
+        "None": null
+      }
+    },
+    {
+      "dataset": "evolution-de-l-exploitation-des-grands-barrages-et-des-barrages-collinaires-gouvernorat-de-ben-arous",
+      "dataset_title": "Evolution de l'exploitation des grands barrages et des barrages collinaires - Gouvernorat de Ben Arous",
+      "organization": "crda-ben-arous",
+      "resource_id": "a150dd46-a093-42f0-ab30-b6d13646009f",
+      "resource_name": "Evolution de l'exploitation des grands barrages et des barrages collinaires",
+      "rows": 26,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nbre_barrages_et_barrages_collinaires:text",
+        "Capacite_retention_(mille_m3):text",
+        "Reserve_(mille_m3):text",
+        "Exploitation:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Delegation": "Ben Arous",
+        "Nbre_barrages_et_barrages_collinaires": null,
+        "Capacite_retention_(mille_m3)": null,
+        "Reserve_(mille_m3)": null,
+        "Exploitation": null
+      }
+    },
+    {
+      "dataset": "barrages-et-lacs-collinaires-gouvernorat-de-kasserine",
+      "dataset_title": "Barrages et lacs collinaires - Gouvernorat de Kasserine",
+      "organization": "crda-kasserine",
+      "resource_id": "8fd8435f-ba11-42d4-95ef-fc5e3f26a312",
+      "resource_name": "Barrages et lacs collinaires - Gouvernorat de Kasserine",
+      "rows": 3,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nombre de grands barrages:text",
+        "Nombre de barrages collinaires:text",
+        "Nombre de lacs collinaires:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Nombre de grands barrages": "3",
+        "Nombre de barrages collinaires": "19",
+        "Nombre de lacs collinaires": "91"
+      }
+    },
+    {
+      "dataset": "barrages-et-lacs-collinaires-gouvernorat-de-jendouba",
+      "dataset_title": "Barrages et lacs collinaires - Gouvernorat de Jendouba",
+      "organization": "crda-jendouba",
+      "resource_id": "6eb5ac03-5a76-4e56-a59b-e394dbf32829",
+      "resource_name": "Barrages et lacs collinaires - Gouvernorat de Jendouba",
+      "rows": 30,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre de barrages:text",
+        "Capacite (Mm3)  de barrages:text",
+        "Nombre de barrages collinaires:text",
+        "Capacite (Mm3) de barrages collinaires:text",
+        "Nombre de lacs collinaires:text",
+        "Capacite (Mm3) de lacs collinaires:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Delegation": "Jendouba",
+        "Nombre de barrages": "-",
+        "Capacite (Mm3)  de barrages": "-",
+        "Nombre de barrages collinaires": "0",
+        "Capacite (Mm3) de barrages collinaires": "0",
+        "Nombre de lacs collinaires": "4",
+        "Capacite (Mm3) de lacs collinaires": "0.208"
+      }
+    },
+    {
+      "dataset": "peche-barrages-beja",
+      "dataset_title": "La pêche dans les barrages du Gouvernorat de Béja",
+      "organization": "crda-beja",
+      "resource_id": "a0a83a4f-16e0-40d6-8a72-9917df86adff",
+      "resource_name": "peche_barrages_beja",
+      "rows": 3,
+      "fields": [
+        "_id:int",
+        "Nom-ar:text",
+        "Nom-fr:text",
+        "Delegation:text",
+        "Flotille_barques_a_rames:text",
+        "Nombre_pecheurs:text",
+        "Production_2018_Tonnes:text",
+        "Nombre_GDA:text",
+        "Nombre_Points_de_Froid:text",
+        "Nombre_Points_de_Vente:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Nom-ar": "سد سيدي البراق",
+        "Nom-fr": "Sidi El Barrak",
+        "Delegation": "Nefza",
+        "Flotille_barques_a_rames": "16",
+        "Nombre_pecheurs": "32",
+        "Production_2018_Tonnes": "115,670",
+        "Nombre_GDA": "1",
+        "Nombre_Points_de_Froid": "1",
+        "Nombre_Points_de_Vente": "1"
+      }
+    },
+    {
+      "dataset": "quantites-d-eau-produites-et-quantites-d-eau-transferees-par-la-secadenord-en-million-m3",
+      "dataset_title": "Quantités d'eau produites et quantités d’eau transférées à partir des barrages par la SECADENORD en million m3",
+      "organization": "onagri-dept",
+      "resource_id": "eb5d4387-72bd-467a-88d5-e77496fcce6c",
+      "resource_name": "Evolution des quantités d'eau produites et quantités d’eau transférées par la SECADENORD en million m3",
+      "rows": 108,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Barrage:text",
+        "Latitude:text",
+        "Longitude:text",
+        "Quantite_d'eau_produite_par_barrage_million_m3:text",
+        "Quantite_deau_transferee_million_m3:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "Barrage": "Sidi_Salem ",
+        "Latitude": "36.5907",
+        "Longitude": "9.39706",
+        "Quantite_d'eau_produite_par_barrage_million_m3": "283.76265",
+        "Quantite_deau_transferee_million_m3": null
+      }
+    },
+    {
+      "dataset": "ressources-hydriques-gouvernorat-de-siliana",
+      "dataset_title": "Ressources hydriques - Gouvernorat de Siliana",
+      "organization": "crda-siliana",
+      "resource_id": "8ef71be1-308f-4cdc-b4d2-f344abe44324",
+      "resource_name": "Puits, barrages et lacs collinaires",
+      "rows": 60,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Puits_surface_equipes:text",
+        "Puits_surface_non_equipes:text",
+        "Total_puits_surface:text",
+        "Puits_profonds_equipes:text",
+        "Puits_profonds_non_equipes:text",
+        "Total_puits_profonds:text",
+        "nbre_barrages:text",
+        "Capacite_barrages_Mm3:text",
+        "Nbre_barrages_collinaires:text",
+        "Capacite_barrages_collinaires_Mm3:text",
+        "Nbre_lacs_collinaires:text",
+        "Capacite_lacs_collinaires_Mm3:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Delegation": "Siliana  Nord",
+        "Puits_surface_equipes": "80",
+        "Puits_surface_non_equipes": "35",
+        "Total_puits_surface": "115",
+        "Puits_profonds_equipes": "11",
+        "Puits_profonds_non_equipes": "2",
+        "Total_puits_profonds": "13",
+        "nbre_barrages": "1",
+        "Capacite_barrages_Mm3": "7",
+        "Nbre_barrages_collinaires": "7",
+        "Capacite_barrages_collinaires_Mm3": "5.5",
+        "Nbre_lacs_collinaires": "10",
+        "Capacite_lacs_collinaires_Mm3": "0.28"
+      }
+    },
+    {
+      "dataset": "ressources-hydriques-gouvernorat-de-siliana",
+      "dataset_title": "Ressources hydriques - Gouvernorat de Siliana",
+      "organization": "crda-siliana",
+      "resource_id": "d7e0a86b-455a-4ea5-b87d-718b273da110",
+      "resource_name": "Groupements de Développement Agricole (GDA)",
+      "rows": 60,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nbre_groupement_eau potable:text",
+        "Beneficiaires_groupement_eau potable:text",
+        "Nbre_groupement_irrigation:text",
+        "Beneficiaires_groupement_irrigation:text",
+        "Superficie_ha_groupement_irrigation:text",
+        "Nbre_groupement_mixte(PI+AEP):text",
+        "Beneficiaires_groupement_mixte:text",
+        "Superficie_ha_groupement_mixte:text",
+        "Nbre_autres_groupements:text",
+        "Beneficiaires_autres_groupements:text",
+        "Total_nombre:text",
+        "Total_Beneficiaires:text",
+        "Total_Superficie_ha:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Delegation": "Siliana  Nord",
+        "Nbre_groupement_eau potable": "6",
+        "Beneficiaires_groupement_eau potable": "1 351",
+        "Nbre_groupement_irrigation": "3",
+        "Beneficiaires_groupement_irrigation": "66",
+        "Superficie_ha_groupement_irrigation": null,
+        "Nbre_groupement_mixte(PI+AEP)": "2",
+        "Beneficiaires_groupement_mixte": "425",
+        "Superficie_ha_groupement_mixte": null,
+        "Nbre_autres_groupements": "1",
+        "Beneficiaires_autres_groupements": "* ",
+        "Total_nombre": "12",
+        "Total_Beneficiaires": "1 842",
+        "Total_Superficie_ha": null
+      }
+    },
+    {
+      "dataset": "infrastructure-hydraulique-gouvernorat-kairouan",
+      "dataset_title": "Infrastructure hydraulique - Gouvernorat de Kairouan",
+      "organization": "crda-kairouan",
+      "resource_id": "1b2a5623-e2e2-4be6-ad7f-9ad05b065dfd",
+      "resource_name": "Infrastructure hydraulique - Gouvernorat Kairouan",
+      "rows": 25,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Infrastructure hydraulique_Nombre:text",
+        "Eaux d'ecoulement:text",
+        "Nappe phreatique:text",
+        "Nappe profonde:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Infrastructure hydraulique_Nombre": "السدود الكبرى",
+        "Eaux d'ecoulement": "3",
+        "Nappe phreatique": null,
+        "Nappe profonde": null
+      }
+    },
+    {
+      "dataset": "perimetres-irrigues-gouvernorat-de-kef",
+      "dataset_title": "Périmètres irrigués - Gouvernorat de Kef",
+      "organization": "crda-kef",
+      "resource_id": "c7860919-c24a-4a8a-bda6-0fce45f9a012",
+      "resource_name": "Evolution des périmètres irrigués privés selon la délégation",
+      "rows": 39,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Superficies_irrigables_ha:text",
+        "Superficies_irrigues_ha:text",
+        "Superficies_irrigues_ha_puits_de_surface:text",
+        "Superficies_irrigues_ha_puits_profonds:text",
+        "Superficies_irrigues_ha_oued:text",
+        "Superficies_irrigues_ha_barrages:text",
+        "Superficies_irrigues_ha_barrages_collinaires:text",
+        "Superficies_irrigues_ha_lac_collinaires:text",
+        "Autres_sources:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Delegation": "-الكاف الشرقية",
+        "Superficies_irrigables_ha": "1150",
+        "Superficies_irrigues_ha": "2069.5",
+        "Superficies_irrigues_ha_puits_de_surface": "1457",
+        "Superficies_irrigues_ha_puits_profonds": "360",
+        "Superficies_irrigues_ha_oued": "252",
+        "Superficies_irrigues_ha_barrages": "0",
+        "Superficies_irrigues_ha_barrages_collinaires": "0",
+        "Superficies_irrigues_ha_lac_collinaires": "0.5",
+        "Autres_sources": "0"
+      }
+    },
+    {
+      "dataset": "perimetres-irrigues-gouvernorat-de-kef",
+      "dataset_title": "Périmètres irrigués - Gouvernorat de Kef",
+      "organization": "crda-kef",
+      "resource_id": "e1d5e80b-8f03-43fc-b100-541005afd266",
+      "resource_name": "Evolution des périmètres irrigués publics selon la délégation ",
+      "rows": 28,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Superficies_irrigables_ha:text",
+        "Superficies_irriguees_ha:text",
+        "Superficies_irriguees_ha_puits_de_surface:text",
+        "Superficies_irriguees_ha_puits_profonds:text",
+        "Superficies_irriguees_ha_oued:text",
+        "Superficies_irriguees_ha_barrages:text",
+        "Superficies_irriguees_ha_barrages_collinaires:text",
+        "Superficies_irriguees_ha_lac_collinaires:text",
+        "Autres_sources:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Delegation": "-الكاف الشرقية",
+        "Superficies_irrigables_ha": "892",
+        "Superficies_irriguees_ha": "107.75",
+        "Superficies_irriguees_ha_puits_de_surface": "0",
+        "Superficies_irriguees_ha_puits_profonds": "34.5",
+        "Superficies_irriguees_ha_oued": "0",
+        "Superficies_irriguees_ha_barrages": "68",
+        "Superficies_irriguees_ha_barrages_collinaires": "5.25",
+        "Superficies_irriguees_ha_lac_collinaires": "0",
+        "Autres_sources": "0"
+      }
+    },
+    {
+      "dataset": "perimetres-irrigues-gouvernorat-de-siliana",
+      "dataset_title": "Périmètres irrigués - Gouvernorat de Siliana",
+      "organization": "crda-siliana",
+      "resource_id": "2df9a9f8-d9ca-40f1-abcb-79dbb4e7e7f7",
+      "resource_name": "Périmètres irrigués intensifs en ha",
+      "rows": 60,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Barrages:text",
+        "Puits_profonds_public:text",
+        "Puits_profonds_prives:text",
+        "Oueds_sources_public:text",
+        "Oueds_sources_prives:text",
+        "Puits_surface_prives:text",
+        "Barrages_collinaires_public:text",
+        "Barrages_collinaires_prives:text",
+        "Eaux_epurees_public:text",
+        "Total_public:text",
+        "Total_prives:text",
+        "Total:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Delegation": "Siliana  Nord",
+        "Barrages": null,
+        "Puits_profonds_public": "84",
+        "Puits_profonds_prives": "20",
+        "Oueds_sources_public": null,
+        "Oueds_sources_prives": null,
+        "Puits_surface_prives": "211",
+        "Barrages_collinaires_public": null,
+        "Barrages_collinaires_prives": null,
+        "Eaux_epurees_public": "87",
+        "Total_public": "171",
+        "Total_prives": "231",
+        "Total": "402"
+      }
+    },
+    {
+      "dataset": "perimetres-irrigues-gouvernorat-de-siliana",
+      "dataset_title": "Périmètres irrigués - Gouvernorat de Siliana",
+      "organization": "crda-siliana",
+      "resource_id": "0d135cb4-1054-48dd-b2b1-6b3f3cfce813",
+      "resource_name": "Périmètres semi intensifs en ha",
+      "rows": 60,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Vallees_public:text",
+        "Vallees_prive:text",
+        "Barrages_collinaires_public:text",
+        "Barrages_collinaires_prive:text",
+        "Lacs_collinaires_prive:text",
+        "Oueds_sources_prive:text",
+        "Total_public:text",
+        "Total_prive:text",
+        "Total:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Delegation": "Siliana  Nord",
+        "Vallees_public": null,
+        "Vallees_prive": null,
+        "Barrages_collinaires_public": null,
+        "Barrages_collinaires_prive": "431",
+        "Lacs_collinaires_prive": "200",
+        "Oueds_sources_prive": null,
+        "Total_public": "0",
+        "Total_prive": "631",
+        "Total": "631"
+      }
+    },
+    {
+      "dataset": "les-perimetres-irrigues",
+      "dataset_title": "Les périmètres irrigués - Gouvernorat de Jendouba",
+      "organization": "crda-jendouba",
+      "resource_id": "e7f66590-d4c2-40d7-b122-00b931ba330b",
+      "resource_name": "Répartition des superficies irriguées selon les sources d'irrigation (ha)  ",
+      "rows": 43,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Superficie_irriguee_Puits_de_surface:text",
+        "Superficie_irriguee_Puits_profonds:text",
+        "Superficie_irriguee_Oueds et sources:text",
+        "Superficifie_irriguee_Barrages:text",
+        "Superficie_irriguee_Barrages_collinaires:text",
+        "Superficie_irriguee_Lacs_collinaires:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "Jendouba",
+        "Superficie_irriguee_Puits_de_surface": "-",
+        "Superficie_irriguee_Puits_profonds": "-",
+        "Superficie_irriguee_Oueds et sources": "-",
+        "Superficifie_irriguee_Barrages": "9325",
+        "Superficie_irriguee_Barrages_collinaires": "-",
+        "Superficie_irriguee_Lacs_collinaires": "-"
+      }
+    },
+    {
+      "dataset": "les-perimetres-irrigues",
+      "dataset_title": "Les périmètres irrigués - Gouvernorat de Jendouba",
+      "organization": "crda-jendouba",
+      "resource_id": "5d8c08a0-fc21-4a5a-abad-d6b8fdac7ba5",
+      "resource_name": "Superficies irriguées (ha)",
+      "rows": 43,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Superficie_irriguee_en_perimetres_publics (ha):text",
+        "Superficie_irriguee_perimetre_prive (ha):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "Jendouba",
+        "Superficie_irriguee_en_perimetres_publics (ha)": "9325",
+        "Superficie_irriguee_perimetre_prive (ha)": "-"
+      }
+    },
+    {
+      "dataset": "evolution-des-quantites-transferees-par-la-secadenord-en-m3",
+      "dataset_title": "Evolution des quantités d'eau  transférées par la SECADENORD en million m3",
+      "organization": "secadenord",
+      "resource_id": "e104f587-f9ed-45c2-808c-0983183db469",
+      "resource_name": "Evolution des quantités d'eau transférées par la SECADENORD en million m3",
+      "rows": 55,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Barrage:text",
+        "Quantite_deau_transferee_en_million_m3_par_an:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "Barrage": "Maleh ",
+        "Quantite_deau_transferee_en_million_m3_par_an": null
+      }
+    },
+    {
+      "dataset": "permis-de-peche-gouvernorat-de-sousse1",
+      "dataset_title": "Permis de pêche - Gouvernorat de Sousse",
+      "organization": "crda-sousse",
+      "resource_id": "99b8cc7c-727b-406a-a4b6-d9404c5a9261",
+      "resource_name": "Permis de pêche - Gouvernorat de Sousse",
+      "rows": 28,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom_port_ar:text",
+        "Nom_port_fr:text",
+        "Peche_cotiere\n_avec moteur:text",
+        "Peche_cotiere\n_sans_moteur:text",
+        "Peche\n au chalut:text",
+        "Peche\n_poisson_bleu:text",
+        "Aquaculture:text",
+        "Peche_de_plaisance\n_sur_bateau:text",
+        "Peche_de_plaisance\n_sous_marine:text",
+        "Peche\n_au barrage:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Nom_port_ar": "سوسة",
+        "Nom_port_fr": "sousse",
+        "Peche_cotiere\n_avec moteur": "159",
+        "Peche_cotiere\n_sans_moteur": "38",
+        "Peche\n au chalut": "7",
+        "Peche\n_poisson_bleu": "4",
+        "Aquaculture": "0",
+        "Peche_de_plaisance\n_sur_bateau": "6",
+        "Peche_de_plaisance\n_sous_marine": "250",
+        "Peche\n_au barrage": "0"
+      }
+    },
+    {
+      "dataset": "repartition-des-superficies-irriguees-selon-les-delegation-gouvernorat-sidi-bouzid",
+      "dataset_title": "Répartition des superficies irriguées selon les délégation - Gouvernorat Sidi Bouzid",
+      "organization": "crda-sidi-bouzid",
+      "resource_id": "427cd831-55f6-423d-a7e9-5b0c316ae598",
+      "resource_name": "Répartition des superficies irriguées selon les délégation - Gouvernorat Sidi Bouzid",
+      "rows": 40,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nbre_zones_irrigees_publiques:text",
+        "Nbre_beneficiaires_zones_irrigees_publiques:text",
+        "Nbre_puits_zones_irrigees_publiques:text",
+        "Superficie_zones_irriguees_publiques_ha:text",
+        "Nbre_puits_de_surface_zones_irriguees_libres:text",
+        "Superficie_puits_de_surface_zones_irriguees_libres_ha:text",
+        "Nbre_puits_profonds_zones_irriguees_libres:text",
+        "Superficie_puits_profonds_zones_irriguees_libres_ha:text",
+        "Nbre_puits_OTD:text",
+        "Superficie_puits_OTD_ha:text",
+        "Nbre_puits_SMVDA:text",
+        "Superficie_puits_SMVDA_ha:text",
+        "Total_ha:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2021",
+        "Delegation": "بوزيد الغربية",
+        "Nbre_zones_irrigees_publiques": "12",
+        "Nbre_beneficiaires_zones_irrigees_publiques": "1227",
+        "Nbre_puits_zones_irrigees_publiques": "17",
+        "Superficie_zones_irriguees_publiques_ha": "1566",
+        "Nbre_puits_de_surface_zones_irriguees_libres": "2817",
+        "Superficie_puits_de_surface_zones_irriguees_libres_ha": "7746.75",
+        "Nbre_puits_profonds_zones_irriguees_libres": "21",
+        "Superficie_puits_profonds_zones_irriguees_libres_ha": "184.8",
+        "Nbre_puits_OTD": "5",
+        "Superficie_puits_OTD_ha": "400",
+        "Nbre_puits_SMVDA": null,
+        "Superficie_puits_SMVDA_ha": null,
+        "Total_ha": "9897.55"
+      }
+    },
+    {
+      "dataset": "consommation-de-l-eau-d-irrigation-gouvernorat-de-tunis",
+      "dataset_title": "Consommation de l'eau d'irrigation - gouvernorat de Tunis",
+      "organization": "crda-tunis",
+      "resource_id": "05bdf1a6-090d-4c44-90df-4bed301c9bdc",
+      "resource_name": "Consommation de l'eau d'irrigation - SMVDA Borj Chakir",
+      "rows": 10,
+      "fields": [
+        "_id:int",
+        "annee:text",
+        "premier_trimestre:text",
+        "avril:text",
+        "mai:text",
+        "juin:text",
+        "juillet:text",
+        "aout:text",
+        "septembre:text",
+        "quatrieme_trimestre:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "annee": "2015",
+        "premier_trimestre": "16500",
+        "avril": "9690",
+        "mai": "28900",
+        "juin": "23160",
+        "juillet": "23310",
+        "aout": "22680",
+        "septembre": "28110",
+        "quatrieme_trimestre": "38140"
+      }
+    },
+    {
+      "dataset": "la-peche",
+      "dataset_title": "La Pêche - Gouvernorat de Jendouba",
+      "organization": "crda-jendouba",
+      "resource_id": "bb9f5b87-64be-409c-8790-5ecd8cc5c9c2",
+      "resource_name": "La Pêche",
+      "rows": 80,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Type de Navires:text",
+        "Production (Tonne):text",
+        "Nombre de Navires  de peche:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2009",
+        "Type de Navires": "Navires de peche cotiere",
+        "Production (Tonne)": "307.8",
+        "Nombre de Navires  de peche": null
+      }
+    },
+    {
+      "dataset": "evolution-des-perimetres-publics-irrigues-selon-la-delegation-pendant-la-campagne-2020-2021",
+      "dataset_title": "Evolution des Périmètres Publics Irrigués selon la Délégation - Gouvernorat de Zaghouan",
+      "organization": "crda-zaghouan",
+      "resource_id": "bf616ab5-3175-4b84-b33d-3938ec0306a4",
+      "resource_name": "Evolution des Périmètres Publics Irrigués selon la Délégation  Gouvernorat de Zaghouan",
+      "rows": 28,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom Delegation:text",
+        "Nom Delegation_arabe:text",
+        "Superficies irrigables_ha:text",
+        "Superficies irriguees_ha:text",
+        "Superficies exploitees_ha:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2021",
+        "Nom Delegation": "Zaghouan",
+        "Nom Delegation_arabe": "زغوان",
+        "Superficies irrigables_ha": "375",
+        "Superficies irriguees_ha": "213",
+        "Superficies exploitees_ha": "214"
+      }
+    },
+    {
+      "dataset": "taux-approvisionnement-en-eau-potable-en-milieu-rural-en-2021",
+      "dataset_title": "Taux approvisionnement en eau potable en milieu rural",
+      "organization": "crda-jendouba",
+      "resource_id": "c189eb87-9795-4a11-828d-19ab91c91f5a",
+      "resource_name": "Taux d’approvisionnement en eau potable en milieu rural en 2021",
+      "rows": 16,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Ain Draham:text",
+        "Taux_approvisionnement_eau_potable:text",
+        "Nombre_benificiaires:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Ain Draham": "Jendouba",
+        "Taux_approvisionnement_eau_potable": "92.02",
+        "Nombre_benificiaires": "35496"
+      }
+    },
+    {
+      "dataset": "evolution-des-perimetres-irrigues-prives-selon-la-delegation-2021",
+      "dataset_title": "Evolution des Périmètres Irrigués Privés selon la Délégation - Gouvernorat de Zaghouan",
+      "organization": "crda-zaghouan",
+      "resource_id": "ce7c19ad-1f52-48bd-8cfa-4b2336658edf",
+      "resource_name": "Evolution des Périmètres Irrigués Privés selon la Délégation - Gouvernorat de Zaghouan",
+      "rows": 28,
+      "fields": [
+        "_id:int",
+        "Campagne agricole:text",
+        "Delegation:text",
+        "Superficies irrigables _ha:text",
+        "Superficies irriguees_ha:text",
+        "Superficies exploitees_ha:text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Campagne agricole": "2020/2021",
+        "Delegation": "زغوان",
+        "Superficies irrigables _ha": "1700",
+        "Superficies irriguees_ha": "970",
+        "Superficies exploitees_ha": "1340",
+        "None": null
+      }
+    },
+    {
+      "dataset": "superficie-des-cultures-irriguees-en-ha-2017-2018",
+      "dataset_title": "Irrigué - superficie globale des cultures irriguées par gouvernorat  en ha",
+      "organization": "dgeda",
+      "resource_id": "48fc27b7-8a81-47c5-898c-cbaf0feb7b45",
+      "resource_name": "Superficie des cultures irriguées au niveau des périmètres privés en ha 2017-2018",
+      "rows": 24,
+      "fields": [
+        "_id:int",
+        "lwly@_gouvernorat:text",
+        "lHbwb_cereale:text",
+        "l'`lf_fourrage:text",
+        "lbqwlyt_legumineuse:text",
+        "lkhDrwt-maraichage:text",
+        "'shjr-arboriculture:text",
+        "zr`t_Sn`y@_cultures_industrielles:text",
+        "lzr`t_lmtdkhl@_cultures_intercalaires:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "lwly@_gouvernorat": "تونس",
+        "lHbwb_cereale": "70",
+        "l'`lf_fourrage": "60",
+        "lbqwlyt_legumineuse": null,
+        "lkhDrwt-maraichage": "60",
+        "'shjr-arboriculture": "150",
+        "zr`t_Sn`y@_cultures_industrielles": null,
+        "lzr`t_lmtdkhl@_cultures_intercalaires": "10"
+      }
+    },
+    {
+      "dataset": "e-e-e",
+      "dataset_title": "Répartition des périmètres irrigués - Gouvernorat de Gafsa",
+      "organization": "crda-gafsa",
+      "resource_id": "abbe0752-ddb6-4207-878f-8f7110fc0182",
+      "resource_name": "Répartition des périmètres irrigués dans la région de Gafsa ",
+      "rows": 14,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre de perimetres irrigues publics:text",
+        "Superficie de perimetres irrigues publics (ha):text",
+        "Nombre de zone d'irrigation de complement:text",
+        "Superficie avec irrigation de complement (ha):text",
+        "Superficie de perimetres irrigues prives (ha):text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2024",
+        "Delegation": "قفصة الجنوبية",
+        "Nombre de perimetres irrigues publics": "3",
+        "Superficie de perimetres irrigues publics (ha)": "1436",
+        "Nombre de zone d'irrigation de complement": "0",
+        "Superficie avec irrigation de complement (ha)": "0",
+        "Superficie de perimetres irrigues prives (ha)": "1240",
+        "None": null
+      }
+    },
+    {
+      "dataset": "perimetres-irrigues-public-2018-tozeur",
+      "dataset_title": "Périmètres Irrigués Publics - Gouvernorat de Tozeur",
+      "organization": "crda-tozeur",
+      "resource_id": "95e6f006-e451-4b49-ad2a-3a4dfc5b0ff9",
+      "resource_name": "Périmètres irrigués publics - Gouvernorat de Tozeur",
+      "rows": 21,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre:text",
+        "Superficie irrigable (ha):text",
+        "Superficie irriguee (ha):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "Tozeur",
+        "Nombre": "22",
+        "Superficie irrigable (ha)": "2774",
+        "Superficie irriguee (ha)": "2774"
+      }
+    },
+    {
+      "dataset": "repartition-des-superficies-irriguees-selon-la-source-d-irrigation-en-ha-2017-2018",
+      "dataset_title": "Irrigué -Répartition des superficies irriguées  selon la source  en ha  2017-2018",
+      "organization": "dgeda",
+      "resource_id": "c10a3ec1-59ba-43ed-91d8-2665640d1e87",
+      "resource_name": "Superficie irriguée au niveau des périmètres privés en ha 2017-2018",
+      "rows": 24,
+      "fields": [
+        "_id:int",
+        "gouvernorat-lwly@:text",
+        "abr_`myq@-sondage:text",
+        "lsdwd_grand_barrage:text",
+        "lsdwd_barrage_collinaire:text",
+        "abr_sTHy@-puit_de_surface:text",
+        "Dkh `l~ 'wdy@_ponpage_sur_oued:text",
+        "lmyh_lm`lj@_eau_usee:text",
+        "autres_sources:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "gouvernorat-lwly@": "تونس",
+        "abr_`myq@-sondage": "0 020",
+        "lsdwd_grand_barrage": null,
+        "lsdwd_barrage_collinaire": null,
+        "abr_sTHy@-puit_de_surface": "0 100",
+        "Dkh `l~ 'wdy@_ponpage_sur_oued": "0 180",
+        "lmyh_lm`lj@_eau_usee": null,
+        "autres_sources": null
+      }
+    },
+    {
+      "dataset": "ressources-hydrauliques-mobilisees",
+      "dataset_title": "Ressources Hydrauliques Mobilisées - Gouvernorat de Jendouba",
+      "organization": "crda-jendouba",
+      "resource_id": "af258b07-6d34-4d85-8daf-68d0f93275e7",
+      "resource_name": "Ressources Hydrauliques Mobilisées ",
+      "rows": 15,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Source:text",
+        "Resources_mobilisables_en_mm_cube:text",
+        "Resources_mobilises_en_mm_cube:text",
+        "Taux_de_mobilisation_en_pourcentage:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Source": "Eaux_sous_terraines",
+        "Resources_mobilisables_en_mm_cube": "69.4",
+        "Resources_mobilises_en_mm_cube": "29.8",
+        "Taux_de_mobilisation_en_pourcentage": "43"
+      }
+    },
+    {
+      "dataset": "perimetres-irrigues-publics-gouvernorat-de-tunis",
+      "dataset_title": "Périmètres Publics  Irrigués - Gouvernorat de Tunis",
+      "organization": "crda-tunis",
+      "resource_id": "2c3df396-72a7-486e-a5fc-0de087344d9e",
+      "resource_name": "Périmètres irrigués publics - Gouvernorat de Tunis",
+      "rows": 10,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Superficie_irrigable_hectare:text",
+        "Superficie_irriguee_hectare:text",
+        "Superficie_exploitee_hectare:text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2016",
+        "Delegation": "Sidi Hassine",
+        "Superficie_irrigable_hectare": "140",
+        "Superficie_irriguee_hectare": "41,5",
+        "Superficie_exploitee_hectare": "57,937",
+        "None": null
+      }
+    },
+    {
+      "dataset": "liste-des-perimetres-irrigues-publics-crda-sousse",
+      "dataset_title": "Liste des périmètres irrigués publics - Gouvernorat de Sousse",
+      "organization": "crda-sousse",
+      "resource_id": "2c83209c-e4fc-4d49-b066-b0747f217687",
+      "resource_name": "Liste des périmètres irrigués publics - Gouvernorat de Sousse",
+      "rows": 40,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation_ar:text",
+        "Nom_perimetre_ar:text",
+        "Source_irriguation_ar:text",
+        "Superficie_amenagee_ha:text",
+        "Nombre_beneficiaires:text",
+        "Annee_debut_exploitation:text",
+        "gere_par_ar:text",
+        "Nom_groupement_ar:text",
+        "Technique d'irrigation_ar:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Delegation_ar": "سيدي بوعلي",
+        "Nom_perimetre_ar": "سيدي بوعلي",
+        "Source_irriguation_ar": "سدود كبرى (نبهانة) ",
+        "Superficie_amenagee_ha": "952",
+        "Nombre_beneficiaires": "571",
+        "Annee_debut_exploitation": "1973",
+        "gere_par_ar": "المجمع ",
+        "Nom_groupement_ar": "سيدي بوعلي",
+        "Technique d'irrigation_ar": "قطرة قطرة "
+      }
+    },
+    {
+      "dataset": "ressource-en-eau-dans-le-gouvernorat-en-2020",
+      "dataset_title": "Ressources en eau - Gouvernorat de Kairouan",
+      "organization": "crda-kairouan",
+      "resource_id": "ac80b5cd-3c7a-4889-b24b-fe762ce30d98",
+      "resource_name": "Ressources en eau  -  Gouvernorat de Kairouan",
+      "rows": 12,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Ressources en eaux:text",
+        "Ressources mobilisables (millions m3):text",
+        "Ressources mobilisees (millions m3):text",
+        "Taux de mobilisation (%):text",
+        "Ressources exploitees (millions m3):text",
+        "Taux d'exploitation (%):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Ressources en eaux": "  السطحية                          ",
+        "Ressources mobilisables (millions m3)": "179",
+        "Ressources mobilisees (millions m3)": "172.5",
+        "Taux de mobilisation (%)": "96",
+        "Ressources exploitees (millions m3)": "146",
+        "Taux d'exploitation (%)": "85"
+      }
+    },
+    {
+      "dataset": "perimetres-irrigues-prives-gouvernorat-de-tunis",
+      "dataset_title": "Périmètres Irrigués Privés - Gouvernorat de Tunis",
+      "organization": "crda-tunis",
+      "resource_id": "cd01b89c-957f-44de-9a2c-0767b69cccab",
+      "resource_name": "Périmètres irrigués privés - Gouvernorat de Tunis",
+      "rows": 126,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Superficie_irrigable_hectares:text",
+        "Superficie_irriguee_hectares:text",
+        "Superficie_exploitee_hectares:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2016",
+        "Delegation": "Carthage",
+        "Superficie_irrigable_hectares": "5",
+        "Superficie_irriguee_hectares": "5",
+        "Superficie_exploitee_hectares": "7"
+      }
+    },
+    {
+      "dataset": "liste-des-gda-des-ppi-du-gouvernorat-de-sfax",
+      "dataset_title": "Liste des GDA des PPI du gouvernorat de Sfax",
+      "organization": "crda-sfax",
+      "resource_id": "600afa81-b992-4ab7-8722-555ab324f0d8",
+      "resource_name": "GDA_PPI.xlsx",
+      "rows": 80,
+      "fields": [
+        "_id:int",
+        "Nom_puit:text",
+        "Annee_creation:text",
+        "Entree_en_exploitation:text",
+        "Nom_GDA:text",
+        "Delegation:text",
+        "Superficie_irrigable _ha:text",
+        "Vocation:text",
+        "Nombre_exploitants_beneficiaires:text",
+        "2023_exploitation_%:text",
+        "intensification_2023_%:text",
+        "Note:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Nom_puit": "Torba 1 ",
+        "Annee_creation": "1993",
+        "Entree_en_exploitation": "1997",
+        "Nom_GDA": "Torba 1 ",
+        "Delegation": "Agareb",
+        "Superficie_irrigable _ha": "149",
+        "Vocation": "Irrigation agricole",
+        "Nombre_exploitants_beneficiaires": "149",
+        "2023_exploitation_%": "76.5",
+        "intensification_2023_%": "95.3",
+        "Note": null
+      }
+    },
+    {
+      "dataset": "repartition-des-superficies-irrigables-en-ha-campagne-2017-2018",
+      "dataset_title": "Irrigué -Répartition des superficies irrigables selon la source en ha campagne 2017-2018",
+      "organization": "dgeda",
+      "resource_id": "bae2a182-0821-493f-b0bd-fbf7594379c0",
+      "resource_name": "superficies irrigables au niveau des périmètres privés selon la source d'eau en ha 2017-2018",
+      "rows": 24,
+      "fields": [
+        "_id:int",
+        "gouvernorat-lwly@:text",
+        "abr_`myq@-sondage:text",
+        "lsdwd_grand_barrage:text",
+        "lsdwd_barrage_collinaire:text",
+        "abr_sTHy@-puit_de_surface:text",
+        "Dkh `l~ 'wdy@_ponpage_sur_oued:text",
+        "lmyh_lm`lj@_eau_usee:text",
+        "autres_sources:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "gouvernorat-lwly@": "تونس",
+        "abr_`myq@-sondage": "0 050",
+        "lsdwd_grand_barrage": null,
+        "lsdwd_barrage_collinaire": null,
+        "abr_sTHy@-puit_de_surface": "0 230",
+        "Dkh `l~ 'wdy@_ponpage_sur_oued": "0 190",
+        "lmyh_lm`lj@_eau_usee": null,
+        "autres_sources": null
+      }
+    },
+    {
+      "dataset": "evolution-des-quantites-d-eau-facturees-par-la-secadenord-en-m3",
+      "dataset_title": "Evolution des quantités d'eau facturées par la SECADENORD en million m3",
+      "organization": "secadenord",
+      "resource_id": "69e73652-7b10-4e96-9f99-372eaa4a9eae",
+      "resource_name": "Evolution des quantités d'eau facturées par la SECADENORD en million m3",
+      "rows": 36,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Type_d'usage:text",
+        "Quantite_d'eau_facturee_million_m3:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "Type_d'usage": "Eau Potable",
+        "Quantite_d'eau_facturee_million_m3": "306.99079"
+      }
+    },
+    {
+      "dataset": "gestion-des-pip-par-les-eaux-usees-traitees-region-de-sfax",
+      "dataset_title": "Les périmètres irrigués publics par les eaux usées traitées (Région de Sfax)",
+      "organization": "crda-sfax",
+      "resource_id": "d4c92c4a-4c94-4671-9ed3-537817e8e526",
+      "resource_name": "Les périmètres irrigués publics par les eaux usées traitées (Région de Sfax)",
+      "rows": 43,
+      "fields": [
+        "_id:int",
+        "Source_eau:text",
+        "Nom_GDA:text",
+        "Delegation:text",
+        "Annee_d_exploitation:text",
+        "Superficie_totale_irrigable_ha:text",
+        "Superficie_exploitee_ha:text",
+        "Volume_eaux_pompees_m3:text",
+        "Volume_eaux_facturees_m3:text",
+        "Vocation:text",
+        "Remarques:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Source_eau": "المياه المعالجة ",
+        "Nom_GDA": " مجمع التنمية الفلاحية الحنشة",
+        "Delegation": "الحنشة",
+        "Annee_d_exploitation": "2023",
+        "Superficie_totale_irrigable_ha": "50",
+        "Superficie_exploitee_ha": "_",
+        "Volume_eaux_pompees_m3": "_",
+        "Volume_eaux_facturees_m3": "_",
+        "Vocation": "ري فلاحي",
+        "Remarques": "توقف المنطقة السقوية المروية بالمياه المعالجة بالحنشة منذ سنة 2020 وذلك بسبب تعطل ارجاع التيار الكهربائي للمحطة"
+      }
+    },
+    {
+      "dataset": "repartition-des-perimetres-irrigues-public-crda-manouba",
+      "dataset_title": "Evolution des Périmètres irrigués Publics - Gouvernorat de Manouba",
+      "organization": "crda-manouba",
+      "resource_id": "49490f68-99ac-40dd-b49e-296f879c7ce8",
+      "resource_name": "Evolution des Périmètres irrigués Public - Gouvernorat de Manouba ",
+      "rows": 88,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Superficie_irrigable_ha:text",
+        "Superficie_irrigues_ha:text",
+        "Superficie_exploitee_ha:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "Delegation": "Manouba",
+        "Superficie_irrigable_ha": "395",
+        "Superficie_irrigues_ha": "239.45365853658535",
+        "Superficie_exploitee_ha": "368.7709936527552"
+      }
+    },
+    {
+      "dataset": "repartition-des-perimetres-irrigues-prives-crda-manouba",
+      "dataset_title": "Evolution des Périmètres Irrigués Privés selon la délégation - Gouvernorat de Manouba",
+      "organization": "crda-manouba",
+      "resource_id": "256b4dbc-2429-4849-8939-17ee674f6aee",
+      "resource_name": "Evolution des Périmètres Irrigués Privés selon la délégation - Gouvernorat de Manouba",
+      "rows": 88,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Superficie_irrigable_ha:text",
+        "Superficie_irriguee_ha:text",
+        "Superficie_exploitee_ha:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "Delegation": "Manouba",
+        "Superficie_irrigable_ha": "61.66766795113379",
+        "Superficie_irriguee_ha": "45.86872586872587",
+        "Superficie_exploitee_ha": "54.123119893988026"
+      }
+    },
+    {
+      "dataset": "evolution-du-tarif-de-vente-du-m3-d-eau-en-millime_secadenord",
+      "dataset_title": "Evolution  du prix  de vente du m3 d'eau en millime - SECADENORD",
+      "organization": "secadenord",
+      "resource_id": "b7e87dc1-01a1-4788-b664-92d32606a58b",
+      "resource_name": "Evolution du tarif de vente du m3 d'eau  par la SECADENORD en millime",
+      "rows": 264,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Client:text",
+        "zone:text",
+        "Tarif_vente_eau_par_SECADENORD_millime:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "Client": "SONEDE ",
+        "zone": "Ghdir El golla ",
+        "Tarif_vente_eau_par_SECADENORD_millime": "49.11"
+      }
+    },
+    {
+      "dataset": "evolution-des-depenses-relatives-a-la-consommation-energetique-de-la-secadenord-en-dinar",
+      "dataset_title": "Evolution des dépenses relatives à la consommation énergétique de la SECADENORD en million dinar",
+      "organization": "secadenord",
+      "resource_id": "fcee7913-93af-4e9b-a61d-0a3cb8aae677",
+      "resource_name": "Evolution des dépenses relatives a la consommation énergétique de la SECADENORD en million dinar",
+      "rows": 12,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Depense totale pour les  complexes de la SECADENORD_en_million_:text",
+        "Depense energetique pour la desserte des clients_en_million_din:text",
+        "Depense energetique pour le transfert y compris Station Taref_e:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "Depense totale pour les  complexes de la SECADENORD_en_million_": "12.288853489",
+        "Depense energetique pour la desserte des clients_en_million_din": "12.288853489",
+        "Depense energetique pour le transfert y compris Station Taref_e": "0"
+      }
+    },
+    {
+      "dataset": "evolution-de-la-consommation-de-l-energie-electrique-par-la-secadenord-kwh",
+      "dataset_title": "Evolution de la consommation de l’énergie électrique par la SECADENORD (million kWh)",
+      "organization": "secadenord",
+      "resource_id": "55bab814-109e-406b-b232-7edbb8ff206f",
+      "resource_name": "Evolution de la consommation de l’énergie  électrique par la SECADENORD en million kWh",
+      "rows": 12,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Energie totale consommee pour les complexes_million_kwh:text",
+        "Energie consommee pour la desserte des clients_million_ kwh:text",
+        "Energie consommee pour le transfert y compris Station Taref_mil:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "Energie totale consommee pour les complexes_million_kwh": "69.407802",
+        "Energie consommee pour la desserte des clients_million_ kwh": "69.407802",
+        "Energie consommee pour le transfert y compris Station Taref_mil": "0"
+      }
+    },
+    {
+      "dataset": "evolution-des-perimetres-publics-irrigues-selon-la-delegation",
+      "dataset_title": "Evolution des Périmètres Publics Irrigués selon la Délégation",
+      "organization": "crda-nabeul",
+      "resource_id": "98115ac2-b1f5-44f0-a74a-0985dcc449dc",
+      "resource_name": "Evolution des Périmètres Publics Irrigués selon la Délégation",
+      "rows": 48,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Superficies_irrigables_ha:text",
+        "Superficies_irriguees_ha:text",
+        "Superficies_exploitees_ha:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "NABEUL",
+        "Superficies_irrigables_ha": "433",
+        "Superficies_irriguees_ha": "200",
+        "Superficies_exploitees_ha": "220"
+      }
+    },
+    {
+      "dataset": "evolution-des-perimetres-irrigues-prives-selon-la-delegation",
+      "dataset_title": "Evolution des Périmètres Irrigués Privés selon la Délégation - Gouvernorat de Nabeul",
+      "organization": "crda-nabeul",
+      "resource_id": "eb59dea6-6f14-4ae8-aa44-4d054580307d",
+      "resource_name": "Evolution des Périmètres Irrigués Privés selon la Délégation",
+      "rows": 48,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "DELEGATION:text",
+        "superficies_exploitees_ha:text",
+        "superficies_irriguees_ha:text",
+        "superficies_irrigables_ha:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "DELEGATION": "NABEUL",
+        "superficies_exploitees_ha": "87",
+        "superficies_irriguees_ha": "80",
+        "superficies_irrigables_ha": "80"
+      }
+    },
+    {
+      "dataset": "peche",
+      "dataset_title": "Pêche -  Gouvernorat de Ben Arous",
+      "organization": "crda-ben-arous",
+      "resource_id": "adb1b9ee-9bf5-485f-b7b2-d636a6b3bfcc",
+      "resource_name": "Production des produits de la pêche",
+      "rows": 11,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Peche cotiere:text",
+        "Peche d'Anguille:text",
+        "Peche dans les barrages et les lacs:text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2017",
+        "Peche cotiere": "232.575",
+        "Peche d'Anguille": "14.026",
+        "Peche dans les barrages et les lacs": "2.278",
+        "None": null
+      }
+    },
+    {
+      "dataset": "peche",
+      "dataset_title": "Pêche -  Gouvernorat de Ben Arous",
+      "organization": "crda-ben-arous",
+      "resource_id": "87f55f74-c214-479b-a8ef-dd150cbfa01f",
+      "resource_name": "Investissement en pêche ",
+      "rows": 11,
+      "fields": [
+        "_id:int",
+        "lsn@:text",
+        "`dd_lmlft:text",
+        "lklf@_ljmly@_(d):text",
+        "lmnH@_(d):text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "lsn@": "2017",
+        "`dd_lmlft": "18",
+        "lklf@_ljmly@_(d)": "64099",
+        "lmnH@_(d)": "21750",
+        "None": null
+      }
+    },
+    {
+      "dataset": "evolution-de-la-superficie-des-perimetres-irrigues-prives",
+      "dataset_title": "Evolution de la superficie des périmètres irrigués privés - Gouvernorat de Monastir",
+      "organization": "crda-monastir",
+      "resource_id": "b2164a08-c1ea-48d6-a5a9-c6893f89827a",
+      "resource_name": "Evolution de la superficie des périmètres irrigués privés",
+      "rows": 33,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Superficies_irrigables_Ha:text",
+        "Superficies_irriguees_Ha:text",
+        "Superficies_exploitees_Ha:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "monastir",
+        "Superficies_irrigables_Ha": "3",
+        "Superficies_irriguees_Ha": "2",
+        "Superficies_exploitees_Ha": "0"
+      }
+    },
+    {
+      "dataset": "evolution-de-la-superficie-desperimetres-irrigues-publics",
+      "dataset_title": "Evolution de la superficie des périmètres irrigués publics - Gouvernorat de Monastir",
+      "organization": "crda-monastir",
+      "resource_id": "29229874-8aab-4222-9552-8a091e69ade8",
+      "resource_name": "Evolution de la superficie des périmètres irrigués publics",
+      "rows": 39,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Superficie_ irrigables_Ha:text",
+        "Superficies_irriguees_Ha:text",
+        "Superficies_exploitees_Ha:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "monastir",
+        "Superficie_ irrigables_Ha": "185",
+        "Superficies_irriguees_Ha": "110",
+        "Superficies_exploitees_Ha": "24"
+      }
+    },
+    {
+      "dataset": "exploitation-totale-des-ressources-en-eau-souterraines-mm3",
+      "dataset_title": "Exploitation  des ressources en eau souterraines",
+      "organization": "dgre",
+      "resource_id": "8903d977-a3d2-493f-8e0c-ce77c36897a7",
+      "resource_name": "Exploitation  des ressources en eau souterraines (Mm3)",
+      "rows": 9,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Exploitation_des_nappes_profondes_ Mm3:text",
+        "Exploitation_ des_nappes_ phreatiques_ Mm3:text",
+        "Exploitation_ totale_ des_ ressources_ en_ eau_ souterraines_ M:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2015",
+        "Exploitation_des_nappes_profondes_ Mm3": "1705",
+        "Exploitation_ des_nappes_ phreatiques_ Mm3": "903",
+        "Exploitation_ totale_ des_ ressources_ en_ eau_ souterraines_ M": "2608"
+      }
+    },
+    {
+      "dataset": "evolution-des-superficies-agricoles-equipees-en-materiel-d-economie-d-eau-selon-le-mode-d-irrigation",
+      "dataset_title": "Evolution des superficies agricoles équipées en matériel d'économie d'eau selon le mode d'irrigation",
+      "organization": "crda-sfax",
+      "resource_id": "69c0ed8d-6de7-442a-b245-bfc5a700d0ca",
+      "resource_name": "Evolution des superficies agricoles équipées en matériel d'économie d'eau selon le mode d'irrigation",
+      "rows": 17,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Superficies_irriguees_ha:text",
+        "Subventions_accorders_DT:text",
+        "Agriculteurs_beneficiaires:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2009",
+        "Superficies_irriguees_ha": "373.8",
+        "Subventions_accorders_DT": "304.74",
+        "Agriculteurs_beneficiaires": null
+      }
+    },
+    {
+      "dataset": "superficie-des-perimetres-irrigues-prives-et-publics-a-medenine",
+      "dataset_title": "Périmètres irrigués (privés et publics) - Gouvernorat de Medenine",
+      "organization": "crda-medenine",
+      "resource_id": "aea6678e-ce84-454a-883c-e364fcc63a7f",
+      "resource_name": "Périmètres irrigués (privés et publics) - Gouvernorat de Medenine",
+      "rows": 36,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre_des_perimetres_publics:text",
+        "Superficie_irrigable_ha_perimetres_publics:text",
+        "Superficie_irriguee_ha_perimetres_publics:text",
+        "Nombre_des_perimetres_prives:text",
+        "Superficie_irrigable_ha_perimetres_prives:text",
+        "Superficie_irriguee_ha_perimetres_prives:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "Médenine Sud",
+        "Nombre_des_perimetres_publics": "2",
+        "Superficie_irrigable_ha_perimetres_publics": "80",
+        "Superficie_irriguee_ha_perimetres_publics": "80",
+        "Nombre_des_perimetres_prives": "180",
+        "Superficie_irrigable_ha_perimetres_prives": "280",
+        "Superficie_irriguee_ha_perimetres_prives": "316"
+      }
+    },
+    {
+      "dataset": "perimetres-irrigues-gouvernorat-de-ariana",
+      "dataset_title": "Périmètres irrigués - Gouvernorat de Ariana",
+      "organization": "crda-ariana",
+      "resource_id": "1c5e529b-b023-498e-970d-dc1517f5a482",
+      "resource_name": "Evolution des périmètres irrigués publics selon la délégation ",
+      "rows": 88,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Superficies_irrigables_ha:text",
+        "Superficies_irriguees_ha:text",
+        "Superficies_exploitees_ha:text",
+        "Code_geographique:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "Delegation": "أريانة المدينة",
+        "Superficies_irrigables_ha": "0",
+        "Superficies_irriguees_ha": "0",
+        "Superficies_exploitees_ha": "0",
+        "Code_geographique": "1251"
+      }
+    },
+    {
+      "dataset": "perimetres-irrigues-gouvernorat-de-ariana",
+      "dataset_title": "Périmètres irrigués - Gouvernorat de Ariana",
+      "organization": "crda-ariana",
+      "resource_id": "247cdb5c-5455-4f22-ace7-3210c1a5088c",
+      "resource_name": "Evolution des périmètres irrigués privés selon la délégation",
+      "rows": 88,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Superficies_irrigables_ha:text",
+        "Superficies_irriguees_ha:text",
+        "Superficies_exploitees_ha:text",
+        "Code_geographique:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "Delegation": "أريانة المدينة",
+        "Superficies_irrigables_ha": "0",
+        "Superficies_irriguees_ha": "0",
+        "Superficies_exploitees_ha": "0",
+        "Code_geographique": "1251"
+      }
+    },
+    {
+      "dataset": "perimetres-irrigues-gouvernorat-de-ariana",
+      "dataset_title": "Périmètres irrigués - Gouvernorat de Ariana",
+      "organization": "crda-ariana",
+      "resource_id": "aeb5d14b-9328-42cf-a1b7-8121800b50af",
+      "resource_name": "Evolution des indicateurs des périmètres irrigués  ",
+      "rows": 88,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Taux_intensification_public_%:text",
+        "Taux_intensification_prive_%:text",
+        "Taux_exploitation_public_%:text",
+        "Taux_exploitation_prive_%:text",
+        "Code_geographique:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "Delegation": "أريانة المدينة",
+        "Taux_intensification_public_%": "0",
+        "Taux_intensification_prive_%": "0",
+        "Taux_exploitation_public_%": "0",
+        "Taux_exploitation_prive_%": "0",
+        "Code_geographique": "1251"
+      }
+    },
+    {
+      "dataset": "les-ressources-en-eau-dans-la-region-de-gafsa-pendant-l-annee-2021",
+      "dataset_title": "Ressources en eau - Gouvernorat de Gafsa",
+      "organization": "crda-gafsa",
+      "resource_id": "820424b0-d731-487f-9c92-f8cd9392460e",
+      "resource_name": "Ressources en eau - Gouvernorat de Gafsa ",
+      "rows": 30,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Ressources:text",
+        "Ressources disponibles (million m3/an):text",
+        "Ressources exploitees (million m3/an):text",
+        "Taux d'exploitation (%):text",
+        "Nombre de puits:text",
+        "Nombre de puits equipes:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Ressources": "المياه الجوفية",
+        "Ressources disponibles (million m3/an)": "128.39999999999998",
+        "Ressources exploitees (million m3/an)": "173.47",
+        "Taux d'exploitation (%)": "1.3510124610591903",
+        "Nombre de puits": "9182",
+        "Nombre de puits equipes": "6945"
+      }
+    },
+    {
+      "dataset": "groupements-de-l-eau-potable-gda-sfax",
+      "dataset_title": "Groupements d'Eau Potable (GDA Sfax)",
+      "organization": "crda-sfax",
+      "resource_id": "ec1feb2d-ec9f-437e-bf53-a321a0ee7d77",
+      "resource_name": "GDA_eau_potable.xlsx",
+      "rows": 81,
+      "fields": [
+        "_id:int",
+        "Nom_GDA:text",
+        "Annee_creation:text",
+        "Delegation:text",
+        "Vocation:text",
+        "Nombre_famille_beneficiaire_2022:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Nom_GDA": "Bouladhiab",
+        "Annee_creation": "1990-01-23 00:00:00",
+        "Delegation": "Agreb",
+        "Vocation": "Eau potable",
+        "Nombre_famille_beneficiaire_2022": "871"
+      }
+    },
+    {
+      "dataset": "documents_livres_ressources_hydrauliques",
+      "dataset_title": "Documents et livres sur l'eau et  les ressources Hydrauliques",
+      "organization": "onagri-dept",
+      "resource_id": "19b0bb80-bebc-41a0-acaa-d6658e317154",
+      "resource_name": "documents livres ressources hydrauliques",
+      "rows": 113,
+      "fields": [
+        "_id:int",
+        "N:text",
+        "Titre:text",
+        "Auteur:text",
+        "Annee:text",
+        "Nom_fichier:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "N": "1",
+        "Titre": "Projet d’intensification agricole des périmètres irrigues de Tunisie rapport de phase 1 annexes version définitive ",
+        "Auteur": "DGRREE, Banque Mondiale",
+        "Annee": "2018",
+        "Nom_fichier": "1-RH"
+      }
+    },
+    {
+      "dataset": "desserte-en-eau-potable-gouvernorat-de-siliana",
+      "dataset_title": "Desserte en eau potable- Gouvernorat de Siliana",
+      "organization": "crda-siliana",
+      "resource_id": "091160f2-f508-425f-9496-6bfbc0b3b1ae",
+      "resource_name": "Desserte en eau potable par délégation (milieu non communal) ",
+      "rows": 60,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Population_non_communal:text",
+        "Genie_rural_Nbre_population_desservie:text",
+        "Genie_rural_Taux_desserte(%):text",
+        "Sonede_Nbre_population_desservie:text",
+        "Sonede_Taux_desserte(%):text",
+        "Nbre_total_population_desservie:text",
+        "Nbre_total_Taux_desserte(%):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Delegation": "Siliana Nord",
+        "Population_non_communal": "8 070",
+        "Genie_rural_Nbre_population_desservie": "4 616",
+        "Genie_rural_Taux_desserte(%)": "0.572",
+        "Sonede_Nbre_population_desservie": "3 085",
+        "Sonede_Taux_desserte(%)": "0.382",
+        "Nbre_total_population_desservie": "7 701",
+        "Nbre_total_Taux_desserte(%)": "0.954"
+      }
+    },
+    {
+      "dataset": "associations-d-interets-collectifs-eau",
+      "dataset_title": "Associations d'Intérêts Collectifs  Eau - Gouvernorat de Tozeur",
+      "organization": "crda-tozeur",
+      "resource_id": "94deb5ba-944c-49ae-b87d-1e4572b9e6f9",
+      "resource_name": "Associations d'Intérêts Collectifs  Eau - Gouvernorat de Tozeur",
+      "rows": 21,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation_fr:text",
+        "Delegation_ar:text",
+        "Nombre d'associations d'interets collectifs Eau:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation_fr": "Tozeur",
+        "Delegation_ar": "تــوزر",
+        "Nombre d'associations d'interets collectifs Eau": "22"
+      }
+    },
+    {
+      "dataset": "etat-des-lacs-collinaires-realises-a-beja",
+      "dataset_title": "Les lacs collinaires du Gouvernorat de Béja",
+      "organization": "crda-beja",
+      "resource_id": "ecc4ae1d-96fd-4926-ba1d-eae3b03c5cb8",
+      "resource_name": "Etat des lacs collinaires réalisés à Béja",
+      "rows": 59,
+      "fields": [
+        "_id:int",
+        "Anne-programme:text",
+        "Nom-fr:text",
+        "Nom-ar:text",
+        "Delegation:text",
+        "Secteur:text",
+        "Cap-init_m3:text",
+        "Cap-Sed_M3:text",
+        "Sup-BV_ha:text",
+        "Cout_paye_milleDT:text",
+        "Equip:text",
+        "Objectif:text",
+        "Financement:text",
+        "Latitude-UTM_m:text",
+        "Longitude-UTM_m:text",
+        "Latitude_DD:text",
+        "Longitude_DD:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Anne-programme": "1988",
+        "Nom-fr": "Bir El Krouna",
+        "Nom-ar": "بير الكرونة",
+        "Delegation": "NEFZA",
+        "Secteur": "Jamila",
+        "Cap-init_m3": "35000",
+        "Cap-Sed_M3": "0",
+        "Sup-BV_ha": "40",
+        "Cout_paye_milleDT": "32000,000",
+        "Equip": "Non",
+        "Objectif": "Protection",
+        "Financement": "ODESYPANO",
+        "Latitude-UTM_m": "505967",
+        "Longitude-UTM_m": "4088589",
+        "Latitude_DD": "36.941878532",
+        "Longitude_DD": "9.066135869"
+      }
+    },
+    {
+      "dataset": "nombre-global-de-branchement-au-reseau-d-eau-potable-realise-par-la-sonede",
+      "dataset_title": "Branchements au réseau d'eau potable réalisé par la SONEDE",
+      "organization": "sonede",
+      "resource_id": "a9aff98e-e29f-4cdc-a8c1-494019c39d23",
+      "resource_name": "Nombre de branchements réalisés par la SONEDE en 2019 par région",
+      "rows": 40,
+      "fields": [
+        "_id:int",
+        "region:text",
+        "entreprise:text",
+        "SONEDE:text",
+        "TOTAL:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "region": "Bizerte ",
+        "entreprise": "1080",
+        "SONEDE": "254",
+        "TOTAL": "1334"
+      }
+    },
+    {
+      "dataset": "desserte-en-eau-potable-globale-annuelle-en-milliers-d-habitant",
+      "dataset_title": "Desserte en eau potable globale annuelle en milliers d'habitant",
+      "organization": "sonede",
+      "resource_id": "fa0c5cdf-9abd-43ff-bbc0-d89ae9e1582c",
+      "resource_name": "Desserte en eau potable globale annuelle en milliers d'habitants",
+      "rows": 24,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Effectif-population-Communal:text",
+        "Effectif-population-non- Communal:text",
+        "Population-Communal-desservie-par-sonede:text",
+        "Population-non-Communal-desservie-par-sonede:text",
+        "Population-non-Communal-desservie-par-genie-rurale:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2000",
+        "Effectif-population-Communal": "6108.989",
+        "Effectif-population-non- Communal": "3441.3366666666666",
+        "Population-Communal-desservie-par-sonede": "6108.989",
+        "Population-non-Communal-desservie-par-sonede": "1380.4595455782396",
+        "Population-non-Communal-desservie-par-genie-rurale": "1359.196908835534"
+      }
+    },
+    {
+      "dataset": "peche-maritime-et-peche-en-eau-douce-gouvernorat-beja",
+      "dataset_title": "Pêche maritime et pêche en eau douce - Gouvernorat de Beja",
+      "organization": "crda-beja",
+      "resource_id": "4189ff42-3c43-4584-b592-f3b2f063a86d",
+      "resource_name": "Pêche maritime selon les délégations - Gouvernorat de Béja",
+      "rows": 60,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre de barques avec moteur:text",
+        "Nombre de barques sans moteur:text",
+        "Autres moyens de peche:text",
+        "Production (tonne):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Delegation": "باجة الشمالية",
+        "Nombre de barques avec moteur": null,
+        "Nombre de barques sans moteur": null,
+        "Autres moyens de peche": null,
+        "Production (tonne)": null
+      }
+    },
+    {
+      "dataset": "peche-maritime-et-peche-en-eau-douce-gouvernorat-beja",
+      "dataset_title": "Pêche maritime et pêche en eau douce - Gouvernorat de Beja",
+      "organization": "crda-beja",
+      "resource_id": "95635d93-6aea-4911-988c-608cbb24d39b",
+      "resource_name": "Pêche en eau douce selon les délégation ",
+      "rows": 60,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre de barques avec moteur:text",
+        "Nombre de barques sans moteur:text",
+        "Autres moyens de peche:text",
+        "Production (tonne):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2020",
+        "Delegation": "باجة الشمالية",
+        "Nombre de barques avec moteur": null,
+        "Nombre de barques sans moteur": null,
+        "Autres moyens de peche": null,
+        "Production (tonne)": "0"
+      }
+    },
+    {
+      "dataset": "alimentation-en-eau-potable-de-la-population-rurale-gouvernorat-de-kef",
+      "dataset_title": "Alimentation en eau potable de la population rurale - Gouvernorat de Kef",
+      "organization": "crda-kef",
+      "resource_id": "357a347b-3e05-4816-8ba4-f0e6b49b4ec3",
+      "resource_name": "Population rurale et taux de desserte en eau potable ",
+      "rows": 36,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Total_population_rurale_habitant:text",
+        "Populaion_desservie_GR_habitant:text",
+        "Genie_rural_taux_desserte(%):text",
+        "Populaion_desservie_SONEDE_habitant:text",
+        "Sonede_taux_desserte(%):text",
+        "Nbre_total_population_desservie_habitant:text",
+        "Total_taux_desserte_(%):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Delegation": "الكاف الشرقية ",
+        "Total_population_rurale_habitant": "11781",
+        "Populaion_desservie_GR_habitant": "4467",
+        "Genie_rural_taux_desserte(%)": "37.92",
+        "Populaion_desservie_SONEDE_habitant": "7132",
+        "Sonede_taux_desserte(%)": "60.54",
+        "Nbre_total_population_desservie_habitant": "11599",
+        "Total_taux_desserte_(%)": "98.46"
+      }
+    },
+    {
+      "dataset": "aep_crda_beja_fin_2018",
+      "dataset_title": "Alimentation en eau potable de la population rurale - Gouvernorat de Béja",
+      "organization": "crda-beja",
+      "resource_id": "bf57de31-b92b-40a3-99a8-6c2b6847d0a6",
+      "resource_name": "Alimentation en eau potable de la population rurale dans le Gouvernorat de Béja - ",
+      "rows": 23,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation-ar:text",
+        "Delegation-fr:text",
+        "Total-population:text",
+        "Populaion rurale-desservie-GR_habitant:text",
+        "%-population-desservie-GR:text",
+        "Populaion rurales-desservie-SONEDE_habitant:text",
+        "%-Population-desservie-SONEDE:text",
+        "Total-population-desservie_habitant:text",
+        "%-Population-totale-desservie:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2024",
+        "Delegation-ar": "باجة الشمالية",
+        "Delegation-fr": "Béja Nord",
+        "Total-population": "22600",
+        "Populaion rurale-desservie-GR_habitant": "17090",
+        "%-population-desservie-GR": "0.7561946902654867",
+        "Populaion rurales-desservie-SONEDE_habitant": "4970",
+        "%-Population-desservie-SONEDE": "0.21991150442477875",
+        "Total-population-desservie_habitant": "22060",
+        "%-Population-totale-desservie": "0.9761061946902655"
+      }
+    },
+    {
+      "dataset": "tarif-de-l-eau-potable-en-vigueur-en-millime-le-metre-cube",
+      "dataset_title": "Tarif de l'eau potable en vigueur en millime le mètre cube",
+      "organization": "sonede",
+      "resource_id": "637510b8-3119-49e2-9fe5-94decba75c2c",
+      "resource_name": "Tarif de l'eau potable en vigueur en millime par mètre cube",
+      "rows": 223,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Tranche-metre-cube-par-trimestre:text",
+        "Tarif de l'eau potable_millimes_par_m3:text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2019",
+        "Tranche-metre-cube-par-trimestre": "0-20",
+        "Tarif de l'eau potable_millimes_par_m3": "200",
+        "None": null
+      }
+    },
+    {
+      "dataset": "tarif-de-l-eau-potable-en-vigueur-en-millime-le-metre-cube",
+      "dataset_title": "Tarif de l'eau potable en vigueur en millime le mètre cube",
+      "organization": "sonede",
+      "resource_id": "aa7078d9-0a3b-4c8b-8e05-18f41f541779",
+      "resource_name": "Redevance fixe par trimestre",
+      "rows": 1,
+      "fields": [
+        "_id:int",
+        "diametre-du-compteur-en-mm:text",
+        "15:text",
+        "20:text",
+        "30:text",
+        "40:text",
+        "60-80:text",
+        "100:text",
+        "150:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "diametre-du-compteur-en-mm": "redevance-en-dinars",
+        "15": "7.5",
+        "20": "13.4",
+        "30": "24.9",
+        "40": "45.6",
+        "60-80": "116",
+        "100": "187",
+        "150": "486"
+      }
+    },
+    {
+      "dataset": "production-de-l-eau-potable-par-pole-en-million-de-m3",
+      "dataset_title": "Production de l'eau potable par pôle en million de m3",
+      "organization": "sonede",
+      "resource_id": "a77e0c63-ee86-40b4-8454-0172e81d1d2d",
+      "resource_name": "Production de l'eau potable par pôle en million de m3  ",
+      "rows": 64,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Poles de production:text",
+        "Production_eau_potable_par_pole_m3:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2017",
+        "Poles de production": "Bizerte ",
+        "Production_eau_potable_par_pole_m3": "35.066402"
+      }
+    },
+    {
+      "dataset": "volume-d-eau-potable-distribue-par-la-sonede-en-1000-m3",
+      "dataset_title": "Volume d'eau potable distribué par la SONEDE en 1000 m3",
+      "organization": "sonede",
+      "resource_id": "b5261359-5d4c-4f82-9249-7840bf094c33",
+      "resource_name": "Volume d'eau mensuel distribué par gouvernorat en 1000 m3.",
+      "rows": 156,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Gouvernorat:text",
+        "Janvier:text",
+        "Fevrier:text",
+        "Mars:text",
+        "Avril:text",
+        "Mai:text",
+        "Juin:text",
+        "Juillet:text",
+        "Aout:text",
+        "Septembre:text",
+        "Octobre:text",
+        "Novembre:text",
+        "Decembre:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2019",
+        "Gouvernorat": "Bizerte",
+        "Janvier": "1552.737",
+        "Fevrier": "1440.607",
+        "Mars": "1573.625",
+        "Avril": "1616.858",
+        "Mai": "1734.005",
+        "Juin": "1879.846",
+        "Juillet": "2355.176",
+        "Aout": "2310.526",
+        "Septembre": "1923.263",
+        "Octobre": "1857.119",
+        "Novembre": "1708.835",
+        "Decembre": "1686.069"
+      }
+    },
+    {
+      "dataset": "2002-2019",
+      "dataset_title": "Consommation  d'eau potable globale facturée par secteur en 1000 m3",
+      "organization": "sonede",
+      "resource_id": "16e22ac9-aab5-45d2-a5ea-735af6dc317f",
+      "resource_name": "Consommation facturée globale par secteur en 1000 m3 ",
+      "rows": 184,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Secteur:text",
+        "Consommation _facturee_globale_par secteur_1000_m3:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2002",
+        "Secteur": "Domestique-branché",
+        "Consommation _facturee_globale_par secteur_1000_m3": "203698.359"
+      }
+    },
+    {
+      "dataset": "liste-des-groupements-de-developpement-agricole-dans-le-gouvernorat-de-kasserine",
+      "dataset_title": "Liste des groupements chargés de la gestion de l'Eau - Gouvernorat de Kasserine",
+      "organization": "crda-kasserine",
+      "resource_id": "22914920-40e4-43e7-8b5c-de3c68f4413b",
+      "resource_name": "Liste des groupements de développement agricole chargés de la gestion de l'eau -  Gouvernorat de Kasserine",
+      "rows": 26,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Groupement d'eau potable:text",
+        "Groupement d'irrigation:text",
+        "Groupements mixte:text",
+        "Groupement equipes temporairement:text",
+        "Nombre total de groupements:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Delegation": "القصرين.ش",
+        "Groupement d'eau potable": "0",
+        "Groupement d'irrigation": "2",
+        "Groupements mixte": "0",
+        "Groupement equipes temporairement": "1",
+        "Nombre total de groupements": "3"
+      }
+    },
+    {
+      "dataset": "consommation-de-l-eau-potable-par-le-secteur-touristique-en-litre-par-jour-par-lit-occupe",
+      "dataset_title": "Consommation de l'eau potable par le secteur touristique en litre par jour par lit",
+      "organization": "sonede",
+      "resource_id": "e6bb95fa-293d-40a2-9f64-9cdc45cbb762",
+      "resource_name": "Evolution de la consommation de l'eau potable par le secteur touristique en litre par jour par lit ",
+      "rows": 177,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Designation:text",
+        "Consommation_eau_potable_secteur_touristique_litre_par_jour:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2002",
+        "Designation": "interieur_tunisie_par_lit_occupé",
+        "Consommation_eau_potable_secteur_touristique_litre_par_jour": "542.909309388495"
+      }
+    },
+    {
+      "dataset": "volume-d-eau-potable-global-annuel-consomme-facture-par-usage-et-par-region-en-1000-metre-cube",
+      "dataset_title": "Consommation d'eau potable globale annuelle  par usage et par région en 1000 mètre cube",
+      "organization": "sonede",
+      "resource_id": "38fd2bad-8544-4c5f-8e95-b1fc1e9a7bf3",
+      "resource_name": "Consommation eau potable  par usage et par région en 1000 mètre cube",
+      "rows": 684,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Usage:text",
+        "Code-district:text",
+        "Domestique-branche:text",
+        "Domestique-non-branche:text",
+        "Commerce:text",
+        "administration:text",
+        "Municipal:text",
+        "Industrie:text",
+        "Tourisme:text",
+        "Divers:text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2007",
+        "Usage": "Bizerte ",
+        "Code-district": "45",
+        "Domestique-branche": "9152.219000000001",
+        "Domestique-non-branche": "189.86700000000002",
+        "Commerce": "234.41199999999998",
+        "administration": "1339.7329999999997",
+        "Municipal": "207.32799999999997",
+        "Industrie": "1194.5900000000001",
+        "Tourisme": "156.13299999999998",
+        "Divers": "170.14",
+        "None": null
+      }
+    },
+    {
+      "dataset": "consommation-unitaire-de-l-eau-potable-facturee-par-abonne-du-secteur-collectif-en-m3-par-an",
+      "dataset_title": "Consommation unitaire de l'eau potable facturée par abonné du secteur collectif en m3 par an",
+      "organization": "sonede",
+      "resource_id": "356a615a-65f4-4cf2-959f-1cdeec5b53d6",
+      "resource_name": "Consommation unitaire de l'eau potable facturée par abonné du secteur collectif en m3 par an",
+      "rows": 69,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Secteur collectif:text",
+        "Consommation_eau_potable_m3_par an_par abonne:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2002",
+        "Secteur collectif": "collectif Intérieur Tunisie",
+        "Consommation_eau_potable_m3_par an_par abonne": "516.2154931038059"
+      }
+    },
+    {
+      "dataset": "consommation-unitaire-de-l-eau-potable-facturee-par-abonne-du-secteur-industriel-en-m3-par-an",
+      "dataset_title": "Consommation unitaire de l'eau potable facturée par abonné du secteur industriel en m3 par an",
+      "organization": "sonede",
+      "resource_id": "c1628873-c930-4a45-baa7-9d3a9f7abfa8",
+      "resource_name": "Consommation unitaire de l'eau potable facturée par abonné du secteur industriel en m3 par an ",
+      "rows": 69,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Secteur industriel:text",
+        "Consommation_eau_potable_m3_par_an_par_abonne:text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2002",
+        "Secteur industriel": "industrie Intérieur Tunisie",
+        "Consommation_eau_potable_m3_par_an_par_abonne": "2422.8143901068015",
+        "None": null
+      }
+    },
+    {
+      "dataset": "groupements-de-developpement-agricole-gouvernorat-de-kef",
+      "dataset_title": "Groupements de Développement Agricole - Gouvernorat de Kef",
+      "organization": "crda-kef",
+      "resource_id": "42c15417-3296-4d95-9ca3-4730ad24f389",
+      "resource_name": "Groupement de développement agricole eau potable et irrigation",
+      "rows": 39,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nbre_GDA_eau_potable_actif:text",
+        "Nbre_GDA_eau_potable_inactif:text",
+        "Nbre_GDA_irrigation_actif:text",
+        "Nbre_GDA_irrigation_inactif:text",
+        "Nbre_mixte(potable+irrigation)_actif:text",
+        "Nbre_mixte_inactif:text",
+        "Total_actif:text",
+        "Total_inactif:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Delegation": "الكاف الشرقية",
+        "Nbre_GDA_eau_potable_actif": "5",
+        "Nbre_GDA_eau_potable_inactif": "0",
+        "Nbre_GDA_irrigation_actif": "3",
+        "Nbre_GDA_irrigation_inactif": "1",
+        "Nbre_mixte(potable+irrigation)_actif": "0",
+        "Nbre_mixte_inactif": "0",
+        "Total_actif": "8",
+        "Total_inactif": "1"
+      }
+    },
+    {
+      "dataset": "groupements-de-developpement-agricole-gouvernorat-de-kef",
+      "dataset_title": "Groupements de Développement Agricole - Gouvernorat de Kef",
+      "organization": "crda-kef",
+      "resource_id": "7c159e4e-5ec4-4b5a-9700-827e1d5344dd",
+      "resource_name": "Groupements de Développement Agricole",
+      "rows": 84,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nom du groupement:text",
+        "Zone_intervention:text",
+        "Local_tel:text",
+        "Activite:text",
+        "Date_creation:text",
+        "Nbre_adherants:text",
+        "Derniere_session_generale:text",
+        "Remarques:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Delegation": "نبر",
+        "Nom du groupement": "مجمع \"الصيادين\"",
+        "Zone_intervention": "ملاق",
+        "Local_tel": "95910168",
+        "Activite": "صيد وترويج الاسماك",
+        "Date_creation": "2004-11-22 00:00:00",
+        "Nbre_adherants": "12",
+        "Derniere_session_generale": "2023-02-28 00:00:00",
+        "Remarques": "ناشط"
+      }
+    },
+    {
+      "dataset": "groupements-de-developpement-gouvernorat-de-beja",
+      "dataset_title": "Groupements de développement  - Gouvernorat de Béja",
+      "organization": "crda-beja",
+      "resource_id": "b12952d2-7d04-47be-939d-7170caebb9c1",
+      "resource_name": "Groupements de développement - Gouvernorat de Béja",
+      "rows": 20,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre de groupements_eau potable:text",
+        "Nombre de beneficiaires_eau potable:text",
+        "Nombre de groupements_Irrigation:text",
+        "Superficie_irriguee (ha):text",
+        "Nombre de beneficiaires_irrigation:text",
+        "Nombre total de groupements:text",
+        "Nombre total de beneficiaires:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2024",
+        "Delegation": "Béja Nord",
+        "Nombre de groupements_eau potable": "21",
+        "Nombre de beneficiaires_eau potable": "17069",
+        "Nombre de groupements_Irrigation": "2",
+        "Superficie_irriguee (ha)": "194",
+        "Nombre de beneficiaires_irrigation": "73",
+        "Nombre total de groupements": "23",
+        "Nombre total de beneficiaires": "17142"
+      }
+    },
+    {
+      "dataset": "groupements-de-developpement-gouvernorat-de-beja",
+      "dataset_title": "Groupements de développement  - Gouvernorat de Béja",
+      "organization": "crda-beja",
+      "resource_id": "4a7be0bb-8587-49a4-9d3d-6887e4b81eab",
+      "resource_name": "Groupements de développement dans le secteur de services agricole ",
+      "rows": 10,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre total:text",
+        "Nombre de groupements actifs:text",
+        "Nombre de beneficiaires:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2025",
+        "Delegation": "Béja Nord",
+        "Nombre total": "1",
+        "Nombre de groupements actifs": "1",
+        "Nombre de beneficiaires": "26"
+      }
+    },
+    {
+      "dataset": "groupements-de-developpement-gouvernorat-de-beja",
+      "dataset_title": "Groupements de développement  - Gouvernorat de Béja",
+      "organization": "crda-beja",
+      "resource_id": "41203834-1496-4567-9cdd-34b818a6e728",
+      "resource_name": "Répartition des groupements de développement selon la spécialité",
+      "rows": 6,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Specialite:text",
+        "Nombre:text",
+        "Nombre de beneficiaires:text",
+        "Activites:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2025",
+        "Specialite": "الإنتاج الحيواني",
+        "Nombre": "2",
+        "Nombre de beneficiaires": "124",
+        "Activites": "تربية النحل  و إ نتاج العسل البيولوجي -تربية الأغنام"
+      }
+    },
+    {
+      "dataset": "20020-2019",
+      "dataset_title": "Nombre global d'abonnés à la SONEDE par usage",
+      "organization": "sonede",
+      "resource_id": "167d096b-c39e-4427-9234-a424afe21181",
+      "resource_name": "Evolution du nombre global d'abonnés à la SONEDE par usage.",
+      "rows": 93,
+      "fields": [
+        "_id:int",
+        "Annee_trimestre:text",
+        "Domestique_branche:text",
+        "Domestique_non_branche:text",
+        "Commerce:text",
+        "Administration:text",
+        "Municipal:text",
+        "Industrie:text",
+        "Tourisme:text",
+        "Divers:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee_trimestre": "2002 - 1T",
+        "Domestique_branche": "1551893",
+        "Domestique_non_branche": "925",
+        "Commerce": "38178",
+        "Administration": "25663",
+        "Municipal": "11008",
+        "Industrie": "11293",
+        "Tourisme": "1387",
+        "Divers": "1167"
+      }
+    },
+    {
+      "dataset": "les-groupements",
+      "dataset_title": "Groupements de Développement Agricole - Gouvernorat de Jendouba",
+      "organization": "crda-jendouba",
+      "resource_id": "df3b4e82-ac0a-43ee-9e79-bf3266990f90",
+      "resource_name": "Groupements d'eau potable",
+      "rows": 40,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre de groupements:text",
+        "Nombre de Famille:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "Jendouba",
+        "Nombre de groupements": "2",
+        "Nombre de Famille": "123"
+      }
+    },
+    {
+      "dataset": "les-groupements",
+      "dataset_title": "Groupements de Développement Agricole - Gouvernorat de Jendouba",
+      "organization": "crda-jendouba",
+      "resource_id": "1bb79630-562f-40f6-b3a7-2bdd683da1a6",
+      "resource_name": "Groupements d'irrigation (petits périmètres) ",
+      "rows": 40,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Gouvernorat:text",
+        "Nombre:text",
+        "Superficie (Ha):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Gouvernorat": "Jendouba",
+        "Nombre": "0",
+        "Superficie (Ha)": "0"
+      }
+    },
+    {
+      "dataset": "les-groupements",
+      "dataset_title": "Groupements de Développement Agricole - Gouvernorat de Jendouba",
+      "organization": "crda-jendouba",
+      "resource_id": "5b99a950-b2ba-455d-b43f-13838dba43ca",
+      "resource_name": "Groupements de Forêts",
+      "rows": 40,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre:text",
+        "Beneficiaires:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "Jendouba",
+        "Nombre": "0",
+        "Beneficiaires": "0"
+      }
+    },
+    {
+      "dataset": "les-groupements",
+      "dataset_title": "Groupements de Développement Agricole - Gouvernorat de Jendouba",
+      "organization": "crda-jendouba",
+      "resource_id": "b6d03560-819f-4018-b8c3-bdfe5511a274",
+      "resource_name": "Groupements de Développement ",
+      "rows": 40,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre:text",
+        "Beneficiaires:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Delegation": "Jendouba",
+        "Nombre": "3",
+        "Beneficiaires": "55"
+      }
+    },
+    {
+      "dataset": "evolution-des-ressources-hydriques-par-nappes-phreatique-gouvernorat-de-ben-arous",
+      "dataset_title": "Evolution des ressources hydriques par nappes phréatique - Gouvernorat de Ben Arous",
+      "organization": "crda-ben-arous",
+      "resource_id": "1ae5c15c-44bb-4603-8223-622370761ef5",
+      "resource_name": "Evolution des ressources hydriques par nappe phréatique ",
+      "rows": 12,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom_nappe_fr:text",
+        "Nom_nappe_ar:text",
+        "Nbre_puits:text",
+        "Ressources_(Mm3):text",
+        "Exploitation_(Mm3):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2024",
+        "Nom_nappe_fr": "Plaine mornag",
+        "Nom_nappe_ar": "ترسبات سهل مرناق",
+        "Nbre_puits": "1340",
+        "Ressources_(Mm3)": "6.96",
+        "Exploitation_(Mm3)": "13.774"
+      }
+    },
+    {
+      "dataset": "evolution-de-l-exploitation-des-lacs-collinaires-crda-manouba",
+      "dataset_title": "Evolution de l'exploitation des lacs collinaires - Gouvernorat de Manouba",
+      "organization": "crda-manouba",
+      "resource_id": "cf508029-f033-4434-a8b6-f962e9200d46",
+      "resource_name": "Evolution de l'exploitation des lacs collinaire - Gouvernorat de Manouba",
+      "rows": 88,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "DELEGATION:text",
+        "Nombre:text",
+        "Capacite_milles_m3:text",
+        "Reserve_milles_m3:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2014",
+        "DELEGATION": "MANOUBA",
+        "Nombre": "0",
+        "Capacite_milles_m3": "0",
+        "Reserve_milles_m3": "0"
+      }
+    },
+    {
+      "dataset": "evolution-du-taux-de-branchement-global-des-menages-au-reseau-de-la-sonede",
+      "dataset_title": "Branchement  des ménages au réseau de la SONEDE",
+      "organization": "sonede",
+      "resource_id": "70e3496c-8425-4d10-a36a-ecaa7b7f2597",
+      "resource_name": " Branchement global annuel des ménages ( en milliers) au réseau de la SONEDE",
+      "rows": 22,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Effectif_menages_communal:text",
+        "Effectif_menages_non_communal:text",
+        "Menages_communal_branche:text",
+        "Menages_non_communal_branche:text",
+        "Taux_branchement_comm:text",
+        "Taux_branchement_non_comm:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2002",
+        "Effectif_menages_communal": "1438.6308549037544",
+        "Effectif_menages_non_communal": "684.732565863042",
+        "Menages_communal_branche": "1390.3827316605277",
+        "Menages_non_communal_branche": "262.70256674061045",
+        "Taux_branchement_comm": "0.9664624715375963",
+        "Taux_branchement_non_comm": "0.38365718214307243"
+      }
+    },
+    {
+      "dataset": "taux-de-branchement-des-menages-par-gouvernorat-au-reseau-de-la-sonede",
+      "dataset_title": "Branchement des ménages par gouvernorat au réseau de la SONEDE",
+      "organization": "sonede",
+      "resource_id": "55600737-1ae4-4e18-8332-84ce60febf00",
+      "resource_name": "Taux de branchement des ménages par gouvernorat au réseau de la SONEDE ",
+      "rows": 192,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Gouvernorat:text",
+        "Communal:text",
+        "Non Communal:text",
+        "Ensemble:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2018",
+        "Gouvernorat": "Tunis",
+        "Communal": "0.9993815171045608",
+        "Non Communal": "-",
+        "Ensemble": "0.9993815171045608"
+      }
+    },
+    {
+      "dataset": "taux-de-branchement-des-menages-par-gouvernorat-au-reseau-de-la-sonede",
+      "dataset_title": "Branchement des ménages par gouvernorat au réseau de la SONEDE",
+      "organization": "sonede",
+      "resource_id": "2364be4b-d424-4b7c-8b40-6285125db5ca",
+      "resource_name": "Branchement des ménages ( en milliers) par gouvernorat",
+      "rows": 160,
+      "fields": [
+        "_id:int",
+        "None:text",
+        "Annee:text",
+        "Gouvernorat:text",
+        "Effectif_menages_communal:text",
+        "Effectif_menages_non_communal:text",
+        "Menages_communal_branches:text",
+        "Menages_non_communal_branches:text",
+        "Taux_branchement_comm:text",
+        "Taux_branchement_non_comm:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "None": null,
+        "Annee": "2019",
+        "Gouvernorat": "Tunis",
+        "Effectif_menages_communal": "305.6206287729414",
+        "Effectif_menages_non_communal": null,
+        "Menages_communal_branches": "305.43851697594044",
+        "Menages_non_communal_branches": null,
+        "Taux_branchement_comm": "0.9994041246569901",
+        "Taux_branchement_non_comm": "-"
+      }
+    },
+    {
+      "dataset": "ressources-en-eaux-gouvernorat-de-gabes",
+      "dataset_title": "Ressources en eaux - Gouvernorat de Gabes",
+      "organization": "crda-gabes",
+      "resource_id": "7173adf6-a48c-4b8e-9ddf-9c1721dbe361",
+      "resource_name": "Evolution des ressources en eau",
+      "rows": 6,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Source:text",
+        "Ressources_Mm3/an:text",
+        "Quantite_exploite_Mm3/an:text",
+        "Nbre_puits:text",
+        "Nbre_puits_equipes:text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2024",
+        "Source": "Eaux souterrainnes",
+        "Ressources_Mm3/an": "155.8",
+        "Quantite_exploite_Mm3/an": "139.5",
+        "Nbre_puits": "3761",
+        "Nbre_puits_equipes": "3238",
+        "None": null
+      }
+    },
+    {
+      "dataset": "evolution-des-ressources-hydriques-par-nappes-profonde-gouvernorat-de-ben-arous",
+      "dataset_title": "Evolution des ressources hydriques par nappes profonde  - Gouvernorat de Ben Arous",
+      "organization": "crda-ben-arous",
+      "resource_id": "769561ef-3901-4386-9400-495bb31c0bf8",
+      "resource_name": "Evolution des ressources hydriques par nappe profonde ",
+      "rows": 16,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nom_nappe_fr:text",
+        "Nom_nappe_ar:text",
+        "Nbre_puits:text",
+        "Ressources_(Mm3):text",
+        "Exploitation_(Mm3):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2022",
+        "Nom_nappe_fr": "Plaine mornag",
+        "Nom_nappe_ar": "ترسبات سهل مرناق",
+        "Nbre_puits": "432",
+        "Ressources_(Mm3)": "17.4",
+        "Exploitation_(Mm3)": "15.88"
+      }
+    },
+    {
+      "dataset": "groupements-de-developpement-agricole-gouvernorat-de-medenine",
+      "dataset_title": "Groupements de Développement Agricole - Gouvernorat de Médenine",
+      "organization": "crda-medenine",
+      "resource_id": "1468bfed-49f1-4fe0-bffc-5aa853d8f13f",
+      "resource_name": "Groupements de Développement Agricole - Gouvernorat de Médenine",
+      "rows": 30,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre de groupements de developpement:text",
+        "Nombre d'adherents:text",
+        "Nombre de groupements d'eau:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Delegation": "مدنين الشمالية",
+        "Nombre de groupements de developpement": "14",
+        "Nombre d'adherents": "268",
+        "Nombre de groupements d'eau": "7"
+      }
+    },
+    {
+      "dataset": "groupement-de-developpement-agricole-gouvernorat-de-gabes",
+      "dataset_title": "Institutions de développement agricole - Gouvernorat de Gabes",
+      "organization": "crda-gabes",
+      "resource_id": "250989dc-462d-440a-94f7-767f41512cd7",
+      "resource_name": "Sociétés Coopératives",
+      "rows": 12,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nbre_societes:text",
+        "Total_Adherents:text",
+        "Adherents_Feminins:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2024",
+        "Delegation": "قابس المدينة",
+        "Nbre_societes": "6",
+        "Total_Adherents": "457",
+        "Adherents_Feminins": null
+      }
+    },
+    {
+      "dataset": "groupement-de-developpement-agricole-gouvernorat-de-gabes",
+      "dataset_title": "Institutions de développement agricole - Gouvernorat de Gabes",
+      "organization": "crda-gabes",
+      "resource_id": "304729fb-1288-4098-9951-efe98e621205",
+      "resource_name": "Cellules de vulgarisation et centres de rayonnement agricole",
+      "rows": 12,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nbre_vulgarisation_agricole:text",
+        "Nbre_rayonnement_agricole:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2024",
+        "Delegation": "قابس المدينة",
+        "Nbre_vulgarisation_agricole": "1",
+        "Nbre_rayonnement_agricole": null
+      }
+    },
+    {
+      "dataset": "groupement-de-developpement-agricole-gouvernorat-de-gabes",
+      "dataset_title": "Institutions de développement agricole - Gouvernorat de Gabes",
+      "organization": "crda-gabes",
+      "resource_id": "b8bae131-812f-4e4e-9897-836dea7f4a46",
+      "resource_name": "Répartition des Huileries",
+      "rows": 12,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nbre_Huileries:text",
+        "Capacite_Huileries_t/j:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2024",
+        "Delegation": "قابس المدينة",
+        "Nbre_Huileries": null,
+        "Capacite_Huileries_t/j": null
+      }
+    },
+    {
+      "dataset": "groupement-de-developpement-agricole-gouvernorat-de-gabes",
+      "dataset_title": "Institutions de développement agricole - Gouvernorat de Gabes",
+      "organization": "crda-gabes",
+      "resource_id": "32d5013d-4a90-4aa2-9ac0-98a18784cc7c",
+      "resource_name": "Autres Institutions de développement agricole 2024",
+      "rows": 12,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Associations_interets_Collectifs_eau:text",
+        "Nbre_unites_conditionnemt_datte:text",
+        "Capacite_unites_conditionnemt_datte_t/j:text",
+        "Nbre_GDA:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2024",
+        "Delegation": "قابس المدينة",
+        "Associations_interets_Collectifs_eau": "2",
+        "Nbre_unites_conditionnemt_datte": null,
+        "Capacite_unites_conditionnemt_datte_t/j": null,
+        "Nbre_GDA": null
+      }
+    },
+    {
+      "dataset": "groupement-de-developpement-agricole-gouvernorat-de-gabes",
+      "dataset_title": "Institutions de développement agricole - Gouvernorat de Gabes",
+      "organization": "crda-gabes",
+      "resource_id": "bf07d839-8293-48a3-9d5e-5eb27856cccb",
+      "resource_name": "Groupement de développement agricole 2023",
+      "rows": 1,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Nombre_generale_groupements:text",
+        "Groupement_eau_irrigation:text",
+        "Groupement_agricole_biologique:text",
+        "Groupement_peche:text",
+        "Groupement_elevage:text",
+        "Groupement_eau_potable:text",
+        "Groupement _femme_rurale:text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Nombre_generale_groupements": "178",
+        "Groupement_eau_irrigation": "136",
+        "Groupement_agricole_biologique": "2",
+        "Groupement_peche": "8",
+        "Groupement_elevage": "5",
+        "Groupement_eau_potable": "23",
+        "Groupement _femme_rurale": "4",
+        "None": null
+      }
+    },
+    {
+      "dataset": "groupements-de-developpement-agricole-gouvernorat-de-gafsa",
+      "dataset_title": "Groupements de Développement Agricole (2024) - Gouvernorat de Gafsa",
+      "organization": "crda-gafsa",
+      "resource_id": "2824b1e0-f381-4fff-be8b-8306b6655592",
+      "resource_name": "Groupements de Développement Agricole (2024)- Gouvernorat de Gafsa",
+      "rows": 14,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre de groupements de developpement:text",
+        "Nombre d'adherents aux goupements de developpement:text",
+        "Nombre de groupements qui gerent l'eau:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2024",
+        "Delegation": "قفصة الشمالية",
+        "Nombre de groupements de developpement": "4",
+        "Nombre d'adherents aux goupements de developpement": "119",
+        "Nombre de groupements qui gerent l'eau": "26"
+      }
+    },
+    {
+      "dataset": "les-lacs-collinaires-gouvernorat-de-ben-arous",
+      "dataset_title": "Les lacs collinaires - Gouvernorat de Ben Arous",
+      "organization": "crda-ben-arous",
+      "resource_id": "2358dc86-1ea8-479c-9430-7a86330d6c76",
+      "resource_name": "Evolution de l'exploitation des Lacs Collinaires",
+      "rows": 26,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation_fr:text",
+        "Delegation_ar:text",
+        "Nonbre_lacs:text",
+        "CapacitE_retention_(mille_m3):text",
+        "Reserve_(mille_m3):text",
+        "Exploitation:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2023",
+        "Delegation_fr": "Ben Arous",
+        "Delegation_ar": "بن عروس",
+        "Nonbre_lacs": null,
+        "CapacitE_retention_(mille_m3)": null,
+        "Reserve_(mille_m3)": null,
+        "Exploitation": null
+      }
+    },
+    {
+      "dataset": "nappes-profondes-gouvernorat-de-beja",
+      "dataset_title": "Nappes profondes - Gouvernorat de Béja",
+      "organization": "crda-beja",
+      "resource_id": "19603135-671e-4489-ad78-c7fa636543e1",
+      "resource_name": "Nappes profondes - Gouvernorat de Béja",
+      "rows": 32,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nappe:text",
+        "Salinite (g/l):text",
+        "Ressources (million m3):text",
+        "Nombre de sources d'eau (Ayoun):text",
+        "Exploitation des sources d'eau (million m3):text",
+        "Nombre de puits:text",
+        "Exploitation des puits (million m3):text",
+        "Nombre total:text",
+        "Exploitation totale (million m3):text",
+        "None:text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2024",
+        "Delegation": "Béja Nord",
+        "Nappe": "وادي باجة             Oued Béja",
+        "Salinite (g/l)": "0,5-1",
+        "Ressources (million m3)": "3",
+        "Nombre de sources d'eau (Ayoun)": "2",
+        "Exploitation des sources d'eau (million m3)": "0.07",
+        "Nombre de puits": "26",
+        "Exploitation des puits (million m3)": "1.03",
+        "Nombre total": "28",
+        "Exploitation totale (million m3)": "1.1",
+        "None": null
+      }
+    },
+    {
+      "dataset": "lacs-collinaires-gouvernorat-de-sfax",
+      "dataset_title": "Lacs collinaires - Gouvernorat de Sfax",
+      "organization": "crda-sfax",
+      "resource_id": "d169705a-a0e1-4007-b8ed-3a0a9344db5e",
+      "resource_name": " Lacs collinaires - Gouvernorat de Sfax",
+      "rows": 63,
+      "fields": [
+        "_id:int",
+        "Annee:text",
+        "Delegation:text",
+        "Nombre de lacs:text",
+        "Capacite de stockage (mille m3):text",
+        "Quantite mobilisee (mille m3):text"
+      ],
+      "sample": {
+        "_id": 1,
+        "Annee": "2018",
+        "Delegation": "عقارب",
+        "Nombre de lacs": "9",
+        "Capacite de stockage (mille m3)": "966",
+        "Quantite mobilisee (mille m3)": "0"
+      }
+    },
+    {
+      "dataset": "gouvernorat-en-chiffres-2021",
+      "dataset_title": "Gouvernorat en chiffres 2021",
+      "organization": "crda-zaghouan",
+      "resource_id": "b1ba8f76-c387-4af3-a8eb-a538ac2b7752",
+      "resource_name": "gouvernorat-en-chiffres-2021",
+      "rows": 0,
+      "fields": [
+        "_id:int"
+      ],
+      "sample": null
+    }
+  ]
+}
