@@ -34,7 +34,7 @@ government datasets list it under two spellings — each result names the datase
 came from, so you can see that rather than having it quietly deduplicated away.)*
 
 > **Status: alpha — v0.1.0 prepared, awaiting its tag.**
-> Three server programs are built and serve **nineteen tools** across six portals. Two
+> Three server programs are built and serve **twenty-one tools** across six portals. Two
 > further portals are unreachable from CI and have no server yet. See
 > [open issues](../../issues) for what remains and
 > [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) for measured, dated evidence
@@ -58,7 +58,7 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 | 4 | [Install](#4-install) | you want it on your machine |
 | 5 | [Connect it to your AI assistant](#5-connect-it-to-your-ai-assistant) | you have the program and need to wire it up |
 | 6 | [A complete worked example](#6-a-complete-worked-example) | you want to see the whole thing in motion |
-| 7 | [All nineteen tools](#7-all-nineteen-tools) | you want the full reference |
+| 7 | [All twenty-one tools](#7-all-twenty-one-tools) | you want the full reference |
 | 8 | [The portals, and what is in them](#8-the-portals-and-what-is-in-them) | you want to know what data exists |
 | 9 | [Why "reading files" is the whole point](#9-why-reading-files-is-the-whole-point) | you wonder why this isn't just a database query |
 | 10 | [Configuration](#10-configuration) | you are deploying it somewhere shared |
@@ -130,6 +130,8 @@ assistant picks them. This table is here so you can judge whether this is useful
 | "Where is the nearest bus stop to this address?" | `find_transport_stops` | Transport |
 | "Which weather stations report from Tunisia?" | `list_climate_stations` | Agriculture |
 | "What was the temperature at the Bizerte station yesterday?" | `get_climate_observations` | Agriculture |
+| "Which tables cover olive production by governorate?" | `find_crop_production_data` | Agriculture |
+| "Where's the data on dam reserves?" | `find_water_resource_data` | Agriculture |
 | "What's in the dataset `liste-des-sites-archeologiques`?" | `get_dataset_metadata` | Any CKAN portal |
 | "What columns does that spreadsheet have?" | `get_resource_schema` | Any CKAN portal |
 | "Show me the rows where governorate = Sfax" | `query_tabular_dataset` | Any CKAN portal |
@@ -174,13 +176,13 @@ portal is down, `tn-opendata-mcp` can often answer from a sibling. A single-port
 cannot.
 
 **You can install more than one.** Running `tn-opendata-mcp` *and* `tn-ins-mcp` together
-gives your assistant 17 tools. They are separate processes and do not interfere.
+gives your assistant 19 tools. They are separate processes and do not interfere.
 
 ### Which program reads which portal
 
 ```mermaid
 flowchart LR
-    subgraph BUNDLE ["tn-opendata-mcp — the default, 13 tools"]
+    subgraph BUNDLE ["tn-opendata-mcp — the default, 15 tools"]
         direction TB
         B1["search / metadata / schema<br/>rows / files / themes / portals"]
         B2["find_cultural_sites<br/>find_cultural_events"]
@@ -588,14 +590,14 @@ understand", which is the safe reading. See
 
 ---
 
-## 7. All nineteen tools
+## 7. All twenty-one tools
 
 Tool names are stable — they are pinned by a golden file
 ([`tests/conformance/golden/tool-surface.txt`](tests/conformance/golden/tool-surface.txt))
 that fails CI if a name changes, because renaming a tool breaks anyone who wrote it into
 a prompt.
 
-### `tn-opendata-mcp` — open data catalogs (13 tools)
+### `tn-opendata-mcp` — open data catalogs (15 tools)
 
 Every tool below takes an optional `portal` argument
 (`data-gov-tn` · `agridata` · `transport` · `openculture`), defaulting to
@@ -614,15 +616,38 @@ Every tool below takes an optional `portal` argument
 | `find_cultural_sites` | Museums, classified monuments, archaeological sites and regional libraries, by name or near a point. Reads **five pinned resources — 1,452 rows** — rather than making you search. | `query`, `near_latitude`, `near_longitude`, `within_km` (default 25), `limit` (1–200, default 50) |
 | `find_cultural_events` | Festivals, with venue and category where recorded. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names its source dataset. | same as above |
 | `find_transport_stops` | Bus, metro and rail stops by name or near a point. Reads **five pinned resources — 10,902 stops** — covering the national reference, TRANSTU in Tunis, the metro and two GTFS files. | same arguments as the culture tools |
-| `list_climate_stations` | Tunisia's 28 automatic weather stations, with the identifier `get_climate_observations` needs and the twelve measurements each records. **Call this first** — the identifiers are long portal slugs. | `query` (substring) |
+| `list_climate_stations` | Tunisia's automatic weather stations, with the identifier `get_climate_observations` needs and **the measurements that station itself records**. **Call this first** — the identifiers are long portal slugs, and stations do not all measure the same things. | `query` (substring) |
 | `get_climate_observations` | Hourly readings from one station: temperature, humidity, rainfall, solar radiation, wind. Values come back as numbers with their unit. | **`station`**, `measurement`, `from`, `to` (`YYYY-MM-DD` or full timestamp), `limit` (1–500, default 100) |
+| `find_crop_production_data` | **Finds tables, not figures.** Which agriculture-portal tables cover crop, livestock and fisheries output, with each one's real columns and row count, so you can read the right one with `query_tabular_dataset`. | `query` (substring), `limit` (1–25, default 10) |
+| `find_water_resource_data` | Same, for dams, aquifers, irrigation and drinking-water supply. | same as above |
 
 > **Note on the two climate tools.** They read agridata, always — the `portal` argument
 > does not apply. Unlike the culture tools they need no pinned resource map: a survey of
-> **183 queryable resources found 151 distinct schemas**, but the 28 `station-climatique-*`
+> **183 queryable resources found 151 distinct schemas**, but the `station-climatique-*`
 > datasets all share one — `Date, nom_ar, nom_fr, unite, valeur` — so stations resolve at
 > call time. Every value is stored as *text* upstream, so anything that is not a number is
 > excluded **and counted**, never coerced to zero.
+>
+> **The stations share a schema but not a vocabulary.** Measured across every station that
+> answers: **27 distinct measurements, between 2 and 13 per station.** They are two firmware
+> families and they do not overlap — eight stations report `Température`, five report
+> `HC Air temperature`, and *no station reports both*. So `list_climate_stations` reads each
+> station's own measurement list, and you should pass the name back **exactly as it appears
+> there**. A name matching two of that station's measurements is an error listing them
+> rather than a guess; a name it does not use returns no observations and says what it does
+> record. An earlier version guessed here and quietly returned an empty result for stations
+> whose entire output was temperature.
+
+> **Note on the two `find_*_data` tools.** These return **where the data is, not what it
+> says**, and that is a deliberate answer to a measurement. Surveying every DataStore
+> resource on agridata matching crop or water subjects found **309 distinct schemas across
+> 360 resources** — nine in ten share a schema with nothing else, the crop and the unit are
+> written into *column names* (`Production lait bovin (tonne)`), several tables are pivots
+> with years as columns, and some are transliterated Arabic. A normalised
+> `CropProductionRecord` over that would need 309 mappings and would quietly drop whatever
+> it failed to map. So the tools filter to what is actually queryable — DataStore-active,
+> non-empty, and keyed by a period and an area, **178 of the 360** — and hand you the real
+> column names to query with.
 
 > **Note on the two `find_cultural_*` tools.** The culture portal has 87 queryable
 > resources with 87 *different* schemas — including real column names like

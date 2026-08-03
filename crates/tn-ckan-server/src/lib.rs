@@ -34,6 +34,7 @@
 //! # }
 //! ```
 
+mod agri;
 mod climate;
 mod columns;
 mod culture;
@@ -45,8 +46,12 @@ mod rows;
 mod runtime;
 mod server;
 
+pub use agri::{
+    CROP_PRODUCTION, DataArgs, DataTable, DataTables, Subject, WATER_RESOURCES,
+    find_tables as find_agricultural_tables,
+};
 pub use climate::{
-    MEASUREMENTS, Observation, ObservationArgs, Observations, Station, StationArgs, Stations,
+    Measurement, Observation, ObservationArgs, Observations, Station, StationArgs, Stations,
     list_stations as list_climate_stations, observations as climate_observations,
 };
 pub use columns::{Field, has_coordinates, resolve, resolve_all};

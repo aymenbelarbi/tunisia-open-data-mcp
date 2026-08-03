@@ -88,14 +88,6 @@ pub struct PdfText {
     pub truncated: bool,
 }
 
-impl PdfText {
-    /// Characters across the returned pages.
-    #[must_use]
-    pub fn char_count(&self) -> usize {
-        self.pages.iter().map(String::len).sum()
-    }
-}
-
 /// A page with fewer than this many non-whitespace characters is not text.
 ///
 /// Scanned pages are not always perfectly empty: a header stamp or a page

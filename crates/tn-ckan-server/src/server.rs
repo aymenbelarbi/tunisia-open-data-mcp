@@ -223,11 +223,13 @@ impl CkanMcpServer {
     /// List the agriculture portal's climate stations.
     #[tool(
         name = "list_climate_stations",
-        description = "List Tunisia's automatic climate stations — 28 of them, publishing \
-                       hourly readings of temperature, humidity, rainfall, solar radiation \
-                       and wind. Returns each station's identifier, which get_climate_observations \
-                       needs, and the twelve measurements every station records. Call this \
-                       first: the identifiers are long portal slugs that cannot be guessed."
+        description = "List Tunisia's automatic climate stations, publishing hourly readings \
+                       of temperature, humidity, rainfall, solar radiation and wind. Returns \
+                       each station's identifier, which get_climate_observations needs, and \
+                       the measurements that station itself records — they differ per station, \
+                       and some are named in French and some in English. Call this first: the \
+                       identifiers are long portal slugs that cannot be guessed, and the \
+                       measurement names must be copied exactly as returned."
     )]
     pub async fn list_climate_stations(
         &self,
@@ -237,15 +239,56 @@ impl CkanMcpServer {
         crate::climate::list_stations_json(&std::sync::Arc::new(client.clone()), &args).await
     }
 
+    /// Find agridata's crop, livestock and fisheries tables.
+    #[tool(
+        name = "find_crop_production_data",
+        description = "Find the agriculture portal's queryable tables on crop, livestock and \
+                       fisheries output, returning each table's real columns and row count so \
+                       you can read the right one with query_tabular_dataset. It returns tables, \
+                       not figures: a survey found 309 distinct schemas across 360 resources, \
+                       with the crop and the unit written into column names rather than a shared \
+                       vocabulary, so no normalised production record can be built without \
+                       inventing one. Only tables keyed by a period and an area are offered."
+    )]
+    pub async fn find_crop_production_data(
+        &self,
+        Parameters(args): Parameters<crate::agri::DataArgs>,
+    ) -> Result<Json<ResultEnvelope<crate::agri::DataTables>>, ToolFailure> {
+        let client = self.registry.client(PortalId::Agridata)?;
+        crate::agri::crop_production_json(&std::sync::Arc::new(client.clone()), &args).await
+    }
+
+    /// Find agridata's water tables.
+    #[tool(
+        name = "find_water_resource_data",
+        description = "Find the agriculture portal's queryable tables on dams, aquifers, \
+                       irrigation and drinking-water supply, returning each table's real columns \
+                       and row count so you can read the right one with query_tabular_dataset. \
+                       Like the crop tool it returns tables rather than figures, because the \
+                       portal's water resources share no schema — 33 water tables measured, 33 \
+                       different column sets. Only tables keyed by a period and an area are \
+                       offered."
+    )]
+    pub async fn find_water_resource_data(
+        &self,
+        Parameters(args): Parameters<crate::agri::DataArgs>,
+    ) -> Result<Json<ResultEnvelope<crate::agri::DataTables>>, ToolFailure> {
+        let client = self.registry.client(PortalId::Agridata)?;
+        crate::agri::water_resources_json(&std::sync::Arc::new(client.clone()), &args).await
+    }
+
     /// Read observations from one climate station.
     #[tool(
         name = "get_climate_observations",
         description = "Fetch hourly weather readings from one Tunisian climate station, \
                        optionally narrowed to a measurement and a date range. Values are \
                        returned as numbers with their unit; readings the portal stores as \
-                       non-numeric text are excluded and counted rather than coerced. A \
-                       station name matching more than one station is an error naming the \
-                       candidates, never a silent choice. Use list_climate_stations first."
+                       non-numeric text are excluded and counted rather than coerced. Take \
+                       the measurement name from list_climate_stations: stations do not \
+                       share a vocabulary, and a name matching more than one of theirs is an \
+                       error listing the candidates rather than a silent choice between \
+                       them. A name the station does not use returns no observations and \
+                       says what it does record."
     )]
     pub async fn get_climate_observations(
         &self,

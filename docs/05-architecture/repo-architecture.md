@@ -6,7 +6,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 `crates/*/Cargo.toml`, `servers/*/Cargo.toml`, `scripts/`, `.github/workflows/` and
 `tests/conformance/golden/tool-surface.txt` rather than editing by hand.
 
-Last regenerated: 2026-08-03, at eleven crates / seven binaries / eighteen tools.
+Last regenerated: 2026-08-03, at eleven crates / seven binaries / twenty-one tools.
 
 ## 1. Repository purpose
 
@@ -68,7 +68,7 @@ one-portal server crate that would exist only for symmetry.
 | `tn-ins-client` | Plain-XML-over-HTTP for the INS Prognoz portal, XXE-safe; **and the four INS tools** | `tn-cache`, `tn-mcp-common`, `tn-observability`, `tn-mcp-security`, `tn-http` |
 | `tn-tabular` | XLSX/XLS/CSV ingestion with inferred types and header confidence | `tn-mcp-common` |
 | `tn-html-crawl` | HTML discovery for portals with no API; **and the two environment tools** | `tn-cache`, `tn-mcp-common`, `tn-observability`, `tn-mcp-security`, `tn-tabular`, `tn-http` |
-| `tn-ckan-server` | **Twelve of the eighteen tools.** Portal profiles, registry, discovery, rows, the culture and transport resource maps, climate stations | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-observability`, `tn-mcp-security`, `tn-tabular` |
+| `tn-ckan-server` | **Fifteen of the twenty-one tools.** Portal profiles, registry, discovery, rows, the culture and transport resource maps, climate stations | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-observability`, `tn-mcp-security`, `tn-tabular` |
 
 ### 4.2 The seven binaries
 
@@ -98,7 +98,7 @@ can answer from a sibling when one portal is down, which a single-portal binary 
 
 ## 6. Tool surface
 
-Eighteen tools. The list is pinned by
+Twenty-one tools. The list is pinned by
 [`tests/conformance/golden/tool-surface.txt`](../../tests/conformance/golden/tool-surface.txt),
 which fails CI on any rename, and the counts are asserted against the README.
 

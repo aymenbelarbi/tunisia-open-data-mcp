@@ -62,17 +62,35 @@ pub enum Field {
     Venue,
     /// What kind of thing it is.
     Category,
+    /// The period a row covers.
+    ///
+    /// Agridata's statistical tables are year-by-place grids, and the year
+    /// column is spelled four ways across the 360 resources surveyed:
+    /// `Annee` (265), `Date` (27), `Campagne agricole` (16), `Campagne` (6).
+    /// Note that `Date` here holds a *year*, unlike the climate corpus where
+    /// the same word holds a full timestamp — which is why this resolves a
+    /// column name rather than promising a type.
+    Year,
+    /// The administrative area a row covers.
+    ///
+    /// Measured across the same 360: `Delegation` (160), `Gouvernorat` (23),
+    /// `Nom de la nappe` (4, an aquifer), `zone` (3), `Barrage` (2, a dam),
+    /// `region` (1). The last three are places only in the sense that the row
+    /// is keyed by them — which is the sense a caller needs.
+    Place,
 }
 
 impl Field {
     /// Every field, for exhaustive resolution.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::Name,
         Self::NameFallback,
         Self::Latitude,
         Self::Longitude,
         Self::Venue,
         Self::Category,
+        Self::Year,
+        Self::Place,
     ];
 
     /// The key used in `resources.toml` and in tool output.
@@ -85,6 +103,8 @@ impl Field {
             Self::Longitude => "longitude",
             Self::Venue => "venue",
             Self::Category => "category",
+            Self::Year => "year",
+            Self::Place => "place",
         }
     }
 
@@ -95,31 +115,48 @@ impl Field {
     }
 }
 
+/// Fold text for comparison: lowercase, Latin accents removed.
+///
+/// # Lowercase *first*
+///
+/// The obvious implementation matches `'é' | 'è' | …` and calls
+/// `to_ascii_lowercase` on everything else. It has a hole, and the hole shipped:
+/// `to_ascii_lowercase` leaves `É` alone because `É` is not ASCII, so an
+/// uppercase accent never reaches the match arms. `Évapotranspiration Horaire`
+/// is a real agridata measurement, and a caller typing `evapotranspiration`
+/// could not reach it.
+///
+/// Lowercasing before the accent map closes it. `char::to_lowercase` yields an
+/// iterator because some characters lowercase to several — none here do, but
+/// taking the whole iterator is correct rather than merely adequate.
+///
+/// Arabic is left alone: it has no case, and its column names are matched whole.
+pub(crate) fn fold(text: &str) -> String {
+    text.chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| match c {
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'à' | 'â' | 'ä' | 'á' => 'a',
+            'î' | 'ï' | 'í' => 'i',
+            'ô' | 'ö' | 'ó' => 'o',
+            'ù' | 'û' | 'ü' | 'ú' => 'u',
+            'ç' => 'c',
+            // CP850 bytes that leaked in when a spreadsheet was exported
+            // without a codepage. `\x82` is `é`, `\x8a` is `è`.
+            '\u{82}' | '\u{8a}' => 'e',
+            c => c,
+        })
+        .collect()
+}
+
 /// Reduce a column name to something comparable.
 ///
-/// Strips the separators and spacing this portal uses inconsistently —
-/// `Non_ de _ festivals` and `Nom-de-festival` differ only in punctuation — and
-/// folds case and accents. Arabic is left alone: it has no case and its column
-/// names are matched whole.
+/// [`fold`], plus the separators and spacing these portals use inconsistently —
+/// `Non_ de _ festivals` and `Nom-de-festival` differ only in punctuation.
 fn normalise(column: &str) -> String {
-    column
+    fold(column)
         .chars()
-        .filter_map(|c| match c {
-            '_' | '-' | ' ' | '.' | '\'' | '’' => None,
-            'é' | 'è' | 'ê' | 'ë' => Some('e'),
-            'à' | 'â' | 'ä' => Some('a'),
-            'î' | 'ï' => Some('i'),
-            'ô' | 'ö' => Some('o'),
-            'ù' | 'û' | 'ü' => Some('u'),
-            'ç' => Some('c'),
-            // CP850 bytes that leaked into column names when a spreadsheet was
-            // exported without a codepage. `\x82` is `é` and `\x8a` is `è`;
-            // both fold to `e` like the characters they should have been.
-            // Measured on `les-a`: `Biblioth\x8aques publiques` and
-            // `Nombres d'activit\x82s 2023`.
-            '\u{82}' | '\u{8a}' => Some('e'),
-            c => Some(c.to_ascii_lowercase()),
-        })
+        .filter(|c| !matches!(c, '_' | '-' | ' ' | '.' | '\'' | '’'))
         .collect()
 }
 
@@ -168,6 +205,24 @@ pub fn resolve(field: Field, columns: &[String]) -> Option<String> {
         // Only ever set explicitly in the map; there is no sensible way to
         // guess which of two name columns should be the fallback.
         Field::NameFallback => &[],
+        // Agridata, measured 2026-08-03 over 360 DataStore resources. Listed
+        // in descending frequency so the common spelling wins when a table
+        // carries two — `annees` appears beside `annee` on two resources.
+        Field::Year => &["annee", "date", "campagneagricole", "campagne", "annees"],
+        // `delegation` before `gouvernorat`: 39 resources carry both, and the
+        // delegation is the finer grain, so resolving to it loses nothing a
+        // caller can't aggregate back.
+        Field::Place => &[
+            "delegation",
+            "gouvernorat",
+            "nomdelanappe",
+            // The portal's own typo, on one resource. Kept verbatim rather
+            // than corrected, like `Non de station` on the metro file.
+            "nomdelanappa",
+            "zone",
+            "barrage",
+            "region",
+        ],
         // Name columns that do not begin with `nom`, every one measured on the
         // live portal. French before Arabic, for the reason given in
         // `a_latin_name_is_preferred_over_an_arabic_one_when_both_exist`.

@@ -332,28 +332,8 @@ impl CkanClient {
             });
         }
 
-        let limit = query.limit.to_string();
-        let offset = query.offset.to_string();
-        let filters = query.filters_json();
-        let fields = (!query.fields.is_empty()).then(|| query.fields.join(","));
-
-        let mut params: Vec<(&str, &str)> = vec![
-            ("resource_id", resource_id),
-            ("limit", &limit),
-            ("offset", &offset),
-        ];
-        if let Some(filters) = filters.as_deref() {
-            params.push(("filters", filters));
-        }
-        if let Some(fields) = fields.as_deref() {
-            params.push(("fields", fields));
-        }
-        if let Some(q) = query.q.as_deref() {
-            params.push(("q", q));
-        }
-        if let Some(sort) = query.sort.as_deref() {
-            params.push(("sort", sort));
-        }
+        let owned = query.params(resource_id);
+        let params: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
 
         self.call("datastore_search", &params).await
     }
@@ -423,6 +403,14 @@ pub struct DatastoreQuery {
     pub fields: Vec<String>,
     /// Sort expression, e.g. `year desc`.
     pub sort: Option<String>,
+    /// Return only distinct combinations of [`Self::fields`].
+    ///
+    /// Turns "what values does this column hold" from a full scan into one
+    /// small request: on a 30,768-row agridata station,
+    /// `fields=nom_fr,unite&distinct=true` returns 12 rows and reports `total`
+    /// as 12 rather than 30,768. Meaningless without `fields`, since distinct
+    /// whole rows are just the rows.
+    pub distinct: bool,
     /// Page size.
     pub limit: u32,
     /// Offset.
@@ -450,6 +438,15 @@ impl DatastoreQuery {
     #[must_use]
     pub fn fields(mut self, fields: impl IntoIterator<Item = String>) -> Self {
         self.fields = fields.into_iter().collect();
+        self
+    }
+
+    /// Return only distinct combinations of the projected columns.
+    ///
+    /// Pair it with [`Self::fields`]; on its own it does nothing useful.
+    #[must_use]
+    pub fn distinct(mut self) -> Self {
+        self.distinct = true;
         self
     }
 
@@ -483,6 +480,97 @@ impl DatastoreQuery {
             return None;
         }
         serde_json::to_string(&self.filters).ok()
+    }
+
+    /// The whole query as `datastore_search` request parameters.
+    ///
+    /// Separated from [`CkanClient::datastore_query`] so the assembly can be
+    /// asserted without a portal. What goes on the wire is the part that is
+    /// easy to get quietly wrong — a dropped `distinct` costs a 30,000-row
+    /// scan and still returns a plausible answer.
+    fn params(&self, resource_id: &str) -> Vec<(&'static str, String)> {
+        let mut params = vec![
+            ("resource_id", resource_id.to_owned()),
+            ("limit", self.limit.to_string()),
+            ("offset", self.offset.to_string()),
+        ];
+        if let Some(filters) = self.filters_json() {
+            params.push(("filters", filters));
+        }
+        let projected = !self.fields.is_empty();
+        if projected {
+            params.push(("fields", self.fields.join(",")));
+        }
+        // Only alongside a projection: `distinct` over every column is a
+        // whole-table scan wearing a cheap-sounding name.
+        if self.distinct && projected {
+            params.push(("distinct", "true".to_owned()));
+        }
+        if let Some(q) = &self.q {
+            params.push(("q", q.clone()));
+        }
+        if let Some(sort) = &self.sort {
+            params.push(("sort", sort.clone()));
+        }
+        params
+    }
+}
+
+#[cfg(test)]
+mod query_tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used)]
+
+    use super::DatastoreQuery;
+
+    fn find<'a>(params: &'a [(&str, String)], key: &str) -> Option<&'a str> {
+        params
+            .iter()
+            .find(|(k, _)| *k == key)
+            .map(|(_, v)| v.as_str())
+    }
+
+    #[test]
+    fn a_bare_query_asks_for_nothing_it_does_not_need() {
+        let params = DatastoreQuery::new(10).params("r1");
+        assert_eq!(find(&params, "resource_id"), Some("r1"));
+        assert_eq!(find(&params, "limit"), Some("10"));
+        for absent in ["filters", "fields", "distinct", "q", "sort"] {
+            assert_eq!(find(&params, absent), None, "`{absent}` was sent unasked");
+        }
+    }
+
+    #[test]
+    fn distinct_rides_along_with_a_projection() {
+        let params = DatastoreQuery::new(200)
+            .fields(["nom_fr".to_owned(), "unite".to_owned()])
+            .distinct()
+            .params("r1");
+        assert_eq!(find(&params, "fields"), Some("nom_fr,unite"));
+        assert_eq!(find(&params, "distinct"), Some("true"));
+    }
+
+    #[test]
+    fn distinct_without_a_projection_is_dropped_rather_than_sent() {
+        // `distinct` over every column returns the rows themselves, so the
+        // parameter promises a cheap query and delivers a full scan. Refusing
+        // to send it is the difference between a caller's mistake costing
+        // nothing and costing 30,000 rows.
+        let params = DatastoreQuery::new(200).distinct().params("r1");
+        assert_eq!(find(&params, "distinct"), None);
+    }
+
+    #[test]
+    fn a_filter_value_containing_a_quote_stays_valid_json() {
+        // Measurement names are portal-supplied: `L'humidité du sol` is real.
+        let params = DatastoreQuery::new(10)
+            .filter("nom_fr", "L'humidité du sol")
+            .params("r1");
+        let filters = find(&params, "filters").expect("filters sent");
+        let parsed: serde_json::Value = serde_json::from_str(filters).expect("valid JSON");
+        assert_eq!(
+            parsed.get("nom_fr").and_then(serde_json::Value::as_str),
+            Some("L'humidité du sol")
+        );
     }
 }
 

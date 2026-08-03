@@ -1,0 +1,7202 @@
+{
+ "portal": "agridata",
+ "surveyed": "2026-08-03",
+ "gathered_by": "curl (the Rust client cannot reach this host through a name-constrained intercepting CA)",
+ "provenance_caveat": "Recorded over curl, not through tn-ckan-client: rustls enforces the name constraints on this network's intercepting CA and refuses catalog.agridata.tn, while OpenSSL does not. The rows are the portal's; the transport is not the one the tools use.",
+ "scope": "DataStore-active resources matching q=production, eau, barrage or peche",
+ "resource_count": 360,
+ "distinct_schemas": 309,
+ "resources": [
+  {
+   "dataset": "1994-2016",
+   "title": "Olivier -suivi du secteur oléicole",
+   "organization": "dgeda",
+   "resource_id": "214ae905-de83-465a-957f-be5cbe881466",
+   "themes": [
+    "production"
+   ],
+   "rows": 15,
+   "fields": [
+    "annee",
+    "production"
+   ]
+  },
+  {
+   "dataset": "1994-2016",
+   "title": "Olivier -suivi du secteur oléicole",
+   "organization": "dgeda",
+   "resource_id": "25912d78-5760-41e7-ac94-8b7df231891a",
+   "themes": [
+    "production"
+   ],
+   "rows": 461,
+   "fields": [
+    "Date",
+    "Gouvernorat",
+    "Superficies"
+   ]
+  },
+  {
+   "dataset": "1994-2016",
+   "title": "Olivier -suivi du secteur oléicole",
+   "organization": "dgeda",
+   "resource_id": "36c1c650-19c3-4576-a870-0902caddfe92",
+   "themes": [
+    "production"
+   ],
+   "rows": 22,
+   "fields": [
+    "Annee",
+    "Tunis",
+    "Ariana",
+    "Manouba",
+    "Ben Arous",
+    "Nabeul",
+    "Bizerte",
+    "Beja",
+    "Jendouba",
+    "Kef",
+    "Siliana",
+    "Zaghouan",
+    "Sousse",
+    "Monastir",
+    "Mahdia",
+    "Sfax",
+    "Kairouan",
+    "Kasserine",
+    "Sidi Bouzid",
+    "Gafsa",
+    "Gabes",
+    "Medenine",
+    "Tatouine"
+   ]
+  },
+  {
+   "dataset": "1994-2016",
+   "title": "Olivier -suivi du secteur oléicole",
+   "organization": "dgeda",
+   "resource_id": "88e04bd6-9269-4367-9fbc-0780c4c98b06",
+   "themes": [
+    "production"
+   ],
+   "rows": 42,
+   "fields": [
+    "annee",
+    "production"
+   ]
+  },
+  {
+   "dataset": "1994-2016",
+   "title": "Olivier -suivi du secteur oléicole",
+   "organization": "dgeda",
+   "resource_id": "a510dc0b-eb78-4f27-a52f-e1c983960031",
+   "themes": [
+    "production"
+   ],
+   "rows": 6,
+   "fields": [
+    "annee",
+    "Quantit_en_tonne"
+   ]
+  },
+  {
+   "dataset": "1994-2016",
+   "title": "Olivier -suivi du secteur oléicole",
+   "organization": "dgeda",
+   "resource_id": "a7ad1a96-8690-4d22-86f1-f957ae0512d7",
+   "themes": [
+    "production"
+   ],
+   "rows": 506,
+   "fields": [
+    "date",
+    "gouvernorat",
+    "Superficie_ha"
+   ]
+  },
+  {
+   "dataset": "1994-2016",
+   "title": "Olivier -suivi du secteur oléicole",
+   "organization": "dgeda",
+   "resource_id": "efe84210-77d9-4003-a598-e9a5761fcb26",
+   "themes": [
+    "production"
+   ],
+   "rows": 282,
+   "fields": [
+    "Date",
+    "Gouvernorat",
+    "Production"
+   ]
+  },
+  {
+   "dataset": "2000-2016",
+   "title": "PDT -Evolution de la production de la pomme de terre d'arrière saison en tonnes entre 2000 et 2016",
+   "organization": "dgeda",
+   "resource_id": "43cd3ab4-7676-4125-9894-0819edc545e0",
+   "themes": [
+    "production"
+   ],
+   "rows": 13,
+   "fields": [
+    "gouvernorat",
+    "annee_2000",
+    "annee_2001",
+    "2002",
+    "2003",
+    "2004",
+    "2005",
+    "2006",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016"
+   ]
+  },
+  {
+   "dataset": "2002-2019",
+   "title": "Consommation  d'eau potable globale facturée par secteur en 1000 m3",
+   "organization": "sonede",
+   "resource_id": "16e22ac9-aab5-45d2-a5ea-735af6dc317f",
+   "themes": [
+    "eau"
+   ],
+   "rows": 184,
+   "fields": [
+    "Annee",
+    "Secteur",
+    "Consommation _facturee_globale_par secteur_1000_m3"
+   ]
+  },
+  {
+   "dataset": "20020-2019",
+   "title": "Nombre global d'abonnés à la SONEDE par usage",
+   "organization": "sonede",
+   "resource_id": "167d096b-c39e-4427-9234-a424afe21181",
+   "themes": [
+    "eau"
+   ],
+   "rows": 93,
+   "fields": [
+    "Annee_trimestre",
+    "Domestique_branche",
+    "Domestique_non_branche",
+    "Commerce",
+    "Administration",
+    "Municipal",
+    "Industrie",
+    "Tourisme",
+    "Divers"
+   ]
+  },
+  {
+   "dataset": "2008-2019",
+   "title": "Evolution de la production de la pêche et de l'aquaculture par type de produit en tonne",
+   "organization": "direction-generale-de-la-peche-et-l-aquaculture",
+   "resource_id": "4a442e81-9ac7-4812-85e0-fd9dfbd7f238",
+   "themes": [
+    "peche",
+    "production"
+   ],
+   "rows": 188,
+   "fields": [
+    "annee",
+    "type_peche",
+    "quantite_production",
+    "None"
+   ]
+  },
+  {
+   "dataset": "2018-analyses-eau-sol",
+   "title": "Prélèvements  pour l' analyses de l 'eau et du sol CRDA de Gafsa en 2018",
+   "organization": "crda-gafsa",
+   "resource_id": "e0f2bc55-a1b7-473d-80a5-41f5c5aa22af",
+   "themes": [
+    "eau"
+   ],
+   "rows": 5,
+   "fields": [
+    "type_analyse_sol",
+    "nbr_echantillon_sol",
+    "type_analyse_eau",
+    "nbr_echantillon_eau"
+   ]
+  },
+  {
+   "dataset": "2020-2019",
+   "title": "Estimation de la production des olives campagne 2019_2020 gouvernorat de Medenine",
+   "organization": "crda-medenine",
+   "resource_id": "638cefa8-0318-48bf-8ea6-e259caf80df7",
+   "themes": [
+    "production"
+   ],
+   "rows": 9,
+   "fields": [
+    "Delegation",
+    "Jeune_plantation",
+    "Plantation_en_production",
+    "Vieille_plantation",
+    "Superficie_cultivee_en_hectare",
+    "Nombre_oliviers_en_production",
+    "Production_olive_en_tonne",
+    "Production_huile_en_tonne"
+   ]
+  },
+  {
+   "dataset": "2021-2022",
+   "title": "Arboriculture - Gouvernorat de Kef",
+   "organization": "crda-kef",
+   "resource_id": "b6cda6d4-dfc2-4431-a84e-94790203afd4",
+   "themes": [
+    "production"
+   ],
+   "rows": 48,
+   "fields": [
+    "Campagne",
+    "Activite",
+    "Production_q",
+    "Productivite_q/ha",
+    "Superficie_ha"
+   ]
+  },
+  {
+   "dataset": "aep_crda_beja_fin_2018",
+   "title": "Alimentation en eau potable de la population rurale - Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "bf57de31-b92b-40a3-99a8-6c2b6847d0a6",
+   "themes": [
+    "eau"
+   ],
+   "rows": 23,
+   "fields": [
+    "Annee",
+    "Delegation-ar",
+    "Delegation-fr",
+    "Total-population",
+    "Populaion rurale-desservie-GR_habitant",
+    "%-population-desservie-GR",
+    "Populaion rurales-desservie-SONEDE_habitant",
+    "%-Population-desservie-SONEDE",
+    "Total-population-desservie_habitant",
+    "%-Population-totale-desservie"
+   ]
+  },
+  {
+   "dataset": "agriculture-biologique-gouvernorat-beja",
+   "title": "Agriculture biologique - Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "e6176fd4-97fd-4384-9b4f-a67a34c44a4f",
+   "themes": [
+    "production"
+   ],
+   "rows": 60,
+   "fields": [
+    "Campagne agricole",
+    "Delegation",
+    "Superficie cible selon le plan regional (ha)",
+    "Superficie actuelle d'olivier (ha)",
+    "Superficie actuelle d'arboriculture  (ha)",
+    "Superficie Autres (ha)",
+    "Production d'oliviers (tonne d'huile)",
+    "Production de fruits (tonne)",
+    "Production Autre (litre d'huiles vegetales aromatiques)"
+   ]
+  },
+  {
+   "dataset": "alimentation-en-eau-potable-de-la-population-rurale-gouvernorat-de-kef",
+   "title": "Alimentation en eau potable de la population rurale - Gouvernorat de Kef",
+   "organization": "crda-kef",
+   "resource_id": "357a347b-3e05-4816-8ba4-f0e6b49b4ec3",
+   "themes": [
+    "eau"
+   ],
+   "rows": 36,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Total_population_rurale_habitant",
+    "Populaion_desservie_GR_habitant",
+    "Genie_rural_taux_desserte(%)",
+    "Populaion_desservie_SONEDE_habitant",
+    "Sonede_taux_desserte(%)",
+    "Nbre_total_population_desservie_habitant",
+    "Total_taux_desserte_(%)"
+   ]
+  },
+  {
+   "dataset": "associations-d-interets-collectifs-eau",
+   "title": "Associations d'Intérêts Collectifs  Eau - Gouvernorat de Tozeur",
+   "organization": "crda-tozeur",
+   "resource_id": "94deb5ba-944c-49ae-b87d-1e4572b9e6f9",
+   "themes": [
+    "eau"
+   ],
+   "rows": 21,
+   "fields": [
+    "Annee",
+    "Delegation_fr",
+    "Delegation_ar",
+    "Nombre d'associations d'interets collectifs Eau"
+   ]
+  },
+  {
+   "dataset": "barrage-2021",
+   "title": "Evolution de l'exploitation des grands  barrages et des barrages collinaires-Gouvernorat de Zaghouan",
+   "organization": "crda-zaghouan",
+   "resource_id": "ca829cdf-7d35-40ef-ba23-c977bc60f098",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 30,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre de barrages et des barrages collinaires",
+    "Capacite de retention (mille m3)",
+    "Reserve (mille m3)",
+    "Exploitation (mille m3)"
+   ]
+  },
+  {
+   "dataset": "barrages-collinaires",
+   "title": "Les barrages collinaires du Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "d05959d7-0324-40a1-9df1-f9063f5b2a31",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 23,
+   "fields": [
+    "Nom_fr",
+    "Nom_ar",
+    "Delegation",
+    "Secteur",
+    "Anee_de_creation",
+    "Capacite-normale_mille_m3",
+    "Capacite-maximale_mille_m3",
+    "Latitude_m",
+    "longitude_m",
+    "Latitude_DD",
+    "longitude_DD"
+   ]
+  },
+  {
+   "dataset": "barrages-collinaires-gouvernorat-de-sfax",
+   "title": "Barrages Collinaires - Gouvernorat de Sfax",
+   "organization": "crda-sfax",
+   "resource_id": "4dbcfec7-c55c-4132-85b4-392400a0beb7",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 12,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Barrage collinaire",
+    "Zone",
+    "Capacite de stockage (mille m3)",
+    "Quantite mobilisee (mille m3)"
+   ]
+  },
+  {
+   "dataset": "barrages-et-lacs-collinaires-gouvernorat-de-jendouba",
+   "title": "Barrages et lacs collinaires - Gouvernorat de Jendouba",
+   "organization": "crda-jendouba",
+   "resource_id": "6eb5ac03-5a76-4e56-a59b-e394dbf32829",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 30,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre de barrages",
+    "Capacite (Mm3)  de barrages",
+    "Nombre de barrages collinaires",
+    "Capacite (Mm3) de barrages collinaires",
+    "Nombre de lacs collinaires",
+    "Capacite (Mm3) de lacs collinaires"
+   ]
+  },
+  {
+   "dataset": "barrages-et-lacs-collinaires-gouvernorat-de-kasserine",
+   "title": "Barrages et lacs collinaires - Gouvernorat de Kasserine",
+   "organization": "crda-kasserine",
+   "resource_id": "8fd8435f-ba11-42d4-95ef-fc5e3f26a312",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 3,
+   "fields": [
+    "Annee",
+    "Nombre de grands barrages",
+    "Nombre de barrages collinaires",
+    "Nombre de lacs collinaires"
+   ]
+  },
+  {
+   "dataset": "compo_foret_be",
+   "title": "Production de la Forêt - Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "0fa8303d-846a-40ba-b034-2025aa811c65",
+   "themes": [
+    "production"
+   ],
+   "rows": 20,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Bois (m3)",
+    "Liege (quintal)",
+    "Les plants forestiers (mille plants)",
+    "Huile de romarin (ha)",
+    "Graines de pin d'Alep (tonne): Zgougou",
+    "Production fourragere (million unites fourrageres)",
+    "Chasse terrestre (tonne)"
+   ]
+  },
+  {
+   "dataset": "consommation-de-l-eau-d-irrigation-gouvernorat-de-tunis",
+   "title": "Consommation de l'eau d'irrigation - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "05bdf1a6-090d-4c44-90df-4bed301c9bdc",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 10,
+   "fields": [
+    "annee",
+    "premier_trimestre",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "aout",
+    "septembre",
+    "quatrieme_trimestre"
+   ]
+  },
+  {
+   "dataset": "consommation-de-l-eau-potable-par-le-secteur-touristique-en-litre-par-jour-par-lit-occupe",
+   "title": "Consommation de l'eau potable par le secteur touristique en litre par jour par lit",
+   "organization": "sonede",
+   "resource_id": "e6bb95fa-293d-40a2-9f64-9cdc45cbb762",
+   "themes": [
+    "eau"
+   ],
+   "rows": 177,
+   "fields": [
+    "Annee",
+    "Designation",
+    "Consommation_eau_potable_secteur_touristique_litre_par_jour"
+   ]
+  },
+  {
+   "dataset": "consommation-unitaire-de-l-eau-potable-facturee-par-abonne-du-secteur-collectif-en-m3-par-an",
+   "title": "Consommation unitaire de l'eau potable facturée par abonné du secteur collectif en m3 par an",
+   "organization": "sonede",
+   "resource_id": "356a615a-65f4-4cf2-959f-1cdeec5b53d6",
+   "themes": [
+    "eau"
+   ],
+   "rows": 69,
+   "fields": [
+    "Annee",
+    "Secteur collectif",
+    "Consommation_eau_potable_m3_par an_par abonne"
+   ]
+  },
+  {
+   "dataset": "consommation-unitaire-de-l-eau-potable-facturee-par-abonne-du-secteur-industriel-en-m3-par-an",
+   "title": "Consommation unitaire de l'eau potable facturée par abonné du secteur industriel en m3 par an",
+   "organization": "sonede",
+   "resource_id": "c1628873-c930-4a45-baa7-9d3a9f7abfa8",
+   "themes": [
+    "eau"
+   ],
+   "rows": 69,
+   "fields": [
+    "Annee",
+    "Secteur industriel",
+    "Consommation_eau_potable_m3_par_an_par_abonne",
+    "None"
+   ]
+  },
+  {
+   "dataset": "cout-escalope-dinde",
+   "title": "Coût de production d'escalope de dinde",
+   "organization": "gipac",
+   "resource_id": "0e9405d2-879e-43ee-b779-ce85c7a4962a",
+   "themes": [
+    "production"
+   ],
+   "rows": 24,
+   "fields": [
+    "Date",
+    "Annee",
+    "Mois",
+    "Cout_millime_kg"
+   ]
+  },
+  {
+   "dataset": "desserte-en-eau-potable-globale-annuelle-en-milliers-d-habitant",
+   "title": "Desserte en eau potable globale annuelle en milliers d'habitant",
+   "organization": "sonede",
+   "resource_id": "fa0c5cdf-9abd-43ff-bbc0-d89ae9e1582c",
+   "themes": [
+    "eau"
+   ],
+   "rows": 24,
+   "fields": [
+    "Annee",
+    "Effectif-population-Communal",
+    "Effectif-population-non- Communal",
+    "Population-Communal-desservie-par-sonede",
+    "Population-non-Communal-desservie-par-sonede",
+    "Population-non-Communal-desservie-par-genie-rurale"
+   ]
+  },
+  {
+   "dataset": "desserte-en-eau-potable-gouvernorat-de-siliana",
+   "title": "Desserte en eau potable- Gouvernorat de Siliana",
+   "organization": "crda-siliana",
+   "resource_id": "091160f2-f508-425f-9496-6bfbc0b3b1ae",
+   "themes": [
+    "eau"
+   ],
+   "rows": 60,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Population_non_communal",
+    "Genie_rural_Nbre_population_desservie",
+    "Genie_rural_Taux_desserte(%)",
+    "Sonede_Nbre_population_desservie",
+    "Sonede_Taux_desserte(%)",
+    "Nbre_total_population_desservie",
+    "Nbre_total_Taux_desserte(%)"
+   ]
+  },
+  {
+   "dataset": "documents-et-livres-sur-la-peche-et-l-aquaculture",
+   "title": "Documents et livres sur la pêche et l'aquaculture",
+   "organization": "onagri-dept",
+   "resource_id": "353338ca-7e7e-43eb-9167-f84b6cb6dab8",
+   "themes": [
+    "peche"
+   ],
+   "rows": 40,
+   "fields": [
+    "N",
+    "Titre",
+    "Auteur",
+    "Annee",
+    "Nom_fichier"
+   ]
+  },
+  {
+   "dataset": "documents_livres_ressources_hydrauliques",
+   "title": "Documents et livres sur l'eau et  les ressources Hydrauliques",
+   "organization": "onagri-dept",
+   "resource_id": "19b0bb80-bebc-41a0-acaa-d6658e317154",
+   "themes": [
+    "eau"
+   ],
+   "rows": 113,
+   "fields": [
+    "N",
+    "Titre",
+    "Auteur",
+    "Annee",
+    "Nom_fichier"
+   ]
+  },
+  {
+   "dataset": "e-e-e",
+   "title": "Répartition des périmètres irrigués - Gouvernorat de Gafsa",
+   "organization": "crda-gafsa",
+   "resource_id": "abbe0752-ddb6-4207-878f-8f7110fc0182",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 14,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre de perimetres irrigues publics",
+    "Superficie de perimetres irrigues publics (ha)",
+    "Nombre de zone d'irrigation de complement",
+    "Superficie avec irrigation de complement (ha)",
+    "Superficie de perimetres irrigues prives (ha)",
+    "None"
+   ]
+  },
+  {
+   "dataset": "estimation-de-la-production-des-olives-gouvernorat-de-tunis",
+   "title": "Estimation de la production des olives - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "336f43a4-4289-4ad7-a7ba-481640780cb0",
+   "themes": [
+    "production"
+   ],
+   "rows": 4,
+   "fields": [
+    "olives",
+    "conduite_culturale",
+    "supeficie_cultivee_hectares",
+    "estimation_production_tonnes"
+   ]
+  },
+  {
+   "dataset": "estimation-de-la-production-des-olives-gouvernorat-de-tunis",
+   "title": "Estimation de la production des olives - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "ac3345cc-40e3-45bf-be90-d728db959ec5",
+   "themes": [
+    "production"
+   ],
+   "rows": 4,
+   "fields": [
+    "olives",
+    "conduite_culturale",
+    "supeficie_cultivee_hectares",
+    "estimation_production_tonnes"
+   ]
+  },
+  {
+   "dataset": "estimation-de-la-production-des-olives-gouvernorat-de-tunis",
+   "title": "Estimation de la production des olives - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "eaf88ce7-31cb-411d-9711-44fa2b5aab13",
+   "themes": [
+    "production"
+   ],
+   "rows": 4,
+   "fields": [
+    "olives",
+    "conduite_culturale",
+    "supeficie_cultivee_hectares",
+    "estimation_production_tonnes"
+   ]
+  },
+  {
+   "dataset": "estimation-de-la-production-des-sous-produits-agricoles-et-agroalimentaires-en-1000-tonne",
+   "title": "Estimation de la production des sous produits agricoles et agroalimentaires en 1000 tonne",
+   "organization": "oep",
+   "resource_id": "12b7fe03-655b-444f-9d18-8782b722b31d",
+   "themes": [
+    "production"
+   ],
+   "rows": 13,
+   "fields": [
+    "annee",
+    "ann-2008",
+    "ann-2009",
+    "ann-2010",
+    "ann-2011",
+    "ann-2012",
+    "ann-2013",
+    "ann-2014",
+    "ann-2015",
+    "ann-2016",
+    "ann-2017",
+    "ann-2018",
+    "ann-2019",
+    "ann-2020",
+    "ann-2021",
+    "ann-2022",
+    "ann-2023",
+    "ann-2024",
+    "ann-2025"
+   ]
+  },
+  {
+   "dataset": "estimation-de-la-production-nationale-de-paille-en-tonnes",
+   "title": "Estimation de la production nationale de paille en tonnes",
+   "organization": "oep",
+   "resource_id": "85daa92f-24ab-44c2-a207-e32375d06f6a",
+   "themes": [
+    "production"
+   ],
+   "rows": 21,
+   "fields": [
+    "campagne-agticole",
+    "paille"
+   ]
+  },
+  {
+   "dataset": "etat-des-lacs-collinaires-realises-a-beja",
+   "title": "Les lacs collinaires du Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "ecc4ae1d-96fd-4926-ba1d-eae3b03c5cb8",
+   "themes": [
+    "eau"
+   ],
+   "rows": 59,
+   "fields": [
+    "Anne-programme",
+    "Nom-fr",
+    "Nom-ar",
+    "Delegation",
+    "Secteur",
+    "Cap-init_m3",
+    "Cap-Sed_M3",
+    "Sup-BV_ha",
+    "Cout_paye_milleDT",
+    "Equip",
+    "Objectif",
+    "Financement",
+    "Latitude-UTM_m",
+    "Longitude-UTM_m",
+    "Latitude_DD",
+    "Longitude_DD"
+   ]
+  },
+  {
+   "dataset": "evolution-de-l-exploitation-des-barrages-et-des-barrages-collinaires",
+   "title": "Evolution de l'exploitation des grands barrages et des barrages collinaires - Gouvernorat de Nabeul",
+   "organization": "crda-nabeul",
+   "resource_id": "2b2cd2dc-300c-4d49-beb0-951bc7d24a0f",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 45,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre_des_barrages",
+    "Capacite_de_retention_mille_metre_cube",
+    "Reserve_mille_metre_cube",
+    "Exploitation_mille_metre_cube"
+   ]
+  },
+  {
+   "dataset": "evolution-de-l-exploitation-des-grands-barrages-et-des-barrages-collinaires-gouvernorat-de-ben-arous",
+   "title": "Evolution de l'exploitation des grands barrages et des barrages collinaires - Gouvernorat de Ben Arous",
+   "organization": "crda-ben-arous",
+   "resource_id": "a150dd46-a093-42f0-ab30-b6d13646009f",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 26,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nbre_barrages_et_barrages_collinaires",
+    "Capacite_retention_(mille_m3)",
+    "Reserve_(mille_m3)",
+    "Exploitation"
+   ]
+  },
+  {
+   "dataset": "evolution-de-l-exploitation-des-grands-barrages-et-des-barrages-collinaires-gouvernorat-de-tunis",
+   "title": "Evolution de l'exploitation des grands barrages et des barrages collinaires - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "26bea4af-d0e2-4b70-8ffb-aed3e50cce08",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 9,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre de barrages et barrages colliniaires",
+    "Capacite de retention (mille m3)",
+    "Reserve (mille m3)",
+    "Exploitation (mille m3)",
+    "None"
+   ]
+  },
+  {
+   "dataset": "evolution-de-l-exploitation-des-lacs-collinaires",
+   "title": "Evolution de l'exploitation des lacs collinaires (2022-2024) - Gouvernorat de Nabeul",
+   "organization": "crda-nabeul",
+   "resource_id": "06e2466b-6822-4e70-8bf5-c5fab6a5fb0f",
+   "themes": [
+    "eau"
+   ],
+   "rows": 36,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre_des_lacs",
+    "Capacite_de_retention_en_mille_metre_cube",
+    "Reserve_mille_metre_cube",
+    "Exploitation_mille_metre_cube"
+   ]
+  },
+  {
+   "dataset": "evolution-de-l-exploitation-des-lacs-collinaires-crda-manouba",
+   "title": "Evolution de l'exploitation des lacs collinaires - Gouvernorat de Manouba",
+   "organization": "crda-manouba",
+   "resource_id": "cf508029-f033-4434-a8b6-f962e9200d46",
+   "themes": [
+    "eau"
+   ],
+   "rows": 88,
+   "fields": [
+    "Annee",
+    "DELEGATION",
+    "Nombre",
+    "Capacite_milles_m3",
+    "Reserve_milles_m3"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-consommation-de-l-energie-electrique-par-la-secadenord-kwh",
+   "title": "Evolution de la consommation de l’énergie électrique par la SECADENORD (million kWh)",
+   "organization": "secadenord",
+   "resource_id": "55bab814-109e-406b-b232-7edbb8ff206f",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 12,
+   "fields": [
+    "Annee",
+    "Energie totale consommee pour les complexes_million_kwh",
+    "Energie consommee pour la desserte des clients_million_ kwh",
+    "Energie consommee pour le transfert y compris Station Taref_mil"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-animale-en-tonne-crda-gabes",
+   "title": "Evolution de la production animale - Gouvernorat de Gabes",
+   "organization": "crda-gabes",
+   "resource_id": "80eb782f-2412-4c31-bd87-fa21d21a891a",
+   "themes": [
+    "production"
+   ],
+   "rows": 13,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Lait_bovin",
+    "Lait_caprin",
+    "Viande_bovin",
+    "Viande_ovin",
+    "Viande_caprin",
+    "Viande_camelides",
+    "Viande_avicole",
+    "Viande_cunicoles",
+    "Viande_caille",
+    "OEufs_milliers",
+    "Miel",
+    "Laine",
+    "peaux"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-animale-en-tonne-crda-gabes",
+   "title": "Evolution de la production animale - Gouvernorat de Gabes",
+   "organization": "crda-gabes",
+   "resource_id": "d16df81b-a6c7-40b8-8d1f-b906a1106e35",
+   "themes": [
+    "production"
+   ],
+   "rows": 3,
+   "fields": [
+    "Annee",
+    "Viandes_ poulet_chair_Tonne",
+    "OEufs_consommation _oeuf",
+    "Miel_Tonne",
+    "Lait_Tonne",
+    "Viandes_rouges_Tonne"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-animale-gouvernorat-de-siliana",
+   "title": "Evolution de la Production Animale - Gouvernorat de Siliana",
+   "organization": "crda-siliana",
+   "resource_id": "8895e056-754f-4036-b6eb-6187203e6b10",
+   "themes": [
+    "production"
+   ],
+   "rows": 24,
+   "fields": [
+    "Annee",
+    "Delegation_fr",
+    "Delegation_ar",
+    "Viande rouge (tonne)",
+    "Viande blanche (tonne)",
+    "Lait (tonne)",
+    "Miel (tonne)",
+    "Laine (tonne)",
+    "Cuir (tonne)",
+    "Oeuf (million oeufs)"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-animale-selon-l-espece",
+   "title": "Evolution de la Production Animale selon l'Espèce (2022-2024) - Gouvernorat de Nabeul",
+   "organization": "crda-nabeul",
+   "resource_id": "aa7f26a6-a727-4546-a17e-6f59fc7d5879",
+   "themes": [
+    "production"
+   ],
+   "rows": 48,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "lait_mille_litre",
+    "viande_blanche_tonne",
+    "viandes_rouges_tonnes",
+    "None"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-animale-selon-l-espece-pendant-la-campagne-2020-2021",
+   "title": "Evolution de la Production Animale selon l'Espèce - Gouvernorat de Zaghouan",
+   "organization": "crda-zaghouan",
+   "resource_id": "93ff5401-6935-4d6d-901b-5635f7e66e86",
+   "themes": [
+    "production"
+   ],
+   "rows": 30,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Viandes rouges_Tonne",
+    "Viandes blanches_Tonne",
+    "Lait(1000L)",
+    "Laine_Tonne",
+    "OEufs (1000 unites)",
+    "Miel_Tonne"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-cultivee-de-culture-de-primeur-sous-serre-en-tonnes-sidi-bouzid-2021",
+   "title": "Production cultivée et superficies des cultures de primeur sous serre - Gouvernorat de Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "a68063f8-6796-4ad6-a3df-def329276ead",
+   "themes": [
+    "production"
+   ],
+   "rows": 56,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Tomate_(t)",
+    "Courgette_(t)",
+    "Melon_(t)",
+    "Piment_(t)",
+    "Concombre_(t)",
+    "Pasteque_(t)",
+    "Total_(t)"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-cultivee-de-culture-de-primeur-sous-serre-en-tonnes-sidi-bouzid-2021",
+   "title": "Production cultivée et superficies des cultures de primeur sous serre - Gouvernorat de Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "c4679f3e-9fde-4079-bed4-cc0c2483e333",
+   "themes": [
+    "production"
+   ],
+   "rows": 56,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Tomate_(ha)",
+    "Courgette_(ha)",
+    "Melon_(ha)",
+    "Piment_(ha)",
+    "Concombre_(ha)",
+    "Pasteque_(ha)",
+    "Total_(ha)"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-de-l-agriculture-biologique-gouvernorat-de-kef",
+   "title": "Evolution de la production de l'Agriculture biologique - Gouvernorat de Kef",
+   "organization": "crda-kef",
+   "resource_id": "8f2cf00d-ebeb-4a4d-bb99-0159d4d7e8bd",
+   "themes": [
+    "production"
+   ],
+   "rows": 7,
+   "fields": [
+    "Annee",
+    "Olivies(huile_olive)",
+    "Figues_barbarie",
+    "Forets-paturages",
+    "Plantes_medicinales_aromatiques",
+    "Miel",
+    "Total_production_ha",
+    "None"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-de-l-arboriculture-fruitiere-en-tonne",
+   "title": "Evolution de la production de l 'arboriculture fruitière en tonne",
+   "organization": "direction-generale-de-la-production-agricole",
+   "resource_id": "16cd705c-fd6f-4d61-9f53-19195c51226c",
+   "themes": [
+    "production"
+   ],
+   "rows": 226,
+   "fields": [
+    "Date",
+    "campagne",
+    "Production"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-de-l-huile-d-olives-au-gouvernorat-de-sousse",
+   "title": "Evolution de la production de l'huile d'olive - Gouvernorat de Sousse",
+   "organization": "crda-sousse",
+   "resource_id": "dfa54a7e-773e-4697-8362-d4ee99581a28",
+   "themes": [
+    "production"
+   ],
+   "rows": 96,
+   "fields": [
+    "Annee",
+    "Delegation_ar",
+    "Delegation_fr",
+    "Production_huile-olives_tonnes"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-de-miel-dans-le-gouvernorat-de-manouba",
+   "title": "Evolution de la production de miel - Gouvernorat de Manouba",
+   "organization": "crda-manouba",
+   "resource_id": "f705c4bc-4206-4045-a450-40c1453b611d",
+   "themes": [
+    "production"
+   ],
+   "rows": 72,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Production_de_miel_en_tonne"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-de-miel-du-laine-et-des-oeufs",
+   "title": "Evolution de la production de miel, du laine et des oeufs (2022-2024)- Gouvernorat de Nabeul",
+   "organization": "crda-nabeul",
+   "resource_id": "fe770f9c-6318-497c-a7e5-f1f9ed8f19ef",
+   "themes": [
+    "production"
+   ],
+   "rows": 48,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Laine_tonne",
+    "Oeufs_milles_unites",
+    "Miel_tonne"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-de-pommes-de-terres-dans-la-saison-entre-2000-et-2016",
+   "title": "PDT - Evolution de la production de pommes de terres de saison entre 2000 et 2016",
+   "organization": "dgeda",
+   "resource_id": "d94c9c22-12aa-4b5f-94a6-2fa2f4e1e44d",
+   "themes": [
+    "production"
+   ],
+   "rows": 9,
+   "fields": [
+    "Annee",
+    "2000",
+    "2001",
+    "2002",
+    "2003",
+    "2004",
+    "2005",
+    "2006",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-de-tomate-de-saison-en-tonnes",
+   "title": "Tomate-Evolution de la production de Tomate de saison (en tonnes)",
+   "organization": "dgeda",
+   "resource_id": "9d915d78-a6b4-4479-9e89-ce21d6de3c6a",
+   "themes": [
+    "production"
+   ],
+   "rows": 164,
+   "fields": [
+    "Date",
+    "Gouvernorat",
+    "Superficies"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-de-viande-de-dinde-en-tonne",
+   "title": "Production mensuelle de la viande de dinde",
+   "organization": "gipac",
+   "resource_id": "894a6925-bff9-4322-b93e-59dee50bdd20",
+   "themes": [
+    "production"
+   ],
+   "rows": 36,
+   "fields": [
+    "Date",
+    "Quantite_tonne"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-des-agrumes-par-type-de-produit",
+   "title": "Evolution de la production des agrumes par type de produit",
+   "organization": "dgeda",
+   "resource_id": "8ee21ae0-1f0f-4ef6-bf3d-c67ca9a65ce4",
+   "themes": [
+    "production"
+   ],
+   "rows": 40,
+   "fields": [
+    "Annee",
+    "Type",
+    "Production"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-des-cereales-selon-les-especes-gouvernorat-de-beja",
+   "title": "Evolution de la Production des Céréales selon l'Espèce - Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "4b1b61c3-bdd3-4a67-977a-c5ccddc4dbcf",
+   "themes": [
+    "production"
+   ],
+   "rows": 55,
+   "fields": [
+    "Annee",
+    "Espece",
+    "Production (mille quintaux)"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-des-cultures-arrieres-saison-en-tonnes",
+   "title": "Evolution de la production des cultures arrières saison en tonnes - Gouvernorat de Monastir",
+   "organization": "crda-monastir",
+   "resource_id": "b4663d29-f18c-4432-ba72-cc3bd0e97d05",
+   "themes": [
+    "production"
+   ],
+   "rows": 72,
+   "fields": [
+    "Annee",
+    "Culture",
+    "Production_tonne"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-des-cultures-estivales-en-tonne",
+   "title": "Evolution de la production des cultures estivales en tonne - Gouvernorat de Monastir",
+   "organization": "crda-monastir",
+   "resource_id": "c0341e36-93c7-41d0-8a7a-9df97a861963",
+   "themes": [
+    "production"
+   ],
+   "rows": 108,
+   "fields": [
+    "Annee",
+    "Culture",
+    "Production_tonne"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-des-cultures-hivernales-en-tonnes",
+   "title": "Evolution de la production des cultures hivernales en tonnes - Gouvernorat de Monastir",
+   "organization": "crda-monastir",
+   "resource_id": "aa2bfea0-abce-48f2-8abb-01b35c3f2080",
+   "themes": [
+    "production"
+   ],
+   "rows": 99,
+   "fields": [
+    "Annee",
+    "culture",
+    "production_tonne"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-des-cultures-maraicheres-mille-tonnes",
+   "title": "Evolution de la production des cultures maraichères (mille Tonnes)",
+   "organization": "dgeda",
+   "resource_id": "3d148603-e000-4a7e-a26a-d08f93611c52",
+   "themes": [
+    "production"
+   ],
+   "rows": 154,
+   "fields": [
+    "Annee",
+    "Culture",
+    "Production"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-des-cultures-primeurs-en-tonnes",
+   "title": "Evolution de la production des cultures de primeurs en tonnes - Gouvernorat de Monastir",
+   "organization": "crda-monastir",
+   "resource_id": "be88271c-6727-4369-a3d0-dee1a28419bd",
+   "themes": [
+    "production"
+   ],
+   "rows": 84,
+   "fields": [
+    "Annee",
+    "Culture",
+    "Production_tonne"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-des-fourrages-et-des-cultures-industrielles-en-tonnes",
+   "title": "Evolution de la production des fourrages, d'arboriculture et des cultures industrielles en tonnes - Gouvernorat de manouba",
+   "organization": "crda-manouba",
+   "resource_id": "2ac080e7-8b70-4123-885d-ef50757731e4",
+   "themes": [
+    "production"
+   ],
+   "rows": 72,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Production_des_cultures_industrielles_en_tonne",
+    "Production_arboriculture_en_tonne",
+    "Production_olive a huile_en_tonne"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-des-legumes-en-tonnes",
+   "title": "Evolution de la production  des légumes - Gouvernorat de Kairouan",
+   "organization": "crda-kairouan",
+   "resource_id": "41c3c2ad-9dcc-4aa9-ad7c-4378619d73b8",
+   "themes": [
+    "production"
+   ],
+   "rows": 168,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Production (tonne)"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-des-legumineuses-en-tonnes",
+   "title": "Evolution de la Production Végétale selon l'espèce (en tonnes) -Gouvernorat de Manouba",
+   "organization": "crda-manouba",
+   "resource_id": "8c200624-08ae-49a9-a0ab-8989ed843b20",
+   "themes": [
+    "production"
+   ],
+   "rows": 72,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Production_des_cereales_en_tonnes",
+    "Production_des_fourrages_en_tonnes",
+    "Production_des_legumineuses_en_tonnes",
+    "Production_des_cultures_maraicheres_en_tonnes"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-des-oeufs-de-consommation-en-mille-unites",
+   "title": "Production mensuelle des œufs de consommation",
+   "organization": "gipac",
+   "resource_id": "76cec3e7-0983-464f-ba4e-fcd83f7d372b",
+   "themes": [
+    "production"
+   ],
+   "rows": 36,
+   "fields": [
+    "Date",
+    "mille_Unite"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-des-olives-gouvernorat-de-sousse",
+   "title": "Evolution de la production des olives - Gouvernorat de Sousse",
+   "organization": "crda-sousse",
+   "resource_id": "aecf75b8-3f16-4b4c-86df-6f8ca364d935",
+   "themes": [
+    "production"
+   ],
+   "rows": 97,
+   "fields": [
+    "Annee",
+    "Delegation_fr",
+    "Delegation_ar",
+    "Production_olives_tonnes"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-des-produits-d-origine-animale-gouvernorat-monastir",
+   "title": "Evolution de la production des produits d’origine animale – Gouvernorat de Monastir",
+   "organization": "crda-monastir",
+   "resource_id": "53bb569b-5755-452d-9ccd-68501c06cd7e",
+   "themes": [
+    "production"
+   ],
+   "rows": 72,
+   "fields": [
+    "Annee",
+    "Designation",
+    "Production"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-du-ble-en-quintaux-entre-1980-et-2016",
+   "title": "Céréales -Evolution de la production du blé dur en 1000 quintaux",
+   "organization": "dgeda",
+   "resource_id": "93035965-76df-4f6a-b413-13c53526f745",
+   "themes": [
+    "production"
+   ],
+   "rows": 24,
+   "fields": [
+    "Gouvernorat",
+    "1980",
+    "1981",
+    "1982",
+    "1983",
+    "1984",
+    "1985",
+    "1986",
+    "1987",
+    "1988",
+    "1989",
+    "1990",
+    "1991",
+    "1992",
+    "1993",
+    "1994",
+    "1995",
+    "1996",
+    "1997",
+    "1998",
+    "1999",
+    "2000",
+    "2001",
+    "2002",
+    "2003",
+    "2004",
+    "2005",
+    "2006",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-du-ble-tendre",
+   "title": "Céréales -Evolution de la production du blé tendre 1000 qx",
+   "organization": "dgeda",
+   "resource_id": "e1446e7a-cc0b-4bf6-86ae-e52a722bb292",
+   "themes": [
+    "production"
+   ],
+   "rows": 24,
+   "fields": [
+    "ANNEE",
+    "1980",
+    "1981",
+    "1982",
+    "1983",
+    "1984",
+    "1985",
+    "1986",
+    "1987",
+    "1988",
+    "1989",
+    "1990",
+    "1991",
+    "1992",
+    "1993",
+    "1994",
+    "1995",
+    "1996",
+    "1997",
+    "1998",
+    "1999",
+    "2000",
+    "2001",
+    "2002",
+    "2003",
+    "2004",
+    "2005",
+    "2006",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-du-poirier-entre-2010-2018",
+   "title": "Suivi de la culture du poirier",
+   "organization": "direction-generale-de-la-production-agricole",
+   "resource_id": "68aae5cf-d5cb-454b-b810-bb1ad3ad049f",
+   "themes": [
+    "production"
+   ],
+   "rows": 240,
+   "fields": [
+    "annee",
+    "Gouvernorat",
+    "Production_tonne",
+    "None"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-du-poirier-entre-2010-2018",
+   "title": "Suivi de la culture du poirier",
+   "organization": "direction-generale-de-la-production-agricole",
+   "resource_id": "cf2f646f-a5f2-4aa2-aca3-67d2cb0272fd",
+   "themes": [
+    "production"
+   ],
+   "rows": 240,
+   "fields": [
+    "annee",
+    "Gouvernorat",
+    "sup_ha",
+    "None"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-du-triticale-en-qt",
+   "title": "Céréales -Evolution de la production du Triticale (en 1000qt)",
+   "organization": "dgeda",
+   "resource_id": "7f4505dd-9f5b-491c-afd4-9ee573b354f3",
+   "themes": [
+    "production"
+   ],
+   "rows": 307,
+   "fields": [
+    "ANNEE",
+    "Gouvernorat",
+    "Productionen1000quintaux"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-laitiere-a-l-echelle-nationale-en-1000-tonnes",
+   "title": "Evolution de la production laitière à l’échelle nationale en 1000 tonnes",
+   "organization": "oep",
+   "resource_id": "137febc7-0b6f-4abd-ad08-5a6bfcffd74c",
+   "themes": [
+    "production"
+   ],
+   "rows": 13,
+   "fields": [
+    "annee",
+    "ann-2004",
+    "ann-2005",
+    "ann-2006",
+    "ann-2007",
+    "ann-2008",
+    "ann-2009",
+    "ann-2010",
+    "ann-2011",
+    "ann-2012",
+    "ann-2013",
+    "ann-2014",
+    "ann-2015",
+    "ann-2016",
+    "ann-2017",
+    "ann_2018",
+    "ann_2019",
+    "ann_2020",
+    "ann_2021",
+    "ann_2022",
+    "ann_2023",
+    "ann_2024",
+    "ann_2025"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-nationale-de-viande-rouge-en-tonne",
+   "title": "Evolution de la production nationale de viande rouge en tonne",
+   "organization": "oep",
+   "resource_id": "0e3c5f44-3a46-4e0f-ace3-8387bbaf85f3",
+   "themes": [
+    "production"
+   ],
+   "rows": 13,
+   "fields": [
+    "annee",
+    "ann_2008",
+    "ann_2009",
+    "ann_2010",
+    "ann_2011",
+    "ann_2012",
+    "ann_2013",
+    "ann_2014",
+    "ann_2015",
+    "ann_2016",
+    "ann_2017",
+    "ann_2018",
+    "ann_2019",
+    "ann_2020",
+    "ann_2021",
+    "ann_2022",
+    "ann_2023",
+    "ann_2024",
+    "ann_2025"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-nationale-de-viande-rouge-par-espece-en-1000-tonne",
+   "title": "Evolution de la production nationale de viande rouge par espèce en 1000 tonne",
+   "organization": "oep",
+   "resource_id": "c3facd91-bc79-4a80-8afd-1d1e6bbb6714",
+   "themes": [
+    "production"
+   ],
+   "rows": 4,
+   "fields": [
+    "annee",
+    "ann_2008",
+    "ann_2009",
+    "ann_2010",
+    "ann_2011",
+    "ann_2012",
+    "ann_2013",
+    "ann_2014",
+    "ann_2015",
+    "ann_2016",
+    "ann_2017",
+    "ann_2018",
+    "ann_2019",
+    "ann_2020",
+    "ann_2021",
+    "ann_2022",
+    "ann_2023",
+    "ann_2024",
+    "ann_2025"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-vegetale-en-tonnes-selon-l-espece",
+   "title": "Evolution de la Production Végétale selon l'Espèce  en Tonne (2022-2024)- Gouvernorat de Nabeul",
+   "organization": "crda-nabeul",
+   "resource_id": "53cf0e33-9846-45a4-befb-5f6a4715618c",
+   "themes": [
+    "production"
+   ],
+   "rows": 32,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "arboriculture",
+    "Cultures_industrielles",
+    "Maraichage",
+    "olives",
+    "fourrages",
+    "legumineuses",
+    "cerealicultures"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-vegetale-gouvernorat-de-siliana",
+   "title": "Evolution de la Production Végétale - Gouvernorat de Siliana",
+   "organization": "crda-siliana",
+   "resource_id": "d3e49632-ce40-4db1-82bd-13d60976d003",
+   "themes": [
+    "production"
+   ],
+   "rows": 60,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Cereales_t",
+    "Cultures_maraicheres_t",
+    "Legumineuses_t",
+    "Fourrages_t",
+    "Arboricultures_t",
+    "Oliviers_t"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-vegetale-selon-l-espece-en-2020-2021",
+   "title": "Evolution de la Production Végétale  selon l'Espèce (tonne)- Gouvernorat de Zaghouan",
+   "organization": "crda-zaghouan",
+   "resource_id": "c6d460b6-2531-4338-8145-2a1780bc472f",
+   "themes": [
+    "production"
+   ],
+   "rows": 35,
+   "fields": [
+    "Campagne agricole",
+    "Delegation",
+    "Maraichage_Tonne",
+    "Cultures Industrielles_Tonne",
+    "Arboriculture (sans olivier)_Tonne",
+    "Cerealiculture_Tonne",
+    "Legumineuses_Tonne",
+    "Fourrages_Tonne",
+    "Olives_Tonne"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-vegetale-selon-l-espece-gouvernorat-de-ariana",
+   "title": "Evolution de la Production Végétale selon l'Espèce - Gouvernorat de Ariana",
+   "organization": "crda-ariana",
+   "resource_id": "95b376a9-555b-4ff1-ae28-16dbb9e9fd9d",
+   "themes": [
+    "production"
+   ],
+   "rows": 88,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Code_Geographique",
+    "Cultures_maraicheres_t",
+    "Cultures_industrielles_t",
+    "Arboriculture_t",
+    "Cerealiculture_t",
+    "Legumineuses_t",
+    "Fourrages_t",
+    "Olives_t"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-production-vegetale-selon-l-espece-gouvernorat-de-ben-arous",
+   "title": "Evolution de la Production Végétale selon l'Espèce - Gouvernorat de Ben Arous",
+   "organization": "crda-ben-arous",
+   "resource_id": "8dff6e68-f8d1-4b96-982a-717b409c21ed",
+   "themes": [
+    "production"
+   ],
+   "rows": 39,
+   "fields": [
+    "Annee",
+    "delegation",
+    "Maraichage_T",
+    "Cultures_Industrielles_T",
+    "Arboriculture_T",
+    "Cerealiculture_T",
+    "Legumineuses_T",
+    "Fourrages_T",
+    "Olives_T"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-superficie-agricole-selon-l-exploitation",
+   "title": "Evolution de la superficie agricole selon l'exploitation- Gouvernorat de Nabeul",
+   "organization": "crda-nabeul",
+   "resource_id": "9915dce4-4771-4c38-935f-a6ec214ba3c1",
+   "themes": [
+    "production"
+   ],
+   "rows": 48,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "olives",
+    "fourrages",
+    "Legumineuses",
+    "Cerealicultures",
+    "Maraichage",
+    "Cultures Industrielles",
+    "Arboriculture"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-superficie-des-agrumes-par-gouvernorat-ha",
+   "title": "Suivi de la filière agrumes",
+   "organization": "direction-generale-de-la-production-agricole",
+   "resource_id": "2084478e-9087-4c58-9134-09dd374dbfb3",
+   "themes": [
+    "production"
+   ],
+   "rows": 24,
+   "fields": [
+    "gouvernorat",
+    "2020_2019",
+    "2019_2018",
+    "2018_2017",
+    "2017_2016",
+    "2016_2017",
+    "2014_2015",
+    "2013_2014",
+    "2012_2013",
+    "2011_2012",
+    "2010_2011",
+    "2009_2010"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-superficie-des-agrumes-par-gouvernorat-ha",
+   "title": "Suivi de la filière agrumes",
+   "organization": "direction-generale-de-la-production-agricole",
+   "resource_id": "62450a53-2878-45a6-97c2-e0e565292829",
+   "themes": [
+    "production"
+   ],
+   "rows": 6,
+   "fields": [
+    "Varietes",
+    "2008-2007",
+    "2009-2008",
+    "2010-2009",
+    "2011-2010",
+    "2012-2011",
+    "2013-2012",
+    "2014-2013",
+    "2015-2014",
+    "2016-2015",
+    "2017-2016",
+    "2017-2018*",
+    "2018-2019*",
+    "2019-2020**"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-superficie-des-perimetres-irrigues-prives",
+   "title": "Evolution de la superficie des périmètres irrigués privés - Gouvernorat de Monastir",
+   "organization": "crda-monastir",
+   "resource_id": "b2164a08-c1ea-48d6-a5a9-c6893f89827a",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 33,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficies_irrigables_Ha",
+    "Superficies_irriguees_Ha",
+    "Superficies_exploitees_Ha"
+   ]
+  },
+  {
+   "dataset": "evolution-de-la-superficie-desperimetres-irrigues-publics",
+   "title": "Evolution de la superficie des périmètres irrigués publics - Gouvernorat de Monastir",
+   "organization": "crda-monastir",
+   "resource_id": "29229874-8aab-4222-9552-8a091e69ade8",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 39,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_ irrigables_Ha",
+    "Superficies_irriguees_Ha",
+    "Superficies_exploitees_Ha"
+   ]
+  },
+  {
+   "dataset": "evolution-des-depenses-relatives-a-la-consommation-energetique-de-la-secadenord-en-dinar",
+   "title": "Evolution des dépenses relatives à la consommation énergétique de la SECADENORD en million dinar",
+   "organization": "secadenord",
+   "resource_id": "fcee7913-93af-4e9b-a61d-0a3cb8aae677",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 12,
+   "fields": [
+    "Annee",
+    "Depense totale pour les  complexes de la SECADENORD_en_million_",
+    "Depense energetique pour la desserte des clients_en_million_din",
+    "Depense energetique pour le transfert y compris Station Taref_e"
+   ]
+  },
+  {
+   "dataset": "evolution-des-perimetres-irrigues-prives-selon-la-delegation",
+   "title": "Evolution des Périmètres Irrigués Privés selon la Délégation - Gouvernorat de Nabeul",
+   "organization": "crda-nabeul",
+   "resource_id": "eb59dea6-6f14-4ae8-aa44-4d054580307d",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 48,
+   "fields": [
+    "Annee",
+    "DELEGATION",
+    "superficies_exploitees_ha",
+    "superficies_irriguees_ha",
+    "superficies_irrigables_ha"
+   ]
+  },
+  {
+   "dataset": "evolution-des-perimetres-irrigues-prives-selon-la-delegation-2021",
+   "title": "Evolution des Périmètres Irrigués Privés selon la Délégation - Gouvernorat de Zaghouan",
+   "organization": "crda-zaghouan",
+   "resource_id": "ce7c19ad-1f52-48bd-8cfa-4b2336658edf",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 28,
+   "fields": [
+    "Campagne agricole",
+    "Delegation",
+    "Superficies irrigables _ha",
+    "Superficies irriguees_ha",
+    "Superficies exploitees_ha",
+    "None"
+   ]
+  },
+  {
+   "dataset": "evolution-des-perimetres-publics-irrigues-selon-la-delegation",
+   "title": "Evolution des Périmètres Publics Irrigués selon la Délégation",
+   "organization": "crda-nabeul",
+   "resource_id": "98115ac2-b1f5-44f0-a74a-0985dcc449dc",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 48,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficies_irrigables_ha",
+    "Superficies_irriguees_ha",
+    "Superficies_exploitees_ha"
+   ]
+  },
+  {
+   "dataset": "evolution-des-perimetres-publics-irrigues-selon-la-delegation-pendant-la-campagne-2020-2021",
+   "title": "Evolution des Périmètres Publics Irrigués selon la Délégation - Gouvernorat de Zaghouan",
+   "organization": "crda-zaghouan",
+   "resource_id": "bf616ab5-3175-4b84-b33d-3938ec0306a4",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 28,
+   "fields": [
+    "Annee",
+    "Nom Delegation",
+    "Nom Delegation_arabe",
+    "Superficies irrigables_ha",
+    "Superficies irriguees_ha",
+    "Superficies exploitees_ha"
+   ]
+  },
+  {
+   "dataset": "evolution-des-prix-a-la-production-des-cultures-maraicheres-d-t",
+   "title": "Evolution des prix à la production des cultures maraichères (D/T)",
+   "organization": "dgeda",
+   "resource_id": "7b163fe8-766b-4187-b32b-3b886ab53b20",
+   "themes": [
+    "production"
+   ],
+   "rows": 154,
+   "fields": [
+    "Annee",
+    "Culture",
+    "Prix_a_la_production_D/T"
+   ]
+  },
+  {
+   "dataset": "evolution-des-quantites-d-eau-facturees-par-la-secadenord-en-m3",
+   "title": "Evolution des quantités d'eau facturées par la SECADENORD en million m3",
+   "organization": "secadenord",
+   "resource_id": "69e73652-7b10-4e96-9f99-372eaa4a9eae",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 36,
+   "fields": [
+    "Annee",
+    "Type_d'usage",
+    "Quantite_d'eau_facturee_million_m3"
+   ]
+  },
+  {
+   "dataset": "evolution-des-quantites-transferees-par-la-secadenord-en-m3",
+   "title": "Evolution des quantités d'eau  transférées par la SECADENORD en million m3",
+   "organization": "secadenord",
+   "resource_id": "e104f587-f9ed-45c2-808c-0983183db469",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 55,
+   "fields": [
+    "Annee",
+    "Barrage",
+    "Quantite_deau_transferee_en_million_m3_par_an"
+   ]
+  },
+  {
+   "dataset": "evolution-des-ressources-hydriques-par-nappe-profonde-gouvernorat-de-nabeul",
+   "title": "Evolution des ressources hydriques par nappe profonde –  Gouvernorat de Nabeul",
+   "organization": "crda-nabeul",
+   "resource_id": "96fea6ff-e244-4e7a-b774-d253d00e6275",
+   "themes": [
+    "eau"
+   ],
+   "rows": 21,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre de puits",
+    "Ressources (Mm3 )",
+    "Exploitation (Mm3)"
+   ]
+  },
+  {
+   "dataset": "evolution-des-ressources-hydriques-par-nappes-phreatique",
+   "title": "Evolution des ressources hydriques par nappes phréatique - Gouvernorat de Nabeul",
+   "organization": "crda-nabeul",
+   "resource_id": "d53851ed-bc2c-41c4-9731-d902aee6654e",
+   "themes": [
+    "eau"
+   ],
+   "rows": 18,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre_des_puits",
+    "Ressources_en_million_m3",
+    "Exploitation_en_million_m3"
+   ]
+  },
+  {
+   "dataset": "evolution-des-ressources-hydriques-par-nappes-phreatique-gouvernorat-de-ben-arous",
+   "title": "Evolution des ressources hydriques par nappes phréatique - Gouvernorat de Ben Arous",
+   "organization": "crda-ben-arous",
+   "resource_id": "1ae5c15c-44bb-4603-8223-622370761ef5",
+   "themes": [
+    "eau"
+   ],
+   "rows": 12,
+   "fields": [
+    "Annee",
+    "Nom_nappe_fr",
+    "Nom_nappe_ar",
+    "Nbre_puits",
+    "Ressources_(Mm3)",
+    "Exploitation_(Mm3)"
+   ]
+  },
+  {
+   "dataset": "evolution-des-ressources-hydriques-par-nappes-profonde-gouvernorat-de-ben-arous",
+   "title": "Evolution des ressources hydriques par nappes profonde  - Gouvernorat de Ben Arous",
+   "organization": "crda-ben-arous",
+   "resource_id": "769561ef-3901-4386-9400-495bb31c0bf8",
+   "themes": [
+    "eau"
+   ],
+   "rows": 16,
+   "fields": [
+    "Annee",
+    "Nom_nappe_fr",
+    "Nom_nappe_ar",
+    "Nbre_puits",
+    "Ressources_(Mm3)",
+    "Exploitation_(Mm3)"
+   ]
+  },
+  {
+   "dataset": "evolution-des-superficies-agricoles-equipees-en-materiel-d-economie-d-eau-selon-le-mode-d-irrigation",
+   "title": "Evolution des superficies agricoles équipées en matériel d'économie d'eau selon le mode d'irrigation",
+   "organization": "crda-sfax",
+   "resource_id": "69c0ed8d-6de7-442a-b245-bfc5a700d0ca",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 17,
+   "fields": [
+    "Annee",
+    "Superficies_irriguees_ha",
+    "Subventions_accorders_DT",
+    "Agriculteurs_beneficiaires"
+   ]
+  },
+  {
+   "dataset": "evolution-des-superficies-de-la-production-et-de-la-productivite-des-legumes-crda-ariana",
+   "title": "Suivi des cultures maraîchères par campagne -  CRDA ARIANA",
+   "organization": "crda-ariana",
+   "resource_id": "10e72653-d0ba-418d-b3b7-c1e15e09a131",
+   "themes": [
+    "production"
+   ],
+   "rows": 120,
+   "fields": [
+    "Campagne Agricole",
+    "Culture",
+    "Superficie_ha",
+    "Production_tonne",
+    "Productivite_tonne/ha"
+   ]
+  },
+  {
+   "dataset": "evolution-du-cheptel-selon-l-espece-femelle-productive-pendant-la-campagne-2020-2021",
+   "title": "Evolution du Cheptel selon l'Espèce ( femelle productive) - Gouvernorat de Zaghouan",
+   "organization": "crda-zaghouan",
+   "resource_id": "0b775393-4438-42a1-ba6e-a6107135e616",
+   "themes": [
+    "production"
+   ],
+   "rows": 28,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Bovins (femelle productive)",
+    "Ovins (femelle productive)",
+    "Caprins (femelle productive)"
+   ]
+  },
+  {
+   "dataset": "evolution-du-prix-minimum-garantie-du-litre-lait-a-la-production-en-millime",
+   "title": "Evolution du prix minimum garantie du litre de lait a la production en millime",
+   "organization": "oep",
+   "resource_id": "3e219c11-67d7-49cd-a741-3e846b2f9619",
+   "themes": [
+    "production"
+   ],
+   "rows": 16,
+   "fields": [
+    "Date",
+    "prime-du-transport-millime-par-litre",
+    "prix-minimum-a-la-productio-millime-par-litre"
+   ]
+  },
+  {
+   "dataset": "evolution-du-tarif-de-vente-du-m3-d-eau-en-millime_secadenord",
+   "title": "Evolution  du prix  de vente du m3 d'eau en millime - SECADENORD",
+   "organization": "secadenord",
+   "resource_id": "b7e87dc1-01a1-4788-b664-92d32606a58b",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 264,
+   "fields": [
+    "Annee",
+    "Client",
+    "zone",
+    "Tarif_vente_eau_par_SECADENORD_millime"
+   ]
+  },
+  {
+   "dataset": "evolution-du-taux-de-branchement-global-des-menages-au-reseau-de-la-sonede",
+   "title": "Branchement  des ménages au réseau de la SONEDE",
+   "organization": "sonede",
+   "resource_id": "70e3496c-8425-4d10-a36a-ecaa7b7f2597",
+   "themes": [
+    "eau"
+   ],
+   "rows": 22,
+   "fields": [
+    "Annee",
+    "Effectif_menages_communal",
+    "Effectif_menages_non_communal",
+    "Menages_communal_branche",
+    "Menages_non_communal_branche",
+    "Taux_branchement_comm",
+    "Taux_branchement_non_comm"
+   ]
+  },
+  {
+   "dataset": "evolution-production-amande-biologique",
+   "title": "Evolution de la production d'amande biologique (Tonne)",
+   "organization": "crda-sfax",
+   "resource_id": "e6ffab8e-eb5d-4cd6-bfcd-99981a85a47a",
+   "themes": [
+    "production"
+   ],
+   "rows": 11,
+   "fields": [
+    "Campagne_agricole",
+    "Production_amande_biologique_Tonne"
+   ]
+  },
+  {
+   "dataset": "evolution-production-huile-biologique",
+   "title": "Evolution de la production de l'huile d'olive biologique (Tonne)",
+   "organization": "crda-sfax",
+   "resource_id": "37cfbe2d-8401-4dd2-9aaf-92dc6f9394ee",
+   "themes": [
+    "production"
+   ],
+   "rows": 14,
+   "fields": [
+    "Annee",
+    "Huile_olive_biologique_produite_tonne"
+   ]
+  },
+  {
+   "dataset": "exploitation-de-la-nappe-phreatique-kebili-2022",
+   "title": "Exploitation des eaux souterraines - Gouvernorat de Kébili",
+   "organization": "crda-kebili",
+   "resource_id": "ace700cf-27d2-4332-bfe2-12e18e00290a",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 27,
+   "fields": [
+    "Annee",
+    "Sources",
+    "Ressources_million_m3",
+    "Exploitation_million_m3",
+    "Taux_exploitation_(%)",
+    "Nombre_puits"
+   ]
+  },
+  {
+   "dataset": "exploitation-de-la-nappe-superficielle-kebili",
+   "title": "Nappe phréatique - Gouvernorat de Kébili",
+   "organization": "crda-kebili",
+   "resource_id": "663aae3d-f8f2-4897-a940-e63531490a53",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 16,
+   "fields": [
+    "Annee",
+    "nappe",
+    "profondeur_m",
+    "taux_salinite_g/l",
+    "ressources_mm3/an",
+    "exploitation_mm3/an",
+    "(%)taux_exploitation",
+    "nombre_puits"
+   ]
+  },
+  {
+   "dataset": "exploitation-de-la-nappes-profondes-kebili",
+   "title": "Nappes profondes- Kébili",
+   "organization": "crda-kebili",
+   "resource_id": "aa1cc08c-21c5-458a-b8dd-a5e5359434c1",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 16,
+   "fields": [
+    "Annee",
+    "Nappe",
+    "Profondeur_m",
+    "Taux_salinite_g/l",
+    "Ressources_million m3/an",
+    "Exploitation_million m3/an",
+    "(%)Taux_exploitation",
+    "Nombre_puits"
+   ]
+  },
+  {
+   "dataset": "exploitation-des-nappes-profondes-gouvernorat-de-tunis",
+   "title": "Evolution des ressources hydriques par nappe profonde - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "6acf144a-fd09-433c-984b-975c6fa02101",
+   "themes": [
+    "eau"
+   ],
+   "rows": 25,
+   "fields": [
+    "Annee",
+    "Nom de la nappe",
+    "Nombre de puits",
+    "Ressources (Mm3 )",
+    "Exploitation (Mm3)"
+   ]
+  },
+  {
+   "dataset": "exploitation-des-puits-gouvernorat-de-tunis",
+   "title": "Evolution des ressources hydriques par nappe phréatique - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "b4fd2c8f-db0d-4219-9142-9ee159ae03fa",
+   "themes": [
+    "eau"
+   ],
+   "rows": 29,
+   "fields": [
+    "Annee",
+    "Nom de la nappe",
+    "Nombre de puits",
+    "Ressources (Mm3 )",
+    "Exploitation (Mm3)"
+   ]
+  },
+  {
+   "dataset": "exploitation-totale-des-ressources-en-eau-souterraines-mm3",
+   "title": "Exploitation  des ressources en eau souterraines",
+   "organization": "dgre",
+   "resource_id": "8903d977-a3d2-493f-8e0c-ce77c36897a7",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 9,
+   "fields": [
+    "Annee",
+    "Exploitation_des_nappes_profondes_ Mm3",
+    "Exploitation_ des_nappes_ phreatiques_ Mm3",
+    "Exploitation_ totale_ des_ ressources_ en_ eau_ souterraines_ M"
+   ]
+  },
+  {
+   "dataset": "exportation-des-produits-de-la-peche-en-2019-gouvernorat-de-tunis",
+   "title": "Exportation des produits de la pêche en 2019 - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "1c8390c0-f9a0-4500-96ff-95f210632ae2",
+   "themes": [
+    "peche"
+   ],
+   "rows": 24,
+   "fields": [
+    "societe",
+    "nature_du_produit",
+    "quantite_kilos"
+   ]
+  },
+  {
+   "dataset": "exportation-des-produits-de-la-peche-en-2019-gouvernorat-de-tunis",
+   "title": "Exportation des produits de la pêche en 2019 - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "2ac464e5-9ee4-49d3-97c8-54433f97a52e",
+   "themes": [
+    "peche"
+   ],
+   "rows": 18,
+   "fields": [
+    "societe",
+    "nature_du_produit",
+    "quantite_kilos"
+   ]
+  },
+  {
+   "dataset": "exportation-des-produits-de-la-peche-en-2019-gouvernorat-de-tunis",
+   "title": "Exportation des produits de la pêche en 2019 - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "2d41deb8-b5c0-4603-95a9-30d939f3f59b",
+   "themes": [
+    "peche"
+   ],
+   "rows": 17,
+   "fields": [
+    "societe",
+    "nature_du_produit",
+    "quantite_kilos"
+   ]
+  },
+  {
+   "dataset": "exportation-des-produits-de-la-peche-en-2019-gouvernorat-de-tunis",
+   "title": "Exportation des produits de la pêche en 2019 - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "3e3a7692-f23d-4db5-a6db-6dfd23e5ab08",
+   "themes": [
+    "peche"
+   ],
+   "rows": 30,
+   "fields": [
+    "societe",
+    "nature_du_produit",
+    "quantite_kilos"
+   ]
+  },
+  {
+   "dataset": "exportation-des-produits-de-la-peche-en-2019-gouvernorat-de-tunis",
+   "title": "Exportation des produits de la pêche en 2019 - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "4fd0d02e-5721-4ef8-a55f-2a29e7616561",
+   "themes": [
+    "peche"
+   ],
+   "rows": 18,
+   "fields": [
+    "societe",
+    "nature_du_produit",
+    "quantite_kilos"
+   ]
+  },
+  {
+   "dataset": "exportation-des-produits-de-la-peche-en-2019-gouvernorat-de-tunis",
+   "title": "Exportation des produits de la pêche en 2019 - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "53b2350d-62da-4f4e-b960-86f4ec55bac3",
+   "themes": [
+    "peche"
+   ],
+   "rows": 14,
+   "fields": [
+    "societe",
+    "nature_du_produit",
+    "quantite_kilos"
+   ]
+  },
+  {
+   "dataset": "exportation-des-produits-de-la-peche-en-2019-gouvernorat-de-tunis",
+   "title": "Exportation des produits de la pêche en 2019 - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "96f6b383-02e3-4478-b0c6-8453d5c4ea63",
+   "themes": [
+    "peche"
+   ],
+   "rows": 16,
+   "fields": [
+    "societe",
+    "nature_du_produit",
+    "quantite_kilos"
+   ]
+  },
+  {
+   "dataset": "exportation-des-produits-de-la-peche-en-2019-gouvernorat-de-tunis",
+   "title": "Exportation des produits de la pêche en 2019 - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "c61b2c7e-f959-4d88-a4b2-0c29ec4045e3",
+   "themes": [
+    "peche"
+   ],
+   "rows": 20,
+   "fields": [
+    "societe",
+    "nature_du_produit",
+    "quantite_kilos"
+   ]
+  },
+  {
+   "dataset": "exportation-des-produits-de-la-peche-en-2020-gouvernorat-de-tunis",
+   "title": "Exportation des produits de la pêche en 2020 - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "66aa9f57-9ff0-495f-a6c6-485c3bc390fb",
+   "themes": [
+    "peche"
+   ],
+   "rows": 12,
+   "fields": [
+    "societe",
+    "nature_du_produit",
+    "quantite_kilos"
+   ]
+  },
+  {
+   "dataset": "exportation-des-produits-de-la-peche-en-2020-gouvernorat-de-tunis",
+   "title": "Exportation des produits de la pêche en 2020 - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "9e695f91-e402-449f-a05f-52f1dba296c6",
+   "themes": [
+    "peche"
+   ],
+   "rows": 11,
+   "fields": [
+    "societe",
+    "nature_du_produit",
+    "quantite_kilos"
+   ]
+  },
+  {
+   "dataset": "exportation-des-produits-de-la-peche-en-2020-gouvernorat-de-tunis",
+   "title": "Exportation des produits de la pêche en 2020 - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "e09903d5-a328-4609-a90f-49c5da933a43",
+   "themes": [
+    "peche"
+   ],
+   "rows": 5,
+   "fields": [
+    "societe",
+    "nature_du_produit",
+    "quantite_kilos"
+   ]
+  },
+  {
+   "dataset": "exportation-des-produits-de-la-peche-en-2020-gouvernorat-de-tunis",
+   "title": "Exportation des produits de la pêche en 2020 - gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "e116ba16-5b01-4084-9c29-9fbe9396fdce",
+   "themes": [
+    "peche"
+   ],
+   "rows": 2,
+   "fields": [
+    "societe",
+    "nature_du_produit",
+    "quantite_kilos"
+   ]
+  },
+  {
+   "dataset": "flottille-peche-sfax",
+   "title": "Flottille de la pêche du gouvernorat de Sfax",
+   "organization": "crda-sfax",
+   "resource_id": "854fc172-8cfb-4b24-8abb-4959b6b68862",
+   "themes": [
+    "peche"
+   ],
+   "rows": 28,
+   "fields": [
+    "Port_peche",
+    "Type_unite_peche",
+    "Unite_actif",
+    "Unite_non_actif",
+    "Total_flotte",
+    "Mains_oeuvre",
+    "Annee"
+   ]
+  },
+  {
+   "dataset": "flottille-peche-sfax",
+   "title": "Flottille de la pêche du gouvernorat de Sfax",
+   "organization": "crda-sfax",
+   "resource_id": "9189d7f3-2361-40c3-ac53-0aea1704b8e8",
+   "themes": [
+    "peche"
+   ],
+   "rows": 28,
+   "fields": [
+    "Port_peche",
+    "Type_unite_peche",
+    "Unite_actif",
+    "Unite_non_actif",
+    "Total_flotte",
+    "Mains_oeuvre",
+    "Annee"
+   ]
+  },
+  {
+   "dataset": "gestion-des-pip-par-les-eaux-usees-traitees-region-de-sfax",
+   "title": "Les périmètres irrigués publics par les eaux usées traitées (Région de Sfax)",
+   "organization": "crda-sfax",
+   "resource_id": "d4c92c4a-4c94-4671-9ed3-537817e8e526",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 43,
+   "fields": [
+    "Source_eau",
+    "Nom_GDA",
+    "Delegation",
+    "Annee_d_exploitation",
+    "Superficie_totale_irrigable_ha",
+    "Superficie_exploitee_ha",
+    "Volume_eaux_pompees_m3",
+    "Volume_eaux_facturees_m3",
+    "Vocation",
+    "Remarques"
+   ]
+  },
+  {
+   "dataset": "gouvernorat-en-chiffres-2021",
+   "title": "Gouvernorat en chiffres 2021",
+   "organization": "crda-zaghouan",
+   "resource_id": "b1ba8f76-c387-4af3-a8eb-a538ac2b7752",
+   "themes": [
+    "eau"
+   ],
+   "rows": 0,
+   "fields": []
+  },
+  {
+   "dataset": "groupement-de-developpement-agricole-gouvernorat-de-gabes",
+   "title": "Institutions de développement agricole - Gouvernorat de Gabes",
+   "organization": "crda-gabes",
+   "resource_id": "250989dc-462d-440a-94f7-767f41512cd7",
+   "themes": [
+    "eau"
+   ],
+   "rows": 12,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nbre_societes",
+    "Total_Adherents",
+    "Adherents_Feminins"
+   ]
+  },
+  {
+   "dataset": "groupement-de-developpement-agricole-gouvernorat-de-gabes",
+   "title": "Institutions de développement agricole - Gouvernorat de Gabes",
+   "organization": "crda-gabes",
+   "resource_id": "304729fb-1288-4098-9951-efe98e621205",
+   "themes": [
+    "eau"
+   ],
+   "rows": 12,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nbre_vulgarisation_agricole",
+    "Nbre_rayonnement_agricole"
+   ]
+  },
+  {
+   "dataset": "groupement-de-developpement-agricole-gouvernorat-de-gabes",
+   "title": "Institutions de développement agricole - Gouvernorat de Gabes",
+   "organization": "crda-gabes",
+   "resource_id": "32d5013d-4a90-4aa2-9ac0-98a18784cc7c",
+   "themes": [
+    "eau"
+   ],
+   "rows": 12,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Associations_interets_Collectifs_eau",
+    "Nbre_unites_conditionnemt_datte",
+    "Capacite_unites_conditionnemt_datte_t/j",
+    "Nbre_GDA"
+   ]
+  },
+  {
+   "dataset": "groupement-de-developpement-agricole-gouvernorat-de-gabes",
+   "title": "Institutions de développement agricole - Gouvernorat de Gabes",
+   "organization": "crda-gabes",
+   "resource_id": "b8bae131-812f-4e4e-9897-836dea7f4a46",
+   "themes": [
+    "eau"
+   ],
+   "rows": 12,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nbre_Huileries",
+    "Capacite_Huileries_t/j"
+   ]
+  },
+  {
+   "dataset": "groupement-de-developpement-agricole-gouvernorat-de-gabes",
+   "title": "Institutions de développement agricole - Gouvernorat de Gabes",
+   "organization": "crda-gabes",
+   "resource_id": "bf07d839-8293-48a3-9d5e-5eb27856cccb",
+   "themes": [
+    "eau"
+   ],
+   "rows": 1,
+   "fields": [
+    "Annee",
+    "Nombre_generale_groupements",
+    "Groupement_eau_irrigation",
+    "Groupement_agricole_biologique",
+    "Groupement_peche",
+    "Groupement_elevage",
+    "Groupement_eau_potable",
+    "Groupement _femme_rurale",
+    "None"
+   ]
+  },
+  {
+   "dataset": "groupements-de-developpement-agricole-gouvernorat-de-gafsa",
+   "title": "Groupements de Développement Agricole (2024) - Gouvernorat de Gafsa",
+   "organization": "crda-gafsa",
+   "resource_id": "2824b1e0-f381-4fff-be8b-8306b6655592",
+   "themes": [
+    "eau"
+   ],
+   "rows": 14,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre de groupements de developpement",
+    "Nombre d'adherents aux goupements de developpement",
+    "Nombre de groupements qui gerent l'eau"
+   ]
+  },
+  {
+   "dataset": "groupements-de-developpement-agricole-gouvernorat-de-kef",
+   "title": "Groupements de Développement Agricole - Gouvernorat de Kef",
+   "organization": "crda-kef",
+   "resource_id": "42c15417-3296-4d95-9ca3-4730ad24f389",
+   "themes": [
+    "eau"
+   ],
+   "rows": 39,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nbre_GDA_eau_potable_actif",
+    "Nbre_GDA_eau_potable_inactif",
+    "Nbre_GDA_irrigation_actif",
+    "Nbre_GDA_irrigation_inactif",
+    "Nbre_mixte(potable+irrigation)_actif",
+    "Nbre_mixte_inactif",
+    "Total_actif",
+    "Total_inactif"
+   ]
+  },
+  {
+   "dataset": "groupements-de-developpement-agricole-gouvernorat-de-kef",
+   "title": "Groupements de Développement Agricole - Gouvernorat de Kef",
+   "organization": "crda-kef",
+   "resource_id": "7c159e4e-5ec4-4b5a-9700-827e1d5344dd",
+   "themes": [
+    "eau"
+   ],
+   "rows": 84,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nom du groupement",
+    "Zone_intervention",
+    "Local_tel",
+    "Activite",
+    "Date_creation",
+    "Nbre_adherants",
+    "Derniere_session_generale",
+    "Remarques"
+   ]
+  },
+  {
+   "dataset": "groupements-de-developpement-agricole-gouvernorat-de-medenine",
+   "title": "Groupements de Développement Agricole - Gouvernorat de Médenine",
+   "organization": "crda-medenine",
+   "resource_id": "1468bfed-49f1-4fe0-bffc-5aa853d8f13f",
+   "themes": [
+    "eau"
+   ],
+   "rows": 30,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre de groupements de developpement",
+    "Nombre d'adherents",
+    "Nombre de groupements d'eau"
+   ]
+  },
+  {
+   "dataset": "groupements-de-developpement-gouvernorat-de-beja",
+   "title": "Groupements de développement  - Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "41203834-1496-4567-9cdd-34b818a6e728",
+   "themes": [
+    "eau"
+   ],
+   "rows": 6,
+   "fields": [
+    "Annee",
+    "Specialite",
+    "Nombre",
+    "Nombre de beneficiaires",
+    "Activites"
+   ]
+  },
+  {
+   "dataset": "groupements-de-developpement-gouvernorat-de-beja",
+   "title": "Groupements de développement  - Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "4a7be0bb-8587-49a4-9d3d-6887e4b81eab",
+   "themes": [
+    "eau"
+   ],
+   "rows": 10,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre total",
+    "Nombre de groupements actifs",
+    "Nombre de beneficiaires"
+   ]
+  },
+  {
+   "dataset": "groupements-de-developpement-gouvernorat-de-beja",
+   "title": "Groupements de développement  - Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "b12952d2-7d04-47be-939d-7170caebb9c1",
+   "themes": [
+    "eau"
+   ],
+   "rows": 20,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre de groupements_eau potable",
+    "Nombre de beneficiaires_eau potable",
+    "Nombre de groupements_Irrigation",
+    "Superficie_irriguee (ha)",
+    "Nombre de beneficiaires_irrigation",
+    "Nombre total de groupements",
+    "Nombre total de beneficiaires"
+   ]
+  },
+  {
+   "dataset": "groupements-de-l-eau-potable-gda-sfax",
+   "title": "Groupements d'Eau Potable (GDA Sfax)",
+   "organization": "crda-sfax",
+   "resource_id": "ec1feb2d-ec9f-437e-bf53-a321a0ee7d77",
+   "themes": [
+    "eau"
+   ],
+   "rows": 81,
+   "fields": [
+    "Nom_GDA",
+    "Annee_creation",
+    "Delegation",
+    "Vocation",
+    "Nombre_famille_beneficiaire_2022"
+   ]
+  },
+  {
+   "dataset": "importation-des-produits-de-la-peche-2016-2017",
+   "title": "Importation des produits de la pêche",
+   "organization": "direction-generale-de-la-peche-et-l-aquaculture",
+   "resource_id": "d3f8eca5-0a92-487f-b145-2699d4485d2e",
+   "themes": [
+    "peche"
+   ],
+   "rows": 50,
+   "fields": [
+    "annee",
+    "categorie",
+    "quantite-tonne",
+    "valeur-mille-dinar"
+   ]
+  },
+  {
+   "dataset": "infrastructure-hydraulique-gouvernorat-kairouan",
+   "title": "Infrastructure hydraulique - Gouvernorat de Kairouan",
+   "organization": "crda-kairouan",
+   "resource_id": "1b2a5623-e2e2-4be6-ad7f-9ad05b065dfd",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 25,
+   "fields": [
+    "Annee",
+    "Infrastructure hydraulique_Nombre",
+    "Eaux d'ecoulement",
+    "Nappe phreatique",
+    "Nappe profonde"
+   ]
+  },
+  {
+   "dataset": "infrastructures-au-profit-du-secteur-de-production-animale",
+   "title": "Infrastructures au profit du secteur de production animale",
+   "organization": "crda-sfax",
+   "resource_id": "63b9c061-b1fb-49b5-8138-31638beb7a5a",
+   "themes": [
+    "production"
+   ],
+   "rows": 20,
+   "fields": [
+    "Annee",
+    "Gouvernorat",
+    "Type_etablissement",
+    "Nombre_total_etablissement",
+    "Nombre_etablissement_actif"
+   ]
+  },
+  {
+   "dataset": "l-effort-de-peche-gouvernorat-de-tunis",
+   "title": "Evolution du Cheptel selon l'Espèce - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "a382130f-3dfd-4f70-9b74-bb4cd1ba8133",
+   "themes": [
+    "peche"
+   ],
+   "rows": 110,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Bovins (unite femelle)",
+    "Ovins (unite femelle)",
+    "Caprins (unite femelle)",
+    "Camelides (unite femelle)",
+    "None"
+   ]
+  },
+  {
+   "dataset": "la-peche",
+   "title": "La Pêche - Gouvernorat de Jendouba",
+   "organization": "crda-jendouba",
+   "resource_id": "bb9f5b87-64be-409c-8790-5ecd8cc5c9c2",
+   "themes": [
+    "barrage",
+    "peche"
+   ],
+   "rows": 80,
+   "fields": [
+    "Annee",
+    "Type de Navires",
+    "Production (Tonne)",
+    "Nombre de Navires  de peche"
+   ]
+  },
+  {
+   "dataset": "la-production",
+   "title": "Production animale- Gouvernorat de Jendouba",
+   "organization": "crda-jendouba",
+   "resource_id": "031f6adb-ee8f-4a14-97ab-7e32e32591a8",
+   "themes": [
+    "production"
+   ],
+   "rows": 36,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "production_oeufs_million_oeufs",
+    "cuir_tonne",
+    "laine_tonne",
+    "miel_tonne",
+    "lait_tonne",
+    "viande_blanche_tonne",
+    "viande_rouge_tonne"
+   ]
+  },
+  {
+   "dataset": "la-production-animale",
+   "title": "Production Animale - Gouvernorat de Tozeur",
+   "organization": "crda-tozeur",
+   "resource_id": "04fb70a6-f8ef-469d-8f59-a3663482cdb9",
+   "themes": [
+    "production"
+   ],
+   "rows": 28,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Lait Bovin_Tonne",
+    "Lait Caprin_Tonne",
+    "Viandes Bovin_Tonne",
+    "Viandes Ovin_Tonne",
+    "Viandes Caprin_Tonne",
+    "Viandes Camelin_Tonne",
+    "Viandes Volailles_Tonne",
+    "Viandes Cunicoles_Tonne",
+    "OEufs (milliers)",
+    "Miel",
+    "Laine",
+    "Cuir"
+   ]
+  },
+  {
+   "dataset": "la-production-des-cereales",
+   "title": "Evolution de la production des céréales en Qtx - Gouvernorat de Kairouan",
+   "organization": "crda-kairouan",
+   "resource_id": "505db350-d619-4f36-9937-a26209ab9b79",
+   "themes": [
+    "production"
+   ],
+   "rows": 70,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Ble_dur_en_sec",
+    "Ble_dur_irrigue",
+    "Ble_tendre_en_ sec",
+    "Ble_tendre_irrigue",
+    "Orge_en_sec",
+    "Orge_irrigue",
+    "Total"
+   ]
+  },
+  {
+   "dataset": "la-production-des-cereales",
+   "title": "Evolution de la production des céréales en Qtx - Gouvernorat de Kairouan",
+   "organization": "crda-kairouan",
+   "resource_id": "e7b5a284-a41c-4340-9f5a-9bb3cd4dae9c",
+   "themes": [
+    "production"
+   ],
+   "rows": 168,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Production (quintal)"
+   ]
+  },
+  {
+   "dataset": "la-production-des-cultures-d-hiver",
+   "title": "Evolution de la superficie  et de la  production  des légumes d'hiver - Gouvernorat de Kairouan",
+   "organization": "crda-kairouan",
+   "resource_id": "f20bac62-92b3-46d9-ac26-bf2ea463fcd3",
+   "themes": [
+    "production"
+   ],
+   "rows": 62,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_oignon (ha)",
+    "Production_oignon (tonne)",
+    "Superficie_feve (ha)",
+    "Production_feve (tonne)",
+    "Superficie_petit pois (ha)",
+    "Production_petit pois (tonne)",
+    "Superficie_carottes (ha)",
+    "Production_carottes (tonne)",
+    "Superficie_navet (ha)",
+    "Production_navet (tonne)",
+    "Superficie_legumes a feuille (ha)",
+    "Production_legumes a feuille (tonne)",
+    "Superficie_artichaut (ha)",
+    "Production_artichaut (tonne)",
+    "Superficie fenouil (ha)",
+    "Production fenouil (tonne)",
+    "Superficie_divers (ha)",
+    "Production_divers (ha)",
+    "Total superficie (ha)",
+    "Total production (tonne)"
+   ]
+  },
+  {
+   "dataset": "la-production-des-cultures-maraicheres-plein-champ",
+   "title": "Production et superficie des cultures maraichères plein champ - Gouvernorat de Kairouan",
+   "organization": "crda-kairouan",
+   "resource_id": "79424f27-2dcc-4f92-a8b7-56f7c37981fe",
+   "themes": [
+    "production"
+   ],
+   "rows": 60,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_pomme de terre_ha",
+    "Production_pomme de terre_tonne",
+    "Superficie_tomate_ha",
+    "Production_tomate_tonne",
+    "Superficie_piment_ha",
+    "Production_piment_tonne",
+    "Superficie_concombre_ha",
+    "Production_concombre_tonne",
+    "Superficie_courge_ha",
+    "Production_courge_tonne",
+    "Superficie_totale_ha",
+    "Production_totale_tonne"
+   ]
+  },
+  {
+   "dataset": "la-production-des-cultures-maraicheres-protegees",
+   "title": "Production (tonne) et superficie (ha)  des cultures maraichères protégées - Gouvernorat de kairouan",
+   "organization": "crda-kairouan",
+   "resource_id": "dcd7e105-79f6-4d62-a209-088016217f74",
+   "themes": [
+    "production"
+   ],
+   "rows": 60,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_tomate_ha",
+    "Production_tomate_tonne",
+    "Superficie_piment_ha",
+    "Production_piment_tonne",
+    "Superficie_pasteque_ha",
+    "Production_pasteque_tonne",
+    "Superficie_melon_ha",
+    "Production_melon_tonne",
+    "Superficie_concombre_ha",
+    "Production_concombre_tonne",
+    "Superficie_courge_ha",
+    "Production_courge_tonne",
+    "Superficie_basilic_ha",
+    "Production_basilic_tonne",
+    "Total superficie_ha",
+    "Total production_tonne"
+   ]
+  },
+  {
+   "dataset": "la-production-et-la-superficie-des-cultures-hivernales-par-delegation",
+   "title": "Production et superficies des cultures hivernales - Gouvernorat de Kasserine",
+   "organization": "crda-kasserine",
+   "resource_id": "20e76090-182c-4a02-8f42-ec3cecf09175",
+   "themes": [
+    "production"
+   ],
+   "rows": 24,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Pomme de terre de saison_production_tonne",
+    "Pomme de terre de saison_superficie_ha",
+    "Pomme_de_terre_arrierre_saison_production_tonne",
+    "Pomme_de_terre_arrierre_saison_superficie_ha",
+    "Carotte_production_tonne",
+    "Carotte_superficie_ha",
+    "navet_Production_tonne",
+    "Navet_Superficie_ha",
+    "Feve_Production_tonne",
+    "Feve_Superficie_ha",
+    "Petit_pois_Production_tonne",
+    "Petit_pois_superficie_ha",
+    "Oignon_production_tonne",
+    "Oignon_superficie_ha",
+    "Ail_production_tonne",
+    "Ail_superficie_ha",
+    "Divers_production_tonne",
+    "Divers_superficie_ha"
+   ]
+  },
+  {
+   "dataset": "la-production-forestiere",
+   "title": "Production Forestière - Gouvernorat de Jendouba",
+   "organization": "crda-jendouba",
+   "resource_id": "41f3be3f-2b3d-4ae7-a77f-eb24f83b9bf3",
+   "themes": [
+    "production"
+   ],
+   "rows": 45,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Bois (m3)",
+    "Nombre de pepinieres",
+    "Capacite de production (mille plants)",
+    "Myrthe (Ha)",
+    "Production Liege (Q)",
+    "Production fourrageres (million UF)",
+    "Viande de chasse (T)",
+    "Escargots (T)",
+    "Champignons (T)"
+   ]
+  },
+  {
+   "dataset": "la-production-forestiere-gouvernorat-de-siliana",
+   "title": "La production forestière -  Gouvernorat de Siliana",
+   "organization": "crda-siliana",
+   "resource_id": "fdd6aecf-4108-46e3-9948-d26ac8553aed",
+   "themes": [
+    "production"
+   ],
+   "rows": 60,
+   "fields": [
+    "Annee",
+    "Dlegation",
+    "Bois (m3)",
+    "Nombre de pepinieres",
+    "Capacite de production des pepinieres (mille plants)",
+    "Huile de romarin (Tonnes)",
+    "Zgougou (tonnes)",
+    "Production fourragere (1.000 U.F)",
+    "Caroubier (tonnes)",
+    "La chasse (tonnes)"
+   ]
+  },
+  {
+   "dataset": "la-quantite-de-la-production-animale-en-tonne-dans-le-gouvernorat-de-medenine",
+   "title": "Production animale (Tonne) - Gouvernorat de Medenine",
+   "organization": "crda-medenine",
+   "resource_id": "25ec193a-bfbe-4133-8b3f-e07fca77cdea",
+   "themes": [
+    "production"
+   ],
+   "rows": 36,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Production lait bovin (tonne)",
+    "Production lait caprin (tonne)",
+    "Viande bovin (tonne)",
+    "Viande ovin (tonne)",
+    "Viande caprin (tonne)",
+    "Viande camelides (tonne)",
+    "Viande lapins (tonne)",
+    "Viande volailles (tonne)",
+    "Miel (tonne)",
+    "Laine (tonne)",
+    "Cuir (tonne)",
+    "Oeufs de consommation (mille unite)"
+   ]
+  },
+  {
+   "dataset": "la-recolte-d-olive-en-gouvernorat-medenine",
+   "title": "Production et récolte d'olives - Gouvernorat Médenine",
+   "organization": "crda-medenine",
+   "resource_id": "905b27df-23ca-409e-a54f-a47e47914cfd",
+   "themes": [
+    "production"
+   ],
+   "rows": 45,
+   "fields": [
+    "Campagne agricole",
+    "Delegation",
+    "Nombre d'oliviers en production",
+    "Production (Tonne)",
+    "Production pluviale (Tonne)",
+    "Production irriguee  (Tonne)",
+    "Nombre de huileries actifs",
+    "Quantites d'olives transferees (Tonne)",
+    "Production d'Huile (Tonne)",
+    "Huile extravierge (Tonne)",
+    "Huile_lampante (Tonne)"
+   ]
+  },
+  {
+   "dataset": "lacs-collinaires-gouvernorat-de-sfax",
+   "title": "Lacs collinaires - Gouvernorat de Sfax",
+   "organization": "crda-sfax",
+   "resource_id": "d169705a-a0e1-4007-b8ed-3a0a9344db5e",
+   "themes": [
+    "eau"
+   ],
+   "rows": 63,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre de lacs",
+    "Capacite de stockage (mille m3)",
+    "Quantite mobilisee (mille m3)"
+   ]
+  },
+  {
+   "dataset": "lacs-et-retenues-collinaires",
+   "title": "Lacs et retenues collinaires",
+   "organization": "crda-sfax",
+   "resource_id": "e2284b19-27bc-4c9d-8240-5d1859e6c6e9",
+   "themes": [
+    "eau"
+   ],
+   "rows": 70,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nom_lac_ou_barrage",
+    "Nature_ouvrage",
+    "Zone",
+    "Annee_construction",
+    "Capacite_stockage_m3",
+    "Quantite_remplie_m3"
+   ]
+  },
+  {
+   "dataset": "le-nombre-des-bateaux-de-peche-dans-le-gouvernorat-de-medenine",
+   "title": "Flottille de pêche - Gouvernorat de Medenine",
+   "organization": "crda-medenine",
+   "resource_id": "e29a95b5-adee-4e68-9bee-7441a710b3c9",
+   "themes": [
+    "peche"
+   ],
+   "rows": 32,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Unites de peche cotiere non motorises",
+    "Unites de peche cotiere motorises",
+    "Unites de peche au thon rouge",
+    "Unites de peche au chalut benthique",
+    "Unites de peche au feu",
+    "Unites de peche a la senne coulissante"
+   ]
+  },
+  {
+   "dataset": "les-grands-barrages-dans-le-gouvernorat-de-bizerte",
+   "title": "Grands Barrages et Barrages Collinaires -  Gouvernorat de  Bizerte",
+   "organization": "crda-bizerte",
+   "resource_id": "294c3fb5-5c4f-46a9-8e42-552564e322ca",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 50,
+   "fields": [
+    "Annee",
+    "Nom du barrage",
+    "Delegation",
+    "Capacite de stockage (million m3)",
+    "Quantite stockee (million m3)"
+   ]
+  },
+  {
+   "dataset": "les-grands-barrages-dans-le-gouvernorat-de-bizerte",
+   "title": "Grands Barrages et Barrages Collinaires -  Gouvernorat de  Bizerte",
+   "organization": "crda-bizerte",
+   "resource_id": "a2a179a1-6818-4b18-905a-71371babe658",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 128,
+   "fields": [
+    "Annee",
+    "Nom du barrage collinaire",
+    "Delegation",
+    "Capacite de stockage (mille m3)",
+    "Quantite stockee (mille m3)",
+    "Quantite exploitee (mille m3)",
+    "Remarques"
+   ]
+  },
+  {
+   "dataset": "les-groupements",
+   "title": "Groupements de Développement Agricole - Gouvernorat de Jendouba",
+   "organization": "crda-jendouba",
+   "resource_id": "1bb79630-562f-40f6-b3a7-2bdd683da1a6",
+   "themes": [
+    "eau"
+   ],
+   "rows": 40,
+   "fields": [
+    "Annee",
+    "Gouvernorat",
+    "Nombre",
+    "Superficie (Ha)"
+   ]
+  },
+  {
+   "dataset": "les-groupements",
+   "title": "Groupements de Développement Agricole - Gouvernorat de Jendouba",
+   "organization": "crda-jendouba",
+   "resource_id": "5b99a950-b2ba-455d-b43f-13838dba43ca",
+   "themes": [
+    "eau"
+   ],
+   "rows": 40,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre",
+    "Beneficiaires"
+   ]
+  },
+  {
+   "dataset": "les-groupements",
+   "title": "Groupements de Développement Agricole - Gouvernorat de Jendouba",
+   "organization": "crda-jendouba",
+   "resource_id": "b6d03560-819f-4018-b8c3-bdfe5511a274",
+   "themes": [
+    "eau"
+   ],
+   "rows": 40,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre",
+    "Beneficiaires"
+   ]
+  },
+  {
+   "dataset": "les-groupements",
+   "title": "Groupements de Développement Agricole - Gouvernorat de Jendouba",
+   "organization": "crda-jendouba",
+   "resource_id": "df3b4e82-ac0a-43ee-9e79-bf3266990f90",
+   "themes": [
+    "eau"
+   ],
+   "rows": 40,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre de groupements",
+    "Nombre de Famille"
+   ]
+  },
+  {
+   "dataset": "les-lacs-collinaires-gouvernorat-de-ariana",
+   "title": "Les lacs collinaires - Gouvernorat de Ariana",
+   "organization": "crda-ariana",
+   "resource_id": "4f933355-9fcc-4f1d-a2c4-8ec2098f3f49",
+   "themes": [
+    "eau"
+   ],
+   "rows": 88,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Code_geographique",
+    "Nombre_lacs",
+    "Capacite_retention_mille m3",
+    "Reserve_mille m3",
+    "Exploitation"
+   ]
+  },
+  {
+   "dataset": "les-lacs-collinaires-gouvernorat-de-ben-arous",
+   "title": "Les lacs collinaires - Gouvernorat de Ben Arous",
+   "organization": "crda-ben-arous",
+   "resource_id": "2358dc86-1ea8-479c-9430-7a86330d6c76",
+   "themes": [
+    "eau"
+   ],
+   "rows": 26,
+   "fields": [
+    "Annee",
+    "Delegation_fr",
+    "Delegation_ar",
+    "Nonbre_lacs",
+    "CapacitE_retention_(mille_m3)",
+    "Reserve_(mille_m3)",
+    "Exploitation"
+   ]
+  },
+  {
+   "dataset": "les-perimetres-irrigues",
+   "title": "Les périmètres irrigués - Gouvernorat de Jendouba",
+   "organization": "crda-jendouba",
+   "resource_id": "5d8c08a0-fc21-4a5a-abad-d6b8fdac7ba5",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 43,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_irriguee_en_perimetres_publics (ha)",
+    "Superficie_irriguee_perimetre_prive (ha)"
+   ]
+  },
+  {
+   "dataset": "les-perimetres-irrigues",
+   "title": "Les périmètres irrigués - Gouvernorat de Jendouba",
+   "organization": "crda-jendouba",
+   "resource_id": "e7f66590-d4c2-40d7-b122-00b931ba330b",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 43,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_irriguee_Puits_de_surface",
+    "Superficie_irriguee_Puits_profonds",
+    "Superficie_irriguee_Oueds et sources",
+    "Superficifie_irriguee_Barrages",
+    "Superficie_irriguee_Barrages_collinaires",
+    "Superficie_irriguee_Lacs_collinaires"
+   ]
+  },
+  {
+   "dataset": "les-permis-de-peche-gouvernorat-de-tunis",
+   "title": "Evolution des flottilles  de pêche selon le port - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "82e6abd5-977d-4e2e-a56b-ad5c2a4b5077",
+   "themes": [
+    "peche"
+   ],
+   "rows": 30,
+   "fields": [
+    "Annee",
+    "Port",
+    "Nombre des flottilles de peche"
+   ]
+  },
+  {
+   "dataset": "les-ressources-en-eau-dans-la-region-de-gafsa-pendant-l-annee-2021",
+   "title": "Ressources en eau - Gouvernorat de Gafsa",
+   "organization": "crda-gafsa",
+   "resource_id": "820424b0-d731-487f-9c92-f8cd9392460e",
+   "themes": [
+    "eau"
+   ],
+   "rows": 30,
+   "fields": [
+    "Annee",
+    "Ressources",
+    "Ressources disponibles (million m3/an)",
+    "Ressources exploitees (million m3/an)",
+    "Taux d'exploitation (%)",
+    "Nombre de puits",
+    "Nombre de puits equipes"
+   ]
+  },
+  {
+   "dataset": "les-unites-productives-annee-2024-gouvernorat-de-jendouba",
+   "title": "Les Unités Productives   - Gouvernorat de Jendouba",
+   "organization": "crda-jendouba",
+   "resource_id": "6877d2ed-42b8-414c-bf4b-5da1ef932800",
+   "themes": [
+    "production"
+   ],
+   "rows": 8,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre",
+    "Superficie (Ha)",
+    "Superficie irriguee (Ha)"
+   ]
+  },
+  {
+   "dataset": "les-unites-productives-gouvernorat-de-siliana",
+   "title": "Les Unités productives - Gouvernorat de Siliana",
+   "organization": "crda-siliana",
+   "resource_id": "4cf34b9b-d3ed-4f8f-8c09-2806633d21fb",
+   "themes": [
+    "production"
+   ],
+   "rows": 12,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nom de l'unite",
+    "Superficie irriguee (ha)",
+    "Superficie totale (ha)"
+   ]
+  },
+  {
+   "dataset": "liste-des-gda-des-ppi-du-gouvernorat-de-sfax",
+   "title": "Liste des GDA des PPI du gouvernorat de Sfax",
+   "organization": "crda-sfax",
+   "resource_id": "600afa81-b992-4ab7-8722-555ab324f0d8",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 80,
+   "fields": [
+    "Nom_puit",
+    "Annee_creation",
+    "Entree_en_exploitation",
+    "Nom_GDA",
+    "Delegation",
+    "Superficie_irrigable _ha",
+    "Vocation",
+    "Nombre_exploitants_beneficiaires",
+    "2023_exploitation_%",
+    "intensification_2023_%",
+    "Note"
+   ]
+  },
+  {
+   "dataset": "liste-des-groupements-de-developpement-agricole-dans-le-gouvernorat-de-kasserine",
+   "title": "Liste des groupements chargés de la gestion de l'Eau - Gouvernorat de Kasserine",
+   "organization": "crda-kasserine",
+   "resource_id": "22914920-40e4-43e7-8b5c-de3c68f4413b",
+   "themes": [
+    "eau"
+   ],
+   "rows": 26,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Groupement d'eau potable",
+    "Groupement d'irrigation",
+    "Groupements mixte",
+    "Groupement equipes temporairement",
+    "Nombre total de groupements"
+   ]
+  },
+  {
+   "dataset": "liste-des-perimetres-irrigues-publics-crda-sousse",
+   "title": "Liste des périmètres irrigués publics - Gouvernorat de Sousse",
+   "organization": "crda-sousse",
+   "resource_id": "2c83209c-e4fc-4d49-b066-b0747f217687",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 40,
+   "fields": [
+    "Annee",
+    "Delegation_ar",
+    "Nom_perimetre_ar",
+    "Source_irriguation_ar",
+    "Superficie_amenagee_ha",
+    "Nombre_beneficiaires",
+    "Annee_debut_exploitation",
+    "gere_par_ar",
+    "Nom_groupement_ar",
+    "Technique d'irrigation_ar"
+   ]
+  },
+  {
+   "dataset": "listes-des-unites-de-conditionnement-et-de-transformation-des-produits-de-peche-exportes",
+   "title": "Listes des unités de conditionnement et de transformation des produits de pêche exportés",
+   "organization": "crda-sfax",
+   "resource_id": "0b70b36d-6feb-440b-be23-b05e75ad8bbd",
+   "themes": [
+    "peche"
+   ],
+   "rows": 31,
+   "fields": [
+    "Denomination",
+    "Produits_2024",
+    "None"
+   ]
+  },
+  {
+   "dataset": "nappes-profondes-gouvernorat-de-beja",
+   "title": "Nappes profondes - Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "19603135-671e-4489-ad78-c7fa636543e1",
+   "themes": [
+    "eau"
+   ],
+   "rows": 32,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nappe",
+    "Salinite (g/l)",
+    "Ressources (million m3)",
+    "Nombre de sources d'eau (Ayoun)",
+    "Exploitation des sources d'eau (million m3)",
+    "Nombre de puits",
+    "Exploitation des puits (million m3)",
+    "Nombre total",
+    "Exploitation totale (million m3)",
+    "None"
+   ]
+  },
+  {
+   "dataset": "nombre-d-abonnes-par-usage-annee-2017",
+   "title": "Nombre d’abonnés par usage et par region",
+   "organization": "sonede",
+   "resource_id": "d7186722-65ac-4032-99e4-5f090f441bdf",
+   "themes": [
+    "eau"
+   ],
+   "rows": 39,
+   "fields": [
+    "district",
+    "Domestique branche",
+    "Domestique non branche",
+    "Commerce",
+    "administration",
+    "Municipal",
+    "Industrie",
+    "Tourisme",
+    "Divers"
+   ]
+  },
+  {
+   "dataset": "nombre-global-de-branchement-au-reseau-d-eau-potable-realise-par-la-sonede",
+   "title": "Branchements au réseau d'eau potable réalisé par la SONEDE",
+   "organization": "sonede",
+   "resource_id": "a9aff98e-e29f-4cdc-a8c1-494019c39d23",
+   "themes": [
+    "eau"
+   ],
+   "rows": 40,
+   "fields": [
+    "region",
+    "entreprise",
+    "SONEDE",
+    "TOTAL"
+   ]
+  },
+  {
+   "dataset": "olivier-suivi-du-secteur-oleicole-par-gouvernorat",
+   "title": "Oliviers - Gouvernorat de Mahdia",
+   "organization": "crda-mahdia",
+   "resource_id": "9e5089ec-8312-4063-8271-475617635ee5",
+   "themes": [
+    "production"
+   ],
+   "rows": 3,
+   "fields": [
+    "lm`tmdy@",
+    "lmhdy@",
+    "qSwr lsf",
+    "lshb@",
+    "mlwlsh",
+    "sydy `lwn",
+    "ljm",
+    "bwmrds",
+    "lswsy",
+    "shrbn",
+    "'wld lshmkh",
+    "hbyr@",
+    "lmjmw`"
+   ]
+  },
+  {
+   "dataset": "peche",
+   "title": "Pêche -  Gouvernorat de Ben Arous",
+   "organization": "crda-ben-arous",
+   "resource_id": "87f55f74-c214-479b-a8ef-dd150cbfa01f",
+   "themes": [
+    "barrage",
+    "eau",
+    "peche"
+   ],
+   "rows": 11,
+   "fields": [
+    "lsn@",
+    "`dd_lmlft",
+    "lklf@_ljmly@_(d)",
+    "lmnH@_(d)",
+    "None"
+   ]
+  },
+  {
+   "dataset": "peche",
+   "title": "Pêche -  Gouvernorat de Ben Arous",
+   "organization": "crda-ben-arous",
+   "resource_id": "adb1b9ee-9bf5-485f-b7b2-d636a6b3bfcc",
+   "themes": [
+    "barrage",
+    "eau",
+    "peche"
+   ],
+   "rows": 11,
+   "fields": [
+    "Annee",
+    "Peche cotiere",
+    "Peche d'Anguille",
+    "Peche dans les barrages et les lacs",
+    "None"
+   ]
+  },
+  {
+   "dataset": "peche-barrages-beja",
+   "title": "La pêche dans les barrages du Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "a0a83a4f-16e0-40d6-8a72-9917df86adff",
+   "themes": [
+    "barrage",
+    "eau",
+    "peche"
+   ],
+   "rows": 3,
+   "fields": [
+    "Nom-ar",
+    "Nom-fr",
+    "Delegation",
+    "Flotille_barques_a_rames",
+    "Nombre_pecheurs",
+    "Production_2018_Tonnes",
+    "Nombre_GDA",
+    "Nombre_Points_de_Froid",
+    "Nombre_Points_de_Vente"
+   ]
+  },
+  {
+   "dataset": "peche-gouvernorat-de-gabes",
+   "title": "Pêche - Gouvernorat de Gabes",
+   "organization": "crda-gabes",
+   "resource_id": "a72c79ae-72f3-49d1-a74a-ba59cce5e82a",
+   "themes": [
+    "peche"
+   ],
+   "rows": 5,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Barques_peche_cotiere_normale",
+    "Barques_peche_cotiere_equipe",
+    "Sennes",
+    "Barques_peche_thon",
+    "Barques_peche_sardine"
+   ]
+  },
+  {
+   "dataset": "peche-gouvernorat-de-gabes",
+   "title": "Pêche - Gouvernorat de Gabes",
+   "organization": "crda-gabes",
+   "resource_id": "e90caf1f-f290-4ce2-acab-32cf8faf9daa",
+   "themes": [
+    "peche"
+   ],
+   "rows": 3,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nbre_ports",
+    "Nbre_quais",
+    "Nbre_ateliers",
+    "Nbre_usines_refrigeration",
+    "Nbre_moyens_transport_frigorifique"
+   ]
+  },
+  {
+   "dataset": "peche-gouvernorat-de-gabes",
+   "title": "Pêche - Gouvernorat de Gabes",
+   "organization": "crda-gabes",
+   "resource_id": "eca70981-8b52-4705-a4dc-0ad8d9bfe83c",
+   "themes": [
+    "peche"
+   ],
+   "rows": 5,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Peche_cotiere",
+    "peche_chalut_de_fond_et_flottant",
+    "Peche_lumiere",
+    "Peche_thon",
+    "Peche_aquaculture",
+    "peche_eponge",
+    "peche_huitres",
+    "Total"
+   ]
+  },
+  {
+   "dataset": "peche-maritime-et-peche-en-eau-douce-gouvernorat-beja",
+   "title": "Pêche maritime et pêche en eau douce - Gouvernorat de Beja",
+   "organization": "crda-beja",
+   "resource_id": "4189ff42-3c43-4584-b592-f3b2f063a86d",
+   "themes": [
+    "eau",
+    "peche"
+   ],
+   "rows": 60,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre de barques avec moteur",
+    "Nombre de barques sans moteur",
+    "Autres moyens de peche",
+    "Production (tonne)"
+   ]
+  },
+  {
+   "dataset": "peche-maritime-et-peche-en-eau-douce-gouvernorat-beja",
+   "title": "Pêche maritime et pêche en eau douce - Gouvernorat de Beja",
+   "organization": "crda-beja",
+   "resource_id": "95635d93-6aea-4911-988c-608cbb24d39b",
+   "themes": [
+    "eau",
+    "peche"
+   ],
+   "rows": 60,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre de barques avec moteur",
+    "Nombre de barques sans moteur",
+    "Autres moyens de peche",
+    "Production (tonne)"
+   ]
+  },
+  {
+   "dataset": "perimetres-irrigues-gouvernorat-de-ariana",
+   "title": "Périmètres irrigués - Gouvernorat de Ariana",
+   "organization": "crda-ariana",
+   "resource_id": "1c5e529b-b023-498e-970d-dc1517f5a482",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 88,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficies_irrigables_ha",
+    "Superficies_irriguees_ha",
+    "Superficies_exploitees_ha",
+    "Code_geographique"
+   ]
+  },
+  {
+   "dataset": "perimetres-irrigues-gouvernorat-de-ariana",
+   "title": "Périmètres irrigués - Gouvernorat de Ariana",
+   "organization": "crda-ariana",
+   "resource_id": "247cdb5c-5455-4f22-ace7-3210c1a5088c",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 88,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficies_irrigables_ha",
+    "Superficies_irriguees_ha",
+    "Superficies_exploitees_ha",
+    "Code_geographique"
+   ]
+  },
+  {
+   "dataset": "perimetres-irrigues-gouvernorat-de-ariana",
+   "title": "Périmètres irrigués - Gouvernorat de Ariana",
+   "organization": "crda-ariana",
+   "resource_id": "aeb5d14b-9328-42cf-a1b7-8121800b50af",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 88,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Taux_intensification_public_%",
+    "Taux_intensification_prive_%",
+    "Taux_exploitation_public_%",
+    "Taux_exploitation_prive_%",
+    "Code_geographique"
+   ]
+  },
+  {
+   "dataset": "perimetres-irrigues-gouvernorat-de-kef",
+   "title": "Périmètres irrigués - Gouvernorat de Kef",
+   "organization": "crda-kef",
+   "resource_id": "c7860919-c24a-4a8a-bda6-0fce45f9a012",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 39,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficies_irrigables_ha",
+    "Superficies_irrigues_ha",
+    "Superficies_irrigues_ha_puits_de_surface",
+    "Superficies_irrigues_ha_puits_profonds",
+    "Superficies_irrigues_ha_oued",
+    "Superficies_irrigues_ha_barrages",
+    "Superficies_irrigues_ha_barrages_collinaires",
+    "Superficies_irrigues_ha_lac_collinaires",
+    "Autres_sources"
+   ]
+  },
+  {
+   "dataset": "perimetres-irrigues-gouvernorat-de-kef",
+   "title": "Périmètres irrigués - Gouvernorat de Kef",
+   "organization": "crda-kef",
+   "resource_id": "e1d5e80b-8f03-43fc-b100-541005afd266",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 28,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficies_irrigables_ha",
+    "Superficies_irriguees_ha",
+    "Superficies_irriguees_ha_puits_de_surface",
+    "Superficies_irriguees_ha_puits_profonds",
+    "Superficies_irriguees_ha_oued",
+    "Superficies_irriguees_ha_barrages",
+    "Superficies_irriguees_ha_barrages_collinaires",
+    "Superficies_irriguees_ha_lac_collinaires",
+    "Autres_sources"
+   ]
+  },
+  {
+   "dataset": "perimetres-irrigues-gouvernorat-de-siliana",
+   "title": "Périmètres irrigués - Gouvernorat de Siliana",
+   "organization": "crda-siliana",
+   "resource_id": "0d135cb4-1054-48dd-b2b1-6b3f3cfce813",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 60,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Vallees_public",
+    "Vallees_prive",
+    "Barrages_collinaires_public",
+    "Barrages_collinaires_prive",
+    "Lacs_collinaires_prive",
+    "Oueds_sources_prive",
+    "Total_public",
+    "Total_prive",
+    "Total"
+   ]
+  },
+  {
+   "dataset": "perimetres-irrigues-gouvernorat-de-siliana",
+   "title": "Périmètres irrigués - Gouvernorat de Siliana",
+   "organization": "crda-siliana",
+   "resource_id": "2df9a9f8-d9ca-40f1-abcb-79dbb4e7e7f7",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 60,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Barrages",
+    "Puits_profonds_public",
+    "Puits_profonds_prives",
+    "Oueds_sources_public",
+    "Oueds_sources_prives",
+    "Puits_surface_prives",
+    "Barrages_collinaires_public",
+    "Barrages_collinaires_prives",
+    "Eaux_epurees_public",
+    "Total_public",
+    "Total_prives",
+    "Total"
+   ]
+  },
+  {
+   "dataset": "perimetres-irrigues-prives-gouvernorat-de-tunis",
+   "title": "Périmètres Irrigués Privés - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "cd01b89c-957f-44de-9a2c-0767b69cccab",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 126,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_irrigable_hectares",
+    "Superficie_irriguee_hectares",
+    "Superficie_exploitee_hectares"
+   ]
+  },
+  {
+   "dataset": "perimetres-irrigues-public-2018-tozeur",
+   "title": "Périmètres Irrigués Publics - Gouvernorat de Tozeur",
+   "organization": "crda-tozeur",
+   "resource_id": "95e6f006-e451-4b49-ad2a-3a4dfc5b0ff9",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 21,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre",
+    "Superficie irrigable (ha)",
+    "Superficie irriguee (ha)"
+   ]
+  },
+  {
+   "dataset": "perimetres-irrigues-publics-gouvernorat-de-tunis",
+   "title": "Périmètres Publics  Irrigués - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "2c3df396-72a7-486e-a5fc-0de087344d9e",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 10,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_irrigable_hectare",
+    "Superficie_irriguee_hectare",
+    "Superficie_exploitee_hectare",
+    "None"
+   ]
+  },
+  {
+   "dataset": "permis-de-peche-gouvernorat-de-sousse1",
+   "title": "Permis de pêche - Gouvernorat de Sousse",
+   "organization": "crda-sousse",
+   "resource_id": "99b8cc7c-727b-406a-a4b6-d9404c5a9261",
+   "themes": [
+    "barrage",
+    "peche"
+   ],
+   "rows": 28,
+   "fields": [
+    "Annee",
+    "Nom_port_ar",
+    "Nom_port_fr",
+    "Peche_cotiere\n_avec moteur",
+    "Peche_cotiere\n_sans_moteur",
+    "Peche\n au chalut",
+    "Peche\n_poisson_bleu",
+    "Aquaculture",
+    "Peche_de_plaisance\n_sur_bateau",
+    "Peche_de_plaisance\n_sous_marine",
+    "Peche\n_au barrage"
+   ]
+  },
+  {
+   "dataset": "prix-d-achat-a-la-production-des-cereales-fixes-par-l-office-des-cereales",
+   "title": "Prix d'achat à la production des céréales fixés par l'office des céréales",
+   "organization": "office-des-cereales",
+   "resource_id": "5a539370-19ba-4827-8b4a-7ee488eebbeb",
+   "themes": [
+    "production"
+   ],
+   "rows": 12,
+   "fields": [
+    "annee",
+    "ble_dur_dinar_qx",
+    "ble_tendre_dinar_qx",
+    "orge_dur_dinar_qx",
+    "ble_triticale_dinar_qx"
+   ]
+  },
+  {
+   "dataset": "prix-journalier-du-poulet-vif-a-la-production",
+   "title": "Prix journaliers du Poulet vif à la production",
+   "organization": "gipac",
+   "resource_id": "f58c5eab-d76b-4b05-856d-ec5dda06f048",
+   "themes": [
+    "production"
+   ],
+   "rows": 365,
+   "fields": [
+    "Date",
+    "PrixMin_Nord",
+    "PrixMax_Nord",
+    "PrixMoyen_Nord",
+    "PrixMin_Centre",
+    "PrixMax_Centre",
+    "PrixMoyen_Centre",
+    "PrixMin_Sud",
+    "PrixMax_Sud",
+    "PrixMoyen_Sud",
+    "Prix_Moyen"
+   ]
+  },
+  {
+   "dataset": "prix-journaliers-cuisse-dinde-production",
+   "title": "Prix journaliers des Cuisses de Dinde à la production",
+   "organization": "gipac",
+   "resource_id": "f42365c7-f57a-4356-9170-d827cba39fb3",
+   "themes": [
+    "production"
+   ],
+   "rows": 365,
+   "fields": [
+    "Date",
+    "Prix_min",
+    "Prix_max",
+    "Prix_moyen"
+   ]
+  },
+  {
+   "dataset": "prix-journaliers-d-oeufs-de-consommation-a-la-production",
+   "title": "Prix journaliers des œufs de consommation à la production",
+   "organization": "gipac",
+   "resource_id": "7984a2ef-3c44-405d-9e38-8d6ac234ae3e",
+   "themes": [
+    "production"
+   ],
+   "rows": 358,
+   "fields": [
+    "Date",
+    "PrixMin_Nord",
+    "PrixMax_Nord",
+    "PrixMoyen_Nord",
+    "PrixMin_Centre",
+    "PrixMax_Centre",
+    "PrixMoyen_Centre",
+    "PrixMin_Sud",
+    "PrixMax_Sud",
+    "PrixMoyen_Sud",
+    "Prix_Moyen"
+   ]
+  },
+  {
+   "dataset": "prix-journaliers-escalope-dinde-production",
+   "title": "Prix journaliers de l'escalope de Dinde à la production",
+   "organization": "gipac",
+   "resource_id": "65d24cb3-6254-488d-83e1-4fbe67125ccc",
+   "themes": [
+    "production"
+   ],
+   "rows": 365,
+   "fields": [
+    "Date",
+    "PrixMin",
+    "PrixMax",
+    "PrixMoyen"
+   ]
+  },
+  {
+   "dataset": "prix-journaliers-poulet-pac-production",
+   "title": "Prix journaliers du poulet PAC à la production",
+   "organization": "gipac",
+   "resource_id": "4509db83-2c05-4fc5-bd38-1b5087ee5060",
+   "themes": [
+    "production"
+   ],
+   "rows": 364,
+   "fields": [
+    "Date",
+    "PrixMoyen_PAC"
+   ]
+  },
+  {
+   "dataset": "prix-moyens-a-la-production-de-l-huile-d-olive-extra-vierge",
+   "title": "Prix moyens à la production de l’huile d’olive extra vierge",
+   "organization": "office-national-de-l-huile",
+   "resource_id": "8c12a3ec-ff71-4daf-a35e-3359d355901e",
+   "themes": [
+    "production"
+   ],
+   "rows": 384,
+   "fields": [
+    "Date",
+    "Gouvernorat",
+    "Prix_min",
+    "Prix_max"
+   ]
+  },
+  {
+   "dataset": "prix-moyens-a-la-production-des-olives",
+   "title": "Prix moyens à la production des olives à huile",
+   "organization": "direction-generale-de-la-production-agricole",
+   "resource_id": "883f3a3b-a0d9-4268-90cf-d4e5c83404f7",
+   "themes": [
+    "production"
+   ],
+   "rows": 384,
+   "fields": [
+    "DATE",
+    "Gouvernorat",
+    "Prix_min",
+    "Prix_max"
+   ]
+  },
+  {
+   "dataset": "production-agrumes",
+   "title": "Production-Agrumes",
+   "organization": "dgeda",
+   "resource_id": "e4651d38-896f-4da9-a7cd-c8044e81265b",
+   "themes": [
+    "production"
+   ],
+   "rows": 34,
+   "fields": [
+    "Annee",
+    "Production"
+   ]
+  },
+  {
+   "dataset": "production-animale-gouvernorat-beja",
+   "title": "Production animale et effectif du cheptel - Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "9043bcab-a376-41cf-b3c3-34083fe3aac5",
+   "themes": [
+    "production"
+   ],
+   "rows": 60,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Vaches de race pure (mille tetes)",
+    "Vaches locales et croisees ( tetes)",
+    "Ovins ( tetes)",
+    "Caprins ( tetes)",
+    "Apiculture_moderne (tetes)",
+    "Apiculture_traditionnelle ( tetes)",
+    "Equins (tetes)"
+   ]
+  },
+  {
+   "dataset": "production-animale-gouvernorat-beja",
+   "title": "Production animale et effectif du cheptel - Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "ecfadc4e-160b-4d87-afea-c0c871b7c18b",
+   "themes": [
+    "production"
+   ],
+   "rows": 60,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Viandes_rouges (Tonne) (Tonne)",
+    "Viandes blanche (Tonne)",
+    "Lait (Tonne)",
+    "Miel (Tonne)",
+    "OEufs (million oeufs)",
+    "Laine (Tonne)",
+    "Cuir (Tonne)"
+   ]
+  },
+  {
+   "dataset": "production-animale-gouvernorat-de-kairouan",
+   "title": "Production animale - Gouvernorat de Kairouan",
+   "organization": "crda-kairouan",
+   "resource_id": "e070bdc0-e728-4410-bef7-5d4e20b275be",
+   "themes": [
+    "production"
+   ],
+   "rows": 42,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Viandes rouges (tonne)",
+    "Viandes blanches (tonne)",
+    "Lait (1000 lires",
+    "Miel (tonne)",
+    "Nombre de poulaillers (viandes)",
+    "Nombre de poulaillers (oeufs)",
+    "Nombre de poulaillers (poussins)",
+    "Nombres des oeufs",
+    "Laine (tonne)"
+   ]
+  },
+  {
+   "dataset": "production-animale-tonne-gouvernorat-de-tunis",
+   "title": "Production Animale - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "5fdde83c-0c3f-4c42-b0b6-ac57c6dacfe7",
+   "themes": [
+    "production"
+   ],
+   "rows": 113,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Viandes rouges (tonne)",
+    "Viandes blanches (tonne)",
+    "Lait (tonne)",
+    "Laine  (tonne)",
+    "OEufs (milliers)",
+    "Miel (tonne)"
+   ]
+  },
+  {
+   "dataset": "production-de-cultures-maraicheres-gouvernorat-de-tunis",
+   "title": "Cultures maraîchères - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "09656f6e-b67d-4c2c-9e4f-4136be2f436b",
+   "themes": [
+    "production"
+   ],
+   "rows": 79,
+   "fields": [
+    "Campagne agricole",
+    "Culture",
+    "Superficie_irriguee_hectares",
+    "Production_irriguee_tonnes"
+   ]
+  },
+  {
+   "dataset": "production-de-cultures-maraicheres-gouvernorat-de-tunis",
+   "title": "Cultures maraîchères - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "e57a30bb-6300-4657-ae58-676088bcdf95",
+   "themes": [
+    "production"
+   ],
+   "rows": 102,
+   "fields": [
+    "Campagne agricole",
+    "Culture",
+    "Superficie_irriguee_hectares",
+    "Production_irriguee_tonnes"
+   ]
+  },
+  {
+   "dataset": "production-de-cultures-maraicheres-gouvernorat-de-tunis",
+   "title": "Cultures maraîchères - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "edb1d66d-c4f5-467e-85cd-7209d3b80e48",
+   "themes": [
+    "production"
+   ],
+   "rows": 110,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie (ha)",
+    "Production (Tonne)"
+   ]
+  },
+  {
+   "dataset": "production-de-l-arboriculture-fruitiere-gouvernorat-de-tunis",
+   "title": "Arboriculture fruitière - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "73552ff4-07ad-4df5-b02a-f79035cea45a",
+   "themes": [
+    "production"
+   ],
+   "rows": 38,
+   "fields": [
+    "Campagne agricole",
+    "Type_arbo",
+    "Superficie_hectare",
+    "Production_tonne"
+   ]
+  },
+  {
+   "dataset": "production-de-l-eau-potable-par-pole-en-million-de-m3",
+   "title": "Production de l'eau potable par pôle en million de m3",
+   "organization": "sonede",
+   "resource_id": "a77e0c63-ee86-40b4-8454-0172e81d1d2d",
+   "themes": [
+    "eau",
+    "production"
+   ],
+   "rows": 64,
+   "fields": [
+    "Annee",
+    "Poles de production",
+    "Production_eau_potable_par_pole_m3"
+   ]
+  },
+  {
+   "dataset": "production-de-la-peche-et-aquaculture-par-gouvernorat-en-tonne-2008-2017",
+   "title": "Evolution de production de la pêche et de l'aquaculture par  gouvernorat en tonne",
+   "organization": "direction-generale-de-la-peche-et-l-aquaculture",
+   "resource_id": "f3c1090f-4f30-487f-aba3-e3307d2dc6e0",
+   "themes": [
+    "peche",
+    "production"
+   ],
+   "rows": 192,
+   "fields": [
+    "Annee",
+    "Gouvernorat",
+    "Production_tonne"
+   ]
+  },
+  {
+   "dataset": "production-de-la-peche-et-de-l-aquaculture-tonne",
+   "title": "Production de la pêche et de l'aquaculture (Tonne)",
+   "organization": "crda-sfax",
+   "resource_id": "0e83df0b-dff0-405d-bbd6-3b7aab736568",
+   "themes": [
+    "peche",
+    "production"
+   ],
+   "rows": 33,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Aquaculture",
+    "Peche_cotiere",
+    "Peche_chalut",
+    "Peche_poisson_bleu",
+    "Peche_eponge",
+    "Peche_palourde"
+   ]
+  },
+  {
+   "dataset": "production-de-secteur-de-peche-dans-le-gouvernorat-de-medenine",
+   "title": "Production de  la pêche (Tonne) - Gouvernorat de Medenine",
+   "organization": "crda-medenine",
+   "resource_id": "d0fc4dfc-b402-4f88-ac91-3c667e2baf34",
+   "themes": [
+    "peche",
+    "production"
+   ],
+   "rows": 248,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Type_de_peche",
+    "Production_en_tonne"
+   ]
+  },
+  {
+   "dataset": "production-des-arbres-fruitiers",
+   "title": "Production des arbres fruitiers (tonne) - Gouvernorat de Kairouan",
+   "organization": "crda-kairouan",
+   "resource_id": "0e37a4d6-ee0d-4963-b9e5-fb0276f6b47d",
+   "themes": [
+    "production"
+   ],
+   "rows": 12,
+   "fields": [
+    "Campagne agricole",
+    "Olives a huile",
+    "Olives de table",
+    "Total olives",
+    "Amandier sec",
+    "Abricot",
+    "Peche",
+    "Prune",
+    "Pomme",
+    "Poire",
+    "Grenade",
+    "Vigne",
+    "Coing",
+    "Pistache",
+    "Agrumes",
+    "Figue",
+    "Nefle",
+    "Total fruits",
+    "Total general"
+   ]
+  },
+  {
+   "dataset": "production-des-arbres-fruitiers",
+   "title": "Production des arbres fruitiers (tonne) - Gouvernorat de Kairouan",
+   "organization": "crda-kairouan",
+   "resource_id": "19c9b649-b0fe-4995-ba14-ef515370809f",
+   "themes": [
+    "production"
+   ],
+   "rows": 14,
+   "fields": [
+    "Campagne agricole",
+    "Delegation",
+    "Olives a huile",
+    "Olives de table",
+    "Amandes",
+    "Abricots",
+    "Peches",
+    "Prunes",
+    "Pommes",
+    "Poires",
+    "Grenades",
+    "Raisins",
+    "Coing",
+    "Pistaches",
+    "Agrumes",
+    "Figues"
+   ]
+  },
+  {
+   "dataset": "production-des-cereales-en-2022",
+   "title": "Evolution de la production et la superficie des céréales - Gouvernorat de Kasserine",
+   "organization": "crda-kasserine",
+   "resource_id": "61ce5e5c-507c-491d-87f8-a8443e39405b",
+   "themes": [
+    "production"
+   ],
+   "rows": 37,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_ensemencee_ble_dur (ha)",
+    "Superficie_recoltee_ble_dur (ha)",
+    "Production_ble_dur_quintaux",
+    "Superficie_ensemence_orge (ha)",
+    "Superficie_recoltee_orge (ha)",
+    "Production_orge_quintaux"
+   ]
+  },
+  {
+   "dataset": "production-des-cereales-en-quintauxux",
+   "title": "production des céréales en quintaux-manouba",
+   "organization": "crda-manouba",
+   "resource_id": "801b65ca-56ae-42dd-983d-e4f8f78f327e",
+   "themes": [
+    "production"
+   ],
+   "rows": 25,
+   "fields": [
+    "Annee",
+    "Type",
+    "Quantite_en_quintaux"
+   ]
+  },
+  {
+   "dataset": "production-des-cereales-gouvernorat-de-tunis",
+   "title": "Céréaliculture - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "0b046541-ffc6-4e3c-a764-c67830c6dc18",
+   "themes": [
+    "production"
+   ],
+   "rows": 117,
+   "fields": [
+    "Annee",
+    "Type_de_culture_FR",
+    "Type_de_culture_AR",
+    "Superficie_hectares",
+    "Production_quintaux"
+   ]
+  },
+  {
+   "dataset": "production-des-cereales-gouvernorat-de-tunis",
+   "title": "Céréaliculture - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "3d63de3b-26a9-45f6-9793-5b88e9b2eda7",
+   "themes": [
+    "production"
+   ],
+   "rows": 24,
+   "fields": [
+    "Campagne agricole",
+    "Type_de_culture",
+    "Superficie_cultivee_hectare",
+    "Superficie_recoltee_hectare",
+    "Production_quintaux"
+   ]
+  },
+  {
+   "dataset": "production-des-cereales-gouvernorat-de-tunis",
+   "title": "Céréaliculture - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "54b456fc-75c1-42e9-8141-3ce6b47a408d",
+   "themes": [
+    "production"
+   ],
+   "rows": 113,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie cereales_ha",
+    "Production cereales_Tonne"
+   ]
+  },
+  {
+   "dataset": "production-des-cultures-estivales",
+   "title": "Production  et superficie des légumes d'été  - Gouvernorat de Kairouan",
+   "organization": "crda-kairouan",
+   "resource_id": "c9ae7180-da26-47e4-bcab-4518d8a66b0b",
+   "themes": [
+    "production"
+   ],
+   "rows": 62,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_pomme_de_terre_ha",
+    "Production_pomme de terre_tonne",
+    "Superficie_tomate_ha",
+    "Production_tomate_tonne",
+    "Superficie_piement_ha",
+    "Production_piment_tonne",
+    "Superficie_oignon_ha",
+    "Production_oignon_tonne",
+    "Superficie_melon_ha",
+    "Production_melon_tonne",
+    "Superficie_pasteque_ha",
+    "Production_pasteque_tonne",
+    "Superficie_concombre_ha",
+    "Production_concombre_tonne",
+    "Superficie_courge_ha",
+    "Production_courge_tonne",
+    "Superficie_legumes_a_feuille_ha",
+    "Production_legumes_a_feuille_tonne",
+    "Superficie_Gnawia",
+    "Production_Gnawia_tonne",
+    "Superficie_Basilic_ha",
+    "Production_Basilic_tonne",
+    "Total_superficie_ha",
+    "Total_production_tonne",
+    "None"
+   ]
+  },
+  {
+   "dataset": "production-des-cultures-fourrageres-gouvernorat-de-tunis",
+   "title": "Cultures fourragères - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "019d50b5-3657-4d63-9b3e-bbd82b940a05",
+   "themes": [
+    "production"
+   ],
+   "rows": 36,
+   "fields": [
+    "Campagne agricole",
+    "Culture",
+    "Conduite_culturale",
+    "Superficie_cultivee_hectares",
+    "Production_tonnes"
+   ]
+  },
+  {
+   "dataset": "production-des-cultures-fourrageres-gouvernorat-de-tunis",
+   "title": "Cultures fourragères - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "2a4ff395-1167-4285-b0bc-19c3c440fb35",
+   "themes": [
+    "production"
+   ],
+   "rows": 110,
+   "fields": [
+    "Annees",
+    "Delegation",
+    "Superficie (ha)",
+    "Production (tonne)"
+   ]
+  },
+  {
+   "dataset": "production-des-dattes-1000-t",
+   "title": "Oasis - Evolution de la production des dattes 1000 t",
+   "organization": "dgeda",
+   "resource_id": "8b579b5b-6a62-4d58-84e0-6e704b2f6da4",
+   "themes": [
+    "production"
+   ],
+   "rows": 152,
+   "fields": [
+    "Date",
+    "GOUVERNORAT",
+    "Production"
+   ]
+  },
+  {
+   "dataset": "production-des-oeufs",
+   "title": "Production des oeufs - Gouvernorat de Manouba",
+   "organization": "crda-manouba",
+   "resource_id": "7aa7d3ae-7272-47b0-b226-a5af5cffafb9",
+   "themes": [
+    "production"
+   ],
+   "rows": 72,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Production_en_millier_oeufs"
+   ]
+  },
+  {
+   "dataset": "production-des-olives-gouvernorat-de-tunis",
+   "title": "Production et superficie des olives - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "2095d5d0-182e-47e5-a48f-835ea662faf2",
+   "themes": [
+    "production"
+   ],
+   "rows": 24,
+   "fields": [
+    "Camapagne agricole",
+    "Type d'Olives",
+    "Conduite_culturale",
+    "Supeficie_cultivee_hectares",
+    "Production_tonnes"
+   ]
+  },
+  {
+   "dataset": "production-des-olives-gouvernorat-de-tunis",
+   "title": "Production et superficie des olives - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "aed35d73-a285-4417-96be-8e7af328ea9f",
+   "themes": [
+    "production"
+   ],
+   "rows": 110,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie (ha)",
+    "Production (tonne)"
+   ]
+  },
+  {
+   "dataset": "production-des-pepinieres-forestieres",
+   "title": "Production des pépinières forestières",
+   "organization": "crda-sfax",
+   "resource_id": "31a83c8b-3ba6-4fac-8926-64a246def8d0",
+   "themes": [
+    "production"
+   ],
+   "rows": 8,
+   "fields": [
+    "Annee",
+    "Plantules_produites",
+    "Unite",
+    "Quantite",
+    "Pepinieres_de_production",
+    "Destinataires_cibles_plantules",
+    "Quantite_offerte_destinataires"
+   ]
+  },
+  {
+   "dataset": "production-des-produits-halieutiques-gouvernorat-de-tunis",
+   "title": "Evolution de la production de la pêche  - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "43f83d2f-e1b8-48c0-9a81-ac15bc5274f4",
+   "themes": [
+    "production"
+   ],
+   "rows": 20,
+   "fields": [
+    "type_de_peche",
+    "annee",
+    "production_tonnes"
+   ]
+  },
+  {
+   "dataset": "production-des-produits-halieutiques-gouvernorat-de-tunis",
+   "title": "Evolution de la production de la pêche  - Gouvernorat de Tunis",
+   "organization": "crda-tunis",
+   "resource_id": "e2a6af40-c852-4953-bf4a-dcafbf8ee0b7",
+   "themes": [
+    "production"
+   ],
+   "rows": 30,
+   "fields": [
+    "Annee",
+    "Port",
+    "Production de peche (tonne)"
+   ]
+  },
+  {
+   "dataset": "production-des-viandes-en-tonnes",
+   "title": "Evolution de la Production Animale Selon L'Espèce - Gouvernorat de Manouba",
+   "organization": "crda-manouba",
+   "resource_id": "4c2e6786-596f-4c83-96c1-aac949ccead6",
+   "themes": [
+    "production"
+   ],
+   "rows": 72,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Production_de_viandes_rouges_tonne",
+    "Production_de_viandes_blanches_tonne",
+    "Production_de_lait_tonne"
+   ]
+  },
+  {
+   "dataset": "production-et-superficie-cultivee-des-cultures-de-primeur-sous-les-tunnels-gouvernorat-sidi-bouzid",
+   "title": "Production et superficie cultivée des cultures de primeur sous les tunnels-Gouvernorat Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "88d17f10-bc0e-4abe-8b0a-795821d45858",
+   "themes": [
+    "production"
+   ],
+   "rows": 57,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Tomate_(ha)",
+    "Courge_(ha)",
+    "Melon_(ha)",
+    "Concombre_(ha)",
+    "Piment_(ha)",
+    "Pasteque_(ha)",
+    "Total_(ha)"
+   ]
+  },
+  {
+   "dataset": "production-et-superficie-cultivee-des-cultures-de-primeur-sous-les-tunnels-gouvernorat-sidi-bouzid",
+   "title": "Production et superficie cultivée des cultures de primeur sous les tunnels-Gouvernorat Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "d6f0a7ac-3b8f-4c6c-aa54-ab61937f871d",
+   "themes": [
+    "production"
+   ],
+   "rows": 56,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Tomate_(t)",
+    "Courge_(t)",
+    "Melon_(t)",
+    "Piment_(t)",
+    "Concombre_(t)",
+    "Pasteque_(t)",
+    "Total_(t)"
+   ]
+  },
+  {
+   "dataset": "production-et-superficie-des-cereales-gouvernorat-de-ben-arous",
+   "title": "Production et superficie des céréales - Gouvernorat de Ben Arous",
+   "organization": "crda-ben-arous",
+   "resource_id": "ba6ded71-d28c-4552-af7e-1fb8b6c9e757",
+   "themes": [
+    "production"
+   ],
+   "rows": 10,
+   "fields": [
+    "annee",
+    "Cereale",
+    "superficie_programme_ha",
+    "superficie_realise_ha",
+    "production_tonne"
+   ]
+  },
+  {
+   "dataset": "production-et-superficie-des-cereales-par-delegation-crda-mahdia",
+   "title": "Production et superficie des céréales - Gouvernorat de Mahdia",
+   "organization": "crda-mahdia",
+   "resource_id": "635d593b-9e26-4aa0-90c4-48f2826561f5",
+   "themes": [
+    "production"
+   ],
+   "rows": 14,
+   "fields": [
+    "lm`tmdy@",
+    "lmsHt lmbdhwr@ mn lqmH lSlb",
+    "lmsHt  lmHSwd@ mn lqmH lSlb",
+    "mrdwd lqmH lSlb",
+    "ntj lqmH lSlb",
+    "lmsHt lmbdhwr@ mn lqmH llyn",
+    "lmsHt  lmHSwd@ mn lqmH llyn",
+    "mrdwd lqmH llyn",
+    "ntj lqmH llyn",
+    "lmsHt lmbdhwr@ mn lsh`yr",
+    "lmsHt  lmHSwd@ mn lsh`yr",
+    "mrdwd lsh`yr",
+    "ntj lsh`yr"
+   ]
+  },
+  {
+   "dataset": "production-et-superficie-des-cereales-par-delegation-crda-mahdia",
+   "title": "Production et superficie des céréales - Gouvernorat de Mahdia",
+   "organization": "crda-mahdia",
+   "resource_id": "91878f51-cd1f-4519-8311-8f641ed6d27e",
+   "themes": [
+    "production"
+   ],
+   "rows": 16,
+   "fields": [
+    "lm`tmdy@",
+    "lmsHt lmbdhwr@ mn lqmH lSlb",
+    "lmsHt  lmHSwd@ mn lqmH lSlb",
+    "mrdwd lqmH lSlb",
+    "ntj lqmH lSlb",
+    "lmsHt lmbdhwr@ mn lqmH llyn",
+    "lmsHt  lmHSwd@ mn lqmH llyn",
+    "mrdwd lqmH llyn",
+    "ntj lqmH llyn",
+    "lmsHt lmbdhwr@ mn lsh`yr",
+    "lmsHt  lmHSwd@ mn lsh`yr",
+    "mrdwd lsh`yr",
+    "ntj lsh`yr"
+   ]
+  },
+  {
+   "dataset": "production-et-superficie-des-cultures-maraicheres-gouvernorat-de-sidi-bouzid",
+   "title": "Superficie et production des cultures maraîchères - Gouvernorat Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "11d12834-584b-41e4-8c49-a42a78c39abb",
+   "themes": [
+    "production"
+   ],
+   "rows": 57,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Oignon_(ha)",
+    "Pomme-de_terre_(ha)",
+    "Tomate_(ha)",
+    "Piments_(ha)",
+    "Pasteque_(ha)",
+    "Melon_(ha)",
+    "Concombre_(ha)",
+    "Courgette_(ha)",
+    "Blette_(ha)",
+    "Persil_(ha)",
+    "Carrote_(ha)",
+    "Citrouille_(ha)",
+    "Oignon_vert_(ha)",
+    "Laitue_(ha)",
+    "Epinard_(ha)",
+    "Betterave_sucriere_(ha)",
+    "Celeri_(ha)",
+    "Total"
+   ]
+  },
+  {
+   "dataset": "production-et-superficie-des-cultures-maraicheres-gouvernorat-de-sidi-bouzid",
+   "title": "Superficie et production des cultures maraîchères - Gouvernorat Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "ba4124ed-feda-4461-a09e-f697aa53ce21",
+   "themes": [
+    "production"
+   ],
+   "rows": 56,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Oignon_(t)",
+    "Pomme-de_terre_(t)",
+    "Tomate_(t)",
+    "Piments_(t)",
+    "Pasteque_(t)",
+    "Melon_(t)",
+    "Concombre_(t)",
+    "Courgette_(t)",
+    "Blette_(t)",
+    "Persil_(t)",
+    "Carrote_(t)",
+    "Citrouille_(t)",
+    "Oignon_vert_(t)",
+    "Laitue_(t)",
+    "Epinard_(t)",
+    "Betterave_sucriere_(t)",
+    "Celeri_(t)",
+    "Total"
+   ]
+  },
+  {
+   "dataset": "production-et-superficie-des-cultures-maraicheres-gouvernorat-de-sidi-bouzid",
+   "title": "Superficie et production des cultures maraîchères - Gouvernorat Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "cf09f8f7-a4d0-42a2-8980-8afe610d1856",
+   "themes": [
+    "production"
+   ],
+   "rows": 56,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Oignon_(t)",
+    "Carrote_(t)",
+    "Navet_(t)",
+    "Ail_(t)",
+    "Feve_(t)",
+    "Petit_pois_(t)",
+    "Fenouil_(t)",
+    "Oignon_vert_(t)",
+    "Brocoli_(t)",
+    "Laitue_(t)",
+    "Persil_(t)",
+    "Blette_(t))",
+    "Celeri_(t)",
+    "Radis_(t)",
+    "Epinard_(t)",
+    "Asparagus_(t))",
+    "Total"
+   ]
+  },
+  {
+   "dataset": "production-et-superficie-des-cultures-maraicheres-gouvernorat-de-sidi-bouzid",
+   "title": "Superficie et production des cultures maraîchères - Gouvernorat Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "d070d32e-8ee4-4cc7-8866-71f366b63906",
+   "themes": [
+    "production"
+   ],
+   "rows": 57,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Oignon_(ha)",
+    "Carrote_(ha)",
+    "Navet_(ha)",
+    "Ail_(ha)",
+    "Feve_(ha)",
+    "Petit_pois_(ha)",
+    "Fenouil_(ha)",
+    "Oignon_vert_(ha)",
+    "Brocoli_(ha)",
+    "Laitue_(ha)",
+    "Persil_(ha)",
+    "Blette_(ha)",
+    "Celeri_(ha)",
+    "Radis_(ha)",
+    "Epinard_(ha)",
+    "Asparagus_(ha)",
+    "Total",
+    "None"
+   ]
+  },
+  {
+   "dataset": "production-et-superficie-des-fruits-pour-la-campagne-2021-2022",
+   "title": "Production et superficie des fruits",
+   "organization": "crda-kasserine",
+   "resource_id": "359d36e7-4bdc-4fe5-b2d3-afbb94af499d",
+   "themes": [
+    "peche",
+    "production"
+   ],
+   "rows": 24,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Amande_production_tonne",
+    "Amande_superficie_ha",
+    "vigne_production_tonne",
+    "vigne_superficie_ha",
+    "poire_production_tonne",
+    "poire_superficie_ha",
+    "grenade_production_tonne",
+    "grenade_superficie_ha",
+    "figuier_vert_production_tonne",
+    "figuier_vert_superficie_ha",
+    "figuier_production_tonne",
+    "figuier_superficie_ha",
+    "pomme_production_tonne",
+    "pomme_superficie_ha",
+    "olive_de_table_production_tonne",
+    "olive_de_table_superficie_ha",
+    "olive_d'huile_d'olive_production_tonne",
+    "olive_d'huile_d'olive_superficie_ha",
+    "cerise_production_tonne",
+    "cerise_superficie_ha",
+    "abricot_production_tonne",
+    "abricot_superficie_ha",
+    "prune_production_tonne",
+    "prune_superficie_ha",
+    "peche_production_tonne",
+    "peche_superficie_ha",
+    "pistache_production_tonne",
+    "pistache_superficie_ha"
+   ]
+  },
+  {
+   "dataset": "production-forestiere-2024-gouvernorat-de-kasserine",
+   "title": "Production forestière (2024) - Gouvernorat de Kasserine",
+   "organization": "crda-kasserine",
+   "resource_id": "32622bbe-ca17-409f-af94-eb9fc2af87b8",
+   "themes": [
+    "production"
+   ],
+   "rows": 12,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Bois (m3)",
+    "Romarin seche (kg)",
+    "Huiles vegetales (kg)"
+   ]
+  },
+  {
+   "dataset": "production-moyenne-des-vaches-laitieres-pour-une-duree-de-lactation-de-305-jours-en-kg",
+   "title": "Production moyenne des vaches laitières  pour une durée de lactation de 305 jours en kg",
+   "organization": "oep",
+   "resource_id": "282ab1c0-0831-4d94-a5a7-5683199f3475",
+   "themes": [
+    "production"
+   ],
+   "rows": 17,
+   "fields": [
+    "race",
+    "holchtein",
+    "brune-des-alpes",
+    "tarentaise"
+   ]
+  },
+  {
+   "dataset": "production-totale-des-fruits-en-tonnes",
+   "title": "Production totale des fruits en tonnes-Manouba",
+   "organization": "crda-manouba",
+   "resource_id": "9803d03e-4eaf-4a56-8526-4a72cae1906d",
+   "themes": [
+    "production"
+   ],
+   "rows": 6,
+   "fields": [
+    "Annee",
+    "secteur",
+    "production_tonnes"
+   ]
+  },
+  {
+   "dataset": "production-vegetale-tonne-gouvernorat-de-beja",
+   "title": "Production végétale - Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "412b16a0-cc65-4f30-b8ba-4e6512c36b03",
+   "themes": [
+    "production"
+   ],
+   "rows": 80,
+   "fields": [
+    "Campagne agricole",
+    "Delegation",
+    "Cereales en pluvial",
+    "Cereales en irrigue",
+    "Legumes",
+    "Legumineuses",
+    "Fourrages",
+    "Olivier",
+    "Arboriculture en sec",
+    "Arboriculture en irrigue",
+    "Autre cultures",
+    "Total"
+   ]
+  },
+  {
+   "dataset": "production-vegetale-tonne-gouvernorat-de-jendouba",
+   "title": "Production Végétale (Tonne) - Gouvernorat de Jendouba",
+   "organization": "crda-jendouba",
+   "resource_id": "1c58946a-08ec-449f-9a20-f93045a30e1a",
+   "themes": [
+    "production"
+   ],
+   "rows": 40,
+   "fields": [
+    "Campagne agricole",
+    "Delegation",
+    "Cereales",
+    "Pomme de Terre",
+    "Tomates",
+    "Autre cultures maraicheres",
+    "Legumineuses",
+    "Fourrages",
+    "Arboricultures",
+    "Oliviers",
+    "Argumes",
+    "Cultures industrielles"
+   ]
+  },
+  {
+   "dataset": "produits-peche-exportes",
+   "title": "Produits de la pêche exportés (Tonne)- Gouvernorat de Sfax",
+   "organization": "crda-sfax",
+   "resource_id": "26f3037c-79d8-4688-8ca4-deec0e347ce3",
+   "themes": [
+    "peche"
+   ],
+   "rows": 48,
+   "fields": [
+    "Annee",
+    "Produits_peche_exportes",
+    "Quantite_exportee_Tonne"
+   ]
+  },
+  {
+   "dataset": "quantites-d-eau-produites-et-quantites-d-eau-transferees-par-la-secadenord-en-million-m3",
+   "title": "Quantités d'eau produites et quantités d’eau transférées à partir des barrages par la SECADENORD en million m3",
+   "organization": "onagri-dept",
+   "resource_id": "eb5d4387-72bd-467a-88d5-e77496fcce6c",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 108,
+   "fields": [
+    "Annee",
+    "Barrage",
+    "Latitude",
+    "Longitude",
+    "Quantite_d'eau_produite_par_barrage_million_m3",
+    "Quantite_deau_transferee_million_m3"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-flottille-de-peche-par-gouvernorat-2024",
+   "title": "Répartition de la flottille de pêche par gouvernorat (2024)",
+   "organization": "direction-generale-de-la-peche-et-l-aquaculture",
+   "resource_id": "940c5bf8-48e9-4f28-93d4-115d8d00cd9d",
+   "themes": [
+    "peche"
+   ],
+   "rows": 18,
+   "fields": [
+    "Annee",
+    "Gouvernorat",
+    "Nombre de barques fonctionnelles",
+    "Nombre de barques non fonctionnelles"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-flottille-de-peche-par-port-2023-gouvernorat-de-bizerte",
+   "title": "Répartition de la flottille de pêche par port - Gouvernorat de Bizerte",
+   "organization": "crda-bizerte",
+   "resource_id": "f9c1b544-4302-4e35-a01c-78f453b4c158",
+   "themes": [
+    "peche"
+   ],
+   "rows": 45,
+   "fields": [
+    "Annee",
+    "Port ou point de debarquement",
+    "Nombre de navire de peche cotiere equipes avec moteur",
+    "Nombre de navires de peche cotiere non equipes avec moteur",
+    "Nombre de navires de peche au Poisson bleu",
+    "Nombre de navires de peche au chalut",
+    "Nombre de navires de peche au corail",
+    "Nombre de navires d'quaculture",
+    "Nombre de navires de peche au niveau des barrages",
+    "Nombre total de navires de peche",
+    "Main d'oeuvre"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-main-d-oeuvre-par-gouvernorat-en-2017-selon-le-type-de-peche",
+   "title": "Répartition de la main d'oeuvre par gouvernorat selon le type de pêche",
+   "organization": "direction-generale-de-la-peche-et-l-aquaculture",
+   "resource_id": "758b8ddb-081f-49aa-9301-e7fb0d0e4877",
+   "themes": [
+    "peche"
+   ],
+   "rows": 684,
+   "fields": [
+    "Date",
+    "Gouvernorat",
+    "Type-Peche",
+    "Main-OEuvre"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-main-d-oeuvre-par-gouvernorat-secteur-peche-et-aquaculture",
+   "title": "suivi secteur de la pêche et aquaculture",
+   "organization": "onagri-dept",
+   "resource_id": "172e5ea8-b30c-4f81-b3bd-9cd76b8af375",
+   "themes": [
+    "peche"
+   ],
+   "rows": 2,
+   "fields": [
+    "Annee",
+    "2002",
+    "2003",
+    "2004",
+    "2005",
+    "2006",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-main-d-oeuvre-par-gouvernorat-secteur-peche-et-aquaculture",
+   "title": "suivi secteur de la pêche et aquaculture",
+   "organization": "onagri-dept",
+   "resource_id": "2aa2f511-957b-4eb7-8271-774ef690dbcb",
+   "themes": [
+    "peche"
+   ],
+   "rows": 9,
+   "fields": [
+    "Annee",
+    "2006",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-main-d-oeuvre-par-gouvernorat-secteur-peche-et-aquaculture",
+   "title": "suivi secteur de la pêche et aquaculture",
+   "organization": "onagri-dept",
+   "resource_id": "43638fbe-5b4f-4426-a835-bedb483b63b1",
+   "themes": [
+    "peche"
+   ],
+   "rows": 11,
+   "fields": [
+    "Annee",
+    "2006",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-main-d-oeuvre-par-gouvernorat-secteur-peche-et-aquaculture",
+   "title": "suivi secteur de la pêche et aquaculture",
+   "organization": "onagri-dept",
+   "resource_id": "4eacfb05-f12c-401e-9316-9cc7199ffb74",
+   "themes": [
+    "peche"
+   ],
+   "rows": 2,
+   "fields": [
+    "Annee",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-main-d-oeuvre-par-gouvernorat-secteur-peche-et-aquaculture",
+   "title": "suivi secteur de la pêche et aquaculture",
+   "organization": "onagri-dept",
+   "resource_id": "56410756-5909-4bf8-93b3-822d37e820da",
+   "themes": [
+    "peche"
+   ],
+   "rows": 11,
+   "fields": [
+    "Annee",
+    "2006",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-main-d-oeuvre-par-gouvernorat-secteur-peche-et-aquaculture",
+   "title": "suivi secteur de la pêche et aquaculture",
+   "organization": "onagri-dept",
+   "resource_id": "58f2b08b-8180-4ae4-b232-f60590663a22",
+   "themes": [
+    "peche"
+   ],
+   "rows": 12,
+   "fields": [
+    "Annee",
+    "2006",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-main-d-oeuvre-par-gouvernorat-secteur-peche-et-aquaculture",
+   "title": "suivi secteur de la pêche et aquaculture",
+   "organization": "onagri-dept",
+   "resource_id": "ba05d980-2de5-49ab-9b06-680d5ae4a3c2",
+   "themes": [
+    "peche"
+   ],
+   "rows": 15,
+   "fields": [
+    "Annees",
+    "2006",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-main-d-oeuvre-par-gouvernorat-secteur-peche-et-aquaculture",
+   "title": "suivi secteur de la pêche et aquaculture",
+   "organization": "onagri-dept",
+   "resource_id": "c0b01b86-3936-4f94-afd0-ad99d56ad058",
+   "themes": [
+    "peche"
+   ],
+   "rows": 8,
+   "fields": [
+    "Annee",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-main-d-oeuvre-par-gouvernorat-secteur-peche-et-aquaculture",
+   "title": "suivi secteur de la pêche et aquaculture",
+   "organization": "onagri-dept",
+   "resource_id": "c1aee308-2bb8-49ae-8f09-53efaa6dc907",
+   "themes": [
+    "peche"
+   ],
+   "rows": 11,
+   "fields": [
+    "Annee",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-main-d-oeuvre-par-gouvernorat-secteur-peche-et-aquaculture",
+   "title": "suivi secteur de la pêche et aquaculture",
+   "organization": "onagri-dept",
+   "resource_id": "c39d6815-dccb-4ce0-bdfb-84b69b8dd626",
+   "themes": [
+    "peche"
+   ],
+   "rows": 13,
+   "fields": [
+    "Annee",
+    "2006",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020",
+    "None"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-main-d-oeuvre-par-gouvernorat-secteur-peche-et-aquaculture",
+   "title": "suivi secteur de la pêche et aquaculture",
+   "organization": "onagri-dept",
+   "resource_id": "e9095b04-f588-4648-ba5e-c6ef8f2cec6d",
+   "themes": [
+    "peche"
+   ],
+   "rows": 1,
+   "fields": [
+    "Annee",
+    "2001",
+    "2002",
+    "2003",
+    "2004",
+    "2005",
+    "2006",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-production-animale-par-type-et-par-delegation-tataouine-2022",
+   "title": "Suivi de production animale - Gouvernorat de Tataouine",
+   "organization": "crda-tataouine",
+   "resource_id": "169b6f90-f523-4b58-8336-87c4655f7fa5",
+   "themes": [
+    "production"
+   ],
+   "rows": 29,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Lait_Bovin_Tonne",
+    "Lait_Caprin_tonne",
+    "Viande_Bovin_Tonne",
+    "Viande_Ovin_Tonne",
+    "Viande_Caprin_T",
+    "Viande_Chamaux_t",
+    "Viande_Volaille_t",
+    "Miel_t",
+    "Laine_t",
+    "OEufs_(Mille)"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-production-animale-selon-le-produit-au-gouvernorat-de-sidi-bouzid-2021",
+   "title": "Evolution de la production animale selon le produit - Gouvernorat de Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "1795edb4-9d4b-4984-845e-f8dc6afc6389",
+   "themes": [
+    "production"
+   ],
+   "rows": 59,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Viande_rouge_tonne",
+    "Viande blanche_tonne",
+    "Lait_mille_litre",
+    "Miel_tonne",
+    "OEufs_million_oeufs",
+    "Laine_tonne"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-production-des-agrumes-par-gouvernorat",
+   "title": "Répartition de la production des agrumes par gouvernorat",
+   "organization": "dgeda",
+   "resource_id": "400855da-15f4-4dc3-ac77-2898c7c7b12a",
+   "themes": [
+    "production"
+   ],
+   "rows": 96,
+   "fields": [
+    "Annee",
+    "Gouvernorat",
+    "Production"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-production-des-cultures-arrieres-saisons-par-type-sidi-bouzid-2021",
+   "title": "Production et superficies des cultures arrières saisons par type-Gouvernorat de Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "04830654-6352-44fe-929f-05febe98cf6f",
+   "themes": [
+    "production"
+   ],
+   "rows": 57,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Oignon_(t)",
+    "Pomme_de_terre_(t)",
+    "Tomate-(t)",
+    "Piment_(t)",
+    "Pasteque_(t)",
+    "Melon_(t)",
+    "Concombre_(t)",
+    "Courgette_(t)",
+    "Blette_(t)",
+    "Persil_(t)",
+    "Celeri_(t)",
+    "Total_(t)"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-production-des-cultures-arrieres-saisons-par-type-sidi-bouzid-2021",
+   "title": "Production et superficies des cultures arrières saisons par type-Gouvernorat de Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "5db0b756-6373-4413-9b0e-25770cadfb4e",
+   "themes": [
+    "production"
+   ],
+   "rows": 57,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Oignon_(ha)",
+    "Pomme_de_terre_(ha)",
+    "Tomate-(ha)",
+    "Piment_(ha)",
+    "Pasteque_(ha)",
+    "Melon_(ha)",
+    "Concombre_(ha)",
+    "Courgette_(ha)",
+    "Blette_(ha)",
+    "Persil_(ha)",
+    "Celeri_(ha)",
+    "Total_(ha)"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-production-vegetale-gouvernorat-de-kef",
+   "title": "Répartition de la Production Végétale - Gouvernorat de Kef",
+   "organization": "crda-kef",
+   "resource_id": "e459eaa7-7515-4927-9ee1-9a2654beb32f",
+   "themes": [
+    "production"
+   ],
+   "rows": 39,
+   "fields": [
+    "Annee",
+    "Delegation_ar",
+    "Ble_dur_Qt",
+    "Ble_tendre_Qt",
+    "Orge_triticale_Qt",
+    "Semences_fourrageres",
+    "Fourrages",
+    "Tomates_t",
+    "Pommes_de_terre_t",
+    "Autres_legumes_t",
+    "Legumineuses_Qt",
+    "Olivier_a_huile_t",
+    "Olives_table_t",
+    "Autres_arbres_fruitiers_t"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-production-vegetale-irriguee-par-type-et-par-delegation-tataouine-2022",
+   "title": "Production végétale irriguée par type et par délégation - Gouvernorat de Tataouine",
+   "organization": "crda-tataouine",
+   "resource_id": "c952014d-a441-4cb9-a5af-a7089df4ec8a",
+   "themes": [
+    "production"
+   ],
+   "rows": 25,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_cereales_ha",
+    "Production_cereales_ (t)",
+    "Superficie_legumimeuses_ha",
+    "Production_Legumimeuses_t",
+    "Superficie_Maraicheres_ha",
+    "Production_Maraicheres_t",
+    "Superficie_Fourrages_ha",
+    "Production_Fourrages_t"
+   ]
+  },
+  {
+   "dataset": "repartition-de-la-production-vegetale-par-type-et-par-delegation-en-2018",
+   "title": "Répartition de la production végétale  par type et par délégation 2020-2024 - Gouvernorat de Bizerte",
+   "organization": "crda-bizerte",
+   "resource_id": "dc10cdc9-c342-4f9f-8e48-b2c41567d616",
+   "themes": [
+    "production"
+   ],
+   "rows": 75,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Cereales_qx",
+    "Fourrages_Tonne",
+    "Cultures Maraicheres_Tonne",
+    "Cultures industrielles_qx",
+    "Legumineuses_qx",
+    "Semences fourrages_qx"
+   ]
+  },
+  {
+   "dataset": "repartition-des-perimetres-irrigues-prives-crda-manouba",
+   "title": "Evolution des Périmètres Irrigués Privés selon la délégation - Gouvernorat de Manouba",
+   "organization": "crda-manouba",
+   "resource_id": "256b4dbc-2429-4849-8939-17ee674f6aee",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 88,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_irrigable_ha",
+    "Superficie_irriguee_ha",
+    "Superficie_exploitee_ha"
+   ]
+  },
+  {
+   "dataset": "repartition-des-perimetres-irrigues-public-crda-manouba",
+   "title": "Evolution des Périmètres irrigués Publics - Gouvernorat de Manouba",
+   "organization": "crda-manouba",
+   "resource_id": "49490f68-99ac-40dd-b49e-296f879c7ce8",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 88,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_irrigable_ha",
+    "Superficie_irrigues_ha",
+    "Superficie_exploitee_ha"
+   ]
+  },
+  {
+   "dataset": "repartition-des-permis-de-peches-selon-le-type-de-l-activite",
+   "title": "Répartition des permis de pêches selon le type de l'activité",
+   "organization": "crda-sfax",
+   "resource_id": "c0c0a426-ac34-4a0d-8b8c-5fb9c3da00ff",
+   "themes": [
+    "peche"
+   ],
+   "rows": 28,
+   "fields": [
+    "Annee",
+    "Type_activite_peche",
+    "Nombre_total_permis_renouveles"
+   ]
+  },
+  {
+   "dataset": "repartition-des-points-d-eau-de-paturage",
+   "title": "ٌRépartition des points d'eau de pâturage - Gouvernorat de Médenine",
+   "organization": "crda-medenine",
+   "resource_id": "bbed0af6-6b9d-4006-b7c9-b241adcde7e3",
+   "themes": [
+    "eau"
+   ],
+   "rows": 51,
+   "fields": [
+    "Delegation",
+    "Nom de puit",
+    "Profondeur (m)",
+    "Debit (litre/seconde)",
+    "Remarques"
+   ]
+  },
+  {
+   "dataset": "repartition-des-ressources-en-eau-selon-la-nappe-profonde",
+   "title": "Répartition des ressources en eau selon la nappe profonde (2020-2024) - Gouvernorat de Bizerte)",
+   "organization": "crda-bizerte",
+   "resource_id": "77d5dafd-2196-4fc1-b722-56b5183c4570",
+   "themes": [
+    "eau"
+   ],
+   "rows": 67,
+   "fields": [
+    "Annee",
+    "Nom de la nappa",
+    "Delegation",
+    "Nombre de puits",
+    "Ressources (million m3)",
+    "Debit (litre/seconde)",
+    "Exploitation pour l'eau potable (millionm3)",
+    "Exploitation pour l'agriculture (million m3)",
+    "Exploitation pour l'industrie (million m3)",
+    "Exploitation Total (million m3)",
+    "Salinite (g/litre)",
+    "None"
+   ]
+  },
+  {
+   "dataset": "repartition-des-ressources-en-eau-selon-la-nappe-superficielle-gouvenorat-de-bizerte",
+   "title": "Répartition des ressources en eau selon la nappe phréatique (2020-2024) - Gouvernorat de Bizerte",
+   "organization": "crda-bizerte",
+   "resource_id": "38f4cced-6235-42c9-ac0b-f15e9cd782d8",
+   "themes": [
+    "eau"
+   ],
+   "rows": 70,
+   "fields": [
+    "Annee",
+    "Nom de la nappe",
+    "Delegation",
+    "Puits equipes avec electricite",
+    "Puits equipes avec gazoil",
+    "Total equipes",
+    "Puits non equipes",
+    "Nombre total de puits",
+    "Ressources (million m3)",
+    "Exploitation (million m3)",
+    "Taux d'exploitation",
+    "Salinite (g/litre)"
+   ]
+  },
+  {
+   "dataset": "repartition-des-superficies-des-arbres-fruitiers-irriguees-par-especes-sidi-bouzid-2021",
+   "title": "Production et superficies des arbres fruitiers irrigués par espèces - Gouvernorat de Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "623fca5b-c4a3-4ca7-872e-a77364035ff6",
+   "themes": [
+    "production"
+   ],
+   "rows": 57,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Olive_huile",
+    "Olive_table",
+    "Amandier",
+    "Pistachier",
+    "Abricotier",
+    "Pecher",
+    "Prunier",
+    "Pommier",
+    "Poirier",
+    "Figuier",
+    "Grenadier",
+    "Agrumes",
+    "Vigne",
+    "Total"
+   ]
+  },
+  {
+   "dataset": "repartition-des-superficies-des-arbres-fruitiers-irriguees-par-especes-sidi-bouzid-2021",
+   "title": "Production et superficies des arbres fruitiers irrigués par espèces - Gouvernorat de Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "b734ec2f-a500-4a92-8c15-d10d44588e3b",
+   "themes": [
+    "production"
+   ],
+   "rows": 57,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Olive_huile",
+    "Olive_table",
+    "Amandier",
+    "Pistachier",
+    "Abricotier",
+    "Pecher",
+    "Prunier",
+    "Pommier",
+    "Poirier",
+    "Figuier",
+    "Grenadier",
+    "Agrumes",
+    "Vigne",
+    "Total"
+   ]
+  },
+  {
+   "dataset": "repartition-des-superficies-des-arbres-fruitiers-irriguees-par-especes-sidi-bouzid-2021",
+   "title": "Production et superficies des arbres fruitiers irrigués par espèces - Gouvernorat de Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "e776408b-c91a-4abf-82f3-34496c5cbc70",
+   "themes": [
+    "production"
+   ],
+   "rows": 57,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Olive_huile",
+    "Olive_table",
+    "Amandier",
+    "Pistachier",
+    "Abricotier",
+    "Pecher",
+    "Prunier",
+    "Pommier",
+    "Poirier",
+    "Figuier",
+    "Grenadier",
+    "Agrumes",
+    "Vigne",
+    "Total"
+   ]
+  },
+  {
+   "dataset": "repartition-des-superficies-des-arbres-fruitiers-par-especes-sidi-bouzid-2021",
+   "title": "Production, superficies et nombres des arbres fruitiers par espèces  - Gouvernorat Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "334509b6-bf34-4f28-9049-970bfff07723",
+   "themes": [
+    "production"
+   ],
+   "rows": 57,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Olive_huile",
+    "Olive_table",
+    "Amandier",
+    "Pistachier",
+    "Abricotier",
+    "Pecher",
+    "Prunier",
+    "Pommier",
+    "Poirier",
+    "Figuier",
+    "Grenadier",
+    "Agrumes",
+    "Vigne",
+    "Total"
+   ]
+  },
+  {
+   "dataset": "repartition-des-superficies-des-arbres-fruitiers-par-especes-sidi-bouzid-2021",
+   "title": "Production, superficies et nombres des arbres fruitiers par espèces  - Gouvernorat Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "3727f9d4-a59d-4ecc-bea9-dfc4094de1f6",
+   "themes": [
+    "production"
+   ],
+   "rows": 57,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Olive_huile",
+    "Olive_table",
+    "Amandier",
+    "Pistachier",
+    "Abricotier",
+    "Pecher",
+    "Prunier",
+    "Pommier",
+    "Poirier",
+    "Figuier",
+    "Grenadier",
+    "Agrumes",
+    "Vigne",
+    "Total"
+   ]
+  },
+  {
+   "dataset": "repartition-des-superficies-des-arbres-fruitiers-par-especes-sidi-bouzid-2021",
+   "title": "Production, superficies et nombres des arbres fruitiers par espèces  - Gouvernorat Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "80309e77-940e-41b7-847e-22bb8dd8c7d7",
+   "themes": [
+    "production"
+   ],
+   "rows": 56,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Olive_huile",
+    "Olive_table",
+    "Amandier",
+    "Pistachier",
+    "Abricotier",
+    "Pecher",
+    "Prunier",
+    "Pommier",
+    "Poirier",
+    "Figuier",
+    "Grenadier",
+    "Agrumes",
+    "Vigne",
+    "Total"
+   ]
+  },
+  {
+   "dataset": "repartition-des-superficies-irrigables-en-ha-campagne-2017-2018",
+   "title": "Irrigué -Répartition des superficies irrigables selon la source en ha campagne 2017-2018",
+   "organization": "dgeda",
+   "resource_id": "bae2a182-0821-493f-b0bd-fbf7594379c0",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 24,
+   "fields": [
+    "gouvernorat-lwly@",
+    "abr_`myq@-sondage",
+    "lsdwd_grand_barrage",
+    "lsdwd_barrage_collinaire",
+    "abr_sTHy@-puit_de_surface",
+    "Dkh `l~ 'wdy@_ponpage_sur_oued",
+    "lmyh_lm`lj@_eau_usee",
+    "autres_sources"
+   ]
+  },
+  {
+   "dataset": "repartition-des-superficies-irriguees-selon-la-source-d-irrigation-en-ha-2017-2018",
+   "title": "Irrigué -Répartition des superficies irriguées  selon la source  en ha  2017-2018",
+   "organization": "dgeda",
+   "resource_id": "c10a3ec1-59ba-43ed-91d8-2665640d1e87",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 24,
+   "fields": [
+    "gouvernorat-lwly@",
+    "abr_`myq@-sondage",
+    "lsdwd_grand_barrage",
+    "lsdwd_barrage_collinaire",
+    "abr_sTHy@-puit_de_surface",
+    "Dkh `l~ 'wdy@_ponpage_sur_oued",
+    "lmyh_lm`lj@_eau_usee",
+    "autres_sources"
+   ]
+  },
+  {
+   "dataset": "repartition-des-superficies-irriguees-selon-les-delegation-gouvernorat-sidi-bouzid",
+   "title": "Répartition des superficies irriguées selon les délégation - Gouvernorat Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "427cd831-55f6-423d-a7e9-5b0c316ae598",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 40,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nbre_zones_irrigees_publiques",
+    "Nbre_beneficiaires_zones_irrigees_publiques",
+    "Nbre_puits_zones_irrigees_publiques",
+    "Superficie_zones_irriguees_publiques_ha",
+    "Nbre_puits_de_surface_zones_irriguees_libres",
+    "Superficie_puits_de_surface_zones_irriguees_libres_ha",
+    "Nbre_puits_profonds_zones_irriguees_libres",
+    "Superficie_puits_profonds_zones_irriguees_libres_ha",
+    "Nbre_puits_OTD",
+    "Superficie_puits_OTD_ha",
+    "Nbre_puits_SMVDA",
+    "Superficie_puits_SMVDA_ha",
+    "Total_ha"
+   ]
+  },
+  {
+   "dataset": "repartition-des-surfaces-et-production-de-fourrage-gouvernorat-de-sidi-bouzid",
+   "title": "Production et surfaces des cultures fourragères - Gouvernorat de Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "a86d7155-4b71-4577-a4a8-d374dc9ec976",
+   "themes": [
+    "production"
+   ],
+   "rows": 56,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_orge_verte_(ha)",
+    "Production_orge_verte_(t)",
+    "Superficie_Luzerne(ha)",
+    "Production_Luzerne_(t)",
+    "Superficie_Luzerne_nouvelle_(ha)",
+    "Production_Luzerne_nouvelle_(t)",
+    "Superficie_Luzerne_ancienne_(ha)",
+    "Production_Luzerne_ancienne_(t)",
+    "Superficie_Ensilage d'avoine_(ha)",
+    "Production_Ensilage d'avoine_(t)",
+    "Superficie_Trefle_Ray-grass_(ha)",
+    "Production_Trefle_Ray-grass_(t)",
+    "Superficie_Colza oleagineux_(ha)",
+    "Production_Colza oleagineux_(t)",
+    "Superficie_Graines d'avoine_(ha)",
+    "Production_Graines d'avoine_(t)",
+    "Superficie_Trefle_Ray-grass_Triticale_(ha)",
+    "Production_Trefle_Ray-grass_Triticale_(t)",
+    "Superficie_foin d'avoine_(ha)",
+    "Production_foin d'avoine_(t)",
+    "Total_superficie_(ha)",
+    "Total_production_(t)"
+   ]
+  },
+  {
+   "dataset": "repartition-des-surfaces-et-production-de-fourrage-gouvernorat-de-sidi-bouzid",
+   "title": "Production et surfaces des cultures fourragères - Gouvernorat de Sidi Bouzid",
+   "organization": "crda-sidi-bouzid",
+   "resource_id": "f35f010e-0a8b-42ab-bc6b-8f119ff063d7",
+   "themes": [
+    "production"
+   ],
+   "rows": 57,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_Sorgho_fourrager_(ha)",
+    "Production_Sorgho_fourrager_(t)",
+    "Superficie_Luzerne_(ha)",
+    "Production_Luzerne_(t)",
+    "Superficie_Mais_fourrager_(ha)",
+    "Production_Mais_fourrager_(t)",
+    "Superficie_totale_(ha)",
+    "Production_totale_(t)"
+   ]
+  },
+  {
+   "dataset": "repartition-du-cheptel-d-elevage-selon-le-type-au-gouvernorat-de-sfax",
+   "title": "Evolution du Cheptel selon l'Espèce ( femelle productive) - Gouvernorat de Sfax",
+   "organization": "crda-sfax",
+   "resource_id": "18b69e9f-8fdf-4d05-b296-4b90a45f6d9a",
+   "themes": [
+    "production"
+   ],
+   "rows": 82,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Bovins (femelle productive)",
+    "Ovins (femelle productive)",
+    "Caprins (femelle productive)",
+    "Camelides (femelle productive)"
+   ]
+  },
+  {
+   "dataset": "ressource-en-eau-dans-le-gouvernorat-en-2020",
+   "title": "Ressources en eau - Gouvernorat de Kairouan",
+   "organization": "crda-kairouan",
+   "resource_id": "ac80b5cd-3c7a-4889-b24b-fe762ce30d98",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 12,
+   "fields": [
+    "Annee",
+    "Ressources en eaux",
+    "Ressources mobilisables (millions m3)",
+    "Ressources mobilisees (millions m3)",
+    "Taux de mobilisation (%)",
+    "Ressources exploitees (millions m3)",
+    "Taux d'exploitation (%)"
+   ]
+  },
+  {
+   "dataset": "ressources-en-eau-tozeur",
+   "title": "Nappe profonde - Gouvernorat  de Tozeur",
+   "organization": "crda-tozeur",
+   "resource_id": "d992964c-736d-43f5-9581-27062c7537ad",
+   "themes": [
+    "eau"
+   ],
+   "rows": 36,
+   "fields": [
+    "Annee",
+    "Nom de la nappe",
+    "Profondeur (m)",
+    "Salinite (g/l)",
+    "Ressources disponibles Mm3 / an",
+    "Quantites prelevees Mm3 / an",
+    "Nombre de puits",
+    "Nombre de puits equipes"
+   ]
+  },
+  {
+   "dataset": "ressources-en-eaux-gouvernorat-beja",
+   "title": "Ressources en eaux - Gouvernorat de Beja",
+   "organization": "crda-beja",
+   "resource_id": "3d55ff56-c4b7-4631-b548-ddb25cab935b",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 35,
+   "fields": [
+    "Annee",
+    "Source",
+    "Ressources mobilisables (million m3)",
+    "Ressources mobilisees (million m3)",
+    "Ressources exploitees (million m3)",
+    "None"
+   ]
+  },
+  {
+   "dataset": "ressources-en-eaux-gouvernorat-de-gabes",
+   "title": "Ressources en eaux - Gouvernorat de Gabes",
+   "organization": "crda-gabes",
+   "resource_id": "7173adf6-a48c-4b8e-9ddf-9c1721dbe361",
+   "themes": [
+    "eau"
+   ],
+   "rows": 6,
+   "fields": [
+    "Annee",
+    "Source",
+    "Ressources_Mm3/an",
+    "Quantite_exploite_Mm3/an",
+    "Nbre_puits",
+    "Nbre_puits_equipes",
+    "None"
+   ]
+  },
+  {
+   "dataset": "ressources-en-eaux-gouvernorat-de-kef",
+   "title": "Ressources en eaux - Gouvernorat de Kef",
+   "organization": "crda-kef",
+   "resource_id": "1c99bf91-163d-40e2-98c8-cdb6411d4062",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 35,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nbe_puits_surface_equipe",
+    "Nbe_puits_surface_non_equipe",
+    "Total_Puits_surface",
+    "Nbe_puits_profonds_equipe",
+    "Nbe_puits_profonds_non_equipe",
+    "Total_Puits_profonds",
+    "Nbe_puits_profonds_(+50m)",
+    "Nbe_puits_profonds_(-50m)",
+    "Nbre_grands_barrages",
+    "Capacite_grands_barrages_(Mm3)",
+    "Nbre_Barrages_collinaires",
+    "Capacite_Barrages_collinaires_(Mm3)",
+    "Nbre_lacs_collinaires",
+    "Capacite_lacs_collinaires",
+    "None"
+   ]
+  },
+  {
+   "dataset": "ressources-en-eaux-gouvernorat-de-kef",
+   "title": "Ressources en eaux - Gouvernorat de Kef",
+   "organization": "crda-kef",
+   "resource_id": "655734f4-bad9-42ee-9889-662cd429762f",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 18,
+   "fields": [
+    "Annee",
+    "Ressources",
+    "Salinite_(g/l)",
+    "Ressources_mobilisables_(m m3)",
+    "Ressources_mobilises_(m m3)",
+    "Ressources_exploites_(m m3)",
+    "Taux_mobilisation_%"
+   ]
+  },
+  {
+   "dataset": "ressources-hydrauliques-mobilisees",
+   "title": "Ressources Hydrauliques Mobilisées - Gouvernorat de Jendouba",
+   "organization": "crda-jendouba",
+   "resource_id": "af258b07-6d34-4d85-8daf-68d0f93275e7",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 15,
+   "fields": [
+    "Annee",
+    "Source",
+    "Resources_mobilisables_en_mm_cube",
+    "Resources_mobilises_en_mm_cube",
+    "Taux_de_mobilisation_en_pourcentage"
+   ]
+  },
+  {
+   "dataset": "ressources-hydriques-gouvernorat-de-ariana",
+   "title": "Ressources hydriques - Gouvernorat de Ariana",
+   "organization": "crda-ariana",
+   "resource_id": "cf1ea1bd-be35-4757-a480-b74021b08219",
+   "themes": [
+    "eau"
+   ],
+   "rows": 44,
+   "fields": [
+    "Annee",
+    "Nappe",
+    "Nombre_puits",
+    "Ressources_Mm3",
+    "Exploitation_Mm3"
+   ]
+  },
+  {
+   "dataset": "ressources-hydriques-gouvernorat-de-ariana",
+   "title": "Ressources hydriques - Gouvernorat de Ariana",
+   "organization": "crda-ariana",
+   "resource_id": "ea6b66a3-aaa6-4798-9373-0adb0fae658b",
+   "themes": [
+    "eau"
+   ],
+   "rows": 33,
+   "fields": [
+    "Annee",
+    "Nappe",
+    "Nombre_puits",
+    "Ressources_Mm3",
+    "Exploitation_Mm3"
+   ]
+  },
+  {
+   "dataset": "ressources-hydriques-gouvernorat-de-siliana",
+   "title": "Ressources hydriques - Gouvernorat de Siliana",
+   "organization": "crda-siliana",
+   "resource_id": "8ef71be1-308f-4cdc-b4d2-f344abe44324",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 60,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Puits_surface_equipes",
+    "Puits_surface_non_equipes",
+    "Total_puits_surface",
+    "Puits_profonds_equipes",
+    "Puits_profonds_non_equipes",
+    "Total_puits_profonds",
+    "nbre_barrages",
+    "Capacite_barrages_Mm3",
+    "Nbre_barrages_collinaires",
+    "Capacite_barrages_collinaires_Mm3",
+    "Nbre_lacs_collinaires",
+    "Capacite_lacs_collinaires_Mm3"
+   ]
+  },
+  {
+   "dataset": "ressources-hydriques-gouvernorat-de-siliana",
+   "title": "Ressources hydriques - Gouvernorat de Siliana",
+   "organization": "crda-siliana",
+   "resource_id": "d7e0a86b-455a-4ea5-b87d-718b273da110",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 60,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nbre_groupement_eau potable",
+    "Beneficiaires_groupement_eau potable",
+    "Nbre_groupement_irrigation",
+    "Beneficiaires_groupement_irrigation",
+    "Superficie_ha_groupement_irrigation",
+    "Nbre_groupement_mixte(PI+AEP)",
+    "Beneficiaires_groupement_mixte",
+    "Superficie_ha_groupement_mixte",
+    "Nbre_autres_groupements",
+    "Beneficiaires_autres_groupements",
+    "Total_nombre",
+    "Total_Beneficiaires",
+    "Total_Superficie_ha"
+   ]
+  },
+  {
+   "dataset": "station-climatique-beja-tibar-dgacta",
+   "title": "Station Climatique [Beja Tibar] DGACTA",
+   "organization": "dgacta",
+   "resource_id": "313c6c94-46c5-4229-b520-152ae4032d5d",
+   "themes": [
+    "eau"
+   ],
+   "rows": 162,
+   "fields": [
+    "Date",
+    "nom_ar",
+    "nom_fr",
+    "unite",
+    "valeur"
+   ]
+  },
+  {
+   "dataset": "station-climatique-kef-tajerouine-dgacta",
+   "title": "Station Climatique [Kef - Tajerouine] DGACTA",
+   "organization": "dgacta",
+   "resource_id": "2492532f-0ec5-42bb-af85-5b7707adb549",
+   "themes": [
+    "eau"
+   ],
+   "rows": 150,
+   "fields": [
+    "Date",
+    "nom_ar",
+    "nom_fr",
+    "unite",
+    "valeur"
+   ]
+  },
+  {
+   "dataset": "station-climatique-kef-tajerouine-dgacta",
+   "title": "Station Climatique [Kef - Tajerouine] DGACTA",
+   "organization": "dgacta",
+   "resource_id": "c9bfd969-8ffa-48af-9fba-e5123f785053",
+   "themes": [
+    "eau"
+   ],
+   "rows": 150,
+   "fields": [
+    "Date",
+    "nom_ar",
+    "nom_fr",
+    "unite",
+    "valeur"
+   ]
+  },
+  {
+   "dataset": "station-climatique-zaghouan-oued-sbaihia-dgacta",
+   "title": "Station Climatique [Zaghouan Oued Sbaihia] DGACTA",
+   "organization": "dgacta",
+   "resource_id": "0de2e45f-3de7-423f-9004-d888663dce62",
+   "themes": [
+    "eau"
+   ],
+   "rows": 18,
+   "fields": [
+    "Date",
+    "nom_ar",
+    "nom_fr",
+    "unite",
+    "valeur"
+   ]
+  },
+  {
+   "dataset": "station-climatique-zaghouan-oued-sbaihia-dgacta",
+   "title": "Station Climatique [Zaghouan Oued Sbaihia] DGACTA",
+   "organization": "dgacta",
+   "resource_id": "3c978c99-d206-45b5-9459-229e4c31ca9d",
+   "themes": [
+    "eau"
+   ],
+   "rows": 119,
+   "fields": [
+    "Date",
+    "nom_ar",
+    "nom_fr",
+    "unite",
+    "valeur"
+   ]
+  },
+  {
+   "dataset": "station-climatique-zaghouan-oued-sbaihia-dgacta",
+   "title": "Station Climatique [Zaghouan Oued Sbaihia] DGACTA",
+   "organization": "dgacta",
+   "resource_id": "8610dfb5-ce46-4972-b365-7c6d28f00f22",
+   "themes": [
+    "eau"
+   ],
+   "rows": 39,
+   "fields": [
+    "Date",
+    "nom_ar",
+    "nom_fr",
+    "unite",
+    "valeur"
+   ]
+  },
+  {
+   "dataset": "station-climatique-zaghouan-oued-sbaihia-dgacta",
+   "title": "Station Climatique [Zaghouan Oued Sbaihia] DGACTA",
+   "organization": "dgacta",
+   "resource_id": "b163ab24-4668-4385-9aab-722b08ca0dfe",
+   "themes": [
+    "eau"
+   ],
+   "rows": 45,
+   "fields": [
+    "Date",
+    "nom_ar",
+    "nom_fr",
+    "unite",
+    "valeur"
+   ]
+  },
+  {
+   "dataset": "station-de-kasserine-foussena-dgacta",
+   "title": "Station Climatique [Kasserine Foussena] - DGACTA",
+   "organization": "dgacta",
+   "resource_id": "338c4121-cdc5-46cf-b309-3e414e571a95",
+   "themes": [
+    "eau"
+   ],
+   "rows": 72,
+   "fields": [
+    "Date",
+    "nom_ar",
+    "nom_fr",
+    "unite",
+    "valeur"
+   ]
+  },
+  {
+   "dataset": "station-de-kasserine-foussena-dgacta",
+   "title": "Station Climatique [Kasserine Foussena] - DGACTA",
+   "organization": "dgacta",
+   "resource_id": "8e659d6a-612d-47ae-b819-18eb5d677d4a",
+   "themes": [
+    "eau"
+   ],
+   "rows": 696,
+   "fields": [
+    "date",
+    "parameter",
+    "value",
+    "unite"
+   ]
+  },
+  {
+   "dataset": "statistique-sur-la-culture-maraichere-estivale-compagne-agricole-2021-2022",
+   "title": "Cultures maraichères estivales et hivernales - Gouvernorat de Kef",
+   "organization": "crda-kef",
+   "resource_id": "54b34f7c-8ae2-4874-a36e-924c2beea359",
+   "themes": [
+    "production"
+   ],
+   "rows": 16,
+   "fields": [
+    "Campagne",
+    "Activite",
+    "Production_q",
+    "Productivite_q/ha",
+    "Superficie_ha"
+   ]
+  },
+  {
+   "dataset": "statistique-sur-la-culture-maraichere-estivale-compagne-agricole-2021-2022",
+   "title": "Cultures maraichères estivales et hivernales - Gouvernorat de Kef",
+   "organization": "crda-kef",
+   "resource_id": "83e29030-5201-45fd-85d7-4a2dfd374bfb",
+   "themes": [
+    "production"
+   ],
+   "rows": 5,
+   "fields": [
+    "Campagne",
+    "Activite",
+    "Production_q",
+    "Superficie_ha"
+   ]
+  },
+  {
+   "dataset": "statistique-sur-la-culture-maraichere-estivale-compagne-agricole-2021-2022",
+   "title": "Cultures maraichères estivales et hivernales - Gouvernorat de Kef",
+   "organization": "crda-kef",
+   "resource_id": "9dc9abff-16eb-45fa-9691-bb1bac692c40",
+   "themes": [
+    "production"
+   ],
+   "rows": 15,
+   "fields": [
+    "Campagne",
+    "Activite",
+    "Production_q",
+    "Productivite_q/ha",
+    "Superficie_ha"
+   ]
+  },
+  {
+   "dataset": "statistique-sur-la-production-animale-compagne-agricole-2021-2022",
+   "title": "Production animale - Gouvernorat du Kef",
+   "organization": "crda-kef",
+   "resource_id": "163f3aea-cba4-4c61-a662-cea458e7069d",
+   "themes": [
+    "production"
+   ],
+   "rows": 30,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Viandes_rouges",
+    "Viandes_blanches_(*)",
+    "Lait_(**)",
+    "Miel",
+    "Laine",
+    "Cuir",
+    "OEufs_million _unite"
+   ]
+  },
+  {
+   "dataset": "statistiques-sur-la-production-animale-en-2022",
+   "title": "Evolution de la production animale - Gouvernorat de Kasserine",
+   "organization": "crda-kasserine",
+   "resource_id": "772bd7e8-4ebd-43ec-8b63-bb9c7ea19bfe",
+   "themes": [
+    "production"
+   ],
+   "rows": 42,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Viandes rouges (Tonne)",
+    "Viandes blanches (Tonne)",
+    "Laits (1000 litres)"
+   ]
+  },
+  {
+   "dataset": "statistiques-sur-les-cereales-campagne-agricole-2021-2022",
+   "title": "Statistiques sur les céréales - Gouvernorat de Kef",
+   "organization": "crda-kef",
+   "resource_id": "60d697b5-0865-47eb-9df2-c5bb5225e3a3",
+   "themes": [
+    "production"
+   ],
+   "rows": 5,
+   "fields": [
+    "Campagne",
+    "Activite",
+    "Production_q",
+    "Productivite_q/ha",
+    "Superficie_ha"
+   ]
+  },
+  {
+   "dataset": "suivi-de-la-flotte-de-peche-en-gouvernorat-medenine",
+   "title": "Flotte de pêche et main d'œuvre - Gouvernorat Médenine",
+   "organization": "crda-medenine",
+   "resource_id": "3be3a4a1-d77d-4ea1-96da-40ae982d939e",
+   "themes": [
+    "peche"
+   ],
+   "rows": 64,
+   "fields": [
+    "Annee",
+    "Port",
+    "Type_de_flotte",
+    "Nombre_unites_fonctionnelles",
+    "Nombre-unites_non_fonctionnelles",
+    "Main d'oeuvre"
+   ]
+  },
+  {
+   "dataset": "suivi-de-la-peche-gouvernorat-de-ariana",
+   "title": "Suivi de la Pêche - Gouvernorat de Ariana",
+   "organization": "crda-ariana",
+   "resource_id": "9db6b9f9-0c50-45b1-a0a8-4dc57c14a032",
+   "themes": [
+    "peche",
+    "production"
+   ],
+   "rows": 33,
+   "fields": [
+    "Annee",
+    "Port",
+    "Nombre_flottilles_peche",
+    "Production_peche_t",
+    "Postes_emploi"
+   ]
+  },
+  {
+   "dataset": "suivi-de-la-production-animale-crda-kebili",
+   "title": "Suivi de la production animale- CRDA Kébili",
+   "organization": "crda-kebili",
+   "resource_id": "97cbc405-ccbc-47f3-96da-2df776ac169f",
+   "themes": [
+    "production"
+   ],
+   "rows": 18,
+   "fields": [
+    "Annee",
+    "delegation",
+    "oeufs_mille_unite",
+    "miel_tonne",
+    "laine_tonne",
+    "peaux_unite",
+    "poil_chamaux_kg"
+   ]
+  },
+  {
+   "dataset": "suivi-de-la-production-animale-crda-kebili",
+   "title": "Suivi de la production animale- CRDA Kébili",
+   "organization": "crda-kebili",
+   "resource_id": "cf863013-4c11-4855-b664-315082df688f",
+   "themes": [
+    "production"
+   ],
+   "rows": 16,
+   "fields": [
+    "Annee",
+    "delegation",
+    "bovin-tonne",
+    "ovin_tonne",
+    "caprin_tonne",
+    "camelides_tonne"
+   ]
+  },
+  {
+   "dataset": "suivi-de-la-production-animale-crda-kebili",
+   "title": "Suivi de la production animale- CRDA Kébili",
+   "organization": "crda-kebili",
+   "resource_id": "d2c65640-aebb-41e4-81b7-7604629d694b",
+   "themes": [
+    "production"
+   ],
+   "rows": 16,
+   "fields": [
+    "Annee",
+    "delegation",
+    "bovin",
+    "ovin_tonne",
+    "caprin_tonne",
+    "camelides_tonne",
+    "Poulet_tonne",
+    "lapin_tonne",
+    "Caille_tonne"
+   ]
+  },
+  {
+   "dataset": "suivi-de-la-production-animale-gouvernorat-de-ariana",
+   "title": "Suivi de la production animale - Gouvernorat de Ariana",
+   "organization": "crda-ariana",
+   "resource_id": "f4a9659c-bb84-49a3-b3e8-154dda6f671f",
+   "themes": [
+    "production"
+   ],
+   "rows": 88,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Viande_rouge_T",
+    "Viande_blanche_T",
+    "Lait_T",
+    "Laine_T",
+    "OEufs_milliers",
+    "Miel_T",
+    "Code_geographique"
+   ]
+  },
+  {
+   "dataset": "suivi-des-permis-de-peche",
+   "title": "Suivi des permis de pêche - Gouvernorat de Médenine",
+   "organization": "crda-medenine",
+   "resource_id": "b5e35a4e-087d-45b2-beb8-15371dd28f93",
+   "themes": [
+    "peche"
+   ],
+   "rows": 4,
+   "fields": [
+    "Annee",
+    "Nombre de permis de peche"
+   ]
+  },
+  {
+   "dataset": "superfice-des-cereales-recoltes-et-ensemences-en-2022-pour-le-gouvernorat-de-kasserine",
+   "title": "Répartition de la production et la superficie  des céréales selon l'espèce -  Gouvernorat de Kasserine",
+   "organization": "crda-kasserine",
+   "resource_id": "5d683ffe-2902-4cf6-9a0c-9d5d18a23b79",
+   "themes": [
+    "production"
+   ],
+   "rows": 37,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie_ensemencee_ble_dur (ha)",
+    "Superficie_recoltee_ble_dur (ha)",
+    "Production_ble_dur_quintaux",
+    "Superficie_ensemence_orge (ha)",
+    "Superficie_recoltee_orge (ha)",
+    "Production_orge_quintaux"
+   ]
+  },
+  {
+   "dataset": "superficie-des-cultures-irriguees-en-ha-2017-2018",
+   "title": "Irrigué - superficie globale des cultures irriguées par gouvernorat  en ha",
+   "organization": "dgeda",
+   "resource_id": "48fc27b7-8a81-47c5-898c-cbaf0feb7b45",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 24,
+   "fields": [
+    "lwly@_gouvernorat",
+    "lHbwb_cereale",
+    "l'`lf_fourrage",
+    "lbqwlyt_legumineuse",
+    "lkhDrwt-maraichage",
+    "'shjr-arboriculture",
+    "zr`t_Sn`y@_cultures_industrielles",
+    "lzr`t_lmtdkhl@_cultures_intercalaires"
+   ]
+  },
+  {
+   "dataset": "superficie-des-fourrages-ensemences-et-recoltes-en-2022",
+   "title": "Superficie et production des cultures fourragères - Gouvernorat de Kasserine",
+   "organization": "crda-kasserine",
+   "resource_id": "80d05176-204a-491a-9590-118bef5cc1b4",
+   "themes": [
+    "production"
+   ],
+   "rows": 21,
+   "fields": [
+    "Annee",
+    "Type",
+    "Production_tonne",
+    "Superficie_recoltee_ha",
+    "Superficie_ensemencee_ha"
+   ]
+  },
+  {
+   "dataset": "superficie-des-perimetres-irrigues-prives-et-publics-a-medenine",
+   "title": "Périmètres irrigués (privés et publics) - Gouvernorat de Medenine",
+   "organization": "crda-medenine",
+   "resource_id": "aea6678e-ce84-454a-883c-e364fcc63a7f",
+   "themes": [
+    "barrage"
+   ],
+   "rows": 36,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre_des_perimetres_publics",
+    "Superficie_irrigable_ha_perimetres_publics",
+    "Superficie_irriguee_ha_perimetres_publics",
+    "Nombre_des_perimetres_prives",
+    "Superficie_irrigable_ha_perimetres_prives",
+    "Superficie_irriguee_ha_perimetres_prives"
+   ]
+  },
+  {
+   "dataset": "superficie-et-production-des-cultures-d-ete-en-2022",
+   "title": "Superficie et production des cultures d'été-Gouvernorat de Kasserine",
+   "organization": "crda-kasserine",
+   "resource_id": "b0b49c28-b661-4106-b117-6f0ccdfd3f7a",
+   "themes": [
+    "production"
+   ],
+   "rows": 24,
+   "fields": [
+    "annee",
+    "Delegation",
+    "production_oignon_tonne",
+    "superficie_oignon_ha",
+    "production_concombre_tonne",
+    "superficie_concombre_tonne",
+    "production_courgette_tonne",
+    "superficie_courgette_ha",
+    "production_pasteque_tonne",
+    "superficie_pasteque_ha",
+    "production_melon_tonne",
+    "superficie_melon_ha",
+    "production_piment_tonne",
+    "superficie_piment_ha",
+    "production_tomate_tonne",
+    "superficie_tomate_ha",
+    "production_tomate_saison_tonne",
+    "superficie_tomate_saison_ha",
+    "production_pomme_de_terre_saison_tonne",
+    "superficie_pomme_de_terre_saison_ha",
+    "production_divers_tonne",
+    "superficie_divers_ha"
+   ]
+  },
+  {
+   "dataset": "superficie-et-production-des-cultures-d-hiver-en-2022",
+   "title": "Superficie et production des cultures d'hiver - Gouvernorat de Kasserine",
+   "organization": "crda-kasserine",
+   "resource_id": "a9ce49fe-40f9-4aed-8bcb-262d15cdd538",
+   "themes": [
+    "production"
+   ],
+   "rows": 36,
+   "fields": [
+    "Annee",
+    "delegation",
+    "Superficie_pomme_de_terre_saison",
+    "Production_pomme_de_terre_saison",
+    "Superficie_pomme_de_terre_arriere_saison",
+    "Production_pomme_de_terre_arriere_saison",
+    "Superficie_carotte_ha",
+    "Production_carotte_ha",
+    "Superficie_ail_tonne",
+    "Production_ail_tonne",
+    "superficie_oignon_ha",
+    "production_oignon_tonne",
+    "superficie_petit_pois_ha",
+    "production_petit_pois_ha",
+    "superficie_haricot_tonne",
+    "production_haricot_tonne",
+    "superficie_bettrave_ha",
+    "production_bettrave_tonne",
+    "superficie_carotte_ha",
+    "production_carotte_ha",
+    "superficie_pomme_de_terre_arriere_saison",
+    "production_pomme_de_terre_arriere_saison",
+    "Superficie feve _ha",
+    "Production feve (tonne)",
+    "production_divers_tonne",
+    "superficie_divers_ha",
+    "superficie_globale_ha",
+    "production_globale_tonne"
+   ]
+  },
+  {
+   "dataset": "superficie-et-production-des-cultures-maraicheres-gouvernorat-de-ben-arous",
+   "title": "Superficie et production des cultures maraîchères   Gouvernorat de Ben Arous",
+   "organization": "crda-ben-arous",
+   "resource_id": "e9f469d8-976b-41fe-a2af-90ba4d6c756d",
+   "themes": [
+    "production"
+   ],
+   "rows": 19,
+   "fields": [
+    "annee",
+    "cultures maraicheres estivale",
+    "superficie_programme_ha",
+    "superficie_realise_ha",
+    "production_tonne"
+   ]
+  },
+  {
+   "dataset": "superficie-et-production-des-olives-gouvernorat-de-sfax",
+   "title": "Superficie et production des olives - Gouvernorat de Sfax",
+   "organization": "crda-sfax",
+   "resource_id": "bdc5fcb7-3c7f-40db-8abb-5c34f5db431b",
+   "themes": [
+    "production"
+   ],
+   "rows": 30,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Superficie (ha)",
+    "Production (tonne)"
+   ]
+  },
+  {
+   "dataset": "superficie-et-propduction-des-fourrages",
+   "title": "Cultures fourragères - Gouvernorat de Kasserine",
+   "organization": "crda-kasserine",
+   "resource_id": "26e32c64-510f-4180-8bda-17ef1d0da665",
+   "themes": [
+    "production"
+   ],
+   "rows": 36,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Production_luzerne_tonne",
+    "Superficie_luzerne_recoltee_ha",
+    "Superficie_luzerne_ensemencee_ha",
+    "Production_mais_fourragere_tonne",
+    "Superficie_mais_fourragere_recoltee_ha",
+    "Superficie_mais_fourragere_ensemencee_ha",
+    "Production_sorgho_fourrager_tonne",
+    "Superficie_sorgho_fourrager_recoltee_ha",
+    "Superficie_sorgho_fourrager_ensemencee_ha",
+    "Production_foin_d'avoine_tonne",
+    "Superficie_foin_d'avoine_recoltee_ha",
+    "Superficie_foin_d'avoine_ensemencee_ha",
+    "Production_d'ensillage_tonne",
+    "Superficie_d'ensillage_recoltee_ha",
+    "Superficie_d'ensillage_ensemencee_ha",
+    "Production_fourrage_vert_tonne",
+    "Superficie_fourrage_vert_recoltee_ha",
+    "Superficie_fourrage_vert_ensemencee_ha"
+   ]
+  },
+  {
+   "dataset": "superficies-arboricoles-bizerte",
+   "title": "Répartition des productions arboricoles selon le type (2019-2024) - Gouvernorat de Bizerte",
+   "organization": "crda-bizerte",
+   "resource_id": "10ca2b39-0c88-41e4-8d16-fa0369b4b3e3",
+   "themes": [
+    "production"
+   ],
+   "rows": 70,
+   "fields": [
+    "Campagne agricole",
+    "Delegation",
+    "Production arboricole_Tonne",
+    "Production Olives de table_Tonne",
+    "Production Olives a huile _Tonne",
+    "Production Agrumes_Tonne"
+   ]
+  },
+  {
+   "dataset": "superficies-et-production-des-cultures-maraicheres",
+   "title": "Superficies et production des cultures maraîchères - Gouvernorat de Mahdia",
+   "organization": "crda-mahdia",
+   "resource_id": "7742bb57-4e0e-443c-bc02-7693d5868ad7",
+   "themes": [
+    "production"
+   ],
+   "rows": 12,
+   "fields": [
+    "lm`tmdy@",
+    "msH@  lkhDrwt lkhr fSly@(hk)",
+    "ntj lkhDrwt lkhr fSly@ (Tn)",
+    "msH@ lkhDrwt lshtwy@ (hk)",
+    "ntj lkhDrwt lshtwy@ (Tn)",
+    "msH@  lkhDrwt tHt lbywt lHmy@ (hk)",
+    "ntj  lkhDrwt tHt lbywt lHmy@ (Tn)",
+    "msH@ lkhDrwt tHt lnfq lSGyr@ (hk)",
+    "ntj lkhDrwt tHt lnfq lSGyr@ (Tn)",
+    "msH@ lkhDrwt lbdry@ lHqly@ (hk)",
+    "ntj lkhDrwt lbdry@ lHqly@ (Tn)",
+    "msH@ lkhDrwt lSyfy@ lmrwy@ (hk)",
+    "ntj lkhDrwt lSyfy@ lmrwy@ (Tn)",
+    "msH@  lkhDrwt lSyfy@ lb`ly@ (hk)",
+    "ntj  lkhDrwt lSyfy@ lb`ly@ (Tn)"
+   ]
+  },
+  {
+   "dataset": "superficies-et-production-des-cultures-maraicheres",
+   "title": "Superficies et production des cultures maraîchères - Gouvernorat de Mahdia",
+   "organization": "crda-mahdia",
+   "resource_id": "919d6099-cbf0-4e00-ac83-296d2c9e2cfc",
+   "themes": [
+    "production"
+   ],
+   "rows": 12,
+   "fields": [
+    "lm`tmdy@",
+    "msH@  lkhDrwt lkhr fSly@(hk)",
+    "ntj lkhDrwt lkhr fSly@ (Tn)",
+    "msH@ lkhDrwt lshtwy@ (hk)",
+    "ntj lkhDrwt lshtwy@ (Tn)",
+    "msH@  lkhDrwt tHt lbywt lHmy@ (hk)",
+    "ntj  lkhDrwt tHt lbywt lHmy@ (Tn)",
+    "msH@ lkhDrwt tHt lnfq lSGyr@ (hk)",
+    "ntj lkhDrwt tHt lnfq lSGyr@ (Tn)",
+    "msH@ lkhDrwt lbdry@ lHqly@ (hk)",
+    "ntj lkhDrwt lbdry@ lHqly@ (Tn)",
+    "msH@ lkhDrwt lSyfy@ lmrwy@ (hk)",
+    "ntj lkhDrwt lSyfy@ lmrwy@ (Tn)",
+    "msH@  lkhDrwt lSyfy@ lb`ly@ (hk)",
+    "ntj  lkhDrwt lSyfy@ lb`ly@ (Tn)"
+   ]
+  },
+  {
+   "dataset": "tarif-de-l-eau-potable-en-vigueur-en-millime-le-metre-cube",
+   "title": "Tarif de l'eau potable en vigueur en millime le mètre cube",
+   "organization": "sonede",
+   "resource_id": "637510b8-3119-49e2-9fe5-94decba75c2c",
+   "themes": [
+    "eau"
+   ],
+   "rows": 223,
+   "fields": [
+    "Annee",
+    "Tranche-metre-cube-par-trimestre",
+    "Tarif de l'eau potable_millimes_par_m3",
+    "None"
+   ]
+  },
+  {
+   "dataset": "tarif-de-l-eau-potable-en-vigueur-en-millime-le-metre-cube",
+   "title": "Tarif de l'eau potable en vigueur en millime le mètre cube",
+   "organization": "sonede",
+   "resource_id": "aa7078d9-0a3b-4c8b-8e05-18f41f541779",
+   "themes": [
+    "eau"
+   ],
+   "rows": 1,
+   "fields": [
+    "diametre-du-compteur-en-mm",
+    "15",
+    "20",
+    "30",
+    "40",
+    "60-80",
+    "100",
+    "150"
+   ]
+  },
+  {
+   "dataset": "taux-approvisionnement-en-eau-potable-en-milieu-rural-en-2021",
+   "title": "Taux approvisionnement en eau potable en milieu rural",
+   "organization": "crda-jendouba",
+   "resource_id": "c189eb87-9795-4a11-828d-19ab91c91f5a",
+   "themes": [
+    "barrage",
+    "eau"
+   ],
+   "rows": 16,
+   "fields": [
+    "Annee",
+    "Ain Draham",
+    "Taux_approvisionnement_eau_potable",
+    "Nombre_benificiaires"
+   ]
+  },
+  {
+   "dataset": "taux-de-branchement-des-menages-par-gouvernorat-au-reseau-de-la-sonede",
+   "title": "Branchement des ménages par gouvernorat au réseau de la SONEDE",
+   "organization": "sonede",
+   "resource_id": "2364be4b-d424-4b7c-8b40-6285125db5ca",
+   "themes": [
+    "eau"
+   ],
+   "rows": 160,
+   "fields": [
+    "None",
+    "Annee",
+    "Gouvernorat",
+    "Effectif_menages_communal",
+    "Effectif_menages_non_communal",
+    "Menages_communal_branches",
+    "Menages_non_communal_branches",
+    "Taux_branchement_comm",
+    "Taux_branchement_non_comm"
+   ]
+  },
+  {
+   "dataset": "taux-de-branchement-des-menages-par-gouvernorat-au-reseau-de-la-sonede",
+   "title": "Branchement des ménages par gouvernorat au réseau de la SONEDE",
+   "organization": "sonede",
+   "resource_id": "55600737-1ae4-4e18-8332-84ce60febf00",
+   "themes": [
+    "eau"
+   ],
+   "rows": 192,
+   "fields": [
+    "Annee",
+    "Gouvernorat",
+    "Communal",
+    "Non Communal",
+    "Ensemble"
+   ]
+  },
+  {
+   "dataset": "unites-de-conversion-de-produits-de-la-peche-dans-le-gouvernorat-medenine",
+   "title": "Unités de conditionnement des produits de la pêche -  Gouvernorat de Medenine",
+   "organization": "crda-medenine",
+   "resource_id": "ee752afd-d685-4f6d-bb3b-20378164ca6a",
+   "themes": [
+    "peche"
+   ],
+   "rows": 10,
+   "fields": [
+    "Annee",
+    "Societe",
+    "Specialite",
+    "Delegation",
+    "Annee-creation",
+    "Capacite_thon_en_tonnes_par_jour",
+    "Production_thon_en_tonnes",
+    "Capacite_sardine_en_tonnes_par_jour",
+    "Production_sardine_en_tonnes"
+   ]
+  },
+  {
+   "dataset": "unites-de-production-de-fourrages-composes-gouvernorat-de-beja",
+   "title": "Unités de production de fourrages composés - Gouvernorat de Béja",
+   "organization": "crda-beja",
+   "resource_id": "cffa0718-bd65-476d-b178-d74fc6e28f0c",
+   "themes": [
+    "production"
+   ],
+   "rows": 10,
+   "fields": [
+    "Annee",
+    "Delegation",
+    "Nombre des unites",
+    "Capacite de production (tonne/heure)"
+   ]
+  },
+  {
+   "dataset": "valeur-des-produits-de-la-peche-et-aquaculture-par-gouvernorat-2008-2017-en-1000-dinars",
+   "title": "Valeur des produits de la pêche et aquaculture  par gouvernorat en 1000 dinars",
+   "organization": "direction-generale-de-la-peche-et-l-aquaculture",
+   "resource_id": "da002172-0fc6-4c0c-a4c3-395c26a88e03",
+   "themes": [
+    "peche"
+   ],
+   "rows": 193,
+   "fields": [
+    "Annee",
+    "Gouvernorat",
+    "Valeur_Production_1000_dinars"
+   ]
+  },
+  {
+   "dataset": "valeur-des-produits-de-la-peche-et-aquaculture-par-type-2008-2017-en-1000-dinars",
+   "title": "Valeur des produits de la pêche et aquaculture  par type de produit en 1000 dinars",
+   "organization": "direction-generale-de-la-peche-et-l-aquaculture",
+   "resource_id": "eb377e19-8f82-4a47-81f9-4ffc0a44d987",
+   "themes": [
+    "peche",
+    "production"
+   ],
+   "rows": 193,
+   "fields": [
+    "Annee",
+    "Type de peche",
+    "Valeur_1000_dinars"
+   ]
+  },
+  {
+   "dataset": "volume-d-eau-potable-distribue-par-la-sonede-en-1000-m3",
+   "title": "Volume d'eau potable distribué par la SONEDE en 1000 m3",
+   "organization": "sonede",
+   "resource_id": "b5261359-5d4c-4f82-9249-7840bf094c33",
+   "themes": [
+    "eau"
+   ],
+   "rows": 156,
+   "fields": [
+    "Annee",
+    "Gouvernorat",
+    "Janvier",
+    "Fevrier",
+    "Mars",
+    "Avril",
+    "Mai",
+    "Juin",
+    "Juillet",
+    "Aout",
+    "Septembre",
+    "Octobre",
+    "Novembre",
+    "Decembre"
+   ]
+  },
+  {
+   "dataset": "volume-d-eau-potable-global-annuel-consomme-facture-par-usage-et-par-region-en-1000-metre-cube",
+   "title": "Consommation d'eau potable globale annuelle  par usage et par région en 1000 mètre cube",
+   "organization": "sonede",
+   "resource_id": "38fd2bad-8544-4c5f-8e95-b1fc1e9a7bf3",
+   "themes": [
+    "eau"
+   ],
+   "rows": 684,
+   "fields": [
+    "Annee",
+    "Usage",
+    "Code-district",
+    "Domestique-branche",
+    "Domestique-non-branche",
+    "Commerce",
+    "administration",
+    "Municipal",
+    "Industrie",
+    "Tourisme",
+    "Divers",
+    "None"
+   ]
+  }
+ ]
+}

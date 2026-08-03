@@ -21,7 +21,7 @@ the inventory with dependency edges is in
 | `tn-ins-client` | Prognoz plain-XML-over-HTTP client, XXE-safe — **and the four INS tools** |
 | `tn-tabular` | XLSX/XLS/CSV ingestion under size and format limits |
 | `tn-html-crawl` | HTML discovery for the TYPO3 portal — **and the two environment tools** |
-| `tn-ckan-server` | **Nine of the fifteen tools.** Four portals share it, differing only by profile |
+| `tn-ckan-server` | **Fifteen of the twenty-one tools.** Four portals share it, differing only by profile |
 
 Four changes from the original list, each driven by something measured:
 

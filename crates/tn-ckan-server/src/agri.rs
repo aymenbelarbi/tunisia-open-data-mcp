@@ -1,0 +1,573 @@
+//! Finding agridata's crop and water tables — not normalising them.
+//!
+//! # What the survey decided
+//!
+//! MCP-02 § 5 asks for `getcropproduction` and `getwaterresources` returning
+//! normalised `CropProductionRecord` / `WaterResourceRecord` structs. Surveying
+//! the corpus those would have to be built from says that cannot be done
+//! honestly.
+//!
+//! Measured 2026-08-03 across every DataStore-active resource matching
+//! `production`, `eau`, `barrage` or `peche`
+//! (`fixtures/ckan/agridata_domain_schemas.json`):
+//!
+//! | | |
+//! |---|---|
+//! | Resources | **360** |
+//! | Distinct schemas | **309** |
+//! | Largest cluster | 12 resources, 187 rows |
+//!
+//! Nine of ten resources have a schema shared with nothing else. The crop and
+//! unit are encoded in *column names* — `Production lait bovin (tonne)`,
+//! `Amande_production_tonne`, `lmsHt lmbdhwr@ mn lqmH lSlb` — several tables
+//! are pivots with years as columns, and some are transliterated Arabic. A
+//! normalised record over that would need 309 mappings, most covering one
+//! resource, and would quietly drop whatever it failed to map.
+//!
+//! # So these tools return where the data is, not what it says
+//!
+//! They answer "which queryable tables cover this subject, and what columns
+//! will I get" — then the caller reads the one they want with
+//! `query_tabular_dataset`. That is one extra round trip and no invented
+//! taxonomy, against a normalised answer that would be wrong in ways nobody
+//! could see.
+//!
+//! The filter is the useful part: DataStore-active, non-empty, **and** carrying
+//! a resolvable year and place column, so what comes back is queryable rather
+//! than merely present. **178 of the 360 pass it**, a figure pinned by
+//! `the_survey_agrees_on_how_many_tables_are_queryable` so that loosening the
+//! resolver shows up as a number rather than as a quietly different result set.
+//!
+//! # Why not pin a resource map
+//!
+//! [`crate::culture`] and the transport stops pin resources because a handful
+//! of them hold nearly all the rows. Here the top fifteen cover barely half,
+//! and keyword classification is unreliable — `la-production-des-cereales`
+//! lands in "water" on a naive title match, because its columns mention
+//! irrigation. A pinned subset would answer "crop production in Bizerte" from
+//! whichever tables happened to be pinned, with no way for the caller to know
+//! what was missing. Reporting the whole matched set is the honest shape.
+
+use std::sync::Arc;
+
+use rmcp::handler::server::wrapper::Json;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use tn_cache::{Clock as _, SystemClock};
+use tn_ckan_client::{CkanClient, DatastoreQuery, SearchQuery};
+use tn_mcp_common::{Caveat, Provenance, ResultEnvelope, ToolFailure};
+
+use crate::columns::{Field, fold, resolve};
+use crate::profile::{PortalId, PortalProfile};
+
+/// Datasets to pull from the catalogue before filtering.
+///
+/// Generous, because the filter below discards most of them: matching 200
+/// datasets is one request, and the cost that matters is the per-resource
+/// schema fetch, which [`INSPECT_LIMIT`] bounds.
+const SEARCH_ROWS: u32 = 200;
+
+/// Resources whose schema is fetched in one call.
+///
+/// One request each, so this is the tool's real cost. Twenty-five at the
+/// portal client's 5 rps is a few seconds; the caller narrows with `query`
+/// when they want more of a large subject. Whatever is left over is reported,
+/// never silently dropped.
+const INSPECT_LIMIT: usize = 25;
+
+/// The subject a tool searches for, and the terms that find it.
+///
+/// Terms are the portal's French, and deliberately broad — the year/place
+/// filter downstream does the discriminating, so a false positive here costs
+/// one schema fetch rather than a wrong answer.
+#[derive(Debug, Clone, Copy)]
+pub struct Subject {
+    /// Name used in messages.
+    pub label: &'static str,
+    /// Free-text terms, OR-ed by Solr.
+    pub terms: &'static str,
+}
+
+/// Crop, livestock and fisheries output.
+pub const CROP_PRODUCTION: Subject = Subject {
+    label: "crop production",
+    terms: "production OR peche OR recolte OR rendement",
+};
+
+/// Water: dams, aquifers, irrigation, supply.
+pub const WATER_RESOURCES: Subject = Subject {
+    label: "water resources",
+    terms: "eau OR barrage OR nappe OR irrigation OR puits",
+};
+
+/// Arguments to the two discovery tools.
+#[derive(Debug, Default, Deserialize, JsonSchema)]
+pub struct DataArgs {
+    /// Narrow by substring against the dataset title, case-insensitively.
+    ///
+    /// The subject terms are broad on purpose; this is how a caller gets from
+    /// "water" to "barrages in Bizerte".
+    #[serde(default)]
+    pub query: Option<String>,
+
+    /// How many tables to describe, 1–25. Defaults to 10.
+    #[serde(default)]
+    pub limit: Option<u32>,
+}
+
+/// One queryable table, with the columns a caller will actually receive.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct DataTable {
+    /// Dataset slug, for `get_dataset_metadata`.
+    pub dataset: String,
+    /// The portal's title for it.
+    pub title: String,
+    /// The publisher, usually a regional CRDA.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub organization: Option<String>,
+    /// Resource UUID — pass this to `query_tabular_dataset`.
+    pub resource_id: String,
+    /// Rows the portal reports.
+    pub rows: u64,
+    /// Every column, verbatim. Use these spellings in a filter; they are not
+    /// normalised and several carry the portal's own typos.
+    pub columns: Vec<String>,
+    /// The column holding the period, if one resolved.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub year_column: Option<String>,
+    /// The column holding the administrative area, if one resolved.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub place_column: Option<String>,
+    /// The remaining columns — the measures.
+    ///
+    /// Their names carry the crop and the unit, because that is where this
+    /// portal puts them: `Production lait bovin (tonne)`.
+    pub measure_columns: Vec<String>,
+}
+
+/// What the discovery tools return.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct DataTables {
+    /// The tables, largest first.
+    pub tables: Vec<DataTable>,
+    /// How many datasets the subject search matched.
+    pub datasets_matched: u64,
+    /// How many resources had their schema read.
+    pub inspected: usize,
+    /// How many of those were queryable and are returned here.
+    pub returned: usize,
+    /// What to do next.
+    pub next_step: String,
+}
+
+/// Provenance shared by both tools.
+fn envelope<T>(data: T) -> ResultEnvelope<T> {
+    ResultEnvelope::new(
+        data,
+        Provenance::new("agridata", SystemClock.now_unix())
+            .from_url(PortalProfile::of(PortalId::Agridata).base_url),
+    )
+}
+
+/// Case- and accent-insensitive substring test, for the `query` argument.
+///
+/// Titles on this portal are shouted as often as not — `PÉRIMÈTRES IRRIGUÉS` —
+/// which is why the shared [`fold`] has to handle an uppercase accent.
+fn matches(haystack: &str, needle: &str) -> bool {
+    fold(haystack).contains(&fold(needle))
+}
+
+/// Split a resource's columns into year, place and measures.
+///
+/// Separated from the request so the classification is testable against the
+/// recorded survey rather than against the portal's mood.
+#[must_use]
+pub(crate) fn classify(columns: &[String]) -> (Option<String>, Option<String>, Vec<String>) {
+    let year = resolve(Field::Year, columns);
+    let place = resolve(Field::Place, columns);
+    let measures = columns
+        .iter()
+        .filter(|c| Some(*c) != year.as_ref() && Some(*c) != place.as_ref())
+        .cloned()
+        .collect();
+    (year, place, measures)
+}
+
+/// Whether a table is worth returning: queryable, and keyed by time and place.
+///
+/// A table with no year or no place is not useless — it is just not something
+/// this tool can promise anything about, and `search_tunisian_open_data` will
+/// still find it.
+#[must_use]
+pub(crate) fn is_queryable(
+    rows: u64,
+    year: Option<&String>,
+    place: Option<&String>,
+    measures: usize,
+) -> bool {
+    rows > 0 && year.is_some() && place.is_some() && measures > 0
+}
+
+/// Find the queryable tables covering one subject.
+///
+/// # Errors
+///
+/// [`ToolFailure`] when the portal will not answer the catalogue search. A
+/// resource whose schema cannot be read is skipped and counted, not fatal.
+pub async fn find_tables(
+    client: &Arc<CkanClient>,
+    subject: Subject,
+    args: &DataArgs,
+) -> Result<ResultEnvelope<DataTables>, ToolFailure> {
+    let limit = args.limit.unwrap_or(10).clamp(1, INSPECT_LIMIT as u32) as usize;
+
+    let found = client
+        .package_search(&SearchQuery {
+            q: Some(subject.terms.to_owned()),
+            rows: SEARCH_ROWS,
+            ..SearchQuery::default()
+        })
+        .await?;
+
+    // Candidates before any schema is fetched: the title filter is free and
+    // the schema fetch is not.
+    let mut candidates: Vec<(&str, &str, Option<String>, &str)> = Vec::new();
+    for package in &found.results {
+        if let Some(needle) = args.query.as_deref()
+            && !matches(&package.title, needle)
+            && !matches(&package.name, needle)
+        {
+            continue;
+        }
+        for resource in package.resources.iter().filter(|r| r.datastore_active) {
+            candidates.push((
+                package.name.as_str(),
+                package.title.as_str(),
+                package.organization.as_ref().map(|o| o.name.clone()),
+                resource.id.as_str(),
+            ));
+        }
+    }
+
+    let inspecting = candidates.len().min(INSPECT_LIMIT);
+    let unread = candidates.len().saturating_sub(inspecting);
+
+    // One request per candidate, concurrently, bounded by the portal client's
+    // rate limiter — the same shape `list_climate_stations` uses. `limit=0`
+    // asks for the schema and the row count without a single row.
+    let schema_query = DatastoreQuery::new(0);
+    let schemas = futures::future::join_all(
+        candidates
+            .iter()
+            .take(inspecting)
+            .map(|(_, _, _, id)| client.datastore_query(id, &schema_query)),
+    )
+    .await;
+
+    let mut tables = Vec::new();
+    let mut unreadable = 0_usize;
+    let mut not_queryable = 0_usize;
+    for ((dataset, title, organization, resource_id), schema) in
+        candidates.into_iter().take(inspecting).zip(schemas)
+    {
+        let Ok(page) = schema else {
+            unreadable += 1;
+            continue;
+        };
+        let columns: Vec<String> = page
+            .fields
+            .iter()
+            .filter(|f| f.id != "_id")
+            .map(|f| f.id.clone())
+            .collect();
+        let (year_column, place_column, measure_columns) = classify(&columns);
+        // A resource that will not say how many rows it has is treated as
+        // empty rather than as unknown: offering a table whose size cannot be
+        // stated would put the caller in front of a query with no budget.
+        let rows = page.total.unwrap_or(0);
+        if !is_queryable(
+            rows,
+            year_column.as_ref(),
+            place_column.as_ref(),
+            measure_columns.len(),
+        ) {
+            not_queryable += 1;
+            continue;
+        }
+        tables.push(DataTable {
+            dataset: dataset.to_owned(),
+            title: title.to_owned(),
+            organization,
+            resource_id: resource_id.to_owned(),
+            rows,
+            columns,
+            year_column,
+            place_column,
+            measure_columns,
+        });
+    }
+
+    // Largest first: on this portal a bigger table is almost always the fuller
+    // one, and a caller scanning the head of the list should meet it.
+    tables.sort_by(|a, b| b.rows.cmp(&a.rows).then_with(|| a.dataset.cmp(&b.dataset)));
+    let inspected = inspecting;
+    tables.truncate(limit);
+    let returned = tables.len();
+
+    let mut result = envelope(DataTables {
+        tables,
+        datasets_matched: found.count,
+        inspected,
+        returned,
+        next_step: "Pass a resource_id to query_tabular_dataset, using the column spellings \
+                    exactly as returned here."
+            .to_owned(),
+    });
+
+    // Everything this call did not look at, said out loud. The subject search
+    // is broad and the corpus is 309 schemas deep; a caller who thinks they
+    // have seen all the water tables would be wrong.
+    if unread > 0 {
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "{unread} further DataStore resources matched `{}` and were not inspected; \
+                 narrow with `query` to reach them",
+                subject.label
+            ),
+        });
+    }
+    if not_queryable > 0 {
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "{not_queryable} of the {inspected} resources inspected were dropped: empty, \
+                 or with no column this tool could recognise as a period or an area. They \
+                 still exist — search_tunisian_open_data will find them"
+            ),
+        });
+    }
+    if unreadable > 0 {
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "{unreadable} of the {inspected} resources did not answer a schema query"
+            ),
+        });
+    }
+    // The corpus itself is the caveat. 309 schemas across 360 resources is why
+    // this tool describes tables instead of returning normalised records, and
+    // a caller comparing two of these tables needs to know they were not
+    // reconciled.
+    result = result.with_caveat(Caveat::PartialCoverage {
+        detail: "these tables are not reconciled with one another: a survey on 2026-08-03 \
+                 found 309 distinct schemas across 360 resources, with the crop and the unit \
+                 written into column names rather than into a shared vocabulary"
+            .to_owned(),
+    });
+
+    Ok(result)
+}
+
+/// [`find_tables`] over [`CROP_PRODUCTION`], wrapped for a tool return.
+///
+/// # Errors
+///
+/// As [`find_tables`].
+pub(crate) async fn crop_production_json(
+    client: &Arc<CkanClient>,
+    args: &DataArgs,
+) -> Result<Json<ResultEnvelope<DataTables>>, ToolFailure> {
+    find_tables(client, CROP_PRODUCTION, args).await.map(Json)
+}
+
+/// [`find_tables`] over [`WATER_RESOURCES`], wrapped for a tool return.
+///
+/// # Errors
+///
+/// As [`find_tables`].
+pub(crate) async fn water_resources_json(
+    client: &Arc<CkanClient>,
+    args: &DataArgs,
+) -> Result<Json<ResultEnvelope<DataTables>>, ToolFailure> {
+    find_tables(client, WATER_RESOURCES, args).await.map(Json)
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    fn cols(names: &[&str]) -> Vec<String> {
+        names.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    #[test]
+    fn a_year_by_place_grid_classifies_into_three_parts() {
+        let (year, place, measures) = classify(&cols(&[
+            "Annee",
+            "Delegation",
+            "Production lait bovin (tonne)",
+            "Viande ovin (tonne)",
+        ]));
+        assert_eq!(year.as_deref(), Some("Annee"));
+        assert_eq!(place.as_deref(), Some("Delegation"));
+        assert_eq!(measures.len(), 2, "the rest are measures");
+    }
+
+    #[test]
+    fn the_measured_spellings_of_a_year_all_resolve() {
+        // Every variant in fixtures/ckan/agridata_domain_schemas.json, with the
+        // frequency it was seen at. `Date` holds a year here, unlike the
+        // climate corpus where the same word holds a timestamp.
+        for spelling in [
+            "Annee",
+            "annee",
+            "ANNEE",
+            "Date",
+            "DATE",
+            "Campagne agricole",
+            "Campagne",
+        ] {
+            assert_eq!(
+                classify(&cols(&[spelling, "Delegation", "Production"]))
+                    .0
+                    .as_deref(),
+                Some(spelling),
+                "`{spelling}` did not resolve as the year column"
+            );
+        }
+    }
+
+    #[test]
+    fn the_measured_spellings_of_a_place_all_resolve() {
+        for spelling in [
+            "Delegation",
+            "DELEGATION",
+            "Gouvernorat",
+            "gouvernorat",
+            "GOUVERNORAT",
+            "Nom de la nappe",
+            // The portal's typo, kept verbatim.
+            "Nom de la nappa",
+            "zone",
+            "Barrage",
+        ] {
+            assert_eq!(
+                classify(&cols(&["Annee", spelling, "Production"]))
+                    .1
+                    .as_deref(),
+                Some(spelling),
+                "`{spelling}` did not resolve as the place column"
+            );
+        }
+    }
+
+    #[test]
+    fn a_finer_grain_wins_when_a_table_carries_both() {
+        // 39 resources carry `Delegation` and `Gouvernorat` together.
+        // Resolving to the delegation loses nothing a caller cannot aggregate.
+        let (_, place, _) = classify(&cols(&["Annee", "Gouvernorat", "Delegation", "Production"]));
+        assert_eq!(place.as_deref(), Some("Delegation"));
+    }
+
+    #[test]
+    fn a_table_with_no_period_or_no_area_is_not_offered() {
+        // Not a judgement that it is useless — only that this tool cannot
+        // promise anything about it. `search_tunisian_open_data` still finds it.
+        let (y, p, m) = classify(&cols(&["societe", "nature_du_produit", "quantite_kilos"]));
+        assert!(!is_queryable(187, y.as_ref(), p.as_ref(), m.len()));
+
+        // And an empty table is never offered, however well shaped.
+        let (y, p, m) = classify(&cols(&["Annee", "Delegation", "Production"]));
+        assert!(is_queryable(10, y.as_ref(), p.as_ref(), m.len()));
+        assert!(!is_queryable(0, y.as_ref(), p.as_ref(), m.len()));
+    }
+
+    #[test]
+    fn a_pivot_table_keeps_its_years_as_measures() {
+        // `['Annee', '2006', '2007', ...]` is real, on four resources. The
+        // year columns are data, not schema; they stay in `measure_columns`
+        // rather than being reshaped into something the portal did not send.
+        let (year, _, measures) = classify(&cols(&["Annee", "2006", "2007", "2008"]));
+        assert_eq!(year.as_deref(), Some("Annee"));
+        assert_eq!(measures, cols(&["2006", "2007", "2008"]));
+    }
+
+    #[test]
+    fn the_query_filter_ignores_case_and_accents() {
+        assert!(matches("Les grands barrages à Béja", "beja"));
+        assert!(!matches("Production de tomate", "barrage"));
+    }
+
+    /// The classification must hold against the recorded corpus, not a sample.
+    #[test]
+    fn the_survey_agrees_on_how_many_tables_are_queryable() {
+        let survey: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../fixtures/ckan/agridata_domain_schemas.json"
+        ))
+        .expect("survey fixture");
+        let resources = survey
+            .get("resources")
+            .and_then(serde_json::Value::as_array)
+            .expect("resources");
+        assert_eq!(
+            resources.len(),
+            360,
+            "the fixture is not the survey it claims"
+        );
+
+        let mut queryable = 0;
+        for r in resources {
+            let columns: Vec<String> = r
+                .get("fields")
+                .and_then(serde_json::Value::as_array)
+                .expect("fields")
+                .iter()
+                .filter_map(|f| f.as_str().map(ToOwned::to_owned))
+                .collect();
+            let (y, p, m) = classify(&columns);
+            let rows = r
+                .get("rows")
+                .and_then(serde_json::Value::as_u64)
+                .unwrap_or(0);
+            if is_queryable(rows, y.as_ref(), p.as_ref(), m.len()) {
+                queryable += 1;
+            }
+        }
+        // Measured, and pinned so a resolver change that quietly narrows the
+        // corpus shows up as a number rather than as a smaller result set.
+        assert_eq!(
+            queryable, 178,
+            "178 of 360 surveyed resources were queryable; the resolver now says {queryable}"
+        );
+    }
+
+    #[test]
+    fn a_column_naming_a_kind_of_thing_is_not_mistaken_for_a_place() {
+        // Two water tables are keyed by `Ressources` — surface water, ground
+        // water — which is a *category*, not an area. A looser place list
+        // accepts them and gains two resources; it also tells the caller that
+        // `Ressources` is where the governorate is, which is false. Rejecting
+        // them is the difference between 178 honest tables and 180 with two
+        // mislabelled.
+        let (year, place, _) = classify(&cols(&[
+            "Annee",
+            "Ressources",
+            "Ressources disponibles (million m3/an)",
+        ]));
+        assert_eq!(year.as_deref(), Some("Annee"));
+        assert_eq!(place, None, "`Ressources` is a kind of thing, not a place");
+    }
+
+    #[test]
+    fn an_uppercase_accent_folds_like_a_lowercase_one() {
+        // The bug this catches shipped: `to_ascii_lowercase` leaves `É` alone,
+        // so `Évapotranspiration Horaire` — a real agridata measurement — could
+        // not be reached by typing `evapotranspiration`.
+        assert!(matches("PÉRIMÈTRES IRRIGUÉS", "perimetres"));
+        assert!(matches(
+            "Évapotranspiration journalière",
+            "evapotranspiration"
+        ));
+        assert!(matches("BARRAGES À BÉJA", "beja"));
+    }
+}

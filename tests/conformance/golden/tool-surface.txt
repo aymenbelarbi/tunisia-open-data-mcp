@@ -16,9 +16,11 @@ tn-ins-mcp describe_ins_cube
 tn-ins-mcp get_ins_observations
 tn-ins-mcp list_ins_cubes
 tn-ins-mcp search_ins_indicators
+tn-opendata-mcp find_crop_production_data
 tn-opendata-mcp find_cultural_events
 tn-opendata-mcp find_cultural_sites
 tn-opendata-mcp find_transport_stops
+tn-opendata-mcp find_water_resource_data
 tn-opendata-mcp get_climate_observations
 tn-opendata-mcp get_dataset_metadata
 tn-opendata-mcp get_resource_schema

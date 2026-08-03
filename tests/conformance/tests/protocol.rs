@@ -33,7 +33,7 @@
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use rmcp::ServerHandler;
@@ -373,10 +373,12 @@ async fn the_tool_surface_matches_the_golden_record() {
 
 /// The English word for a small number, for prose that spells counts out.
 ///
-/// Only the range a tool surface plausibly occupies. Beyond it the README
-/// should use digits, and so should this.
+/// Covers the range a tool surface plausibly occupies. It stopped at twenty
+/// once, and the twenty-first tool made the guard demand `21 tools` of a README
+/// that correctly said `twenty-one` — a guard failing on its own gap rather
+/// than on drift.
 fn spelled(n: usize) -> String {
-    const WORDS: [&str; 21] = [
+    const ONES: [&str; 20] = [
         "zero",
         "one",
         "two",
@@ -397,55 +399,158 @@ fn spelled(n: usize) -> String {
         "seventeen",
         "eighteen",
         "nineteen",
-        "twenty",
     ];
-    WORDS
-        .get(n)
-        .map_or_else(|| n.to_string(), ToString::to_string)
+    const TENS: [&str; 5] = ["twenty", "thirty", "forty", "fifty", "sixty"];
+
+    if let Some(word) = ONES.get(n) {
+        return (*word).to_owned();
+    }
+    let Some(tens) = TENS.get(n / 10 - 2) else {
+        return n.to_string();
+    };
+    match n % 10 {
+        0 => (*tens).to_owned(),
+        unit => format!("{tens}-{}", ONES.get(unit).copied().unwrap_or_default()),
+    }
 }
 
-/// The README must state the real number of tools, per server and in total.
+/// Every document that states a tool count must state a real one.
 ///
-/// This guards the defect that produced it. The README claimed "twelve tools"
-/// while `tools/list` returned fifteen, and the examples claimed seven where
-/// the bundled server returned nine — numbers a first-time reader disproves
-/// with the very first command they run. Nothing in the tree noticed, because
-/// the tool surface was guarded and the prose about it was not.
+/// This guards the defect that produced it, twice over.
 ///
-/// Deliberately checks the *rendered numeral*, not a comment or a marker: the
-/// thing that misleads a reader is the word on the page.
+/// **First version:** the README claimed "twelve tools" while `tools/list`
+/// returned fifteen, and the examples claimed seven where the bundled server
+/// returned nine — numbers a first-time reader disproves with the very first
+/// command they run. Nothing noticed, because the tool surface was guarded and
+/// the prose about it was not.
+///
+/// **Then the guard itself proved too narrow.** It read `README.md` and nothing
+/// else, and in the same turn it was passing, five other files drifted:
+/// `repo-architecture.md` said eighteen, `dependency-matrix.md` and both
+/// example READMEs said nine, `RUST-SHARED-CRATES.md` said "nine of the
+/// fifteen". A guard scoped to one file certifies that one file.
+///
+/// So the rule is now negative rather than positive, which is what makes it
+/// general: **no listed document may contain an `N tools` phrase whose N is not
+/// a count some combination of servers actually serves.** New drift fails
+/// without anyone remembering to extend a per-file expectation.
+///
+/// Deliberately checks the *rendered numeral*, spelled or in digits: the thing
+/// that misleads a reader is the word on the page.
 #[tokio::test]
-async fn the_readme_states_the_real_tool_counts() {
+async fn every_document_that_states_a_tool_count_states_a_real_one() {
+    // Explicit, because adding a document here should be a deliberate act that
+    // shows up in a diff. `CHANGELOG.md` is deliberately absent: its released
+    // sections record counts that were true when they were written, and
+    // rewriting history to satisfy a test would be the wrong repair.
+    const DOCUMENTS: [(&str, &str); 6] = [
+        ("README.md", include_str!("../../../README.md")),
+        (
+            "docs/05-architecture/repo-architecture.md",
+            include_str!("../../../docs/05-architecture/repo-architecture.md"),
+        ),
+        (
+            "docs/05-architecture/dependency-matrix.md",
+            include_str!("../../../docs/05-architecture/dependency-matrix.md"),
+        ),
+        (
+            "docs/03-build-playbook/RUST-SHARED-CRATES.md",
+            include_str!("../../../docs/03-build-playbook/RUST-SHARED-CRATES.md"),
+        ),
+        (
+            "examples/cli/README.md",
+            include_str!("../../../examples/cli/README.md"),
+        ),
+        (
+            "examples/cursor/README.md",
+            include_str!("../../../examples/cursor/README.md"),
+        ),
+    ];
+
+    let surfaces = surfaces().await;
+    let total: usize = surfaces.iter().map(|s| s.tools.len()).sum();
+
+    // Every number that may legitimately precede the word "tools" — which is
+    // any subset of the servers, not just one server or all of them. The README
+    // tells readers that running the bundled server *and* `tn-ins-mcp` together
+    // gives 19, and that sentence is true.
+    let counts: Vec<usize> = surfaces.iter().map(|s| s.tools.len()).collect();
+    let mut legitimate: BTreeSet<usize> = BTreeSet::new();
+    for mask in 1..(1_usize << counts.len()) {
+        legitimate.insert(
+            counts
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| mask & (1 << i) != 0)
+                .map(|(_, c)| *c)
+                .sum(),
+        );
+    }
+
+    // The README still has to state the counts, not merely avoid wrong ones —
+    // absence is its own kind of drift.
     let readme = include_str!("../../../README.md");
-
-    let mut total = 0;
-    for surface in surfaces().await {
+    for surface in &surfaces {
         let count = surface.tools.len();
-        total += count;
-
-        // e.g. `### \`tn-ins-mcp\` — national statistics (4 tools)`
         let heading = format!("({count} tools)");
         assert!(
             readme.contains(&heading),
             "README has no `{heading}` heading for {} — it serves {count} tools. \
-             Update the section heading in `## 7. All fifteen tools`.",
-            surface.server
+             The per-server headings live under `## 7. All {} tools`.",
+            surface.server,
+            spelled(total)
         );
     }
-
-    let spelled_total = spelled(total);
     assert!(
-        readme.contains(&format!("{spelled_total} tools")),
-        "README never says `{spelled_total} tools`, but the family serves {total}. \
-         Update the status blockquote and the `## All … tools` heading."
+        readme.contains(&format!("{} tools", spelled(total))),
+        "README never says `{} tools`, but the family serves {total}",
+        spelled(total)
     );
 
-    // And the stale number must be gone, not merely joined by the right one.
-    for wrong in [total.saturating_sub(1), total + 1] {
-        let phrase = format!("{} tools", spelled(wrong));
-        assert!(
-            !readme.contains(&phrase),
-            "README still says `{phrase}`; the family serves {total}"
-        );
+    // And nowhere may any of them state a count that is not real.
+    for (path, text) in DOCUMENTS {
+        for wrong in 1..=40_usize {
+            if legitimate.contains(&wrong) {
+                continue;
+            }
+            for phrase in [
+                format!("{wrong} tools"),
+                format!("{} tools", spelled(wrong)),
+            ] {
+                assert!(
+                    !states_count(text, &phrase),
+                    "`{path}` says `{phrase}`. The family serves {total} tools across \
+                     {} servers ({}); no combination of them serves {wrong}.",
+                    surfaces.len(),
+                    surfaces
+                        .iter()
+                        .map(|s| format!("{} {}", s.server, s.tools.len()))
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                );
+            }
+        }
     }
+}
+
+/// Does `text` state exactly this count?
+///
+/// Case-insensitive, because prose capitalises at a sentence start —
+/// `dependency-matrix.md` drifted as "Nine tools", mid-table.
+///
+/// Boundary-aware on the left, and both false positives it prevents were
+/// produced by earlier drafts of this very function:
+///
+/// - `3 tools` matches inside `13 tools`, so a digit before the match
+///   disqualifies it;
+/// - `one tools` matches inside **`twenty-one tools`**, so a *hyphen* before
+///   the match disqualifies it too. Spelled compounds are hyphenated, which
+///   makes `-` part of the numeral rather than a separator.
+fn states_count(text: &str, phrase: &str) -> bool {
+    let (text, phrase) = (text.to_lowercase(), phrase.to_lowercase());
+    text.match_indices(&phrase).any(|(at, _)| {
+        text.get(..at)
+            .and_then(|before| before.chars().next_back())
+            .is_none_or(|c| !c.is_alphanumeric() && c != '-')
+    })
 }

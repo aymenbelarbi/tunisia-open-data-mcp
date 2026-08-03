@@ -9,7 +9,7 @@
 //! column names — and yet the climate corpus inside it is the exception:
 //!
 //! ```text
-//! 28 datasets named `station-climatique-*`, 24 of them sharing exactly:
+//! datasets named `station-climatique-*`, sharing exactly:
 //!     Date, nom_ar, nom_fr, unite, valeur          (every column typed `text`)
 //! ```
 //!
@@ -21,16 +21,43 @@
 //!
 //! The rest of the portal — water tables, fisheries, rainfall summaries — is
 //! **not** covered here for the same reason it is not covered by a map: 151
-//! schemas is a pinning job of a different size, tracked on issue #28.
+//! schemas is a pinning job of a different size, tracked on issue #42.
+//!
+//! # One schema is not one vocabulary
+//!
+//! The first version of this module confused those two things and shipped a
+//! bug. Every station uses the same five columns, so it baked the *values* of
+//! `nom_fr` into a twelve-entry constant derived from one station's first 500
+//! rows, and used it both to advertise what a station records and to reject
+//! anything else.
+//!
+//! Measured across every station that answers (2026-08-03): **27 distinct
+//! measurements, 2 to 13 per station, and exactly one station matching the
+//! constant.** The stations are two firmware families that share no vocabulary
+//! at all — one labels in English (`HC Air temperature`), one in French
+//! (`Température`), and no station records both. So the constant refused
+//! fifteen real measurements, and the accent-folding fallback quietly mapped
+//! `Température` onto `HC Air temperature`, producing a *successful* result
+//! with zero rows for a station whose whole output is temperature.
+//!
+//! Hence the rule this module now follows: **the station's own rows are the
+//! only authority on what the station records.** `datastore_search` with
+//! `fields=nom_fr,unite&distinct=true` answers it in one small request — 12
+//! rows out of 30,768 — so there is no efficiency argument for guessing either.
+//!
+//! An unknown measurement is never rejected: it is passed to the portal as
+//! asked, and an empty answer comes back labelled as empty, alongside what the
+//! station *does* record. "I have no rows for that" is a claim this code can
+//! make. "The portal does not record that" is not.
 //!
 //! # Long format, and what it costs
 //!
 //! Each row is one reading: a timestamp, a measurement name in French and
-//! Arabic, a unit, and a value. A station holds ~12,000 rows spanning 12
-//! measurements, so:
+//! Arabic, a unit, and a value. A station holds ~30,000 rows spanning a handful
+//! of measurements, so:
 //!
 //! - filtering by measurement happens **upstream** via `datastore_search`
-//!   filters, because pulling 12,000 rows to keep 1,000 is the portal's
+//!   filters, because pulling every row to keep a tenth of them is the portal's
 //!   bandwidth, not ours;
 //! - date filtering happens **here**, because CKAN's DataStore supports
 //!   equality and full text only — there are no comparisons, and the SQL
@@ -68,10 +95,18 @@ const REQUIRED_COLUMNS: [&str; 4] = ["Date", "nom_fr", "unite", "valeur"];
 
 /// Upstream rows to pull per station in one call.
 ///
-/// A station holds ~12,000 rows across 12 measurements; filtered to one
-/// measurement that is ~1,000. This bounds the unfiltered case without making a
-/// filtered query pointlessly small.
+/// A station holds ~30,000 rows across a handful of measurements; filtered to
+/// one measurement that is a few thousand. This bounds the unfiltered case
+/// without making a filtered query pointlessly small.
 const ROWS_PER_STATION: u32 = 2_000;
+
+/// Distinct `nom_fr`/`unite` pairs to read when learning a station's vocabulary.
+///
+/// The largest station measured records 13 measurements. A cap of 200 leaves
+/// room for an order of magnitude of upstream change before it truncates, and
+/// costs nothing when it does not: `distinct=true` returns as many rows as
+/// there are distinct pairs, not the cap.
+const VOCABULARY_ROWS: u32 = 200;
 
 /// Arguments to `list_climate_stations`.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
@@ -93,10 +128,14 @@ pub struct ObservationArgs {
     /// error naming the candidates rather than a silent choice between them.
     pub station: String,
 
-    /// Measurement name, matched against the portal's `nom_fr`.
+    /// Measurement name, as `list_climate_stations` reports it for this station.
     ///
-    /// Accent- and case-insensitive, so `temperature` finds
-    /// `HC Air temperature`. Omit for every measurement the station records.
+    /// Matched against the station's own `nom_fr` values, case- and
+    /// accent-insensitively, so `temperature` reaches `Température`. Stations do
+    /// **not** share a vocabulary: a name matching more than one of this
+    /// station's measurements is an error listing them, and a name it does not
+    /// use returns no observations plus a caveat naming what it does record.
+    /// Omit for every measurement the station holds.
     #[serde(default)]
     pub measurement: Option<String>,
 
@@ -118,6 +157,24 @@ pub struct ObservationArgs {
     pub limit: Option<u32>,
 }
 
+/// One thing a station measures, named exactly as the portal names it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Measurement {
+    /// Verbatim `nom_fr` — the string `get_climate_observations` filters on.
+    ///
+    /// Copy it as it appears. It is the portal's label, not a normalised term,
+    /// and the two station families do not use the same words for the same
+    /// quantity.
+    pub name: String,
+    /// The unit or units this station reports it in, verbatim from `unite`.
+    ///
+    /// Normally one. More than one means the portal contradicts itself and the
+    /// reading needs checking before it is compared — measured on three names,
+    /// including `Pression atmosphérique` reported as both `hPa` and `mm/j`,
+    /// which is a rainfall unit and cannot be a pressure.
+    pub units: Vec<String>,
+}
+
 /// One climate station.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct Station {
@@ -131,21 +188,22 @@ pub struct Station {
     /// Observations held, as the portal reports them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub observations: Option<u64>,
+    /// What **this** station records, read from its own rows.
+    ///
+    /// Per-station, because stations differ: measured range is 2 to 13, and the
+    /// English- and French-labelled families share no measurement name. Empty
+    /// means the vocabulary could not be read, which the result says in a
+    /// caveat rather than letting it read as "records nothing".
+    pub measurements: Vec<Measurement>,
 }
 
 /// What `list_climate_stations` returns.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct Stations {
-    /// The stations, by name.
+    /// The stations, by name, each with its own measurement list.
     pub stations: Vec<Station>,
     /// How many matched.
     pub matched: usize,
-    /// What a caller can ask for at each one.
-    ///
-    /// Stated here because it is the same twelve everywhere, and a caller who
-    /// has to fetch observations to discover the vocabulary has paid for a
-    /// round trip that this sentence replaces.
-    pub measurements_available: Vec<String>,
 }
 
 /// One reading.
@@ -185,18 +243,55 @@ pub struct Observations {
 /// The measurement names are a mix of English and French from the station
 /// firmware (`HC Air temperature`, `Solar radiation`), so a caller typing
 /// either has to land on the same value.
-fn fold(text: &str) -> String {
-    text.chars()
-        .map(|c| match c {
-            'é' | 'è' | 'ê' | 'ë' => 'e',
-            'à' | 'â' | 'ä' => 'a',
-            'î' | 'ï' => 'i',
-            'ô' | 'ö' => 'o',
-            'ù' | 'û' | 'ü' => 'u',
-            'ç' => 'c',
-            c => c.to_ascii_lowercase(),
-        })
-        .collect()
+///
+/// Shared with [`crate::columns`] rather than copied. The copy this replaced
+/// lowercased with `to_ascii_lowercase`, which leaves `É` untouched — so
+/// `Évapotranspiration Horaire`, a real measurement at two stations, could not
+/// be reached by typing `evapotranspiration`.
+use crate::columns::fold;
+
+/// What a requested measurement name resolved to at one station.
+#[derive(Debug, PartialEq, Eq)]
+enum Resolved {
+    /// Exactly one of the station's measurements matches.
+    One(String),
+    /// Several do. The caller has to choose; this code must not.
+    Ambiguous(Vec<String>),
+    /// None do — which is a statement about this station, not about the portal.
+    Unknown,
+}
+
+/// Match a caller's measurement name against what one station records.
+///
+/// Three rules, in order, and the order is the fix:
+///
+/// 1. **An exact fold-match wins outright.** `température` finds `Température`
+///    even at a station that also records `HC Air temperature`, because an
+///    exact match is not a candidate among others.
+/// 2. **A substring match is only usable when it is unique.** Two candidates is
+///    a question for the caller. The old code took the first entry of a baked
+///    list here and returned the wrong series.
+/// 3. **No match is [`Resolved::Unknown`], not an error.** The station's rows
+///    are evidence about the station; they are not evidence that the name is
+///    meaningless.
+fn resolve_measurement(requested: &str, known: &[Measurement]) -> Resolved {
+    let folded = fold(requested);
+    if let Some(exact) = known.iter().find(|m| fold(&m.name) == folded) {
+        return Resolved::One(exact.name.clone());
+    }
+    let partial: Vec<String> = known
+        .iter()
+        .filter(|m| fold(&m.name).contains(&folded))
+        .map(|m| m.name.clone())
+        .collect();
+    match partial.len() {
+        0 => Resolved::Unknown,
+        1 => partial
+            .into_iter()
+            .next()
+            .map_or(Resolved::Unknown, Resolved::One),
+        _ => Resolved::Ambiguous(partial),
+    }
 }
 
 /// Read a `text` column, ignoring blanks.
@@ -285,6 +380,9 @@ async fn station_index(client: &CkanClient) -> Result<Vec<(Station, String)>, To
                 title: package.title.clone(),
                 organization: package.organization.as_ref().map(|o| o.name.clone()),
                 observations: None,
+                // Filled in per station by `list_stations`; the index itself
+                // stays one request.
+                measurements: Vec::new(),
             },
             resource.id.clone(),
         ));
@@ -292,6 +390,49 @@ async fn station_index(client: &CkanClient) -> Result<Vec<(Station, String)>, To
 
     stations.sort_by(|a, b| a.0.name.cmp(&b.0.name));
     Ok(stations)
+}
+
+/// Collapse `(nom_fr, unite)` pairs into one [`Measurement`] per name.
+///
+/// Split out from the request so the folding is testable against recorded rows:
+/// this is where a name reported in two units becomes visible instead of one of
+/// them winning arbitrarily.
+fn measurements_from_pairs(
+    rows: &[serde_json::Map<String, serde_json::Value>],
+) -> Vec<Measurement> {
+    let mut by_name: BTreeMap<String, std::collections::BTreeSet<String>> = BTreeMap::new();
+    for row in rows {
+        let Some(name) = text(row, "nom_fr") else {
+            continue;
+        };
+        by_name
+            .entry(name)
+            .or_default()
+            .insert(text(row, "unite").unwrap_or_else(|| "unknown".to_owned()));
+    }
+    by_name
+        .into_iter()
+        .map(|(name, units)| Measurement {
+            name,
+            units: units.into_iter().collect(),
+        })
+        .collect()
+}
+
+/// What one station records, read from that station's rows.
+///
+/// One request: `distinct` over a two-column projection, which the portal
+/// answers with as many rows as there are distinct pairs — 12 rather than
+/// 30,768 on the station this was measured against.
+async fn vocabulary(
+    client: &CkanClient,
+    resource_id: &str,
+) -> Result<Vec<Measurement>, ToolFailure> {
+    let query = DatastoreQuery::new(VOCABULARY_ROWS)
+        .fields(["nom_fr".to_owned(), "unite".to_owned()])
+        .distinct();
+    let page = client.datastore_query(resource_id, &query).await?;
+    Ok(measurements_from_pairs(&page.records))
 }
 
 /// Provenance shared by both tools.
@@ -313,45 +454,52 @@ pub async fn list_stations(
     args: &StationArgs,
 ) -> Result<ResultEnvelope<Stations>, ToolFailure> {
     let needle = args.query.as_deref().map(fold);
-    let stations: Vec<Station> = station_index(client)
+    let matches: Vec<(Station, String)> = station_index(client)
         .await?
         .into_iter()
-        .map(|(station, _)| station)
-        .filter(|s| {
+        .filter(|(s, _)| {
             needle.as_ref().is_none_or(|needle| {
                 fold(&s.name).contains(needle) || fold(&s.title).contains(needle)
             })
         })
         .collect();
 
-    let matched = stations.len();
-    Ok(envelope(Stations {
-        stations,
-        matched,
-        measurements_available: MEASUREMENTS.iter().map(|(m, _)| (*m).to_owned()).collect(),
-    }))
-}
+    // One request per station, concurrently — the portal client rate-limits
+    // them, so this is bounded by policy rather than by hope. It is the whole
+    // point of the tool: a caller who has to fetch observations to discover the
+    // vocabulary has paid for a round trip, and the constant that used to save
+    // it was wrong for sixteen stations out of seventeen.
+    let vocabularies =
+        futures::future::join_all(matches.iter().map(|(_, id)| vocabulary(client, id))).await;
 
-/// The measurement vocabulary, with the unit each one is reported in.
-///
-/// Measured across the surveyed stations on 2026-08-03: twelve names, each with
-/// exactly one unit. Listed so `list_climate_stations` can answer "what can I
-/// ask for" without a second round trip, and so a station that starts reporting
-/// something else is visible as a difference rather than absorbed.
-pub const MEASUREMENTS: [(&str, &str); 12] = [
-    ("Battery", "mV"),
-    ("DeltaT", "°C"),
-    ("Dew Point", "°C"),
-    ("HC Air temperature", "°C"),
-    ("HC Relative humidity", "%"),
-    ("Precipitation", "mm"),
-    ("Solar Panel", "mV"),
-    ("Solar radiation", "W/m2"),
-    ("U-sonic wind dir", "deg"),
-    ("U-sonic wind speed", "m/s"),
-    ("VPD", "mbar"),
-    ("Wind gust", "m/s"),
-];
+    let mut unreadable: Vec<String> = Vec::new();
+    let mut stations: Vec<Station> = Vec::with_capacity(matches.len());
+    for ((mut station, _), vocabulary) in matches.into_iter().zip(vocabularies) {
+        match vocabulary {
+            Ok(measurements) => station.measurements = measurements,
+            // A station whose rows will not answer is still a station; it is
+            // listed with an empty vocabulary and named in a caveat, because
+            // dropping it would understate the portal and silently returning
+            // `[]` would misdescribe the station.
+            Err(_) => unreadable.push(station.name.clone()),
+        }
+        stations.push(station);
+    }
+
+    let matched = stations.len();
+    let mut result = envelope(Stations { stations, matched });
+    if !unreadable.is_empty() {
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "{} of {matched} stations did not answer a vocabulary query, so their \
+                 `measurements` are empty rather than known-empty: {}",
+                unreadable.len(),
+                unreadable.join(", ")
+            ),
+        });
+    }
+    Ok(result)
+}
 
 /// Read observations from one station.
 ///
@@ -407,47 +555,51 @@ pub async fn observations(
 
     let limit = args.limit.unwrap_or(100).clamp(1, 500) as usize;
 
-    // Filter by measurement upstream when one was named: it turns ~12,000 rows
-    // into ~1,000 and costs the portal less. The exact `nom_fr` is needed for
-    // an equality filter, so the fold-match resolves it from the vocabulary.
+    // Filter by measurement upstream when one was named: it turns ~30,000 rows
+    // into a few thousand and costs the portal less. An equality filter needs
+    // the exact `nom_fr`, so the name is resolved against **this station's**
+    // vocabulary — read from its rows, never from a baked list.
     let mut query = DatastoreQuery::new(ROWS_PER_STATION).sort("Date desc");
-    let mut wanted_measurement = None;
+    let mut asked_for: Option<String> = None;
+    let mut unmatched: Option<Vec<String>> = None;
     if let Some(requested) = args
         .measurement
         .as_deref()
         .map(str::trim)
         .filter(|m| !m.is_empty())
     {
-        let folded = fold(requested);
-        let exact = MEASUREMENTS
-            .iter()
-            .find(|(name, _)| fold(name) == folded)
-            .or_else(|| {
-                MEASUREMENTS
-                    .iter()
-                    .find(|(name, _)| fold(name).contains(&folded))
-            });
-        match exact {
-            Some((name, _)) => {
-                query = query.filter("nom_fr", *name);
-                wanted_measurement = Some((*name).to_owned());
+        // One extra request, and the reason the tool can be honest: without it
+        // there is nothing to resolve against except a guess about the corpus.
+        let known = vocabulary(client, resource_id).await?;
+        match resolve_measurement(requested, &known) {
+            Resolved::One(name) => {
+                query = query.filter("nom_fr", name.clone());
+                asked_for = Some(name);
             }
-            None => {
-                // Report rather than return an empty success: "no rows" and
-                // "you asked for something this station does not measure" are
-                // different answers.
+            // Never pick one. `temperature` against a station recording both
+            // `Température` and `HC Air temperature` is a question, not a
+            // preference, and answering it silently returns a different series
+            // than the caller asked for.
+            Resolved::Ambiguous(candidates) => {
                 return Err(ToolFailure::new(
-                    ToolErrorKind::NotFound,
-                    format!("`{requested}` is not a measurement these stations record"),
+                    ToolErrorKind::InvalidArguments,
+                    format!(
+                        "`{requested}` matches {} measurements at station `{}`, not one",
+                        candidates.len(),
+                        station.name
+                    ),
                 )
-                .suggesting(format!(
-                    "Available: {}.",
-                    MEASUREMENTS
-                        .iter()
-                        .map(|(m, _)| *m)
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                )));
+                .suggesting(format!("Did you mean one of: {}?", candidates.join(", "))));
+            }
+            // Not an error. The station may simply not record it, or may name
+            // it in a way this code cannot anticipate — and the previous
+            // version's confident "these stations do not record that" was wrong
+            // about fifteen measurements. Ask the portal exactly what was
+            // requested and report what comes back.
+            Resolved::Unknown => {
+                query = query.filter("nom_fr", requested.to_owned());
+                asked_for = Some(requested.to_owned());
+                unmatched = Some(known.into_iter().map(|m| m.name).collect());
             }
         }
     }
@@ -506,17 +658,12 @@ pub async fn observations(
     let truncated = matched > limit;
     readings.truncate(limit);
 
-    let mut present: Vec<String> = readings
+    let present: Vec<String> = readings
         .iter()
         .map(|o| o.measurement.clone())
         .collect::<std::collections::BTreeSet<_>>()
         .into_iter()
         .collect();
-    if let Some(wanted) = wanted_measurement
-        && present.is_empty()
-    {
-        present.push(wanted);
-    }
 
     let mut result = envelope(Observations {
         station: station.name.clone(),
@@ -526,6 +673,29 @@ pub async fn observations(
         unparseable_values: unparseable,
     });
 
+    // An empty result for a name the station does not use is the case that used
+    // to be reported as a confident success. Say both halves: nothing came
+    // back, and here is what this station actually records.
+    if let Some(records) = unmatched
+        && matched == 0
+    {
+        let requested = asked_for.as_deref().unwrap_or("the requested measurement");
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: if records.is_empty() {
+                format!(
+                    "station `{}` returned no rows for `{requested}`, and its own \
+                     measurement list could not be read either",
+                    station.name
+                )
+            } else {
+                format!(
+                    "station `{}` returned no rows for `{requested}`; it records {}",
+                    station.name,
+                    records.join(", ")
+                )
+            },
+        });
+    }
     if truncated {
         result = result.with_caveat(Caveat::Truncated {
             returned: limit,
@@ -578,9 +748,6 @@ pub(crate) async fn observations_json(
 ) -> Result<Json<ResultEnvelope<Observations>>, ToolFailure> {
     observations(client, args).await.map(Json)
 }
-
-/// Kept so the module's own map type is exercised by the doc example above.
-type _Unused = BTreeMap<String, String>;
 
 #[cfg(test)]
 mod tests {
@@ -698,17 +865,171 @@ mod tests {
         assert!(fold("HC Air temperature").contains(&fold("TEMPERATURE")));
     }
 
+    /// Pairs as `datastore_search` returns them for `fields=nom_fr,unite`.
+    fn pairs(rows: &[(&str, &str)]) -> Vec<serde_json::Map<String, serde_json::Value>> {
+        rows.iter()
+            .map(|(name, unit)| row(&[("nom_fr", name), ("unite", unit)]))
+            .collect()
+    }
+
+    fn known(names: &[&str]) -> Vec<Measurement> {
+        names
+            .iter()
+            .map(|n| Measurement {
+                name: (*n).to_owned(),
+                units: vec!["°C".to_owned()],
+            })
+            .collect()
+    }
+
     #[test]
-    fn the_measurement_vocabulary_is_units_consistent() {
-        // Each name carries exactly one unit, which is what lets the unit be
-        // returned verbatim rather than normalised.
-        let mut units: BTreeMap<&str, &str> = BTreeMap::new();
-        for (name, unit) in MEASUREMENTS {
-            assert!(
-                units.insert(name, unit).is_none(),
-                "`{name}` listed twice with different units"
+    fn a_vocabulary_is_one_entry_per_name_with_its_units_gathered() {
+        let found = measurements_from_pairs(&pairs(&[
+            ("Température", "°C"),
+            ("Température", "°c"),
+            ("Precipitation", "mm"),
+        ]));
+        assert_eq!(
+            found,
+            vec![
+                Measurement {
+                    name: "Precipitation".to_owned(),
+                    units: vec!["mm".to_owned()],
+                },
+                // Both units kept, so the portal contradicting itself is
+                // visible rather than resolved by whichever row came first.
+                Measurement {
+                    name: "Température".to_owned(),
+                    units: vec!["°C".to_owned(), "°c".to_owned()],
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn a_missing_unit_in_the_vocabulary_is_labelled_not_dropped() {
+        assert_eq!(
+            measurements_from_pairs(&pairs(&[("Battery", "")])),
+            vec![Measurement {
+                name: "Battery".to_owned(),
+                units: vec!["unknown".to_owned()],
+            }]
+        );
+    }
+
+    #[test]
+    fn an_exact_match_beats_a_substring_of_a_longer_name() {
+        // The defect this whole rewrite exists for. Eight stations record
+        // `Température`, five record `HC Air temperature`, and no station
+        // records both — so folding one onto the other returned a successful,
+        // empty result for a station whose entire output is temperature.
+        let station = known(&["Température", "HC Air temperature"]);
+        assert_eq!(
+            resolve_measurement("température", &station),
+            Resolved::One("Température".to_owned())
+        );
+        assert_eq!(
+            resolve_measurement("Température", &station),
+            Resolved::One("Température".to_owned())
+        );
+    }
+
+    #[test]
+    fn an_unaccented_spelling_still_reaches_the_accented_name() {
+        // `temperature` folds to exactly `Température`, so it is an exact match
+        // and rule 1 settles it even though it is also a substring of
+        // `HC Air temperature`. That is the point of ordering the rules.
+        let station = known(&["Température", "HC Air temperature"]);
+        assert_eq!(
+            resolve_measurement("temperature", &station),
+            Resolved::One("Température".to_owned())
+        );
+    }
+
+    #[test]
+    fn a_substring_matching_two_measurements_is_a_question_not_a_choice() {
+        // A fragment that is nobody's whole name: it matches both and there is
+        // no principled way to pick, so the caller is asked.
+        let station = known(&["Température", "HC Air temperature"]);
+        let Resolved::Ambiguous(candidates) = resolve_measurement("temp", &station) else {
+            panic!("`temp` matches both names and must not resolve to one");
+        };
+        assert_eq!(candidates.len(), 2);
+
+        // Same shape across the two firmware families' other collisions.
+        let humidity = known(&["Humidité relative", "HC Relative humidity"]);
+        assert!(matches!(
+            resolve_measurement("humid", &humidity),
+            Resolved::Ambiguous(_)
+        ));
+    }
+
+    #[test]
+    fn a_unique_substring_still_resolves() {
+        let station = known(&["HC Air temperature", "Precipitation"]);
+        assert_eq!(
+            resolve_measurement("temperature", &station),
+            Resolved::One("HC Air temperature".to_owned())
+        );
+    }
+
+    #[test]
+    fn a_name_the_station_does_not_use_is_unknown_rather_than_rejected() {
+        // The old code answered this with "`Air pressure` is not a measurement
+        // these stations record" — false for fifteen real measurements. Not
+        // matching is a fact about this station's rows and nothing more.
+        let station = known(&["Température"]);
+        assert_eq!(
+            resolve_measurement("Air pressure", &station),
+            Resolved::Unknown
+        );
+        assert_eq!(
+            resolve_measurement("Precipitation", &station),
+            Resolved::Unknown
+        );
+    }
+
+    #[test]
+    fn every_measurement_the_survey_recorded_resolves_to_itself() {
+        // Driven from measured names rather than from a constant this module
+        // also owns. Each must resolve exactly, including the two families'
+        // near-collisions and the apostrophe.
+        const MEASURED: [&str; 27] = [
+            "Air pressure",
+            "Battery",
+            "Contenu volumétrique d'eau",
+            "DeltaT",
+            "Dew Point",
+            "Direction du vent",
+            "HC Air temperature",
+            "HC Relative humidity",
+            "Humidité relative",
+            "KZ Solar radiation",
+            "L'humidité du sol",
+            "Mouillage foliaire inférieure",
+            "Mouillage foliaire supérieure",
+            "Point de Rosée",
+            "Precipitation",
+            "Pression atmosphérique",
+            "Rayonnement solaire",
+            "Solar Panel",
+            "Solar radiation",
+            "Température",
+            "U-sonic wind dir",
+            "U-sonic wind speed",
+            "VPD",
+            "Vitesse du vent",
+            "Wind gust",
+            "Évapotranspiration Horaire",
+            "Évapotranspiration journalière",
+        ];
+        let corpus = known(&MEASURED);
+        for name in MEASURED {
+            assert_eq!(
+                resolve_measurement(name, &corpus),
+                Resolved::One(name.to_owned()),
+                "`{name}` did not resolve to itself against the whole corpus"
             );
         }
-        assert_eq!(units.len(), 12, "the surveyed vocabulary was twelve names");
     }
 }

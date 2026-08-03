@@ -124,21 +124,11 @@ pub struct Places {
 
 /// Fold a string for comparison: lowercase, accents removed.
 ///
-/// The same treatment the indicator search uses. `musee` must match `Musée`,
-/// because a caller types one and the portal stores the other.
-fn fold(text: &str) -> String {
-    text.chars()
-        .map(|c| match c {
-            'é' | 'è' | 'ê' | 'ë' => 'e',
-            'à' | 'â' | 'ä' => 'a',
-            'î' | 'ï' => 'i',
-            'ô' | 'ö' => 'o',
-            'ù' | 'û' | 'ü' => 'u',
-            'ç' => 'c',
-            c => c.to_ascii_lowercase(),
-        })
-        .collect()
-}
+/// `musee` must match `Musée`, because a caller types one and the portal stores
+/// the other — and `MUSÉE`, because the portal shouts in places. Shared with
+/// [`crate::columns`]; the copy this replaced could not fold an uppercase
+/// accent.
+use crate::columns::fold;
 
 /// Great-circle distance in kilometres.
 ///
