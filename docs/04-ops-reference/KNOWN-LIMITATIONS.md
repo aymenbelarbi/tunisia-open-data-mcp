@@ -25,6 +25,14 @@ unusable. MCP-01's SQL guardrail section and the `sqlguard` crate are therefore 
 traffic to them is plaintext. This must be explicit in configuration and logs and visible
 to operators — never a silent downgrade.
 
+**It reaches further than those two portals.** The national catalog is HTTPS but harvests
+the sector portals, so a resource listed on `catalog.data.gov.tn` frequently downloads
+from `http://www.openculture.gov.tn/…`. A caller reading a file from the "secure" portal
+can therefore still be reading it in the clear. `read_tabular_resource` reports the host
+it actually fetched, not the portal that listed the resource — see
+[`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md) § Transport confidentiality for
+the defect this corrects and how it is now prevented.
+
 ### `www.agridata.tn` returns HTTP 200 HTML for every path
 Including nonexistent ones. A naive client sees success and non-JSON. This host is not an
 API and must not be allowlisted.

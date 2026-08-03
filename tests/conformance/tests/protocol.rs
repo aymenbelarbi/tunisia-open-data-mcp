@@ -399,7 +399,9 @@ fn spelled(n: usize) -> String {
         "nineteen",
         "twenty",
     ];
-    WORDS.get(n).map_or_else(|| n.to_string(), ToString::to_string)
+    WORDS
+        .get(n)
+        .map_or_else(|| n.to_string(), ToString::to_string)
 }
 
 /// The README must state the real number of tools, per server and in total.

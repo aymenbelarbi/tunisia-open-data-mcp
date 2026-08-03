@@ -20,6 +20,7 @@
 | 2026-08-01 | registre.data.gov.tn holds 6 entries, 3 test records, 0 open | Open — deprioritised |
 | 2026-08-01 | Three CKAN versions in play; two portals omit `ckan_version` | Open — runtime capability detection |
 | 2026-08-01 | INS `GetData` response schema unmapped | **Resolved 2026-08-03** — schema published at `http://dataportal.ins.tn/en/Api`; `get_ins_observations` ships |
+| 2026-08-03 | A file harvested onto the HTTPS national catalog can still download over plain HTTP from a sector portal; the plaintext caveat keyed off the portal, not the fetched host | **Resolved 2026-08-03** — `rows::finish` now requires the fetched URL; `transport_caveat_live` covers the wiring |
 | 2026-08-03 | INS drops an unrecognised `<Dimension Id>` filter instead of rejecting it, returning the whole cube with `State="Success"` — 251,141 observations / 29 MB on `C_NSO` | Open — dimension ids are resolved from the cube, never taken from a tool argument |
 | 2026-08-01 | Interior portal detail-page URL pattern undetermined | Open — extract from a live listing |
 

@@ -273,7 +273,7 @@ pub(crate) async fn query_rows(
         },
     };
 
-    Ok(finish(result, profile, caveats))
+    Ok(finish(result, profile, None, caveats))
 }
 
 /// The degradation path: a structured answer, not a failure.
@@ -320,11 +320,16 @@ fn not_queryable(
         },
     };
 
-    finish(result, profile, Vec::new())
+    finish(result, profile, None, Vec::new())
 }
 
 /// Download and parse a resource file.
-pub(crate) async fn read_tabular(
+/// Download a resource file and return a typed row window.
+///
+/// Public so a live test can exercise the whole path — the wiring between the
+/// download URL and the transport caveat is not observable from inside the
+/// module.
+pub async fn read_tabular(
     client: &CkanClient,
     profile: &PortalProfile,
     cache: &Cache<TabularTable>,
@@ -429,7 +434,10 @@ pub(crate) async fn read_tabular(
         source_url: redact_url(&url),
     };
 
-    Ok(finish(result, profile, caveats))
+    // `Some(&url)`: this is the URL the bytes actually came from, which on a
+    // harvested resource is a different host — and sometimes a different
+    // scheme — from the portal that named it.
+    Ok(finish(result, profile, Some(&url), caveats))
 }
 
 /// Fetch a resource file through the allowlist.
@@ -466,17 +474,66 @@ fn cell_to_json(cell: &Cell) -> serde_json::Value {
 }
 
 /// Attach provenance and the caveats every result on this portal needs.
-fn finish<T>(data: T, profile: &PortalProfile, mut caveats: Vec<Caveat>) -> ResultEnvelope<T> {
+///
+/// `fetched` is the URL a file was actually downloaded from, or `None` when the
+/// answer came from the portal's API alone. It is a required parameter rather
+/// than an option the caller may forget, because forgetting it is the exact
+/// defect this signature exists to prevent: a plain-HTTP download reported as
+/// if it had crossed the network safely, on the strength of the *portal's*
+/// scheme. Every new path that moves bytes has to answer the question.
+fn finish<T>(
+    data: T,
+    profile: &PortalProfile,
+    fetched: Option<&Url>,
+    mut caveats: Vec<Caveat>,
+) -> ResultEnvelope<T> {
     if profile.is_plaintext() {
-        caveats.push(Caveat::PlaintextTransport {
-            host: profile.host().to_owned(),
-        });
+        note_plaintext(&mut caveats, profile.host());
+    }
+    if let Some(url) = fetched {
+        note_download_transport(&mut caveats, url);
     }
     ResultEnvelope::new(
         data,
         Provenance::new(profile.id.as_str(), SystemClock.now_unix()),
     )
     .with_caveats(caveats)
+}
+
+/// Record that `host` was reached over plain HTTP, once per host.
+///
+/// Deduplicated because a file can be fetched from the same host the portal
+/// itself lives on, and a caveat listed twice reads as two separate problems.
+fn note_plaintext(caveats: &mut Vec<Caveat>, host: &str) {
+    let already = caveats
+        .iter()
+        .any(|c| matches!(c, Caveat::PlaintextTransport { host: h } if h == host));
+    if !already {
+        caveats.push(Caveat::PlaintextTransport {
+            host: host.to_owned(),
+        });
+    }
+}
+
+/// Add the plaintext caveat when the *fetched file* crossed the network in the
+/// clear, whatever the portal's own scheme was.
+///
+/// This is not the same question as `profile.is_plaintext()`, and answering it
+/// with the portal's scheme was wrong. The national catalog is HTTPS and
+/// harvests the sector portals, so a `read_tabular_resource` call against
+/// `data-gov-tn` routinely downloads from
+/// `http://www.openculture.gov.tn/dataset/…/download/….xlsx` — plain HTTP,
+/// previously with no caveat at all. Found by calling the live tool and reading
+/// the `source_url` next to the empty `caveats` array.
+///
+/// `SECURITY-MODEL.md` says plaintext is never a silent downgrade. This is what
+/// makes that true on the path that actually moves the bytes.
+fn note_download_transport(caveats: &mut Vec<Caveat>, url: &Url) {
+    if url.scheme() != "https"
+        && let Some(host) = url.host_str()
+    {
+        note_plaintext(caveats, host);
+    }
 }
 
 /// The cache for parsed files.
@@ -572,6 +629,78 @@ mod tests {
                 .any(|c| matches!(c, Caveat::PlaintextTransport { .. })),
             "openculture serves no HTTPS; the answer crossed the network unauthenticated"
         );
+    }
+
+    #[test]
+    fn a_file_fetched_over_plain_http_says_so_even_on_an_https_portal() {
+        // The defect this guards, found by calling the live tool: the national
+        // catalog is HTTPS but harvests the sector portals, so its resource
+        // download URLs point at `http://www.openculture.gov.tn/…`. Keying the
+        // caveat off the portal's scheme meant a file really fetched in the
+        // clear came back with an empty `caveats` array.
+        let url = Url::parse(
+            "http://www.openculture.gov.tn/dataset/13224f07/resource/309c3fd4/download/x.xlsx",
+        )
+        .expect("url");
+
+        let envelope = finish(
+            (),
+            &PortalProfile::of(PortalId::DataGovTn),
+            Some(&url),
+            Vec::new(),
+        );
+
+        assert!(
+            envelope.caveats.iter().any(|c| matches!(
+                c,
+                Caveat::PlaintextTransport { host } if host == "www.openculture.gov.tn"
+            )),
+            "a file downloaded over plain HTTP reported no plaintext caveat: {:?}",
+            envelope.caveats
+        );
+        // And the sentence form must reach the model, not just the tag.
+        assert!(
+            envelope
+                .warnings
+                .iter()
+                .any(|w| w.contains("www.openculture.gov.tn")),
+            "the caveat has no sentence a model would read: {:?}",
+            envelope.warnings
+        );
+    }
+
+    #[test]
+    fn an_https_download_adds_no_transport_caveat() {
+        let url = Url::parse("https://catalog.data.gov.tn/dataset/x/download/y.csv").expect("url");
+        let envelope = finish(
+            (),
+            &PortalProfile::of(PortalId::DataGovTn),
+            Some(&url),
+            Vec::new(),
+        );
+        assert!(envelope.caveats.is_empty(), "{:?}", envelope.caveats);
+    }
+
+    #[test]
+    fn the_same_plaintext_host_is_not_reported_twice() {
+        // openculture serving its own file: the portal caveat and the download
+        // caveat name the same host, and two identical warnings read as two
+        // separate problems.
+        let url =
+            Url::parse("http://www.openculture.gov.tn/dataset/x/download/y.csv").expect("url");
+        let envelope = finish(
+            (),
+            &PortalProfile::of(PortalId::Openculture),
+            Some(&url),
+            Vec::new(),
+        );
+
+        let plaintext = envelope
+            .caveats
+            .iter()
+            .filter(|c| matches!(c, Caveat::PlaintextTransport { .. }))
+            .count();
+        assert_eq!(plaintext, 1, "{:?}", envelope.caveats);
     }
 
     #[test]

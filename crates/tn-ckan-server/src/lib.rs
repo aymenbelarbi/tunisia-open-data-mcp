@@ -54,7 +54,7 @@ pub use resource_map::{
 };
 pub use rows::{
     QueryArgs, QueryColumn, QueryOutcome, QueryResult, ReadArgs, TabularColumn, TabularResult,
-    parsed_file_cache,
+    parsed_file_cache, read_tabular,
 };
 pub use runtime::{init_tracing, serve_remote, serve_stdio};
 pub use server::{
