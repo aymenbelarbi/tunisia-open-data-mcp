@@ -1,0 +1,134 @@
+//! The observation tool, end to end against the live portal.
+//!
+//! The fixture tests in `observations.rs` prove the parser matches what the
+//! portal sent *once*. This proves the whole path still works today: catalogue
+//! lookup, dimension resolution, request construction, transport, parsing, and
+//! the empty-result diagnosis.
+//!
+//! Kept out of default CI because it needs the portal, which is slow and has
+//! been taken down once already by unthrottled probing.
+//!
+//! ```sh
+//! cargo test -p tn-ins-client --features live-tests --test observations_live -- --ignored --nocapture
+//! ```
+
+#![cfg(feature = "live-tests")]
+#![allow(clippy::expect_used, clippy::unwrap_used, clippy::print_stdout)]
+
+use tn_ins_client::{Frequency, InsClient, Outcome, Selection};
+
+const CUBE: &str = "C_NSO";
+const INDICATOR: &str = "27523489"; // Superficie agricole utilisée totale (SAU)
+const REGION: &str = "0"; // Tunisie
+const DIM_INDICATORS: &str = "RDS_DICT_INDICATORS_NSO";
+const DIM_REGIONS: &str = "RDS_DICT_REGIONS_NSO";
+
+fn selection(indicator: &str) -> Selection {
+    Selection::new(CUBE)
+        .with(DIM_INDICATORS, indicator)
+        .with(DIM_REGIONS, REGION)
+}
+
+#[tokio::test]
+#[ignore = "hits the live INS portal"]
+async fn observations_still_arrive() {
+    let client = InsClient::new().expect("client");
+    let catalogue = match client.structure().await {
+        Ok(c) => c,
+        Err(e) => {
+            println!("portal not answering ({e}); skipping rather than failing");
+            return;
+        }
+    };
+
+    // ---- borders ---------------------------------------------------------
+    let borders = client
+        .data_borders(&selection(INDICATOR))
+        .await
+        .expect("borders");
+    println!("borders: {}..{}", borders.start, borders.finish);
+    assert!(!borders.is_empty(), "this indicator should have data");
+    assert!(borders.start >= 1900 && borders.finish >= borders.start);
+
+    // ---- data over that range -------------------------------------------
+    let from = borders.start.to_string();
+    let to = borders.finish.to_string();
+    let series = client
+        .data(&selection(INDICATOR), Some((&from, &to)))
+        .await
+        .expect("data");
+
+    println!("observations: {}", series.len());
+    assert!(!series.is_empty(), "the borders promised data");
+    assert_eq!(
+        series.interpret(&borders),
+        Outcome::Data,
+        "a non-empty series is data"
+    );
+
+    let first = series.observations.first().expect("first");
+    println!(
+        "first: {} = {:?} ({})",
+        first.period.raw, first.value, first.raw_value
+    );
+    assert_eq!(first.period.frequency, Frequency::Annual);
+    assert!(first.value.is_some(), "values should parse as numbers");
+    assert_eq!(
+        first.coordinates.get(DIM_INDICATORS).map(String::as_str),
+        Some(INDICATOR),
+        "the portal echoes the selection back on every observation"
+    );
+
+    // The count should match the range the borders reported. If it stops
+    // matching, either the portal changed or the period filter stopped being
+    // applied — and the second is the dangerous one.
+    let expected = usize::try_from(borders.finish - borders.start + 1).unwrap_or(0);
+    assert_eq!(
+        series.len(),
+        expected,
+        "expected one observation per year in {from}..{to}"
+    );
+
+    // ---- the two kinds of nothing ---------------------------------------
+    //
+    // The distinction the spec requires, checked against the live portal
+    // rather than only against a recorded fixture.
+    let outside = client
+        .data(&selection(INDICATOR), Some(("2200", "2210")))
+        .await
+        .expect("far-future window");
+    assert!(outside.is_empty());
+    assert_eq!(
+        outside.interpret(&borders),
+        Outcome::OutsideRange {
+            available_from: borders.start,
+            available_to: borders.finish,
+        },
+        "data exists, just not then"
+    );
+
+    let nonexistent = selection("99999999");
+    let no_borders = client.data_borders(&nonexistent).await.expect("borders");
+    let nothing = client.data(&nonexistent, None).await.expect("data");
+    assert!(no_borders.is_empty(), "a fake indicator has no range");
+    assert_eq!(
+        nothing.interpret(&no_borders),
+        Outcome::NoSuchSelection,
+        "no data at any period — widening the window will not help"
+    );
+
+    // ---- the guard -------------------------------------------------------
+    //
+    // Not sent to the portal: an unknown dimension id drops the filter and
+    // returns the whole cube, 29 MB on C_NSO. The point of the check is that
+    // this request never leaves the process.
+    let reckless = Selection::new(CUBE).with("RDS_DICT_NOPE", "1");
+    let err = client
+        .checked_data(&catalogue, &reckless, None)
+        .await
+        .expect_err("an unknown dimension must be refused locally");
+    println!("guard: {err}");
+    assert!(err.to_string().contains("RDS_DICT_NOPE"));
+
+    println!("\nall live assertions passed");
+}

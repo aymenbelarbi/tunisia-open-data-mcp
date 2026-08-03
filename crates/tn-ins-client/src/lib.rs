@@ -30,23 +30,36 @@
 //! `<Dimension/>` — indistinguishable from a dimension that genuinely has no
 //! elements. Always assert on the element count, never on the status alone.
 //!
-//! # `GetData` is not yet mapped
+//! # `GetData`, and where its schema came from
 //!
-//! The response root is `<Series State="…"/>`, and the state distinguishes a
-//! parseable request from an unparseable one: a body that is not a
-//! `QueryMessage` returns `IncorrectRequest`, while any `QueryMessage` returns
-//! `Success` — with an **empty** `Series`, regardless of what the selection
-//! contains. Eight candidate selection schemas were probed and all behaved
-//! identically, including deliberately nonsensical ones, so the server appears
-//! to ignore unrecognised children rather than reject them.
+//! Not from guessing. The response root is `<Series State="…"/>`, and the state
+//! distinguishes a parseable request from an unparseable one: a body that is
+//! not a `QueryMessage` returns `IncorrectRequest`, while any `QueryMessage`
+//! returns `Success`. Eight candidate selection schemas were probed and all
+//! behaved identically, including deliberately nonsensical ones — the server
+//! ignores unrecognised children rather than rejecting them, so a wrong schema
+//! and an empty result are the same document.
 //!
-//! Untried and worth trying first: the `<Period From To Frequency>` plus
-//! `<DataWhere><Dimension Id=…><Element>…</Element></Dimension></DataWhere>`
-//! shape that the original spec proposed. See
-//! `docs/07-reference/RECON-2026-08.md` §5 for the full probe log.
+//! The portal documents its own API at `http://dataportal.ins.tn/en/Api`, and
+//! the 79-page user guide points there. Transcribing that page ended the hunt:
 //!
-//! Time format is `yyyy` for annual data and `m.yyyy` for monthly. The
-//! catalogue holds 78 cubes: `C_NSO` plus 77 `OBJ*`.
+//! ```xml
+//! <QueryMessage SourceId='C_NSO'>
+//!   <Period From='2000' To='2014' Frequency='Y|M'></Period>
+//!   <DataWhere>
+//!     <Dimension Id='RDS_DICT_INDICATORS_NSO'><Element>27523489</Element></Dimension>
+//!   </DataWhere>
+//! </QueryMessage>                        → 15 annual observations
+//! ```
+//!
+//! Note `SourceId` is an **attribute** here, unlike `GetDimensionElements`
+//! where the parameters are child elements. Time format is `yyyy` for annual
+//! data and `m.yyyy` for monthly; `Frequency` is a mask, `'Y|M'`.
+//!
+//! See [`observations`] for the response shape, how the two kinds of "nothing"
+//! are told apart, and the unknown-dimension footgun that returns 29 MB.
+//!
+//! The catalogue holds 78 cubes: `C_NSO` plus 77 `OBJ*`.
 //!
 //! # Invariants
 //!
@@ -67,6 +80,7 @@ mod catalogue;
 mod client;
 mod elements;
 mod error;
+mod observations;
 mod server;
 mod xml;
 
@@ -74,6 +88,10 @@ pub use catalogue::{Catalogue, Cube, Dimension, DimensionKind, parse_structure};
 pub use client::{BASE_URL, InsClient, Operation};
 pub use elements::{Attribution, DimensionElements, Element, Match, parse_dimension_elements};
 pub use error::InsError;
+pub use observations::{
+    DataBorders, Frequency, Observation, Outcome, Period, Selection, Series, parse_borders,
+    parse_series,
+};
 pub use server::{
     CubeDetail, CubeList, CubeSummary, IndicatorMatch, IndicatorSearch, InsMcpServer,
 };

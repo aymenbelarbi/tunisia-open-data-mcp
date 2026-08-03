@@ -8,6 +8,53 @@
 - **Target language:** Rust
 - **Dependency model:** Standalone; not CKAN.
 
+## 0.1 Implementation status — 2026-08-03
+
+Built and merged. Four tools over all four WebApi operations.
+
+| Spec name | Implemented as | Notes |
+|---|---|---|
+| `searchstatisticalcubes` | `list_ins_cubes` | 78 cubes: `C_NSO` plus 77 `OBJ*` |
+| `listcubedimensions` | `describe_ins_cube` | |
+| `resolvedimensionelement` | `search_ins_indicators` | Accent-folding search over a 7,361-node tree |
+| `getobservations` | `get_ins_observations` | |
+| `refreshcatalogue` | *not a tool* | Caching is internal; a refresh tool would expose an operational lever to a model |
+
+Four spec claims turned out to be wrong against the live portal, all recorded in
+`RECON-2026-08.md` §5:
+
+1. **`C_FOREIGNTRADE` does not exist here.** It is a stock Prognoz sample. The real
+   foreign-trade cube is `OBJ5259409`.
+2. **`GetDimensionElements` takes child elements, not attributes.** The attribute form
+   returns `Success` with an empty dimension.
+3. **The indicator dimension is a tree, not a list** — 7,361 elements, 1,266 with
+   children, nested seven deep. Paths are load-bearing: names repeat across branches.
+4. **`GetData` uses an attribute for `SourceId`**, disagreeing with
+   `GetDimensionElements` in the same API.
+
+### §7's "empty cube vs no-data cube" requirement
+
+Satisfied, and it needed a second operation to satisfy. `GetData` returns an identical
+63-byte document for *every* kind of absence — wrong period, nonexistent element,
+grouping node, nonexistent cube. **`GetDataBorders` is what tells them apart**: `0..0`
+means the selection has no data at any period, while a real range alongside an empty
+`GetData` means the window was wrong. `get_ins_observations` calls it whenever the result
+is empty and reports which case it is.
+
+### §3's attribution invariant
+
+Satisfied, but **not** from the observation response — `GetData` carries no `SOURCES`,
+`METHODOLOGY` or `TIMESTAMP`. Attribution comes from the indicator element's own metadata,
+which is fetched during search and therefore known before any value is requested. That
+makes the invariant structural rather than a step someone must remember.
+
+### One hazard the spec did not anticipate
+
+An unrecognised `<Dimension Id>` is **not rejected** — the portal drops the constraint and
+returns the whole cube. One mistyped id on `C_NSO` returns **251,141 observations and
+29 MB** with `State="Success"`. Dimension ids are therefore resolved from the cube rather
+than accepted as tool arguments, and validated before any request is sent.
+
 ## 1. Domain and use cases
 The INS portal holds statistical cubes for GDP, employment, population, CPI, trade, SDGs, and related time-series data.
 

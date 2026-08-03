@@ -3,8 +3,8 @@
 //! Unlike the four CKAN portals this is a Prognoz BI platform speaking plain
 //! XML over HTTP — no JSON, no REST, no WSDL, and **no HTTPS**: port 443 resets.
 //!
-//! It exposes the catalogue and the indicator dictionary. It deliberately
-//! exposes no observation tool; see `tn_ins_client::server` for why.
+//! It exposes the catalogue, the indicator dictionary and the observations
+//! themselves.
 
 use anyhow::{Context as _, Result};
 use rmcp::ServiceExt as _;

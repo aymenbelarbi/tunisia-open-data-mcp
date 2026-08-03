@@ -1,0 +1,869 @@
+//! Observations, and the two operations that return them.
+//!
+//! # The request schema, and where it came from
+//!
+//! Not from guessing. Eight rounds of that produced nothing, because the portal
+//! answers `Success` with an empty `<Series/>` for *any* `QueryMessage`: it
+//! ignores children it does not recognise rather than rejecting them, so a
+//! wrong schema and an empty result look identical.
+//!
+//! The portal documents its own API at `http://dataportal.ins.tn/en/Api`, and
+//! the user guide points there. Transcribing that page took one request:
+//!
+//! ```xml
+//! <QueryMessage SourceId='C_NSO'>
+//!   <Period From='2000' To='2014' Frequency='Y|M'></Period>
+//!   <DataWhere>
+//!     <Dimension Id='RDS_DICT_INDICATORS_NSO'><Element>27523489</Element></Dimension>
+//!     <Dimension Id='RDS_DICT_REGIONS_NSO'><Element>0</Element></Dimension>
+//!   </DataWhere>
+//! </QueryMessage>
+//! ```
+//!
+//! `SourceId` is an **attribute**, unlike `GetDimensionElements` where the
+//! parameters are child elements. `Frequency` is a mask, not one value:
+//! `'Y|M'`. Dates are `yyyy` for annual and `m.yyyy` for monthly data.
+//!
+//! # Absence has two meanings and one representation
+//!
+//! `GetData` returns `<Series State="Success"/>` — sixty-three bytes, no
+//! `<Set>` elements — for *every* kind of nothing. Measured, all identical:
+//!
+//! | Request | `GetData` |
+//! |---|---|
+//! | Period outside the data range | `Success`, 0 sets |
+//! | Element id that does not exist | `Success`, 0 sets |
+//! | Element id that is a grouping node | `Success`, 0 sets |
+//! | Cube id that does not exist | `Success`, 0 sets |
+//!
+//! The specification requires "empty cube" and "no data for this selection" to
+//! be distinguishable, and `GetData` alone cannot do it. **`GetDataBorders`
+//! can**: it reports `0..0` for a selection that has no data at all, and a real
+//! range for one that does. So [`DataBorders::is_empty`] is what separates
+//! *"widen your window"* from *"that selection does not exist"*, and
+//! [`Series::interpret`] pairs the two into one answer.
+//!
+//! # An unknown dimension id returns the entire cube
+//!
+//! The sharpest edge here. A `<Dimension Id='…'>` the cube does not have is not
+//! rejected — the constraint is silently dropped. Measured on `C_NSO`: one
+//! mistyped dimension id turned a 15-observation request into **251,141
+//! observations and 29 MB**.
+//!
+//! That is a typo away at all times, so [`Selection::validate_against`] refuses
+//! a dimension id the cube does not declare, before the request is sent. The
+//! check is not defensive programming for its own sake: without it the failure
+//! mode is a multi-megabyte response that a model then tries to read.
+//!
+//! # Attribution is not in the response
+//!
+//! `GetData` carries no `SOURCES`, `METHODOLOGY`, `TIMESTAMP` or `COMMENT` —
+//! only the dimension coordinates and `UNITS`. Confirmed by probing for each.
+//!
+//! So the spec's *"no observation payload without source attribution"* cannot
+//! be satisfied from a `GetData` response alone. It is satisfied instead from
+//! the indicator element's own metadata, which is fetched before any
+//! observation and is therefore available as a required field rather than a
+//! remembered step. See [`crate::Attribution`].
+
+use std::collections::BTreeMap;
+
+use quick_xml::events::Event;
+
+use crate::error::InsError;
+use crate::xml::reject_dtd;
+
+/// How often a value is measured.
+///
+/// The portal prefixes every period with one of these, `YEARS:2000`. Only
+/// `YEARS` has been observed on this portal — the API page says the service
+/// "currently provides annual and monthly data" — so anything else is preserved
+/// verbatim rather than guessed at.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Frequency {
+    /// `YEARS:2000`.
+    Annual,
+    /// `MONTHS:…`. Documented by the portal; not yet observed here.
+    Monthly,
+    /// Anything else, kept as sent.
+    ///
+    /// A variant rather than an error: a frequency we have not seen is a reason
+    /// to report the label unparsed, not to drop an observation the portal was
+    /// willing to give.
+    Other(String),
+}
+
+impl Frequency {
+    fn parse(tag: &str) -> Self {
+        match tag {
+            "YEARS" => Self::Annual,
+            "MONTHS" => Self::Monthly,
+            other => Self::Other(other.to_owned()),
+        }
+    }
+}
+
+/// When an observation was measured.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
+pub struct Period {
+    /// How often, from the prefix.
+    pub frequency: Frequency,
+    /// The period itself — `2000` for annual data.
+    pub label: String,
+    /// Exactly as the portal wrote it, `YEARS:2000`.
+    ///
+    /// Kept because the parsed halves are a convenience and this is the fact.
+    pub raw: String,
+}
+
+impl Period {
+    /// Split `YEARS:2000` into its parts.
+    ///
+    /// A period with no separator keeps the whole string as its label and an
+    /// `Other("")` frequency, rather than failing: the value is still real.
+    #[must_use]
+    pub fn parse(raw: &str) -> Self {
+        match raw.split_once(':') {
+            Some((tag, label)) => Self {
+                frequency: Frequency::parse(tag),
+                label: label.to_owned(),
+                raw: raw.to_owned(),
+            },
+            None => Self {
+                frequency: Frequency::Other(String::new()),
+                label: raw.to_owned(),
+                raw: raw.to_owned(),
+            },
+        }
+    }
+}
+
+/// One measured value.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, schemars::JsonSchema)]
+pub struct Observation {
+    /// When.
+    pub period: Period,
+    /// Which cell: dimension id to element key, e.g.
+    /// `RDS_DICT_INDICATORS_NSO` to `27523489`.
+    ///
+    /// A map rather than named fields, because the dimensions differ per cube
+    /// and hard-coding `C_NSO`'s three would make this type portal-specific.
+    pub coordinates: BTreeMap<String, String>,
+    /// The value, when it parses as a number.
+    pub value: Option<f64>,
+    /// The value exactly as sent — `9031580.0000000000`.
+    ///
+    /// Kept alongside the parsed number because the portal's own formatting
+    /// carries its notion of precision, and because a value that fails to parse
+    /// must still be reportable rather than silently dropped.
+    pub raw_value: String,
+}
+
+/// A `GetData` response.
+#[derive(Debug, Clone, Default, serde::Serialize, schemars::JsonSchema)]
+pub struct Series {
+    /// Every value returned, in the order the portal sent them.
+    pub observations: Vec<Observation>,
+}
+
+impl Series {
+    /// How many values.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.observations.len()
+    }
+
+    /// Whether the portal returned nothing.
+    ///
+    /// On its own this does **not** mean the selection is wrong — see the
+    /// module documentation and [`Self::interpret`].
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.observations.is_empty()
+    }
+
+    /// Every distinct dimension seen across the observations.
+    #[must_use]
+    pub fn dimensions(&self) -> Vec<&str> {
+        let mut seen: Vec<&str> = self
+            .observations
+            .iter()
+            .flat_map(|o| o.coordinates.keys().map(String::as_str))
+            .collect();
+        seen.sort_unstable();
+        seen.dedup();
+        seen
+    }
+
+    /// What an empty result means, given what the borders say.
+    ///
+    /// The one place the two operations are combined, so no caller has to
+    /// remember that `GetData` cannot answer this by itself.
+    #[must_use]
+    pub fn interpret(&self, borders: &DataBorders) -> Outcome {
+        if !self.is_empty() {
+            return Outcome::Data;
+        }
+        if borders.is_empty() {
+            Outcome::NoSuchSelection
+        } else {
+            Outcome::OutsideRange {
+                available_from: borders.start,
+                available_to: borders.finish,
+            }
+        }
+    }
+}
+
+/// Why a `GetData` request produced what it produced.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
+#[serde(tag = "outcome", rename_all = "snake_case")]
+pub enum Outcome {
+    /// Observations were returned.
+    Data,
+    /// The selection has data, but not in the requested window.
+    ///
+    /// Actionable: the caller should widen the period.
+    OutsideRange {
+        /// First period with data.
+        available_from: i64,
+        /// Last period with data.
+        available_to: i64,
+    },
+    /// The selection has no data at all — a wrong element, a grouping node, or
+    /// a cube that does not exist.
+    ///
+    /// Not actionable by widening the window, which is precisely why it must
+    /// not be reported as [`Self::OutsideRange`].
+    NoSuchSelection,
+}
+
+/// A `GetDataBorders` response: the period a selection covers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
+pub struct DataBorders {
+    /// First period with data.
+    pub start: i64,
+    /// Last period with data.
+    pub finish: i64,
+}
+
+impl DataBorders {
+    /// Whether the selection has no data at all.
+    ///
+    /// The portal signals this as `0..0` rather than as an error or an empty
+    /// document. Measured against a nonexistent element id, a grouping node and
+    /// a nonexistent cube — all three return `<Start>0</Start><Finish>0</Finish>`.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.start == 0 && self.finish == 0
+    }
+}
+
+/// Parse a `<Series>` document.
+///
+/// # Errors
+///
+/// - [`InsError::DtdRefused`] if the document declares a DTD.
+/// - [`InsError::PortalStatus`] if `State` is not `Success` — `IncorrectRequest`
+///   is what a `QueryMessage` with no `DataWhere` gets.
+/// - [`InsError::Malformed`] if the XML does not parse.
+pub fn parse_series(xml: &str) -> Result<Series, InsError> {
+    reject_dtd(xml, "GetData")?;
+    let mut reader = quick_xml::Reader::from_str(xml);
+    reader.config_mut().trim_text(true);
+
+    let mut series = Series::default();
+    let mut pending: Option<Observation> = None;
+    let mut text = String::new();
+
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(e)) if e.name().as_ref() == b"Series" => {
+                let state = crate::xml::attr(&e, "State");
+                crate::xml::check_status(&state, "GetData")?;
+            }
+            Ok(Event::Empty(e)) if e.name().as_ref() == b"Series" => {
+                // `<Series State="Success"/>` — a well-formed nothing.
+                let state = crate::xml::attr(&e, "State");
+                crate::xml::check_status(&state, "GetData")?;
+                return Ok(series);
+            }
+            Ok(Event::Start(e)) if e.name().as_ref() == b"Set" => {
+                pending = Some(observation_from(&e));
+                text.clear();
+            }
+            Ok(Event::Empty(e)) if e.name().as_ref() == b"Set" => {
+                // A `<Set/>` with no text is a coordinate with no value: kept,
+                // with `value: None`, because "the portal listed this cell and
+                // gave nothing" is different from "this cell was not mentioned".
+                series.observations.push(observation_from(&e));
+            }
+            Ok(Event::Text(t)) if pending.is_some() => {
+                text.push_str(&t.xml10_content().unwrap_or_default());
+            }
+            Ok(Event::End(e)) if e.name().as_ref() == b"Set" => {
+                if let Some(mut observation) = pending.take() {
+                    observation.raw_value = text.trim().to_owned();
+                    observation.value = observation.raw_value.parse().ok();
+                    series.observations.push(observation);
+                }
+                text.clear();
+            }
+            Ok(Event::Eof) => break,
+            Ok(_) => {}
+            Err(e) => {
+                return Err(InsError::Malformed {
+                    operation: "GetData",
+                    detail: e.to_string(),
+                });
+            }
+        }
+    }
+
+    Ok(series)
+}
+
+/// Read a `<Set>`'s attributes into coordinates.
+///
+/// `Period` is lifted out; every other attribute is a dimension coordinate.
+/// Treating them positionally would break the moment a cube declares its
+/// dimensions in a different order, which is not something we control.
+fn observation_from(event: &quick_xml::events::BytesStart<'_>) -> Observation {
+    let mut coordinates = BTreeMap::new();
+    let mut period = Period::parse("");
+
+    for attribute in event.attributes().flatten() {
+        let key = String::from_utf8_lossy(attribute.key.as_ref()).into_owned();
+        let raw = String::from_utf8_lossy(&attribute.value);
+        let value = quick_xml::escape::unescape(&raw)
+            .map(std::borrow::Cow::into_owned)
+            .unwrap_or_else(|_| raw.into_owned());
+
+        if key == "Period" {
+            period = Period::parse(&value);
+        } else {
+            coordinates.insert(key, value);
+        }
+    }
+
+    Observation {
+        period,
+        coordinates,
+        value: None,
+        raw_value: String::new(),
+    }
+}
+
+/// Parse a `<Borders>` document.
+///
+/// # Errors
+///
+/// As [`parse_series`], except that this document reports its status in
+/// `Status` rather than `State` — a difference in the portal, not a typo here.
+pub fn parse_borders(xml: &str) -> Result<DataBorders, InsError> {
+    reject_dtd(xml, "GetDataBorders")?;
+    let mut reader = quick_xml::Reader::from_str(xml);
+    reader.config_mut().trim_text(true);
+
+    let mut start = None;
+    let mut finish = None;
+    let mut field: Option<&'static str> = None;
+
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(e)) => match e.name().as_ref() {
+                b"Borders" => {
+                    // `Status`, not `State`. `GetData` uses the other one.
+                    let status = crate::xml::attr(&e, "Status");
+                    crate::xml::check_status(&status, "GetDataBorders")?;
+                }
+                b"Start" => field = Some("start"),
+                b"Finish" => field = Some("finish"),
+                _ => {}
+            },
+            Ok(Event::Text(t)) => {
+                if let Some(which) = field.take() {
+                    let parsed = t.xml10_content().unwrap_or_default().trim().parse().ok();
+                    if which == "start" {
+                        start = parsed;
+                    } else {
+                        finish = parsed;
+                    }
+                }
+            }
+            Ok(Event::End(_)) => field = None,
+            Ok(Event::Eof) => break,
+            Ok(_) => {}
+            Err(e) => {
+                return Err(InsError::Malformed {
+                    operation: "GetDataBorders",
+                    detail: e.to_string(),
+                });
+            }
+        }
+    }
+
+    match (start, finish) {
+        (Some(start), Some(finish)) => Ok(DataBorders { start, finish }),
+        _ => Err(InsError::Malformed {
+            operation: "GetDataBorders",
+            detail: "response carried no <Start>/<Finish> pair".to_owned(),
+        }),
+    }
+}
+
+/// What to ask for: one cube, and one or more elements per dimension.
+#[derive(Debug, Clone, Default)]
+pub struct Selection {
+    /// Cube id, e.g. `C_NSO`.
+    pub cube: String,
+    /// Dimension id to the element keys wanted from it.
+    pub dimensions: BTreeMap<String, Vec<String>>,
+}
+
+impl Selection {
+    /// A selection over one cube.
+    #[must_use]
+    pub fn new(cube: impl Into<String>) -> Self {
+        Self {
+            cube: cube.into(),
+            dimensions: BTreeMap::new(),
+        }
+    }
+
+    /// Constrain one dimension to one element.
+    #[must_use]
+    pub fn with(mut self, dimension: impl Into<String>, element: impl Into<String>) -> Self {
+        self.dimensions
+            .entry(dimension.into())
+            .or_default()
+            .push(element.into());
+        self
+    }
+
+    /// Refuse dimension ids the cube does not declare.
+    ///
+    /// **This is a safety check, not tidiness.** An unrecognised
+    /// `<Dimension Id>` is not rejected by the portal — the constraint is
+    /// silently dropped and the whole cube comes back. Measured on `C_NSO`:
+    /// one mistyped dimension id turned a 15-observation request into 251,141
+    /// observations and 29 MB, with `State="Success"` throughout.
+    ///
+    /// # Errors
+    ///
+    /// [`InsError::NotFound`] naming the dimension, and listing what the cube
+    /// does have — a caller who mistyped one id should not have to go and look
+    /// the others up.
+    pub fn validate_against(&self, available: &[String]) -> Result<(), InsError> {
+        for id in self.dimensions.keys() {
+            if !available.iter().any(|a| a == id) {
+                return Err(InsError::NotFound {
+                    kind: "dimension",
+                    query: format!(
+                        "{id} is not a dimension of {}. Sending it anyway would drop \
+                         the filter and return the entire cube",
+                        self.cube
+                    ),
+                    // The cube's real dimensions, so a mistyped id does not
+                    // cost a round trip to find out what was meant.
+                    suggestions: available.to_vec(),
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// The `<DataWhere>` block.
+    #[must_use]
+    pub fn data_where(&self) -> String {
+        let mut out = String::from("<DataWhere>");
+        for (dimension, elements) in &self.dimensions {
+            out.push_str(&format!("<Dimension Id='{}'>", escape(dimension)));
+            for element in elements {
+                out.push_str(&format!("<Element>{}</Element>", escape(element)));
+            }
+            out.push_str("</Dimension>");
+        }
+        out.push_str("</DataWhere>");
+        out
+    }
+
+    /// A `GetData` request body.
+    ///
+    /// `period` is `(from, to)` in the portal's format: `yyyy` for annual data,
+    /// `m.yyyy` for monthly. Omitting it asks for everything the selection has.
+    #[must_use]
+    pub fn get_data_request(&self, period: Option<(&str, &str)>) -> String {
+        let period = period.map_or_else(String::new, |(from, to)| {
+            // `Y|M` is a mask, as the portal's own example writes it. Asking for
+            // `Y` alone would return nothing for a monthly cube, which looks
+            // exactly like a wrong selection.
+            format!(
+                "<Period From='{}' To='{}' Frequency='Y|M'></Period>",
+                escape(from),
+                escape(to)
+            )
+        });
+        format!(
+            "<QueryMessage SourceId='{}'>{period}{}</QueryMessage>",
+            escape(&self.cube),
+            self.data_where()
+        )
+    }
+
+    /// A `GetDataBorders` request body. Never carries a period — the period is
+    /// what it reports.
+    #[must_use]
+    pub fn get_data_borders_request(&self) -> String {
+        format!(
+            "<QueryMessage SourceId='{}'>{}</QueryMessage>",
+            escape(&self.cube),
+            self.data_where()
+        )
+    }
+}
+
+/// Escape a value for use in single-quoted XML attributes and in text.
+///
+/// Ids come from tool arguments, so they are untrusted even though they look
+/// like identifiers. Interpolating one unescaped would let a caller close the
+/// attribute and write their own elements into the request.
+fn escape(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('\'', "&apos;")
+        .replace('"', "&quot;")
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    const SERIES: &str = include_str!("../../../fixtures/ins/getdata_series.xml");
+    const EMPTY: &str = include_str!("../../../fixtures/ins/getdata_empty.xml");
+    const INCORRECT: &str = include_str!("../../../fixtures/ins/getdata_incorrect_request.xml");
+    const BORDERS: &str = include_str!("../../../fixtures/ins/getdataborders_range.xml");
+    const BORDERS_NONE: &str = include_str!("../../../fixtures/ins/getdataborders_none.xml");
+
+    // ------------------------------------------------------------- series
+
+    #[test]
+    fn the_recorded_series_parses_into_fifteen_annual_observations() {
+        let series = parse_series(SERIES).expect("the recorded response parses");
+        assert_eq!(series.len(), 15, "2000..2014 inclusive");
+        assert!(!series.is_empty());
+
+        let first = series.observations.first().expect("first");
+        assert_eq!(first.period.frequency, Frequency::Annual);
+        assert_eq!(first.period.label, "2000");
+        assert_eq!(first.period.raw, "YEARS:2000");
+    }
+
+    #[test]
+    fn values_are_parsed_but_the_portals_own_formatting_is_kept() {
+        // The portal sends `9031580.0000000000`. The number is what a caller
+        // computes with; the string is what it actually said, including its
+        // notion of precision.
+        let series = parse_series(SERIES).unwrap();
+        let first = series.observations.first().unwrap();
+        assert_eq!(first.raw_value, "9031580.0000000000");
+        assert!((first.value.unwrap() - 9_031_580.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn coordinates_are_keyed_by_dimension_id_not_by_position() {
+        // Cubes declare their dimensions in whatever order they like, and we do
+        // not control that order.
+        let series = parse_series(SERIES).unwrap();
+        let first = series.observations.first().unwrap();
+        assert_eq!(
+            first
+                .coordinates
+                .get("RDS_DICT_INDICATORS_NSO")
+                .map(String::as_str),
+            Some("27523489")
+        );
+        assert_eq!(
+            first
+                .coordinates
+                .get("RDS_DICT_REGIONS_NSO")
+                .map(String::as_str),
+            Some("0")
+        );
+        assert_eq!(
+            first.coordinates.get("UNITS").map(String::as_str),
+            Some("1")
+        );
+        // `Period` is lifted out rather than left among the coordinates.
+        assert!(!first.coordinates.contains_key("Period"));
+    }
+
+    #[test]
+    fn the_years_run_continuously_across_the_borders_range() {
+        let series = parse_series(SERIES).unwrap();
+        let years: Vec<&str> = series
+            .observations
+            .iter()
+            .map(|o| o.period.label.as_str())
+            .collect();
+        assert_eq!(years.first(), Some(&"2000"));
+        assert_eq!(years.last(), Some(&"2014"));
+        assert_eq!(years.len(), 15);
+    }
+
+    #[test]
+    fn the_dimensions_of_a_series_are_discoverable() {
+        let series = parse_series(SERIES).unwrap();
+        assert_eq!(
+            series.dimensions(),
+            ["RDS_DICT_INDICATORS_NSO", "RDS_DICT_REGIONS_NSO", "UNITS"]
+        );
+    }
+
+    // -------------------------------------------------------------- empty
+
+    #[test]
+    fn an_empty_series_parses_rather_than_failing() {
+        // `<Series State="Success"/>` is a well-formed answer meaning nothing,
+        // and treating it as a parse error would turn "no data" into "broken".
+        let series = parse_series(EMPTY).expect("empty is still success");
+        assert!(series.is_empty());
+        assert_eq!(series.len(), 0);
+    }
+
+    #[test]
+    fn an_incorrect_request_is_an_error_not_an_empty_result() {
+        // The one case the portal does reject: a QueryMessage with no
+        // DataWhere. Reporting it as "no data" would send a caller looking for
+        // data that was never asked for.
+        let err = parse_series(INCORRECT).unwrap_err();
+        assert!(
+            matches!(err, InsError::PortalStatus { .. }),
+            "expected a status error, got {err}"
+        );
+        assert!(err.to_string().contains("IncorrectRequest"), "{err}");
+    }
+
+    // ------------------------------------------------------------ borders
+
+    #[test]
+    fn borders_report_the_available_range() {
+        let borders = parse_borders(BORDERS).expect("recorded borders parse");
+        assert_eq!(borders.start, 2000);
+        assert_eq!(borders.finish, 2014);
+        assert!(!borders.is_empty());
+    }
+
+    #[test]
+    fn borders_of_zero_mean_the_selection_has_no_data_at_all() {
+        // Measured against a nonexistent element, a grouping node and a
+        // nonexistent cube — all three answer 0..0.
+        let borders = parse_borders(BORDERS_NONE).expect("recorded borders parse");
+        assert_eq!(borders.start, 0);
+        assert_eq!(borders.finish, 0);
+        assert!(borders.is_empty());
+    }
+
+    // --------------------------------------------------------- the answer
+
+    #[test]
+    fn the_two_kinds_of_nothing_are_told_apart() {
+        // The deliverable this module exists for. `GetData` returns exactly the
+        // same 63 bytes for both, so the distinction can only come from pairing
+        // it with the borders.
+        let empty = parse_series(EMPTY).unwrap();
+
+        let has_range = parse_borders(BORDERS).unwrap();
+        assert_eq!(
+            empty.interpret(&has_range),
+            Outcome::OutsideRange {
+                available_from: 2000,
+                available_to: 2014
+            },
+            "data exists, just not in the requested window — widen it"
+        );
+
+        let no_range = parse_borders(BORDERS_NONE).unwrap();
+        assert_eq!(
+            empty.interpret(&no_range),
+            Outcome::NoSuchSelection,
+            "no data at any period — widening will not help"
+        );
+    }
+
+    #[test]
+    fn a_non_empty_series_is_data_whatever_the_borders_say() {
+        let series = parse_series(SERIES).unwrap();
+        let borders = parse_borders(BORDERS).unwrap();
+        assert_eq!(series.interpret(&borders), Outcome::Data);
+    }
+
+    // ----------------------------------------------------- request shape
+
+    #[test]
+    fn the_request_matches_the_recorded_one() {
+        // The fixture is the request that produced `getdata_series.xml`, so
+        // this asserts the builder still generates what the portal answered.
+        let recorded = include_str!("../../../fixtures/ins/getdata_series.request.xml");
+        let built = Selection::new("C_NSO")
+            .with("RDS_DICT_INDICATORS_NSO", "27523489")
+            .with("RDS_DICT_REGIONS_NSO", "0")
+            .get_data_request(Some(("2000", "2014")));
+        assert_eq!(built, recorded.trim());
+    }
+
+    #[test]
+    fn the_borders_request_matches_the_recorded_one() {
+        let recorded = include_str!("../../../fixtures/ins/getdataborders_range.request.xml");
+        let built = Selection::new("C_NSO")
+            .with("RDS_DICT_INDICATORS_NSO", "27523489")
+            .with("RDS_DICT_REGIONS_NSO", "0")
+            .get_data_borders_request();
+        assert_eq!(built, recorded.trim());
+    }
+
+    #[test]
+    fn several_elements_of_one_dimension_are_listed_together() {
+        // The portal's own example does this for RDS_DICT_FT_PRODUCTS.
+        let request = Selection::new("C_NSO")
+            .with("RDS_DICT_REGIONS_NSO", "11")
+            .with("RDS_DICT_REGIONS_NSO", "12")
+            .get_data_request(None);
+        assert!(
+            request.contains(
+                "<Dimension Id='RDS_DICT_REGIONS_NSO'><Element>11</Element><Element>12</Element></Dimension>"
+            ),
+            "{request}"
+        );
+        assert!(!request.contains("<Period"), "no period was asked for");
+    }
+
+    #[test]
+    fn the_frequency_is_a_mask_not_a_single_value() {
+        // `Y` alone returns nothing for a monthly cube, which looks exactly
+        // like a wrong selection — the failure this project keeps hitting.
+        let request = Selection::new("C_NSO").get_data_request(Some(("2000", "2014")));
+        assert!(request.contains("Frequency='Y|M'"), "{request}");
+    }
+
+    // -------------------------------------------------------- the footgun
+
+    #[test]
+    fn an_unknown_dimension_id_is_refused_before_the_request_is_sent() {
+        // The sharpest edge on this portal: it does not reject an unknown
+        // dimension id, it drops the constraint. One typo on C_NSO returned
+        // 251,141 observations and 29 MB with State="Success".
+        let available = vec![
+            "RDS_DICT_INDICATORS_NSO".to_owned(),
+            "RDS_DICT_REGIONS_NSO".to_owned(),
+            "UNITS".to_owned(),
+        ];
+        let err = Selection::new("C_NSO")
+            .with("RDS_DICT_INDICATORS_NSO", "27523489")
+            .with("RDS_DICT_NOPE", "1")
+            .validate_against(&available)
+            .unwrap_err();
+
+        assert!(matches!(err, InsError::NotFound { .. }), "{err}");
+        let message = err.to_string();
+        assert!(message.contains("RDS_DICT_NOPE"), "{message}");
+        // And it lists what the cube does have, so a mistyped id does not cost
+        // a second round trip to find out.
+        assert!(message.contains("RDS_DICT_REGIONS_NSO"), "{message}");
+        assert!(message.contains("entire cube"), "{message}");
+    }
+
+    #[test]
+    fn a_valid_selection_passes_validation() {
+        let available = vec![
+            "RDS_DICT_INDICATORS_NSO".to_owned(),
+            "RDS_DICT_REGIONS_NSO".to_owned(),
+        ];
+        assert!(
+            Selection::new("C_NSO")
+                .with("RDS_DICT_INDICATORS_NSO", "27523489")
+                .validate_against(&available)
+                .is_ok()
+        );
+    }
+
+    #[test]
+    fn ids_are_escaped_so_a_caller_cannot_write_their_own_request() {
+        // Ids arrive as tool arguments. One that closes the attribute could
+        // otherwise append elements of its own.
+        let request = Selection::new("C_NSO'><Evil/><X SourceId='y")
+            .with("D", "1'><Element>2")
+            .get_data_request(None);
+        assert!(!request.contains("<Evil/>"), "{request}");
+        assert!(request.contains("&apos;"), "{request}");
+    }
+
+    // ------------------------------------------------------------- hostile
+
+    #[test]
+    fn a_dtd_is_refused_in_both_parsers() {
+        let bomb =
+            r#"<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><Series State="Success"/>"#;
+        assert!(matches!(
+            parse_series(bomb),
+            Err(InsError::DtdRefused { .. })
+        ));
+        let bomb =
+            r#"<!DOCTYPE x><Borders Status="Success"><Start>1</Start><Finish>2</Finish></Borders>"#;
+        assert!(matches!(
+            parse_borders(bomb),
+            Err(InsError::DtdRefused { .. })
+        ));
+    }
+
+    #[test]
+    fn a_set_with_no_value_is_kept_rather_than_dropped() {
+        // "The portal listed this cell and gave nothing" is a different fact
+        // from "this cell was not mentioned", and only one of them is missing
+        // data.
+        let xml = r#"<Series State="Success"><Set Period="YEARS:2001" D="1"/></Series>"#;
+        let series = parse_series(xml).unwrap();
+        assert_eq!(series.len(), 1);
+        let only = series.observations.first().unwrap();
+        assert_eq!(only.value, None);
+        assert_eq!(only.raw_value, "");
+        assert_eq!(only.period.label, "2001");
+    }
+
+    #[test]
+    fn a_non_numeric_value_is_reported_rather_than_dropped() {
+        let xml = r#"<Series State="Success"><Set Period="YEARS:2001" D="1">n/a</Set></Series>"#;
+        let series = parse_series(xml).unwrap();
+        let only = series.observations.first().unwrap();
+        assert_eq!(only.value, None);
+        assert_eq!(only.raw_value, "n/a");
+    }
+
+    #[test]
+    fn an_unseen_frequency_is_preserved_rather_than_guessed() {
+        let period = Period::parse("QUARTERS:2001Q1");
+        assert_eq!(period.frequency, Frequency::Other("QUARTERS".to_owned()));
+        assert_eq!(period.label, "2001Q1");
+        assert_eq!(period.raw, "QUARTERS:2001Q1");
+    }
+
+    #[test]
+    fn a_period_with_no_separator_still_yields_a_label() {
+        let period = Period::parse("2001");
+        assert_eq!(period.label, "2001");
+        assert_eq!(period.raw, "2001");
+    }
+
+    #[test]
+    fn borders_without_a_range_are_malformed_not_silently_zero() {
+        // Zero means "no data", which is a claim. A response that never said
+        // so must not be turned into one.
+        let err = parse_borders(r#"<Borders Status="Success"></Borders>"#).unwrap_err();
+        assert!(matches!(err, InsError::Malformed { .. }), "{err}");
+    }
+}

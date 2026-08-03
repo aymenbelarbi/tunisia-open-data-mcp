@@ -118,7 +118,7 @@ async fn tool_names_are_unique_within_and_across_servers() {
         }
     }
     assert!(
-        seen.len() >= 12,
+        seen.len() >= 13,
         "expected the full family surface, got {}",
         seen.len()
     );

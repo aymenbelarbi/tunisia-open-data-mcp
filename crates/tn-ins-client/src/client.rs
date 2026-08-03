@@ -6,6 +6,7 @@ use url::Url;
 use crate::catalogue::Catalogue;
 use crate::elements::DimensionElements;
 use crate::error::InsError;
+use crate::observations::{DataBorders, Selection, Series};
 
 /// The portal's base URL.
 ///
@@ -29,9 +30,12 @@ pub enum Operation {
     GetStructure,
     /// One dimension's elements.
     GetDimensionElements,
-    /// Observations. **Request schema not yet mapped** — see the crate docs.
+    /// Observations. Schema in [`crate::observations`].
     GetData,
-    /// The available period for a selection.
+    /// The period a selection has data for.
+    ///
+    /// The only way to tell "no data in your window" from "that selection does
+    /// not exist" — `GetData` returns the same empty document for both.
     GetDataBorders,
 }
 
@@ -172,6 +176,92 @@ impl InsClient {
         );
         let body = self.call(Operation::GetDimensionElements, &query).await?;
         crate::elements::parse_dimension_elements(&body)
+    }
+
+    /// The period a selection has data for.
+    ///
+    /// Worth calling *before* [`Self::data`], not after: it is the only way to
+    /// tell "no data in the window you asked for" from "that selection does not
+    /// exist", because `GetData` returns the same empty `<Series/>` for both.
+    ///
+    /// # Errors
+    ///
+    /// See [`InsError`]. A selection with no data is **not** an error — it is
+    /// reported as [`DataBorders::is_empty`].
+    pub async fn data_borders(&self, selection: &Selection) -> Result<DataBorders, InsError> {
+        let body = self
+            .call(
+                Operation::GetDataBorders,
+                &selection.get_data_borders_request(),
+            )
+            .await?;
+        crate::observations::parse_borders(&body)
+    }
+
+    /// Fetch observations.
+    ///
+    /// `period` is `(from, to)` in the portal's format — `yyyy` for annual data,
+    /// `m.yyyy` for monthly. `None` asks for everything the selection has.
+    ///
+    /// # Errors
+    ///
+    /// See [`InsError`]. An empty result is **not** an error; pair it with
+    /// [`Self::data_borders`] through [`Series::interpret`] to learn which kind
+    /// of nothing it is.
+    ///
+    /// # Panics
+    ///
+    /// Never. The dimension check below returns an error rather than panicking.
+    pub async fn data(
+        &self,
+        selection: &Selection,
+        period: Option<(&str, &str)>,
+    ) -> Result<Series, InsError> {
+        let body = self
+            .call(Operation::GetData, &selection.get_data_request(period))
+            .await?;
+        crate::observations::parse_series(&body)
+    }
+
+    /// [`Self::data`], with the selection checked against the cube first.
+    ///
+    /// **Prefer this.** An unrecognised `<Dimension Id>` is not rejected by the
+    /// portal — the constraint is silently dropped and the whole cube is
+    /// returned. Measured on `C_NSO`: one mistyped dimension id turned a
+    /// 15-observation request into 251,141 observations and 29 MB, with
+    /// `State="Success"` throughout.
+    ///
+    /// This costs one extra request for the catalogue, which the caller will
+    /// usually have cached anyway.
+    ///
+    /// # Errors
+    ///
+    /// [`InsError::NotFound`] if the cube does not exist or the selection names
+    /// a dimension it does not have; otherwise as [`Self::data`].
+    pub async fn checked_data(
+        &self,
+        catalogue: &Catalogue,
+        selection: &Selection,
+        period: Option<(&str, &str)>,
+    ) -> Result<Series, InsError> {
+        let cube = catalogue
+            .cubes
+            .iter()
+            .find(|c| c.id == selection.cube)
+            .ok_or_else(|| InsError::NotFound {
+                kind: "cube",
+                query: selection.cube.clone(),
+                suggestions: catalogue
+                    .cubes
+                    .iter()
+                    .take(5)
+                    .map(|c| c.id.clone())
+                    .collect(),
+            })?;
+
+        let available: Vec<String> = cube.dimensions.iter().map(|d| d.id.clone()).collect();
+        selection.validate_against(&available)?;
+        self.data(selection, period).await
     }
 }
 

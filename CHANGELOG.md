@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Added — `tn-ins-mcp` observations
+- **`GetData` is mapped**, and `get_ins_observations` returns actual figures. The schema
+  came from the portal's own API page at `/en/Api`, which the 79-page user guide points
+  to on page 79 — not from a thirteenth round of guessing. Twelve guessed schemas
+  preceded it and none was closer than the first, because the portal answers `Success`
+  with an identical 63-byte document for anything it does not understand: there was no
+  gradient to climb.
+- **An empty result is never ambiguous.** `GetData` returns the same document for a wrong
+  period, a nonexistent element, a grouping node and a nonexistent cube. `GetDataBorders`
+  is what separates them — `0..0` means the selection has no data at any period, a real
+  range means the window was wrong. The tool calls it whenever the result is empty and
+  reports which case it is, satisfying the spec requirement that the two be distinguishable.
+- **Guard against a 29 MB response.** An unrecognised `<Dimension Id>` is not rejected by
+  the portal; the constraint is silently dropped. One mistyped id on `C_NSO` returns
+  251,141 observations and 29,314,628 bytes with `State="Success"`. Dimension ids are
+  resolved from the cube rather than accepted as arguments, and validated before sending.
+- Attribution is **not** in the observation response — probed for `SOURCES`,
+  `METHODOLOGY`, `TIMESTAMP` and `COMMENT`, none present. The spec's invariant is met from
+  the indicator element's metadata instead, which is known before any value is fetched.
+- Fixtures recorded from the live portal, each with the request that produced it, so the
+  parser is tested against what the portal sent rather than what someone believed it sends.
+
 ### Added — release pipeline and distribution
 - `release.yml`: multi-platform builds (Linux and macOS on x86_64 and aarch64, Windows on
   x86_64), CycloneDX SBOM, keyless SLSA provenance via the workflow's OIDC identity, and a

@@ -1,14 +1,21 @@
 //! The INS MCP server.
 //!
-//! Three tools over the two operations that *are* mapped. Deliberately no
-//! observation tool: `GetData`'s request schema is unmapped after twelve probed
-//! candidates, and a tool that returns nothing is worse than a tool that does
-//! not exist — the model would burn calls discovering the same emptiness.
-//!
-//! What this does give a caller is the whole discovery half: which of the 78
+//! Four tools over all four WebApi operations: discovery — which of the 78
 //! cubes exists, what each measures, and the exact key and attribution for any
-//! of 7,361 indicators. That is what a `GetData` implementation will need as
-//! input the moment its schema is known.
+//! of 7,361 indicators — and the observations themselves.
+//!
+//! `GetData` went unmapped for a long time because the portal answers `Success`
+//! with an empty document for any request it does not understand, so eight
+//! guessed schemas were indistinguishable from eight empty results. The schema
+//! came in the end from the portal's own API page; see [`crate::observations`].
+//!
+//! Two consequences shape `get_ins_observations`:
+//!
+//! - An empty result is paired with `GetDataBorders`, because that is the only
+//!   way to tell "no data in your window" from "that selection does not exist".
+//! - The indicator and region dimensions are resolved from the cube rather than
+//!   accepted as arguments. An unrecognised dimension id is not rejected by the
+//!   portal — it drops the filter and returns the whole cube, 29 MB on `C_NSO`.
 
 use std::sync::Arc;
 
@@ -23,7 +30,7 @@ use tn_cache::{Cache, CachePolicy, Clock as _, SystemClock, policy::presets};
 use tn_mcp_common::{
     Caveat, Provenance, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure,
 };
-use tn_mcp_security::validate;
+use tn_mcp_security::{Budget, validate};
 
 use crate::catalogue::Catalogue;
 use crate::client::{BASE_URL, InsClient};
@@ -41,9 +48,9 @@ Three things to know:
 branches. Always read the `path` on a match — a bare name does not identify an indicator.
 2. Every indicator carries its own source attribution, which is returned with it. Quote it \
 alongside any figure; some indicators state no source and say so explicitly.
-3. Observation values are not yet available through this server. The portal's data \
-operation has an unmapped request format, so this server exposes discovery only rather \
-than returning empty results that look like missing data.
+3. get_ins_observations returns the actual figures. An empty result is never ambiguous: \
+it says either that the selection has data outside the years you asked for — with the \
+years that do exist — or that the selection does not exist at all.
 
 The portal serves no HTTPS, so every response carries a plaintext-transport caveat.";
 
@@ -167,6 +174,44 @@ pub struct SearchArgs {
     pub limit: Option<u32>,
 }
 
+/// Arguments for `get_ins_observations`.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ObservationArgs {
+    /// Cube id. Defaults to `C_NSO`, the main socio-economic cube.
+    #[serde(default)]
+    pub cube: Option<String>,
+    /// Indicator keys, from `search_ins_indicators`. At least one.
+    ///
+    /// Keys, not names: names repeat across branches of a seven-level tree, so
+    /// a name does not identify an indicator.
+    pub indicators: Vec<String>,
+    /// Region element key, from `search_ins_indicators` on the region
+    /// dimension. Omit for the national total.
+    #[serde(default)]
+    pub region: Option<String>,
+    /// First year, as `yyyy`. Both bounds or neither.
+    #[serde(default)]
+    pub from_year: Option<String>,
+    /// Last year, as `yyyy`. Both bounds or neither.
+    #[serde(default)]
+    pub to_year: Option<String>,
+}
+
+/// What `get_ins_observations` returns.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct ObservationResult {
+    /// Cube queried.
+    pub cube: String,
+    /// The dimension the indicator keys were matched against.
+    pub indicator_dimension: String,
+    /// Whether there is data, and if not, which kind of nothing.
+    pub outcome: crate::observations::Outcome,
+    /// How many observations the portal returned, before any truncation.
+    pub count: usize,
+    /// The values.
+    pub observations: Vec<crate::observations::Observation>,
+}
+
 /// The INS MCP server.
 #[derive(Clone)]
 pub struct InsMcpServer {
@@ -270,10 +315,8 @@ impl InsMcpServer {
                     last_updated: d.last_updated.clone(),
                 })
                 .collect(),
-            availability: "Dimension elements — indicator names, keys, regions and units — \
-                           are available via search_ins_indicators. Observation values are \
-                           not: the portal's GetData operation has an unmapped request \
-                           format."
+            availability: "Fully queryable: search_ins_indicators for keys and attribution, \
+                           then get_ins_observations for the values."
                 .to_owned(),
         };
 
@@ -340,6 +383,140 @@ impl InsMcpServer {
                      is substring-based, so try a shorter or more common term",
                     args.query
                 ),
+            });
+        }
+        Ok(Json(envelope))
+    }
+
+    /// Return the actual numbers.
+    #[tool(
+        name = "get_ins_observations",
+        description = "Fetch observation values for one or more INS indicators, optionally \
+                       narrowed to a region and a range of years. Get the indicator key from \
+                       search_ins_indicators first. An empty result is never ambiguous: it \
+                       reports either that data exists outside the years requested — naming \
+                       the years that do exist — or that the selection has no data at all."
+    )]
+    pub async fn get_ins_observations(
+        &self,
+        Parameters(args): Parameters<ObservationArgs>,
+    ) -> Result<Json<ResultEnvelope<ObservationResult>>, ToolFailure> {
+        let catalogue = self.catalogue().await?;
+        let cube_id = args.cube.as_deref().unwrap_or("C_NSO");
+        let cube = catalogue
+            .cubes
+            .iter()
+            .find(|c| c.id == cube_id)
+            .ok_or_else(|| {
+                ToolFailure::new(ToolErrorKind::NotFound, format!("no cube `{cube_id}`"))
+                    .suggesting("Call `list_ins_cubes` for the 78 real cube ids.")
+            })?;
+
+        // The indicator dimension is resolved from the cube rather than taken
+        // from the caller: an unrecognised dimension id is not rejected by the
+        // portal, it drops the filter and returns the whole cube — 29 MB on
+        // C_NSO. Not something a tool argument should be able to reach.
+        let indicator_dimension = cube
+            .indicator_dimension()
+            .map(|d| d.id.clone())
+            .ok_or_else(|| {
+                ToolFailure::new(
+                    ToolErrorKind::UnsupportedResource,
+                    format!("cube `{cube_id}` has no indicator dimension"),
+                )
+            })?;
+
+        let mut selection = crate::observations::Selection::new(&cube.id);
+        for indicator in &args.indicators {
+            selection = selection.with(&indicator_dimension, indicator);
+        }
+        if let Some(region) = args.region.as_deref().filter(|r| !r.is_empty()) {
+            let region_dimension = cube
+                .dimensions
+                .iter()
+                .find(|d| matches!(d.kind, crate::catalogue::DimensionKind::Region))
+                .map(|d| d.id.clone())
+                .ok_or_else(|| {
+                    ToolFailure::new(
+                        ToolErrorKind::UnsupportedResource,
+                        format!("cube `{cube_id}` has no region dimension to filter on"),
+                    )
+                })?;
+            selection = selection.with(region_dimension, region);
+        }
+
+        // Belt and braces: the dimensions above came from the cube, so this
+        // cannot fail today. It is here because the consequence of it ever
+        // failing is a 29 MB response, and a check that costs nothing is worth
+        // keeping between the caller and that.
+        let available: Vec<String> = cube.dimensions.iter().map(|d| d.id.clone()).collect();
+        selection.validate_against(&available).map_err(to_failure)?;
+
+        let period = match (args.from_year.as_deref(), args.to_year.as_deref()) {
+            (Some(from), Some(to)) => Some((from, to)),
+            // A half-open range is a request for everything: sending only one
+            // bound would silently become a point query.
+            _ => None,
+        };
+
+        let series = self
+            .client
+            .data(&selection, period)
+            .await
+            .map_err(to_failure)?;
+
+        // One extra request, and only when there is nothing to report. It buys
+        // the difference between "widen your window" and "that indicator does
+        // not exist", which the model cannot infer from an empty result.
+        let outcome = if series.is_empty() {
+            let borders = self
+                .client
+                .data_borders(&selection)
+                .await
+                .map_err(to_failure)?;
+            series.interpret(&borders)
+        } else {
+            crate::observations::Outcome::Data
+        };
+
+        let budget = Budget::default();
+        let returned = series.observations.len().min(budget.max_rows);
+        let truncated = returned < series.observations.len();
+
+        let result = ObservationResult {
+            cube: cube.id.clone(),
+            indicator_dimension,
+            outcome: outcome.clone(),
+            count: series.observations.len(),
+            observations: series.observations.into_iter().take(returned).collect(),
+        };
+
+        let mut envelope = self.envelope(result);
+        match &outcome {
+            crate::observations::Outcome::Data => {}
+            crate::observations::Outcome::OutsideRange {
+                available_from,
+                available_to,
+            } => {
+                envelope = envelope.with_caveat(Caveat::PartialCoverage {
+                    detail: format!(
+                        "this selection has data from {available_from} to {available_to}, \
+                         which does not overlap the years requested"
+                    ),
+                });
+            }
+            crate::observations::Outcome::NoSuchSelection => {
+                envelope = envelope.with_caveat(Caveat::PartialCoverage {
+                    detail: "this selection has no data at any period; the indicator key may \
+                             be a grouping node rather than a measurable leaf"
+                        .to_owned(),
+                });
+            }
+        }
+        if truncated {
+            envelope = envelope.with_caveat(Caveat::Truncated {
+                returned,
+                limit: budget.max_rows,
             });
         }
         Ok(Json(envelope))
@@ -492,10 +669,10 @@ mod tests {
     }
 
     #[test]
-    fn no_observation_tool_is_advertised() {
-        // GetData is unmapped after twelve probed schemas. A tool that always
-        // returns nothing is worse than no tool: the model burns calls
-        // rediscovering the same emptiness.
+    fn the_observation_tool_is_advertised() {
+        // It was deliberately absent while `GetData` was unmapped, on the
+        // grounds that a tool which always returns nothing is worse than none.
+        // Now that the schema is known, its absence would be the bug.
         let server = InsMcpServer::new().expect("server");
         let names: Vec<String> = server
             .tool_router
@@ -504,15 +681,14 @@ mod tests {
             .map(|t| t.name.to_string())
             .collect();
         assert!(
-            !names
-                .iter()
-                .any(|n| n.contains("observation") || n.contains("get_data")),
-            "advertised a data tool that cannot work: {names:?}"
+            names.iter().any(|n| n == "get_ins_observations"),
+            "expected an observation tool, got {names:?}"
         );
+        assert_eq!(names.len(), 4, "{names:?}");
     }
 
     #[test]
-    fn the_instructions_say_what_is_missing_and_why() {
+    fn the_instructions_teach_the_three_traps_before_the_first_call() {
         let info = InsMcpServer::new().expect("server").get_info();
         let instructions = info.instructions.expect("instructions");
         assert!(instructions.contains("path"), "paths identify indicators");
@@ -520,9 +696,12 @@ mod tests {
             instructions.contains("attribution"),
             "attribution is required"
         );
+        // The trap that replaced "observations are unavailable": an empty
+        // result has two meanings, and a model that assumes the wrong one
+        // reports missing data where there is none.
         assert!(
-            instructions.contains("not yet available"),
-            "a missing capability must be stated, not discovered"
+            instructions.contains("never ambiguous"),
+            "the model must be told an empty result is diagnosable"
         );
     }
 
