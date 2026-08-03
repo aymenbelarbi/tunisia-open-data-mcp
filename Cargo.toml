@@ -57,7 +57,8 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 # rustls-pki-types.
 rustls-pki-types = { version = "1.15", features = ["std"] }
 webpki-roots = "1"
-url = "2"
+# `serde` so discovered URLs can be cached alongside their metadata.
+url = { version = "2", features = ["serde"] }
 
 # --- file parsing ----------------------------------------------------------
 calamine = "0.36"

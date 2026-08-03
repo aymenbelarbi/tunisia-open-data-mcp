@@ -9,11 +9,27 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+rmcp = { workspace = true, features = ["server", "macros", "schemars"] }
+schemars.workspace = true
 scraper.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tn-cache.workspace = true
+tn-mcp-common.workspace = true
+tn-mcp-security.workspace = true
+tn-tabular = { workspace = true, features = ["mcp"] }
+tokio = { workspace = true, features = ["rt", "sync", "macros"] }
 thiserror.workspace = true
 tn-http.workspace = true
 tracing.workspace = true
 url.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+
+[features]
+# Live probes against the ministry site.
+live-tests = []
 
 [lints]
 workspace = true

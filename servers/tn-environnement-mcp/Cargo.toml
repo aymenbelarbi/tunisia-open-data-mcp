@@ -1,0 +1,20 @@
+[package]
+name = "tn-environnement-mcp"
+description = "MCP server for the Tunisian Ministry of Environment's published data inventories."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+rmcp = { workspace = true, features = ["server", "transport-io"] }
+tn-html-crawl.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-std"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

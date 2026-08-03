@@ -15,3 +15,13 @@
 //! reported as success.** If selectors match nothing on a page that previously
 //! had many, that is a parsing warning and a drift signal — the site changed
 //! its markup, the ministry did not delete its data.
+
+mod environnement;
+mod error;
+mod harvest;
+mod server;
+
+pub use environnement::{EXPECTED_WORKBOOKS, EnvironnementClient, HOST, OPEN_DATA_PAGE, Workbook};
+pub use error::CrawlError;
+pub use harvest::{Expectation, Link, harvest_files, harvest_links};
+pub use server::{EnvironnementMcpServer, InventoryTable, WorkbookList, WorkbookSummary};
