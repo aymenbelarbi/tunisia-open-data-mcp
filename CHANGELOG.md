@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Added — `tn-ckan-server` column resolver
+- `columns` maps the culture portal's real, unnormalised column names onto normalised
+  fields. Grounded entirely in a live survey of **87 queryable resources**, recorded in
+  `fixtures/ckan/openculture_datastore_schemas.json` and tested against all 87 rather than
+  a hand-picked few.
+- The survey is the finding: **87 resources, 87 different schemas.** Latitude is spelled
+  `Latitude` (8), `Lattitude` (6), `lattitude` (5) and `Y` (2). Names include the portal's
+  own typos — `Non` for `Nom`, `musse` for `musee`, `Categoris` for `Categorie` — irregular
+  spacing, Arabic-only headers, and CP850 mojibake (`Biblioth\x8aques publiques`).
+- **The trap it mostly exists for**: `Nombre_de_lecteurs`, `Nombre abonnés` and a dozen
+  others begin with `Nom`, so a prefix match returns a numeric count as a name. Excluded
+  explicitly, with a test over every measured header asserting no count ever resolves as a
+  name.
+- Also excluded: `gov_name_f`, which names the *region a row is about* rather than the
+  thing the row is — resolving it would relabel 24 rows of counts as 24 named institutions.
+
 ### Fixed — the attribution invariant was not actually enforced
 - **`get_ins_observations` shipped emitting values with no attribution.** `MCP-03` §3 makes
   it a hard rule and the commit that added the tool claimed to honour it; it did not. Now

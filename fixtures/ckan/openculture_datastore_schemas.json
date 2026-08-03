@@ -1,0 +1,3750 @@
+{
+ "_comment": "DataStore field lists for every queryable resource the culture portal returned for q=festival|patrimoine|bibliotheque|musee. Recorded live on 2026-08-03 by crates/tn-ckan-server/tests/openculture_survey.rs. This is evidence, not a specification: the column names really are spelled this inconsistently.",
+ "recorded": "2026-08-03",
+ "portal": "www.openculture.gov.tn",
+ "resources": [
+  {
+   "dataset": "activites-culturelles-dans-les-bibliotheques-publiques-de-sousse",
+   "resource_id": "3c819ce4-c3f7-4f1b-8e54-1573ea43ee05",
+   "title": "Activités culturelles dans les bibliothèques publiques de Sousse de 2021à 2024",
+   "resource_name": "Activités Culturelles dans les Bibliothèques Publiques de Sousse (2021-2024)",
+   "rows": 22,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Bibliothèques",
+     "type": "text"
+    },
+    {
+     "id": "Nombre d'activités 2021",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre d'activités 2022",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre d'activités 2023",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre d'activités 2024",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "beneficiant-de-subvention-du-secteur-du-patrimoine-culturel-et-d-artisanat-d-art-de-2015-a-2018",
+   "resource_id": "6afdce5c-c956-4e63-a6a7-23ce762fd72a",
+   "title": "Liste des projets bénéficiant de subvention du secteur du patrimoine culturel et d’artisanat d'art de 2015 à 2018",
+   "resource_name": "Subvention du secteur du patrimoine culturel et d’artisanat d'art en 2017",
+   "rows": 4,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom-projet",
+     "type": "text"
+    },
+    {
+     "id": "Proprietaire-de-projet",
+     "type": "text"
+    },
+    {
+     "id": "Subvention",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "beneficiant-de-subvention-du-secteur-du-patrimoine-culturel-et-d-artisanat-d-art-de-2015-a-2018",
+   "resource_id": "b6acc72d-8004-4cfb-8b4a-f9271511e123",
+   "title": "Liste des projets bénéficiant de subvention du secteur du patrimoine culturel et d’artisanat d'art de 2015 à 2018",
+   "resource_name": "Subvention du secteur du patrimoine culturel et d’artisanat d'art en 2016",
+   "rows": 1,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom-projet",
+     "type": "text"
+    },
+    {
+     "id": "Proprietaire-de-projet",
+     "type": "text"
+    },
+    {
+     "id": "Subvention",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "beneficiant-de-subvention-du-secteur-du-patrimoine-culturel-et-d-artisanat-d-art-de-2015-a-2018",
+   "resource_id": "cbf75846-fcd9-49a1-959a-856e597cb74f",
+   "title": "Liste des projets bénéficiant de subvention du secteur du patrimoine culturel et d’artisanat d'art de 2015 à 2018",
+   "resource_name": "Subvention du secteur du patrimoine culturel et d’artisanat d'art en 2018",
+   "rows": 23,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom-projet",
+     "type": "text"
+    },
+    {
+     "id": "Proprietaire-de-projet",
+     "type": "text"
+    },
+    {
+     "id": "Subvention",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "beneficiant-de-subvention-du-secteur-du-patrimoine-culturel-et-d-artisanat-d-art-de-2015-a-2018",
+   "resource_id": "e0eff35f-62ff-47f4-9509-00e883608bde",
+   "title": "Liste des projets bénéficiant de subvention du secteur du patrimoine culturel et d’artisanat d'art de 2015 à 2018",
+   "resource_name": "Subvention du secteur du patrimoine culturel et d’artisanat d'art en 2015",
+   "rows": 5,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom-projet",
+     "type": "text"
+    },
+    {
+     "id": "Proprietaire-de-projet",
+     "type": "text"
+    },
+    {
+     "id": "Subvention",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "bibliotheque-ali-douagi-au-cncc",
+   "resource_id": "72a8c585-40f2-4b3b-b3ec-e18938d4fad6",
+   "title": "Bibliothèque Ali Douagi au centre national de la communication culturelle",
+   "resource_name": "Bibliothèque Ali Douagi",
+   "rows": 12,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Classement_decimal",
+     "type": "text"
+    },
+    {
+     "id": "Langue_arabe",
+     "type": "numeric"
+    },
+    {
+     "id": "Langues_etrangeres",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "culturelle-du-ramadan-a-la-mannouba-2025",
+   "resource_id": "616f70a2-cacc-4fd5-8cb0-5edc897cfac7",
+   "title": "Programmation culturelle pour le mois du patrimoine de Manouba 2025",
+   "resource_name": "Activités de programmation culturelle pour le Mois du Patrimoine 2025",
+   "rows": 32,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "None",
+     "type": "text"
+    },
+    {
+     "id": "طبيعة الجهة المنظمة",
+     "type": "text"
+    },
+    {
+     "id": "النشاط",
+     "type": "text"
+    },
+    {
+     "id": "التاريخ",
+     "type": "timestamp"
+    },
+    {
+     "id": "المكان/الفضاء",
+     "type": "text"
+    },
+    {
+     "id": "مجال النشاط",
+     "type": "text"
+    },
+    {
+     "id": "الجمهور المستهدف",
+     "type": "text"
+    },
+    {
+     "id": "الشراكات",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "dataset": "donnees-sur-le-nombre-d-abonnes-aux-bibliotheques-public-du-crac-nabeul-2024",
+   "resource_id": "0d95e85b-3ed3-40df-aac0-24dc92b65cc0",
+   "title": "Données sur le nombre d’abonnés aux bibliothèques publiques du CRAC de Nabeul – 2024",
+   "resource_name": "Données sur le nombre d’abonnés aux bibliothèques publiques du CRAC Nabeul – 2024",
+   "rows": 27,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom",
+     "type": "text"
+    },
+    {
+     "id": "Enfants_F",
+     "type": "numeric"
+    },
+    {
+     "id": "Enfants_G",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes_F",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes_G",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes_F",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes_G",
+     "type": "numeric"
+    },
+    {
+     "id": "Total",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "donnees-sur-le-nombre-d-abonnes-aux-biliotheques-publiques-de-nabeul-2022",
+   "resource_id": "b346dd08-01af-4bb4-8744-9c7e039496ca",
+   "title": "Données sur le nombre d'abonnés des bibliothèques publiques de Nabeul 2022",
+   "resource_name": "Données sur le nombres d'abonnés des bibliothèques publiques de Nabeul pour l'année 2022",
+   "rows": 27,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom_Bibliothèque",
+     "type": "text"
+    },
+    {
+     "id": "Enfants_F",
+     "type": "numeric"
+    },
+    {
+     "id": "Enfants_G",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes_F",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes_G",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes_F",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes_H",
+     "type": "numeric"
+    },
+    {
+     "id": "Total",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "donnees-sur-le-statistique-des-bibliotheques-publiques-de-manouba-2023",
+   "resource_id": "cd5347f3-bddb-4f3e-a2da-4bbe14f89f5b",
+   "title": "Données sur les bibliothèques publiques de Manouba 2023",
+   "resource_name": "Données statistiques des bibliothèques publiques de Manouba 2023",
+   "rows": 10,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Bibliothèques publiques",
+     "type": "text"
+    },
+    {
+     "id": "Nombre de points de lecture",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre de lecteurs",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre abonnés",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre emprunteurs",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre de livres",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre de livres prétés",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "donnees-sur-les-nombres-d-abonnes-des-biliotheques-bublic-crac-nabeul-2023",
+   "resource_id": "b2c32d7b-34a6-4df5-ab6a-b4394ba9f120",
+   "title": "Données sur le nombre d'abonnés des bibliothèques publiques du Crac de Nabeul 2023",
+   "resource_name": "Nombre d'abonnés aux bibliothèques publiques du CRAC de Nabeul 2023",
+   "rows": 27,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom",
+     "type": "text"
+    },
+    {
+     "id": "Enfants_F",
+     "type": "text"
+    },
+    {
+     "id": "Enfants_G",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes_F",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes_G",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes_F",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes_G",
+     "type": "numeric"
+    },
+    {
+     "id": "Total",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "donnees-sur-les-usagers-des-bibliotheques-publiques-crac-ben-arous-de-2018-a-2020",
+   "resource_id": "04235aab-b5b8-4a06-a5ee-d57834cd2a0f",
+   "title": "Données sur les usagers des bibliothèques publiques CRAC Ben Arous de 2018 à 2020",
+   "resource_name": "Données sur les usagers des bibliothèques publiques CRAC Ben Arous de 2018 à 2020",
+   "rows": 19,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Bibliotheques",
+     "type": "text"
+    },
+    {
+     "id": "Nb_Adherents_2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Lecteurs_2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Emprunteurs_2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Adherents_2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Lecteurs_ 2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Emprunteurs_2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Adherents_2020",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Lecteurs_2020",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Emprunteurs_2020",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "donnes-sur-les-subventions-public-des-festival-d-ete-nabeul2019",
+   "resource_id": "6fa68cba-ce47-4a71-82e0-59c85b368a57",
+   "title": "Donnes sur les subventions public des festival d été Nabeul2019",
+   "resource_name": "Les subventions public des festivals d'été du Nabeul en 2019",
+   "rows": 31,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Non_ de _ festivals",
+     "type": "text"
+    },
+    {
+     "id": "Budget",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention_ ministere",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention _ commissariat",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention _regional",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention _ conseil _ municipal",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention _ publicitaire",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbr _spectacle _ theatral",
+     "type": "numeric"
+    },
+    {
+     "id": "Mnt _ spectacle _ theatral",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbr_ spectacle _ musicale",
+     "type": "numeric"
+    },
+    {
+     "id": "Mnt_spectacle _musicale",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbr_ spectacle _ animation",
+     "type": "numeric"
+    },
+    {
+     "id": "Mnt_ spectacle _ animation",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "entrees-payantes2020",
+   "resource_id": "a16a8cee-ff9c-470c-a568-74e303d93040",
+   "title": "Entrées payantes par gouvernorat et par site et musée année 2020",
+   "resource_name": "Entrées payantes par gouvernorat et par site et musée année 2020",
+   "rows": 51,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "gov_name_f",
+     "type": "text"
+    },
+    {
+     "id": "gov_id",
+     "type": "numeric"
+    },
+    {
+     "id": "Sites-et-musees",
+     "type": "text"
+    },
+    {
+     "id": "Janvier",
+     "type": "numeric"
+    },
+    {
+     "id": "Fevrier",
+     "type": "numeric"
+    },
+    {
+     "id": "Mars",
+     "type": "numeric"
+    },
+    {
+     "id": "Avril",
+     "type": "numeric"
+    },
+    {
+     "id": "Mai",
+     "type": "numeric"
+    },
+    {
+     "id": "Juin",
+     "type": "numeric"
+    },
+    {
+     "id": "Juillet",
+     "type": "numeric"
+    },
+    {
+     "id": "Aout",
+     "type": "numeric"
+    },
+    {
+     "id": "Septembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Octobre",
+     "type": "numeric"
+    },
+    {
+     "id": "Novembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Decembre",
+     "type": "numeric"
+    },
+    {
+     "id": "TOTAL",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "estivals-et-evenments-culturels-de-manouba",
+   "resource_id": "19e327b8-770b-4f50-bf1d-c23a6b0ec13e",
+   "title": "Festivals et événements culturels de Manouba en 2024",
+   "resource_name": "Festivals et evenments culturels de Manouba tout au long de l’annee 2024",
+   "rows": 54,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "الجهة المنظمة",
+     "type": "text"
+    },
+    {
+     "id": "المهرجان أو التظاهرة",
+     "type": "text"
+    },
+    {
+     "id": "الدورة",
+     "type": "numeric"
+    },
+    {
+     "id": "فترة الانتظام",
+     "type": "text"
+    },
+    {
+     "id": "طبيعة الفضاء",
+     "type": "text"
+    },
+    {
+     "id": "الميزانيّة",
+     "type": "text"
+    },
+    {
+     "id": "عدد العروض المنجزة",
+     "type": "numeric"
+    },
+    {
+     "id": "عدد الجمهور المواكب من الاناث",
+     "type": "numeric"
+    },
+    {
+     "id": "عدد الجمهور المواكب من الذكور",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "exposition-et-vente-des-produits-derives-du-patrimoine",
+   "resource_id": "a0f94447-98cd-4a9f-96c7-3cb142ec36d9",
+   "title": "Exposition et vente des produits dérivés du Patrimoine",
+   "resource_name": "Liste d'exposition et vente des produits dérivés du Patrimoine",
+   "rows": 25,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Designation",
+     "type": "text"
+    },
+    {
+     "id": "Prix_pub",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "festival-de-ramadan-de-manouba-2023",
+   "resource_id": "0aea10fc-5e5c-4dee-bf18-c2053bcd57a9",
+   "title": "Données sur les festivals de ramadhan de Manouba 2023",
+   "resource_name": "Données sur les festivals de ramadhan de Manouba 2023",
+   "rows": 58,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "الولاية",
+     "type": "text"
+    },
+    {
+     "id": "العرض",
+     "type": "text"
+    },
+    {
+     "id": "تاريخ العرض",
+     "type": "text"
+    },
+    {
+     "id": "طبيعة العرض",
+     "type": "text"
+    },
+    {
+     "id": "المكان/ الفضاء",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "dataset": "festival-de-ramadan-de-manouba-2023",
+   "resource_id": "d7085aaf-cf8d-4cf9-8851-f7234a8d6fc2",
+   "title": "Données sur les festivals de ramadhan de Manouba 2023",
+   "resource_name": "festivals de ramadhan de Manouba 2023",
+   "rows": 58,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "الولاية",
+     "type": "text"
+    },
+    {
+     "id": "العرض",
+     "type": "text"
+    },
+    {
+     "id": "تاريخ العرض",
+     "type": "text"
+    },
+    {
+     "id": "طبيعة العرض",
+     "type": "text"
+    },
+    {
+     "id": "المكان/ الفضاء",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "dataset": "festivals-des-evenements-culturels-et-des-sites-archeologiques-dans-le-gouvernorat-de-tozeur",
+   "resource_id": "36447c3b-4cbb-4da0-852e-8afb9f1d1a02",
+   "title": "Géolocalisation des festivals et des sites archéologiques de Tozeur",
+   "resource_name": "Géolocalisation des Festivals de Tozeur",
+   "rows": 12,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "X",
+     "type": "numeric"
+    },
+    {
+     "id": "Y",
+     "type": "numeric"
+    },
+    {
+     "id": "المهرجان",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "dataset": "festivals-des-evenements-culturels-et-des-sites-archeologiques-dans-le-gouvernorat-de-tozeur",
+   "resource_id": "d0cf7574-8025-4c63-a3e6-45ebcc2d735e",
+   "title": "Géolocalisation des festivals et des sites archéologiques de Tozeur",
+   "resource_name": "Géolocalisation des sites archéologiques de Tozeur",
+   "rows": 9,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "X",
+     "type": "numeric"
+    },
+    {
+     "id": "Y",
+     "type": "numeric"
+    },
+    {
+     "id": "الموقع",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "dataset": "festivals-et-evenements-tout-au-long-de-2024-tozeur",
+   "resource_id": "be4c1a9b-6c04-49d3-ba83-5ebfac5fd9fd",
+   "title": "Liste des festivals et manifestations culturelles de Tozeur 2024",
+   "resource_name": "Tableau des festivals et manifestations culturelles à Tozeur – 2024",
+   "rows": 67,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "الجهة المنظمة",
+     "type": "text"
+    },
+    {
+     "id": "المهرجان أو التظاهرة",
+     "type": "text"
+    },
+    {
+     "id": "الدورة",
+     "type": "numeric"
+    },
+    {
+     "id": "فترة الانتظام",
+     "type": "text"
+    },
+    {
+     "id": "طبيعة الفضاء",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "dataset": "fond-de-les-bibliotheques-publiques-a-tataouine-2017-2020",
+   "resource_id": "fcf296e5-7c70-4ba8-a4f7-195ebc708dbe",
+   "title": "Fonds des bibliothèques publiques CRAC Tataouine de 2017 à 2020",
+   "resource_name": "Fond des bibliothéques publique Tataouine de 2017 à 2020",
+   "rows": 15,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom-Bibliothéque",
+     "type": "text"
+    },
+    {
+     "id": "Fond-de-La-Bibliothques-2018",
+     "type": "numeric"
+    },
+    {
+     "id": "fond-De-La-Bibliotheques-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Fond-de-La-Bibliothques-2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Fond-de-La-Bibliothques-2020",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "fond-total-des-bibliotheques-publiques-enfants-de-sousse-en-2024",
+   "resource_id": "d188f192-41cc-4987-8454-9004fb723145",
+   "title": "Fonds Total des Bibliothèques Publiques Enfants de Sousse en 2024",
+   "resource_name": "Fond total des bibliothèques publiques enfants de Sousse en 2024",
+   "rows": 22,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Bibliothèques",
+     "type": "text"
+    },
+    {
+     "id": "Livres arabes",
+     "type": "numeric"
+    },
+    {
+     "id": "Livres étrangers",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "fond-total-des-bibliotheques-publiques-jeunes-et-adultes-de-sousse-en-2024",
+   "resource_id": "284b6bff-b6ee-42b8-b1a4-6e58fcb78eaf",
+   "title": "Fonds Total des Bibliothèques Publiques Jeunes et Adultes de Sousse en 2024",
+   "resource_name": "Fonds Total des Bibliothèques Publiques Jeunes et Adultes de Sousse en 2024",
+   "rows": 22,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Bibliothèques",
+     "type": "text"
+    },
+    {
+     "id": "Livres arabes",
+     "type": "numeric"
+    },
+    {
+     "id": "Livres étrangers",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "geolocalisation-de-festivals",
+   "resource_id": "5235f775-fe83-40b5-bace-ca12161e0e72",
+   "title": "Géolocalisation de Festivals",
+   "resource_name": "Géolocalisation de Festivals",
+   "rows": 6,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom-de-festival",
+     "type": "text"
+    },
+    {
+     "id": "lattitude",
+     "type": "numeric"
+    },
+    {
+     "id": "longitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "geolocalisation-de-festivals",
+   "resource_id": "bfd5f80a-7946-47da-b768-a4924d4acd3a",
+   "title": "Géolocalisation de Festivals",
+   "resource_name": "Géolocalisation de Festivals",
+   "rows": 6,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom-de-festival",
+     "type": "text"
+    },
+    {
+     "id": "lattitude",
+     "type": "numeric"
+    },
+    {
+     "id": "longitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "geolocalisation-des-festivals-d-ete-de-sousse-de-2017-a-2020",
+   "resource_id": "043fc44f-1024-4ab3-bb61-0e205752b9d8",
+   "title": "Géolocalisation des festivals d'été de Sousse de 2017 à 2020",
+   "resource_name": "géolocalisation des festivals d'été en 2019",
+   "rows": 23,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Non_de_festival_ete_2019",
+     "type": "text"
+    },
+    {
+     "id": "Categories",
+     "type": "text"
+    },
+    {
+     "id": "Espace",
+     "type": "text"
+    },
+    {
+     "id": "Lattitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Longitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "geolocalisation-des-festivals-d-ete-de-sousse-de-2017-a-2020",
+   "resource_id": "73dcaa52-d3dd-4c09-92ad-431270afb907",
+   "title": "Géolocalisation des festivals d'été de Sousse de 2017 à 2020",
+   "resource_name": "géolocalisation des festivals d'été en 2020",
+   "rows": 15,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Non_de_festival_ete_2020",
+     "type": "text"
+    },
+    {
+     "id": "Categories",
+     "type": "text"
+    },
+    {
+     "id": "Espace",
+     "type": "text"
+    },
+    {
+     "id": "Lattitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Longitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "geolocalisation-des-festivals-d-ete-de-sousse-de-2017-a-2020",
+   "resource_id": "810b0bfa-2e11-4808-bd2f-6c0c43ec717a",
+   "title": "Géolocalisation des festivals d'été de Sousse de 2017 à 2020",
+   "resource_name": "géolocalisation des festivals d'été de Sousse de 2017 à 2020",
+   "rows": 74,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Non_de_festival_ete_sousse",
+     "type": "text"
+    },
+    {
+     "id": "Categories",
+     "type": "text"
+    },
+    {
+     "id": "Espace",
+     "type": "text"
+    },
+    {
+     "id": "Lattitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Longitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "geolocalisation-des-festivals-d-ete-de-sousse-de-2017-a-2020",
+   "resource_id": "d35d96b9-30f2-4955-967a-efead96f823a",
+   "title": "Géolocalisation des festivals d'été de Sousse de 2017 à 2020",
+   "resource_name": "géolocalisation des festivals d'été en 2018",
+   "rows": 22,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Non_de_festival_ete_2018",
+     "type": "text"
+    },
+    {
+     "id": "Categories",
+     "type": "text"
+    },
+    {
+     "id": "Espace",
+     "type": "text"
+    },
+    {
+     "id": "Lattitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Longitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "geolocalisation-des-festivals-d-ete-de-sousse-de-2017-a-2020",
+   "resource_id": "e730a9c8-31b8-45b8-91b4-872374bece68",
+   "title": "Géolocalisation des festivals d'été de Sousse de 2017 à 2020",
+   "resource_name": "Géolocalisation des festivals d'été en 2017",
+   "rows": 14,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Non_de_festival_ete_2017",
+     "type": "text"
+    },
+    {
+     "id": "Categories",
+     "type": "text"
+    },
+    {
+     "id": "Espace",
+     "type": "text"
+    },
+    {
+     "id": "Lattitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Longitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "geolocalisation-des-festivals-d-ete-nabeul-2019",
+   "resource_id": "dffa2305-86b9-4edc-bcc3-7ae04905bccf",
+   "title": "Géolocalisation des festivals d'été Nabeul 2019",
+   "resource_name": "Géolocalisation des festivals d'été Nabeul 2019",
+   "rows": 31,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Non_ de _ festivals",
+     "type": "text"
+    },
+    {
+     "id": "Categoris",
+     "type": "text"
+    },
+    {
+     "id": "Espace",
+     "type": "text"
+    },
+    {
+     "id": "Lattitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Longitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "geolocalisation-des-festivals-ete-sousse-2024-ar",
+   "resource_id": "1c7985e3-aa90-44a5-8f95-51d7e496b9ea",
+   "title": "Géolocalisation des festivals d'été de Sousse en 2024",
+   "resource_name": "Géolocalisation des festivals d'été de Sousse en 2024",
+   "rows": 18,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Non_de_festival_ete_2024",
+     "type": "text"
+    },
+    {
+     "id": "Categories",
+     "type": "text"
+    },
+    {
+     "id": "Espace",
+     "type": "text"
+    },
+    {
+     "id": "Latitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Longitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "geolocalisation-des-festivals-ete-sousse-2024-ar",
+   "resource_id": "599d5215-4b4c-41f2-ae55-a1ad450bdf3d",
+   "title": "Géolocalisation des festivals d'été de Sousse en 2024",
+   "resource_name": "Géolocalisation des festivals d'été de Sousse en 2024",
+   "rows": 18,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Non_de_festival_ete_2024",
+     "type": "text"
+    },
+    {
+     "id": "Categories",
+     "type": "text"
+    },
+    {
+     "id": "Espace",
+     "type": "text"
+    },
+    {
+     "id": "Latitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Longitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "geolocalisation-des-sites-archeologique-et-des-musees-de-la-region-de-nabeul-2019",
+   "resource_id": "22e84a76-d317-4d4b-854a-e4733cedcc43",
+   "title": "Géolocalisation des musées et des sites archéologiques de la région de Nabeul 2019",
+   "resource_name": "Géolocalisation des muses et des sites archéologique de la région de Nabeul 2019",
+   "rows": 68,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom_ de_ Site_F",
+     "type": "text"
+    },
+    {
+     "id": "Nom_ de _Site_A",
+     "type": "text"
+    },
+    {
+     "id": "Localisation _F",
+     "type": "text"
+    },
+    {
+     "id": "Localisation_A",
+     "type": "text"
+    },
+    {
+     "id": "Période_ historique_F",
+     "type": "text"
+    },
+    {
+     "id": "Période_ historique_ A",
+     "type": "text"
+    },
+    {
+     "id": "Longitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Latitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "geolocalisation-des-sites-archeologique-et-des-musees-de-la-region-de-nabeul-2019",
+   "resource_id": "a84f3436-65f8-4c8e-9de0-2a0a90d7d556",
+   "title": "Géolocalisation des musées et des sites archéologiques de la région de Nabeul 2019",
+   "resource_name": "Géolocalisation des muses et des sites archéologique de la région de Nabeul 2019",
+   "rows": 54,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom_ de_ Site_F",
+     "type": "text"
+    },
+    {
+     "id": "Nom_ de _Site_A",
+     "type": "text"
+    },
+    {
+     "id": "Localisation _F",
+     "type": "text"
+    },
+    {
+     "id": "Localisation_A",
+     "type": "text"
+    },
+    {
+     "id": "Période_ historique_F",
+     "type": "text"
+    },
+    {
+     "id": "Période_ historique_ A",
+     "type": "text"
+    },
+    {
+     "id": "Longitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Latitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "geolocalisation-musees-sites-sousse-fr",
+   "resource_id": "5443bffd-c3f8-4f87-862a-f9af23004a22",
+   "title": "Géolocalisation des musées et des sites archéologiques de la région de Sousse en 2024",
+   "resource_name": "Géolocalisation des musées et des sites archéologiques de la région de Sousse",
+   "rows": 7,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "gov_fr",
+     "type": "text"
+    },
+    {
+     "id": "gov_ar",
+     "type": "text"
+    },
+    {
+     "id": "gov_id",
+     "type": "numeric"
+    },
+    {
+     "id": "musee_site_fr",
+     "type": "text"
+    },
+    {
+     "id": "musee_site_ar",
+     "type": "text"
+    },
+    {
+     "id": "Resident",
+     "type": "numeric"
+    },
+    {
+     "id": "Non-resident",
+     "type": "numeric"
+    },
+    {
+     "id": "longitude",
+     "type": "numeric"
+    },
+    {
+     "id": "lattitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "horaires-et-tarifs-d-acces-aux-musees-sites-archeologiques-et-monuments-historiques-annee-2019",
+   "resource_id": "33f448c4-1057-4faf-9d9d-15f85f73963a",
+   "title": "Horaires et Tarifs des Musées , Sites archéologiques et Monuments de l'année 2021",
+   "resource_name": "Horaires et Tarifs des Musées , Sites archéologiques et Monuments de l'année 2021",
+   "rows": 55,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "gov_name_f",
+     "type": "text"
+    },
+    {
+     "id": "gov_id",
+     "type": "numeric"
+    },
+    {
+     "id": "Site-et-Musee",
+     "type": "text"
+    },
+    {
+     "id": "Adresse",
+     "type": "text"
+    },
+    {
+     "id": "Resident",
+     "type": "text"
+    },
+    {
+     "id": "Non-resident",
+     "type": "text"
+    },
+    {
+     "id": "Horiares-ouverture-Hiver",
+     "type": "text"
+    },
+    {
+     "id": "Horaires-ouvertures-Été",
+     "type": "text"
+    },
+    {
+     "id": "Horaires-ouverture-Ramadan",
+     "type": "text"
+    },
+    {
+     "id": "Observation",
+     "type": "text"
+    },
+    {
+     "id": "Tel",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "dataset": "jeux-de-donnees-sur-les-adherents-annuel-des-bibliotheques-public-de-nabeul2019",
+   "resource_id": "13345a00-1738-4c2f-81ad-7bc73883f079",
+   "title": "Les adhérents  annuel des bibliothèques public de Nabeul",
+   "resource_name": "Nombres d'adhérents des bibliothèques public de Nabeul en 2019",
+   "rows": 27,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom",
+     "type": "text"
+    },
+    {
+     "id": "Enfants_F",
+     "type": "numeric"
+    },
+    {
+     "id": "Enfants_G",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes_F",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes_G",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes_F",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes_G",
+     "type": "numeric"
+    },
+    {
+     "id": "Total",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "la-liste-des-monuments-tunisiens-classes-en-2020",
+   "resource_id": "f776cced-8bd4-410c-a464-079f57b5b1c9",
+   "title": "Liste des monuments classés de Tunisie",
+   "resource_name": "La liste des monuments classés en Tunisie",
+   "rows": 929,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "gov_name_f",
+     "type": "text"
+    },
+    {
+     "id": "gov_name_a",
+     "type": "text"
+    },
+    {
+     "id": "gov_id",
+     "type": "numeric"
+    },
+    {
+     "id": "Nom_du_site",
+     "type": "text"
+    },
+    {
+     "id": "Nom_monument",
+     "type": "text"
+    },
+    {
+     "id": "Dtae",
+     "type": "timestamp"
+    },
+    {
+     "id": "Latitude",
+     "type": "text"
+    },
+    {
+     "id": "Longitude",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "dataset": "le-fonds",
+   "resource_id": "78b3e510-41aa-424c-9c14-4bb88c5e7d5c",
+   "title": "Fond total des bibliothèques publiques de Manouba en 2023",
+   "resource_name": "Fond de livres pour les jeunes et les adultes dans bibliothèques publiques de Manouba",
+   "rows": 10,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Bibliothèques publiques",
+     "type": "text"
+    },
+    {
+     "id": "Livres arabes",
+     "type": "numeric"
+    },
+    {
+     "id": "Livres étrangers",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "le-fonds",
+   "resource_id": "b51036b3-ed07-4ba7-a49b-2332e4bdcfe0",
+   "title": "Fond total des bibliothèques publiques de Manouba en 2023",
+   "resource_name": "Fond de livres pour les enfants bibliothèques publiques de Manouba",
+   "rows": 10,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Bibliothèques publiques",
+     "type": "text"
+    },
+    {
+     "id": "Livres arabes",
+     "type": "numeric"
+    },
+    {
+     "id": "Livres étrangers",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "les-a",
+   "resource_id": "7fd76f03-7df9-4e4b-a645-52f8e203bfd4",
+   "title": "Les activités culturelles dans les bibliothèques publiques de Manouba 2023",
+   "resource_name": "Les activités culturelles dans les bibliothèques publiques de Manouba 2023",
+   "rows": 11,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Bibliothques publiques",
+     "type": "text"
+    },
+    {
+     "id": "Nombres d'activits 2023",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "les-festivals-et-les-evenements-reguliers-crac-medenine-en-2020",
+   "resource_id": "f3da88a7-1e80-467e-9e23-fd3909261aa4",
+   "title": "Les festivals et les événements réguliers CRAC Médenine en 2020",
+   "resource_name": "Les festivals et les événements réguliers CRAC Médenine en 2020",
+   "rows": 12,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom-de-festival",
+     "type": "text"
+    },
+    {
+     "id": "Budget",
+     "type": "numeric"
+    },
+    {
+     "id": "Ministere",
+     "type": "numeric"
+    },
+    {
+     "id": "Commessariat",
+     "type": "numeric"
+    },
+    {
+     "id": "Conseil-d-etat",
+     "type": "numeric"
+    },
+    {
+     "id": "Conseil-municipal",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbre-de-convois",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbre-de-participant",
+     "type": "text"
+    },
+    {
+     "id": "Nbre-de-billets",
+     "type": "text"
+    },
+    {
+     "id": "Gains",
+     "type": "text"
+    },
+    {
+     "id": "Espace-d-affichage",
+     "type": "text"
+    },
+    {
+     "id": "Capacite-d-absorption",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "les-subventions-attribuees-selon-les-secteurs-au-cours-de-l-annee-2015",
+   "resource_id": "ee934bd6-4eec-493b-aefe-0ec71c58715e",
+   "title": "Les subventions attribuées par secteurs en 2015",
+   "resource_name": "Les subventions selon les secteurs au cours de l'année 2015",
+   "rows": 6,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "secteur",
+     "type": "text"
+    },
+    {
+     "id": "subvention",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "les-subventions-public-des-festivals-d-ete-2020-du-nabeul",
+   "resource_id": "d9d8267b-66b4-4c4f-b047-afacb4a8ec79",
+   "title": "Les subventions des festivals d'été 2020 du Nabeul",
+   "resource_name": "Les subventions des festivals d'été2020du Nabeul",
+   "rows": 15,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Non_de_festivals",
+     "type": "text"
+    },
+    {
+     "id": "subvention _ministère",
+     "type": "numeric"
+    },
+    {
+     "id": "subvention _commissariat",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention_régional",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention_conseil_municipal",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention_publicitaire",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbr_spectacle_théâtral",
+     "type": "numeric"
+    },
+    {
+     "id": "Mnt_spectacle _théâtral",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbr_spectacle_musical",
+     "type": "numeric"
+    },
+    {
+     "id": "Mnt_spectacle_musical",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbr_spectacle_animation",
+     "type": "numeric"
+    },
+    {
+     "id": "Mnt_spectacle_animation",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "les-visiteurs-des-musees-des-sites-archeologiques-et-des-monuments-historiques-en-2018",
+   "resource_id": "1189346b-2b74-4004-8437-788a2c93b6ce",
+   "title": "Classification de l'accès aux sites archéologique de l'année 2018",
+   "resource_name": "Les visiteurs  des musées, des sites archéologiques et des monuments historiques en 2018",
+   "rows": 41,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom",
+     "type": "text"
+    },
+    {
+     "id": "Etranger",
+     "type": "numeric"
+    },
+    {
+     "id": "Tunisiens",
+     "type": "numeric"
+    },
+    {
+     "id": "Tunisiens-sup-60-ans",
+     "type": "numeric"
+    },
+    {
+     "id": "Gratuit",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "les-visiteurs-des-musees-nationaux-avec-ces-coordonnees-geographique",
+   "resource_id": "3529f302-7d08-4d19-ab8e-857f775eb7be",
+   "title": "Statistiques des revenus des visites  des musées en 2018",
+   "resource_name": "Les visiteurs des musées nationaux avec ces coordonnées géographique",
+   "rows": 41,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "gov_name_a",
+     "type": "text"
+    },
+    {
+     "id": "gov_id",
+     "type": "numeric"
+    },
+    {
+     "id": "musee_name_a",
+     "type": "text"
+    },
+    {
+     "id": "Longitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Laltitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Janvier",
+     "type": "numeric"
+    },
+    {
+     "id": "Fevrier",
+     "type": "numeric"
+    },
+    {
+     "id": "Mars",
+     "type": "numeric"
+    },
+    {
+     "id": "Avril",
+     "type": "numeric"
+    },
+    {
+     "id": "Mai",
+     "type": "numeric"
+    },
+    {
+     "id": "Juin",
+     "type": "numeric"
+    },
+    {
+     "id": "Juillet",
+     "type": "numeric"
+    },
+    {
+     "id": "Aout",
+     "type": "numeric"
+    },
+    {
+     "id": "Septembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Octobre",
+     "type": "numeric"
+    },
+    {
+     "id": "Novembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Decembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Total",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "liste-de-l-inventaire-du-patrimoine-immateriel",
+   "resource_id": "10c8106c-9775-437c-b29c-469edad0db39",
+   "title": "Liste de l'inventaire du patrimoine immatériel",
+   "resource_name": "La liste du patrimoine immatériel",
+   "rows": 39,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "gov_name_f",
+     "type": "text"
+    },
+    {
+     "id": "gov_name_a",
+     "type": "text"
+    },
+    {
+     "id": "gov_id",
+     "type": "numeric"
+    },
+    {
+     "id": "Patrimoine_immatriel",
+     "type": "text"
+    },
+    {
+     "id": "longitude",
+     "type": "numeric"
+    },
+    {
+     "id": "laltitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "liste-des-articles-2021",
+   "resource_id": "2fa92014-2268-4b2c-9e22-db7324616bb7",
+   "title": "La liste des articles des produits dérives en 2021",
+   "resource_name": "Liste des articles 2021",
+   "rows": 152,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Designation",
+     "type": "text"
+    },
+    {
+     "id": "Code",
+     "type": "numeric"
+    },
+    {
+     "id": "Produits-derives",
+     "type": "text"
+    },
+    {
+     "id": "Prix",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "liste-des-bibliotheques-regionales-et-leurs-coordonnees-2020",
+   "resource_id": "7b3ae5c1-2be1-4e1f-b8aa-306489f1e7bf",
+   "title": "Liste des bibliothèques régionales et leurs coordonnées en 2020",
+   "resource_name": "Géolocalisation des bibliothèques régionales en 2020",
+   "rows": 24,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "gov_id",
+     "type": "numeric"
+    },
+    {
+     "id": "gov_name_f",
+     "type": "text"
+    },
+    {
+     "id": "gov_name_a",
+     "type": "text"
+    },
+    {
+     "id": "Nom-Bibliotheque",
+     "type": "text"
+    },
+    {
+     "id": "Adresse",
+     "type": "text"
+    },
+    {
+     "id": "Code-postal",
+     "type": "numeric"
+    },
+    {
+     "id": "Directeur",
+     "type": "text"
+    },
+    {
+     "id": "Telephone",
+     "type": "numeric"
+    },
+    {
+     "id": "E-mail",
+     "type": "text"
+    },
+    {
+     "id": "Longitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Latitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "liste-des-conventions-internationales-dans-la-domaine-du-patrimoine-en-2018",
+   "resource_id": "09a73ffa-b8e1-4f14-9984-077ff67dcebb",
+   "title": "Liste des projets de coopération internationale dans la domaine du Patrimoine en 2018",
+   "resource_name": "Nombre des conventions internationales en 2018",
+   "rows": 8,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "pays",
+     "type": "text"
+    },
+    {
+     "id": "Nombre _de_conventions",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "liste-des-festivals-du-gouvernorat-de-seliana",
+   "resource_id": "42020a6b-63e2-4d27-b406-181eedd684a7",
+   "title": "Liste des Festivals du Gouvernorat de Seliana",
+   "resource_name": "Liste des Festivals du Gouvernorat de Siliana",
+   "rows": 11,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "التاريخ",
+     "type": "text"
+    },
+    {
+     "id": "الفضاء",
+     "type": "text"
+    },
+    {
+     "id": "الدورة",
+     "type": "numeric"
+    },
+    {
+     "id": "المهرجان",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "dataset": "liste-des-projets-beneficies-de-subventions-selon-les-secteurs-au-cours-de-l-annee-2016",
+   "resource_id": "82172545-9ea0-4f17-b0e2-44ed3280fab4",
+   "title": "Liste des projets bénéficiès de subventions selon les secteurs au cours de l'année 2016",
+   "resource_name": "Liste de subventions selon les secteurs au cours de l'année 2016",
+   "rows": 6,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "secteur",
+     "type": "text"
+    },
+    {
+     "id": "subvention",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "liste-des-projets-beneficies-de-subventions-selon-les-secteurs-au-cours-de-l-annee-2016",
+   "resource_id": "b82c7496-693f-455a-99c9-a2315ef1bb88",
+   "title": "Liste des projets bénéficiès de subventions selon les secteurs au cours de l'année 2016",
+   "resource_name": "Liste de subventions selon les secteurs au cours de l'année 2016",
+   "rows": 24,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "gov_name_f",
+     "type": "text"
+    },
+    {
+     "id": "gov_id",
+     "type": "numeric"
+    },
+    {
+     "id": "subvention",
+     "type": "numeric"
+    },
+    {
+     "id": "nb de festivals",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "liste-des-sites-archeologiques",
+   "resource_id": "309c3fd4-fbb3-4ee5-8aa6-14aff45f6de3",
+   "title": "Liste des sites archéologiques",
+   "resource_name": "Liste des sites mineurs de l'année 2012",
+   "rows": 190,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Toponyme",
+     "type": "text"
+    },
+    {
+     "id": "Maps",
+     "type": "text"
+    },
+    {
+     "id": "Longitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Latitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Delegation",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "dataset": "liste-des-sites-archeologiques",
+   "resource_id": "4a2b72af-c364-43b4-8f02-c040d297101e",
+   "title": "Liste des sites archéologiques",
+   "resource_name": "Liste des sites mineurs de l'année 2012",
+   "rows": 190,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Toponyme",
+     "type": "text"
+    },
+    {
+     "id": "Longitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Latitude",
+     "type": "numeric"
+    },
+    {
+     "id": "Delegation",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "dataset": "liste-des-subventions-publics-accordes-aux-festivals-d-ete-nabeul-2024",
+   "resource_id": "bceb806d-5bb5-4223-83d4-f82b64dac788",
+   "title": "Subventions publiques accordées aux festivals d'été de Nabeul 2024",
+   "resource_name": "Liste des festivals subventionnés de Nabeul 2024",
+   "rows": 20,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Non_ de _ festivals",
+     "type": "text"
+    },
+    {
+     "id": "Budget",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention_ ministère",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention _ commissariat",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention _régional",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention _ conseil _ municipal",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention _ publicitaire",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbr _spectacle _ théâtral",
+     "type": "numeric"
+    },
+    {
+     "id": "Mnt _ spectacle _ théâtral",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbr_ spectacle _ musicale",
+     "type": "numeric"
+    },
+    {
+     "id": "Mnt_spectacle _musicale",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "dataset": "liste-et-localisation-de-musees-nationaux",
+   "resource_id": "649bd78e-95ed-4820-9a83-0b5ececce7ec",
+   "title": "Liste et Localisation des Musées nationaux",
+   "resource_name": "Liste et Localisation des Musées nationaux",
+   "rows": 302,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "gov_name_f",
+     "type": "text"
+    },
+    {
+     "id": "gov_name_a",
+     "type": "text"
+    },
+    {
+     "id": "gov_id",
+     "type": "numeric"
+    },
+    {
+     "id": "musee_name_a",
+     "type": "text"
+    },
+    {
+     "id": "musse_name_f",
+     "type": "text"
+    },
+    {
+     "id": "adresse_a",
+     "type": "text"
+    },
+    {
+     "id": "adresse_f",
+     "type": "text"
+    },
+    {
+     "id": "longitude",
+     "type": "numeric"
+    },
+    {
+     "id": "lattitude",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "nombre-de-festivals-par-gouvernorat",
+   "resource_id": "020e496b-d6f6-4b8e-bc8c-e79f9ae69cb6",
+   "title": "Nombre de festivals par Gouvernorat",
+   "resource_name": "Nombre de Festivals par gouvernorat",
+   "rows": 24,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "gov_name_f",
+     "type": "text"
+    },
+    {
+     "id": "gov_id",
+     "type": "numeric"
+    },
+    {
+     "id": "nb festivals",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "nombre-des-visites-payantes-des-musees-et-des-sites-archeologiques-nabeul2022",
+   "resource_id": "007cb838-63a2-4354-94f8-679db5e9cfd6",
+   "title": "Nombre de visites payantes des musées et des sites archéologiques de Nabeul 2022",
+   "resource_name": "Nombre de visites payantes des musées et des sites archéologiques de Nabeul pour l'année 2022",
+   "rows": 6,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom_Site_musée",
+     "type": "text"
+    },
+    {
+     "id": "Nbre_visiteurs _ Tunisiens_Maghrébins",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbre_visiteurs_Étrangers",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "nombre-des-visites-payantes-des-muses-et-des-sites-archeologiques-de-nabeul-2023",
+   "resource_id": "ee969230-af15-4c15-bc5a-069c35f7ff24",
+   "title": "Fréquentation payante des musées et sites archéologiques à Nabeul en 2023",
+   "resource_name": "Fréquentation Payante des Musées et Sites Archéologiques à Nabeul en 2023",
+   "rows": 6,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom_Site_musée",
+     "type": "text"
+    },
+    {
+     "id": "Nbre_visiteurs _ Tunisiens_Maghrébins",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbre_visiteurs_Étrangers",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "nombres-d-abonnes-aux-bibliotheques-public-de-nabeul-2020",
+   "resource_id": "39fddca9-b977-46b0-90cf-43bfda71dead",
+   "title": "Nombres d'abonnés  aux bibliothèques public de Nabeul 2020",
+   "resource_name": "Nombres d abonnes annuelles aux bibliothèques public de Nabeul2020",
+   "rows": 27,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom",
+     "type": "text"
+    },
+    {
+     "id": "Enfants_F",
+     "type": "numeric"
+    },
+    {
+     "id": "Enfants_G",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes_F",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes_G",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes_F",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes_G",
+     "type": "numeric"
+    },
+    {
+     "id": "Total",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "nombres-des-livres-arabes-et-etrangers-des-bibliotheques-de-beja-en-2023-et-2024",
+   "resource_id": "65be28b1-727e-42f2-8b9a-6dbbe0c1e673",
+   "title": "Nombres des livres arabes et étrangers des bibliothèques de Béja en 2023 et 2024",
+   "resource_name": "Nombres des livres arabes et étrangers des bibliothèques de Béja en 2023 et 2024",
+   "rows": 17,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Bibliothèques",
+     "type": "text"
+    },
+    {
+     "id": "livres_arabes_année2023",
+     "type": "numeric"
+    },
+    {
+     "id": "livre_étrangers_année2023",
+     "type": "numeric"
+    },
+    {
+     "id": "livres_arabes_année2024",
+     "type": "numeric"
+    },
+    {
+     "id": "livre_étrangers_année2024",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "rapport-annuelle-bibliotheques-public-nabeul-2018",
+   "resource_id": "8694dfae-bde5-449f-83fc-9bb6d023932c",
+   "title": "Données annuelles sur les bibliothèques publiques de Nabeul 2016 - 2025",
+   "resource_name": "Données annuelles sur les bibliothèques publiques de Nabeul de 2016 jusqu'à 2025",
+   "rows": 9,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Annee",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_BP",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_BP_IT",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_de_lecteurs",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_de_Abonnes",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_de _emprunteurs",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_de_livres_lus",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_de_livres_pretes",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_de_livres",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "rapport-annuelle-bibliotheques-public-nabeul-2018",
+   "resource_id": "e9848eb7-f521-45be-9723-3b983c9d67a3",
+   "title": "Données annuelles sur les bibliothèques publiques de Nabeul 2016 - 2025",
+   "resource_name": "Données annuelles sur les bibliothèques publiques de Nabeul de 2016 jusqu'à 2025",
+   "rows": 10,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Annee",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_BP",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_BP_IT",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_de_lecteurs",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_de_Abonnes",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_de _emprunteurs",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_de_livres_lus",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_de_livres_pretes",
+     "type": "numeric"
+    },
+    {
+     "id": "Nombre_de_livres",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "rapport-annuelle-sur-les-nombres-d-abonnes-dans-les-bibliotheques-public-nabeul2018",
+   "resource_id": "a3f2e453-bfcb-4c48-bd5f-3f24a7c5a5a2",
+   "title": "Rapport annuel sur les nombres d'abonnes dans les  bibliothèques publiques de Nabeul 2018",
+   "resource_name": "Nombres d'abonnés dans les bibliothèques public de  délégation régionale de la culture Nabeul 2018",
+   "rows": 26,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom",
+     "type": "text"
+    },
+    {
+     "id": "Enfants-F-2016",
+     "type": "numeric"
+    },
+    {
+     "id": "Enfants-G-2016",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes-F-2016",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes-G-2016",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes-F-2016",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes-G-2016",
+     "type": "numeric"
+    },
+    {
+     "id": "Total-2016",
+     "type": "numeric"
+    },
+    {
+     "id": "Enfants-F-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Enfants-G-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes-F-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes-G-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes-F-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes-G-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Total-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Enfants-F-2018",
+     "type": "text"
+    },
+    {
+     "id": "Enfants-G-2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes-F-2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes-G-2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes-F-2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes-G-2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Total-2018",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "rapport-annuelle-sur-les-nombres-d-abonnes-dans-les-bibliotheques-public-nabeul2018",
+   "resource_id": "bb3cf010-a690-4e91-8642-643e2c6c33bc",
+   "title": "Rapport annuel sur les nombres d'abonnes dans les  bibliothèques publiques de Nabeul 2018",
+   "resource_name": "Nombres d'abonnés dans les bibliothèques public de délégation régionale de la culture Nabeul 2018",
+   "rows": 27,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom",
+     "type": "text"
+    },
+    {
+     "id": "Enfants-F-2016",
+     "type": "numeric"
+    },
+    {
+     "id": "Enfants-G-2016",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes-F-2016",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes-G-2016",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes-F-2016",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes-G-2016",
+     "type": "numeric"
+    },
+    {
+     "id": "Total-2016",
+     "type": "numeric"
+    },
+    {
+     "id": "Enfants-F-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Enfants-G-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes-F-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes-G-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes-F-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes-G-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Total-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Enfants-F-2018",
+     "type": "text"
+    },
+    {
+     "id": "Enfants-G-2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes-F-2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Jeunes-G-2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes-F-2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Adultes-G-2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Total-2018",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "repartition-des-musees-publics-et-prives",
+   "resource_id": "fda58252-7089-4ff2-a9ce-9a5f6d94b673",
+   "title": "Répartition des musées publics et privés",
+   "resource_name": "Répartition des musées publics et privés pour l'année 2016",
+   "rows": 24,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "gov_name_f",
+     "type": "text"
+    },
+    {
+     "id": "gov_name_a",
+     "type": "text"
+    },
+    {
+     "id": "gov_id",
+     "type": "numeric"
+    },
+    {
+     "id": "musees_historiques",
+     "type": "numeric"
+    },
+    {
+     "id": "ATP",
+     "type": "numeric"
+    },
+    {
+     "id": "musees_prives",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "repartition-des-visites-payantes-par-gouvernorat-en-2015",
+   "resource_id": "815055b3-d334-467e-b51d-c08f0d4a905c",
+   "title": "Répartition des visites des musées payantes par Gouvernorats",
+   "resource_name": "Répartition des visites payants par Gouvernorat 2015",
+   "rows": 65,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "gov_name_f",
+     "type": "text"
+    },
+    {
+     "id": "gov_id",
+     "type": "numeric"
+    },
+    {
+     "id": "musees,sites et monuments",
+     "type": "text"
+    },
+    {
+     "id": "Visites",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "repartition-par-gouvernorat-des-sites-archeologiques-et-des-monuments-historiques",
+   "resource_id": "d94ce374-2c15-4f98-a00e-61d575f13001",
+   "title": "Répartition par Gouvernorat des sites archéologiques et des monuments historiques",
+   "resource_name": "Sites archéologiques et Monuments historiques",
+   "rows": 24,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "gov_name_f",
+     "type": "text"
+    },
+    {
+     "id": "gov_name_a",
+     "type": "text"
+    },
+    {
+     "id": "gov_id",
+     "type": "numeric"
+    },
+    {
+     "id": "monuments_historiques",
+     "type": "numeric"
+    },
+    {
+     "id": "sites_archeologiques",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "subvention-selon-les-secteurs-2017",
+   "resource_id": "65bd3db3-7590-4348-a3f6-885d71363820",
+   "title": "Subventions par secteurs 2017",
+   "resource_name": "Subventions selon les projets au cours de l'année 2017",
+   "rows": 57,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Secteur",
+     "type": "text"
+    },
+    {
+     "id": "Dossier ou Projet",
+     "type": "text"
+    },
+    {
+     "id": "Proprietaire du projet",
+     "type": "text"
+    },
+    {
+     "id": "Subvention",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "subvention-selon-les-secteurs-2017",
+   "resource_id": "8f66da6e-a67a-4814-b734-70fc34fc05a3",
+   "title": "Subventions par secteurs 2017",
+   "resource_name": "Subventions selon les projets au cours de l'année 2017",
+   "rows": 121,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Secteur",
+     "type": "text"
+    },
+    {
+     "id": "Dossier ou Projet",
+     "type": "text"
+    },
+    {
+     "id": "Proprietaire du projet",
+     "type": "text"
+    },
+    {
+     "id": "Subvention",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "subvention-selon-les-secteurs-2017",
+   "resource_id": "aaafb3e2-aafd-49e7-ba6c-6b4ce86330b4",
+   "title": "Subventions par secteurs 2017",
+   "resource_name": "Subventions selon les secteurs au cours de l'année 2017",
+   "rows": 4,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Secteur",
+     "type": "text"
+    },
+    {
+     "id": "Subvention",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "subvention-selon-les-secteurs-2017",
+   "resource_id": "cafae677-e9d7-4a97-a10a-a9c5497a0c06",
+   "title": "Subventions par secteurs 2017",
+   "resource_name": "Subventions selon les secteurs au cours de l'année 2017",
+   "rows": 4,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Secteur",
+     "type": "text"
+    },
+    {
+     "id": "Subvention",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "subventions-attribuees-aux-associations-et-fistivales-du-tataouine-2018-2017",
+   "resource_id": "f50e00c5-7ba3-4072-9ad9-f26b74892423",
+   "title": "Subventions attribuées aux festivals CRAC Tataouine de 2017 à 2020",
+   "resource_name": "subvention attribuées aux festivals de 2017 à 2020",
+   "rows": 38,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom-des-festivales",
+     "type": "text"
+    },
+    {
+     "id": "Subvention-ministere-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Soutien-par-ministere-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention-commissariat-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Soutien-par-commissariat-2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention-commissariat-2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention-ministere-2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Soutien-par-ministere-2018",
+     "type": "text"
+    },
+    {
+     "id": "Soutien-par-commissariat-2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Soutien-par-commissariat-2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Soutien-par-commissariat-2020",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "subventions-public-des-festivals-d-ete-a-sousse-2022",
+   "resource_id": "429ed9a0-266c-4a7a-9944-d96594608902",
+   "title": "Subventions Publiques des Festivals d'Été à Sousse en 2022",
+   "resource_name": "Subventions publiques Festivals d'Été Sousse 2022",
+   "rows": 20,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Non_de_festivals",
+     "type": "text"
+    },
+    {
+     "id": "subvention _ministère",
+     "type": "numeric"
+    },
+    {
+     "id": "subvention _commissariat",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention_régional",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention_conseil_municipal",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention_publicitaire",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbr_spectacle_théâtral",
+     "type": "numeric"
+    },
+    {
+     "id": "Mnt_spectacle _théâtral",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbr_spectacle_musical",
+     "type": "numeric"
+    },
+    {
+     "id": "Mnt_spectacle_musical",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbr_spectacle_animation",
+     "type": "numeric"
+    },
+    {
+     "id": "Mnt_spectacle_animation",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "subventions-public-des-festivals-d-ete-a-sousse-2023",
+   "resource_id": "9b30064d-aab2-4569-b733-5cfd47b204e8",
+   "title": "Subventions Publiques des Festivals d'Été à Sousse en 2023",
+   "resource_name": "Subventions publiques des festivals d'été Sousse 2023",
+   "rows": 18,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Non_de_festivals",
+     "type": "text"
+    },
+    {
+     "id": "subvention _ministère",
+     "type": "numeric"
+    },
+    {
+     "id": "subvention _commissariat",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention_régional",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention_conseil_municipal",
+     "type": "numeric"
+    },
+    {
+     "id": "Subvention_publicitaire",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbr_spectacle_théâtral",
+     "type": "numeric"
+    },
+    {
+     "id": "Mnt_spectacle _théâtral",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbr_spectacle_musical",
+     "type": "numeric"
+    },
+    {
+     "id": "Mnt_spectacle_musical",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbr_spectacle_animation",
+     "type": "numeric"
+    },
+    {
+     "id": "Mnt_spectacle_animation",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "subventions-publiques-attribuees-aux-festivals-du-gouvernorat-de-beja-ete-2017",
+   "resource_id": "0e6b7737-8ce9-40df-ae78-51da0ef7ef71",
+   "title": "Subventions publiques attribuées aux Festivals du gouvernorat de Béja",
+   "resource_name": "Subventions publiques attribuées aux associations culturelles  de 2017 à 2020",
+   "rows": 8,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom_Festival",
+     "type": "text"
+    },
+    {
+     "id": "Categorie",
+     "type": "text"
+    },
+    {
+     "id": "Espace",
+     "type": "text"
+    },
+    {
+     "id": "Sub_Mi_2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Mi_2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Mi_2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Mi_2020",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_ Com_2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_ Com_2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_ Com_2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_ Com_2020",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con _Re_2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con _Re_2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con _Re_2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con _Re_2020",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con_Mun_2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con_Mun_2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con_Mun_2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con_Mun_2020",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_2020",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "subventions-publiques-attribuees-aux-festivals-du-gouvernorat-de-beja-ete-2017",
+   "resource_id": "c1c827e2-73eb-483d-b204-1afcb4d4cc22",
+   "title": "Subventions publiques attribuées aux Festivals du gouvernorat de Béja",
+   "resource_name": "Subventions publiques attribuées aux Festivals de 2017 à 2020",
+   "rows": 8,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom_Festival",
+     "type": "text"
+    },
+    {
+     "id": "Categorie",
+     "type": "text"
+    },
+    {
+     "id": "Espace",
+     "type": "text"
+    },
+    {
+     "id": "Sub_Mi_2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Mi_2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Mi_2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Mi_2020",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_ Com_2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_ Com_2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_ Com_2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_ Com_2020",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con _Re_2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con _Re_2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con _Re_2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con _Re_2020",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con_Mun_2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con_Mun_2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con_Mun_2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_Con_Mun_2020",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_2017",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_2018",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_2019",
+     "type": "numeric"
+    },
+    {
+     "id": "Sub_2020",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "tableau-de-suivi-de-la-programmation-culturelle-de-mois-du-patrimoine",
+   "resource_id": "9e05351a-6cc9-4de7-b744-cdc8ab037958",
+   "title": "Tableau de suivi de la programmation culturelle du Mois du patrimoine de Manouba 2024",
+   "resource_name": "Tableau de suivi de la programmation culturelle du Mois du patrimoine de Manouba 2024",
+   "rows": 13,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Nom de l'organisme organisateur",
+     "type": "text"
+    },
+    {
+     "id": "Organisme",
+     "type": "text"
+    },
+    {
+     "id": "Activite",
+     "type": "text"
+    },
+    {
+     "id": "Date",
+     "type": "timestamp"
+    },
+    {
+     "id": "Lieu",
+     "type": "text"
+    },
+    {
+     "id": "Type d événement",
+     "type": "text"
+    },
+    {
+     "id": "Public cible",
+     "type": "text"
+    },
+    {
+     "id": "Partenaires",
+     "type": "text"
+    },
+    {
+     "id": "Budget en dinars",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "tableau-recapitulatif-des-visites-payantes-etrangers-des-sites-et-musees-annee-2020",
+   "resource_id": "d98a94c0-da91-476e-bb64-ce5bac5051ab",
+   "title": "Tableau récapitulatif des visites payantes étrangers des sites et musées année 2020",
+   "resource_name": "Tableau récapitulatif des visites payantes étrangers des sites et musées année 2020",
+   "rows": 58,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Site-et-Musee",
+     "type": "text"
+    },
+    {
+     "id": "Janvier",
+     "type": "numeric"
+    },
+    {
+     "id": "Fevrier",
+     "type": "numeric"
+    },
+    {
+     "id": "Mars",
+     "type": "numeric"
+    },
+    {
+     "id": "Avril",
+     "type": "numeric"
+    },
+    {
+     "id": "Mai",
+     "type": "numeric"
+    },
+    {
+     "id": "Juin",
+     "type": "numeric"
+    },
+    {
+     "id": "Juillet",
+     "type": "numeric"
+    },
+    {
+     "id": "Aout",
+     "type": "numeric"
+    },
+    {
+     "id": "Septembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Octobre",
+     "type": "numeric"
+    },
+    {
+     "id": "Novembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Decembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Total",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "tableau-recapitulatif-des-visites-payantes-individuels-par-site-et-musee-annee-2020",
+   "resource_id": "0c26d547-6469-4a68-b1e4-84cdb6d64763",
+   "title": "Tableau recapitulatif des visites payantes individuels par site et musée année 2020",
+   "resource_name": "Tableau récapitulatif des visites payantes individuels par site et musée pour l'année 2020",
+   "rows": 58,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Site-et-Musee",
+     "type": "text"
+    },
+    {
+     "id": "Janvier",
+     "type": "numeric"
+    },
+    {
+     "id": "Fevrier",
+     "type": "numeric"
+    },
+    {
+     "id": "Mars",
+     "type": "numeric"
+    },
+    {
+     "id": "Avril",
+     "type": "numeric"
+    },
+    {
+     "id": "Mai",
+     "type": "numeric"
+    },
+    {
+     "id": "Juin",
+     "type": "numeric"
+    },
+    {
+     "id": "Juillet",
+     "type": "numeric"
+    },
+    {
+     "id": "Aout",
+     "type": "numeric"
+    },
+    {
+     "id": "Septembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Octobre",
+     "type": "numeric"
+    },
+    {
+     "id": "Novembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Decembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Total",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "tableau-recapitulatif-des-visites-payantes-tunisiens-et-maghrebines-des-sites-et-musees-annee-2020",
+   "resource_id": "de82eb14-0705-4320-9de7-bf153b5eed01",
+   "title": "Tableau récapitulatif des visites payantes tunisiens et maghrébines des sites et musées année 2020",
+   "resource_name": "Tableau récapitulatif des visites payantes tunisiens et maghrébines des sites et musées année 2020",
+   "rows": 58,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Site-et-Musee",
+     "type": "text"
+    },
+    {
+     "id": "Janvier",
+     "type": "numeric"
+    },
+    {
+     "id": "Fevrier",
+     "type": "numeric"
+    },
+    {
+     "id": "Mars",
+     "type": "numeric"
+    },
+    {
+     "id": "Avril",
+     "type": "numeric"
+    },
+    {
+     "id": "Mai",
+     "type": "numeric"
+    },
+    {
+     "id": "Juin",
+     "type": "numeric"
+    },
+    {
+     "id": "Juillet",
+     "type": "numeric"
+    },
+    {
+     "id": "Aout",
+     "type": "numeric"
+    },
+    {
+     "id": "Septembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Octobre",
+     "type": "numeric"
+    },
+    {
+     "id": "Novembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Decembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Total",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "tableau-recapitulatif-des-visites-payantes-via-agence-par-site-et-musee-annee-2020",
+   "resource_id": "fd750312-e8d4-4c3f-8715-6e9d2dbcca12",
+   "title": "Tableau récapitulatif des visites payantes via agence par site et musée année 2020",
+   "resource_name": "Tableau récapitulatif des visites payantes via agence par site et musée année 2020",
+   "rows": 58,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Site-et-Musee",
+     "type": "text"
+    },
+    {
+     "id": "Janvier",
+     "type": "numeric"
+    },
+    {
+     "id": "Fevrier",
+     "type": "numeric"
+    },
+    {
+     "id": "Mars",
+     "type": "numeric"
+    },
+    {
+     "id": "Avril",
+     "type": "numeric"
+    },
+    {
+     "id": "Mai",
+     "type": "numeric"
+    },
+    {
+     "id": "Juin",
+     "type": "numeric"
+    },
+    {
+     "id": "Juillet",
+     "type": "numeric"
+    },
+    {
+     "id": "Aout",
+     "type": "numeric"
+    },
+    {
+     "id": "Septembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Octobre",
+     "type": "numeric"
+    },
+    {
+     "id": "Novembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Decembre",
+     "type": "numeric"
+    },
+    {
+     "id": "Total",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "tableau-statistique-des-bibliotheques-et-la-lecture-public-en-2020",
+   "resource_id": "2b06fd4e-a225-4efd-8826-119b61950c8e",
+   "title": "Tableau statistique des bibliothèques et la lecture publique en 2020",
+   "resource_name": "Tableau statistique des bibliothèques et la lecture publique en 2020",
+   "rows": 17,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Bibliotheque",
+     "type": "text"
+    },
+    {
+     "id": "Delegation",
+     "type": "text"
+    },
+    {
+     "id": "Siege-enfants",
+     "type": "numeric"
+    },
+    {
+     "id": "Siege-jeunes-adultes",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbre-salles",
+     "type": "numeric"
+    },
+    {
+     "id": "Surface-couvert",
+     "type": "numeric"
+    },
+    {
+     "id": "Nbre-employes",
+     "type": "numeric"
+    },
+    {
+     "id": "Fonds-arabe",
+     "type": "numeric"
+    },
+    {
+     "id": "Fonds-latin",
+     "type": "numeric"
+    },
+    {
+     "id": "Fonds-enfants",
+     "type": "numeric"
+    },
+    {
+     "id": "Fonds-jeunes-adultes",
+     "type": "numeric"
+    },
+    {
+     "id": "Abonnes-enfants",
+     "type": "numeric"
+    },
+    {
+     "id": "Abonnes-jeunes-adultes",
+     "type": "numeric"
+    },
+    {
+     "id": "Abonnes-male",
+     "type": "numeric"
+    },
+    {
+     "id": "Abonnes-femelle",
+     "type": "numeric"
+    },
+    {
+     "id": "Lecteurs-enfants",
+     "type": "numeric"
+    },
+    {
+     "id": "Lecteurs-jeunes-adultes",
+     "type": "numeric"
+    },
+    {
+     "id": "Lecteurs-male",
+     "type": "numeric"
+    },
+    {
+     "id": "Lecteurs-femelle",
+     "type": "numeric"
+    },
+    {
+     "id": "Livres-lus",
+     "type": "numeric"
+    },
+    {
+     "id": "Livres-empruntes",
+     "type": "numeric"
+    }
+   ]
+  },
+  {
+   "dataset": "usagers-des-bibliotheques-publiques-crac-sousse-2021-2024-fr",
+   "resource_id": "c33de6f7-8df1-4b81-907a-2b6dd6c1c115",
+   "title": "Les usagers des bibliothèques publiques de Sousse de l’année 2021 à l’année 2024",
+   "resource_name": "Les usagers des bibliothèques publiques de Sousse de l’année 2021 à l’année 2024",
+   "rows": 22,
+   "fields": [
+    {
+     "id": "_id",
+     "type": "int4"
+    },
+    {
+     "id": "Bibliothèques",
+     "type": "text"
+    },
+    {
+     "id": "Nb_fond_livre_2021",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Adherents_2021",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Lecteurs_2021",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Emprunteurs_2021",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_fond_livre_2022",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Adherents_2022",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Lecteurs_2022",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Emprunteurs_2022",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_fond_livre_2023",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Adherents_2023",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Lecteurs_ 2023",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Emprunteurs_2023",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_fond_livre_2024",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Adherents_2024",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Lecteurs_2024",
+     "type": "numeric"
+    },
+    {
+     "id": "Nb_Emprunteurs_2024",
+     "type": "numeric"
+    }
+   ]
+  }
+ ]
+}

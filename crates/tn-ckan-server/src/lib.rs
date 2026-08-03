@@ -34,6 +34,7 @@
 //! # }
 //! ```
 
+mod columns;
 mod discovery;
 mod profile;
 mod registry;
@@ -41,6 +42,7 @@ mod rows;
 mod runtime;
 mod server;
 
+pub use columns::{Field, has_coordinates, resolve, resolve_all};
 pub use discovery::{DatasetSummary, ResourceSummary, SearchArgs, SearchResults};
 pub use profile::{DatastoreCoverage, PortalId, PortalProfile};
 pub use registry::{PortalRegistry, PortalStatus};
