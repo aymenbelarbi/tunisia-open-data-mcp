@@ -3,10 +3,26 @@
 Model Context Protocol servers for the Tunisian government open-data portals — written in
 Rust, distributed as static binaries, read-only by design.
 
-> **Status: pre-alpha.** The workspace builds and CI is green, but no portal is wired up
-> yet. Reconnaissance and specifications are complete; see
+> **Status: alpha.** Three servers are built and serving twelve tools — the four CKAN
+> portals, the statistics portal and the environment ministry. Two portals are unreachable
+> from CI and their servers are not built yet; see the
+> [open issues](../../issues) for what remains and
 > [`docs/07-reference/RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) for measured
-> ground truth on every portal and the [open issues](../../issues) for the roadmap.
+> ground truth on every portal.
+
+## Quickstart
+
+```sh
+cargo build --release --bin tn-opendata-mcp
+sudo install -m 755 target/release/tn-opendata-mcp /usr/local/bin/
+```
+
+Then point a client at it — [`examples/`](examples/) has working configuration for Claude
+Desktop and Cursor, and a [prompt set](examples/prompts/flagship-path.md) for the path this
+project exists to make possible: find a dataset, discover it is not DataStore-queryable,
+read the spreadsheet anyway.
+
+No API keys, no accounts, no environment variables. Every portal is public and keyless.
 
 ## What this gives a model
 
@@ -92,6 +108,10 @@ measurably flaky and would produce false failures.
 | [`docs/01-program/ARCHITECTURE.md`](docs/01-program/ARCHITECTURE.md) | Shared architecture |
 | [`docs/01-program/SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md) | Threat model and controls |
 | [`docs/06-runbooks/`](docs/06-runbooks/) | Startup, smoke tests, troubleshooting, incidents |
+| [`docs/04-ops-reference/DEPLOYMENT.md`](docs/04-ops-reference/DEPLOYMENT.md) | Installing, and the remote-mode section |
+| [`docs/04-ops-reference/COMPATIBILITY.md`](docs/04-ops-reference/COMPATIBILITY.md) | Protocol version, and what counts as a breaking change |
+| [`docs/04-ops-reference/OBSERVABILITY.md`](docs/04-ops-reference/OBSERVABILITY.md) | Logs, metrics, and the portal-drift alert |
+| [`docs/04-ops-reference/RELEASE.md`](docs/04-ops-reference/RELEASE.md) | Cutting a release, and verifying one |
 
 ## Known limitations
 

@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+### Added — release pipeline and distribution
+- `release.yml`: multi-platform builds (Linux and macOS on x86_64 and aarch64, Windows on
+  x86_64), CycloneDX SBOM, keyless SLSA provenance via the workflow's OIDC identity, and a
+  published GitHub release. A `workflow_dispatch` path builds without publishing, so the
+  workflow can be exercised before a tag makes it permanent.
+- Linux targets are **musl, not glibc**. A static binary runs on whatever Linux the user
+  has, whereas a glibc build made on the runner refuses to start on anything older than the
+  runner — which defeats the point of shipping a binary. It is also what lets the container
+  image be `FROM scratch`.
+- `scripts/package-release.sh` — packaging as a script that can be run locally, because
+  packaging that only ever executes inside a tagged release is packaging whose first
+  execution is also its first test, on the artifact users download. Verified end to end
+  locally: archive contents, checksum, and the container unpack step.
+- `Dockerfile` for remote mode: `FROM scratch`, non-root, HTTP transport preset, consuming
+  the already-attested binaries rather than rebuilding them. Building twice would let the
+  image and the archive differ, with only one carrying provenance.
+- `examples/` — working Claude Desktop and Cursor configuration, a hand-driven CLI recipe,
+  and a prompt set for the flagship path. The CLI recipe was run against a real binary
+  before being documented.
+- `docs/04-ops-reference/COMPATIBILITY.md` — protocol version pinned at `2026-07-28`, and
+  the tool surface treated as the public API: a rename or a newly required input is a major
+  bump, because a model chooses a tool by name and fills arguments from a schema, and
+  neither produces a compile error when it changes.
+
+### Fixed
+- **`LICENSE` contained a four-line pointer to Apache-2.0, not the licence.** Apache-2.0
+  §4(a) requires shipping a copy of the licence with the work, and the release archives
+  were about to distribute the stub. Replaced with the verbatim canonical text.
+- **The README claimed no portal was wired up.** Three servers with twelve tools have been
+  merged since that sentence was written, and the README ships inside every release
+  archive.
+
 ### Added — `tn-tabular`
 - XLSX, XLS, CSV and TSV ingestion — the crate that lifts catalog coverage from the 7.5%
   of resources CKAN's DataStore can answer to nearly all of them.

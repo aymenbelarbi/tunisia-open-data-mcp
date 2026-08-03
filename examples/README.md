@@ -1,1 +1,87 @@
 # Examples
+
+Working client configuration and a prompt set for the flagship path.
+
+## Five-minute quickstart
+
+**1. Get a binary** — from [Releases](https://github.com/aymenbelarbi/tn-gov-data-mcp/releases),
+or build one:
+
+```sh
+cargo build --release --bin tn-opendata-mcp
+```
+
+**2. Verify what you downloaded** (skip if you built it yourself):
+
+```sh
+sha256sum -c tn-gov-data-mcp-<version>-<target>.tar.gz.sha256
+gh attestation verify tn-gov-data-mcp-<version>-<target>.tar.gz \
+  --repo aymenbelarbi/tn-gov-data-mcp
+```
+
+**3. Put it somewhere and point a client at it:**
+
+```sh
+sudo install -m 755 tn-opendata-mcp /usr/local/bin/
+```
+
+- Claude Desktop → [`claude-desktop/config.json`](claude-desktop/config.json)
+- Cursor → [`cursor/mcp.json`](cursor/mcp.json)
+
+**4. Restart the client and ask it something** from
+[`prompts/flagship-path.md`](prompts/flagship-path.md).
+
+No environment variables, no API keys, no accounts. Every portal is public and
+keyless — which is the whole reason this can be installed in five minutes.
+
+## Which binary
+
+`tn-opendata-mcp` is the one to start with. It serves all four CKAN portals
+from one process, which matters beyond convenience: the national catalog
+harvests the sector portals, so it can answer from a sibling when one portal is
+down. Given that three of the four are measurably flaky, that happens.
+
+| Binary | Serves |
+|---|---|
+| **`tn-opendata-mcp`** | **All four CKAN portals — start here** |
+| `tn-datagovtn-mcp` | The national catalog alone |
+| `tn-agridata-mcp` | Agriculture |
+| `tn-openculture-mcp` | Culture |
+| `tn-transport-mcp` | Transport |
+| `tn-ins-mcp` | National Institute of Statistics — a Prognoz BI platform, not CKAN |
+| `tn-environnement-mcp` | Ministry of Environment inventories — a scraped website, not CKAN |
+
+The per-portal binaries exist for debugging and specialist installs. Install
+several at once if you like; they are separate MCP servers and do not conflict.
+
+## The one thing worth knowing first
+
+**Most of this catalog is files, not queryable tables.** Only about 7.5% of the
+national catalog is loaded into CKAN's DataStore; agridata is the exception at
+roughly 62%.
+
+A server exposing only DataStore queries could answer a small fraction of
+questions about Tunisian open data and would return "no data" for the rest —
+which is wrong, because the data is there, in a spreadsheet. So
+`read_tabular_resource` downloads and parses the file, and
+`query_tabular_dataset` returns a *successful* result naming that tool when a
+resource has no DataStore entry, rather than an error.
+
+That is the flagship path, and it is what
+[`prompts/flagship-path.md`](prompts/flagship-path.md) walks through.
+
+## Remote mode
+
+Everything above is local stdio, the default, which needs no configuration. For
+a shared team server see the remote-mode section of
+[`DEPLOYMENT.md`](../docs/04-ops-reference/DEPLOYMENT.md) — it needs a bearer
+token and refuses to start without one.
+
+## Directory
+
+| Path | What |
+|---|---|
+| `claude-desktop/` | Claude Desktop configuration |
+| `cursor/` | Cursor configuration |
+| `prompts/` | Prompts demonstrating the flagship path |
+| `cli/` | Talking to a server by hand, for debugging |
