@@ -68,11 +68,25 @@ The same API also disagrees with itself about where `SourceId` goes — an *attr
 
 ## Coverage limitations
 
+### Scanned PDFs cannot be read, and 4% of them are scans
+
+`read_pdf_resource` extracts text from PDFs that have a text layer. **Measured 2026-08-03:
+28 of 29 sampled national-catalog PDFs do (96%).** The remainder are photographs of pages
+and need OCR, which is not implemented and is a separate decision with a much larger
+dependency.
+
+A scanned PDF is **refused with its page count and the reason**, never returned as an empty
+success — those are different answers and only one has a next step. Re-measure with
+`cargo test -p tn-ckan-server --features live-tests --test pdf_survey -- --ignored`.
+
+No layout or table reconstruction is attempted. A PDF table is a visual arrangement, not a
+structure; inferring one would produce rows nobody can check against the source.
+
 ### Most of the national catalog is not row-queryable
 Only **73 of 971 sampled resources (7.5%)** on data.gov.tn are `datastore_active`. The
 catalog is dominated by files: XLSX 1,212 · CSV 1,203 · XLS 492 · PDF 419. Agridata is far
 better at 62%. Tools must check per resource and degrade to file reading or a download
-link. PDF content is not readable in v1.
+link. PDFs are read by `read_pdf_resource` — see above for the 4% that cannot be.
 
 ### Three CKAN versions, two of which do not report their version
 2.5.3 (openculture) / 2.9.7 (data.gov.tn) / 2.10.4 (agridata). `status_show` omits

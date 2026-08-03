@@ -17,9 +17,28 @@ Built and merged, as `tn-transport-mcp` and as one of the four portals in the bu
 `tn-opendata-mcp`. Shares `tn-ckan-server`; tool surface identical to MCP-01's, see
 [`MCP-01-data-gov-tn.md`](./MCP-01-data-gov-tn.md) § 0.1.
 
-The domain tools this spec proposed — stop and collective-taxi-line lookups — are **not
-built**; see issue #28. The generic CKAN tools reach the same 136 datasets today, and the
-local spatial index the spec assumes has no measured demand yet.
+**`find_transport_stops` ships.** It reads a pinned map of five resources — 10,902 stops —
+covering the national reference (8,148), TRANSTU's Tunis network (2,617), the metro, and
+two GTFS station files, and shares its geo implementation with the culture tools.
+
+Three things the survey changed, all of which a guess would have got wrong:
+
+- **`cartographie-des-stations-sntri` is excluded.** 319 rows, columns named `stop-id`,
+  `stop-name`, `stop-lat`, `stop-lon` — it passes every structural check — and **every
+  coordinate is null**. Including it would have added 319 rows that vanish silently at the
+  bounds check.
+- **The metro dataset has two near-identical resources**, both 91 rows; only one carries
+  `Latitude`/`Longitude`. Picking the other yields 91 rows that all fail the coordinate
+  check — a silent zero.
+- **`Non de station`** is the metro resource's real column name, the same `Nom`/`Non` typo
+  the culture portal has. Recorded as sent.
+
+The collective-taxi-line tool is **still not built**: `taxis-collectifs` consumed its
+header row into a column name upstream, so its field ids are whole lines of text. That
+needs its own decision, not a mapping.
+
+Evidence: `fixtures/ckan/transport_datastore_schemas.json` — 177 queryable resources, 110
+distinct schemas — regenerable with `./scripts/survey-portal.sh transport`.
 
 ## 1. Domain and use cases
 This portal publishes transport reference data such as stops, collective taxi lines, and transport infrastructure.

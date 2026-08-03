@@ -2,6 +2,50 @@
 
 ## Unreleased
 
+### Added — four tools, each preceded by a measurement
+
+- **`list_climate_stations`** and **`get_climate_observations`** (agridata). 25 automatic
+  weather stations, 156,156 hourly readings, 12 measurements each. No pinned resource map:
+  a survey of 183 queryable resources found **151 distinct schemas**, but the 28
+  `station-climatique-*` datasets all share one, so stations resolve at call time. Values
+  are text upstream, so anything that is not a finite number is excluded **and counted**.
+- **`find_transport_stops`** (transport). 10,902 stops across five pinned resources. The
+  survey excluded `cartographie-des-stations-sntri`, which has 319 rows, columns named
+  `stop-lat`/`stop-lon`, and every coordinate null — it would have added rows that vanish
+  silently at the bounds check.
+- **`read_pdf_resource`** (all CKAN portals). Built only after measuring that **28 of 29
+  sampled national-catalog PDFs carry a text layer**. A scanned PDF is refused with its
+  page count and the reason, never returned as an empty success.
+
+### Added — dependency
+
+- `pdf-extract` 0.12 (MIT, pure Rust) and its tree. Added *after* the 96% measurement, not
+  before it; all 45 packages checked against `deny.toml`'s licence allowlist.
+
+### Added — tooling
+
+- `scripts/survey-portal.sh <portal>` records a CKAN portal's DataStore schemas over curl,
+  for the case the Rust client cannot reach a portal that OpenSSL can — a TLS-intercepting
+  proxy with name constraints. The fixtures it writes state that provenance themselves.
+- `pdf_survey.rs` and `agridata_survey.rs`, both asserting their own sample size so a
+  verdict cannot be reported from too little evidence. `pdf_survey` did exactly that on its
+  first run, classifying 1 of 30 and failing.
+
+### Changed
+
+- `culture::find` generalised to `find_in`, taking a map and a portal, so the geo
+  implementation — DMS parsing, Tunisia bounds, haversine ordering, drift reporting — is
+  shared rather than duplicated. `CulturalPlace`/`CulturalPlaces` are now `Place`/`Places`.
+- The plaintext-transport caveat is keyed on the portal profile rather than hardcoded.
+- `SECURITY-MODEL.md`'s threat list became a table naming, per threat, the code that
+  implements the control **and what it does not cover**.
+
+### Removed
+
+- The six empty `tests/{contract,integration,load,security,smoke,unit}/` directories. They
+  held only `.gitkeep`, and directories named after test categories imply coverage that
+  does not exist.
+
 ## v0.1.0 — 2026-08-03
 
 First release. Fifteen tools across six Tunisian government portals, from three server

@@ -22,6 +22,28 @@ Measured here and nowhere else: **284 of 455 sampled resources are DataStore-act
 (62%)**, by far the best row-query coverage in the family, and every value is typed as
 text upstream — including the numbers.
 
+**Two domain tools ship**, both agridata-only, and neither takes a `portal` argument:
+
+| Issue #28 asked for | Shipped as | Notes |
+|---|---|---|
+| `getclimateobservations` | `list_climate_stations` + `get_climate_observations` | Split in two: the station identifiers are 60-character portal slugs no caller can guess, so listing them is a requirement, not a nicety |
+| `getcropproduction` | *not built* | See below |
+| `getwaterresources` | *not built* | See below |
+
+**Why the climate tools need no resource map.** A survey of 183 queryable resources found
+**151 distinct schemas** — worse than openculture. But the 28 datasets named
+`station-climatique-*` all share exactly one: `Date, nom_ar, nom_fr, unite, valeur`, every
+column typed `text`. One schema means stations resolve at call time from the name prefix.
+25 stations, 156,156 observations, 12 measurements each with a consistent unit.
+
+**Why crop and water do not.** They are inside those other 151 schemas — water tables
+alone appear under at least three mutually incompatible column sets, and one resource is
+keyed in mojibake'd Arabic. That is an openculture-sized pinning job, not a tool, and it
+stays open on #28 with the number attached.
+
+Evidence: `fixtures/ckan/agridata_datastore_schemas.json`, regenerable with
+`./scripts/survey-portal.sh agridata` or the `agridata_survey` live test.
+
 ## 1. Domain and use cases
 The agriculture portal publishes datasets on crop production, livestock, irrigation, climate stations, water resources, fisheries, and agricultural cooperatives.
 
