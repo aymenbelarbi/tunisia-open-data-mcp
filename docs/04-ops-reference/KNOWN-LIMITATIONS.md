@@ -44,6 +44,20 @@ must be used verbatim, never reconstructed.
 INS cube names contain literal `&#x9;` tab entities and descriptions contain mojibake (a
 stray Arabic combining mark inside the French word `Cِette`).
 
+### INS silently drops an unrecognised dimension filter
+A `<Dimension Id>` the portal does not recognise is **not rejected**. The filter is
+dropped and the whole cube is returned, with `State="Success"` and no indication that a
+narrowing was ignored — 251,141 observations and 29 MB on `C_NSO`. A typo therefore costs
+a 29 MB download and yields a result that looks correct.
+
+Mitigation, in `get_ins_observations`: dimension ids are resolved from the cube's own
+declared dimensions and **never taken from a tool argument**, and the built selection is
+re-checked before the request is sent. The caller supplies element keys, not dimension
+ids.
+
+The same API also disagrees with itself about where `SourceId` goes — an *attribute* of
+`<QueryMessage>` for `GetData`, a *child element* for `GetDimensionElements`.
+
 ## Coverage limitations
 
 ### Most of the national catalog is not row-queryable
@@ -87,8 +101,12 @@ CI** — they would produce false failures.
 
 ## Open unknowns
 
-- The INS `GetData` response schema is unmapped. `GetStructure` is mapped (78 cubes).
-  Requires a spike; the 79-page user guide may document it.
+- ~~The INS `GetData` response schema is unmapped.~~ **Resolved 2026-08-03.** The request
+  schema is published by the portal itself at `http://dataportal.ins.tn/en/Api`, pointed
+  to by page 79 of the user guide. Twelve guessed payloads had failed before that, and
+  they failed *structurally*: the portal answers anything it does not understand with an
+  identical 63-byte document, so there was no signal to iterate against. `GetStructure`
+  (78 cubes) and `GetData` are both mapped; `get_ins_observations` ships.
 - The interior portal's dataset **detail-page URL pattern** is undetermined — row links did
   not match the guessed `/fr/datas/view/…`.
 - Whether transport's Keycloak protects any non-public action; only anonymous reads were tested.

@@ -73,7 +73,23 @@ Do not assume DataStore types are meaningful; carry the declared type and the ra
 Elements are bare integers. `Attribution` is mandatory on every data-bearing response —
 make the observation struct unconstructable without it.
 
-The `GetData` response shape is **still unmapped** and blocks observation modelling.
+`GetData` is **mapped** (2026-08-03), from the schema the portal publishes at
+`http://dataportal.ins.tn/en/Api`. The request is a `<QueryMessage SourceId='…'>` carrying
+a `<Period From To Frequency>` and a `<DataWhere>` of `<Dimension Id><Element>` pairs;
+note that `SourceId` is an *attribute* here but a *child element* for
+`GetDimensionElements`. The response is a `<Series State="Success">` of `<Set>` elements,
+each carrying `Period`, `UNITS` and one attribute per dimension, with the value as text:
+
+```xml
+<Set Period="YEARS:2000" UNITS="1"
+     RDS_DICT_INDICATORS_NSO="27523489" RDS_DICT_REGIONS_NSO="0">9031580.0000000000</Set>
+```
+
+Two consequences for the model. `Attribution` is mandatory on every data-bearing response,
+so `AttributedSeries::build` is the only constructor and an observation cannot exist
+without it. And an unrecognised `<Dimension Id>` is dropped rather than rejected, so
+dimension ids are resolved from the cube and never accepted as tool arguments — see
+[`KNOWN-LIMITATIONS.md`](./KNOWN-LIMITATIONS.md).
 
 ## Domain-normalized models
 - ClimateObservation

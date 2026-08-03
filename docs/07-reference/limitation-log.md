@@ -19,7 +19,8 @@
 | 2026-08-01 | data.industrie.gov.tn — Drupal 7 with a failed database, HTTP 500 everywhere | Open — portal parked |
 | 2026-08-01 | registre.data.gov.tn holds 6 entries, 3 test records, 0 open | Open — deprioritised |
 | 2026-08-01 | Three CKAN versions in play; two portals omit `ckan_version` | Open — runtime capability detection |
-| 2026-08-01 | INS `GetData` response schema unmapped | Open — spike required |
+| 2026-08-01 | INS `GetData` response schema unmapped | **Resolved 2026-08-03** — schema published at `http://dataportal.ins.tn/en/Api`; `get_ins_observations` ships |
+| 2026-08-03 | INS drops an unrecognised `<Dimension Id>` filter instead of rejecting it, returning the whole cube with `State="Success"` — 251,141 observations / 29 MB on `C_NSO` | Open — dimension ids are resolved from the cube, never taken from a tool argument |
 | 2026-08-01 | Interior portal detail-page URL pattern undetermined | Open — extract from a live listing |
 
 Add a dated row whenever a new limitation is discovered, and update the Status column when

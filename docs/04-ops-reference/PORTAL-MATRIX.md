@@ -10,7 +10,7 @@ Quick comparison of every portal in the family. Reflects measured state as of 20
 |---|---|---|---|---|---|---|---|
 | MCP-01 data.gov.tn | CKAN 2.9.7 | Yes, TLS pin needed | 2,897 | 7.5% | Low | broken cert chain; file-heavy catalog | **Core server** |
 | MCP-02 agridata | CKAN 2.10.4 | Yes | 1,132 | 62% | Medium | resource-map drift | Reuse CKAN core |
-| MCP-03 INS | Prognoz POX/XML | Yes, **HTTP only** | 78 cubes | n/a | Medium | XML parsing; `GetData` schema unmapped | Separate adapter |
+| MCP-03 INS | Prognoz POX/XML | Yes, **HTTP only** | 78 cubes | n/a | Medium | XML parsing; an unrecognised dimension id returns the whole 29 MB cube as `Success` | Separate adapter |
 | MCP-04 transport | CKAN (host corrected) | Yes | 136 | partial | Medium | malformed upstream tables | CKAN + local index |
 | MCP-05 openculture | CKAN 2.5.3 | Yes, **HTTP only** | 328 | partial | Medium | 2016-era API surface; no TLS | CKAN core + capability gates |
 | MCP-06 interieur | Custom CakePHP | Yes, flaky | 210 | none | Medium | TCP resets; HTML drift | Scrape with retry |
