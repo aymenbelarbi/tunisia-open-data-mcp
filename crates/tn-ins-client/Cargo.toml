@@ -15,6 +15,7 @@ schemars.workspace = true
 serde_json.workspace = true
 tn-cache.workspace = true
 tn-mcp-common.workspace = true
+tn-observability.workspace = true
 tn-mcp-security.workspace = true
 serde.workspace = true
 thiserror.workspace = true

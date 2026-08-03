@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use rmcp::ServiceExt as _;
 use rmcp::transport::stdio;
+use tn_observability::{Baseline, DriftSignal, Metrics};
 
 use crate::profile::PortalId;
 use crate::registry::PortalRegistry;
@@ -29,32 +30,96 @@ pub async fn serve_stdio(
     name: &'static str,
     portals: &[PortalId],
 ) -> Result<(), Box<dyn std::error::Error>> {
-    tracing::info!(
-        version = env!("CARGO_PKG_VERSION"),
-        server = name,
-        "starting"
-    );
+    tn_observability::log_startup(name, env!("CARGO_PKG_VERSION"));
 
+    let metrics = Arc::new(Metrics::new());
     let registry = Arc::new(PortalRegistry::connect(portals).await);
     if registry.available_count() == 0 {
         tracing::error!("no portal answered at startup; serving diagnostics only");
     }
 
-    let service = CkanMcpServer::new(name, registry).serve(stdio()).await?;
+    check_pinned_certificate(&metrics);
+    check_capability_drift(&registry, &metrics);
+
+    let server = CkanMcpServer::with_metrics(name, Arc::clone(&registry), Arc::clone(&metrics));
+    let service = server.serve(stdio()).await?;
     let reason = service.waiting().await?;
+
+    // The export path for stdio mode: there is no port to scrape, so the
+    // counters are logged once on the way out. A session that answered two
+    // hundred calls should not take its latency distribution to the grave.
+    metrics.log_snapshot();
     tracing::info!(?reason, server = name, "stopped");
     Ok(())
+}
+
+/// Compare each available portal's CKAN extensions against the last startup.
+///
+/// Only *available* portals are observed. Recording an unreachable portal as
+/// having no extensions would fire a false "everything was removed" now and a
+/// false "everything was added" when it came back — training an operator to
+/// ignore precisely the signal that matters.
+fn check_capability_drift(registry: &PortalRegistry, metrics: &Metrics) {
+    let Some(path) = Baseline::default_path() else {
+        tracing::debug!(
+            "no state directory; set TN_DRIFT_BASELINE to detect capability drift across restarts"
+        );
+        return;
+    };
+
+    let mut baseline = match Baseline::load(&path) {
+        Ok(baseline) => baseline,
+        Err(e) => {
+            // Not fatal, and not silent. A baseline that fails to load means
+            // no drift will ever be reported, which looks exactly like a
+            // portal that never changes.
+            tracing::warn!(error = %e, "could not read the drift baseline; drift is not being detected");
+            return;
+        }
+    };
+
+    for (profile, status) in registry.entries() {
+        if let Some(capabilities) = status.capabilities()
+            && let Some(signal) =
+                baseline.observe_capabilities(&profile.id.to_string(), &capabilities.extensions)
+        {
+            signal.emit(metrics);
+        }
+    }
+
+    if let Err(e) = baseline.save(&path) {
+        tracing::warn!(error = %e, "could not write the drift baseline");
+    }
+}
+
+/// Warn if the vendored Sectigo intermediate is nearing expiry.
+///
+/// It expires in 2036, so this should never fire. It is here because a pin that
+/// expires unnoticed takes `catalog.data.gov.tn` and `registre.data.gov.tn`
+/// offline at the same moment, with a TLS error that looks like the portals'
+/// fault rather than ours.
+fn check_pinned_certificate(metrics: &Metrics) {
+    match tn_http::pinned_certificate_remaining_life() {
+        Ok(remaining) if tn_http::pinned_certificate_expiring_soon() => {
+            DriftSignal::PinnedCertificateExpiring {
+                days_remaining: remaining.as_secs() / (24 * 60 * 60),
+            }
+            .emit(metrics);
+        }
+        Ok(_) => {}
+        Err(e) => {
+            // Already expired. `tn-http` reports this as an error rather than
+            // a warning, and it is actionable: replace the asset.
+            tracing::error!(error = %e, "the pinned intermediate is no longer valid");
+            DriftSignal::PinnedCertificateExpiring { days_remaining: 0 }.emit(metrics);
+        }
+    }
 }
 
 /// Install the standard logging setup.
 ///
 /// Diagnostics go to **stderr**: stdout carries the JSON-RPC stream, and a
-/// stray log line there corrupts the protocol.
-pub fn init_tracing() {
-    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
-    tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .with_writer(std::io::stderr)
-        .init();
-}
+/// stray log line there corrupts the protocol. The setup itself now lives in
+/// `tn-observability` so that all seven binaries share one; this re-export
+/// keeps the call site in each `main` unchanged.
+pub use tn_observability::init as init_tracing;

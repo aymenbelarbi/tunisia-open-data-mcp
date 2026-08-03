@@ -15,27 +15,25 @@ use tn_html_crawl::EnvironnementMcpServer;
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
-    tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .with_writer(std::io::stderr)
-        .init();
-
-    tracing::info!(
-        version = env!("CARGO_PKG_VERSION"),
-        "tn-environnement-mcp starting"
-    );
+    // Always stderr: stdout carries the JSON-RPC stream. The setup is shared
+    // so that rule lives in one place rather than in every binary.
+    tn_observability::init();
+    tn_observability::log_startup("tn-environnement-mcp", env!("CARGO_PKG_VERSION"));
 
     // Discovery is lazy: scraping the page at startup would cost a request
     // even for a client that never asks, and this is a ministry website.
-    let service = EnvironnementMcpServer::new()
-        .context("failed to build the environment client")?
+    let server = EnvironnementMcpServer::new().context("failed to build the environment client")?;
+    let metrics = std::sync::Arc::clone(server.metrics());
+
+    let service = server
         .serve(stdio())
         .await
         .context("failed to start the MCP service over stdio")?;
 
     let reason = service.waiting().await.context("MCP service failed")?;
+    // No port to scrape in stdio mode, so the counters are logged on the way
+    // out rather than lost with the process.
+    metrics.log_snapshot();
     tracing::info!(?reason, "tn-environnement-mcp stopped");
     Ok(())
 }

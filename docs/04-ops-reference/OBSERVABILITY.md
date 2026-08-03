@@ -1,25 +1,140 @@
 # Observability Guide
 
-## Purpose
-This document defines the logging and telemetry expectations for the Tunisia MCP family.
+What these servers tell you while they run, and which signal to alert on.
 
-## Logging baseline
-- Structured logs.
-- Correlation IDs.
-- Portal name and tool name in each event.
-- Sanitized request parameters.
-- Upstream response status.
+Implemented in `crates/tn-observability`, wired into every server through
+`tn_mcp_common::dispatch`.
 
-## Metrics baseline
-- Request count.
-- Error count.
-- Latency per tool.
-- Retry count.
-- Cache hit ratio.
-- Refresh duration for stateful caches.
+## Logging
 
-## Tracing guidance
-Use distributed tracing only where it adds operational value, especially for remote deployments or multi-hop workflows.
+**Always stderr.** Not a preference — every server speaks JSON-RPC over stdio,
+so stdout carries the protocol stream and a stray log line there corrupts the
+session. There is no option to change it, because an option would eventually be
+set.
 
-## Audit guidance
-Sensitive or potentially risky operations should be logged with enough detail to support troubleshooting, but never with secrets or full raw untrusted payloads.
+| Variable | Values | Default |
+|---|---|---|
+| `RUST_LOG` | any `tracing` filter | `info` |
+| `TN_LOG_FORMAT` | `json`, `human` (aliases `text`, `pretty`) | `human` on a terminal, `json` otherwise |
+
+The default follows the destination: an operator watching a terminal gets
+readable lines, a container gets parseable ones, and neither has to configure
+anything. Under `json`, structured fields survive as real keys — which is what
+makes the alert rule below possible.
+
+### Correlation
+
+Every tool call runs inside a span carrying `server`, `tool` and `call_id`, so
+every upstream request, cache decision and warning logged underneath is
+attributable to the call that caused it. Without this, two concurrent calls
+interleave and the log stops distinguishing "the portal was slow" from
+"`read_tabular_resource` was slow".
+
+`call_id` is `<pid>-<sequence>`. The pid disambiguates the case that actually
+happens: an operator running two servers and tailing both into one file.
+
+### What is never logged
+
+Secrets, and full raw untrusted payloads. Portal text reaches the model through
+`ResultEnvelope` with a `PortalSourcedText` caveat, not through the log.
+
+## Metrics
+
+Counters live in-process and are **logged as one structured event on shutdown** —
+`"metrics snapshot"`, with the whole snapshot as JSON. In stdio mode there is no
+port to scrape, so a session that answered two hundred calls would otherwise
+take its latency distribution to the grave.
+
+Per tool: `ok`, `tool_errors`, `protocol_errors`, `total_micros`, `max_micros`,
+and a bucketed latency histogram. Process-wide: `upstream_retries`,
+`cache_hits`, `cache_misses`, `drift_signals`, `uptime_seconds`.
+
+Three deliberate choices:
+
+- **The two error counters are separate.** A protocol error means *this client
+  is broken*; a tool error means *the portal or the request was*. Counting them
+  together hides a client bug behind portal flakiness, which is the more common
+  noise in this corpus.
+- **Latency buckets are `10 / 50 / 250 / 1 000 / 5 000 / 30 000 / +Inf` ms**,
+  chosen from measured behaviour: a cached answer lands under 10 ms, a healthy
+  `package_search` around 250 ms, and the INS indicator dictionary took 40 s to
+  deliver 2.3 MB. Buckets stopping at one second would put "fine" and "about to
+  time out" in the same place.
+- **Unrecognised tool names are folded into one `<unknown>` bucket.** Names
+  arrive from the wire; inserting each one would let a caller looping over
+  random strings exhaust memory in a process that runs for days.
+
+No `metrics` crate and no Prometheus exporter: with stdio there is no socket to
+mount a scrape endpoint on. `MetricsSnapshot` is a plain serialisable value so
+remote mode can render it into whatever surface it grows.
+
+## Portal drift
+
+The signal worth alerting on, and the reason this crate exists.
+
+Five of nine documented endpoints had drifted or died before a line of code was
+written. Drift is not an edge case here; it is the weather. It is also the
+*quiet* failure: a portal that goes down produces an error the model reports,
+while a portal that silently drops `ckanext-scheming` keeps answering — with
+different data, and no exception anywhere.
+
+| `drift_kind` | Meaning | Why it is a wrong-answer risk |
+|---|---|---|
+| `ckan_capabilities_changed` | A portal's extension list changed since the last startup | `scheming` gone means non-vanilla fields stop arriving; `spatial` gone means geographic filters silently match nothing |
+| `mapped_resource_missing` | A `resources.toml` id no longer resolves | A working domain tool becomes one that always fails |
+| `datastore_deactivated` | A resource stopped being `datastore_active` | Row queries degrade to file download: different data, different shape |
+| `selector_matched_nothing` | A scraper found nothing on a previously populated page | Zero of seven workbooks means a redesign, not a withdrawal |
+| `pinned_certificate_expiring` | The vendored Sectigo intermediate is near `notAfter` | Expiry takes two portals offline at once, with an error that looks like their fault |
+| `pinned_certificate_no_longer_needed` | A `*.data.gov.tn` chain built without the pin | Not a degradation — upstream repaired it, and the pin can go |
+
+### The alert rule
+
+```
+drift_kind exists AND level >= WARN
+```
+
+That is the whole rule. `drift_kind` is on every drift event and is stable
+across rewordings, and the one signal that is *good* news
+(`pinned_certificate_no_longer_needed`) is logged at `info` so it never pages
+anyone. New signals are covered automatically.
+
+### Cross-restart comparison
+
+Three signals are only visible by comparing against last time, so fingerprints
+are persisted:
+
+| Variable | Effect |
+|---|---|
+| `TN_DRIFT_BASELINE` | Explicit path to the baseline file |
+| `XDG_STATE_HOME` / `LOCALAPPDATA` / `HOME` | Fall back to `<state>/tn-gov-data-mcp/drift-baseline.json` |
+
+With none of these set, cross-restart drift is simply not detected. That is
+deliberate: these are stdio servers spawned by a desktop client, and guessing at
+a writable path would be worse than the missing signal.
+
+Two rules the implementation enforces:
+
+- **A first observation is never drift.** A fresh install alarming on every
+  portal teaches an operator to mute the alert, which is the only failure mode
+  that matters.
+- **Unavailable portals are not observed.** Recording an unreachable portal as
+  having no extensions would fire a false "everything removed" now and a false
+  "everything added" when it came back.
+
+Delete the baseline file to re-baseline. A *corrupt* baseline is reported rather
+than silently reset — a silent reset would report no drift forever, which looks
+exactly like a portal that never changes.
+
+## Tracing
+
+Distributed tracing is not enabled. The spans are here and carry correlation
+IDs, so an exporter is a subscriber layer away, but a stdio server invoked by a
+desktop client has no second hop to trace. It earns its cost in remote mode, not
+before.
+
+## Audit
+
+Operations that touch untrusted input are logged with enough detail to
+troubleshoot — host, tool, call id, outcome, duration — and never with secrets
+or full raw payloads. `tn_mcp_security::Redacted` and `redact_url` exist so a
+URL with a query string cannot reach the log by accident.

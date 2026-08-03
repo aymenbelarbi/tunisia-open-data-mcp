@@ -1592,6 +1592,7 @@ dependencies = [
  "serde_json",
  "thiserror",
  "tokio",
+ "tokio-stream",
  "tokio-util",
  "tracing",
  "uuid",
@@ -2159,6 +2160,7 @@ dependencies = [
  "tn-http",
  "tn-mcp-common",
  "tn-mcp-security",
+ "tn-observability",
  "tn-tabular",
  "tokio",
  "tracing",
@@ -2175,6 +2177,7 @@ dependencies = [
  "tn-ckan-server",
  "tn-html-crawl",
  "tn-ins-client",
+ "tn-observability",
  "tokio",
 ]
 
@@ -2194,9 +2197,9 @@ dependencies = [
  "anyhow",
  "rmcp",
  "tn-html-crawl",
+ "tn-observability",
  "tokio",
  "tracing",
- "tracing-subscriber",
 ]
 
 [[package]]
@@ -2213,6 +2216,7 @@ dependencies = [
  "tn-http",
  "tn-mcp-common",
  "tn-mcp-security",
+ "tn-observability",
  "tn-tabular",
  "tokio",
  "tracing",
@@ -2252,6 +2256,7 @@ dependencies = [
  "tn-http",
  "tn-mcp-common",
  "tn-mcp-security",
+ "tn-observability",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -2265,9 +2270,9 @@ dependencies = [
  "anyhow",
  "rmcp",
  "tn-ins-client",
+ "tn-observability",
  "tokio",
  "tracing",
- "tracing-subscriber",
 ]
 
 [[package]]
@@ -2279,6 +2284,8 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+ "tn-observability",
+ "tracing",
 ]
 
 [[package]]
@@ -2293,6 +2300,9 @@ dependencies = [
 name = "tn-observability"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
  "tracing",
  "tracing-subscriber",
 ]
@@ -2371,6 +2381,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1729aa945f29d91ba541258c8df89027d5792d85a8841fb65e8bf0f4ede4ef61"
 dependencies = [
  "rustls",
+ "tokio",
+]
+
+[[package]]
+name = "tokio-stream"
+version = "0.1.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a3d06f0b082ba57c26b79407372e57cf2a1e28124f78e9479fe80322cf53420b"
+dependencies = [
+ "futures-core",
+ "pin-project-lite",
  "tokio",
 ]
 

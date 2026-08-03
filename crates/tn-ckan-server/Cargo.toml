@@ -20,6 +20,7 @@ tn-cache.workspace = true
 tn-ckan-client = { workspace = true, features = ["mcp"] }
 tn-http.workspace = true
 tn-mcp-common.workspace = true
+tn-observability.workspace = true
 tn-mcp-security.workspace = true
 tn-tabular = { workspace = true, features = ["mcp"] }
 url.workspace = true

@@ -12,12 +12,21 @@ publish = false
 [dependencies]
 
 [dev-dependencies]
-rmcp = { workspace = true, features = ["server", "macros", "schemars"] }
+# `client` and `transport-async-rw` so the instrumentation suite can drive a
+# real client against a real server over an in-memory duplex pipe.
+rmcp = { workspace = true, features = [
+    "server",
+    "client",
+    "macros",
+    "schemars",
+    "transport-async-rw",
+] }
 serde_json.workspace = true
 tn-ckan-server.workspace = true
 tn-html-crawl.workspace = true
 tn-ins-client.workspace = true
-tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+tn-observability.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util"] }
 
 [lints]
 workspace = true

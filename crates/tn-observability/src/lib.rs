@@ -5,7 +5,7 @@
 //! mode: five of nine documented endpoints had already drifted or died before a
 //! line of code was written.
 //!
-//! Alertable signals:
+//! Alertable signals ([`drift::DriftSignal`]):
 //!
 //! - a portal's detected CKAN capabilities changed between startups
 //! - a mapped `resource_id` no longer resolves
@@ -15,3 +15,49 @@
 //!
 //! Each is a silent-wrong-answer risk rather than a crash — exactly the class
 //! of failure that metrics, not exceptions, have to catch.
+//!
+//! # Shape
+//!
+//! - [`logging`] — one subscriber setup for every binary, always on stderr,
+//!   because stdout carries the JSON-RPC stream.
+//! - [`correlation`] — [`CallId`], so two concurrent tool calls do not
+//!   interleave into one unreadable log.
+//! - [`metrics`] — per-tool counts and latency, plus cache and retry counters,
+//!   snapshot-able into anything.
+//! - [`drift`] — the signals above, and the [`Baseline`] that makes
+//!   "changed since last startup" answerable.
+//!
+//! # A leaf, deliberately
+//!
+//! This crate depends on no other crate in the workspace. Servers call *into*
+//! it; it calls into nothing. That keeps it usable from `tn-http` and
+//! `tn-cache` — the two places retries and cache outcomes are actually known —
+//! without creating a cycle.
+//!
+//! # Example
+//!
+//! ```
+//! use std::time::Duration;
+//! use tn_observability::{CallId, Metrics, Outcome};
+//!
+//! let metrics = Metrics::new();
+//! let call = CallId::next();
+//! let started = std::time::Instant::now();
+//!
+//! // ... the tool runs ...
+//!
+//! metrics.record_call("list_portals", true, Outcome::Ok, started.elapsed());
+//! let snapshot = metrics.snapshot();
+//! assert_eq!(snapshot.tools["list_portals"].ok, 1);
+//! # let _ = (call, Duration::from_secs(0));
+//! ```
+
+pub mod correlation;
+pub mod drift;
+pub mod logging;
+pub mod metrics;
+
+pub use correlation::{CallId, tool_call_span};
+pub use drift::{Baseline, BaselineError, DriftSignal};
+pub use logging::{LogFormat, init, init_with, log_startup};
+pub use metrics::{Metrics, MetricsSnapshot, Outcome, ToolStats};

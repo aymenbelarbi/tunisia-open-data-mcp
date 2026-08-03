@@ -108,6 +108,9 @@ pub struct CkanMcpServer {
     /// Parsed spreadsheets, so re-reading a file within a session is free.
     parsed_files: Arc<tn_cache::Cache<tn_tabular::TabularTable>>,
     name: String,
+    /// Per-tool counters, shared so a bundled process reports one set of
+    /// numbers rather than one per portal.
+    metrics: Arc<tn_observability::Metrics>,
     tool_router: ToolRouter<Self>,
 }
 
@@ -125,10 +128,24 @@ impl CkanMcpServer {
     /// Build a server over an already-connected registry.
     #[must_use]
     pub fn new(name: impl Into<String>, registry: Arc<PortalRegistry>) -> Self {
+        Self::with_metrics(name, registry, Arc::new(tn_observability::Metrics::new()))
+    }
+
+    /// As [`Self::new`], over a metrics registry the caller already holds.
+    ///
+    /// Exists so a supervising process can read one server's counters without
+    /// reaching into it, which is what remote mode's health endpoint will need.
+    #[must_use]
+    pub fn with_metrics(
+        name: impl Into<String>,
+        registry: Arc<PortalRegistry>,
+        metrics: Arc<tn_observability::Metrics>,
+    ) -> Self {
         Self {
             registry,
             parsed_files: rows::parsed_file_cache(),
             name: name.into(),
+            metrics,
             tool_router: Self::tool_router(),
         }
     }
@@ -137,6 +154,12 @@ impl CkanMcpServer {
     #[must_use]
     pub fn registry(&self) -> &PortalRegistry {
         &self.registry
+    }
+
+    /// This server's counters.
+    #[must_use]
+    pub fn metrics(&self) -> &Arc<tn_observability::Metrics> {
+        &self.metrics
     }
 
     /// Report every configured portal, so the model can pick one deliberately.
@@ -563,6 +586,21 @@ impl ServerHandler for CkanMcpServer {
             .with_title("Tunisia open data")
             .with_instructions(INSTRUCTIONS)
             .into_server_info()
+    }
+
+    /// Defined by hand so the call is timed, counted and correlated.
+    ///
+    /// `#[tool_handler]` generates this only when the impl does not already
+    /// provide it, so writing it here replaces the generated body rather than
+    /// conflicting with it. Everything else the macro emits — `list_tools`,
+    /// `get_tool` — is untouched.
+    async fn call_tool(
+        &self,
+        request: rmcp::model::CallToolRequestParams,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::CallToolResponse, ErrorData> {
+        let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
+        tn_mcp_common::dispatch(&self.name, &self.metrics, &self.tool_router, call).await
     }
 }
 

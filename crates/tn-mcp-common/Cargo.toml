@@ -14,6 +14,11 @@ schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+# The one workspace edge this crate has. `tn-observability` is itself a leaf
+# with no internal dependencies, so this stays acyclic — and it is what lets the
+# instrumented dispatch live here instead of in three servers.
+tn-observability.workspace = true
+tracing.workspace = true
 
 [lints]
 workspace = true

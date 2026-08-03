@@ -173,6 +173,7 @@ pub struct InsMcpServer {
     client: Arc<InsClient>,
     catalogue: Arc<Cache<Catalogue>>,
     dimensions: Arc<Cache<DimensionElements>>,
+    metrics: Arc<tn_observability::Metrics>,
     tool_router: ToolRouter<Self>,
 }
 
@@ -202,8 +203,15 @@ impl InsMcpServer {
                 std::time::Duration::from_secs(24 * 60 * 60),
                 std::time::Duration::from_secs(12 * 60 * 60),
             ))),
+            metrics: Arc::new(tn_observability::Metrics::new()),
             tool_router: Self::tool_router(),
         })
+    }
+
+    /// This server's counters.
+    #[must_use]
+    pub fn metrics(&self) -> &Arc<tn_observability::Metrics> {
+        &self.metrics
     }
 
     /// List the statistical cubes.
@@ -432,6 +440,18 @@ impl ServerHandler for InsMcpServer {
             .with_title("Tunisia statistics (INS)")
             .with_instructions(INSTRUCTIONS)
             .into_server_info()
+    }
+
+    /// Defined by hand so the call is timed, counted and correlated; see
+    /// [`tn_mcp_common::dispatch`]. `#[tool_handler]` skips generating this
+    /// when the impl already has it.
+    async fn call_tool(
+        &self,
+        request: rmcp::model::CallToolRequestParams,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::CallToolResponse, rmcp::ErrorData> {
+        let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
+        tn_mcp_common::dispatch("tn-ins-mcp", &self.metrics, &self.tool_router, call).await
     }
 }
 

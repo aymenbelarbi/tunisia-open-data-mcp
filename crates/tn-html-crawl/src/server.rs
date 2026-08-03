@@ -98,6 +98,7 @@ pub struct EnvironnementMcpServer {
     client: Arc<EnvironnementClient>,
     workbooks: Arc<Cache<Vec<Workbook>>>,
     parsed: Arc<Cache<TabularTable>>,
+    metrics: Arc<tn_observability::Metrics>,
     tool_router: ToolRouter<Self>,
 }
 
@@ -120,8 +121,15 @@ impl EnvironnementMcpServer {
             client: Arc::new(EnvironnementClient::new()?),
             workbooks: Arc::new(Cache::in_memory(presets::crawl_index())),
             parsed: Arc::new(Cache::in_memory(presets::parsed_files())),
+            metrics: Arc::new(tn_observability::Metrics::new()),
             tool_router: Self::tool_router(),
         })
+    }
+
+    /// This server's counters.
+    #[must_use]
+    pub fn metrics(&self) -> &Arc<tn_observability::Metrics> {
+        &self.metrics
     }
 
     /// List the published inventories.
@@ -276,7 +284,30 @@ impl EnvironnementMcpServer {
             .workbooks
             .get_or_refresh(&key, || async move { client.discover().await })
             .await
-            .map_err(to_failure)?;
+            .map_err(|e| {
+                // The one place a shape change is *observed* rather than
+                // merely reported. Discovery failing to find seven workbooks
+                // does not mean the ministry withdrew them; it means the page
+                // was redesigned and this server is now blind to data that is
+                // still published. That is a drift signal, and it is only
+                // visible here.
+                if let CrawlError::ShapeChanged {
+                    selector,
+                    found,
+                    expected,
+                    ..
+                } = &e
+                {
+                    tn_observability::DriftSignal::SelectorMatchedNothing {
+                        page: OPEN_DATA_PAGE.to_owned(),
+                        selector: selector.clone(),
+                        expected: *expected,
+                        found: *found,
+                    }
+                    .emit(&self.metrics);
+                }
+                to_failure(e)
+            })?;
         Ok(hit.value)
     }
 
@@ -330,6 +361,24 @@ impl ServerHandler for EnvironnementMcpServer {
             .with_title("Tunisia environment inventories")
             .with_instructions(INSTRUCTIONS)
             .into_server_info()
+    }
+
+    /// Defined by hand so the call is timed, counted and correlated; see
+    /// [`tn_mcp_common::dispatch`]. `#[tool_handler]` skips generating this
+    /// when the impl already has it.
+    async fn call_tool(
+        &self,
+        request: rmcp::model::CallToolRequestParams,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::CallToolResponse, rmcp::ErrorData> {
+        let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
+        tn_mcp_common::dispatch(
+            "tn-environnement-mcp",
+            &self.metrics,
+            &self.tool_router,
+            call,
+        )
+        .await
     }
 }
 

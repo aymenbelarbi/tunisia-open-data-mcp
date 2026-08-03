@@ -54,6 +54,7 @@
 pub use rmcp;
 
 pub mod error;
+pub mod instrument;
 
 mod envelope;
 mod identity;
@@ -61,6 +62,7 @@ mod identity;
 pub use envelope::{Caveat, Provenance, ResultEnvelope};
 pub use error::{ToolErrorKind, ToolFailure};
 pub use identity::ServerIdentity;
+pub use instrument::dispatch;
 
 /// Shorthand for a tool body that may fail.
 pub type ToolResult<T> = Result<T, ToolFailure>;
