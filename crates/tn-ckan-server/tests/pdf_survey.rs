@@ -99,7 +99,10 @@ async fn how_many_national_catalog_pdfs_have_a_text_layer() {
         let bytes = match fetcher.get_bytes(&parsed).await {
             Ok(bytes) => bytes,
             Err(e) => {
-                println!("  fetch-failed  {:<46} {e}", &dataset[..dataset.len().min(46)]);
+                println!(
+                    "  fetch-failed  {:<46} {e}",
+                    &dataset[..dataset.len().min(46)]
+                );
                 failed += 1;
                 continue;
             }
@@ -117,7 +120,10 @@ async fn how_many_national_catalog_pdfs_have_a_text_layer() {
 
         // `/Type /Font` and the `BT` text-begin operator. A scanned page
         // declares neither: it is one image XObject and nothing else.
-        let fonts = bytes.windows(10).filter(|w| w.starts_with(b"/Font")).count();
+        let fonts = bytes
+            .windows(10)
+            .filter(|w| w.starts_with(b"/Font"))
+            .count();
         let has_text = fonts > 0;
         if has_text {
             text_layer += 1;

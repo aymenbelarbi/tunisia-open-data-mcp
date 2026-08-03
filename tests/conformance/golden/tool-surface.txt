@@ -26,5 +26,6 @@ tn-opendata-mcp list_climate_stations
 tn-opendata-mcp list_portals
 tn-opendata-mcp list_themes
 tn-opendata-mcp query_tabular_dataset
+tn-opendata-mcp read_pdf_resource
 tn-opendata-mcp read_tabular_resource
 tn-opendata-mcp search_tunisian_open_data

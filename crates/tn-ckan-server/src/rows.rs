@@ -440,6 +440,116 @@ pub async fn read_tabular(
     Ok(finish(result, profile, Some(&url), caveats))
 }
 
+/// A PDF resource's text.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct PdfResult {
+    /// Portal the resource belongs to.
+    pub portal: PortalId,
+    /// Resource read.
+    pub resource_id: String,
+    /// Pages, in document order.
+    pub pages: Vec<String>,
+    /// Pages returned here.
+    pub returned: usize,
+    /// Pages the document holds.
+    pub total_pages: usize,
+    /// Where the file came from.
+    pub source_url: String,
+}
+
+/// Arguments to `read_pdf_resource`.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct PdfArgs {
+    /// Portal holding the resource. Defaults to `data-gov-tn`.
+    #[serde(default)]
+    pub portal: Option<PortalId>,
+    /// Resource UUID, from `get_dataset_metadata`.
+    pub resource_id: String,
+    /// Pages to return, 1–50. Defaults to 10.
+    ///
+    /// Small by default because a page of a government report is far more text
+    /// than a row of a table, and the budget is the model's context.
+    #[serde(default)]
+    pub pages: Option<u32>,
+}
+
+/// Largest page window a single call may return.
+const MAX_PAGES: u32 = 50;
+/// Default page window.
+const DEFAULT_PAGES: u32 = 10;
+
+/// Download a PDF resource and return its text.
+///
+/// # Errors
+///
+/// [`ToolFailure`] when the resource is not a PDF, cannot be fetched, or holds
+/// no text layer. The last is a *tool* error, not a protocol one: the model
+/// needs to read "this is a scanned image" so it can stop asking.
+pub async fn read_pdf(
+    client: &CkanClient,
+    profile: &PortalProfile,
+    args: &PdfArgs,
+) -> Result<ResultEnvelope<PdfResult>, ToolFailure> {
+    let resource_id = discovery::checked_resource_id(&args.resource_id)?;
+    let pages = args.pages.unwrap_or(DEFAULT_PAGES).clamp(1, MAX_PAGES) as usize;
+
+    let resource = client.resource_show(resource_id).await?;
+
+    // Decided before anything is fetched, as with the tabular path: an XLSX
+    // sent here should cost no download at all.
+    let declared = resource
+        .format
+        .as_deref()
+        .or(resource.mimetype.as_deref())
+        .unwrap_or("");
+    if !declared.to_ascii_lowercase().contains("pdf") {
+        return Err(ToolFailure::new(
+            ToolErrorKind::UnsupportedResource,
+            format!("resource {resource_id} is `{declared}`, not a PDF"),
+        )
+        .suggesting("Use read_tabular_resource for XLSX, XLS and CSV resources."));
+    }
+
+    let url = Url::parse(&resource.url).map_err(|e| {
+        ToolFailure::new(
+            ToolErrorKind::UpstreamRejected,
+            format!("the portal gave an unusable download URL for {resource_id}: {e}"),
+        )
+    })?;
+
+    let bytes = download(&url).await?;
+    let limits = IngestLimits::default().with_max_rows(pages);
+    let text = tn_tabular::extract_pdf_text(&bytes, &limits).map_err(|e| {
+        // Every one of these is a fact about the document, not a fault in the
+        // request — including the scanned-image case, which is why it reaches
+        // the model as readable text rather than an opaque protocol error.
+        ToolFailure::new(ToolErrorKind::UnsupportedResource, e.to_string())
+            .suggesting(format!("The file itself is at {}.", redact_url(&url)))
+    })?;
+
+    let mut caveats = Vec::new();
+    if text.truncated {
+        caveats.push(Caveat::Truncated {
+            returned: text.pages.len(),
+            limit: pages,
+        });
+    }
+    // The text came out of a page description, not a table. Saying so stops a
+    // reader treating column-looking output as columns.
+    caveats.push(Caveat::PortalSourcedText);
+
+    let result = PdfResult {
+        portal: profile.id,
+        resource_id: resource_id.to_owned(),
+        returned: text.pages.len(),
+        total_pages: text.total_pages,
+        pages: text.pages,
+        source_url: redact_url(&url),
+    };
+
+    Ok(finish(result, profile, Some(&url), caveats))
+}
+
 /// Fetch a resource file through the allowlist.
 ///
 /// The client is built for the URL's **own** host rather than the portal's,

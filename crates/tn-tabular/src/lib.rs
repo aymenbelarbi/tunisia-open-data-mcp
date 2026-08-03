@@ -59,10 +59,12 @@ mod limits;
 #[cfg(feature = "mcp")]
 mod mcp;
 mod parse;
+mod pdf;
 mod table;
 
 pub use error::TabularError;
 pub use format::TabularFormat;
 pub use limits::IngestLimits;
 pub use parse::parse;
+pub use pdf::{PdfError, PdfText, extract_text as extract_pdf_text};
 pub use table::{Cell, Column, ColumnType, HeaderConfidence, TabularTable};

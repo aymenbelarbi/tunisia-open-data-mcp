@@ -1,0 +1,242 @@
+//! Text extraction from PDF resources.
+//!
+//! # Why this exists, and why it took a measurement first
+//!
+//! `KNOWN-LIMITATIONS.md` carried "419 PDF resources are not readable in v1" as
+//! the family's largest coverage gap. That is a true statement that does not
+//! answer the only question worth asking: *could* they be read?
+//!
+//! A PDF with a text layer extracts mechanically. A PDF that is a scanned image
+//! does not — a reader over one returns nothing, or the handful of stray
+//! characters that survive, which reads as data and is worse than nothing.
+//! Whether to build this therefore depends on a proportion, so the proportion
+//! was measured before any dependency was added
+//! (`crates/tn-ckan-server/tests/pdf_survey.rs`):
+//!
+//! ```text
+//! 29 sampled national-catalog PDFs: 28 with a text layer, 1 scanned — 96%
+//! ```
+//!
+//! Hence this module. The 4% is not ignored: a PDF that yields no text is
+//! **refused with a reason**, never returned as an empty success.
+//!
+//! # What this deliberately does not do
+//!
+//! No OCR. A scanned page needs a different tool, a much larger dependency and
+//! a quality conversation this project has not had; pretending otherwise by
+//! returning blank pages would hide the gap rather than close it.
+//!
+//! No layout or table reconstruction. The text comes out in reading order as
+//! the producer wrote it. A PDF table is a visual arrangement, not a structure,
+//! and inferring one would produce rows nobody can check against the source.
+
+use crate::limits::IngestLimits;
+
+/// Why a PDF could not be read.
+///
+/// Separate from [`crate::TabularError`] on purpose: a PDF is not a tabular
+/// format, and forcing it into `TabularError::Malformed { format, .. }` would
+/// require inventing a `TabularFormat::Pdf` that no parser here accepts — a
+/// variant whose only job is to be rejected.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum PdfError {
+    /// The input exceeded the byte cap before parsing began.
+    #[error("PDF is {actual_bytes} bytes, over the {limit_bytes} byte cap")]
+    TooLarge {
+        /// Observed size.
+        actual_bytes: u64,
+        /// The cap.
+        limit_bytes: u64,
+    },
+
+    /// The bytes are not a PDF, or the parser could not read them.
+    #[error("could not read PDF: {detail}")]
+    Malformed {
+        /// What went wrong.
+        detail: String,
+    },
+
+    /// The document parses and holds no text.
+    ///
+    /// A distinct variant rather than an empty success, because "this document
+    /// is a photograph" and "this document is empty" are different answers and
+    /// only one of them has a next step.
+    #[error(
+        "this PDF has {pages} page(s) and no text layer — it is a scanned image. \
+         Reading it needs OCR, which this server does not do; the file itself is at \
+         the resource's download URL."
+    )]
+    NoTextLayer {
+        /// How many pages the scan holds.
+        pages: usize,
+    },
+}
+
+/// Text extracted from one PDF.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PdfText {
+    /// Pages, in document order, each already trimmed.
+    ///
+    /// Blank pages are kept. A document whose page 3 is a full-page photograph
+    /// has an empty page 3, and dropping it would silently renumber everything
+    /// after it.
+    pub pages: Vec<String>,
+    /// Pages the document holds in total.
+    pub total_pages: usize,
+    /// Whether the page window was cut short by a limit.
+    pub truncated: bool,
+}
+
+impl PdfText {
+    /// Characters across the returned pages.
+    #[must_use]
+    pub fn char_count(&self) -> usize {
+        self.pages.iter().map(String::len).sum()
+    }
+}
+
+/// A page with fewer than this many non-whitespace characters is not text.
+///
+/// Scanned pages are not always perfectly empty: a header stamp or a page
+/// number may be a real text object over the image. Counting those as "this
+/// document has text" would return three characters and call it a document.
+const MIN_CHARS_PER_PAGE: usize = 24;
+
+/// Extract text, or say why there is none.
+///
+/// # Errors
+///
+/// - [`PdfError::TooLarge`] when the input exceeds `limits.max_input_bytes`.
+/// - [`PdfError::Malformed`] when the bytes are not a PDF, or the parser cannot
+///   read them.
+/// - [`PdfError::NoTextLayer`] when the document parses but carries no text.
+///   That is the scanned-image case, and it is an error on purpose: an empty
+///   success would be indistinguishable from an empty document.
+pub fn extract_text(bytes: &[u8], limits: &IngestLimits) -> Result<PdfText, PdfError> {
+    if bytes.len() as u64 > limits.max_input_bytes {
+        return Err(PdfError::TooLarge {
+            actual_bytes: bytes.len() as u64,
+            limit_bytes: limits.max_input_bytes,
+        });
+    }
+    // Checked before handing anything to the parser: a mislabelled resource is
+    // the normal case in this family, and `%PDF` is the cheapest way to know.
+    if !bytes.starts_with(b"%PDF") {
+        return Err(PdfError::Malformed {
+            detail: "not a PDF: the file does not begin with `%PDF`".to_owned(),
+        });
+    }
+
+    let pages =
+        pdf_extract::extract_text_from_mem_by_pages(bytes).map_err(|e| PdfError::Malformed {
+            detail: format!("the PDF could not be parsed: {e}"),
+        })?;
+
+    let total_pages = pages.len();
+    let readable = pages
+        .iter()
+        .filter(|page| page.chars().filter(|c| !c.is_whitespace()).count() >= MIN_CHARS_PER_PAGE)
+        .count();
+
+    if readable == 0 {
+        return Err(PdfError::NoTextLayer { pages: total_pages });
+    }
+
+    // `max_rows` doubles as the page cap: both answer "how much of this may
+    // reach the model", and a second knob for the same question is a second
+    // thing to get out of step.
+    let cap = limits.max_rows.max(1);
+    let truncated = total_pages > cap;
+
+    let kept: Vec<String> = pages
+        .into_iter()
+        .take(cap)
+        .map(|page| truncate_chars(page.trim(), limits.max_cell_bytes.max(1_024)))
+        .collect();
+
+    Ok(PdfText {
+        pages: kept,
+        total_pages,
+        truncated,
+    })
+}
+
+/// Cut a string to at most `max` bytes without splitting a character.
+///
+/// Byte-based because the limit is about payload size, char-boundary-aware
+/// because these documents are French and Arabic and slicing mid-codepoint
+/// would panic.
+fn truncate_chars(text: &str, max: usize) -> String {
+    if text.len() <= max {
+        return text.to_owned();
+    }
+    let mut end = max;
+    while end > 0 && !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    let mut out = text[..end].to_owned();
+    out.push_str("\n[… page truncated]");
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    #[test]
+    fn a_file_that_is_not_a_pdf_is_refused_before_the_parser_sees_it() {
+        let limits = IngestLimits::default();
+        for bytes in [&b"PK\x03\x04not a pdf"[..], b"<html>", b"", b"%PD"] {
+            let error = extract_text(bytes, &limits).unwrap_err();
+            assert!(
+                error.to_string().contains("not a PDF"),
+                "{bytes:?} gave {error}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_oversized_input_is_refused_by_size_not_by_parsing_it() {
+        let limits = IngestLimits::default().with_max_rows(1);
+        let huge = vec![b'%'; (limits.max_input_bytes + 1) as usize];
+        let error = extract_text(&huge, &limits).unwrap_err();
+        assert!(matches!(error, PdfError::TooLarge { .. }), "{error}");
+    }
+
+    #[test]
+    fn a_page_with_a_stray_stamp_does_not_count_as_text() {
+        // The guard that matters for the scanned case: a scanned page often
+        // carries a page number or a header as a real text object. Three
+        // characters is not a document.
+        assert!("12".chars().filter(|c| !c.is_whitespace()).count() < MIN_CHARS_PER_PAGE);
+        assert!(
+            "Ministère de l'Agriculture — rapport annuel"
+                .chars()
+                .filter(|c| !c.is_whitespace())
+                .count()
+                >= MIN_CHARS_PER_PAGE
+        );
+    }
+
+    #[test]
+    fn truncation_never_splits_a_character() {
+        // These documents are French and Arabic; slicing mid-codepoint panics.
+        let text = "é".repeat(100);
+        for max in 1..40 {
+            let out = truncate_chars(&text, max);
+            assert!(out.is_char_boundary(0));
+            // Round-trips as valid UTF-8, which is the whole claim.
+            assert_eq!(out, String::from_utf8(out.clone().into_bytes()).unwrap());
+        }
+        let arabic = "وزارة الفلاحة ".repeat(50);
+        assert!(!truncate_chars(&arabic, 25).is_empty());
+    }
+
+    #[test]
+    fn short_text_is_returned_unchanged() {
+        assert_eq!(truncate_chars("short", 100), "short");
+    }
+}

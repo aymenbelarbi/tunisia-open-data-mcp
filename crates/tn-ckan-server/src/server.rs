@@ -184,6 +184,25 @@ impl CkanMcpServer {
         crate::culture::find_json(&std::sync::Arc::new(client.clone()), "events", &args).await
     }
 
+    /// Read a PDF resource's text.
+    #[tool(
+        name = "read_pdf_resource",
+        description = "Extract the text of a PDF resource, page by page. Most Tunisian \
+                       government PDFs are reports, decrees and price lists with a real text \
+                       layer — 28 of 29 sampled — and this reads those. A PDF that is a \
+                       scanned image is refused with a clear reason rather than returned \
+                       empty, because there is no text in it to find. Use read_tabular_resource \
+                       for XLSX, XLS and CSV."
+    )]
+    pub async fn read_pdf_resource(
+        &self,
+        Parameters(args): Parameters<rows::PdfArgs>,
+    ) -> Result<Json<ResultEnvelope<rows::PdfResult>>, ToolFailure> {
+        let id = discovery::portal_or_default(args.portal);
+        let (client, profile) = self.portal(id)?;
+        Ok(Json(rows::read_pdf(client, profile, &args).await?))
+    }
+
     /// Find public transport stops.
     #[tool(
         name = "find_transport_stops",

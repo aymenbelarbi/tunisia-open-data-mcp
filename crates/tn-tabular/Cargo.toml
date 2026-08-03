@@ -13,6 +13,7 @@ tn-mcp-common = { workspace = true, optional = true }
 calamine.workspace = true
 zip.workspace = true
 csv.workspace = true
+pdf-extract.workspace = true
 encoding_rs.workspace = true
 serde.workspace = true
 thiserror.workspace = true

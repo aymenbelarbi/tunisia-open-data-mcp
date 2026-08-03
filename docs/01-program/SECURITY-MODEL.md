@@ -10,23 +10,26 @@ All portals, files, and tool inputs are untrusted until validated.
 - Output validation before returning structured data.
 - Narrow tool scope.
 
-## Threats to model
-- Prompt injection.
-- Tool poisoning.
-- Resource poisoning.
-- Hidden state abuse.
-- Path traversal and file-parser abuse.
-- Repeated-call DoS.
-- Supply-chain compromise.
+## Threats, and what actually answers each one
 
-## Required controls
-- Host allowlists.
-- Rate limiting.
-- Payload and timeout caps.
-- Schema validation.
-- Signed releases.
-- SBOM generation.
-- Dependency scanning.
+A list of threat names is not a control. Each row names the code that implements
+it and — the part usually left out — what it does **not** cover.
+
+| Threat | The control, and where it lives | What it does not cover |
+|---|---|---|
+| **Prompt injection** | Portal free text is capped and stripped of control characters (`tn_mcp_security::Budget::sanitize_text`) and labelled `portal_sourced_text` on the result. Server instructions tell the model to treat it as content. | **Detection is deliberately not attempted.** A filter that can be evaded gives false confidence; this bounds and labels, it does not claim the text is safe. |
+| **Tool poisoning** | The tool surface is pinned by `tests/conformance/golden/tool-surface.txt` and fails CI on any rename or addition. Descriptions are checked for length and shape. | A malicious *commit* that updates the golden file too. This catches drift and accident, not a hostile maintainer. |
+| **Resource poisoning** | Every download goes through `tn_http::HostAllowlist::portal_family`, built for the URL's own host. Formats are allowlisted; XLSX is size- and ratio-capped against zip bombs (`tn_tabular::IngestLimits`). | Content that is well-formed and wrong. A portal publishing false numbers is indistinguishable from one publishing true ones. |
+| **Hidden state abuse** | No per-connection business state: the registry is built once at startup and read-only after, which the 2026-07-28 stateless core requires. Remote mode runs with `legacy_session_mode` off. | Nothing, at present — there is no session to abuse. SEP-2322 multi-round-trip would reintroduce this and its `requestState` must be treated as untrusted when it lands. |
+| **Path traversal** | Cache keys become filenames, so they are a `SafeKey` or they do not exist: `tn_mcp_security::validate::cache_key` rejects separators, `..`, absolute paths, NUL and control characters. Traversal is a type error, not a review comment. | Nothing known. The newtype is the boundary; a path built any other way would not compile against the cache API. |
+| **File-parser abuse** | Size caps before parsing, decompression ratio caps, and format sniffing before dispatch (`%PDF`, zip magic) so a mislabelled resource costs no parse. | Parser bugs in `calamine`, `lopdf` or `csv` themselves. Mitigated by caps, not eliminated; `unsafe_code = "forbid"` means a memory-safety bug there is not a memory-safety bug here. |
+| **Repeated-call DoS** | Per-portal rate limiting and retry-with-backoff in `tn-http`; per-call row, page and byte budgets; remote mode adds per-client RPS, burst and body caps. | A caller with a valid token making expensive-but-legal calls. Remote mode's limits bound the rate, not the total cost. |
+| **Supply-chain compromise** | `cargo-deny` (licence allowlist, yanked = deny, no unknown registries) and `cargo-audit` in CI; CycloneDX SBOM and SLSA provenance on every release; `Cargo.lock` committed and `--locked` in release builds. | A compromise upstream of crates.io that predates the advisory. Provenance proves what *we* built, not that what we built was clean. |
+
+Two dependencies were added after this document was written, both deliberately:
+`lopdf` via `pdf-extract`, for the 96% of national-catalog PDFs that carry a text
+layer, and nothing else. Each addition is a supply-chain decision and is recorded
+in `CHANGELOG.md` with the measurement that justified it.
 
 ## Transport confidentiality
 

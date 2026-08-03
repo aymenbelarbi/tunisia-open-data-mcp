@@ -34,7 +34,7 @@ government datasets list it under two spellings — each result names the datase
 came from, so you can see that rather than having it quietly deduplicated away.)*
 
 > **Status: alpha — v0.1.0 prepared, awaiting its tag.**
-> Three server programs are built and serve **eighteen tools** across six portals. Two
+> Three server programs are built and serve **nineteen tools** across six portals. Two
 > further portals are unreachable from CI and have no server yet. See
 > [open issues](../../issues) for what remains and
 > [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) for measured, dated evidence
@@ -58,7 +58,7 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 | 4 | [Install](#4-install) | you want it on your machine |
 | 5 | [Connect it to your AI assistant](#5-connect-it-to-your-ai-assistant) | you have the program and need to wire it up |
 | 6 | [A complete worked example](#6-a-complete-worked-example) | you want to see the whole thing in motion |
-| 7 | [All eighteen tools](#7-all-eighteen-tools) | you want the full reference |
+| 7 | [All nineteen tools](#7-all-nineteen-tools) | you want the full reference |
 | 8 | [The portals, and what is in them](#8-the-portals-and-what-is-in-them) | you want to know what data exists |
 | 9 | [Why "reading files" is the whole point](#9-why-reading-files-is-the-whole-point) | you wonder why this isn't just a database query |
 | 10 | [Configuration](#10-configuration) | you are deploying it somewhere shared |
@@ -134,6 +134,7 @@ assistant picks them. This table is here so you can judge whether this is useful
 | "What columns does that spreadsheet have?" | `get_resource_schema` | Any CKAN portal |
 | "Show me the rows where governorate = Sfax" | `query_tabular_dataset` | Any CKAN portal |
 | "Open that XLSX file and show me the first 50 rows" | `read_tabular_resource` | Any CKAN portal |
+| "What does that PDF report say?" | `read_pdf_resource` | Any CKAN portal |
 | "What themes/categories exist on the national catalog?" | `list_themes` | Any CKAN portal |
 | "Which portals can you reach right now?" | `list_portals` | — (status of all four) |
 | "What statistics does the INS publish?" | `list_ins_cubes` | Statistics (INS) |
@@ -146,7 +147,7 @@ Things it **cannot** do, so you don't waste time trying:
 
 | Not supported | Why |
 |---|---|
-| Reading PDF files | Not implemented in v1 — 419 resources on the national catalog are PDFs |
+| Reading *scanned* PDFs | `read_pdf_resource` extracts text, but a PDF that is a photograph of a page has none. Measured: 28 of 29 sampled national-catalog PDFs do have a text layer. |
 | Arbitrary SQL against a dataset | The portal's SQL endpoint returns HTTP 500; it is also safer without it |
 | Writing, editing or uploading anything | Read-only by design |
 | Interior-ministry or business-register data | Those portals do not answer from CI; see [issues #33/#34](../../issues) |
@@ -159,13 +160,13 @@ There are seven programs in this repository. **Most people want `tn-opendata-mcp
 
 | Program | Covers | Tools | Install it if… |
 |---|---|---|---|
-| **`tn-opendata-mcp`** ⭐ | All four CKAN portals: national, agriculture, transport, culture | **12** | …you are not sure. **Start here.** |
+| **`tn-opendata-mcp`** ⭐ | All four CKAN portals: national, agriculture, transport, culture | **13** | …you are not sure. **Start here.** |
 | `tn-ins-mcp` | Statistics (INS): population, GDP, employment, prices | **4** | …you want official statistics over time |
 | `tn-environnement-mcp` | Ministry of Environment agency inventories | **2** | …you want to know what environmental data exists |
-| `tn-datagovtn-mcp` | National catalog only | 12 | …you are debugging one portal |
-| `tn-agridata-mcp` | Agriculture portal only | 12 | …you are debugging one portal |
-| `tn-transport-mcp` | Transport portal only | 12 | …you are debugging one portal |
-| `tn-openculture-mcp` | Culture portal only | 12 | …you are debugging one portal |
+| `tn-datagovtn-mcp` | National catalog only | 13 | …you are debugging one portal |
+| `tn-agridata-mcp` | Agriculture portal only | 13 | …you are debugging one portal |
+| `tn-transport-mcp` | Transport portal only | 13 | …you are debugging one portal |
+| `tn-openculture-mcp` | Culture portal only | 13 | …you are debugging one portal |
 
 **Why the bundled one is better than the four single-portal ones:** the national catalog
 *harvests* the sector portals, so it usually holds a copy of what they publish. When one
@@ -173,13 +174,13 @@ portal is down, `tn-opendata-mcp` can often answer from a sibling. A single-port
 cannot.
 
 **You can install more than one.** Running `tn-opendata-mcp` *and* `tn-ins-mcp` together
-gives your assistant 16 tools. They are separate processes and do not interfere.
+gives your assistant 17 tools. They are separate processes and do not interfere.
 
 ### Which program reads which portal
 
 ```mermaid
 flowchart LR
-    subgraph BUNDLE ["tn-opendata-mcp — the default, 12 tools"]
+    subgraph BUNDLE ["tn-opendata-mcp — the default, 13 tools"]
         direction TB
         B1["search / metadata / schema<br/>rows / files / themes / portals"]
         B2["find_cultural_sites<br/>find_cultural_events"]
@@ -339,7 +340,7 @@ Paste this, replacing nothing if you installed to `/usr/local/bin`:
 }
 ```
 
-**Running more than one server** — add more entries. This gives your assistant all 18
+**Running more than one server** — add more entries. This gives your assistant all 19
 tools:
 
 ```json
@@ -587,14 +588,14 @@ understand", which is the safe reading. See
 
 ---
 
-## 7. All eighteen tools
+## 7. All nineteen tools
 
 Tool names are stable — they are pinned by a golden file
 ([`tests/conformance/golden/tool-surface.txt`](tests/conformance/golden/tool-surface.txt))
 that fails CI if a name changes, because renaming a tool breaks anyone who wrote it into
 a prompt.
 
-### `tn-opendata-mcp` — open data catalogs (12 tools)
+### `tn-opendata-mcp` — open data catalogs (13 tools)
 
 Every tool below takes an optional `portal` argument
 (`data-gov-tn` · `agridata` · `transport` · `openculture`), defaulting to
@@ -608,7 +609,8 @@ Every tool below takes an optional `portal` argument
 | `get_dataset_metadata` | One dataset's full metadata: every resource with format, size, queryability, and an `access` sentence naming the tool to use next. Accepts slug or UUID. | **`dataset`** (required) |
 | `get_resource_schema` | A resource's columns. Real field list for DataStore resources; for plain files it says so and names the tool that can read them. | **`resource_id`** (required) |
 | `query_tabular_dataset` | Rows from a DataStore-backed resource: exact-match filters, full-text search, field selection, sorting, paging. If the resource is not in the DataStore it returns a **successful** result saying so with the download URL — not an error. | **`resource_id`**, `filters` (`{"col":"value"}`), `query`, `fields`, `sort`, `limit` (1–500, default 50), `offset` |
-| `read_tabular_resource` | Downloads and parses the file: XLSX, XLS, CSV. Types inferred from data. PDF and unknown formats are refused rather than guessed at. | **`resource_id`**, `limit` (1–500, default 50), `offset` |
+| `read_tabular_resource` | Downloads and parses the file: XLSX, XLS, CSV. Types inferred from data. Unknown formats are refused rather than guessed at. | **`resource_id`**, `limit` (1–500, default 50), `offset` |
+| `read_pdf_resource` | Extracts a PDF's text, page by page. A scanned-image PDF is **refused with a reason**, never returned empty — there is no text in it to find. | **`resource_id`**, `pages` (1–50, default 10) |
 | `find_cultural_sites` | Museums, classified monuments, archaeological sites and regional libraries, by name or near a point. Reads **five pinned resources — 1,452 rows** — rather than making you search. | `query`, `near_latitude`, `near_longitude`, `within_km` (default 25), `limit` (1–200, default 50) |
 | `find_cultural_events` | Festivals, with venue and category where recorded. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names its source dataset. | same as above |
 | `find_transport_stops` | Bus, metro and rail stops by name or near a point. Reads **five pinned resources — 10,902 stops** — covering the national reference, TRANSTU in Tunis, the metro and two GTFS files. | same arguments as the culture tools |
@@ -787,7 +789,7 @@ likely to affect you:
 
 | Limitation | Detail |
 |---|---|
-| PDF resources are not readable | 419 on the national catalog alone |
+| Scanned PDFs are not readable | `read_pdf_resource` handles the 96% with a text layer; the rest need OCR, which is not implemented |
 | No arbitrary SQL | CKAN's `datastore_search_sql` returns HTTP 500 on data.gov.tn. Also the safer design. |
 | `data.industrie.gov.tn` is down | Drupal 7 with a failed database. Its 280 datasets are reachable via the national catalog. |
 | `registre.data.gov.tn` is nearly empty | 6 records, 3 of them test data |

@@ -6,7 +6,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 `crates/*/Cargo.toml`, `servers/*/Cargo.toml`, `scripts/`, `.github/workflows/` and
 `tests/conformance/golden/tool-surface.txt` rather than editing by hand.
 
-Last regenerated: 2026-08-03, at eleven crates / seven binaries / fifteen tools.
+Last regenerated: 2026-08-03, at eleven crates / seven binaries / eighteen tools.
 
 ## 1. Repository purpose
 
@@ -68,17 +68,17 @@ one-portal server crate that would exist only for symmetry.
 | `tn-ins-client` | Plain-XML-over-HTTP for the INS Prognoz portal, XXE-safe; **and the four INS tools** | `tn-cache`, `tn-mcp-common`, `tn-observability`, `tn-mcp-security`, `tn-http` |
 | `tn-tabular` | XLSX/XLS/CSV ingestion with inferred types and header confidence | `tn-mcp-common` |
 | `tn-html-crawl` | HTML discovery for portals with no API; **and the two environment tools** | `tn-cache`, `tn-mcp-common`, `tn-observability`, `tn-mcp-security`, `tn-tabular`, `tn-http` |
-| `tn-ckan-server` | **Nine of the fifteen tools.** Portal profiles, registry, discovery, rows, culture resource map | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-observability`, `tn-mcp-security`, `tn-tabular` |
+| `tn-ckan-server` | **Twelve of the eighteen tools.** Portal profiles, registry, discovery, rows, the culture and transport resource maps, climate stations | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-observability`, `tn-mcp-security`, `tn-tabular` |
 
 ### 4.2 The seven binaries
 
 | Binary | Portals served | Tools | Depends on |
 |---|---|---|---|
-| `tn-opendata-mcp` | all four CKAN portals — **the default artifact** | 9 | `tn-ckan-server` |
-| `tn-datagovtn-mcp` | `catalog.data.gov.tn` | 9 | `tn-ckan-server` |
-| `tn-agridata-mcp` | `catalog.agridata.tn` | 9 | `tn-ckan-server` |
-| `tn-transport-mcp` | `catalogue-data.transport.tn` | 9 | `tn-ckan-server` |
-| `tn-openculture-mcp` | `www.openculture.gov.tn` | 9 | `tn-ckan-server` |
+| `tn-opendata-mcp` | all four CKAN portals — **the default artifact** | 12 | `tn-ckan-server` |
+| `tn-datagovtn-mcp` | `catalog.data.gov.tn` | 12 | `tn-ckan-server` |
+| `tn-agridata-mcp` | `catalog.agridata.tn` | 12 | `tn-ckan-server` |
+| `tn-transport-mcp` | `catalogue-data.transport.tn` | 12 | `tn-ckan-server` |
+| `tn-openculture-mcp` | `www.openculture.gov.tn` | 12 | `tn-ckan-server` |
 | `tn-ins-mcp` | `dataportal.ins.tn` | 4 | `tn-ins-client`, `tn-mcp-remote`, `tn-observability` |
 | `tn-environnement-mcp` | `www.environnement.gov.tn` | 2 | `tn-html-crawl`, `tn-mcp-remote`, `tn-observability` |
 
@@ -98,19 +98,26 @@ can answer from a sibling when one portal is down, which a single-portal binary 
 
 ## 6. Tool surface
 
-Fifteen tools. The list is pinned by
+Eighteen tools. The list is pinned by
 [`tests/conformance/golden/tool-surface.txt`](../../tests/conformance/golden/tool-surface.txt),
 which fails CI on any rename, and the counts are asserted against the README.
 
 | Server | Tools |
 |---|---|
-| `tn-opendata-mcp` | `list_portals`, `list_themes`, `search_tunisian_open_data`, `get_dataset_metadata`, `get_resource_schema`, `query_tabular_dataset`, `read_tabular_resource`, `find_cultural_sites`, `find_cultural_events` |
+| `tn-opendata-mcp` | `list_portals`, `list_themes`, `search_tunisian_open_data`, `get_dataset_metadata`, `get_resource_schema`, `query_tabular_dataset`, `read_tabular_resource`, `find_cultural_sites`, `find_cultural_events`, `find_transport_stops`, `list_climate_stations`, `get_climate_observations` |
 | `tn-ins-mcp` | `list_ins_cubes`, `describe_ins_cube`, `search_ins_indicators`, `get_ins_observations` |
 | `tn-environnement-mcp` | `list_environment_inventories`, `read_environment_inventory` |
 
-Portal-specific tools stay in their owning crate. The two culture tools live in
-`tn-ckan-server` rather than a culture-only crate because they are CKAN calls against a
-pinned resource map, not a different protocol.
+Portal-specific tools stay in their owning crate. The culture, transport and climate
+tools live in `tn-ckan-server` rather than in per-portal crates because they are CKAN
+calls against the same client — a different resource map is not a different protocol.
+
+Two shapes of portal-specific tool, chosen by measurement rather than preference:
+
+| Shape | Used by | Because |
+|---|---|---|
+| **Pinned resource map** (a committed TOML) | culture, transport | Their portals return a different schema from almost every resource — 87 and 110 distinct ones. Nothing can be resolved at call time. |
+| **Resolved at call time** | climate | Agridata has 151 distinct schemas overall, but its 28 `station-climatique-*` datasets all share one. A map would be a file to maintain for no benefit. |
 
 ## 7. State and cache boundaries
 
@@ -122,7 +129,7 @@ Stateful where the cost is real:
 |---|---|---|
 | INS catalogue and indicator dictionary | `tn-ins-client` | Disk when `TN_INS_CACHE_DIR` is set, memory otherwise. 67 KB + 2.3 MB from a slow portal. |
 | Parsed spreadsheets | `tn-ckan-server`, `tn-html-crawl` | Memory, TTL from `tn_cache::policy::presets` |
-| Culture resource map | `crates/tn-ckan-server/resources/openculture.toml` | Committed, not cached — revalidated by a live test |
+| Culture and transport resource maps | `crates/tn-ckan-server/resources/{openculture,transport}.toml` | Committed, not cached — revalidated by a live test |
 
 Rules, enforced structurally rather than by convention: a stateful cache has a single
 owner (`DiskStore::open` takes a lockfile), and a partial result cannot be published —
@@ -133,15 +140,19 @@ owner (`DiskStore::open` takes a lockfile), and a partial result cannot be publi
 
 ```text
 tests/
-├── conformance/          the only populated suite: 17 tests across two files
-│   ├── golden/tool-surface.txt
-│   └── tests/{protocol,instrumentation}.rs
-├── contract/  integration/  load/  security/  smoke/  unit/
+└── conformance/          the only top-level suite
+    ├── golden/tool-surface.txt
+    └── tests/{protocol,instrumentation}.rs
 ```
 
-The six empty directories are M1 scaffolding. Per-crate tests live beside their crate in
-`crates/*/tests/`, which is where most of the suite is; the cross-cutting checks that
-compare servers *against each other* are what earn a top-level home.
+One directory, not seven. `contract/`, `integration/`, `load/`, `security/`, `smoke/` and
+`unit/` were M1 scaffolding holding nothing but `.gitkeep`, and six empty directories named
+after test categories imply coverage that does not exist — the opposite of what a test tree
+is for. They are removed; recreate one when there is a test to put in it.
+
+Per-crate tests live beside their crate in `crates/*/tests/`, which is where most of the
+suite is. Only the cross-cutting checks that compare servers *against each other* earn a
+top-level home.
 
 Live portal tests are feature-gated behind `live-tests` and `#[ignore]`, never in
 required CI — several portals are measurably flaky and would produce false failures.
@@ -167,12 +178,16 @@ never called, so there is nothing to record.
 ```text
 scripts/
 ├── check-docs.sh          doc-tree validation, both directions
+├── survey-portal.sh       record a CKAN portal's DataStore schemas over curl
 └── package-release.sh     build, archive and checksum one target
 ```
 
-Two, not four. Resource-map refresh is a live test
+Three, not four. Resource-map *validation* is a live test
 (`cargo test -p tn-ckan-server --features live-tests --test resource_map_live`) rather
-than a script, because it needs to assert, not just report. Release build and OCI
+than a script, because it needs to assert, not just report. `survey-portal.sh` is the
+opposite: pure recording, and a script because it must work where the Rust client cannot —
+behind a TLS-intercepting proxy that rustls refuses and OpenSSL accepts. The fixtures it
+writes carry that provenance in their own header. Release build and OCI
 packaging are workflow steps in `release.yml`.
 
 ## 11. Docs
