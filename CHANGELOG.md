@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+### Fixed — a plain-HTTP download reported as if it were secure
+- `read_tabular_resource` attached the `plaintext_transport` caveat based on the
+  **portal's** scheme, not the host it actually downloaded from. The national catalog is
+  HTTPS and harvests the sector portals, so reading a harvested file routinely fetched it
+  from `http://www.openculture.gov.tn/…` and returned `"caveats": []`.
+- Found by calling the live tool while writing the README's worked example. No test
+  covered it, because no fixture had that shape — the situation only arises from real
+  harvested metadata.
+- `rows::finish` now takes the fetched URL as a **required** argument, so a path that
+  moves bytes cannot omit the question by accident. Same-host caveats are deduplicated.
+- Guarded twice, because one guard was not enough: a unit test through `finish` (verified
+  by reverting the fix and watching it fail) and `transport_caveat_live`, which exercises
+  the whole path against the live catalog and asserts its own premise so it cannot pass
+  vacuously.
+
+### Changed — documentation brought back in line with the tree
+- **README rewritten for someone who has never used an MCP server**: what MCP is with a
+  request-flow diagram, a question → tool table, which of the seven binaries to install,
+  per-OS config paths and pasteable JSON, all fifteen tools with arguments and defaults,
+  every environment variable, and a symptom → cause → fix table. The worked example is a
+  **real session** run on 2026-08-03, pasted verbatim.
+- **Tool counts are now guarded.** The README said "twelve tools" against fifteen and the
+  examples said "seven" against nine — numbers a reader disproves with the first command
+  they run. `the_readme_states_the_real_tool_counts` derives every count from the live
+  tool routers.
+- **The documented result envelope was wrong** and is corrected: `source: {portal, url,
+  retrieved_at}` with RFC 3339, snake_case caveat tags, and the `warnings` array of
+  sentences, which had been omitted entirely.
+- **`GetData` is no longer described as unmapped.** Four derived documents still said the
+  INS payload could not be read, while two shipped tools read it. The INS whole-cube
+  hazard — an unrecognised dimension id drops the filter and returns 29 MB with
+  `State="Success"` — is now recorded where it was not.
+- **One `COMPATIBILITY.md`, not two.** The real policy moved to `01-program/`, where five
+  structural documents already pointed; the ops path is a pointer.
+- **The architecture documents are regenerated from the tree.** They described a
+  repository named `tunisia-gov-data-mcp` with nine differently-named crates, three
+  binaries that were never built, and four scripts that do not exist.
+- **Every server spec now records what shipped, under what name** — including MCP-05's
+  `findculturalinstitutions` → `find_cultural_sites` rename, which was recorded nowhere.
+- `scripts/check-docs.sh` checks index → disk **and** disk → index. Six documents,
+  including the 530-line engineering handbook, were unreachable from the index.
+
 ### Added — `find_cultural_sites` and `find_cultural_events`
 - Two tools over the pinned culture resources: search by name or within a radius of a
   point, returning coordinates, venue and category where the portal records them. **1,210
