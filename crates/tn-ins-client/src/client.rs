@@ -1,0 +1,238 @@
+//! Talking to the INS WebApi.
+
+use tn_http::{HostAllowlist, PortalClient, PortalClientConfig};
+use url::Url;
+
+use crate::catalogue::Catalogue;
+use crate::elements::DimensionElements;
+use crate::error::InsError;
+
+/// The portal's base URL.
+///
+/// **Plain HTTP.** Port 443 resets the connection, so there is no HTTPS to
+/// prefer. `tn_http::TlsProfile::for_host` classifies this host as
+/// `PlaintextHttp` for exactly that reason, and a caller must surface it —
+/// `tn_mcp_common::Caveat::PlaintextTransport` exists for this.
+pub const BASE_URL: &str = "http://dataportal.ins.tn";
+
+/// Content type the WCF endpoint requires. Not negotiable.
+const XML_CONTENT_TYPE: &str = "text/xml; charset=UTF-8";
+
+/// A WebApi operation.
+///
+/// A closed set rather than a free string: the endpoint answers
+/// `Endpoint not found` — with HTTP 200 — for anything else, which is a silent
+/// failure a typo would otherwise buy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Operation {
+    /// The cube catalogue.
+    GetStructure,
+    /// One dimension's elements.
+    GetDimensionElements,
+    /// Observations. **Request schema not yet mapped** — see the crate docs.
+    GetData,
+    /// The available period for a selection.
+    GetDataBorders,
+}
+
+impl Operation {
+    /// Path segment under `/WebApi/`.
+    #[must_use]
+    pub const fn path(self) -> &'static str {
+        match self {
+            Self::GetStructure => "GetStructure",
+            Self::GetDimensionElements => "GetDimensionElements",
+            Self::GetData => "GetData",
+            Self::GetDataBorders => "GetDataBorders",
+        }
+    }
+}
+
+/// Client for the INS statistics portal.
+#[derive(Debug, Clone)]
+pub struct InsClient {
+    http: PortalClient,
+    base: Url,
+}
+
+impl InsClient {
+    /// Transport settings tuned for this portal specifically.
+    ///
+    /// The workspace defaults are wrong here in both directions, and both were
+    /// measured rather than guessed:
+    ///
+    /// - **Slower.** 5 rps took the portal from one-second responses to timing
+    ///   out on every operation, needing minutes to recover
+    ///   (`RECON-2026-08.md` §5.6). 2 rps with a burst of 3 respects a service
+    ///   that is plainly not sized for concurrent clients.
+    /// - **More patient.** The indicator dimension is a single 2.3 MB XML
+    ///   response, and the 60-second default expires mid-download — then
+    ///   retries, four more times, turning one slow call into five minutes of
+    ///   load. Three minutes lets it finish on the first attempt.
+    ///
+    /// The 32 MiB response cap is left alone: 2.3 MB sits comfortably inside it.
+    #[must_use]
+    pub fn portal_config() -> PortalClientConfig {
+        PortalClientConfig {
+            requests_per_second: 2,
+            burst: 3,
+            request_timeout: std::time::Duration::from_secs(180),
+            ..PortalClientConfig::default()
+        }
+    }
+
+    /// Build a client against the live portal.
+    ///
+    /// # Errors
+    ///
+    /// [`InsError::Http`] if the underlying client cannot be built, which in
+    /// practice means the host is not on the allowlist.
+    pub fn new() -> Result<Self, InsError> {
+        Self::with_config(Self::portal_config())
+    }
+
+    /// Build a client with explicit transport settings.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::new`].
+    pub fn with_config(config: PortalClientConfig) -> Result<Self, InsError> {
+        let base = Url::parse(BASE_URL).map_err(|e| InsError::Malformed {
+            operation: "config",
+            detail: format!("base URL is unusable: {e}"),
+        })?;
+        let host = base.host_str().unwrap_or("dataportal.ins.tn").to_owned();
+        let http = PortalClient::for_host(&host, HostAllowlist::portal_family(), config)?;
+        Ok(Self { http, base })
+    }
+
+    /// Send a `QueryMessage` and return the response body as text.
+    ///
+    /// Goes through [`PortalClient`], so it is rate limited, retried with
+    /// backoff, size capped and allowlisted. That matters here more than
+    /// elsewhere: about fifteen unthrottled probes during reconnaissance took
+    /// this portal from one-second responses to timing out on everything, and
+    /// it needed several minutes to recover.
+    ///
+    /// # Errors
+    ///
+    /// [`InsError::Http`] on transport failure, or [`InsError::Malformed`] if
+    /// the response is not valid UTF-8.
+    pub async fn call(&self, operation: Operation, query: &str) -> Result<String, InsError> {
+        let url = self
+            .base
+            .join(&format!("/WebApi/{}", operation.path()))
+            .map_err(|e| InsError::Malformed {
+                operation: "url",
+                detail: e.to_string(),
+            })?;
+
+        let bytes = self
+            .http
+            .post_bytes(&url, XML_CONTENT_TYPE, query.to_owned())
+            .await?;
+
+        String::from_utf8(bytes).map_err(|e| InsError::Malformed {
+            operation: "response",
+            detail: format!("response was not valid UTF-8: {e}"),
+        })
+    }
+
+    /// Fetch the cube catalogue.
+    ///
+    /// # Errors
+    ///
+    /// See [`InsError`].
+    pub async fn structure(&self) -> Result<Catalogue, InsError> {
+        let body = self
+            .call(Operation::GetStructure, "<QueryMessage></QueryMessage>")
+            .await?;
+        crate::catalogue::parse_structure(&body)
+    }
+
+    /// Fetch one dimension's elements.
+    ///
+    /// Ids are placed in **child elements**; the attribute form the original
+    /// spec used returns an empty dimension with a success status.
+    ///
+    /// # Errors
+    ///
+    /// See [`InsError`]. Note that an unknown dimension id is *not* an error
+    /// upstream — it yields an empty result — so callers should check
+    /// [`DimensionElements::is_empty`].
+    pub async fn dimension_elements(
+        &self,
+        cube_id: &str,
+        dimension_id: &str,
+    ) -> Result<DimensionElements, InsError> {
+        let query = format!(
+            "<QueryMessage><SourceId>{}</SourceId><DimensionId>{}</DimensionId></QueryMessage>",
+            escape(cube_id),
+            escape(dimension_id),
+        );
+        let body = self.call(Operation::GetDimensionElements, &query).await?;
+        crate::elements::parse_dimension_elements(&body)
+    }
+}
+
+/// Escape a value for inclusion in an XML element.
+///
+/// Ids come from the catalogue rather than from a user, but they are still
+/// interpolated into a document sent to a remote service, and an unescaped `<`
+/// would silently reshape the request rather than fail.
+fn escape(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used)]
+
+    use super::*;
+
+    #[test]
+    fn the_client_builds_against_the_plaintext_host() {
+        // The allowlist has to permit it and the TLS profile has to expect no
+        // TLS; either being wrong makes every call fail.
+        let client = InsClient::new().expect("dataportal.ins.tn must be reachable in principle");
+        assert_eq!(client.base.scheme(), "http");
+        assert!(client.http.tls_profile().is_plaintext());
+    }
+
+    #[test]
+    fn the_portal_config_is_slower_and_more_patient_than_the_default() {
+        // Both directions were measured, and getting either wrong is costly:
+        // too fast took the portal down, too impatient turned one 2.3 MB
+        // download into five minutes of retries.
+        let ins = InsClient::portal_config();
+        let default = PortalClientConfig::default();
+        assert!(ins.requests_per_second < default.requests_per_second);
+        assert!(ins.request_timeout > default.request_timeout);
+        assert_eq!(ins.max_response_bytes, default.max_response_bytes);
+    }
+
+    #[test]
+    fn operation_paths_are_the_measured_ones() {
+        assert_eq!(Operation::GetStructure.path(), "GetStructure");
+        assert_eq!(
+            Operation::GetDimensionElements.path(),
+            "GetDimensionElements"
+        );
+        assert_eq!(Operation::GetData.path(), "GetData");
+        assert_eq!(Operation::GetDataBorders.path(), "GetDataBorders");
+    }
+
+    #[test]
+    fn interpolated_ids_cannot_reshape_the_request() {
+        let injected = escape("C_NSO</SourceId><Evil>x</Evil><SourceId>");
+        assert!(!injected.contains('<'), "{injected}");
+        assert!(injected.contains("&lt;"), "{injected}");
+        // And a plain id is untouched.
+        assert_eq!(escape("RDS_DICT_INDICATORS_NSO"), "RDS_DICT_INDICATORS_NSO");
+    }
+}

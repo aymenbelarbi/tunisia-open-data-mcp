@@ -2210,10 +2210,31 @@ name = "tn-ins-client"
 version = "0.1.0"
 dependencies = [
  "quick-xml",
+ "rmcp",
+ "schemars",
  "serde",
+ "serde_json",
  "thiserror",
+ "tn-cache",
  "tn-http",
+ "tn-mcp-common",
+ "tn-mcp-security",
+ "tokio",
  "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
+name = "tn-ins-mcp"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "rmcp",
+ "tn-ins-client",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

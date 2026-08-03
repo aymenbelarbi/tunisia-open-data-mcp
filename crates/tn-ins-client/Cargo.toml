@@ -10,10 +10,27 @@ authors.workspace = true
 
 [dependencies]
 quick-xml.workspace = true
+rmcp = { workspace = true, features = ["server", "macros", "schemars", "transport-io"] }
+schemars.workspace = true
+serde_json.workspace = true
+tn-cache.workspace = true
+tn-mcp-common.workspace = true
+tn-mcp-security.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 tn-http.workspace = true
+url.workspace = true
 tracing.workspace = true
+tracing-subscriber.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "macros"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+
+[features]
+# Live portal probes. Excluded from required CI: this portal is slow and
+# rate-sensitive, and a probe round can take minutes.
+live-tests = []
 
 [lints]
 workspace = true

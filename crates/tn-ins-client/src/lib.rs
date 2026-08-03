@@ -64,11 +64,17 @@
 //! `Endpoint not found` — both with HTTP 200. Cheap liveness check, no POST.
 
 mod catalogue;
+mod client;
 mod elements;
 mod error;
+mod server;
 mod xml;
 
 pub use catalogue::{Catalogue, Cube, Dimension, DimensionKind, parse_structure};
+pub use client::{BASE_URL, InsClient, Operation};
 pub use elements::{Attribution, DimensionElements, Element, Match, parse_dimension_elements};
 pub use error::InsError;
+pub use server::{
+    CubeDetail, CubeList, CubeSummary, IndicatorMatch, IndicatorSearch, InsMcpServer,
+};
 pub use xml::tidy;

@@ -159,7 +159,43 @@ impl PortalClient {
         self.get_bytes_with_type(url).await.map(|(b, _, _)| b)
     }
 
+    /// POST a body and return the raw response, subject to the same caps,
+    /// rate limiting, retries and allowlist as a GET.
+    ///
+    /// # POST is a read verb on one portal in this family
+    ///
+    /// `dataportal.ins.tn` is a Prognoz WCF service whose *query* operations
+    /// are POSTs carrying an XML `QueryMessage`. Nothing here mutates anything
+    /// upstream — the family remains strictly read-only, and CI still fails the
+    /// build if a portal write operation is referenced by name.
+    ///
+    /// Retries apply. That is safe precisely because these POSTs are reads: a
+    /// repeated `GetStructure` costs the portal a second lookup and nothing
+    /// else. Do not reach for this method for anything that is not idempotent.
+    ///
+    /// # Errors
+    ///
+    /// See [`HttpError`].
+    pub async fn post_bytes(
+        &self,
+        url: &Url,
+        content_type: &'static str,
+        body: String,
+    ) -> Result<Vec<u8>, HttpError> {
+        self.send_with_retry(url, Some((content_type, body)))
+            .await
+            .map(|(b, _, _)| b)
+    }
+
     async fn get_bytes_with_type(&self, url: &Url) -> Result<(Vec<u8>, String, String), HttpError> {
+        self.send_with_retry(url, None).await
+    }
+
+    async fn send_with_retry(
+        &self,
+        url: &Url,
+        body: Option<(&'static str, String)>,
+    ) -> Result<(Vec<u8>, String, String), HttpError> {
         let host = self.allowlist.check(url)?;
 
         if url.scheme() == "http" && !self.tls_profile.is_plaintext() {
@@ -176,7 +212,7 @@ impl PortalClient {
                 .until_ready_with_jitter(Jitter::up_to(Duration::from_millis(50)))
                 .await;
 
-            match self.attempt_get(url, &host, attempt).await {
+            match self.attempt(url, &host, attempt, body.as_ref()).await {
                 Ok(out) => return Ok(out),
                 Err(err) => {
                     if !err.is_transient() || !self.config.retry.should_retry(attempt) {
@@ -204,23 +240,31 @@ impl PortalClient {
         }
     }
 
-    async fn attempt_get(
+    async fn attempt(
         &self,
         url: &Url,
         host: &str,
         attempt: u32,
+        body: Option<&(&'static str, String)>,
     ) -> Result<(Vec<u8>, String, String), HttpError> {
         // GET rather than HEAD throughout: opendata.interieur.gov.tn resets HEAD requests.
-        let response =
-            self.inner
-                .get(url.clone())
-                .send()
-                .await
-                .map_err(|source| HttpError::Transport {
-                    host: host.to_owned(),
-                    attempts: attempt,
-                    source,
-                })?;
+        let request = match body {
+            Some((content_type, payload)) => self
+                .inner
+                .post(url.clone())
+                .header(reqwest::header::CONTENT_TYPE, *content_type)
+                .body(payload.clone()),
+            None => self.inner.get(url.clone()),
+        };
+
+        let response = request
+            .send()
+            .await
+            .map_err(|source| HttpError::Transport {
+                host: host.to_owned(),
+                attempts: attempt,
+                source,
+            })?;
 
         let status = response.status();
         let content_type = response

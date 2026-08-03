@@ -1,0 +1,20 @@
+[package]
+name = "tn-ins-mcp"
+description = "MCP server for Tunisia's National Institute of Statistics (Prognoz BI over plain-XML HTTP)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+rmcp = { workspace = true, features = ["server", "transport-io"] }
+tn-ins-client.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-std"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true
