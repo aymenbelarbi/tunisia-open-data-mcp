@@ -1,0 +1,243 @@
+{
+ "portal": "transport",
+ "dataset": "taxis-collectifs",
+ "surveyed": "2026-08-03",
+ "gathered_by": "curl",
+ "finding": "All 20 DataStore-active resources have exactly one column, and that column's *name* is the first taxi line's description — the header row was consumed upstream, once per governorate file. Six resources hold zero rows. Column names are transliterated Arabic without diacritics; the row values are proper Arabic script or French.",
+ "consequence": "MCP-04's `findtaxilines` cannot answer origin/destination structurally: there are no origin, destination or line-id columns. Text search over line descriptions, scoped by governorate, is what the data supports.",
+ "resource_count": 21,
+ "datastore_active": 20,
+ "empty_resources": 6,
+ "total_rows": 1251,
+ "governorates": [
+  "Ariana",
+  "Beja",
+  "Ben Arous",
+  "Bizerte",
+  "Jendouba",
+  "Kairouan",
+  "Kasserine",
+  "Kef",
+  "Mahdia",
+  "Manouba",
+  "Medenine",
+  "Monastir",
+  "Nabeul",
+  "Sfax",
+  "Sidi Bouzid",
+  "Siliana",
+  "Sousse",
+  "Tunis",
+  "Zaghouan"
+ ],
+ "resources": [
+  {
+   "resource_id": "7fea67b2-5c7c-4e1a-84f3-315b1904b220",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat d'Ariana",
+   "governorate": "Ariana",
+   "datastore_active": true,
+   "rows": 266,
+   "fields": [
+    "LIGNE:ARIANA- X20 -CITE ELBASATIN BELM'NIHLA-CENTRE COMMERCIAL"
+   ]
+  },
+  {
+   "resource_id": "25f527c7-c7fc-4f23-9b27-bfc0c8284c55",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Beja",
+   "governorate": "Beja",
+   "datastore_active": true,
+   "rows": 0,
+   "fields": [
+    "lkhT.shbw wdy llyl-lmnTq@ lSn`y@ bqSr ls`yd-mstshf~ lTfl bb s`d"
+   ]
+  },
+  {
+   "resource_id": "b6220459-55d9-4fd5-b771-710564495714",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Zaghouan",
+   "governorate": "Zaghouan",
+   "datastore_active": true,
+   "rows": 30,
+   "fields": [
+    "by'r mshrq@ - by'r mshrq@ mHT@\nw by'r mshrq@ - lmnTq@ lSn`y@ jb"
+   ]
+  },
+  {
+   "resource_id": "7bc3f146-513d-44c1-8b67-b46a73c74a3e",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Tunis",
+   "governorate": "Tunis",
+   "datastore_active": true,
+   "rows": 231,
+   "fields": [
+    "mHmd lshHmy - lbHyr@ - lmrs~"
+   ]
+  },
+  {
+   "resource_id": "b53d0c62-f81c-4401-ad1e-bb014e44cf00",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Sousse",
+   "governorate": "Sousse",
+   "datastore_active": false,
+   "rows": 0,
+   "fields": []
+  },
+  {
+   "resource_id": "d873ade9-ab15-403d-afaf-2a6b79d130cb",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Siliana",
+   "governorate": "Siliana",
+   "datastore_active": true,
+   "rows": 2,
+   "fields": [
+    "lkhT/lmHmdy@(T w 3)-fwshn@(T w 3)-lmGyr@(T w 3) -lyhwdy@ ( T w3"
+   ]
+  },
+  {
+   "resource_id": "b3d81dea-3570-49f4-80f9-9261d0533c58",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Sidi Bouzid",
+   "governorate": "Sidi Bouzid",
+   "datastore_active": true,
+   "rows": 8,
+   "fields": [
+    "lmHT@ lmHdhy@ lswq ljml@ llkhDr wlGll bsydy bwzyd - sydy slm -"
+   ]
+  },
+  {
+   "resource_id": "34ee8128-29e2-4e85-a019-26f4c6a970ca",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Sfax",
+   "governorate": "Sfax",
+   "datastore_active": true,
+   "rows": 21,
+   "fields": [
+    "LIGNE  SIDI YOUSSEF -ELKRATEN"
+   ]
+  },
+  {
+   "resource_id": "3991f5cf-6820-4b73-b138-5c202934eddc",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Nabeul",
+   "governorate": "Nabeul",
+   "datastore_active": true,
+   "rows": 250,
+   "fields": [
+    "1/ blHsn - qrnbly@\n                                          2/"
+   ]
+  },
+  {
+   "resource_id": "a5bb6e65-746b-4777-a689-1fe05376b457",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Monastir",
+   "governorate": "Monastir",
+   "datastore_active": true,
+   "rows": 187,
+   "fields": [
+    "Hy lkhDr,zwy@ qnTsh,jml,zrmdyn,mnzl Hy@,lhddr@,mnzl kml,jml,bny"
+   ]
+  },
+  {
+   "resource_id": "7f536b96-141f-4a59-9044-aed954e06d40",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Medenine",
+   "governorate": "Medenine",
+   "datastore_active": true,
+   "rows": 0,
+   "fields": [
+    "AJIM.EL GRAA.HOUMT SOUK.EL MAI.AJIM"
+   ]
+  },
+  {
+   "resource_id": "06220c19-760e-4ec9-add1-bb0a4a119900",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Manouba",
+   "governorate": "Manouba",
+   "datastore_active": true,
+   "rows": 0,
+   "fields": [
+    "lkhT-Hy khld bn lwlyd-lmnTq@ lSn`y@ qSr  s`yd `br lTryq lwTny@7"
+   ]
+  },
+  {
+   "resource_id": "83ab20dd-b138-46db-ac28-ea2bb5b94447",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Mahdia",
+   "governorate": "Mahdia",
+   "datastore_active": true,
+   "rows": 0,
+   "fields": [
+    "1/ EL GOBAA-Z.JEDIDI-B.KHALLED-MZL BOUZELFA-BEN YOUSSEF-CITE IN"
+   ]
+  },
+  {
+   "resource_id": "20a50372-40bc-47bd-9c8f-280385b78c75",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Kef",
+   "governorate": "Kef",
+   "datastore_active": true,
+   "rows": 1,
+   "fields": [
+    "l`rqwb-lft@ lryfy@-lsrs `br lmrj~ w wld lTrblsy-wld Hsn-`md@ sy"
+   ]
+  },
+  {
+   "resource_id": "3342c79c-bc4e-4507-a825-be06a5c123f5",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Kasserine",
+   "governorate": "Kasserine",
+   "datastore_active": true,
+   "rows": 1,
+   "fields": [
+    "-- jdlyn--sbyb@--"
+   ]
+  },
+  {
+   "resource_id": "62e92010-bfd1-4a73-b5b0-226e7549c931",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Kairouan",
+   "governorate": "Kairouan",
+   "datastore_active": true,
+   "rows": 2,
+   "fields": [
+    "ECOLE DE POLICE MZL M'HIRI-NAS SRALLAH."
+   ]
+  },
+  {
+   "resource_id": "1c0117b5-09bb-4961-86d5-6eda28920351",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Jendouba",
+   "governorate": "Jendouba",
+   "datastore_active": true,
+   "rows": 0,
+   "fields": [
+    "lkhT*brj lTwyl (mm ndy lTfwl@)-mshtshfb lmnjy slym `br Tryq Hy"
+   ]
+  },
+  {
+   "resource_id": "e006a588-3f82-438d-b8b2-d00ff0908aeb",
+   "name": "LIGNES DES TAXIS COLLECTIFS - Djerba",
+   "governorate": null,
+   "datastore_active": true,
+   "rows": 1,
+   "fields": [
+    "jym  Hwm@ lswq mydwn"
+   ]
+  },
+  {
+   "resource_id": "d778ff14-79f3-47e4-9874-578d6890e010",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Bizerte",
+   "governorate": "Bizerte",
+   "datastore_active": true,
+   "rows": 1,
+   "fields": [
+    "lkhT* ql`@ lndls lshT~ --ryn@ (mstshfy mHmwd mTry)`br qnTr@ bnz"
+   ]
+  },
+  {
+   "resource_id": "fb51fdec-0480-4162-a897-f5badb5a390e",
+   "name": "LIGNES DES TAXIS COLLECTIFS - Ben Guerdane",
+   "governorate": null,
+   "datastore_active": true,
+   "rows": 0,
+   "fields": [
+    "mnTq@ ljwln . bnqrdn - shrb lrjl `br m`hd bn Hzm *"
+   ]
+  },
+  {
+   "resource_id": "45f46175-d6c1-4c9f-866f-b9caee6b24dc",
+   "name": "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Ben Arous",
+   "governorate": "Ben Arous",
+   "datastore_active": true,
+   "rows": 250,
+   "fields": [
+    "khT-swq ljml@-by'r lqS`@-lmkfwfyn-Hy lskn-bn `rws(shr` lHbyb bw"
+   ]
+  }
+ ]
+}

@@ -13,7 +13,7 @@ printf '%s\n' \
   | tn-opendata-mcp 2>/dev/null
 ```
 
-Two JSON objects come back: the initialize result, then fifteen tools. Diagnostics
+Two JSON objects come back: the initialize result, then seventeen tools. Diagnostics
 go to stderr, which is why `2>/dev/null` leaves clean JSON — and why a stray
 `println!` in server code would corrupt the protocol.
 

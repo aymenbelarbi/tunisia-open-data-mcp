@@ -34,7 +34,7 @@ government datasets list it under two spellings — each result names the datase
 came from, so you can see that rather than having it quietly deduplicated away.)*
 
 > **Status: alpha — v0.1.0 prepared, awaiting its tag.**
-> Three server programs are built and serve **twenty-one tools** across six portals. Two
+> Three server programs are built and serve **twenty-three tools** across six portals. Two
 > further portals are unreachable from CI and have no server yet. See
 > [open issues](../../issues) for what remains and
 > [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) for measured, dated evidence
@@ -58,7 +58,7 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 | 4 | [Install](#4-install) | you want it on your machine |
 | 5 | [Connect it to your AI assistant](#5-connect-it-to-your-ai-assistant) | you have the program and need to wire it up |
 | 6 | [A complete worked example](#6-a-complete-worked-example) | you want to see the whole thing in motion |
-| 7 | [All twenty-one tools](#7-all-twenty-one-tools) | you want the full reference |
+| 7 | [All twenty-three tools](#7-all-twenty-three-tools) | you want the full reference |
 | 8 | [The portals, and what is in them](#8-the-portals-and-what-is-in-them) | you want to know what data exists |
 | 9 | [Why "reading files" is the whole point](#9-why-reading-files-is-the-whole-point) | you wonder why this isn't just a database query |
 | 10 | [Configuration](#10-configuration) | you are deploying it somewhere shared |
@@ -128,6 +128,7 @@ assistant picks them. This table is here so you can judge whether this is useful
 | "What festivals happen in Nabeul?" | `find_cultural_events` | Culture |
 | "Find datasets about water resources" | `search_tunisian_open_data` | National / Agriculture |
 | "Where is the nearest bus stop to this address?" | `find_transport_stops` | Transport |
+| "Which collective-taxi lines run in Sfax?" | `find_taxi_lines` | Transport |
 | "Which weather stations report from Tunisia?" | `list_climate_stations` | Agriculture |
 | "What was the temperature at the Bizerte station yesterday?" | `get_climate_observations` | Agriculture |
 | "Which tables cover olive production by governorate?" | `find_crop_production_data` | Agriculture |
@@ -176,13 +177,13 @@ portal is down, `tn-opendata-mcp` can often answer from a sibling. A single-port
 cannot.
 
 **You can install more than one.** Running `tn-opendata-mcp` *and* `tn-ins-mcp` together
-gives your assistant 19 tools. They are separate processes and do not interfere.
+gives your assistant 21 tools. They are separate processes and do not interfere.
 
 ### Which program reads which portal
 
 ```mermaid
 flowchart LR
-    subgraph BUNDLE ["tn-opendata-mcp — the default, 15 tools"]
+    subgraph BUNDLE ["tn-opendata-mcp — the default, 17 tools"]
         direction TB
         B1["search / metadata / schema<br/>rows / files / themes / portals"]
         B2["find_cultural_sites<br/>find_cultural_events"]
@@ -590,14 +591,14 @@ understand", which is the safe reading. See
 
 ---
 
-## 7. All twenty-one tools
+## 7. All twenty-three tools
 
 Tool names are stable — they are pinned by a golden file
 ([`tests/conformance/golden/tool-surface.txt`](tests/conformance/golden/tool-surface.txt))
 that fails CI if a name changes, because renaming a tool breaks anyone who wrote it into
 a prompt.
 
-### `tn-opendata-mcp` — open data catalogs (15 tools)
+### `tn-opendata-mcp` — open data catalogs (17 tools)
 
 Every tool below takes an optional `portal` argument
 (`data-gov-tn` · `agridata` · `transport` · `openculture`), defaulting to
@@ -620,6 +621,8 @@ Every tool below takes an optional `portal` argument
 | `get_climate_observations` | Hourly readings from one station: temperature, humidity, rainfall, solar radiation, wind. Values come back as numbers with their unit. | **`station`**, `measurement`, `from`, `to` (`YYYY-MM-DD` or full timestamp), `limit` (1–500, default 100) |
 | `find_crop_production_data` | **Finds tables, not figures.** Which agriculture-portal tables cover crop, livestock and fisheries output, with each one's real columns and row count, so you can read the right one with `query_tabular_dataset`. | `query` (substring), `limit` (1–25, default 10) |
 | `find_water_resource_data` | Same, for dams, aquifers, irrigation and drinking-water supply. | same as above |
+| `find_taxi_lines` | Collective-taxi (louage) lines by text or governorate, **1,251 lines across 19 governorates**. Each line is the portal's own free-text description, returned verbatim — mostly Arabic script, French on some governorates. | `query`, `governorate`, `limit` (1–200, default 50) |
+| `list_organizations` | A portal's publishing bodies, as slugs you can use in an `organization:` filter. Measured 2026-08-03: **220** on the national catalog, **55** on agriculture. | `portal` |
 
 > **Note on the two climate tools.** They read agridata, always — the `portal` argument
 > does not apply. Unlike the culture tools they need no pinned resource map: a survey of
@@ -637,6 +640,16 @@ Every tool below takes an optional `portal` argument
 > rather than a guess; a name it does not use returns no observations and says what it does
 > record. An earlier version guessed here and quietly returned an empty result for stations
 > whose entire output was temperature.
+
+> **Note on `find_taxi_lines`.** It answers "which lines run here" and **cannot** answer
+> "what is the origin and destination of line L". The dataset has 21 resources, one per
+> governorate, and **every one of the 20 queryable ones consumed its header row into its
+> single column name** — so there are no origin, destination or line-id fields, just one
+> free-text blob per row. Splitting those on dashes would manufacture structure nobody can
+> check against the source, which is the same reason PDF tables are not reconstructed. Two
+> consequences worth knowing: six resources hold zero rows, and because the header row
+> became a column name, one real line per governorate lives there — those are returned too,
+> flagged `from_consumed_header`.
 
 > **Note on the two `find_*_data` tools.** These return **where the data is, not what it
 > says**, and that is a deliberate answer to a measurement. Surveying every DataStore

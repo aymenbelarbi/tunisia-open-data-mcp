@@ -45,6 +45,7 @@ mod resource_map;
 mod rows;
 mod runtime;
 mod server;
+mod taxi;
 
 pub use agri::{
     CROP_PRODUCTION, DataArgs, DataTable, DataTables, Subject, WATER_RESOURCES,
@@ -71,8 +72,9 @@ pub use rows::{
 };
 pub use runtime::{init_tracing, serve_remote, serve_stdio};
 pub use server::{
-    CkanMcpServer, DatasetArgs, DatasetDetail, PortalArgs, PortalReport, ResourceArgs,
-    ResourceSchema, SchemaField, ThemeList,
+    CkanMcpServer, DatasetArgs, DatasetDetail, OrganizationList, PortalArgs, PortalReport,
+    ResourceArgs, ResourceSchema, SchemaField, ThemeList,
 };
+pub use taxi::{TaxiArgs, TaxiLine, TaxiLines, find_lines as find_taxi_lines};
 /// Transport selection, re-exported so the CKAN binaries need one import.
 pub use tn_mcp_remote::Transport;

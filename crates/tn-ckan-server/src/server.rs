@@ -239,6 +239,26 @@ impl CkanMcpServer {
         crate::climate::list_stations_json(&std::sync::Arc::new(client.clone()), &args).await
     }
 
+    /// Search the collective-taxi lines.
+    #[tool(
+        name = "find_taxi_lines",
+        description = "Search Tunisia's collective-taxi (louage) lines by text or governorate. \
+                       Each line comes back as the portal's own free-text description, \
+                       verbatim — mostly Arabic script, French on some governorates — so \
+                       search in the language the file uses. There are no origin, destination \
+                       or line-id fields to filter on: every resource in the dataset consumed \
+                       its header row into its column name, so one free-text blob per row is \
+                       all that exists, and splitting it would invent structure that cannot be \
+                       checked against the source."
+    )]
+    pub async fn find_taxi_lines(
+        &self,
+        Parameters(args): Parameters<crate::taxi::TaxiArgs>,
+    ) -> Result<Json<ResultEnvelope<crate::taxi::TaxiLines>>, ToolFailure> {
+        let client = self.registry.client(PortalId::Transport)?;
+        crate::taxi::find_lines_json(&std::sync::Arc::new(client.clone()), &args).await
+    }
+
     /// Find agridata's crop, livestock and fisheries tables.
     #[tool(
         name = "find_crop_production_data",
@@ -375,6 +395,35 @@ impl CkanMcpServer {
                 portal: id,
                 count: themes.len(),
                 themes,
+            },
+            Provenance::new(id.as_str(), SystemClock.now_unix()),
+        );
+        Ok(Json(self.apply_transport_caveat(envelope, profile)))
+    }
+
+    /// Publishing-body slugs, for the `organization` filter on search.
+    #[tool(
+        name = "list_organizations",
+        description = "List a portal's publishing bodies, for use as an `organization:` filter \
+                       on search_tunisian_open_data. There is no other way to learn the slugs: \
+                       they are things like `dgacta` and `avfa`, and search matches dataset \
+                       text, not publisher. Measured 2026-08-03: 220 on the national catalog, \
+                       55 on agriculture. Slugs only — fetching a title for each would be 220 \
+                       requests to answer a question asked in one."
+    )]
+    pub async fn list_organizations(
+        &self,
+        Parameters(args): Parameters<PortalArgs>,
+    ) -> Result<Json<ResultEnvelope<OrganizationList>>, ToolFailure> {
+        let id = discovery::portal_or_default(args.portal);
+        let (client, profile) = self.portal(id)?;
+
+        let organizations = client.organization_list().await?;
+        let envelope = ResultEnvelope::new(
+            OrganizationList {
+                portal: id,
+                count: organizations.len(),
+                organizations,
             },
             Provenance::new(id.as_str(), SystemClock.now_unix()),
         );
@@ -625,6 +674,22 @@ pub struct ResourceArgs {
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
     pub resource_id: String,
+}
+
+/// A portal's publishing bodies.
+///
+/// Slugs only, deliberately. `organization_show` would add a title and a
+/// description per body, which is 220 extra requests on the national catalog to
+/// answer a question the caller asked in one — and the slug is the only part a
+/// search filter can use.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct OrganizationList {
+    /// Portal these came from.
+    pub portal: PortalId,
+    /// How many publishing bodies exist.
+    pub count: usize,
+    /// Slugs, usable directly as an `organization:` search filter.
+    pub organizations: Vec<String>,
 }
 
 /// A portal's themes.
