@@ -84,13 +84,13 @@ mod observations;
 mod server;
 mod xml;
 
-pub use catalogue::{Catalogue, Cube, Dimension, DimensionKind, parse_structure};
+pub use catalogue::{Catalogue, Cube, DeclaredPeriod, Dimension, DimensionKind, parse_structure};
 pub use client::{BASE_URL, InsClient, Operation};
 pub use elements::{Attribution, DimensionElements, Element, Match, parse_dimension_elements};
 pub use error::InsError;
 pub use observations::{
-    DataBorders, Frequency, Observation, Outcome, Period, Selection, Series, parse_borders,
-    parse_series,
+    AttributedObservation, AttributedSeries, DataBorders, Frequency, IndicatorAttribution,
+    Observation, Outcome, Period, Selection, Series, parse_borders, parse_series,
 };
 pub use server::{
     CubeDetail, CubeList, CubeSummary, IndicatorMatch, IndicatorSearch, InsMcpServer,

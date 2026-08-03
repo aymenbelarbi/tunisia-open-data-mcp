@@ -67,6 +67,40 @@ pub struct Cube {
     pub description: Option<String>,
     /// Dimensions, in the order the portal lists them.
     pub dimensions: Vec<Dimension>,
+    /// The years the cube **claims** to cover.
+    ///
+    /// Declared coverage, which is not actual coverage and must not be reported
+    /// as such — the spec asks for the two to be kept separate, and this portal
+    /// shows why. `C_NSO` declares 1970–2050, while the actual data behind one
+    /// of its indicators runs 2000–2014. Only `GetDataBorders` knows the second
+    /// number, and only for a specific selection.
+    ///
+    /// Useful for one thing: rejecting a window that cannot possibly overlap,
+    /// before spending a request on a portal that is slow and fragile.
+    pub declared_period: Option<DeclaredPeriod>,
+}
+
+/// The years a cube says it covers.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
+pub struct DeclaredPeriod {
+    /// First year claimed.
+    pub start_year: i64,
+    /// Last year claimed.
+    pub finish_year: i64,
+}
+
+impl DeclaredPeriod {
+    /// Whether a requested window could overlap what is claimed.
+    ///
+    /// Deliberately permissive: a window that *might* overlap is allowed
+    /// through, because the declaration is a claim rather than a measurement
+    /// and refusing on it would turn a portal's optimism into our error.
+    #[must_use]
+    pub const fn could_overlap(&self, from: i64, to: i64) -> bool {
+        from <= self.finish_year && to >= self.start_year
+    }
 }
 
 impl Cube {
@@ -142,6 +176,13 @@ impl Catalogue {
 /// [`InsError::DtdRefused`] if the document declares a DTD,
 /// [`InsError::PortalStatus`] if the portal reports a non-success status, or
 /// [`InsError::Malformed`] if the XML cannot be read.
+/// Which half of a `<Period>` the parser is inside.
+#[derive(Debug, Clone, Copy)]
+enum YearField {
+    Start,
+    Finish,
+}
+
 pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
     xml::reject_dtd(body, OP)?;
 
@@ -152,6 +193,7 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
     let mut current: Option<Cube> = None;
     let mut in_description = false;
     let mut description = String::new();
+    let mut year_field: Option<YearField> = None;
     let mut root_checked = false;
     let mut buf = Vec::new();
 
@@ -181,6 +223,7 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
                         name: xml::tidy(&xml::attr(&e, "Name")),
                         description: None,
                         dimensions: Vec::new(),
+                        declared_period: None,
                     });
                 }
                 b"Dimension" => {
@@ -198,8 +241,27 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
                     in_description = true;
                     description.clear();
                 }
+                b"StartYear" => year_field = Some(YearField::Start),
+                b"FinishYear" => year_field = Some(YearField::Finish),
                 _ => {}
             },
+            Event::Text(t) if year_field.is_some() => {
+                // The portal writes Finish before Start, so neither position
+                // nor order can be relied on — only the element names.
+                let parsed = t.xml10_content().ok().and_then(|v| v.trim().parse().ok());
+                if let (Some(which), Some(value), Some(cube)) =
+                    (year_field.take(), parsed, current.as_mut())
+                {
+                    let period = cube.declared_period.get_or_insert(DeclaredPeriod {
+                        start_year: 0,
+                        finish_year: 0,
+                    });
+                    match which {
+                        YearField::Start => period.start_year = value,
+                        YearField::Finish => period.finish_year = value,
+                    }
+                }
+            }
             Event::Text(t) if in_description => {
                 // `xml10_content` decodes and resolves the five predefined
                 // entities. It does not — and cannot — resolve a custom entity,
@@ -209,6 +271,7 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
                 }
             }
             Event::End(e) => match e.name().as_ref() {
+                b"StartYear" | b"FinishYear" => year_field = None,
                 b"Description" => {
                     in_description = false;
                     // The first Description after a Source belongs to the cube;

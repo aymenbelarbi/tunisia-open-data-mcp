@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Fixed — the attribution invariant was not actually enforced
+- **`get_ins_observations` shipped emitting values with no attribution.** `MCP-03` §3 makes
+  it a hard rule and the commit that added the tool claimed to honour it; it did not. Now
+  enforced in the type system: `AttributedSeries` has no constructor that skips
+  attribution, so an unattributed value is not something a caller can forget to avoid — it
+  is something they cannot express.
+- **The test guarding it was also wrong.** It searched the serialised schema for the string
+  "attribution" and passed even with the type swapped back to a bare `Series`: it was
+  matching the word in a doc comment. Replaced with a structural check — no schema
+  definition may carry a `value` property without a required `attribution` — and verified
+  by reverting the type and watching it fail.
+
 ### Added — `tn-ins-mcp` observations
 - **`GetData` is mapped**, and `get_ins_observations` returns actual figures. The schema
   came from the portal's own API page at `/en/Api`, which the 79-page user guide points
@@ -23,6 +35,15 @@
   the indicator element's metadata instead, which is known before any value is fetched.
 - Fixtures recorded from the live portal, each with the request that produced it, so the
   parser is tested against what the portal sent rather than what someone believed it sends.
+- **Declared coverage is now parsed and kept separate from actual coverage**, as the spec
+  asks. All 78 cubes carry `<Period><StartYear>/<FinishYear>`, and the distinction is real:
+  `C_NSO` declares 1970–2050 while the data behind one of its indicators runs 2000–2014. A
+  window that cannot overlap the declaration is refused before a request is sent.
+- **Opt-in disk cache** for the catalogue, `TN_INS_CACHE_DIR`. Opt-in because the cache
+  takes a single-owner lock, so a default path would make a second copy of the server fail
+  to start; when the lock is held the server degrades to memory rather than refusing to
+  run. No refresh *tool*: that would hand a model an operational lever over a portal
+  already taken down once by unthrottled requests.
 
 ### Added — release pipeline and distribution
 - `release.yml`: multi-platform builds (Linux and macOS on x86_64 and aarch64, Windows on

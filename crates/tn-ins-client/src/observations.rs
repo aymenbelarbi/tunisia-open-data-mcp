@@ -867,3 +867,266 @@ mod tests {
         assert!(matches!(err, InsError::Malformed { .. }), "{err}");
     }
 }
+
+// ---------------------------------------------------------------------------
+// The attribution invariant
+// ---------------------------------------------------------------------------
+
+/// An observation that is safe to return to a model.
+///
+/// `MCP-03` §3 makes attribution a hard rule: *"Do not allow an observation
+/// payload without source attribution."* [`Observation`] cannot satisfy that on
+/// its own — `GetData` carries no attribution at all — so the rule is enforced
+/// one level up, here, at the boundary where data leaves for a model.
+///
+/// The fields are private and there is no public constructor other than
+/// [`AttributedSeries::build`], which fails unless every observation has an
+/// attribution to attach. Emitting an unattributed value is therefore not
+/// something a caller can forget to avoid; it is something they cannot express.
+#[derive(Debug, Clone, serde::Serialize, schemars::JsonSchema)]
+pub struct AttributedObservation {
+    /// When, where and how much.
+    #[serde(flatten)]
+    observation: Observation,
+    /// The indicator's name, so a value is readable without a second lookup.
+    indicator: String,
+    /// Who published it, as one line.
+    ///
+    /// Never empty. An indicator whose `SOURCES` is blank reports
+    /// "Source: not stated by the portal" — an absent line would read as if no
+    /// source were needed.
+    attribution: String,
+    /// Unit of measure, when the portal states one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unit: Option<String>,
+}
+
+impl AttributedObservation {
+    /// The underlying value.
+    #[must_use]
+    pub const fn observation(&self) -> &Observation {
+        &self.observation
+    }
+
+    /// The attribution line. Never empty.
+    #[must_use]
+    pub fn attribution(&self) -> &str {
+        &self.attribution
+    }
+
+    /// The indicator's name.
+    #[must_use]
+    pub fn indicator(&self) -> &str {
+        &self.indicator
+    }
+}
+
+/// What an indicator key resolves to, for attribution purposes.
+#[derive(Debug, Clone)]
+pub struct IndicatorAttribution {
+    /// Display name.
+    pub name: String,
+    /// One-line attribution. Must not be empty.
+    pub attribution: String,
+    /// Unit of measure, if stated.
+    pub unit: Option<String>,
+}
+
+/// Observations, every one of them attributed.
+#[derive(Debug, Clone, serde::Serialize, schemars::JsonSchema)]
+pub struct AttributedSeries {
+    /// The values.
+    observations: Vec<AttributedObservation>,
+}
+
+impl AttributedSeries {
+    /// Attach attribution to every observation, or fail.
+    ///
+    /// `attributions` maps an indicator element key to what is known about it,
+    /// which the caller will already have from `GetDimensionElements` — the
+    /// same request that produced the key being queried.
+    ///
+    /// # Errors
+    ///
+    /// [`InsError::Malformed`] if any observation names an indicator with no
+    /// attribution, or if an attribution line is empty. Failing is the point:
+    /// the alternative is emitting a number with no provenance, which the spec
+    /// forbids and which a model has no way to notice.
+    pub fn build(
+        series: Series,
+        indicator_dimension: &str,
+        attributions: &BTreeMap<String, IndicatorAttribution>,
+    ) -> Result<Self, InsError> {
+        let mut observations = Vec::with_capacity(series.observations.len());
+
+        for observation in series.observations {
+            let key = observation
+                .coordinates
+                .get(indicator_dimension)
+                .ok_or_else(|| InsError::Malformed {
+                    operation: "GetData",
+                    detail: format!(
+                        "an observation carries no `{indicator_dimension}` coordinate, so it \
+                         cannot be attributed"
+                    ),
+                })?;
+
+            let known = attributions.get(key).ok_or_else(|| InsError::Malformed {
+                operation: "GetData",
+                detail: format!(
+                    "no attribution for indicator `{key}`; a value may not be returned \
+                     without one"
+                ),
+            })?;
+
+            if known.attribution.trim().is_empty() {
+                return Err(InsError::Malformed {
+                    operation: "GetData",
+                    detail: format!("attribution for indicator `{key}` is empty"),
+                });
+            }
+
+            observations.push(AttributedObservation {
+                observation,
+                indicator: known.name.clone(),
+                attribution: known.attribution.clone(),
+                unit: known.unit.clone(),
+            });
+        }
+
+        Ok(Self { observations })
+    }
+
+    /// How many values.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.observations.len()
+    }
+
+    /// Whether there are none.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.observations.is_empty()
+    }
+
+    /// The values.
+    #[must_use]
+    pub fn observations(&self) -> &[AttributedObservation] {
+        &self.observations
+    }
+
+    /// Keep at most `limit`, reporting whether anything was dropped.
+    #[must_use]
+    pub fn truncate_to(mut self, limit: usize) -> (Self, bool) {
+        let dropped = self.observations.len() > limit;
+        self.observations.truncate(limit);
+        (self, dropped)
+    }
+}
+
+#[cfg(test)]
+mod attribution_tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    const SERIES: &str = include_str!("../../../fixtures/ins/getdata_series.xml");
+    const DIM: &str = "RDS_DICT_INDICATORS_NSO";
+
+    fn known() -> BTreeMap<String, IndicatorAttribution> {
+        let mut map = BTreeMap::new();
+        map.insert(
+            "27523489".to_owned(),
+            IndicatorAttribution {
+                name: "Superficie agricole utilisée totale (SAU)".to_owned(),
+                attribution: "Source: Ministère de l'Agriculture".to_owned(),
+                unit: Some("Hectare".to_owned()),
+            },
+        );
+        map
+    }
+
+    #[test]
+    fn every_observation_comes_out_attributed() {
+        let series = parse_series(SERIES).unwrap();
+        let attributed = AttributedSeries::build(series, DIM, &known()).expect("builds");
+
+        assert_eq!(attributed.len(), 15);
+        for observation in attributed.observations() {
+            assert!(
+                !observation.attribution().trim().is_empty(),
+                "an unattributed value escaped"
+            );
+            assert!(observation.indicator().contains("SAU"));
+        }
+    }
+
+    #[test]
+    fn an_indicator_with_no_attribution_fails_the_whole_batch() {
+        // The invariant. Returning the other fourteen values and dropping one
+        // would be worse than failing: the caller would see a complete-looking
+        // series that quietly lost a row.
+        let series = parse_series(SERIES).unwrap();
+        let err = AttributedSeries::build(series, DIM, &BTreeMap::new()).unwrap_err();
+        assert!(err.to_string().contains("27523489"), "{err}");
+        assert!(err.to_string().contains("without one"), "{err}");
+    }
+
+    #[test]
+    fn an_empty_attribution_line_is_refused() {
+        // A blank source is not attribution. Grouping nodes have blank
+        // `SOURCES`, and their describe() renders "not stated by the portal"
+        // rather than an empty string — so an empty line here means a caller
+        // built the map wrongly.
+        let series = parse_series(SERIES).unwrap();
+        let mut map = known();
+        if let Some(entry) = map.get_mut("27523489") {
+            entry.attribution = "   ".to_owned();
+        }
+        let err = AttributedSeries::build(series, DIM, &map).unwrap_err();
+        assert!(err.to_string().contains("is empty"), "{err}");
+    }
+
+    #[test]
+    fn an_observation_missing_its_indicator_coordinate_is_refused() {
+        // Would happen if the wrong dimension id were passed in. Attaching some
+        // other indicator's attribution to it would be worse than failing.
+        let series = parse_series(SERIES).unwrap();
+        let err = AttributedSeries::build(series, "RDS_DICT_WRONG", &known()).unwrap_err();
+        assert!(err.to_string().contains("cannot be attributed"), "{err}");
+    }
+
+    #[test]
+    fn the_serialised_shape_keeps_the_value_flat_and_adds_provenance() {
+        let series = parse_series(SERIES).unwrap();
+        let attributed = AttributedSeries::build(series, DIM, &known()).unwrap();
+        let json = serde_json::to_value(attributed.observations().first().unwrap()).unwrap();
+
+        // Flattened, so a value reads as one object rather than nesting the
+        // number a level down from its own provenance.
+        assert!(json.get("period").is_some(), "{json}");
+        assert!(json.get("value").is_some(), "{json}");
+        assert!(json.get("attribution").is_some(), "{json}");
+        assert_eq!(
+            json.pointer("/unit").and_then(|u| u.as_str()),
+            Some("Hectare")
+        );
+    }
+
+    #[test]
+    fn truncation_reports_whether_anything_was_dropped() {
+        let series = parse_series(SERIES).unwrap();
+        let attributed = AttributedSeries::build(series, DIM, &known()).unwrap();
+
+        let (kept, dropped) = attributed.clone().truncate_to(5);
+        assert_eq!(kept.len(), 5);
+        assert!(dropped);
+
+        let (kept, dropped) = attributed.truncate_to(100);
+        assert_eq!(kept.len(), 15);
+        assert!(
+            !dropped,
+            "nothing was dropped, so nothing should be claimed"
+        );
+    }
+}

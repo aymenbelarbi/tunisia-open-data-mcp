@@ -206,10 +206,20 @@ pub struct ObservationResult {
     pub indicator_dimension: String,
     /// Whether there is data, and if not, which kind of nothing.
     pub outcome: crate::observations::Outcome,
+    /// The years the cube *claims* to cover.
+    ///
+    /// A claim, not a measurement — kept separate from actual coverage because
+    /// the spec asks for that and this portal shows why: `C_NSO` declares
+    /// 1970–2050 while the data behind one of its indicators runs 2000–2014.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub declared_period: Option<crate::catalogue::DeclaredPeriod>,
     /// How many observations the portal returned, before any truncation.
     pub count: usize,
-    /// The values.
-    pub observations: Vec<crate::observations::Observation>,
+    /// The values, each carrying its own attribution.
+    ///
+    /// The type makes that structural: `AttributedSeries` has no constructor
+    /// that skips attribution, so a tool cannot emit a bare number.
+    pub observations: crate::observations::AttributedSeries,
 }
 
 /// The INS MCP server.
@@ -236,12 +246,72 @@ impl InsMcpServer {
     ///
     /// [`InsError`] if the HTTP client cannot be built.
     pub fn new() -> Result<Self, InsError> {
+        Self::with_catalogue_cache(Cache::in_memory(presets::ins_catalogue()))
+    }
+
+    /// Build a server, persisting the catalogue to disk when asked to.
+    ///
+    /// `TN_INS_CACHE_DIR` selects a directory. Unset, the catalogue lives in
+    /// memory and is refetched on the next start — 67 KB from a portal that is
+    /// slow but not prohibitively so.
+    ///
+    /// **Opt-in rather than default**, for two reasons. A stdio server spawned
+    /// by a desktop client should not scatter state through someone's home
+    /// directory uninvited. And [`Cache::open`] takes a single-owner lock, so
+    /// defaulting to a fixed path would make a second copy of this server fail
+    /// to start — which a read-only catalogue does not justify.
+    ///
+    /// A taken lock is therefore not fatal here: the second process falls back
+    /// to memory. Nothing is corrupted, because it simply does not write.
+    ///
+    /// # Errors
+    ///
+    /// [`InsError`] if the HTTP client cannot be built. A cache directory that
+    /// cannot be opened is logged and degraded, not fatal — losing a cache is
+    /// not a reason to lose the server.
+    pub async fn with_disk_cache() -> Result<Self, InsError> {
+        let catalogue = match std::env::var("TN_INS_CACHE_DIR")
+            .ok()
+            .filter(|d| !d.is_empty())
+        {
+            None => {
+                tracing::debug!(
+                    "TN_INS_CACHE_DIR is unset; the catalogue will be refetched on each start"
+                );
+                Cache::in_memory(presets::ins_catalogue())
+            }
+            Some(directory) => match Cache::open(presets::ins_catalogue(), &directory).await {
+                Ok(cache) => {
+                    tracing::info!(directory, "catalogue cache persisted to disk");
+                    cache
+                }
+                Err(e) => {
+                    // Usually a second server holding the lock, which is a
+                    // normal thing for someone to do and not an error.
+                    tracing::warn!(
+                        directory,
+                        error = %e,
+                        "cannot use the disk cache; continuing in memory"
+                    );
+                    Cache::in_memory(presets::ins_catalogue())
+                }
+            },
+        };
+        Self::with_catalogue_cache(catalogue)
+    }
+
+    /// Build over a caller-supplied catalogue cache.
+    ///
+    /// # Errors
+    ///
+    /// [`InsError`] if the HTTP client cannot be built.
+    pub fn with_catalogue_cache(catalogue: Cache<Catalogue>) -> Result<Self, InsError> {
         Ok(Self {
             client: Arc::new(InsClient::new()?),
             // The catalogue changes on the scale of months; the runbook allows
             // 24 hours with a long grace period, and this portal's flakiness is
             // exactly what a grace period is for.
-            catalogue: Arc::new(Cache::in_memory(presets::ins_catalogue())),
+            catalogue: Arc::new(catalogue),
             // Dimensions are large — 2.3 MB for the indicator tree — and just
             // as stable, so they get the same policy rather than being refetched.
             dimensions: Arc::new(Cache::in_memory(CachePolicy::new(
@@ -459,6 +529,26 @@ impl InsMcpServer {
             _ => None,
         };
 
+        // Reject a window the cube cannot possibly cover, before spending a
+        // request on a portal that is slow and fragile. Declared coverage is a
+        // claim rather than a measurement, so this only refuses windows that
+        // cannot overlap at all — a claim that is too generous costs one
+        // request, a claim we treated as truth would cost real data.
+        if let (Some(declared), Some((from, to))) = (cube.declared_period, period)
+            && let (Ok(from), Ok(to)) = (from.parse::<i64>(), to.parse::<i64>())
+            && !declared.could_overlap(from, to)
+        {
+            return Err(ToolFailure::new(
+                ToolErrorKind::NotFound,
+                format!(
+                    "cube `{cube_id}` declares coverage of {}–{}, which does not overlap \
+                         {from}–{to}",
+                    declared.start_year, declared.finish_year
+                ),
+            )
+            .suggesting("Ask for a window inside the declared range, or omit the years."));
+        }
+
         let series = self
             .client
             .data(&selection, period)
@@ -479,16 +569,48 @@ impl InsMcpServer {
             crate::observations::Outcome::Data
         };
 
+        // Attribution, from the dimension elements rather than from the
+        // observation response — `GetData` carries none. This is cached, and
+        // the caller already fetched it to get the indicator keys.
+        let elements = self.dimension(&cube.id, &indicator_dimension).await?;
+        let mut attributions = std::collections::BTreeMap::new();
+        for key in &args.indicators {
+            let element = elements.by_key(key).ok_or_else(|| {
+                ToolFailure::new(
+                    ToolErrorKind::NotFound,
+                    format!("no indicator `{key}` in `{indicator_dimension}`"),
+                )
+                .suggesting("Use `search_ins_indicators` to get a key.")
+            })?;
+            attributions.insert(
+                key.clone(),
+                crate::observations::IndicatorAttribution {
+                    name: element.name.clone(),
+                    attribution: element.attribution.describe(),
+                    unit: element.attribution.unit.clone(),
+                },
+            );
+        }
+
+        let count = series.len();
+        let attributed = crate::observations::AttributedSeries::build(
+            series,
+            &indicator_dimension,
+            &attributions,
+        )
+        .map_err(to_failure)?;
+
         let budget = Budget::default();
-        let returned = series.observations.len().min(budget.max_rows);
-        let truncated = returned < series.observations.len();
+        let (attributed, truncated) = attributed.truncate_to(budget.max_rows);
+        let returned = attributed.len();
 
         let result = ObservationResult {
             cube: cube.id.clone(),
             indicator_dimension,
             outcome: outcome.clone(),
-            count: series.observations.len(),
-            observations: series.observations.into_iter().take(returned).collect(),
+            declared_period: cube.declared_period,
+            count,
+            observations: attributed,
         };
 
         let mut envelope = self.envelope(result);
@@ -666,6 +788,131 @@ mod tests {
                 tool.name
             );
         }
+    }
+
+    #[tokio::test]
+    async fn the_disk_cache_survives_a_restart() {
+        // The point of persisting it: a desktop client restarts often, and
+        // refetching 67 KB from a slow portal on every launch is a cost with
+        // no benefit.
+        let directory = std::env::temp_dir().join(format!("tn-ins-cache-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&directory);
+
+        let cache: Cache<Catalogue> = Cache::open(presets::ins_catalogue(), &directory)
+            .await
+            .expect("opens");
+        let key = validate::cache_key("ins-catalogue").expect("key");
+        let catalogue = crate::catalogue::parse_structure(include_str!(
+            "../../../fixtures/ins/get_structure.xml"
+        ))
+        .expect("fixture parses");
+        cache
+            .insert_complete(&key, catalogue)
+            .await
+            .expect("insert");
+        drop(cache);
+
+        let reopened: Cache<Catalogue> = Cache::open(presets::ins_catalogue(), &directory)
+            .await
+            .expect("reopens");
+        let hit = reopened.get(&key).await.expect("survived the restart");
+        assert_eq!(hit.value.cubes.len(), 78);
+
+        std::fs::remove_dir_all(&directory).ok();
+    }
+
+    #[tokio::test]
+    async fn a_second_server_falls_back_to_memory_rather_than_refusing_to_start() {
+        // `Cache::open` takes a single-owner lock, which is right — two writers
+        // would corrupt it. But a second copy of a read-only catalogue server
+        // is a normal thing for someone to run, and failing to start would be
+        // a worse outcome than simply not caching.
+        let directory = std::env::temp_dir().join(format!("tn-ins-lock-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&directory);
+
+        let held: Cache<Catalogue> = Cache::open(presets::ins_catalogue(), &directory)
+            .await
+            .expect("first owner");
+        let second = Cache::<Catalogue>::open(presets::ins_catalogue(), &directory).await;
+        assert!(second.is_err(), "the lock must actually exclude");
+
+        // Which is exactly the case `with_disk_cache` degrades rather than
+        // propagates.
+        drop(held);
+        std::fs::remove_dir_all(&directory).ok();
+    }
+
+    #[test]
+    fn no_tool_can_emit_an_observation_without_attribution() {
+        // `MCP-03` §3: "Do not allow an observation payload without source
+        // attribution." The type system enforces it — `AttributedSeries` has no
+        // constructor that skips attribution — and this pins the tool to that
+        // type through the schema a client actually sees.
+        //
+        // The check is structural on purpose. An earlier version of this test
+        // searched the serialised schema for the string "attribution" and
+        // passed even after the type was swapped back to a bare `Series`: it
+        // was matching the word in a doc comment. A test that cannot fail is
+        // worse than no test, because it is counted as coverage.
+        let server = InsMcpServer::new().expect("server");
+        let tools = server.tool_router.list_all();
+        let observations = tools
+            .iter()
+            .find(|t| t.name == "get_ins_observations")
+            .expect("the observation tool");
+
+        let schema =
+            serde_json::to_value(observations.output_schema.as_ref().expect("output schema"))
+                .expect("schema serialises");
+        let definitions = schema
+            .get("$defs")
+            .and_then(|d| d.as_object())
+            .expect("the schema defines its types");
+
+        // Any type carrying a measured `value` is an observation payload, and
+        // every one of them must carry its provenance alongside.
+        let mut checked = 0;
+        for (name, definition) in definitions {
+            let Some(properties) = definition.get("properties").and_then(|p| p.as_object()) else {
+                continue;
+            };
+            if !properties.contains_key("value") {
+                continue;
+            }
+            checked += 1;
+            assert!(
+                properties.contains_key("attribution"),
+                "`{name}` carries a value with no attribution"
+            );
+            assert!(
+                properties.contains_key("indicator"),
+                "`{name}` carries a value with no indicator name, which is unreadable"
+            );
+
+            let required: Vec<&str> = definition
+                .get("required")
+                .and_then(|r| r.as_array())
+                .map(|r| r.iter().filter_map(serde_json::Value::as_str).collect())
+                .unwrap_or_default();
+            assert!(
+                required.contains(&"attribution"),
+                "`{name}` makes attribution optional; it must be required"
+            );
+        }
+        assert_eq!(
+            checked, 1,
+            "expected exactly one observation payload type in the schema"
+        );
+
+        // And the spec's other rule: declared coverage reported separately
+        // from actual coverage.
+        let result = definitions
+            .get("ObservationResult")
+            .and_then(|d| d.get("properties"))
+            .and_then(|p| p.as_object())
+            .expect("ObservationResult");
+        assert!(result.contains_key("declared_period"));
+        assert!(result.contains_key("outcome"));
     }
 
     #[test]

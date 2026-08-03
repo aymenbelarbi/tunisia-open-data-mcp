@@ -22,7 +22,9 @@ async fn main() -> Result<()> {
     // No startup fetch: the catalogue is 67 KB and the indicator dictionary
     // 2.3 MB, and this portal is slow. Fetching lazily on first use keeps
     // startup instant and costs nothing if the client never asks.
-    let server = InsMcpServer::new().context("failed to build the INS client")?;
+    let server = InsMcpServer::with_disk_cache()
+        .await
+        .context("failed to build the INS client")?;
     let metrics = std::sync::Arc::clone(server.metrics());
 
     // stdio unless asked otherwise, and an unrecognised value falls back to

@@ -65,10 +65,25 @@ Shared by both modes:
 | `RUST_LOG` | `info` | Log filter |
 | `TN_LOG_FORMAT` | terminal-dependent | `json` or `human` |
 | `TN_DRIFT_BASELINE` | platform state directory | Where portal fingerprints persist; see `OBSERVABILITY.md` |
+| `TN_INS_CACHE_DIR` | unset | `tn-ins-mcp` only: persist the 78-cube catalogue across restarts |
 | `TN_MCP_TRANSPORT` | `stdio` | `http` selects remote mode |
 
 An unrecognised `TN_MCP_TRANSPORT` falls back to **stdio**. That direction is
 deliberate: a typo should cost a confusing startup, never an open port.
+
+### Refreshing the INS catalogue
+
+`TN_INS_CACHE_DIR` is opt-in for two reasons: a stdio server spawned by a
+desktop client should not scatter state uninvited, and the cache takes a
+single-owner lock, so a fixed default path would make a *second* copy of the
+server fail to start. When the lock is already held the server logs a warning
+and runs from memory — nothing is corrupted, because it simply does not write.
+
+To refresh: delete the directory, or wait for the 24-hour TTL. There is
+deliberately **no refresh tool**. A tool would hand a model an operational lever
+over a portal that has been taken down once already in this project by
+unthrottled requests, and refreshing is an operator's decision about staleness,
+not an answer to a user's question.
 
 ## Remote mode
 
