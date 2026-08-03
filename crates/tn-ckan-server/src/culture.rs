@@ -71,9 +71,14 @@ pub struct FindArgs {
     pub limit: Option<u32>,
 }
 
-/// One place on the map.
+/// One placed row: a named thing with coordinates.
+///
+/// Culture and transport share this because the shape is genuinely the same —
+/// a name, a point, an optional venue and category, and the dataset it came
+/// from. The geo handling underneath (DMS parsing, Tunisia bounds, haversine
+/// ordering) is worth having once rather than twice.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct CulturalPlace {
+pub struct Place {
     /// What it is called, in the portal's own wording.
     pub name: String,
     /// Decimal degrees north.
@@ -99,11 +104,11 @@ pub struct CulturalPlace {
 
 /// What a find tool returns.
 #[derive(Debug, Serialize, JsonSchema)]
-pub struct CulturalPlaces {
+pub struct Places {
     /// Which collection was searched.
     pub collection: String,
     /// Rows matching, nearest first when a point was given.
-    pub places: Vec<CulturalPlace>,
+    pub places: Vec<Place>,
     /// How many matched before the limit was applied.
     pub matched: usize,
     /// The pinned resources that answered.
@@ -230,7 +235,7 @@ fn parse_dms(text: &str) -> Option<f64> {
 fn place_from_row(
     row: &serde_json::Map<String, serde_json::Value>,
     resource: &MappedResource,
-) -> Option<CulturalPlace> {
+) -> Option<Place> {
     // The mapped name first, then the fallback the map may declare. On
     // `liste-et-localisation-de-musees-nationaux`, 239 of 302 rows have an
     // empty French name and a populated Arabic one — taking only the French
@@ -265,7 +270,7 @@ fn place_from_row(
 
     let text = |field: Field| text_at(resource.column(field));
 
-    Some(CulturalPlace {
+    Some(Place {
         name,
         latitude,
         longitude,
@@ -305,15 +310,16 @@ fn origin(args: &FindArgs) -> Result<Option<(f64, f64)>, ToolFailure> {
 ///
 /// Only when the resource map itself cannot load, which is a build-time fault.
 /// A portal that will not answer for one resource is reported in
-/// [`CulturalPlaces::resources_unavailable`], not raised — the other resources
+/// [`Places::resources_unavailable`], not raised — the other resources
 /// still have answers.
-pub async fn find(
+pub async fn find_in(
     client: &Arc<CkanClient>,
-    collection: &'static str,
+    map: &ResourceMap,
+    portal: crate::PortalId,
+    collection: &str,
     args: &FindArgs,
-) -> Result<ResultEnvelope<CulturalPlaces>, ToolFailure> {
-    let map = ResourceMap::openculture()
-        .map_err(|e| ToolFailure::new(ToolErrorKind::Internal, e.to_string()))?;
+) -> Result<ResultEnvelope<Places>, ToolFailure> {
+    let profile = crate::profile::PortalProfile::of(portal);
 
     let near = origin(args)?;
     let within_km = args.within_km.unwrap_or(25.0).max(0.0);
@@ -396,7 +402,7 @@ pub async fn find(
     places.truncate(limit);
 
     let mut envelope = ResultEnvelope::new(
-        CulturalPlaces {
+        Places {
             collection: collection.to_owned(),
             places,
             matched,
@@ -404,15 +410,20 @@ pub async fn find(
             resources_unavailable: unavailable.clone(),
         },
         tn_mcp_common::Provenance::new(
-            "openculture",
+            portal.as_str(),
             tn_cache::Clock::now_unix(&tn_cache::SystemClock),
         )
-        .from_url(crate::profile::PortalProfile::of(crate::PortalId::Openculture).base_url),
-    )
-    // Every openculture response carries this: the portal serves no HTTPS.
-    .with_caveat(Caveat::PlaintextTransport {
-        host: "www.openculture.gov.tn".to_owned(),
-    });
+        .from_url(profile.base_url),
+    );
+
+    // Keyed on the portal, not hardcoded: openculture serves no HTTPS and
+    // transport does, and saying "plaintext" about a portal that is not would
+    // be as wrong as staying silent about one that is.
+    if profile.is_plaintext() {
+        envelope = envelope.with_caveat(Caveat::PlaintextTransport {
+            host: profile.host().to_owned(),
+        });
+    }
 
     if truncated {
         envelope = envelope.with_caveat(Caveat::Truncated {
@@ -430,11 +441,36 @@ pub async fn find(
     Ok(envelope)
 }
 
-/// [`find`], wrapped for a tool return.
+/// Search the culture portal's pinned resources.
 ///
-/// Crate-visible: the tool functions on `CkanMcpServer` are the public surface,
-/// and [`find`] is exported for tests that want the envelope rather than the
-/// `Json` wrapper.
+/// # Errors
+///
+/// As [`find_in`].
+pub async fn find(
+    client: &Arc<CkanClient>,
+    collection: &str,
+    args: &FindArgs,
+) -> Result<ResultEnvelope<Places>, ToolFailure> {
+    let map = ResourceMap::openculture()
+        .map_err(|e| ToolFailure::new(ToolErrorKind::Internal, e.to_string()))?;
+    find_in(client, &map, crate::PortalId::Openculture, collection, args).await
+}
+
+/// Search the transport portal's pinned stop resources.
+///
+/// # Errors
+///
+/// As [`find_in`].
+pub async fn find_transport(
+    client: &Arc<CkanClient>,
+    args: &FindArgs,
+) -> Result<ResultEnvelope<Places>, ToolFailure> {
+    let map = ResourceMap::transport()
+        .map_err(|e| ToolFailure::new(ToolErrorKind::Internal, e.to_string()))?;
+    find_in(client, &map, crate::PortalId::Transport, "stops", args).await
+}
+
+/// [`find`], wrapped for a tool return.
 ///
 /// # Errors
 ///
@@ -443,8 +479,20 @@ pub(crate) async fn find_json(
     client: &Arc<CkanClient>,
     collection: &'static str,
     args: &FindArgs,
-) -> Result<Json<ResultEnvelope<CulturalPlaces>>, ToolFailure> {
+) -> Result<Json<ResultEnvelope<Places>>, ToolFailure> {
     find(client, collection, args).await.map(Json)
+}
+
+/// [`find_transport`], wrapped for a tool return.
+///
+/// # Errors
+///
+/// As [`find_transport`].
+pub(crate) async fn find_transport_json(
+    client: &Arc<CkanClient>,
+    args: &FindArgs,
+) -> Result<Json<ResultEnvelope<Places>>, ToolFailure> {
+    find_transport(client, args).await.map(Json)
 }
 
 #[cfg(test)]

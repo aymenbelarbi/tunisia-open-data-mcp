@@ -147,10 +147,24 @@ pub fn resolve(field: Field, columns: &[String]) -> Option<String> {
     // Exact matches first, in preference order, so a resource carrying both
     // `Latitude` and `Y` resolves to the explicit one.
     let candidates: &[&str] = match field {
-        Field::Latitude => &["latitude", "lattitude", "y"],
-        Field::Longitude => &["longitude", "longtitude", "x"],
-        Field::Venue => &["espace", "lieu", "الفضاء", "المكان/الفضاء", "adresse"],
-        Field::Category => &["categorie", "categories", "categoris", "type", "طبيعةالعرض"],
+        Field::Latitude => &["latitude", "lattitude", "stoplat", "lat", "y"],
+        Field::Longitude => &["longitude", "longtitude", "stoplon", "lon", "lng", "x"],
+        Field::Venue => &[
+            "espace",
+            "lieu",
+            "الفضاء",
+            "المكان/الفضاء",
+            "adresse",
+            "commune",
+        ],
+        Field::Category => &[
+            "categorie",
+            "categories",
+            "categoris",
+            "type",
+            "typedelastation",
+            "طبيعةالعرض",
+        ],
         // Only ever set explicitly in the map; there is no sensible way to
         // guess which of two name columns should be the fallback.
         Field::NameFallback => &[],
@@ -165,6 +179,9 @@ pub fn resolve(field: Field, columns: &[String]) -> Option<String> {
         // a library table's first column is simply `Bibliothèques`.
         Field::Name => &[
             "toponyme",
+            // Transport, measured 2026-08-03: GTFS naming, and the metro
+            // resource's `Non de station` is caught by the `non` prefix below.
+            "stopname",
             "museesitefr",
             "mussenamef",
             "museenamef",

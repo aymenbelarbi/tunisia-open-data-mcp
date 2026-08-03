@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Survey the agriculture portal's DataStore schemas over curl.
+# Survey a CKAN portal's DataStore schemas over curl.
+#
+#   ./scripts/survey-portal.sh agridata  > fixtures/ckan/agridata_datastore_schemas.json
+#   ./scripts/survey-portal.sh transport > fixtures/ckan/transport_datastore_schemas.json
 #
 # WHY THIS EXISTS ALONGSIDE THE RUST SURVEY
 #
@@ -18,13 +21,14 @@
 # the schemas are self-consistent and the data is public — and not good enough
 # to be the last word. Regenerate with the Rust test on a clean network.
 #
-#   ./scripts/survey-agridata.sh > fixtures/ckan/agridata_datastore_schemas.json
-#
 # Writes JSON on stdout, progress on stderr.
 
 set -euo pipefail
 
 command -v python3 >/dev/null || { echo "python3 required" >&2; exit 1; }
+
+PORTAL="${1:?usage: survey-portal.sh <agridata|transport>}"
+export PORTAL
 
 python3 <<'PYEOF'
 import collections
@@ -32,12 +36,27 @@ import json
 import subprocess
 import sys
 
-BASE = "https://catalog.agridata.tn/api/3/action"
+import os
 
-# The terms reconnaissance confirmed return results. `station-climatique` is
-# listed separately on purpose: it is the climate corpus, and the whole question
-# this survey answers is whether that corpus is uniform when the rest is not.
-TERMS = ["name:station-climatique*", "climat", "pluviometrie", "barrage", "eau"]
+# Per portal: the base, and the terms reconnaissance confirmed return results.
+# `station-climatique` is listed separately on purpose: it is agridata's climate
+# corpus, and the question the survey answers is whether that corpus is uniform
+# when the rest of the portal is not.
+PORTALS = {
+    "agridata": (
+        "https://catalog.agridata.tn/api/3/action",
+        ["name:station-climatique*", "climat", "pluviometrie", "barrage", "eau"],
+    ),
+    "transport": (
+        "https://catalogue-data.transport.tn/api/3/action",
+        ["arrets", "stations", "gtfs", "taxis", ""],
+    ),
+}
+
+PORTAL = os.environ["PORTAL"]
+if PORTAL not in PORTALS:
+    raise SystemExit("unknown portal: " + PORTAL + "; expected one of " + ", ".join(PORTALS))
+BASE, TERMS = PORTALS[PORTAL]
 
 
 def get(path):
@@ -84,15 +103,16 @@ for term in TERMS:
                 "resource_id": rid,
                 "resource_name": res.get("name"),
                 "rows": page.get("total"),
-                # Verbatim and in portal order. Never normalise these: a field
-                # id in this family has contained a stray space, and another
-                # consumed a whole header row.
-                "fields": [f["id"] + ":" + f["type"] for f in page["fields"]],
+                # Same shape as the openculture survey, so one helper reads
+                # every fixture. Verbatim and in portal order: a field id in
+                # this family has contained a stray space, and another consumed
+                # a whole header row.
+                "fields": [{"id": f["id"], "type": f["type"]} for f in page["fields"]],
                 "sample": page["records"][0] if page.get("records") else None,
             })
 
 shapes = collections.Counter(
-    ",".join(f.split(":")[0] for f in entry["fields"] if not f.startswith("_id:"))
+    ",".join(f["id"] for f in entry["fields"] if f["id"] != "_id")
     for entry in surveyed
     if entry["fields"]
 )
@@ -107,9 +127,9 @@ for shape, count in shapes.most_common(6):
 
 json.dump(
     {
-        "portal": "agridata",
+        "portal": PORTAL,
         "surveyed": "2026-08-03",
-        "gathered_by": "scripts/survey-agridata.sh (curl)",
+        "gathered_by": "scripts/survey-portal.sh (curl)",
         "provenance_caveat": (
             "Fetched through an intercepting TLS proxy: the chain was not "
             "authenticated end to end by this machine. Good enough to design a "

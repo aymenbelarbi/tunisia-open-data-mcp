@@ -162,7 +162,7 @@ impl CkanMcpServer {
     pub async fn find_cultural_sites(
         &self,
         Parameters(args): Parameters<crate::culture::FindArgs>,
-    ) -> Result<Json<ResultEnvelope<crate::culture::CulturalPlaces>>, ToolFailure> {
+    ) -> Result<Json<ResultEnvelope<crate::culture::Places>>, ToolFailure> {
         let client = self.registry.client(PortalId::Openculture)?;
         crate::culture::find_json(&std::sync::Arc::new(client.clone()), "sites", &args).await
     }
@@ -179,9 +179,26 @@ impl CkanMcpServer {
     pub async fn find_cultural_events(
         &self,
         Parameters(args): Parameters<crate::culture::FindArgs>,
-    ) -> Result<Json<ResultEnvelope<crate::culture::CulturalPlaces>>, ToolFailure> {
+    ) -> Result<Json<ResultEnvelope<crate::culture::Places>>, ToolFailure> {
         let client = self.registry.client(PortalId::Openculture)?;
         crate::culture::find_json(&std::sync::Arc::new(client.clone()), "events", &args).await
+    }
+
+    /// Find public transport stops.
+    #[tool(
+        name = "find_transport_stops",
+        description = "Find Tunisian bus, metro and rail stops by name or near a point, with \
+                       coordinates. Reads five pinned resources on the transport portal — \
+                       10,902 stops covering the national reference, the TRANSTU network in \
+                       Tunis, the metro and two GTFS station files. Each row names the dataset \
+                       it came from, because the resources overlap and disagree."
+    )]
+    pub async fn find_transport_stops(
+        &self,
+        Parameters(args): Parameters<crate::culture::FindArgs>,
+    ) -> Result<Json<ResultEnvelope<crate::culture::Places>>, ToolFailure> {
+        let client = self.registry.client(PortalId::Transport)?;
+        crate::culture::find_transport_json(&std::sync::Arc::new(client.clone()), &args).await
     }
 
     /// List the agriculture portal's climate stations.

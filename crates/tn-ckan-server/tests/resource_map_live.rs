@@ -24,16 +24,32 @@ use tn_ckan_server::{PortalId, PortalProfile, ResourceMap, validate};
 #[tokio::test]
 #[ignore = "hits the live culture portal"]
 async fn the_committed_map_still_matches_the_portal() {
-    let map = ResourceMap::openculture().expect("the committed map parses");
+    revalidate(
+        ResourceMap::openculture().expect("the committed map parses"),
+        PortalId::Openculture,
+    )
+    .await;
+}
 
-    let profile = PortalProfile::of(PortalId::Openculture);
+#[tokio::test]
+#[ignore = "hits the live transport portal"]
+async fn the_transport_map_still_matches_the_portal() {
+    revalidate(
+        ResourceMap::transport().expect("the committed map parses"),
+        PortalId::Transport,
+    )
+    .await;
+}
+
+async fn revalidate(map: ResourceMap, portal: PortalId) {
+    let profile = PortalProfile::of(portal);
     let client = match CkanClient::connect(profile.client_config().expect("config")).await {
         Ok(client) => client,
         Err(e) => {
             // Not a failure of the map. This portal returned 503 for several
             // minutes during the original survey and recovered on its own, so
             // treating unreachability as drift would cry wolf.
-            println!("openculture is not answering ({e}); cannot revalidate");
+            println!("{portal} is not answering ({e}); cannot revalidate");
             return;
         }
     };

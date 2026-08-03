@@ -1,7 +1,7 @@
 {
   "portal": "agridata",
   "surveyed": "2026-08-03",
-  "gathered_by": "scripts/survey-agridata.sh (curl)",
+  "gathered_by": "scripts/survey-portal.sh (curl)",
   "provenance_caveat": "Fetched through an intercepting TLS proxy: the chain was not authenticated end to end by this machine. Good enough to design a schema map from, not the last word. Regenerate with `cargo test -p tn-ckan-server --features live-tests --test agridata_survey -- --ignored` on a network without interception.",
   "resource_count": 183,
   "distinct_schemas": 151,
@@ -14,12 +14,30 @@
       "resource_name": "STATION CTA BNE KHALED - DGGREE - ACCBAT - 2016 - NABEUL",
       "rows": 30768,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -38,12 +56,30 @@
       "resource_name": "Station Mahdia  GDA BIR BEN KEMLA (SOUS SERRE)  - DGGREE - 2024 - Mahdia",
       "rows": 28204,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -62,12 +98,30 @@
       "resource_name": "Station Bizerte  GDA Ghezala",
       "rows": 12237,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -86,12 +140,30 @@
       "resource_name": "Station Jendouba GDA BOUHERTMA",
       "rows": 17948,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -110,12 +182,30 @@
       "resource_name": "STATION CFPA BOUCHRIK - PROSIM - DGGREE - 2023 - NABEUL - A",
       "rows": 22209,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -134,12 +224,30 @@
       "resource_name": "STATION GDA BIR BEN KEMLA - PROSIM - DGGREE - 2023 - A",
       "rows": 29067,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -158,12 +266,30 @@
       "resource_name": "Capteur d'humidité du sol à 10 cm de la station climatique",
       "rows": 270,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -182,12 +308,30 @@
       "resource_name": "Capteur d'humidité du sol à 20 cm de la station climatique",
       "rows": 270,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -206,12 +350,30 @@
       "resource_name": "Capteur d'humidité du sol à 30 cm de la station climatique",
       "rows": 270,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -230,12 +392,30 @@
       "resource_name": "Capteur d'humidité du sol à 30 cm de la station climatique",
       "rows": 150,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -254,12 +434,30 @@
       "resource_name": "STATION GDA BIR BEN KEMLA - PROSIM - DGGREE - 2023 - B",
       "rows": 4926,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -278,12 +476,30 @@
       "resource_name": "Capteur Mouillage foliaire de la station climatique",
       "rows": 18,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -302,12 +518,30 @@
       "resource_name": "Capteur d'environnement de la station climatique",
       "rows": 119,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -326,12 +560,30 @@
       "resource_name": "Capteur d'humidité du sol à 10 cm de la station climatique",
       "rows": 39,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -350,12 +602,30 @@
       "resource_name": "Capteur d'humidité du sol à 20 cm de la station climatique",
       "rows": 45,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -374,12 +644,30 @@
       "resource_name": "Capteur d'environnement de la station climatique",
       "rows": 27,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -398,12 +686,30 @@
       "resource_name": "Capteur d'environnement de la station climatique",
       "rows": 180,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -422,12 +728,30 @@
       "resource_name": "Capteur d'humidité du sol à 10 cm de la station climatique",
       "rows": 60,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -446,12 +770,30 @@
       "resource_name": "Capteur d'environnement de la station climatique",
       "rows": 27,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -470,12 +812,30 @@
       "resource_name": "STATION CFPA BOUCHRIK - PROSIM - DGGREE - 2023 - NABEUL - B",
       "rows": 6640,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -494,12 +854,30 @@
       "resource_name": "Capteur d'environnement de la station climatique",
       "rows": 72,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -518,12 +896,30 @@
       "resource_name": "Capteur d'environnement de la station climatique",
       "rows": 72,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -542,12 +938,30 @@
       "resource_name": "Capteur d'environnement de la station climatique",
       "rows": 162,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -566,12 +980,30 @@
       "resource_name": "Données climatiques de la station ",
       "rows": 1188,
       "fields": [
-        "_id:int",
-        "date:text",
-        "sensor_name:text",
-        "aggregation_type:text",
-        "unit:text",
-        "value:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "date",
+          "type": "text"
+        },
+        {
+          "id": "sensor_name",
+          "type": "text"
+        },
+        {
+          "id": "aggregation_type",
+          "type": "text"
+        },
+        {
+          "id": "unit",
+          "type": "text"
+        },
+        {
+          "id": "value",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -590,12 +1022,30 @@
       "resource_name": "Données climatiques de la station ",
       "rows": 1188,
       "fields": [
-        "_id:int",
-        "date:text",
-        "sensor_name:text",
-        "aggregation_type:text",
-        "unit:text",
-        "value:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "date",
+          "type": "text"
+        },
+        {
+          "id": "sensor_name",
+          "type": "text"
+        },
+        {
+          "id": "aggregation_type",
+          "type": "text"
+        },
+        {
+          "id": "unit",
+          "type": "text"
+        },
+        {
+          "id": "value",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -614,13 +1064,34 @@
       "resource_name": " Puviometrie mensuelle en mm - Gouvernorat  de  Ben Arous en 2025",
       "rows": 108,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Mois:text",
-        "Station:text",
-        "Quantite_pluviometrie_mm:text",
-        "Moyenne_mensuelle_mm:text",
-        "Nombre_jours_pluvieux_mm:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Mois",
+          "type": "text"
+        },
+        {
+          "id": "Station",
+          "type": "text"
+        },
+        {
+          "id": "Quantite_pluviometrie_mm",
+          "type": "text"
+        },
+        {
+          "id": "Moyenne_mensuelle_mm",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_jours_pluvieux_mm",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -640,13 +1111,34 @@
       "resource_name": "Informations générales",
       "rows": 1,
       "fields": [
-        "_id:int",
-        "nom:text",
-        "Longitude:text",
-        "Latitude:text",
-        "elevation:text",
-        "intervalle d'enregistrement:text",
-        "donnees depuis:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "nom",
+          "type": "text"
+        },
+        {
+          "id": "Longitude",
+          "type": "text"
+        },
+        {
+          "id": "Latitude",
+          "type": "text"
+        },
+        {
+          "id": "elevation",
+          "type": "text"
+        },
+        {
+          "id": "intervalle d'enregistrement",
+          "type": "text"
+        },
+        {
+          "id": "donnees depuis",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -666,11 +1158,26 @@
       "resource_name": "Pluviométrie annuelle du gouvernorat de Sfax",
       "rows": 16,
       "fields": [
-        "_id:int",
-        "Delegation:text",
-        "Moyenne annuelle_mm:text",
-        "Pluviometrie_enregistree_mm:text",
-        "Pourcentage (%):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Moyenne annuelle_mm",
+          "type": "text"
+        },
+        {
+          "id": "Pluviometrie_enregistree_mm",
+          "type": "text"
+        },
+        {
+          "id": "Pourcentage (%)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -688,24 +1195,78 @@
       "resource_name": "Répartition de la pluviométrie mensuelle par délégation",
       "rows": 36,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "septembre:text",
-        "octobre:text",
-        "novembre:text",
-        "decembre:text",
-        "janvier:text",
-        "fevrier:text",
-        "mars:text",
-        "avril:text",
-        "mai:text",
-        "juin:text",
-        "juillet:text",
-        "aout:text",
-        "Total:text",
-        "Moyenne_annuelle_precipitations:text",
-        "Taux_couverture_%:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "septembre",
+          "type": "text"
+        },
+        {
+          "id": "octobre",
+          "type": "text"
+        },
+        {
+          "id": "novembre",
+          "type": "text"
+        },
+        {
+          "id": "decembre",
+          "type": "text"
+        },
+        {
+          "id": "janvier",
+          "type": "text"
+        },
+        {
+          "id": "fevrier",
+          "type": "text"
+        },
+        {
+          "id": "mars",
+          "type": "text"
+        },
+        {
+          "id": "avril",
+          "type": "text"
+        },
+        {
+          "id": "mai",
+          "type": "text"
+        },
+        {
+          "id": "juin",
+          "type": "text"
+        },
+        {
+          "id": "juillet",
+          "type": "text"
+        },
+        {
+          "id": "aout",
+          "type": "text"
+        },
+        {
+          "id": "Total",
+          "type": "text"
+        },
+        {
+          "id": "Moyenne_annuelle_precipitations",
+          "type": "text"
+        },
+        {
+          "id": "Taux_couverture_%",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -736,12 +1297,30 @@
       "resource_name": "Pluviométrie - Gouvernorat de Tunis",
       "rows": 552,
       "fields": [
-        "_id:int",
-        "Annee hydrologique:text",
-        "Mois:text",
-        "Station:text",
-        "Nombre_jours_pluvieux:text",
-        "Precipitations_en_millimetres:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee hydrologique",
+          "type": "text"
+        },
+        {
+          "id": "Mois",
+          "type": "text"
+        },
+        {
+          "id": "Station",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_jours_pluvieux",
+          "type": "text"
+        },
+        {
+          "id": "Precipitations_en_millimetres",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -760,23 +1339,74 @@
       "resource_name": "Répartition de la pluviométrie mensuelle par délégation",
       "rows": 114,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Station:text",
-        "Moyenne/Mois:text",
-        "Septembre:text",
-        "Octobre:text",
-        "Novembre:text",
-        "Decembre:text",
-        "Janvier:text",
-        "Fevrier:text",
-        "Mars:text",
-        "Avril:text",
-        "Mai:text",
-        "Juin:text",
-        "Juillet:text",
-        "Aout:text",
-        "Total:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Station",
+          "type": "text"
+        },
+        {
+          "id": "Moyenne/Mois",
+          "type": "text"
+        },
+        {
+          "id": "Septembre",
+          "type": "text"
+        },
+        {
+          "id": "Octobre",
+          "type": "text"
+        },
+        {
+          "id": "Novembre",
+          "type": "text"
+        },
+        {
+          "id": "Decembre",
+          "type": "text"
+        },
+        {
+          "id": "Janvier",
+          "type": "text"
+        },
+        {
+          "id": "Fevrier",
+          "type": "text"
+        },
+        {
+          "id": "Mars",
+          "type": "text"
+        },
+        {
+          "id": "Avril",
+          "type": "text"
+        },
+        {
+          "id": "Mai",
+          "type": "text"
+        },
+        {
+          "id": "Juin",
+          "type": "text"
+        },
+        {
+          "id": "Juillet",
+          "type": "text"
+        },
+        {
+          "id": "Aout",
+          "type": "text"
+        },
+        {
+          "id": "Total",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -806,11 +1436,26 @@
       "resource_name": "Pluviométrie enregistrée campagne agricole 2017-2018 Monastir",
       "rows": 169,
       "fields": [
-        "_id:int",
-        "delegation:text",
-        "mois:text",
-        "cumul_mm:text",
-        "pluviometrie_du_mois_mm:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "delegation",
+          "type": "text"
+        },
+        {
+          "id": "mois",
+          "type": "text"
+        },
+        {
+          "id": "cumul_mm",
+          "type": "text"
+        },
+        {
+          "id": "pluviometrie_du_mois_mm",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -828,10 +1473,22 @@
       "resource_name": "Pluviométrie enregistrée campagne agricole 2016-2017 Monastir",
       "rows": 169,
       "fields": [
-        "_id:int",
-        "delegation:text",
-        "mois:text",
-        "total_mensuel:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "delegation",
+          "type": "text"
+        },
+        {
+          "id": "mois",
+          "type": "text"
+        },
+        {
+          "id": "total_mensuel",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -848,11 +1505,26 @@
       "resource_name": "Pluviométrie (campagne agricole 2024/2025) - Gouvernorat de Monastir",
       "rows": 169,
       "fields": [
-        "_id:int",
-        "Delegation:text",
-        "Mois:text",
-        "Cumul_mm:text",
-        "Pluviometrie_du_mois_mm:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Mois",
+          "type": "text"
+        },
+        {
+          "id": "Cumul_mm",
+          "type": "text"
+        },
+        {
+          "id": "Pluviometrie_du_mois_mm",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -870,24 +1542,78 @@
       "resource_name": "Pluviométrie  - Gouvernorat de Médenine",
       "rows": 18,
       "fields": [
-        "_id:int",
-        "Campagne agricole:text",
-        "Station:text",
-        "Septembre:text",
-        "Octobre:text",
-        "Novembre:text",
-        "Decembre:text",
-        "Janvier:text",
-        "Fevrier:text",
-        "Mars:text",
-        "Avril:text",
-        "Mai:text",
-        "Juin:text",
-        "Juiller:text",
-        "Aout:text",
-        "Total:text",
-        "Moyenne annuelle:text",
-        "Difference:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Campagne agricole",
+          "type": "text"
+        },
+        {
+          "id": "Station",
+          "type": "text"
+        },
+        {
+          "id": "Septembre",
+          "type": "text"
+        },
+        {
+          "id": "Octobre",
+          "type": "text"
+        },
+        {
+          "id": "Novembre",
+          "type": "text"
+        },
+        {
+          "id": "Decembre",
+          "type": "text"
+        },
+        {
+          "id": "Janvier",
+          "type": "text"
+        },
+        {
+          "id": "Fevrier",
+          "type": "text"
+        },
+        {
+          "id": "Mars",
+          "type": "text"
+        },
+        {
+          "id": "Avril",
+          "type": "text"
+        },
+        {
+          "id": "Mai",
+          "type": "text"
+        },
+        {
+          "id": "Juin",
+          "type": "text"
+        },
+        {
+          "id": "Juiller",
+          "type": "text"
+        },
+        {
+          "id": "Aout",
+          "type": "text"
+        },
+        {
+          "id": "Total",
+          "type": "text"
+        },
+        {
+          "id": "Moyenne annuelle",
+          "type": "text"
+        },
+        {
+          "id": "Difference",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -918,9 +1644,18 @@
       "resource_name": "Pluviométrie moyenne sur tout le pays (mm)",
       "rows": 5,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Pluviometrie moyenne sur tout le pays (mm):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Pluviometrie moyenne sur tout le pays (mm)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -936,13 +1671,34 @@
       "resource_name": "Pluviométrie enregistrée au niveau de différentes stations -Kébili ",
       "rows": 8,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Station:text",
-        "Quantite_pluviometrie:text",
-        "Moyenne_annuelle_mm:text",
-        "Nombre_jours_pluvieux:text",
-        "Moyene _deficit_par_rapport_annee_derniere_%:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Station",
+          "type": "text"
+        },
+        {
+          "id": "Quantite_pluviometrie",
+          "type": "text"
+        },
+        {
+          "id": "Moyenne_annuelle_mm",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_jours_pluvieux",
+          "type": "text"
+        },
+        {
+          "id": "Moyene _deficit_par_rapport_annee_derniere_%",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -962,13 +1718,34 @@
       "resource_name": "Exploitation des eaux souterraines - Gouvernorat  de Kébili ",
       "rows": 27,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Sources:text",
-        "Ressources_million_m3:text",
-        "Exploitation_million_m3:text",
-        "Taux_exploitation_(%):text",
-        "Nombre_puits:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Sources",
+          "type": "text"
+        },
+        {
+          "id": "Ressources_million_m3",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation_million_m3",
+          "type": "text"
+        },
+        {
+          "id": "Taux_exploitation_(%)",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_puits",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -988,13 +1765,34 @@
       "resource_name": "Répartition des ressources en eaux selon la nappe",
       "rows": 16,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Type_nappe:text",
-        "Profondeur:text",
-        "Stock_hydrique_(Mm3):text",
-        "exploitation_%:text",
-        "Nombre_puits_controle:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Type_nappe",
+          "type": "text"
+        },
+        {
+          "id": "Profondeur",
+          "type": "text"
+        },
+        {
+          "id": "Stock_hydrique_(Mm3)",
+          "type": "text"
+        },
+        {
+          "id": "exploitation_%",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_puits_controle",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1014,15 +1812,42 @@
       "resource_name": "Exploitation et caractéristiques des nappes phréatiques ",
       "rows": 16,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "nappe:text",
-        "profondeur_m:text",
-        "taux_salinite_g/l:text",
-        "ressources_mm3/an:text",
-        "exploitation_mm3/an:text",
-        "(%)taux_exploitation:text",
-        "nombre_puits:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "nappe",
+          "type": "text"
+        },
+        {
+          "id": "profondeur_m",
+          "type": "text"
+        },
+        {
+          "id": "taux_salinite_g/l",
+          "type": "text"
+        },
+        {
+          "id": "ressources_mm3/an",
+          "type": "text"
+        },
+        {
+          "id": "exploitation_mm3/an",
+          "type": "text"
+        },
+        {
+          "id": "(%)taux_exploitation",
+          "type": "text"
+        },
+        {
+          "id": "nombre_puits",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1044,15 +1869,42 @@
       "resource_name": "Exploitation et caractéristiques  de la nappes profondes",
       "rows": 16,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nappe:text",
-        "Profondeur_m:text",
-        "Taux_salinite_g/l:text",
-        "Ressources_million m3/an:text",
-        "Exploitation_million m3/an:text",
-        "(%)Taux_exploitation:text",
-        "Nombre_puits:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nappe",
+          "type": "text"
+        },
+        {
+          "id": "Profondeur_m",
+          "type": "text"
+        },
+        {
+          "id": "Taux_salinite_g/l",
+          "type": "text"
+        },
+        {
+          "id": "Ressources_million m3/an",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation_million m3/an",
+          "type": "text"
+        },
+        {
+          "id": "(%)Taux_exploitation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_puits",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1074,14 +1926,38 @@
       "resource_name": "Evolution des ressources hydriques par nappe profonde - Gouvernorat de Zaghouan",
       "rows": 29,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom de la nappe_fr:text",
-        "Nom de la nappe_ar:text",
-        "Nombre de puits:text",
-        "Ressources (Mm3 ):text",
-        "Exploitation (Mm3):text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom de la nappe_fr",
+          "type": "text"
+        },
+        {
+          "id": "Nom de la nappe_ar",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de puits",
+          "type": "text"
+        },
+        {
+          "id": "Ressources (Mm3 )",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation (Mm3)",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1102,13 +1978,34 @@
       "resource_name": "Evolution des ressources hydriques par nappe profonde - CRDA Mahdia",
       "rows": 38,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom_nappe:text",
-        "Code:text",
-        "Nbre_puits:text",
-        "Ressources_(Mm3):text",
-        "Exploitation_(Mm3):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom_nappe",
+          "type": "text"
+        },
+        {
+          "id": "Code",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_puits",
+          "type": "text"
+        },
+        {
+          "id": "Ressources_(Mm3)",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation_(Mm3)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1128,15 +2025,42 @@
       "resource_name": "Lacs et retenues collinaires",
       "rows": 70,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nom_lac_ou_barrage:text",
-        "Nature_ouvrage:text",
-        "Zone:text",
-        "Annee_construction:text",
-        "Capacite_stockage_m3:text",
-        "Quantite_remplie_m3:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nom_lac_ou_barrage",
+          "type": "text"
+        },
+        {
+          "id": "Nature_ouvrage",
+          "type": "text"
+        },
+        {
+          "id": "Zone",
+          "type": "text"
+        },
+        {
+          "id": "Annee_construction",
+          "type": "text"
+        },
+        {
+          "id": "Capacite_stockage_m3",
+          "type": "text"
+        },
+        {
+          "id": "Quantite_remplie_m3",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1158,13 +2082,34 @@
       "resource_name": "Evolution des ressources hydriques par nappe phréatique - Gouvernorat de Zaghouan",
       "rows": 25,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom de nappe_fr:text",
-        "Nom de nappe_ar:text",
-        "Nbre de puits:text",
-        "Ressources (Mm3):text",
-        "Exploitation (Mm3):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom de nappe_fr",
+          "type": "text"
+        },
+        {
+          "id": "Nom de nappe_ar",
+          "type": "text"
+        },
+        {
+          "id": "Nbre de puits",
+          "type": "text"
+        },
+        {
+          "id": "Ressources (Mm3)",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation (Mm3)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1184,16 +2129,46 @@
       "resource_name": "Les puits publics profonds réalisés en 2018 a GAFSA",
       "rows": 25,
       "fields": [
-        "_id:int",
-        "lmshrw`:text",
-        "lshrk@:text",
-        "lm`tmdy@:text",
-        "sm lby'r:text",
-        "`mq lHfr(m):text",
-        "ldfq_(l/th):text",
-        "`mq lmnswb lmy'y(m):text",
-        "lnkhfD_mtr:text",
-        "lmlwH@_Grm_ltr:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "lmshrw`",
+          "type": "text"
+        },
+        {
+          "id": "lshrk@",
+          "type": "text"
+        },
+        {
+          "id": "lm`tmdy@",
+          "type": "text"
+        },
+        {
+          "id": "sm lby'r",
+          "type": "text"
+        },
+        {
+          "id": "`mq lHfr(m)",
+          "type": "text"
+        },
+        {
+          "id": "ldfq_(l/th)",
+          "type": "text"
+        },
+        {
+          "id": "`mq lmnswb lmy'y(m)",
+          "type": "text"
+        },
+        {
+          "id": "lnkhfD_mtr",
+          "type": "text"
+        },
+        {
+          "id": "lmlwH@_Grm_ltr",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1216,12 +2191,30 @@
       "resource_name": "Répartition des points d'eau de pâturage - Gouvernorat de Médenine",
       "rows": 51,
       "fields": [
-        "_id:int",
-        "Delegation:text",
-        "Nom de puit:text",
-        "Profondeur (m):text",
-        "Debit (litre/seconde):text",
-        "Remarques:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nom de puit",
+          "type": "text"
+        },
+        {
+          "id": "Profondeur (m)",
+          "type": "text"
+        },
+        {
+          "id": "Debit (litre/seconde)",
+          "type": "text"
+        },
+        {
+          "id": "Remarques",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1240,15 +2233,42 @@
       "resource_name": "Nappe profonde - Gouvernorat Tozeur ",
       "rows": 36,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom de la nappe:text",
-        "Profondeur (m):text",
-        "Salinite (g/l):text",
-        "Ressources disponibles Mm3 / an:text",
-        "Quantites prelevees Mm3 / an:text",
-        "Nombre de puits:text",
-        "Nombre de puits equipes:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom de la nappe",
+          "type": "text"
+        },
+        {
+          "id": "Profondeur (m)",
+          "type": "text"
+        },
+        {
+          "id": "Salinite (g/l)",
+          "type": "text"
+        },
+        {
+          "id": "Ressources disponibles Mm3 / an",
+          "type": "text"
+        },
+        {
+          "id": "Quantites prelevees Mm3 / an",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de puits",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de puits equipes",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1270,14 +2290,38 @@
       "resource_name": "Situation des ressources en eaux-Sidi Bouzid",
       "rows": 11,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Ressources:text",
-        "Ressources_en_eau_mobilisables_(mm3/an):text",
-        "Quantite_de_ ressources_exploitees_mm3:text",
-        "Pourcentage_des_ressources_exploitees %:text",
-        "Nbre_etablissements:text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Ressources",
+          "type": "text"
+        },
+        {
+          "id": "Ressources_en_eau_mobilisables_(mm3/an)",
+          "type": "text"
+        },
+        {
+          "id": "Quantite_de_ ressources_exploitees_mm3",
+          "type": "text"
+        },
+        {
+          "id": "Pourcentage_des_ressources_exploitees %",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_etablissements",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1298,15 +2342,42 @@
       "resource_name": "Nappe phréatique - Gouvernorat de Tozeur",
       "rows": 24,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom de la nappe:text",
-        "Profondeur (m):text",
-        "Salinite (g/l):text",
-        "Ressources disponibles Mm3 / an:text",
-        "Quantites prelevees Mm3 / an:text",
-        "Nombre de puits:text",
-        "Nombre de puits equipes:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom de la nappe",
+          "type": "text"
+        },
+        {
+          "id": "Profondeur (m)",
+          "type": "text"
+        },
+        {
+          "id": "Salinite (g/l)",
+          "type": "text"
+        },
+        {
+          "id": "Ressources disponibles Mm3 / an",
+          "type": "text"
+        },
+        {
+          "id": "Quantites prelevees Mm3 / an",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de puits",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de puits equipes",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1328,11 +2399,26 @@
       "resource_name": "Les prélèvements pour l'analyse de l'eau et du sol CRDA de gafsa 2018",
       "rows": 5,
       "fields": [
-        "_id:int",
-        "type_analyse_sol:text",
-        "nbr_echantillon_sol:text",
-        "type_analyse_eau:text",
-        "nbr_echantillon_eau:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "type_analyse_sol",
+          "type": "text"
+        },
+        {
+          "id": "nbr_echantillon_sol",
+          "type": "text"
+        },
+        {
+          "id": "type_analyse_eau",
+          "type": "text"
+        },
+        {
+          "id": "nbr_echantillon_eau",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1350,12 +2436,30 @@
       "resource_name": "Situation des lacs collinaires - Gouvernorat de Bizerte",
       "rows": 462,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nom du lac collinaire:text",
-        "Capacite de stockage (mille m3):text",
-        "Stock actuel (mille m3):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nom du lac collinaire",
+          "type": "text"
+        },
+        {
+          "id": "Capacite de stockage (mille m3)",
+          "type": "text"
+        },
+        {
+          "id": "Stock actuel (mille m3)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1374,12 +2478,30 @@
       "resource_name": "Evolution des ressources hydriques par nappe profonde - Gouvernorat de Tunis",
       "rows": 25,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom de la nappe:text",
-        "Nombre de puits:text",
-        "Ressources (Mm3 ):text",
-        "Exploitation (Mm3):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom de la nappe",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de puits",
+          "type": "text"
+        },
+        {
+          "id": "Ressources (Mm3 )",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation (Mm3)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1398,14 +2520,38 @@
       "resource_name": " Ressources en eaux- Gouvernorat Tozeur ",
       "rows": 16,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Source_fr:text",
-        "Source_ar:text",
-        "Ressources_disponible_Mm3_an:text",
-        "Quantites_prelevees_Mm3_an:text",
-        "Nombre_puits_total:text",
-        "Nombre_puits_equipes:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Source_fr",
+          "type": "text"
+        },
+        {
+          "id": "Source_ar",
+          "type": "text"
+        },
+        {
+          "id": "Ressources_disponible_Mm3_an",
+          "type": "text"
+        },
+        {
+          "id": "Quantites_prelevees_Mm3_an",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_puits_total",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_puits_equipes",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1426,12 +2572,30 @@
       "resource_name": "Evolution des ressources hydriques par nappe phréatique - Gouvernorat de Tunis",
       "rows": 29,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom de la nappe:text",
-        "Nombre de puits:text",
-        "Ressources (Mm3 ):text",
-        "Exploitation (Mm3):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom de la nappe",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de puits",
+          "type": "text"
+        },
+        {
+          "id": "Ressources (Mm3 )",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation (Mm3)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1450,13 +2614,34 @@
       "resource_name": "Situation des ressources en eaux dans le gouvernorat de Béja ",
       "rows": 35,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Source:text",
-        "Ressources mobilisables (million m3):text",
-        "Ressources mobilisees (million m3):text",
-        "Ressources exploitees (million m3):text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Source",
+          "type": "text"
+        },
+        {
+          "id": "Ressources mobilisables (million m3)",
+          "type": "text"
+        },
+        {
+          "id": "Ressources mobilisees (million m3)",
+          "type": "text"
+        },
+        {
+          "id": "Ressources exploitees (million m3)",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1476,19 +2661,58 @@
       "resource_name": "Répartition des ressources en eau selon la nappe superficielle",
       "rows": 70,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom de la nappe:text",
-        "Delegation:text",
-        "Puits equipes avec electricite:text",
-        "Puits equipes avec gazoil:text",
-        "Total equipes:text",
-        "Puits non equipes:text",
-        "Nombre total de puits:text",
-        "Ressources (million m3):text",
-        "Exploitation (million m3):text",
-        "Taux d'exploitation:text",
-        "Salinite (g/litre):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom de la nappe",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Puits equipes avec electricite",
+          "type": "text"
+        },
+        {
+          "id": "Puits equipes avec gazoil",
+          "type": "text"
+        },
+        {
+          "id": "Total equipes",
+          "type": "text"
+        },
+        {
+          "id": "Puits non equipes",
+          "type": "text"
+        },
+        {
+          "id": "Nombre total de puits",
+          "type": "text"
+        },
+        {
+          "id": "Ressources (million m3)",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation (million m3)",
+          "type": "text"
+        },
+        {
+          "id": "Taux d'exploitation",
+          "type": "text"
+        },
+        {
+          "id": "Salinite (g/litre)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1514,12 +2738,30 @@
       "resource_name": "Grands  Barrages - Gouvernorat de  Bizerte",
       "rows": 50,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom du barrage:text",
-        "Delegation:text",
-        "Capacite de stockage (million m3):text",
-        "Quantite stockee (million m3):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom du barrage",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Capacite de stockage (million m3)",
+          "type": "text"
+        },
+        {
+          "id": "Quantite stockee (million m3)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1538,14 +2780,38 @@
       "resource_name": "Barrages Collinaires - Gouvernorat de Bizerte",
       "rows": 128,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom du barrage collinaire:text",
-        "Delegation:text",
-        "Capacite de stockage (mille m3):text",
-        "Quantite stockee (mille m3):text",
-        "Quantite exploitee (mille m3):text",
-        "Remarques:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom du barrage collinaire",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Capacite de stockage (mille m3)",
+          "type": "text"
+        },
+        {
+          "id": "Quantite stockee (mille m3)",
+          "type": "text"
+        },
+        {
+          "id": "Quantite exploitee (mille m3)",
+          "type": "text"
+        },
+        {
+          "id": "Remarques",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1566,14 +2832,38 @@
       "resource_name": "Répartition des lacs collinaires",
       "rows": 88,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Code_geographique:text",
-        "Nombre_lacs:text",
-        "Capacite_retention_mille m3:text",
-        "Reserve_mille m3:text",
-        "Exploitation:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Code_geographique",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_lacs",
+          "type": "text"
+        },
+        {
+          "id": "Capacite_retention_mille m3",
+          "type": "text"
+        },
+        {
+          "id": "Reserve_mille m3",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1594,9 +2884,18 @@
       "resource_name": "Niveau de stress hydrique (%) en Tunisie.",
       "rows": 4,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Niveau de stress hydrique (%):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Niveau de stress hydrique (%)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1612,12 +2911,30 @@
       "resource_name": "Evolution des ressources hydriques par nappe phréatique ",
       "rows": 33,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nappe:text",
-        "Nombre_puits:text",
-        "Ressources_Mm3:text",
-        "Exploitation_Mm3:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nappe",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_puits",
+          "type": "text"
+        },
+        {
+          "id": "Ressources_Mm3",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation_Mm3",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1636,12 +2953,30 @@
       "resource_name": "Evolution des ressources hydriques par nappe profonde ",
       "rows": 44,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nappe:text",
-        "Nombre_puits:text",
-        "Ressources_Mm3:text",
-        "Exploitation_Mm3:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nappe",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_puits",
+          "type": "text"
+        },
+        {
+          "id": "Ressources_Mm3",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation_Mm3",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1660,19 +2995,58 @@
       "resource_name": "Répartition des ressources en eau selon la nappe profonde (2020-2024) - Gouvernorat de Bizerte",
       "rows": 67,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom de la nappa:text",
-        "Delegation:text",
-        "Nombre de puits:text",
-        "Ressources (million m3):text",
-        "Debit (litre/seconde):text",
-        "Exploitation pour l'eau potable (millionm3):text",
-        "Exploitation pour l'agriculture (million m3):text",
-        "Exploitation pour l'industrie (million m3):text",
-        "Exploitation Total (million m3):text",
-        "Salinite (g/litre):text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom de la nappa",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de puits",
+          "type": "text"
+        },
+        {
+          "id": "Ressources (million m3)",
+          "type": "text"
+        },
+        {
+          "id": "Debit (litre/seconde)",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation pour l'eau potable (millionm3)",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation pour l'agriculture (million m3)",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation pour l'industrie (million m3)",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation Total (million m3)",
+          "type": "text"
+        },
+        {
+          "id": "Salinite (g/litre)",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1698,12 +3072,30 @@
       "resource_name": "Evolution des ressources hydriques par nappes phréatique",
       "rows": 18,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre_des_puits:text",
-        "Ressources_en_million_m3:text",
-        "Exploitation_en_million_m3:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_des_puits",
+          "type": "text"
+        },
+        {
+          "id": "Ressources_en_million_m3",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation_en_million_m3",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1722,12 +3114,30 @@
       "resource_name": "Evolution des ressources hydriques par nappe profonde –  Gouvernorat de Nabeul",
       "rows": 21,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre de puits:text",
-        "Ressources (Mm3 ):text",
-        "Exploitation (Mm3):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de puits",
+          "type": "text"
+        },
+        {
+          "id": "Ressources (Mm3 )",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation (Mm3)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1746,13 +3156,34 @@
       "resource_name": "Evolution de l'exploitation des lacs collinaires (2022-2024) - Gouvernorat de Nabeul",
       "rows": 36,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre_des_lacs:text",
-        "Capacite_de_retention_en_mille_metre_cube:text",
-        "Reserve_mille_metre_cube:text",
-        "Exploitation_mille_metre_cube:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_des_lacs",
+          "type": "text"
+        },
+        {
+          "id": "Capacite_de_retention_en_mille_metre_cube",
+          "type": "text"
+        },
+        {
+          "id": "Reserve_mille_metre_cube",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation_mille_metre_cube",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1772,13 +3203,34 @@
       "resource_name": "Evolution de l'exploitation des barrages et des barrages collinaires - Gouvernorat de Nabeul",
       "rows": 45,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre_des_barrages:text",
-        "Capacite_de_retention_mille_metre_cube:text",
-        "Reserve_mille_metre_cube:text",
-        "Exploitation_mille_metre_cube:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_des_barrages",
+          "type": "text"
+        },
+        {
+          "id": "Capacite_de_retention_mille_metre_cube",
+          "type": "text"
+        },
+        {
+          "id": "Reserve_mille_metre_cube",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation_mille_metre_cube",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1798,24 +3250,78 @@
       "resource_name": "Situation des ressources en eaux : Les puits, les barrages et les lacs",
       "rows": 35,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nbe_puits_surface_equipe:text",
-        "Nbe_puits_surface_non_equipe:text",
-        "Total_Puits_surface:text",
-        "Nbe_puits_profonds_equipe:text",
-        "Nbe_puits_profonds_non_equipe:text",
-        "Total_Puits_profonds:text",
-        "Nbe_puits_profonds_(+50m):text",
-        "Nbe_puits_profonds_(-50m):text",
-        "Nbre_grands_barrages:text",
-        "Capacite_grands_barrages_(Mm3):text",
-        "Nbre_Barrages_collinaires:text",
-        "Capacite_Barrages_collinaires_(Mm3):text",
-        "Nbre_lacs_collinaires:text",
-        "Capacite_lacs_collinaires:text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nbe_puits_surface_equipe",
+          "type": "text"
+        },
+        {
+          "id": "Nbe_puits_surface_non_equipe",
+          "type": "text"
+        },
+        {
+          "id": "Total_Puits_surface",
+          "type": "text"
+        },
+        {
+          "id": "Nbe_puits_profonds_equipe",
+          "type": "text"
+        },
+        {
+          "id": "Nbe_puits_profonds_non_equipe",
+          "type": "text"
+        },
+        {
+          "id": "Total_Puits_profonds",
+          "type": "text"
+        },
+        {
+          "id": "Nbe_puits_profonds_(+50m)",
+          "type": "text"
+        },
+        {
+          "id": "Nbe_puits_profonds_(-50m)",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_grands_barrages",
+          "type": "text"
+        },
+        {
+          "id": "Capacite_grands_barrages_(Mm3)",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_Barrages_collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Capacite_Barrages_collinaires_(Mm3)",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_lacs_collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Capacite_lacs_collinaires",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1846,14 +3352,38 @@
       "resource_name": "Situation des ressources en eaux : Les eaux souterraines et eaux de ruissellement",
       "rows": 18,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Ressources:text",
-        "Salinite_(g/l):text",
-        "Ressources_mobilisables_(m m3):text",
-        "Ressources_mobilises_(m m3):text",
-        "Ressources_exploites_(m m3):text",
-        "Taux_mobilisation_%:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Ressources",
+          "type": "text"
+        },
+        {
+          "id": "Salinite_(g/l)",
+          "type": "text"
+        },
+        {
+          "id": "Ressources_mobilisables_(m m3)",
+          "type": "text"
+        },
+        {
+          "id": "Ressources_mobilises_(m m3)",
+          "type": "text"
+        },
+        {
+          "id": "Ressources_exploites_(m m3)",
+          "type": "text"
+        },
+        {
+          "id": "Taux_mobilisation_%",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1874,13 +3404,34 @@
       "resource_name": "Les précipitations  enregistrées pendant la saison agricole",
       "rows": 55,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Pluviometrie_campagne_mm:text",
-        "Moyenne_annuelle_pluviometrie:text",
-        "Difference_a_la_moyenne:text",
-        "Nbre_jour_precipitation:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Pluviometrie_campagne_mm",
+          "type": "text"
+        },
+        {
+          "id": "Moyenne_annuelle_pluviometrie",
+          "type": "text"
+        },
+        {
+          "id": "Difference_a_la_moyenne",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_jour_precipitation",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1900,13 +3451,34 @@
       "resource_name": "Les moyennes mensuelle et annuelle du pluviométrie ",
       "rows": 667,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Station:text",
-        "Moy_annuelle_mm:text",
-        "Periode_observation:text",
-        "Nbre_annee:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Station",
+          "type": "text"
+        },
+        {
+          "id": "Moy_annuelle_mm",
+          "type": "text"
+        },
+        {
+          "id": "Periode_observation",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_annee",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1926,12 +3498,30 @@
       "resource_name": "Température moyenne",
       "rows": 45,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Temperature_moy_ pendant_periode_plus_froide:text",
-        "Temperature_moy_ pendant_periode_plus_chaude:text",
-        "Difference:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Temperature_moy_ pendant_periode_plus_froide",
+          "type": "text"
+        },
+        {
+          "id": "Temperature_moy_ pendant_periode_plus_chaude",
+          "type": "text"
+        },
+        {
+          "id": "Difference",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1950,18 +3540,54 @@
       "resource_name": "Moyenne des précipitations (mm) dans le Gouvernorat de Béja",
       "rows": 13,
       "fields": [
-        "_id:int",
-        "Mois-fr:text",
-        "Mois-ar:text",
-        "Beja_Nord - bj@ lshmly@:text",
-        "Beja_Sud - bj@ ljnwby@:text",
-        "Amdoun - `mdwn:text",
-        "Nefza - nfz@:text",
-        "Teboursouk - tbrsq:text",
-        "Medjez_El_Bab - mjz_lbb:text",
-        "Testour - tstwr:text",
-        "Goubellat - qblT:text",
-        "Thibar - tybr:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Mois-fr",
+          "type": "text"
+        },
+        {
+          "id": "Mois-ar",
+          "type": "text"
+        },
+        {
+          "id": "Beja_Nord - bj@ lshmly@",
+          "type": "text"
+        },
+        {
+          "id": "Beja_Sud - bj@ ljnwby@",
+          "type": "text"
+        },
+        {
+          "id": "Amdoun - `mdwn",
+          "type": "text"
+        },
+        {
+          "id": "Nefza - nfz@",
+          "type": "text"
+        },
+        {
+          "id": "Teboursouk - tbrsq",
+          "type": "text"
+        },
+        {
+          "id": "Medjez_El_Bab - mjz_lbb",
+          "type": "text"
+        },
+        {
+          "id": "Testour - tstwr",
+          "type": "text"
+        },
+        {
+          "id": "Goubellat - qblT",
+          "type": "text"
+        },
+        {
+          "id": "Thibar - tybr",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -1986,11 +3612,26 @@
       "resource_name": "Cumul de la pluviométrie enregistrée gouvernorat de gafsa 2017-2018",
       "rows": 10,
       "fields": [
-        "_id:int",
-        "station:text",
-        "cumul_2017-2018_mm:text",
-        "nbr_ de_jour:text",
-        "moyenne_annuelle_mm:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "station",
+          "type": "text"
+        },
+        {
+          "id": "cumul_2017-2018_mm",
+          "type": "text"
+        },
+        {
+          "id": "nbr_ de_jour",
+          "type": "text"
+        },
+        {
+          "id": "moyenne_annuelle_mm",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2008,11 +3649,26 @@
       "resource_name": "Capteur d'environnement de la station climatique",
       "rows": 696,
       "fields": [
-        "_id:int",
-        "date:text",
-        "parameter:text",
-        "value:text",
-        "unite:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "date",
+          "type": "text"
+        },
+        {
+          "id": "parameter",
+          "type": "text"
+        },
+        {
+          "id": "value",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2030,12 +3686,30 @@
       "resource_name": "Capteur de pluviométrie dans la station climatique",
       "rows": 72,
       "fields": [
-        "_id:int",
-        "Date:text",
-        "nom_ar:text",
-        "nom_fr:text",
-        "unite:text",
-        "valeur:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Date",
+          "type": "text"
+        },
+        {
+          "id": "nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "unite",
+          "type": "text"
+        },
+        {
+          "id": "valeur",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2054,18 +3728,54 @@
       "resource_name": "Barrages collinaires - Gouvernorat de Béja",
       "rows": 23,
       "fields": [
-        "_id:int",
-        "Nom_fr:text",
-        "Nom_ar:text",
-        "Delegation:text",
-        "Secteur:text",
-        "Anee_de_creation:text",
-        "Capacite-normale_mille_m3:text",
-        "Capacite-maximale_mille_m3:text",
-        "Latitude_m:text",
-        "longitude_m:text",
-        "Latitude_DD:text",
-        "longitude_DD:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Nom_fr",
+          "type": "text"
+        },
+        {
+          "id": "Nom_ar",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Secteur",
+          "type": "text"
+        },
+        {
+          "id": "Anee_de_creation",
+          "type": "text"
+        },
+        {
+          "id": "Capacite-normale_mille_m3",
+          "type": "text"
+        },
+        {
+          "id": "Capacite-maximale_mille_m3",
+          "type": "text"
+        },
+        {
+          "id": "Latitude_m",
+          "type": "text"
+        },
+        {
+          "id": "longitude_m",
+          "type": "text"
+        },
+        {
+          "id": "Latitude_DD",
+          "type": "text"
+        },
+        {
+          "id": "longitude_DD",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2090,13 +3800,34 @@
       "resource_name": "       Barrages Collinaires - Gouvernorat de Sfax",
       "rows": 12,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Barrage collinaire:text",
-        "Zone:text",
-        "Capacite de stockage (mille m3):text",
-        "Quantite mobilisee (mille m3):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Barrage collinaire",
+          "type": "text"
+        },
+        {
+          "id": "Zone",
+          "type": "text"
+        },
+        {
+          "id": "Capacite de stockage (mille m3)",
+          "type": "text"
+        },
+        {
+          "id": "Quantite mobilisee (mille m3)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2116,13 +3847,34 @@
       "resource_name": "Evolution de l'exploitation des barrages - Gouvernorat de Zaghouan",
       "rows": 30,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre de barrages et des barrages collinaires:text",
-        "Capacite de retention (mille m3):text",
-        "Reserve (mille m3):text",
-        "Exploitation (mille m3):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de barrages et des barrages collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Capacite de retention (mille m3)",
+          "type": "text"
+        },
+        {
+          "id": "Reserve (mille m3)",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation (mille m3)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2142,14 +3894,38 @@
       "resource_name": "Evolution de l'exploitation des grands barrages et des barrages collinaires - Gouvernorat de Tunis",
       "rows": 9,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre de barrages et barrages colliniaires:text",
-        "Capacite de retention (mille m3):text",
-        "Reserve (mille m3):text",
-        "Exploitation (mille m3):text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de barrages et barrages colliniaires",
+          "type": "text"
+        },
+        {
+          "id": "Capacite de retention (mille m3)",
+          "type": "text"
+        },
+        {
+          "id": "Reserve (mille m3)",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation (mille m3)",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2170,13 +3946,34 @@
       "resource_name": "Evolution de l'exploitation des grands barrages et des barrages collinaires",
       "rows": 26,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nbre_barrages_et_barrages_collinaires:text",
-        "Capacite_retention_(mille_m3):text",
-        "Reserve_(mille_m3):text",
-        "Exploitation:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_barrages_et_barrages_collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Capacite_retention_(mille_m3)",
+          "type": "text"
+        },
+        {
+          "id": "Reserve_(mille_m3)",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2196,11 +3993,26 @@
       "resource_name": "Barrages et lacs collinaires - Gouvernorat de Kasserine",
       "rows": 3,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nombre de grands barrages:text",
-        "Nombre de barrages collinaires:text",
-        "Nombre de lacs collinaires:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de grands barrages",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de barrages collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de lacs collinaires",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2218,15 +4030,42 @@
       "resource_name": "Barrages et lacs collinaires - Gouvernorat de Jendouba",
       "rows": 30,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre de barrages:text",
-        "Capacite (Mm3)  de barrages:text",
-        "Nombre de barrages collinaires:text",
-        "Capacite (Mm3) de barrages collinaires:text",
-        "Nombre de lacs collinaires:text",
-        "Capacite (Mm3) de lacs collinaires:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de barrages",
+          "type": "text"
+        },
+        {
+          "id": "Capacite (Mm3)  de barrages",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de barrages collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Capacite (Mm3) de barrages collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de lacs collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Capacite (Mm3) de lacs collinaires",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2248,16 +4087,46 @@
       "resource_name": "peche_barrages_beja",
       "rows": 3,
       "fields": [
-        "_id:int",
-        "Nom-ar:text",
-        "Nom-fr:text",
-        "Delegation:text",
-        "Flotille_barques_a_rames:text",
-        "Nombre_pecheurs:text",
-        "Production_2018_Tonnes:text",
-        "Nombre_GDA:text",
-        "Nombre_Points_de_Froid:text",
-        "Nombre_Points_de_Vente:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Nom-ar",
+          "type": "text"
+        },
+        {
+          "id": "Nom-fr",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Flotille_barques_a_rames",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_pecheurs",
+          "type": "text"
+        },
+        {
+          "id": "Production_2018_Tonnes",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_GDA",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_Points_de_Froid",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_Points_de_Vente",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2280,13 +4149,34 @@
       "resource_name": "Evolution des quantités d'eau produites et quantités d’eau transférées par la SECADENORD en million m3",
       "rows": 108,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Barrage:text",
-        "Latitude:text",
-        "Longitude:text",
-        "Quantite_d'eau_produite_par_barrage_million_m3:text",
-        "Quantite_deau_transferee_million_m3:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Barrage",
+          "type": "text"
+        },
+        {
+          "id": "Latitude",
+          "type": "text"
+        },
+        {
+          "id": "Longitude",
+          "type": "text"
+        },
+        {
+          "id": "Quantite_d'eau_produite_par_barrage_million_m3",
+          "type": "text"
+        },
+        {
+          "id": "Quantite_deau_transferee_million_m3",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2306,21 +4196,66 @@
       "resource_name": "Puits, barrages et lacs collinaires",
       "rows": 60,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Puits_surface_equipes:text",
-        "Puits_surface_non_equipes:text",
-        "Total_puits_surface:text",
-        "Puits_profonds_equipes:text",
-        "Puits_profonds_non_equipes:text",
-        "Total_puits_profonds:text",
-        "nbre_barrages:text",
-        "Capacite_barrages_Mm3:text",
-        "Nbre_barrages_collinaires:text",
-        "Capacite_barrages_collinaires_Mm3:text",
-        "Nbre_lacs_collinaires:text",
-        "Capacite_lacs_collinaires_Mm3:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Puits_surface_equipes",
+          "type": "text"
+        },
+        {
+          "id": "Puits_surface_non_equipes",
+          "type": "text"
+        },
+        {
+          "id": "Total_puits_surface",
+          "type": "text"
+        },
+        {
+          "id": "Puits_profonds_equipes",
+          "type": "text"
+        },
+        {
+          "id": "Puits_profonds_non_equipes",
+          "type": "text"
+        },
+        {
+          "id": "Total_puits_profonds",
+          "type": "text"
+        },
+        {
+          "id": "nbre_barrages",
+          "type": "text"
+        },
+        {
+          "id": "Capacite_barrages_Mm3",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_barrages_collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Capacite_barrages_collinaires_Mm3",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_lacs_collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Capacite_lacs_collinaires_Mm3",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2348,22 +4283,70 @@
       "resource_name": "Groupements de Développement Agricole (GDA)",
       "rows": 60,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nbre_groupement_eau potable:text",
-        "Beneficiaires_groupement_eau potable:text",
-        "Nbre_groupement_irrigation:text",
-        "Beneficiaires_groupement_irrigation:text",
-        "Superficie_ha_groupement_irrigation:text",
-        "Nbre_groupement_mixte(PI+AEP):text",
-        "Beneficiaires_groupement_mixte:text",
-        "Superficie_ha_groupement_mixte:text",
-        "Nbre_autres_groupements:text",
-        "Beneficiaires_autres_groupements:text",
-        "Total_nombre:text",
-        "Total_Beneficiaires:text",
-        "Total_Superficie_ha:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_groupement_eau potable",
+          "type": "text"
+        },
+        {
+          "id": "Beneficiaires_groupement_eau potable",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_groupement_irrigation",
+          "type": "text"
+        },
+        {
+          "id": "Beneficiaires_groupement_irrigation",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_ha_groupement_irrigation",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_groupement_mixte(PI+AEP)",
+          "type": "text"
+        },
+        {
+          "id": "Beneficiaires_groupement_mixte",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_ha_groupement_mixte",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_autres_groupements",
+          "type": "text"
+        },
+        {
+          "id": "Beneficiaires_autres_groupements",
+          "type": "text"
+        },
+        {
+          "id": "Total_nombre",
+          "type": "text"
+        },
+        {
+          "id": "Total_Beneficiaires",
+          "type": "text"
+        },
+        {
+          "id": "Total_Superficie_ha",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2392,12 +4375,30 @@
       "resource_name": "Infrastructure hydraulique - Gouvernorat Kairouan",
       "rows": 25,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Infrastructure hydraulique_Nombre:text",
-        "Eaux d'ecoulement:text",
-        "Nappe phreatique:text",
-        "Nappe profonde:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Infrastructure hydraulique_Nombre",
+          "type": "text"
+        },
+        {
+          "id": "Eaux d'ecoulement",
+          "type": "text"
+        },
+        {
+          "id": "Nappe phreatique",
+          "type": "text"
+        },
+        {
+          "id": "Nappe profonde",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2416,18 +4417,54 @@
       "resource_name": "Evolution des périmètres irrigués privés selon la délégation",
       "rows": 39,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Superficies_irrigables_ha:text",
-        "Superficies_irrigues_ha:text",
-        "Superficies_irrigues_ha_puits_de_surface:text",
-        "Superficies_irrigues_ha_puits_profonds:text",
-        "Superficies_irrigues_ha_oued:text",
-        "Superficies_irrigues_ha_barrages:text",
-        "Superficies_irrigues_ha_barrages_collinaires:text",
-        "Superficies_irrigues_ha_lac_collinaires:text",
-        "Autres_sources:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irrigables_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irrigues_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irrigues_ha_puits_de_surface",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irrigues_ha_puits_profonds",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irrigues_ha_oued",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irrigues_ha_barrages",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irrigues_ha_barrages_collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irrigues_ha_lac_collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Autres_sources",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2452,18 +4489,54 @@
       "resource_name": "Evolution des périmètres irrigués publics selon la délégation ",
       "rows": 28,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Superficies_irrigables_ha:text",
-        "Superficies_irriguees_ha:text",
-        "Superficies_irriguees_ha_puits_de_surface:text",
-        "Superficies_irriguees_ha_puits_profonds:text",
-        "Superficies_irriguees_ha_oued:text",
-        "Superficies_irriguees_ha_barrages:text",
-        "Superficies_irriguees_ha_barrages_collinaires:text",
-        "Superficies_irriguees_ha_lac_collinaires:text",
-        "Autres_sources:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irrigables_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irriguees_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irriguees_ha_puits_de_surface",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irriguees_ha_puits_profonds",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irriguees_ha_oued",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irriguees_ha_barrages",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irriguees_ha_barrages_collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irriguees_ha_lac_collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Autres_sources",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2488,21 +4561,66 @@
       "resource_name": "Périmètres irrigués intensifs en ha",
       "rows": 60,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Barrages:text",
-        "Puits_profonds_public:text",
-        "Puits_profonds_prives:text",
-        "Oueds_sources_public:text",
-        "Oueds_sources_prives:text",
-        "Puits_surface_prives:text",
-        "Barrages_collinaires_public:text",
-        "Barrages_collinaires_prives:text",
-        "Eaux_epurees_public:text",
-        "Total_public:text",
-        "Total_prives:text",
-        "Total:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Barrages",
+          "type": "text"
+        },
+        {
+          "id": "Puits_profonds_public",
+          "type": "text"
+        },
+        {
+          "id": "Puits_profonds_prives",
+          "type": "text"
+        },
+        {
+          "id": "Oueds_sources_public",
+          "type": "text"
+        },
+        {
+          "id": "Oueds_sources_prives",
+          "type": "text"
+        },
+        {
+          "id": "Puits_surface_prives",
+          "type": "text"
+        },
+        {
+          "id": "Barrages_collinaires_public",
+          "type": "text"
+        },
+        {
+          "id": "Barrages_collinaires_prives",
+          "type": "text"
+        },
+        {
+          "id": "Eaux_epurees_public",
+          "type": "text"
+        },
+        {
+          "id": "Total_public",
+          "type": "text"
+        },
+        {
+          "id": "Total_prives",
+          "type": "text"
+        },
+        {
+          "id": "Total",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2530,18 +4648,54 @@
       "resource_name": "Périmètres semi intensifs en ha",
       "rows": 60,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Vallees_public:text",
-        "Vallees_prive:text",
-        "Barrages_collinaires_public:text",
-        "Barrages_collinaires_prive:text",
-        "Lacs_collinaires_prive:text",
-        "Oueds_sources_prive:text",
-        "Total_public:text",
-        "Total_prive:text",
-        "Total:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Vallees_public",
+          "type": "text"
+        },
+        {
+          "id": "Vallees_prive",
+          "type": "text"
+        },
+        {
+          "id": "Barrages_collinaires_public",
+          "type": "text"
+        },
+        {
+          "id": "Barrages_collinaires_prive",
+          "type": "text"
+        },
+        {
+          "id": "Lacs_collinaires_prive",
+          "type": "text"
+        },
+        {
+          "id": "Oueds_sources_prive",
+          "type": "text"
+        },
+        {
+          "id": "Total_public",
+          "type": "text"
+        },
+        {
+          "id": "Total_prive",
+          "type": "text"
+        },
+        {
+          "id": "Total",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2566,15 +4720,42 @@
       "resource_name": "Répartition des superficies irriguées selon les sources d'irrigation (ha)  ",
       "rows": 43,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Superficie_irriguee_Puits_de_surface:text",
-        "Superficie_irriguee_Puits_profonds:text",
-        "Superficie_irriguee_Oueds et sources:text",
-        "Superficifie_irriguee_Barrages:text",
-        "Superficie_irriguee_Barrages_collinaires:text",
-        "Superficie_irriguee_Lacs_collinaires:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irriguee_Puits_de_surface",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irriguee_Puits_profonds",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irriguee_Oueds et sources",
+          "type": "text"
+        },
+        {
+          "id": "Superficifie_irriguee_Barrages",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irriguee_Barrages_collinaires",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irriguee_Lacs_collinaires",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2596,11 +4777,26 @@
       "resource_name": "Superficies irriguées (ha)",
       "rows": 43,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Superficie_irriguee_en_perimetres_publics (ha):text",
-        "Superficie_irriguee_perimetre_prive (ha):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irriguee_en_perimetres_publics (ha)",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irriguee_perimetre_prive (ha)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2618,10 +4814,22 @@
       "resource_name": "Evolution des quantités d'eau transférées par la SECADENORD en million m3",
       "rows": 55,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Barrage:text",
-        "Quantite_deau_transferee_en_million_m3_par_an:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Barrage",
+          "type": "text"
+        },
+        {
+          "id": "Quantite_deau_transferee_en_million_m3_par_an",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2638,18 +4846,54 @@
       "resource_name": "Permis de pêche - Gouvernorat de Sousse",
       "rows": 28,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom_port_ar:text",
-        "Nom_port_fr:text",
-        "Peche_cotiere\n_avec moteur:text",
-        "Peche_cotiere\n_sans_moteur:text",
-        "Peche\n au chalut:text",
-        "Peche\n_poisson_bleu:text",
-        "Aquaculture:text",
-        "Peche_de_plaisance\n_sur_bateau:text",
-        "Peche_de_plaisance\n_sous_marine:text",
-        "Peche\n_au barrage:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom_port_ar",
+          "type": "text"
+        },
+        {
+          "id": "Nom_port_fr",
+          "type": "text"
+        },
+        {
+          "id": "Peche_cotiere\n_avec moteur",
+          "type": "text"
+        },
+        {
+          "id": "Peche_cotiere\n_sans_moteur",
+          "type": "text"
+        },
+        {
+          "id": "Peche\n au chalut",
+          "type": "text"
+        },
+        {
+          "id": "Peche\n_poisson_bleu",
+          "type": "text"
+        },
+        {
+          "id": "Aquaculture",
+          "type": "text"
+        },
+        {
+          "id": "Peche_de_plaisance\n_sur_bateau",
+          "type": "text"
+        },
+        {
+          "id": "Peche_de_plaisance\n_sous_marine",
+          "type": "text"
+        },
+        {
+          "id": "Peche\n_au barrage",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2674,22 +4918,70 @@
       "resource_name": "Répartition des superficies irriguées selon les délégation - Gouvernorat Sidi Bouzid",
       "rows": 40,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nbre_zones_irrigees_publiques:text",
-        "Nbre_beneficiaires_zones_irrigees_publiques:text",
-        "Nbre_puits_zones_irrigees_publiques:text",
-        "Superficie_zones_irriguees_publiques_ha:text",
-        "Nbre_puits_de_surface_zones_irriguees_libres:text",
-        "Superficie_puits_de_surface_zones_irriguees_libres_ha:text",
-        "Nbre_puits_profonds_zones_irriguees_libres:text",
-        "Superficie_puits_profonds_zones_irriguees_libres_ha:text",
-        "Nbre_puits_OTD:text",
-        "Superficie_puits_OTD_ha:text",
-        "Nbre_puits_SMVDA:text",
-        "Superficie_puits_SMVDA_ha:text",
-        "Total_ha:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_zones_irrigees_publiques",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_beneficiaires_zones_irrigees_publiques",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_puits_zones_irrigees_publiques",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_zones_irriguees_publiques_ha",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_puits_de_surface_zones_irriguees_libres",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_puits_de_surface_zones_irriguees_libres_ha",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_puits_profonds_zones_irriguees_libres",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_puits_profonds_zones_irriguees_libres_ha",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_puits_OTD",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_puits_OTD_ha",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_puits_SMVDA",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_puits_SMVDA_ha",
+          "type": "text"
+        },
+        {
+          "id": "Total_ha",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2718,16 +5010,46 @@
       "resource_name": "Consommation de l'eau d'irrigation - SMVDA Borj Chakir",
       "rows": 10,
       "fields": [
-        "_id:int",
-        "annee:text",
-        "premier_trimestre:text",
-        "avril:text",
-        "mai:text",
-        "juin:text",
-        "juillet:text",
-        "aout:text",
-        "septembre:text",
-        "quatrieme_trimestre:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "annee",
+          "type": "text"
+        },
+        {
+          "id": "premier_trimestre",
+          "type": "text"
+        },
+        {
+          "id": "avril",
+          "type": "text"
+        },
+        {
+          "id": "mai",
+          "type": "text"
+        },
+        {
+          "id": "juin",
+          "type": "text"
+        },
+        {
+          "id": "juillet",
+          "type": "text"
+        },
+        {
+          "id": "aout",
+          "type": "text"
+        },
+        {
+          "id": "septembre",
+          "type": "text"
+        },
+        {
+          "id": "quatrieme_trimestre",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2750,11 +5072,26 @@
       "resource_name": "La Pêche",
       "rows": 80,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Type de Navires:text",
-        "Production (Tonne):text",
-        "Nombre de Navires  de peche:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Type de Navires",
+          "type": "text"
+        },
+        {
+          "id": "Production (Tonne)",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de Navires  de peche",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2772,13 +5109,34 @@
       "resource_name": "Evolution des Périmètres Publics Irrigués selon la Délégation  Gouvernorat de Zaghouan",
       "rows": 28,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom Delegation:text",
-        "Nom Delegation_arabe:text",
-        "Superficies irrigables_ha:text",
-        "Superficies irriguees_ha:text",
-        "Superficies exploitees_ha:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nom Delegation_arabe",
+          "type": "text"
+        },
+        {
+          "id": "Superficies irrigables_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies irriguees_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies exploitees_ha",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2798,11 +5156,26 @@
       "resource_name": "Taux d’approvisionnement en eau potable en milieu rural en 2021",
       "rows": 16,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Ain Draham:text",
-        "Taux_approvisionnement_eau_potable:text",
-        "Nombre_benificiaires:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Ain Draham",
+          "type": "text"
+        },
+        {
+          "id": "Taux_approvisionnement_eau_potable",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_benificiaires",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2820,13 +5193,34 @@
       "resource_name": "Evolution des Périmètres Irrigués Privés selon la Délégation - Gouvernorat de Zaghouan",
       "rows": 28,
       "fields": [
-        "_id:int",
-        "Campagne agricole:text",
-        "Delegation:text",
-        "Superficies irrigables _ha:text",
-        "Superficies irriguees_ha:text",
-        "Superficies exploitees_ha:text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Campagne agricole",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficies irrigables _ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies irriguees_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies exploitees_ha",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2846,15 +5240,42 @@
       "resource_name": "Superficie des cultures irriguées au niveau des périmètres privés en ha 2017-2018",
       "rows": 24,
       "fields": [
-        "_id:int",
-        "lwly@_gouvernorat:text",
-        "lHbwb_cereale:text",
-        "l'`lf_fourrage:text",
-        "lbqwlyt_legumineuse:text",
-        "lkhDrwt-maraichage:text",
-        "'shjr-arboriculture:text",
-        "zr`t_Sn`y@_cultures_industrielles:text",
-        "lzr`t_lmtdkhl@_cultures_intercalaires:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "lwly@_gouvernorat",
+          "type": "text"
+        },
+        {
+          "id": "lHbwb_cereale",
+          "type": "text"
+        },
+        {
+          "id": "l'`lf_fourrage",
+          "type": "text"
+        },
+        {
+          "id": "lbqwlyt_legumineuse",
+          "type": "text"
+        },
+        {
+          "id": "lkhDrwt-maraichage",
+          "type": "text"
+        },
+        {
+          "id": "'shjr-arboriculture",
+          "type": "text"
+        },
+        {
+          "id": "zr`t_Sn`y@_cultures_industrielles",
+          "type": "text"
+        },
+        {
+          "id": "lzr`t_lmtdkhl@_cultures_intercalaires",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2876,15 +5297,42 @@
       "resource_name": "Répartition des périmètres irrigués dans la région de Gafsa ",
       "rows": 14,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre de perimetres irrigues publics:text",
-        "Superficie de perimetres irrigues publics (ha):text",
-        "Nombre de zone d'irrigation de complement:text",
-        "Superficie avec irrigation de complement (ha):text",
-        "Superficie de perimetres irrigues prives (ha):text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de perimetres irrigues publics",
+          "type": "text"
+        },
+        {
+          "id": "Superficie de perimetres irrigues publics (ha)",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de zone d'irrigation de complement",
+          "type": "text"
+        },
+        {
+          "id": "Superficie avec irrigation de complement (ha)",
+          "type": "text"
+        },
+        {
+          "id": "Superficie de perimetres irrigues prives (ha)",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2906,12 +5354,30 @@
       "resource_name": "Périmètres irrigués publics - Gouvernorat de Tozeur",
       "rows": 21,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre:text",
-        "Superficie irrigable (ha):text",
-        "Superficie irriguee (ha):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre",
+          "type": "text"
+        },
+        {
+          "id": "Superficie irrigable (ha)",
+          "type": "text"
+        },
+        {
+          "id": "Superficie irriguee (ha)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2930,15 +5396,42 @@
       "resource_name": "Superficie irriguée au niveau des périmètres privés en ha 2017-2018",
       "rows": 24,
       "fields": [
-        "_id:int",
-        "gouvernorat-lwly@:text",
-        "abr_`myq@-sondage:text",
-        "lsdwd_grand_barrage:text",
-        "lsdwd_barrage_collinaire:text",
-        "abr_sTHy@-puit_de_surface:text",
-        "Dkh `l~ 'wdy@_ponpage_sur_oued:text",
-        "lmyh_lm`lj@_eau_usee:text",
-        "autres_sources:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "gouvernorat-lwly@",
+          "type": "text"
+        },
+        {
+          "id": "abr_`myq@-sondage",
+          "type": "text"
+        },
+        {
+          "id": "lsdwd_grand_barrage",
+          "type": "text"
+        },
+        {
+          "id": "lsdwd_barrage_collinaire",
+          "type": "text"
+        },
+        {
+          "id": "abr_sTHy@-puit_de_surface",
+          "type": "text"
+        },
+        {
+          "id": "Dkh `l~ 'wdy@_ponpage_sur_oued",
+          "type": "text"
+        },
+        {
+          "id": "lmyh_lm`lj@_eau_usee",
+          "type": "text"
+        },
+        {
+          "id": "autres_sources",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2960,12 +5453,30 @@
       "resource_name": "Ressources Hydrauliques Mobilisées ",
       "rows": 15,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Source:text",
-        "Resources_mobilisables_en_mm_cube:text",
-        "Resources_mobilises_en_mm_cube:text",
-        "Taux_de_mobilisation_en_pourcentage:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Source",
+          "type": "text"
+        },
+        {
+          "id": "Resources_mobilisables_en_mm_cube",
+          "type": "text"
+        },
+        {
+          "id": "Resources_mobilises_en_mm_cube",
+          "type": "text"
+        },
+        {
+          "id": "Taux_de_mobilisation_en_pourcentage",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -2984,13 +5495,34 @@
       "resource_name": "Périmètres irrigués publics - Gouvernorat de Tunis",
       "rows": 10,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Superficie_irrigable_hectare:text",
-        "Superficie_irriguee_hectare:text",
-        "Superficie_exploitee_hectare:text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irrigable_hectare",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irriguee_hectare",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_exploitee_hectare",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3010,17 +5542,50 @@
       "resource_name": "Liste des périmètres irrigués publics - Gouvernorat de Sousse",
       "rows": 40,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation_ar:text",
-        "Nom_perimetre_ar:text",
-        "Source_irriguation_ar:text",
-        "Superficie_amenagee_ha:text",
-        "Nombre_beneficiaires:text",
-        "Annee_debut_exploitation:text",
-        "gere_par_ar:text",
-        "Nom_groupement_ar:text",
-        "Technique d'irrigation_ar:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation_ar",
+          "type": "text"
+        },
+        {
+          "id": "Nom_perimetre_ar",
+          "type": "text"
+        },
+        {
+          "id": "Source_irriguation_ar",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_amenagee_ha",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_beneficiaires",
+          "type": "text"
+        },
+        {
+          "id": "Annee_debut_exploitation",
+          "type": "text"
+        },
+        {
+          "id": "gere_par_ar",
+          "type": "text"
+        },
+        {
+          "id": "Nom_groupement_ar",
+          "type": "text"
+        },
+        {
+          "id": "Technique d'irrigation_ar",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3044,14 +5609,38 @@
       "resource_name": "Ressources en eau  -  Gouvernorat de Kairouan",
       "rows": 12,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Ressources en eaux:text",
-        "Ressources mobilisables (millions m3):text",
-        "Ressources mobilisees (millions m3):text",
-        "Taux de mobilisation (%):text",
-        "Ressources exploitees (millions m3):text",
-        "Taux d'exploitation (%):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Ressources en eaux",
+          "type": "text"
+        },
+        {
+          "id": "Ressources mobilisables (millions m3)",
+          "type": "text"
+        },
+        {
+          "id": "Ressources mobilisees (millions m3)",
+          "type": "text"
+        },
+        {
+          "id": "Taux de mobilisation (%)",
+          "type": "text"
+        },
+        {
+          "id": "Ressources exploitees (millions m3)",
+          "type": "text"
+        },
+        {
+          "id": "Taux d'exploitation (%)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3072,12 +5661,30 @@
       "resource_name": "Périmètres irrigués privés - Gouvernorat de Tunis",
       "rows": 126,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Superficie_irrigable_hectares:text",
-        "Superficie_irriguee_hectares:text",
-        "Superficie_exploitee_hectares:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irrigable_hectares",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irriguee_hectares",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_exploitee_hectares",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3096,18 +5703,54 @@
       "resource_name": "GDA_PPI.xlsx",
       "rows": 80,
       "fields": [
-        "_id:int",
-        "Nom_puit:text",
-        "Annee_creation:text",
-        "Entree_en_exploitation:text",
-        "Nom_GDA:text",
-        "Delegation:text",
-        "Superficie_irrigable _ha:text",
-        "Vocation:text",
-        "Nombre_exploitants_beneficiaires:text",
-        "2023_exploitation_%:text",
-        "intensification_2023_%:text",
-        "Note:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Nom_puit",
+          "type": "text"
+        },
+        {
+          "id": "Annee_creation",
+          "type": "text"
+        },
+        {
+          "id": "Entree_en_exploitation",
+          "type": "text"
+        },
+        {
+          "id": "Nom_GDA",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irrigable _ha",
+          "type": "text"
+        },
+        {
+          "id": "Vocation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_exploitants_beneficiaires",
+          "type": "text"
+        },
+        {
+          "id": "2023_exploitation_%",
+          "type": "text"
+        },
+        {
+          "id": "intensification_2023_%",
+          "type": "text"
+        },
+        {
+          "id": "Note",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3132,15 +5775,42 @@
       "resource_name": "superficies irrigables au niveau des périmètres privés selon la source d'eau en ha 2017-2018",
       "rows": 24,
       "fields": [
-        "_id:int",
-        "gouvernorat-lwly@:text",
-        "abr_`myq@-sondage:text",
-        "lsdwd_grand_barrage:text",
-        "lsdwd_barrage_collinaire:text",
-        "abr_sTHy@-puit_de_surface:text",
-        "Dkh `l~ 'wdy@_ponpage_sur_oued:text",
-        "lmyh_lm`lj@_eau_usee:text",
-        "autres_sources:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "gouvernorat-lwly@",
+          "type": "text"
+        },
+        {
+          "id": "abr_`myq@-sondage",
+          "type": "text"
+        },
+        {
+          "id": "lsdwd_grand_barrage",
+          "type": "text"
+        },
+        {
+          "id": "lsdwd_barrage_collinaire",
+          "type": "text"
+        },
+        {
+          "id": "abr_sTHy@-puit_de_surface",
+          "type": "text"
+        },
+        {
+          "id": "Dkh `l~ 'wdy@_ponpage_sur_oued",
+          "type": "text"
+        },
+        {
+          "id": "lmyh_lm`lj@_eau_usee",
+          "type": "text"
+        },
+        {
+          "id": "autres_sources",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3162,10 +5832,22 @@
       "resource_name": "Evolution des quantités d'eau facturées par la SECADENORD en million m3",
       "rows": 36,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Type_d'usage:text",
-        "Quantite_d'eau_facturee_million_m3:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Type_d'usage",
+          "type": "text"
+        },
+        {
+          "id": "Quantite_d'eau_facturee_million_m3",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3182,17 +5864,50 @@
       "resource_name": "Les périmètres irrigués publics par les eaux usées traitées (Région de Sfax)",
       "rows": 43,
       "fields": [
-        "_id:int",
-        "Source_eau:text",
-        "Nom_GDA:text",
-        "Delegation:text",
-        "Annee_d_exploitation:text",
-        "Superficie_totale_irrigable_ha:text",
-        "Superficie_exploitee_ha:text",
-        "Volume_eaux_pompees_m3:text",
-        "Volume_eaux_facturees_m3:text",
-        "Vocation:text",
-        "Remarques:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Source_eau",
+          "type": "text"
+        },
+        {
+          "id": "Nom_GDA",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Annee_d_exploitation",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_totale_irrigable_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_exploitee_ha",
+          "type": "text"
+        },
+        {
+          "id": "Volume_eaux_pompees_m3",
+          "type": "text"
+        },
+        {
+          "id": "Volume_eaux_facturees_m3",
+          "type": "text"
+        },
+        {
+          "id": "Vocation",
+          "type": "text"
+        },
+        {
+          "id": "Remarques",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3216,12 +5931,30 @@
       "resource_name": "Evolution des Périmètres irrigués Public - Gouvernorat de Manouba ",
       "rows": 88,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Superficie_irrigable_ha:text",
-        "Superficie_irrigues_ha:text",
-        "Superficie_exploitee_ha:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irrigable_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irrigues_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_exploitee_ha",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3240,12 +5973,30 @@
       "resource_name": "Evolution des Périmètres Irrigués Privés selon la délégation - Gouvernorat de Manouba",
       "rows": 88,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Superficie_irrigable_ha:text",
-        "Superficie_irriguee_ha:text",
-        "Superficie_exploitee_ha:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irrigable_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irriguee_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_exploitee_ha",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3264,11 +6015,26 @@
       "resource_name": "Evolution du tarif de vente du m3 d'eau  par la SECADENORD en millime",
       "rows": 264,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Client:text",
-        "zone:text",
-        "Tarif_vente_eau_par_SECADENORD_millime:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Client",
+          "type": "text"
+        },
+        {
+          "id": "zone",
+          "type": "text"
+        },
+        {
+          "id": "Tarif_vente_eau_par_SECADENORD_millime",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3286,11 +6052,26 @@
       "resource_name": "Evolution des dépenses relatives a la consommation énergétique de la SECADENORD en million dinar",
       "rows": 12,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Depense totale pour les  complexes de la SECADENORD_en_million_:text",
-        "Depense energetique pour la desserte des clients_en_million_din:text",
-        "Depense energetique pour le transfert y compris Station Taref_e:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Depense totale pour les  complexes de la SECADENORD_en_million_",
+          "type": "text"
+        },
+        {
+          "id": "Depense energetique pour la desserte des clients_en_million_din",
+          "type": "text"
+        },
+        {
+          "id": "Depense energetique pour le transfert y compris Station Taref_e",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3308,11 +6089,26 @@
       "resource_name": "Evolution de la consommation de l’énergie  électrique par la SECADENORD en million kWh",
       "rows": 12,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Energie totale consommee pour les complexes_million_kwh:text",
-        "Energie consommee pour la desserte des clients_million_ kwh:text",
-        "Energie consommee pour le transfert y compris Station Taref_mil:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Energie totale consommee pour les complexes_million_kwh",
+          "type": "text"
+        },
+        {
+          "id": "Energie consommee pour la desserte des clients_million_ kwh",
+          "type": "text"
+        },
+        {
+          "id": "Energie consommee pour le transfert y compris Station Taref_mil",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3330,12 +6126,30 @@
       "resource_name": "Evolution des Périmètres Publics Irrigués selon la Délégation",
       "rows": 48,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Superficies_irrigables_ha:text",
-        "Superficies_irriguees_ha:text",
-        "Superficies_exploitees_ha:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irrigables_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irriguees_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_exploitees_ha",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3354,12 +6168,30 @@
       "resource_name": "Evolution des Périmètres Irrigués Privés selon la Délégation",
       "rows": 48,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "DELEGATION:text",
-        "superficies_exploitees_ha:text",
-        "superficies_irriguees_ha:text",
-        "superficies_irrigables_ha:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "DELEGATION",
+          "type": "text"
+        },
+        {
+          "id": "superficies_exploitees_ha",
+          "type": "text"
+        },
+        {
+          "id": "superficies_irriguees_ha",
+          "type": "text"
+        },
+        {
+          "id": "superficies_irrigables_ha",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3378,12 +6210,30 @@
       "resource_name": "Production des produits de la pêche",
       "rows": 11,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Peche cotiere:text",
-        "Peche d'Anguille:text",
-        "Peche dans les barrages et les lacs:text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Peche cotiere",
+          "type": "text"
+        },
+        {
+          "id": "Peche d'Anguille",
+          "type": "text"
+        },
+        {
+          "id": "Peche dans les barrages et les lacs",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3402,12 +6252,30 @@
       "resource_name": "Investissement en pêche ",
       "rows": 11,
       "fields": [
-        "_id:int",
-        "lsn@:text",
-        "`dd_lmlft:text",
-        "lklf@_ljmly@_(d):text",
-        "lmnH@_(d):text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "lsn@",
+          "type": "text"
+        },
+        {
+          "id": "`dd_lmlft",
+          "type": "text"
+        },
+        {
+          "id": "lklf@_ljmly@_(d)",
+          "type": "text"
+        },
+        {
+          "id": "lmnH@_(d)",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3426,12 +6294,30 @@
       "resource_name": "Evolution de la superficie des périmètres irrigués privés",
       "rows": 33,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Superficies_irrigables_Ha:text",
-        "Superficies_irriguees_Ha:text",
-        "Superficies_exploitees_Ha:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irrigables_Ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irriguees_Ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_exploitees_Ha",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3450,12 +6336,30 @@
       "resource_name": "Evolution de la superficie des périmètres irrigués publics",
       "rows": 39,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Superficie_ irrigables_Ha:text",
-        "Superficies_irriguees_Ha:text",
-        "Superficies_exploitees_Ha:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_ irrigables_Ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irriguees_Ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_exploitees_Ha",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3474,11 +6378,26 @@
       "resource_name": "Exploitation  des ressources en eau souterraines (Mm3)",
       "rows": 9,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Exploitation_des_nappes_profondes_ Mm3:text",
-        "Exploitation_ des_nappes_ phreatiques_ Mm3:text",
-        "Exploitation_ totale_ des_ ressources_ en_ eau_ souterraines_ M:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation_des_nappes_profondes_ Mm3",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation_ des_nappes_ phreatiques_ Mm3",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation_ totale_ des_ ressources_ en_ eau_ souterraines_ M",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3496,11 +6415,26 @@
       "resource_name": "Evolution des superficies agricoles équipées en matériel d'économie d'eau selon le mode d'irrigation",
       "rows": 17,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Superficies_irriguees_ha:text",
-        "Subventions_accorders_DT:text",
-        "Agriculteurs_beneficiaires:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irriguees_ha",
+          "type": "text"
+        },
+        {
+          "id": "Subventions_accorders_DT",
+          "type": "text"
+        },
+        {
+          "id": "Agriculteurs_beneficiaires",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3518,15 +6452,42 @@
       "resource_name": "Périmètres irrigués (privés et publics) - Gouvernorat de Medenine",
       "rows": 36,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre_des_perimetres_publics:text",
-        "Superficie_irrigable_ha_perimetres_publics:text",
-        "Superficie_irriguee_ha_perimetres_publics:text",
-        "Nombre_des_perimetres_prives:text",
-        "Superficie_irrigable_ha_perimetres_prives:text",
-        "Superficie_irriguee_ha_perimetres_prives:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_des_perimetres_publics",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irrigable_ha_perimetres_publics",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irriguee_ha_perimetres_publics",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_des_perimetres_prives",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irrigable_ha_perimetres_prives",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irriguee_ha_perimetres_prives",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3548,13 +6509,34 @@
       "resource_name": "Evolution des périmètres irrigués publics selon la délégation ",
       "rows": 88,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Superficies_irrigables_ha:text",
-        "Superficies_irriguees_ha:text",
-        "Superficies_exploitees_ha:text",
-        "Code_geographique:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irrigables_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irriguees_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_exploitees_ha",
+          "type": "text"
+        },
+        {
+          "id": "Code_geographique",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3574,13 +6556,34 @@
       "resource_name": "Evolution des périmètres irrigués privés selon la délégation",
       "rows": 88,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Superficies_irrigables_ha:text",
-        "Superficies_irriguees_ha:text",
-        "Superficies_exploitees_ha:text",
-        "Code_geographique:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irrigables_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_irriguees_ha",
+          "type": "text"
+        },
+        {
+          "id": "Superficies_exploitees_ha",
+          "type": "text"
+        },
+        {
+          "id": "Code_geographique",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3600,14 +6603,38 @@
       "resource_name": "Evolution des indicateurs des périmètres irrigués  ",
       "rows": 88,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Taux_intensification_public_%:text",
-        "Taux_intensification_prive_%:text",
-        "Taux_exploitation_public_%:text",
-        "Taux_exploitation_prive_%:text",
-        "Code_geographique:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Taux_intensification_public_%",
+          "type": "text"
+        },
+        {
+          "id": "Taux_intensification_prive_%",
+          "type": "text"
+        },
+        {
+          "id": "Taux_exploitation_public_%",
+          "type": "text"
+        },
+        {
+          "id": "Taux_exploitation_prive_%",
+          "type": "text"
+        },
+        {
+          "id": "Code_geographique",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3628,14 +6655,38 @@
       "resource_name": "Ressources en eau - Gouvernorat de Gafsa ",
       "rows": 30,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Ressources:text",
-        "Ressources disponibles (million m3/an):text",
-        "Ressources exploitees (million m3/an):text",
-        "Taux d'exploitation (%):text",
-        "Nombre de puits:text",
-        "Nombre de puits equipes:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Ressources",
+          "type": "text"
+        },
+        {
+          "id": "Ressources disponibles (million m3/an)",
+          "type": "text"
+        },
+        {
+          "id": "Ressources exploitees (million m3/an)",
+          "type": "text"
+        },
+        {
+          "id": "Taux d'exploitation (%)",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de puits",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de puits equipes",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3656,12 +6707,30 @@
       "resource_name": "GDA_eau_potable.xlsx",
       "rows": 81,
       "fields": [
-        "_id:int",
-        "Nom_GDA:text",
-        "Annee_creation:text",
-        "Delegation:text",
-        "Vocation:text",
-        "Nombre_famille_beneficiaire_2022:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Nom_GDA",
+          "type": "text"
+        },
+        {
+          "id": "Annee_creation",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Vocation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_famille_beneficiaire_2022",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3680,12 +6749,30 @@
       "resource_name": "documents livres ressources hydrauliques",
       "rows": 113,
       "fields": [
-        "_id:int",
-        "N:text",
-        "Titre:text",
-        "Auteur:text",
-        "Annee:text",
-        "Nom_fichier:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "N",
+          "type": "text"
+        },
+        {
+          "id": "Titre",
+          "type": "text"
+        },
+        {
+          "id": "Auteur",
+          "type": "text"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom_fichier",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3704,16 +6791,46 @@
       "resource_name": "Desserte en eau potable par délégation (milieu non communal) ",
       "rows": 60,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Population_non_communal:text",
-        "Genie_rural_Nbre_population_desservie:text",
-        "Genie_rural_Taux_desserte(%):text",
-        "Sonede_Nbre_population_desservie:text",
-        "Sonede_Taux_desserte(%):text",
-        "Nbre_total_population_desservie:text",
-        "Nbre_total_Taux_desserte(%):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Population_non_communal",
+          "type": "text"
+        },
+        {
+          "id": "Genie_rural_Nbre_population_desservie",
+          "type": "text"
+        },
+        {
+          "id": "Genie_rural_Taux_desserte(%)",
+          "type": "text"
+        },
+        {
+          "id": "Sonede_Nbre_population_desservie",
+          "type": "text"
+        },
+        {
+          "id": "Sonede_Taux_desserte(%)",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_total_population_desservie",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_total_Taux_desserte(%)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3736,11 +6853,26 @@
       "resource_name": "Associations d'Intérêts Collectifs  Eau - Gouvernorat de Tozeur",
       "rows": 21,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation_fr:text",
-        "Delegation_ar:text",
-        "Nombre d'associations d'interets collectifs Eau:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation_fr",
+          "type": "text"
+        },
+        {
+          "id": "Delegation_ar",
+          "type": "text"
+        },
+        {
+          "id": "Nombre d'associations d'interets collectifs Eau",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3758,23 +6890,74 @@
       "resource_name": "Etat des lacs collinaires réalisés à Béja",
       "rows": 59,
       "fields": [
-        "_id:int",
-        "Anne-programme:text",
-        "Nom-fr:text",
-        "Nom-ar:text",
-        "Delegation:text",
-        "Secteur:text",
-        "Cap-init_m3:text",
-        "Cap-Sed_M3:text",
-        "Sup-BV_ha:text",
-        "Cout_paye_milleDT:text",
-        "Equip:text",
-        "Objectif:text",
-        "Financement:text",
-        "Latitude-UTM_m:text",
-        "Longitude-UTM_m:text",
-        "Latitude_DD:text",
-        "Longitude_DD:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Anne-programme",
+          "type": "text"
+        },
+        {
+          "id": "Nom-fr",
+          "type": "text"
+        },
+        {
+          "id": "Nom-ar",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Secteur",
+          "type": "text"
+        },
+        {
+          "id": "Cap-init_m3",
+          "type": "text"
+        },
+        {
+          "id": "Cap-Sed_M3",
+          "type": "text"
+        },
+        {
+          "id": "Sup-BV_ha",
+          "type": "text"
+        },
+        {
+          "id": "Cout_paye_milleDT",
+          "type": "text"
+        },
+        {
+          "id": "Equip",
+          "type": "text"
+        },
+        {
+          "id": "Objectif",
+          "type": "text"
+        },
+        {
+          "id": "Financement",
+          "type": "text"
+        },
+        {
+          "id": "Latitude-UTM_m",
+          "type": "text"
+        },
+        {
+          "id": "Longitude-UTM_m",
+          "type": "text"
+        },
+        {
+          "id": "Latitude_DD",
+          "type": "text"
+        },
+        {
+          "id": "Longitude_DD",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3804,11 +6987,26 @@
       "resource_name": "Nombre de branchements réalisés par la SONEDE en 2019 par région",
       "rows": 40,
       "fields": [
-        "_id:int",
-        "region:text",
-        "entreprise:text",
-        "SONEDE:text",
-        "TOTAL:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "region",
+          "type": "text"
+        },
+        {
+          "id": "entreprise",
+          "type": "text"
+        },
+        {
+          "id": "SONEDE",
+          "type": "text"
+        },
+        {
+          "id": "TOTAL",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3826,13 +7024,34 @@
       "resource_name": "Desserte en eau potable globale annuelle en milliers d'habitants",
       "rows": 24,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Effectif-population-Communal:text",
-        "Effectif-population-non- Communal:text",
-        "Population-Communal-desservie-par-sonede:text",
-        "Population-non-Communal-desservie-par-sonede:text",
-        "Population-non-Communal-desservie-par-genie-rurale:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Effectif-population-Communal",
+          "type": "text"
+        },
+        {
+          "id": "Effectif-population-non- Communal",
+          "type": "text"
+        },
+        {
+          "id": "Population-Communal-desservie-par-sonede",
+          "type": "text"
+        },
+        {
+          "id": "Population-non-Communal-desservie-par-sonede",
+          "type": "text"
+        },
+        {
+          "id": "Population-non-Communal-desservie-par-genie-rurale",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3852,13 +7071,34 @@
       "resource_name": "Pêche maritime selon les délégations - Gouvernorat de Béja",
       "rows": 60,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre de barques avec moteur:text",
-        "Nombre de barques sans moteur:text",
-        "Autres moyens de peche:text",
-        "Production (tonne):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de barques avec moteur",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de barques sans moteur",
+          "type": "text"
+        },
+        {
+          "id": "Autres moyens de peche",
+          "type": "text"
+        },
+        {
+          "id": "Production (tonne)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3878,13 +7118,34 @@
       "resource_name": "Pêche en eau douce selon les délégation ",
       "rows": 60,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre de barques avec moteur:text",
-        "Nombre de barques sans moteur:text",
-        "Autres moyens de peche:text",
-        "Production (tonne):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de barques avec moteur",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de barques sans moteur",
+          "type": "text"
+        },
+        {
+          "id": "Autres moyens de peche",
+          "type": "text"
+        },
+        {
+          "id": "Production (tonne)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3904,16 +7165,46 @@
       "resource_name": "Population rurale et taux de desserte en eau potable ",
       "rows": 36,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Total_population_rurale_habitant:text",
-        "Populaion_desservie_GR_habitant:text",
-        "Genie_rural_taux_desserte(%):text",
-        "Populaion_desservie_SONEDE_habitant:text",
-        "Sonede_taux_desserte(%):text",
-        "Nbre_total_population_desservie_habitant:text",
-        "Total_taux_desserte_(%):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Total_population_rurale_habitant",
+          "type": "text"
+        },
+        {
+          "id": "Populaion_desservie_GR_habitant",
+          "type": "text"
+        },
+        {
+          "id": "Genie_rural_taux_desserte(%)",
+          "type": "text"
+        },
+        {
+          "id": "Populaion_desservie_SONEDE_habitant",
+          "type": "text"
+        },
+        {
+          "id": "Sonede_taux_desserte(%)",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_total_population_desservie_habitant",
+          "type": "text"
+        },
+        {
+          "id": "Total_taux_desserte_(%)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3936,17 +7227,50 @@
       "resource_name": "Alimentation en eau potable de la population rurale dans le Gouvernorat de Béja - ",
       "rows": 23,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation-ar:text",
-        "Delegation-fr:text",
-        "Total-population:text",
-        "Populaion rurale-desservie-GR_habitant:text",
-        "%-population-desservie-GR:text",
-        "Populaion rurales-desservie-SONEDE_habitant:text",
-        "%-Population-desservie-SONEDE:text",
-        "Total-population-desservie_habitant:text",
-        "%-Population-totale-desservie:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation-ar",
+          "type": "text"
+        },
+        {
+          "id": "Delegation-fr",
+          "type": "text"
+        },
+        {
+          "id": "Total-population",
+          "type": "text"
+        },
+        {
+          "id": "Populaion rurale-desservie-GR_habitant",
+          "type": "text"
+        },
+        {
+          "id": "%-population-desservie-GR",
+          "type": "text"
+        },
+        {
+          "id": "Populaion rurales-desservie-SONEDE_habitant",
+          "type": "text"
+        },
+        {
+          "id": "%-Population-desservie-SONEDE",
+          "type": "text"
+        },
+        {
+          "id": "Total-population-desservie_habitant",
+          "type": "text"
+        },
+        {
+          "id": "%-Population-totale-desservie",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3970,11 +7294,26 @@
       "resource_name": "Tarif de l'eau potable en vigueur en millime par mètre cube",
       "rows": 223,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Tranche-metre-cube-par-trimestre:text",
-        "Tarif de l'eau potable_millimes_par_m3:text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Tranche-metre-cube-par-trimestre",
+          "type": "text"
+        },
+        {
+          "id": "Tarif de l'eau potable_millimes_par_m3",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -3992,15 +7331,42 @@
       "resource_name": "Redevance fixe par trimestre",
       "rows": 1,
       "fields": [
-        "_id:int",
-        "diametre-du-compteur-en-mm:text",
-        "15:text",
-        "20:text",
-        "30:text",
-        "40:text",
-        "60-80:text",
-        "100:text",
-        "150:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "diametre-du-compteur-en-mm",
+          "type": "text"
+        },
+        {
+          "id": "15",
+          "type": "text"
+        },
+        {
+          "id": "20",
+          "type": "text"
+        },
+        {
+          "id": "30",
+          "type": "text"
+        },
+        {
+          "id": "40",
+          "type": "text"
+        },
+        {
+          "id": "60-80",
+          "type": "text"
+        },
+        {
+          "id": "100",
+          "type": "text"
+        },
+        {
+          "id": "150",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4022,10 +7388,22 @@
       "resource_name": "Production de l'eau potable par pôle en million de m3  ",
       "rows": 64,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Poles de production:text",
-        "Production_eau_potable_par_pole_m3:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Poles de production",
+          "type": "text"
+        },
+        {
+          "id": "Production_eau_potable_par_pole_m3",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4042,21 +7420,66 @@
       "resource_name": "Volume d'eau mensuel distribué par gouvernorat en 1000 m3.",
       "rows": 156,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Gouvernorat:text",
-        "Janvier:text",
-        "Fevrier:text",
-        "Mars:text",
-        "Avril:text",
-        "Mai:text",
-        "Juin:text",
-        "Juillet:text",
-        "Aout:text",
-        "Septembre:text",
-        "Octobre:text",
-        "Novembre:text",
-        "Decembre:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Gouvernorat",
+          "type": "text"
+        },
+        {
+          "id": "Janvier",
+          "type": "text"
+        },
+        {
+          "id": "Fevrier",
+          "type": "text"
+        },
+        {
+          "id": "Mars",
+          "type": "text"
+        },
+        {
+          "id": "Avril",
+          "type": "text"
+        },
+        {
+          "id": "Mai",
+          "type": "text"
+        },
+        {
+          "id": "Juin",
+          "type": "text"
+        },
+        {
+          "id": "Juillet",
+          "type": "text"
+        },
+        {
+          "id": "Aout",
+          "type": "text"
+        },
+        {
+          "id": "Septembre",
+          "type": "text"
+        },
+        {
+          "id": "Octobre",
+          "type": "text"
+        },
+        {
+          "id": "Novembre",
+          "type": "text"
+        },
+        {
+          "id": "Decembre",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4084,10 +7507,22 @@
       "resource_name": "Consommation facturée globale par secteur en 1000 m3 ",
       "rows": 184,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Secteur:text",
-        "Consommation _facturee_globale_par secteur_1000_m3:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Secteur",
+          "type": "text"
+        },
+        {
+          "id": "Consommation _facturee_globale_par secteur_1000_m3",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4104,14 +7539,38 @@
       "resource_name": "Liste des groupements de développement agricole chargés de la gestion de l'eau -  Gouvernorat de Kasserine",
       "rows": 26,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Groupement d'eau potable:text",
-        "Groupement d'irrigation:text",
-        "Groupements mixte:text",
-        "Groupement equipes temporairement:text",
-        "Nombre total de groupements:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Groupement d'eau potable",
+          "type": "text"
+        },
+        {
+          "id": "Groupement d'irrigation",
+          "type": "text"
+        },
+        {
+          "id": "Groupements mixte",
+          "type": "text"
+        },
+        {
+          "id": "Groupement equipes temporairement",
+          "type": "text"
+        },
+        {
+          "id": "Nombre total de groupements",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4132,10 +7591,22 @@
       "resource_name": "Evolution de la consommation de l'eau potable par le secteur touristique en litre par jour par lit ",
       "rows": 177,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Designation:text",
-        "Consommation_eau_potable_secteur_touristique_litre_par_jour:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Designation",
+          "type": "text"
+        },
+        {
+          "id": "Consommation_eau_potable_secteur_touristique_litre_par_jour",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4152,19 +7623,58 @@
       "resource_name": "Consommation eau potable  par usage et par région en 1000 mètre cube",
       "rows": 684,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Usage:text",
-        "Code-district:text",
-        "Domestique-branche:text",
-        "Domestique-non-branche:text",
-        "Commerce:text",
-        "administration:text",
-        "Municipal:text",
-        "Industrie:text",
-        "Tourisme:text",
-        "Divers:text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Usage",
+          "type": "text"
+        },
+        {
+          "id": "Code-district",
+          "type": "text"
+        },
+        {
+          "id": "Domestique-branche",
+          "type": "text"
+        },
+        {
+          "id": "Domestique-non-branche",
+          "type": "text"
+        },
+        {
+          "id": "Commerce",
+          "type": "text"
+        },
+        {
+          "id": "administration",
+          "type": "text"
+        },
+        {
+          "id": "Municipal",
+          "type": "text"
+        },
+        {
+          "id": "Industrie",
+          "type": "text"
+        },
+        {
+          "id": "Tourisme",
+          "type": "text"
+        },
+        {
+          "id": "Divers",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4190,10 +7700,22 @@
       "resource_name": "Consommation unitaire de l'eau potable facturée par abonné du secteur collectif en m3 par an",
       "rows": 69,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Secteur collectif:text",
-        "Consommation_eau_potable_m3_par an_par abonne:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Secteur collectif",
+          "type": "text"
+        },
+        {
+          "id": "Consommation_eau_potable_m3_par an_par abonne",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4210,11 +7732,26 @@
       "resource_name": "Consommation unitaire de l'eau potable facturée par abonné du secteur industriel en m3 par an ",
       "rows": 69,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Secteur industriel:text",
-        "Consommation_eau_potable_m3_par_an_par_abonne:text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Secteur industriel",
+          "type": "text"
+        },
+        {
+          "id": "Consommation_eau_potable_m3_par_an_par_abonne",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4232,17 +7769,50 @@
       "resource_name": "Groupement de développement agricole eau potable et irrigation",
       "rows": 39,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nbre_GDA_eau_potable_actif:text",
-        "Nbre_GDA_eau_potable_inactif:text",
-        "Nbre_GDA_irrigation_actif:text",
-        "Nbre_GDA_irrigation_inactif:text",
-        "Nbre_mixte(potable+irrigation)_actif:text",
-        "Nbre_mixte_inactif:text",
-        "Total_actif:text",
-        "Total_inactif:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_GDA_eau_potable_actif",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_GDA_eau_potable_inactif",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_GDA_irrigation_actif",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_GDA_irrigation_inactif",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_mixte(potable+irrigation)_actif",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_mixte_inactif",
+          "type": "text"
+        },
+        {
+          "id": "Total_actif",
+          "type": "text"
+        },
+        {
+          "id": "Total_inactif",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4266,17 +7836,50 @@
       "resource_name": "Groupements de Développement Agricole",
       "rows": 84,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nom du groupement:text",
-        "Zone_intervention:text",
-        "Local_tel:text",
-        "Activite:text",
-        "Date_creation:text",
-        "Nbre_adherants:text",
-        "Derniere_session_generale:text",
-        "Remarques:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nom du groupement",
+          "type": "text"
+        },
+        {
+          "id": "Zone_intervention",
+          "type": "text"
+        },
+        {
+          "id": "Local_tel",
+          "type": "text"
+        },
+        {
+          "id": "Activite",
+          "type": "text"
+        },
+        {
+          "id": "Date_creation",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_adherants",
+          "type": "text"
+        },
+        {
+          "id": "Derniere_session_generale",
+          "type": "text"
+        },
+        {
+          "id": "Remarques",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4300,16 +7903,46 @@
       "resource_name": "Groupements de développement - Gouvernorat de Béja",
       "rows": 20,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre de groupements_eau potable:text",
-        "Nombre de beneficiaires_eau potable:text",
-        "Nombre de groupements_Irrigation:text",
-        "Superficie_irriguee (ha):text",
-        "Nombre de beneficiaires_irrigation:text",
-        "Nombre total de groupements:text",
-        "Nombre total de beneficiaires:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de groupements_eau potable",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de beneficiaires_eau potable",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de groupements_Irrigation",
+          "type": "text"
+        },
+        {
+          "id": "Superficie_irriguee (ha)",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de beneficiaires_irrigation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre total de groupements",
+          "type": "text"
+        },
+        {
+          "id": "Nombre total de beneficiaires",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4332,12 +7965,30 @@
       "resource_name": "Groupements de développement dans le secteur de services agricole ",
       "rows": 10,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre total:text",
-        "Nombre de groupements actifs:text",
-        "Nombre de beneficiaires:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre total",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de groupements actifs",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de beneficiaires",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4356,12 +8007,30 @@
       "resource_name": "Répartition des groupements de développement selon la spécialité",
       "rows": 6,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Specialite:text",
-        "Nombre:text",
-        "Nombre de beneficiaires:text",
-        "Activites:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Specialite",
+          "type": "text"
+        },
+        {
+          "id": "Nombre",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de beneficiaires",
+          "type": "text"
+        },
+        {
+          "id": "Activites",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4380,16 +8049,46 @@
       "resource_name": "Evolution du nombre global d'abonnés à la SONEDE par usage.",
       "rows": 93,
       "fields": [
-        "_id:int",
-        "Annee_trimestre:text",
-        "Domestique_branche:text",
-        "Domestique_non_branche:text",
-        "Commerce:text",
-        "Administration:text",
-        "Municipal:text",
-        "Industrie:text",
-        "Tourisme:text",
-        "Divers:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee_trimestre",
+          "type": "text"
+        },
+        {
+          "id": "Domestique_branche",
+          "type": "text"
+        },
+        {
+          "id": "Domestique_non_branche",
+          "type": "text"
+        },
+        {
+          "id": "Commerce",
+          "type": "text"
+        },
+        {
+          "id": "Administration",
+          "type": "text"
+        },
+        {
+          "id": "Municipal",
+          "type": "text"
+        },
+        {
+          "id": "Industrie",
+          "type": "text"
+        },
+        {
+          "id": "Tourisme",
+          "type": "text"
+        },
+        {
+          "id": "Divers",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4412,11 +8111,26 @@
       "resource_name": "Groupements d'eau potable",
       "rows": 40,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre de groupements:text",
-        "Nombre de Famille:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de groupements",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de Famille",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4434,11 +8148,26 @@
       "resource_name": "Groupements d'irrigation (petits périmètres) ",
       "rows": 40,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Gouvernorat:text",
-        "Nombre:text",
-        "Superficie (Ha):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Gouvernorat",
+          "type": "text"
+        },
+        {
+          "id": "Nombre",
+          "type": "text"
+        },
+        {
+          "id": "Superficie (Ha)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4456,11 +8185,26 @@
       "resource_name": "Groupements de Forêts",
       "rows": 40,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre:text",
-        "Beneficiaires:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre",
+          "type": "text"
+        },
+        {
+          "id": "Beneficiaires",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4478,11 +8222,26 @@
       "resource_name": "Groupements de Développement ",
       "rows": 40,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre:text",
-        "Beneficiaires:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre",
+          "type": "text"
+        },
+        {
+          "id": "Beneficiaires",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4500,13 +8259,34 @@
       "resource_name": "Evolution des ressources hydriques par nappe phréatique ",
       "rows": 12,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom_nappe_fr:text",
-        "Nom_nappe_ar:text",
-        "Nbre_puits:text",
-        "Ressources_(Mm3):text",
-        "Exploitation_(Mm3):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom_nappe_fr",
+          "type": "text"
+        },
+        {
+          "id": "Nom_nappe_ar",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_puits",
+          "type": "text"
+        },
+        {
+          "id": "Ressources_(Mm3)",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation_(Mm3)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4526,12 +8306,30 @@
       "resource_name": "Evolution de l'exploitation des lacs collinaire - Gouvernorat de Manouba",
       "rows": 88,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "DELEGATION:text",
-        "Nombre:text",
-        "Capacite_milles_m3:text",
-        "Reserve_milles_m3:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "DELEGATION",
+          "type": "text"
+        },
+        {
+          "id": "Nombre",
+          "type": "text"
+        },
+        {
+          "id": "Capacite_milles_m3",
+          "type": "text"
+        },
+        {
+          "id": "Reserve_milles_m3",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4550,14 +8348,38 @@
       "resource_name": " Branchement global annuel des ménages ( en milliers) au réseau de la SONEDE",
       "rows": 22,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Effectif_menages_communal:text",
-        "Effectif_menages_non_communal:text",
-        "Menages_communal_branche:text",
-        "Menages_non_communal_branche:text",
-        "Taux_branchement_comm:text",
-        "Taux_branchement_non_comm:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Effectif_menages_communal",
+          "type": "text"
+        },
+        {
+          "id": "Effectif_menages_non_communal",
+          "type": "text"
+        },
+        {
+          "id": "Menages_communal_branche",
+          "type": "text"
+        },
+        {
+          "id": "Menages_non_communal_branche",
+          "type": "text"
+        },
+        {
+          "id": "Taux_branchement_comm",
+          "type": "text"
+        },
+        {
+          "id": "Taux_branchement_non_comm",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4578,12 +8400,30 @@
       "resource_name": "Taux de branchement des ménages par gouvernorat au réseau de la SONEDE ",
       "rows": 192,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Gouvernorat:text",
-        "Communal:text",
-        "Non Communal:text",
-        "Ensemble:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Gouvernorat",
+          "type": "text"
+        },
+        {
+          "id": "Communal",
+          "type": "text"
+        },
+        {
+          "id": "Non Communal",
+          "type": "text"
+        },
+        {
+          "id": "Ensemble",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4602,16 +8442,46 @@
       "resource_name": "Branchement des ménages ( en milliers) par gouvernorat",
       "rows": 160,
       "fields": [
-        "_id:int",
-        "None:text",
-        "Annee:text",
-        "Gouvernorat:text",
-        "Effectif_menages_communal:text",
-        "Effectif_menages_non_communal:text",
-        "Menages_communal_branches:text",
-        "Menages_non_communal_branches:text",
-        "Taux_branchement_comm:text",
-        "Taux_branchement_non_comm:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Gouvernorat",
+          "type": "text"
+        },
+        {
+          "id": "Effectif_menages_communal",
+          "type": "text"
+        },
+        {
+          "id": "Effectif_menages_non_communal",
+          "type": "text"
+        },
+        {
+          "id": "Menages_communal_branches",
+          "type": "text"
+        },
+        {
+          "id": "Menages_non_communal_branches",
+          "type": "text"
+        },
+        {
+          "id": "Taux_branchement_comm",
+          "type": "text"
+        },
+        {
+          "id": "Taux_branchement_non_comm",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4634,14 +8504,38 @@
       "resource_name": "Evolution des ressources en eau",
       "rows": 6,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Source:text",
-        "Ressources_Mm3/an:text",
-        "Quantite_exploite_Mm3/an:text",
-        "Nbre_puits:text",
-        "Nbre_puits_equipes:text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Source",
+          "type": "text"
+        },
+        {
+          "id": "Ressources_Mm3/an",
+          "type": "text"
+        },
+        {
+          "id": "Quantite_exploite_Mm3/an",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_puits",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_puits_equipes",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4662,13 +8556,34 @@
       "resource_name": "Evolution des ressources hydriques par nappe profonde ",
       "rows": 16,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nom_nappe_fr:text",
-        "Nom_nappe_ar:text",
-        "Nbre_puits:text",
-        "Ressources_(Mm3):text",
-        "Exploitation_(Mm3):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nom_nappe_fr",
+          "type": "text"
+        },
+        {
+          "id": "Nom_nappe_ar",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_puits",
+          "type": "text"
+        },
+        {
+          "id": "Ressources_(Mm3)",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation_(Mm3)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4688,12 +8603,30 @@
       "resource_name": "Groupements de Développement Agricole - Gouvernorat de Médenine",
       "rows": 30,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre de groupements de developpement:text",
-        "Nombre d'adherents:text",
-        "Nombre de groupements d'eau:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de groupements de developpement",
+          "type": "text"
+        },
+        {
+          "id": "Nombre d'adherents",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de groupements d'eau",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4712,12 +8645,30 @@
       "resource_name": "Sociétés Coopératives",
       "rows": 12,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nbre_societes:text",
-        "Total_Adherents:text",
-        "Adherents_Feminins:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_societes",
+          "type": "text"
+        },
+        {
+          "id": "Total_Adherents",
+          "type": "text"
+        },
+        {
+          "id": "Adherents_Feminins",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4736,11 +8687,26 @@
       "resource_name": "Cellules de vulgarisation et centres de rayonnement agricole",
       "rows": 12,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nbre_vulgarisation_agricole:text",
-        "Nbre_rayonnement_agricole:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_vulgarisation_agricole",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_rayonnement_agricole",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4758,11 +8724,26 @@
       "resource_name": "Répartition des Huileries",
       "rows": 12,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nbre_Huileries:text",
-        "Capacite_Huileries_t/j:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_Huileries",
+          "type": "text"
+        },
+        {
+          "id": "Capacite_Huileries_t/j",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4780,13 +8761,34 @@
       "resource_name": "Autres Institutions de développement agricole 2024",
       "rows": 12,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Associations_interets_Collectifs_eau:text",
-        "Nbre_unites_conditionnemt_datte:text",
-        "Capacite_unites_conditionnemt_datte_t/j:text",
-        "Nbre_GDA:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Associations_interets_Collectifs_eau",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_unites_conditionnemt_datte",
+          "type": "text"
+        },
+        {
+          "id": "Capacite_unites_conditionnemt_datte_t/j",
+          "type": "text"
+        },
+        {
+          "id": "Nbre_GDA",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4806,16 +8808,46 @@
       "resource_name": "Groupement de développement agricole 2023",
       "rows": 1,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Nombre_generale_groupements:text",
-        "Groupement_eau_irrigation:text",
-        "Groupement_agricole_biologique:text",
-        "Groupement_peche:text",
-        "Groupement_elevage:text",
-        "Groupement_eau_potable:text",
-        "Groupement _femme_rurale:text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Nombre_generale_groupements",
+          "type": "text"
+        },
+        {
+          "id": "Groupement_eau_irrigation",
+          "type": "text"
+        },
+        {
+          "id": "Groupement_agricole_biologique",
+          "type": "text"
+        },
+        {
+          "id": "Groupement_peche",
+          "type": "text"
+        },
+        {
+          "id": "Groupement_elevage",
+          "type": "text"
+        },
+        {
+          "id": "Groupement_eau_potable",
+          "type": "text"
+        },
+        {
+          "id": "Groupement _femme_rurale",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4838,12 +8870,30 @@
       "resource_name": "Groupements de Développement Agricole (2024)- Gouvernorat de Gafsa",
       "rows": 14,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre de groupements de developpement:text",
-        "Nombre d'adherents aux goupements de developpement:text",
-        "Nombre de groupements qui gerent l'eau:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de groupements de developpement",
+          "type": "text"
+        },
+        {
+          "id": "Nombre d'adherents aux goupements de developpement",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de groupements qui gerent l'eau",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4862,14 +8912,38 @@
       "resource_name": "Evolution de l'exploitation des Lacs Collinaires",
       "rows": 26,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation_fr:text",
-        "Delegation_ar:text",
-        "Nonbre_lacs:text",
-        "CapacitE_retention_(mille_m3):text",
-        "Reserve_(mille_m3):text",
-        "Exploitation:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation_fr",
+          "type": "text"
+        },
+        {
+          "id": "Delegation_ar",
+          "type": "text"
+        },
+        {
+          "id": "Nonbre_lacs",
+          "type": "text"
+        },
+        {
+          "id": "CapacitE_retention_(mille_m3)",
+          "type": "text"
+        },
+        {
+          "id": "Reserve_(mille_m3)",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4890,19 +8964,58 @@
       "resource_name": "Nappes profondes - Gouvernorat de Béja",
       "rows": 32,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nappe:text",
-        "Salinite (g/l):text",
-        "Ressources (million m3):text",
-        "Nombre de sources d'eau (Ayoun):text",
-        "Exploitation des sources d'eau (million m3):text",
-        "Nombre de puits:text",
-        "Exploitation des puits (million m3):text",
-        "Nombre total:text",
-        "Exploitation totale (million m3):text",
-        "None:text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nappe",
+          "type": "text"
+        },
+        {
+          "id": "Salinite (g/l)",
+          "type": "text"
+        },
+        {
+          "id": "Ressources (million m3)",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de sources d'eau (Ayoun)",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation des sources d'eau (million m3)",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de puits",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation des puits (million m3)",
+          "type": "text"
+        },
+        {
+          "id": "Nombre total",
+          "type": "text"
+        },
+        {
+          "id": "Exploitation totale (million m3)",
+          "type": "text"
+        },
+        {
+          "id": "None",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4928,12 +9041,30 @@
       "resource_name": " Lacs collinaires - Gouvernorat de Sfax",
       "rows": 63,
       "fields": [
-        "_id:int",
-        "Annee:text",
-        "Delegation:text",
-        "Nombre de lacs:text",
-        "Capacite de stockage (mille m3):text",
-        "Quantite mobilisee (mille m3):text"
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Annee",
+          "type": "text"
+        },
+        {
+          "id": "Delegation",
+          "type": "text"
+        },
+        {
+          "id": "Nombre de lacs",
+          "type": "text"
+        },
+        {
+          "id": "Capacite de stockage (mille m3)",
+          "type": "text"
+        },
+        {
+          "id": "Quantite mobilisee (mille m3)",
+          "type": "text"
+        }
       ],
       "sample": {
         "_id": 1,
@@ -4952,7 +9083,10 @@
       "resource_name": "gouvernorat-en-chiffres-2021",
       "rows": 0,
       "fields": [
-        "_id:int"
+        {
+          "id": "_id",
+          "type": "int"
+        }
       ],
       "sample": null
     }

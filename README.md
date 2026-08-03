@@ -34,7 +34,7 @@ government datasets list it under two spellings — each result names the datase
 came from, so you can see that rather than having it quietly deduplicated away.)*
 
 > **Status: alpha — v0.1.0 prepared, awaiting its tag.**
-> Three server programs are built and serve **seventeen tools** across six portals. Two
+> Three server programs are built and serve **eighteen tools** across six portals. Two
 > further portals are unreachable from CI and have no server yet. See
 > [open issues](../../issues) for what remains and
 > [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) for measured, dated evidence
@@ -58,7 +58,7 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 | 4 | [Install](#4-install) | you want it on your machine |
 | 5 | [Connect it to your AI assistant](#5-connect-it-to-your-ai-assistant) | you have the program and need to wire it up |
 | 6 | [A complete worked example](#6-a-complete-worked-example) | you want to see the whole thing in motion |
-| 7 | [All seventeen tools](#7-all-seventeen-tools) | you want the full reference |
+| 7 | [All eighteen tools](#7-all-eighteen-tools) | you want the full reference |
 | 8 | [The portals, and what is in them](#8-the-portals-and-what-is-in-them) | you want to know what data exists |
 | 9 | [Why "reading files" is the whole point](#9-why-reading-files-is-the-whole-point) | you wonder why this isn't just a database query |
 | 10 | [Configuration](#10-configuration) | you are deploying it somewhere shared |
@@ -127,6 +127,7 @@ assistant picks them. This table is here so you can judge whether this is useful
 | "Which museums and archaeological sites are within 20 km of Sousse?" | `find_cultural_sites` | Culture |
 | "What festivals happen in Nabeul?" | `find_cultural_events` | Culture |
 | "Find datasets about water resources" | `search_tunisian_open_data` | National / Agriculture |
+| "Where is the nearest bus stop to this address?" | `find_transport_stops` | Transport |
 | "Which weather stations report from Tunisia?" | `list_climate_stations` | Agriculture |
 | "What was the temperature at the Bizerte station yesterday?" | `get_climate_observations` | Agriculture |
 | "What's in the dataset `liste-des-sites-archeologiques`?" | `get_dataset_metadata` | Any CKAN portal |
@@ -158,13 +159,13 @@ There are seven programs in this repository. **Most people want `tn-opendata-mcp
 
 | Program | Covers | Tools | Install it if… |
 |---|---|---|---|
-| **`tn-opendata-mcp`** ⭐ | All four CKAN portals: national, agriculture, transport, culture | **11** | …you are not sure. **Start here.** |
+| **`tn-opendata-mcp`** ⭐ | All four CKAN portals: national, agriculture, transport, culture | **12** | …you are not sure. **Start here.** |
 | `tn-ins-mcp` | Statistics (INS): population, GDP, employment, prices | **4** | …you want official statistics over time |
 | `tn-environnement-mcp` | Ministry of Environment agency inventories | **2** | …you want to know what environmental data exists |
-| `tn-datagovtn-mcp` | National catalog only | 11 | …you are debugging one portal |
-| `tn-agridata-mcp` | Agriculture portal only | 11 | …you are debugging one portal |
-| `tn-transport-mcp` | Transport portal only | 11 | …you are debugging one portal |
-| `tn-openculture-mcp` | Culture portal only | 11 | …you are debugging one portal |
+| `tn-datagovtn-mcp` | National catalog only | 12 | …you are debugging one portal |
+| `tn-agridata-mcp` | Agriculture portal only | 12 | …you are debugging one portal |
+| `tn-transport-mcp` | Transport portal only | 12 | …you are debugging one portal |
+| `tn-openculture-mcp` | Culture portal only | 12 | …you are debugging one portal |
 
 **Why the bundled one is better than the four single-portal ones:** the national catalog
 *harvests* the sector portals, so it usually holds a copy of what they publish. When one
@@ -172,13 +173,13 @@ portal is down, `tn-opendata-mcp` can often answer from a sibling. A single-port
 cannot.
 
 **You can install more than one.** Running `tn-opendata-mcp` *and* `tn-ins-mcp` together
-gives your assistant 15 tools. They are separate processes and do not interfere.
+gives your assistant 16 tools. They are separate processes and do not interfere.
 
 ### Which program reads which portal
 
 ```mermaid
 flowchart LR
-    subgraph BUNDLE ["tn-opendata-mcp — the default, 11 tools"]
+    subgraph BUNDLE ["tn-opendata-mcp — the default, 12 tools"]
         direction TB
         B1["search / metadata / schema<br/>rows / files / themes / portals"]
         B2["find_cultural_sites<br/>find_cultural_events"]
@@ -338,7 +339,7 @@ Paste this, replacing nothing if you installed to `/usr/local/bin`:
 }
 ```
 
-**Running more than one server** — add more entries. This gives your assistant all 17
+**Running more than one server** — add more entries. This gives your assistant all 18
 tools:
 
 ```json
@@ -586,14 +587,14 @@ understand", which is the safe reading. See
 
 ---
 
-## 7. All seventeen tools
+## 7. All eighteen tools
 
 Tool names are stable — they are pinned by a golden file
 ([`tests/conformance/golden/tool-surface.txt`](tests/conformance/golden/tool-surface.txt))
 that fails CI if a name changes, because renaming a tool breaks anyone who wrote it into
 a prompt.
 
-### `tn-opendata-mcp` — open data catalogs (11 tools)
+### `tn-opendata-mcp` — open data catalogs (12 tools)
 
 Every tool below takes an optional `portal` argument
 (`data-gov-tn` · `agridata` · `transport` · `openculture`), defaulting to
@@ -610,6 +611,7 @@ Every tool below takes an optional `portal` argument
 | `read_tabular_resource` | Downloads and parses the file: XLSX, XLS, CSV. Types inferred from data. PDF and unknown formats are refused rather than guessed at. | **`resource_id`**, `limit` (1–500, default 50), `offset` |
 | `find_cultural_sites` | Museums, classified monuments, archaeological sites and regional libraries, by name or near a point. Reads **five pinned resources — 1,452 rows** — rather than making you search. | `query`, `near_latitude`, `near_longitude`, `within_km` (default 25), `limit` (1–200, default 50) |
 | `find_cultural_events` | Festivals, with venue and category where recorded. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names its source dataset. | same as above |
+| `find_transport_stops` | Bus, metro and rail stops by name or near a point. Reads **five pinned resources — 10,902 stops** — covering the national reference, TRANSTU in Tunis, the metro and two GTFS files. | same arguments as the culture tools |
 | `list_climate_stations` | Tunisia's 28 automatic weather stations, with the identifier `get_climate_observations` needs and the twelve measurements each records. **Call this first** — the identifiers are long portal slugs. | `query` (substring) |
 | `get_climate_observations` | Hourly readings from one station: temperature, humidity, rainfall, solar radiation, wind. Values come back as numbers with their unit. | **`station`**, `measurement`, `from`, `to` (`YYYY-MM-DD` or full timestamp), `limit` (1–500, default 100) |
 

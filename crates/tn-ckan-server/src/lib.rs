@@ -50,7 +50,10 @@ pub use climate::{
     list_stations as list_climate_stations, observations as climate_observations,
 };
 pub use columns::{Field, has_coordinates, resolve, resolve_all};
-pub use culture::{CulturalPlace, CulturalPlaces, FindArgs, find as find_cultural};
+pub use culture::{
+    FindArgs, Place, Places, find as find_cultural, find_in as find_places,
+    find_transport as find_transport_stops,
+};
 pub use discovery::{DatasetSummary, ResourceSummary, SearchArgs, SearchResults};
 pub use profile::{DatastoreCoverage, PortalId, PortalProfile};
 pub use registry::{PortalRegistry, PortalStatus};

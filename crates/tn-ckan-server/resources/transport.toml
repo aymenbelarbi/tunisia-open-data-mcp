@@ -1,0 +1,88 @@
+# Resource map for catalogue-data.transport.tn
+#
+# Per docs/03-build-playbook/RESOURCE-MAP-WORKFLOW.md: raw and normalised names
+# are both visible here, the file is deliberately small, and a resource that
+# disappears fails loudly rather than returning nothing.
+#
+# WHY THESE FIVE
+#
+# The portal has many queryable resources and, like the rest of this family, no
+# two agree on a schema. These are the ones that answer "where is the stop and
+# what is it called" — 10,902 rows between them, covering the national stop
+# reference, Tunis's TRANSTU network, the metro, and two GTFS station files.
+#
+# ONE THAT LOOKS RIGHT AND IS NOT
+#
+# `cartographie-des-stations-sntri` has 319 rows and columns named `stop-id`,
+# `stop-name`, `stop-lat`, `stop-lon` — it passes every structural check a
+# resolver could apply. **Every coordinate in it is null.** It is excluded
+# deliberately; including it would add 319 rows that silently vanish at the
+# bounds check and make the totals here impossible to reconcile.
+#
+# Measured on the live portal 2026-08-03, not read off dataset titles. The
+# `Non de station` spelling on the metro resource is the portal's, not ours —
+# the same `Nom`/`Non` typo the culture portal has.
+#
+# TO REVALIDATE
+#
+#   cargo test -p tn-ckan-server --features live-tests --test resource_map_live -- --ignored
+
+portal = "transport"
+surveyed = "2026-08-03"
+
+# --------------------------------------------------------------- stops
+#
+# One collection: everything here is a place a vehicle stops.
+
+[[resource]]
+collection = "stops"
+dataset = "referentiel-national-d-arret"
+resource_id = "c7b11fad-3da8-4f67-a8da-c7ef33cd1233"
+title = "Référentiel national d'arrêts"
+rows_when_surveyed = 8148
+# `lat`/`lon` short forms, unlike the metro resource's `Latitude`/`Longitude`.
+# `Commune` is the nearest thing to an address; `Type de la station` is the
+# stop's kind (bus shelter, taxi rank).
+columns = { name = "Nom de la station", latitude = "lat", longitude = "lon", venue = "Commune", category = "Type de la station" }
+
+[[resource]]
+collection = "stops"
+dataset = "referentiel-d-arret-de-la-transtu"
+resource_id = "865fa088-4648-4b49-8244-9095160df494"
+title = "Référentiel d'arrêts de la TRANSTU"
+rows_when_surveyed = 2617
+# Same schema as the national reference — the only two resources in this family
+# that agree with each other.
+columns = { name = "Nom de la station", latitude = "lat", longitude = "lon", venue = "Commune", category = "Type de la station" }
+
+[[resource]]
+collection = "stops"
+dataset = "arrets-par-lignes-de-transport-du-reseau-metro-de-la-transtu"
+resource_id = "15e96c6e-fab4-4bec-8d7e-8b81515d4ac7"
+title = "Arrêts par lignes du réseau métro"
+rows_when_surveyed = 91
+# `Non de station` is the portal's spelling of `Nom`. Recorded as sent.
+#
+# This dataset has two resources with the same 91 rows and near-identical
+# schemas; only this one carries `Latitude`/`Longitude`. Picking the other
+# would yield 91 rows that all fail the coordinate check — a silent zero.
+columns = { name = "Non de station", latitude = "Latitude", longitude = "Longitude" }
+
+[[resource]]
+collection = "stops"
+dataset = "cartographie-des-staions-du-banlieue-sud-sncft"
+resource_id = "ef474254-d7e3-4943-9367-152219dc451a"
+title = "Cartographie des stations de la banlieue sud (SNCFT)"
+rows_when_surveyed = 14
+# GTFS naming. `staions` in the dataset slug is the portal's typo too.
+columns = { name = "stop_name", latitude = "stop_lat", longitude = "stop_lon" }
+
+[[resource]]
+collection = "stops"
+dataset = "ce-jeu-de-donnees"
+resource_id = "95feab10-3284-4fba-9667-9c12940a2e49"
+title = "Stations (GTFS)"
+rows_when_surveyed = 32
+# The dataset really is named `ce-jeu-de-donnees` — "this dataset". Recorded
+# rather than corrected, because that is the key the portal answers to.
+columns = { name = "stop_name", latitude = "stop_lat", longitude = "stop_lon" }

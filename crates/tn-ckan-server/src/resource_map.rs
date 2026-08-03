@@ -34,6 +34,8 @@ use crate::columns::Field;
 /// beside it is a binary that fails half-installed, and this file is small
 /// enough that shipping it costs nothing.
 const OPENCULTURE_TOML: &str = include_str!("../resources/openculture.toml");
+/// The transport portal's committed map.
+const TRANSPORT_TOML: &str = include_str!("../resources/transport.toml");
 
 /// One pinned resource and its column mapping.
 #[derive(Debug, Clone, Deserialize)]
@@ -132,6 +134,20 @@ impl ResourceMap {
             detail: e.to_string(),
         })?;
         map.check_fields("openculture")?;
+        Ok(map)
+    }
+
+    /// Load the transport portal's stop map.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::openculture`].
+    pub fn transport() -> Result<Self, MapError> {
+        let map: Self = toml::from_str(TRANSPORT_TOML).map_err(|e| MapError::Malformed {
+            portal: "transport",
+            detail: e.to_string(),
+        })?;
+        map.check_fields("transport")?;
         Ok(map)
     }
 
@@ -305,9 +321,20 @@ mod tests {
     /// The survey the map was written from, so the two can be checked against
     /// each other without a network.
     const SURVEY: &str = include_str!("../../../fixtures/ckan/openculture_datastore_schemas.json");
+    /// The transport survey, same shape.
+    const TRANSPORT_SURVEY: &str =
+        include_str!("../../../fixtures/ckan/transport_datastore_schemas.json");
 
     fn live_columns(resource_id: &str) -> Option<Vec<String>> {
-        let parsed: serde_json::Value = serde_json::from_str(SURVEY).expect("fixture parses");
+        columns_from(SURVEY, resource_id)
+    }
+
+    fn transport_columns(resource_id: &str) -> Option<Vec<String>> {
+        columns_from(TRANSPORT_SURVEY, resource_id)
+    }
+
+    fn columns_from(survey: &str, resource_id: &str) -> Option<Vec<String>> {
+        let parsed: serde_json::Value = serde_json::from_str(survey).expect("fixture parses");
         parsed
             .get("resources")?
             .as_array()?
@@ -411,6 +438,68 @@ mod tests {
             let verdict = validate(resource, Some(&live));
             assert!(verdict.health.is_usable(), "{}", verdict.describe());
         }
+    }
+
+    // ------------------------------------------------------- transport
+
+    #[test]
+    fn the_transport_map_loads_and_names_one_collection() {
+        let map = ResourceMap::transport().unwrap();
+        assert_eq!(map.collections(), vec!["stops"]);
+        assert_eq!(map.resources.len(), 5);
+    }
+
+    #[test]
+    fn every_transport_column_exists_in_the_recorded_survey() {
+        // Same offline revalidation as openculture. Written from
+        // `fixtures/ckan/transport_datastore_schemas.json`, checked against it.
+        let map = ResourceMap::transport().unwrap();
+        for resource in &map.resources {
+            let live = transport_columns(&resource.resource_id)
+                .unwrap_or_else(|| panic!("{} is not in the transport survey", resource.dataset));
+            let verdict = validate(resource, Some(&live));
+            assert!(verdict.health.is_usable(), "{}", verdict.describe());
+        }
+    }
+
+    #[test]
+    fn the_transport_map_records_the_portals_spelling() {
+        // `Non de station` is the metro resource's real column name — the same
+        // `Nom`/`Non` typo the culture portal has. Correcting it here would
+        // return zero metro stops and look like the metro has none.
+        let map = ResourceMap::transport().unwrap();
+        let metro = map
+            .get("15e96c6e-fab4-4bec-8d7e-8b81515d4ac7")
+            .expect("the metro resource");
+        assert_eq!(metro.column(Field::Name), Some("Non de station"));
+    }
+
+    #[test]
+    fn the_null_coordinate_resource_is_not_pinned() {
+        // `cartographie-des-stations-sntri` has 319 rows and columns named
+        // `stop-lat`/`stop-lon` — it passes every structural check — and every
+        // coordinate in it is null. Pinning it would add 319 rows that vanish
+        // silently at the bounds check.
+        let map = ResourceMap::transport().unwrap();
+        assert!(
+            !map.resources
+                .iter()
+                .any(|r| r.dataset.contains("cartographie-des-stations-sntri")),
+            "the null-coordinate resource is pinned; its rows would disappear without trace"
+        );
+    }
+
+    #[test]
+    fn the_pinned_stop_count_is_the_measured_one() {
+        // 10,902 is what the README and the tool description claim. Derived
+        // here rather than retyped, so a resource added or removed without
+        // updating the prose fails.
+        let map = ResourceMap::transport().unwrap();
+        let total: u64 = map.resources.iter().map(|r| r.rows_when_surveyed).sum();
+        assert_eq!(
+            total, 10_902,
+            "the claimed stop total no longer matches the map"
+        );
     }
 
     // ------------------------------------------------------- validation
