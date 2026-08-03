@@ -7,9 +7,11 @@ will not come up.
 ## Startup checks (in order)
 
 1. **Config parses.** Base URL, action path prefix, rate limit, cache directory, log level.
-2. **Cache directory exists and is writable** — required for MCP-03 (INS catalogue),
-   MCP-07 (parsed files), MCP-09 (inventory). A stateful cache must have exactly one owner;
-   two processes sharing a cache directory is a configuration error, not a supported mode.
+2. **Cache directory exists and is writable** — only when one is configured. `tn-ins-mcp`
+   uses `TN_INS_CACHE_DIR`; the other servers cache in memory. A stateful cache must have
+   exactly one owner, and `DiskStore::open` takes a lockfile with `create_new(true)`, so a
+   second process gets `CacheError::AlreadyOwned` naming the file to remove rather than
+   silently corrupting the first one's state.
 3. **Upstream reachable.** One cheap call per portal:
    - CKAN portals → `status_show`
    - INS → `GET /WebApi/GetStructure` (expect `Method not allowed` — no POST needed)
@@ -26,8 +28,10 @@ will not come up.
 
 In the bundled server, a portal that fails checks 3–5 is marked **unavailable with a
 reason** and excluded from `list_portals`. The server still starts. Failing the whole
-process because one of five portals is down would make the common case (registre 502s,
-interieur TCP resets) look like a total outage.
+process because one of the four CKAN portals is down would make the common case
+(openculture 503s, transport timeouts) look like a total outage. The conformance suite
+builds the bundled server with `PortalRegistry::connect(&[])` — every portal down — and
+expects a full tool surface, so this is a tested contract rather than an intention.
 
 Per-portal binaries have no such fallback and should exit non-zero with the diagnostic.
 
@@ -44,12 +48,25 @@ Per-portal binaries have no such fallback and should exit non-zero with the diag
 
 ## Environment variables
 
-Each server documents its own in the per-MCP spec. Common shape:
+There is no per-portal variable shape. Base URLs, rate limits and cache TTLs are compiled
+in — `PortalProfile::of` in `tn-ckan-server` and `tn_cache::policy::presets` — because a
+portal's base URL is a measured fact recorded in `RECON-2026-08.md`, not a deployment
+choice, and making it configurable would let a misconfiguration point a "government data"
+tool at an arbitrary host.
 
-```
-TN_<PORTAL>_BASE_URL
-TN_<PORTAL>_RPS
-TN_<PORTAL>_CACHE_TTL_SECS
-TN_<PORTAL>_CACHE_PATH
-RUST_LOG=info
-```
+What an operator actually sets:
+
+| Variable | Default | Effect |
+|---|---|---|
+| `TN_MCP_TRANSPORT` | `stdio` | `http` for Streamable HTTP. Anything unrecognised falls back to `stdio`. |
+| `TN_LOG_FORMAT` | human-readable | `json` for structured logs. Always stderr. |
+| `TN_DRIFT_BASELINE` | platform state directory | Where portal-shape baselines are recorded |
+| `TN_INS_CACHE_DIR` | unset (memory) | `tn-ins-mcp` only. Persists the catalogue and indicator dictionary. |
+| `RUST_LOG` | `info` | Standard `tracing` filter |
+
+Remote mode adds `TN_MCP_TOKEN` (required), `TN_MCP_BIND`, `TN_MCP_RPS`, `TN_MCP_BURST`,
+`TN_MCP_MAX_BODY_BYTES`, `TN_MCP_ALLOWED_HOSTS`, `TN_MCP_ALLOWED_ORIGINS` and
+`TN_MCP_DRAIN_SECONDS`. Defaults and effects are in
+[`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md); the rule that constrains any future
+addition is in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md) — **a variable's
+absence must be the safe outcome.**

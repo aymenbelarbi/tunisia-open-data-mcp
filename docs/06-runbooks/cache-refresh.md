@@ -18,8 +18,11 @@ served during refresh; a **partial** cache must never be presented as complete.
 | Resource maps (`resources.toml`) | MCP-02/04/05 | committed to git | Validated at startup, not fetched |
 | INS catalogue (78 cubes) | MCP-03 | 24 hours+ | Metadata only; observations always live |
 | Environment workbooks | MCP-07 | 24 hours | 7 files, small |
-| Interior crawl index | MCP-06 | 12 hours | 210 datasets, 21 pages |
-| Register inventory | MCP-09 | 12 hours | 6 entries |
+
+MCP-06 (interior crawl index) and MCP-09 (register inventory) had rows here for caches
+that do not exist: neither server is built, because neither portal answers from CI. They
+will need entries when the servers land — see issues #33 and #34 — and inventing the
+policy in advance was how this table came to describe software that was never written.
 
 Metadata should always outlive row data. Never cache INS observations beyond a short
 deduplication window — the spec requires that portal downtime fail clearly rather than

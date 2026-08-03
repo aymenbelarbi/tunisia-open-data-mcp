@@ -1,249 +1,221 @@
-# tunisia-gov-data-mcp Architecture Map
+# tn-gov-data-mcp Architecture Map
+
+**This document is derived from the tree.** Every list below — crates, binaries, tools,
+scripts, workflows — is a transcription of what exists, not a plan for what should. When
+they disagree, the tree is right and this file is a bug. Regenerate from
+`crates/*/Cargo.toml`, `servers/*/Cargo.toml`, `scripts/`, `.github/workflows/` and
+`tests/conformance/golden/tool-surface.txt` rather than editing by hand.
+
+Last regenerated: 2026-08-03, at eleven crates / seven binaries / fifteen tools.
 
 ## 1. Repository purpose
-This single repository contains the full Tunisia open-data MCP family: shared Rust crates, portal-specific servers, tests, fixtures, docs, packaging, and release automation.
+
+One repository holding the whole Tunisia open-data MCP family: shared Rust crates,
+portal servers, tests, fixtures, docs, packaging and release automation.
 
 ## 2. Top-level layout
+
 ```text
-tunisia-gov-data-mcp/
-├── Cargo.toml
+tn-gov-data-mcp/
+├── Cargo.toml            workspace: resolver 3, edition 2024, MSRV 1.88
 ├── Cargo.lock
-├── README.md
-├── LICENSE
-├── SECURITY.md
-├── CONTRIBUTING.md
-├── CHANGELOG.md
-├── docs/
-├── crates/
-├── servers/
-├── tests/
-├── fixtures/
+├── rust-toolchain.toml   pins 1.94
+├── deny.toml             cargo-deny policy
+├── Dockerfile            static binaries in a distroless image
+├── README.md  LICENSE  CHANGELOG.md  CONTRIBUTING.md  SECURITY.md
+├── CODE_OF_CONDUCT.md  CODEOWNERS  Claude.md
+├── crates/               11 library crates
+├── servers/              7 binaries
+├── tests/                cross-cutting suites; only `conformance/` is populated
+├── fixtures/             recorded upstream responses
+├── examples/             client configuration and prompt sets
 ├── scripts/
-├── .github/
-└── output/
+├── docs/
+└── .github/
 ```
+
+There is no `output/` directory. Release artifacts are produced into `dist/` by
+`scripts/package-release.sh` and are not committed.
 
 ## 3. Functional layers
-### Layer A — Shared foundation
-Contains protocol glue, shared HTTP clients, validation, caching, logging, and common errors.
 
-### Layer B — Portal adapters
-Contains one adapter crate per MCP source portal.
+| Layer | Holds | Crates |
+|---|---|---|
+| A — Foundation | Protocol glue, HTTP, security, cache, observability | `tn-mcp-common`, `tn-http`, `tn-mcp-security`, `tn-cache`, `tn-observability`, `tn-mcp-remote` |
+| B — Portal adapters | One client per upstream protocol | `tn-ckan-client`, `tn-ins-client`, `tn-tabular`, `tn-html-crawl` |
+| C — Servers | The MCP tool surface | `tn-ckan-server`, plus the tool modules inside `tn-ins-client` and `tn-html-crawl` |
+| D — Binaries | Process entry points; portal selection only | `servers/*` |
+| E — Tests, docs, release | Conformance, fixtures, specs, packaging | `tests/`, `docs/`, `scripts/`, `.github/` |
 
-### Layer C — Server binaries
-Contains the runnable binaries that expose MCP tools to clients.
+Layer C is not uniform, and that is deliberate. The four CKAN portals differ only by
+profile, so one server crate serves all four. INS and the environment ministry each have
+a single consumer, so their tools live in their own client crate rather than in a
+one-portal server crate that would exist only for symmetry.
 
-### Layer D — Tests and fixtures
-Contains unit, integration, contract, conformance, and live smoke tests.
+## 4. Crates
 
-### Layer E — Docs and release ops
-Contains program docs, per-MCP specs, maintenance docs, and release automation.
+### 4.1 The eleven library crates
 
-## 4. Recommended crate architecture
-### 4.1 Shared crates
-```text
-crates/
-├── mcp-common/
-├── mcp-security/
-├── ckan-client/
-├── ins-client/
-├── file-ingest/
-├── html-crawl/
-├── observability/
-├── cache/
-└── validation/
-```
+| Crate | Owns | Depends on (internal) |
+|---|---|---|
+| `tn-mcp-common` | Error taxonomy (protocol vs tool), `ResultEnvelope`, `Caveat`, `ServerIdentity`, dispatch instrumentation | `tn-observability` |
+| `tn-mcp-security` | Cache-key and identifier validation, `SafeKey`, redaction, `Budget`, untrusted-text capping | — |
+| `tn-observability` | Structured logging to stderr, per-tool metrics, six portal-drift signals, `CallId` | — |
+| `tn-http` | Shared HTTP client: pinned TLS intermediates, retry with backoff, per-portal rate limiting, host allowlist | `tn-mcp-common` |
+| `tn-cache` | Memory and disk caches, single-owner lock, complete-vs-partial publication, staleness | `tn-mcp-security` |
+| `tn-mcp-remote` | Streamable HTTP transport, bearer authentication, health probes, graceful drain | `tn-observability` |
+| `tn-ckan-client` | CKAN Action API across 2.5.3–2.10.4 with runtime capability detection | `tn-mcp-common`, `tn-http` |
+| `tn-ins-client` | Plain-XML-over-HTTP for the INS Prognoz portal, XXE-safe; **and the four INS tools** | `tn-cache`, `tn-mcp-common`, `tn-observability`, `tn-mcp-security`, `tn-http` |
+| `tn-tabular` | XLSX/XLS/CSV ingestion with inferred types and header confidence | `tn-mcp-common` |
+| `tn-html-crawl` | HTML discovery for portals with no API; **and the two environment tools** | `tn-cache`, `tn-mcp-common`, `tn-observability`, `tn-mcp-security`, `tn-tabular`, `tn-http` |
+| `tn-ckan-server` | **Nine of the fifteen tools.** Portal profiles, registry, discovery, rows, culture resource map | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-observability`, `tn-mcp-security`, `tn-tabular` |
 
-#### `mcp-common`
-Shared protocol primitives, error types, and helper utilities.
+### 4.2 The seven binaries
 
-#### `mcp-security`
-Allowlists, path validation, rate limiting helpers, and safe defaults.
+| Binary | Portals served | Tools | Depends on |
+|---|---|---|---|
+| `tn-opendata-mcp` | all four CKAN portals — **the default artifact** | 9 | `tn-ckan-server` |
+| `tn-datagovtn-mcp` | `catalog.data.gov.tn` | 9 | `tn-ckan-server` |
+| `tn-agridata-mcp` | `catalog.agridata.tn` | 9 | `tn-ckan-server` |
+| `tn-transport-mcp` | `catalogue-data.transport.tn` | 9 | `tn-ckan-server` |
+| `tn-openculture-mcp` | `www.openculture.gov.tn` | 9 | `tn-ckan-server` |
+| `tn-ins-mcp` | `dataportal.ins.tn` | 4 | `tn-ins-client`, `tn-mcp-remote`, `tn-observability` |
+| `tn-environnement-mcp` | `www.environnement.gov.tn` | 2 | `tn-html-crawl`, `tn-mcp-remote`, `tn-observability` |
 
-#### `ckan-client`
-Reusable CKAN Action API and DataStore client with configurable base host and path prefix.
+Each binary is 26–59 lines: initialise logging, choose a transport, choose portals. All
+substance is in the library crates, which is what makes the conformance suite able to
+build every server in-process with no network.
 
-#### `ins-client`
-XML request/response client for the INS statistics portal.
-
-#### `file-ingest`
-Spreadsheet/file parsing helpers for file-based portals.
-
-#### `html-crawl`
-HTML discovery and inventory crawling utilities.
-
-#### `observability`
-Structured logs, metrics helpers, tracing helpers.
-
-#### `cache`
-In-memory and disk cache abstractions.
-
-#### `validation`
-JSON Schema, SQL guard, input sanitation, and source-specific validation.
-
-### 4.2 Server crates
-```text
-servers/
-├── tn-datagovtn-mcp/
-├── tn-agridata-mcp/
-├── tn-ins-mcp/
-├── tn-transport-mcp/
-├── tn-openculture-mcp/
-├── tn-interieur-mcp/
-├── tn-environnement-mcp/
-├── tn-industrie-mcp/
-└── tn-registre-mcp/
-```
-
-Each server crate should be a thin orchestration layer that wires shared crates to portal-specific tools.
+No binary exists for MCP-06 (interior), MCP-08 (industrie), MCP-09 (registre) or MCP-10
+(openbaladiati) — see `docs/04-ops-reference/PORTAL-MATRIX.md` for why.
 
 ## 5. Binary strategy
-### Option 1 — one bundled binary
-A single `tunisia-gov-data-mcp` binary exposes a curated cross-portal tool surface.
 
-### Option 2 — one binary per portal
-Useful for testing, debugging, and specialist installation.
+Both shapes ship, from one workspace: `tn-opendata-mcp` bundles the four CKAN portals,
+and four single-portal binaries exist for debugging and specialist installs. The bundle
+is not merely convenient — because the national catalog harvests the sector portals, it
+can answer from a sibling when one portal is down, which a single-portal binary cannot.
 
-### Recommended strategy
-Use both: one default bundled binary and optional portal-specific binaries built from the same workspace.
+## 6. Tool surface
 
-## 6. Tool-surface design
-### Default bundled tool set
-- search_tunisian_open_data
-- get_dataset_metadata
-- query_tabular_dataset
-- get_official_statistics
-- find_transport_stops
-- list_public_data_inventory
+Fifteen tools. The list is pinned by
+[`tests/conformance/golden/tool-surface.txt`](../../tests/conformance/golden/tool-surface.txt),
+which fails CI on any rename, and the counts are asserted against the README.
 
-### Portal-specific tools
-Keep specialized tools inside their owning server crate.
+| Server | Tools |
+|---|---|
+| `tn-opendata-mcp` | `list_portals`, `list_themes`, `search_tunisian_open_data`, `get_dataset_metadata`, `get_resource_schema`, `query_tabular_dataset`, `read_tabular_resource`, `find_cultural_sites`, `find_cultural_events` |
+| `tn-ins-mcp` | `list_ins_cubes`, `describe_ins_cube`, `search_ins_indicators`, `get_ins_observations` |
+| `tn-environnement-mcp` | `list_environment_inventories`, `read_environment_inventory` |
+
+Portal-specific tools stay in their owning crate. The two culture tools live in
+`tn-ckan-server` rather than a culture-only crate because they are CKAN calls against a
+pinned resource map, not a different protocol.
 
 ## 7. State and cache boundaries
-### Stateless by default
-CKAN discovery and many read-only queries should remain stateless.
 
-### Stateful where required
-- INS catalogue cache.
-- Environment file cache.
-- Transport spatial index.
-- Register inventory cache.
-- Resource maps for MCP-02, MCP-04, MCP-05, and MCP-08.
+Stateless by default: CKAN discovery and row queries hold nothing between calls.
 
-### Rule
-A stateful cache must have a single owner and clear refresh rules.
+Stateful where the cost is real:
 
-## 8. Tests directory map
+| Cache | Where | Policy |
+|---|---|---|
+| INS catalogue and indicator dictionary | `tn-ins-client` | Disk when `TN_INS_CACHE_DIR` is set, memory otherwise. 67 KB + 2.3 MB from a slow portal. |
+| Parsed spreadsheets | `tn-ckan-server`, `tn-html-crawl` | Memory, TTL from `tn_cache::policy::presets` |
+| Culture resource map | `crates/tn-ckan-server/resources/openculture.toml` | Committed, not cached — revalidated by a live test |
+
+Rules, enforced structurally rather than by convention: a stateful cache has a single
+owner (`DiskStore::open` takes a lockfile), and a partial result cannot be published —
+`insert_complete` is the only way in. See
+[`state-and-cache-policy.md`](./state-and-cache-policy.md).
+
+## 8. Tests
+
 ```text
 tests/
-├── unit/
-├── integration/
-├── contract/
-├── conformance/
-├── smoke/
-├── load/
-└── security/
+├── conformance/          the only populated suite: 17 tests across two files
+│   ├── golden/tool-surface.txt
+│   └── tests/{protocol,instrumentation}.rs
+├── contract/  integration/  load/  security/  smoke/  unit/
 ```
 
-## 9. Fixtures directory map
+The six empty directories are M1 scaffolding. Per-crate tests live beside their crate in
+`crates/*/tests/`, which is where most of the suite is; the cross-cutting checks that
+compare servers *against each other* are what earn a top-level home.
+
+Live portal tests are feature-gated behind `live-tests` and `#[ignore]`, never in
+required CI — several portals are measurably flaky and would produce false failures.
+
+## 9. Fixtures
+
 ```text
 fixtures/
-├── ckan/
-├── ins/
-├── html/
-├── xlsx/
+├── ckan/    recorded Action API and DataStore responses, plus the 87-resource survey
+├── ins/     GetData / GetDataBorders request+response pairs
+├── html/    ministry pages for the crawl tests
+├── xlsx/    real upstream spreadsheets, including the malformed ones
 ├── csv/
 ├── json/
-└── sql/
+└── xml/
 ```
 
-## 10. Scripts directory map
+There is no `fixtures/sql/` — `datastore_search_sql` returns HTTP 500 upstream and is
+never called, so there is nothing to record.
+
+## 10. Scripts
+
 ```text
 scripts/
-├── refresh-resource-maps.sh
-├── run-live-smoke-tests.sh
-├── build-release.sh
-└── package-oci.sh
+├── check-docs.sh          doc-tree validation, both directions
+└── package-release.sh     build, archive and checksum one target
 ```
 
-## 11. Docs directory map
-```text
-docs/
-├── README.md
-├── ARCHITECTURE.md
-├── TRANSPORTS.md
-├── SECURITY-MODEL.md
-├── COMPATIBILITY.md
-├── TESTING-STRATEGY.md
-├── DEPLOYMENT.md
-├── OPERATIONS.md
-├── OBSERVABILITY.md
-├── PORTAL-MATRIX.md
-├── ENDPOINT-REFERENCE.md
-├── DATA-MODEL-REFERENCE.md
-├── KNOWN-LIMITATIONS.md
-├── RELEASE.md
-├── CLAUDE-CODE-PLAYBOOK.md
-├── CLAUDE-CODE-SETUP.md
-├── CLAUDE-CODE-TASK-SPEC.md
-├── CLAUDE-CODE-CHECKLIST.md
-├── CLAUDE-CODE-REVIEW-RUBRIC.md
-├── IMPLEMENTATION-WALKTHROUGH.md
-├── PORTAL-BY-PORTAL-IMPLEMENTATION.md
-├── RUST-SHARED-CRATES.md
-├── RESOURCE-MAP-WORKFLOW.md
-├── MCP-01-data-gov-tn.md
-├── MCP-02-agridata-tn-2.md
-├── MCP-03-ins-dataportal-3.md
-├── MCP-04-data-transport-tn-4.md
-├── MCP-05-openculture-gov-tn-5.md
-├── MCP-06-opendata-interieur-gov-tn-6.md
-├── MCP-07-environnement-gov-tn-7.md
-├── MCP-08-data-industrie-gov-tn-8.md
-├── MCP-09-registre-data-gov-tn-9.md
-├── 00-MCP-FAMILY-MANIFEST.md
-└── Documentation-Tree-Summary.md
-```
+Two, not four. Resource-map refresh is a live test
+(`cargo test -p tn-ckan-server --features live-tests --test resource_map_live`) rather
+than a script, because it needs to assert, not just report. Release build and OCI
+packaging are workflow steps in `release.yml`.
 
-## 12. GitHub Actions map
+## 11. Docs
+
+The authoritative map is [`docs/00-index/DOCS-INDEX.md`](../00-index/DOCS-INDEX.md), and
+it is enforced in both directions by `scripts/check-docs.sh`. It is not duplicated here —
+a second copy of a file listing is exactly the thing that went stale in this document
+before.
+
+## 12. GitHub Actions
+
 ```text
 .github/workflows/
-├── ci.yml
-├── live-smoke.yml
-├── release.yml
-├── security-scan.yml
-└── docs-check.yml
+├── ci.yml              format, clippy -D warnings, test, MSRV, safety guards
+├── docs-check.yml      scripts/check-docs.sh
+├── security-scan.yml   cargo-audit, cargo-deny
+└── release.yml         build 5 targets, SBOM, SLSA provenance, publish, OCI image
 ```
 
-### Workflow responsibilities
-- `ci.yml`: format, lint, test, fixtures.
-- `live-smoke.yml`: optional portal smoke tests.
-- `release.yml`: build, sign, package, publish.
-- `security-scan.yml`: dependency and vulnerability checks.
-- `docs-check.yml`: validate documentation links and tree consistency.
+Four, not five. There is no `live-smoke.yml`: live portal checks are the `live-tests`
+feature, run deliberately before a release rather than on a schedule against portals that
+return 503 for minutes at a time.
 
-## 13. Ownership model
-### Shared crates owners
-Platform/core maintainers.
+## 13. Ownership
 
-### Server crates owners
-Portal-specific maintainers or the same team if the repo is small.
+See [`CODEOWNERS`](../../CODEOWNERS). Shared crates and release signing sit with the core
+maintainers; specs sit with whoever last probed the portal.
 
-### Docs owners
-The architecture lead and documentation lead.
+## 14. Work order
 
-### Release owners
-The maintainer responsible for signing and publishing artifacts.
+1. Read [`docs/00-index/00-MCP-FAMILY-MANIFEST.md`](../00-index/00-MCP-FAMILY-MANIFEST.md).
+2. Read [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) before trusting any
+   endpoint claim.
+3. Read the target spec in `docs/02-server-specs/`.
+4. Change shared crates first, then the portal crate, then the binary.
+5. Add tests and fixtures in the same commit as the behaviour.
+6. Update the docs the change makes wrong — including this file, if it touches the
+   inventory.
+7. `cargo test --workspace && cargo test --workspace --doc && ./scripts/check-docs.sh`.
 
-## 14. Claude work order
-1. Read `docs/00-MCP-FAMILY-MANIFEST.md`.
-2. Read the program-level docs.
-3. Read the target MCP spec.
-4. Implement or revise shared crates first.
-5. Implement the target server crate.
-6. Add tests and fixtures.
-7. Update docs.
-8. Run release validation.
+## 15. Repo stance
 
-## 15. Recommended repo stance
-This repo should behave like a **monorepo with clear internal boundaries**, not as a loose folder of unrelated projects.
+A monorepo with enforced internal boundaries, not a folder of related projects. The
+boundaries are checked: `dependency-matrix.md` states who may depend on whom,
+`unsafe_code = "forbid"` and the denied clippy lints apply workspace-wide, and CI greps
+for the shortcuts that would quietly undo the security model.

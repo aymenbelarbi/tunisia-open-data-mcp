@@ -14,8 +14,8 @@
 | 03 INS | Live — Prognoz POX, 78 cubes, HTTP only |
 | 04 transport | Live at corrected host, 136 datasets |
 | 05 openculture | Live — CKAN 2.5.3, 328 datasets, HTTP only |
-| 06 interieur | Live, no API — CakePHP scrape, 210 datasets |
+| 06 interieur | No API — CakePHP, 210 datasets. **Unreachable since 2026-08-03** (RECON § 6.2) |
 | 07 environnement | Live — 7 xlsx files at corrected path |
 | 08 industrie | **Dead** — Drupal 7, failed database |
-| 09 registre | Live but near-empty — 6 entries, 3 test, 0 open |
+| 09 registre | Near-empty — 6 entries, 3 test, 0 open. **Unreachable since 2026-08-03** (RECON § 6.2) |
 | 10 openbaladiati | No API — WordPress; reached via MCP-01 |

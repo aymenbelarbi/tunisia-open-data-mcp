@@ -1,80 +1,47 @@
-# Tunisia MCP Documentation Tree Summary
+# Documentation Tree Summary
 
-## Manifest
-- `TUNISIA-MCP-MANIFEST.md`
+What each numbered directory is *for*, and in what order to read them.
 
-## Layer 1 — Program-level docs
-- `README.md`
-- `DOCS-INDEX.md`
-- `ARCHITECTURE.md`
-- `TRANSPORTS.md`
-- `SECURITY-MODEL.md`
-- `COMPATIBILITY.md`
-- `TESTING-STRATEGY.md`
+The list of files is not here — it is in [`DOCS-INDEX.md`](./DOCS-INDEX.md), which
+`scripts/check-docs.sh` enforces in both directions. This document answers "which layer do
+I need?"; the index answers "which file?".
 
-## Layer 2 — Server-level specs
-- `MCP-01-data-gov-tn.md`
-- `MCP-02-agridata-tn-2.md`
-- `MCP-03-ins-dataportal-3.md`
-- `MCP-04-data-transport-tn-4.md`
-- `MCP-05-openculture-gov-tn-5.md`
-- `MCP-06-opendata-interieur-gov-tn-6.md`
-- `MCP-07-environnement-gov-tn-7.md`
-- `MCP-08-data-industrie-gov-tn-8.md`
-- `MCP-09-registre-data-gov-tn-9.md`
+## The layers
 
-## Layer 3 — Build/playbook docs
-- `CLAUDE-CODE-PLAYBOOK.md`
-- `CLAUDE-CODE-SETUP.md`
-- `CLAUDE-CODE-TASK-SPEC.md`
-- `CLAUDE-CODE-CHECKLIST.md`
-- `CLAUDE-CODE-REVIEW-RUBRIC.md`
-- `IMPLEMENTATION-WALKTHROUGH.md`
-- `PORTAL-BY-PORTAL-IMPLEMENTATION.md`
-- `RUST-SHARED-CRATES.md`
-- `RESOURCE-MAP-WORKFLOW.md`
+| Layer | Directory | Holds | Read it when |
+|---|---|---|---|
+| 0 | `00-index/` | This file, `DOCS-INDEX.md`, and the family manifest | You are looking for something and do not know its name |
+| 1 | `01-program/` | Cross-family policy: architecture, transports, security model, compatibility, testing strategy | **Before any implementation.** These constrain every server. |
+| 2 | `02-server-specs/` | One spec per portal, `MCP-01` … `MCP-10`, each with an implementation-status block | Before building or changing one portal's server |
+| 3 | `03-build-playbook/` | Guidance that spans more than one MCP: the crate list, the resource-map workflow, the build checklists | While coding |
+| 4 | `04-ops-reference/` | Deployment, operations, observability, portal matrix, endpoint and data-model references, known limitations, release | When deploying, monitoring or troubleshooting |
+| 5 | `05-architecture/` | Repo-wide technical decisions too large for `ARCHITECTURE.md`: the crate inventory, dependency rules, cache policy | When adding a crate, a dependency edge, or a cache |
+| 6 | `06-runbooks/` | Procedures a human executes: startup, smoke tests, troubleshooting, cache refresh, incident response | When something is wrong at 3 a.m. |
+| 7 | `07-reference/` | **Measured evidence** — `RECON-2026-08.md` — and the compact lookups derived from it | **Before trusting any endpoint claim anywhere else** |
+| 9 | `09-archive/` | Superseded material, kept discoverable and clearly inactive. The only directory exempt from the index check. | Rarely |
 
-## Layer 4 — Ops/reference docs
-- `DEPLOYMENT.md`
-- `OPERATIONS.md`
-- `OBSERVABILITY.md`
-- `PORTAL-MATRIX.md`
-- `ENDPOINT-REFERENCE.md`
-- `DATA-MODEL-REFERENCE.md`
-- `KNOWN-LIMITATIONS.md`
-- `RELEASE.md`
+There is no layer 8. Nothing is generated into the doc tree: diagrams are mermaid blocks
+inside the document that needs them, so a diagram cannot drift from its prose.
 
-## How to use the tree
-- Read Layer 1 before any implementation.
-- Read the relevant Layer 2 spec before each MCP build.
-- Use Layer 3 while coding with Claude Code.
-- Use Layer 4 when deploying, monitoring, or troubleshooting.
+## Precedence, when two documents disagree
 
-## Git repos to create
+1. **`07-reference/RECON-2026-08.md`** — a dated live probe beats any claim derived from
+   it. Five endpoints that earlier specs labelled "Confirmed" turned out to be wrong; this
+   ordering is why that is now findable rather than load-bearing.
+2. **The tree itself** for inventories — `Cargo.toml`, `scripts/`, `.github/workflows/`,
+   and `tests/conformance/golden/tool-surface.txt`. Any document listing crates, binaries,
+   tools or scripts is derived and is regenerated, never hand-edited.
+3. **`01-program/`** for policy.
+4. **`02-server-specs/`** for one portal's design intent, with its implementation-status
+   block for what actually shipped.
 
-### 1. `tn-mcp-monorepo`
-Primary Rust implementation workspace. This should be the main repo Claude works in.
+## One repository
 
-### 2. `tn-mcp-docs`
-Documentation-only repository if you want the docs separated from code.
-
-### 3. `tn-mcp-specs`
-Canonical per-MCP specification repository if you want specs versioned independently.
-
-### 4. `tn-mcp-shared-crates`
-Shared Rust crates for CKAN, INS, file ingestion, and common protocol logic.
-
-### 5. `tn-mcp-servers`
-Portal-specific server crates and binaries.
-
-### 6. `tn-mcp-ops`
-Deployment, observability, release, and operator automation.
-
-### 7. `tn-mcp-eval`
-Testing harnesses, fixtures, conformance checks, and benchmarks.
-
-### 8. `tn-mcp-examples`
-Sample client configs, example prompts, and minimal usage demos.
-
-## Recommendation
-If you want the cleanest workflow, use **one monorepo** for code and keep the docs either inside that repo or in a sibling docs repo. Only split into multiple repos if you need distinct maintainers, release cadences, or access boundaries.
+This is a monorepo and stays one. An earlier draft of this file proposed splitting into
+eight repositories — separate docs, specs, shared crates, servers, ops, eval and examples.
+That would have been wrong here for a concrete reason rather than a stylistic one: the
+conformance suite builds every server in-process and compares them *against each other*,
+and the golden tool surface spans all three server crates. Both checks require one
+workspace. Splitting would trade the family's only cross-server guarantees for repository
+boundaries nobody needs — there is one maintainer group, one release cadence, and one
+access boundary.

@@ -29,5 +29,5 @@ For local stdio MCPs, the binary should be invokable directly from the client co
 
 ## Working directory expectations
 - Use a single workspace root.
-- Keep generated artifacts in `output/`.
+- Nothing is generated into the tree. Build output goes to `target/`, release archives to `dist/`; neither is committed.
 - Keep fixture files under a dedicated tests directory.

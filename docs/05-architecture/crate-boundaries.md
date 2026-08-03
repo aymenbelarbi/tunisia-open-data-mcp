@@ -1,19 +1,24 @@
-# tunisia-gov-data-mcp Deep Folder Architecture
+# tn-gov-data-mcp Deep Folder Architecture
 
 ## 1. Repository goals
-This repository should be a durable monorepo for the Tunisia open-data MCP family, with a clean separation between source code, generated artifacts, documentation, fixtures, test assets, and release automation.
+This repository should be a durable monorepo for the Tunisia open-data MCP family, with a clean separation between source code, documentation, fixtures, test assets, and release automation.
 
 ## 2. Top-level tree
 ```text
-tunisia-gov-data-mcp/
+tn-gov-data-mcp/
 ├── Cargo.toml
 ├── Cargo.lock
+├── rust-toolchain.toml
+├── deny.toml
+├── Dockerfile
 ├── README.md
 ├── LICENSE
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
 ├── SECURITY.md
 ├── CODEOWNERS
+├── Claude.md
 ├── .gitignore
 ├── .editorconfig
 ├── docs/
@@ -23,9 +28,11 @@ tunisia-gov-data-mcp/
 ├── fixtures/
 ├── scripts/
 ├── examples/
-├── .github/
-└── output/
+└── .github/
 ```
+
+Build output goes to `target/` and release archives to `dist/`; neither is committed and
+neither is a project directory.
 
 ## 3. Where every previously created doc goes
 ### Root-level docs
@@ -63,7 +70,8 @@ docs/
 │   ├── MCP-06-opendata-interieur-gov-tn-6.md
 │   ├── MCP-07-environnement-gov-tn-7.md
 │   ├── MCP-08-data-industrie-gov-tn-8.md
-│   └── MCP-09-registre-data-gov-tn-9.md
+│   ├── MCP-09-registre-data-gov-tn-9.md
+│   └── MCP-10-openbaladiati-10.md
 ├── 03-build-playbook/
 │   ├── CLAUDE-CODE-PLAYBOOK.md
 │   ├── CLAUDE-CODE-SETUP.md
@@ -82,6 +90,7 @@ docs/
 │   ├── ENDPOINT-REFERENCE.md
 │   ├── DATA-MODEL-REFERENCE.md
 │   ├── KNOWN-LIMITATIONS.md
+│   ├── COMPATIBILITY.md   pointer to 01-program/
 │   └── RELEASE.md
 ├── 05-architecture/
 │   ├── repo-architecture.md
@@ -95,64 +104,20 @@ docs/
 │   ├── cache-refresh.md
 │   └── incident-response.md
 ├── 07-reference/
+│   ├── RECON-2026-08.md
 │   ├── endpoint-catalog.md
 │   ├── data-model-catalog.md
 │   ├── portal-matrix.md
 │   └── limitation-log.md
-├── 08-generated/
-│   ├── diagrams/
-│   ├── tables/
-│   └── exports/
-└── 09-archive/
-    ├── drafts/
-    └── superseded/
+└── 09-archive/          created when something is first superseded
 ```
 
-## 5. Recommended placement for each previously created file
-### 00-index
-- `00-MCP-FAMILY-MANIFEST.md`
-- `DOCS-INDEX.md`
-- `Documentation-Tree-Summary.md`
+## 5. Which document goes where
 
-### 01-program
-- `README.md`
-- `ARCHITECTURE.md`
-- `TRANSPORTS.md`
-- `SECURITY-MODEL.md`
-- `COMPATIBILITY.md`
-- `TESTING-STRATEGY.md`
-
-### 02-server-specs
-- `MCP-01-data-gov-tn.md`
-- `MCP-02-agridata-tn-2.md`
-- `MCP-03-ins-dataportal-3.md`
-- `MCP-04-data-transport-tn-4.md`
-- `MCP-05-openculture-gov-tn-5.md`
-- `MCP-06-opendata-interieur-gov-tn-6.md`
-- `MCP-07-environnement-gov-tn-7.md`
-- `MCP-08-data-industrie-gov-tn-8.md`
-- `MCP-09-registre-data-gov-tn-9.md`
-
-### 03-build-playbook
-- `CLAUDE-CODE-PLAYBOOK.md`
-- `CLAUDE-CODE-SETUP.md`
-- `CLAUDE-CODE-TASK-SPEC.md`
-- `CLAUDE-CODE-CHECKLIST.md`
-- `CLAUDE-CODE-REVIEW-RUBRIC.md`
-- `IMPLEMENTATION-WALKTHROUGH.md`
-- `PORTAL-BY-PORTAL-IMPLEMENTATION.md`
-- `RUST-SHARED-CRATES.md`
-- `RESOURCE-MAP-WORKFLOW.md`
-
-### 04-ops-reference
-- `DEPLOYMENT.md`
-- `OPERATIONS.md`
-- `OBSERVABILITY.md`
-- `PORTAL-MATRIX.md`
-- `ENDPOINT-REFERENCE.md`
-- `DATA-MODEL-REFERENCE.md`
-- `KNOWN-LIMITATIONS.md`
-- `RELEASE.md`
+Not repeated here. [`docs/00-index/DOCS-INDEX.md`](../00-index/DOCS-INDEX.md) is the
+single list, and `scripts/check-docs.sh` enforces it in both directions — an index entry
+with no file, and a file with no index entry. A second copy of that list in this file is
+how the tree above went stale the first time.
 
 ## 6. What to keep at repo root
 These should remain root-visible because they are high-trust, high-traffic files.
@@ -184,101 +149,51 @@ Maintenance and release helpers.
 ### `examples/`
 Sample client configs, prompts, and local usage examples.
 
-## 8. Suggested deeper subfolders
-### Under `crates/`
-```text
-crates/
-├── mcp-common/
-├── mcp-security/
-├── ckan-client/
-├── ins-client/
-├── file-ingest/
-├── html-crawl/
-├── observability/
-├── cache/
-└── validation/
-```
+## 8. The actual subfolders
 
-### Under `servers/`
-```text
-servers/
-├── tn-datagovtn-mcp/
-├── tn-agridata-mcp/
-├── tn-ins-mcp/
-├── tn-transport-mcp/
-├── tn-openculture-mcp/
-├── tn-interieur-mcp/
-├── tn-environnement-mcp/
-├── tn-industrie-mcp/
-└── tn-registre-mcp/
-```
+This section used to propose a layout. The layout now exists, and where the two disagreed
+the proposal was wrong — nine crate names that were renamed, three binaries never built,
+a `fixtures/sql/` for an endpoint that returns HTTP 500, and a `validate-doc-tree.sh`
+whose real name is `check-docs.sh`.
 
-### Under `tests/`
-```text
-tests/
-├── unit/
-├── integration/
-├── contract/
-├── conformance/
-├── smoke/
-├── load/
-└── security/
-```
+**The inventory lives in one place: [`repo-architecture.md`](./repo-architecture.md),
+regenerated from the tree.** Duplicating it here is what produced the drift, so this
+section states the *rules* and points at the list rather than repeating it.
 
-### Under `fixtures/`
-```text
-fixtures/
-├── ckan/
-├── ins/
-├── html/
-├── xlsx/
-├── csv/
-├── json/
-├── xml/
-└── sql/
-```
+| Directory | Rule |
+|---|---|
+| `crates/` | Every crate is prefixed `tn-`. A crate exists when two consumers need the same thing, or when a boundary must be enforceable (`tn-mcp-security`, `tn-http`). Not for symmetry. |
+| `servers/` | One directory per binary, each a thin `main.rs` that initialises logging, picks a transport and picks portals. Nothing depends on `servers/`. |
+| `tests/` | Only cross-cutting suites that compare servers *against each other*. Per-crate tests live in `crates/*/tests/`. |
+| `fixtures/` | One directory per upstream format actually recorded. A fixture directory with no fixtures is a claim that something was tested. |
+| `scripts/` | Only what a human runs by hand. Work that must *assert* belongs in a test; work that runs in CI belongs in a workflow step. |
+| `examples/` | One directory per client, plus `prompts/`. Configuration a reader can copy, not prose about configuration. |
 
-### Under `scripts/`
-```text
-scripts/
-├── refresh-resource-maps.sh
-├── run-live-smoke-tests.sh
-├── build-release.sh
-├── package-oci.sh
-└── validate-doc-tree.sh
-```
+## 9. Docs folders
 
-### Under `examples/`
-```text
-examples/
-├── claude-desktop/
-├── cursor/
-├── cli/
-└── prompts/
-```
+| Folder | For |
+|---|---|
+| `00-index/` | The index and the family manifest |
+| `01-program/` | Cross-family policy: architecture, security model, compatibility, testing strategy |
+| `02-server-specs/` | One spec per portal, `MCP-01` … `MCP-10` |
+| `03-build-playbook/` | Implementation guidance that applies across more than one MCP |
+| `04-ops-reference/` | Deployment, observability, release, known limitations |
+| `05-architecture/` | Repo-wide technical decisions too large for `ARCHITECTURE.md` |
+| `06-runbooks/` | Procedures a human executes |
+| `07-reference/` | Measured evidence and the compact lookups derived from it |
+| `09-archive/` | Superseded material, kept discoverable and clearly inactive |
 
-## 9. Docs folder additions you should consider
-The current docs set is sufficient, but the following folders add breadth and maintainability.
-
-### `05-architecture/`
-For repo-wide technical decisions that are too large for `ARCHITECTURE.md`.
-
-### `06-runbooks/`
-For operational procedures that should be executable by humans.
-
-### `07-reference/`
-For compact lookup docs derived from the main specs.
-
-### `08-generated/`
-For diagrams, tables, and exported artifacts produced during research or release.
-
-### `09-archive/`
-For deprecated drafts and superseded plans that should remain discoverable but clearly inactive.
+There is no `08-generated/`. Nothing is generated into the doc tree: diagrams are mermaid
+blocks inside the document that needs them, so a diagram cannot drift from its prose or
+outlive it.
 
 ## 10. Rules for file placement
-- Stable human-facing docs go under `docs/`.
-- Generated artifacts go under `docs/08-generated/` or `output/` during work, but only finalized materials should be committed.
-- Deprecated or replaced files go under `docs/09-archive/`.
+- Stable human-facing docs go under `docs/`, and every one of them must be named in
+  `docs/00-index/DOCS-INDEX.md` — `scripts/check-docs.sh` fails both an index entry with
+  no file and a file with no index entry.
+- Deprecated or replaced files go under `docs/09-archive/`, which is the only directory
+  exempt from the index check.
+- Build output goes to `target/` and `dist/`, neither committed.
 - Root should stay minimal and high-trust.
 - Per-MCP specs should never be buried inside portal code folders.
 
@@ -293,4 +208,4 @@ If you want maximum clarity for Claude and humans, use these committed docs fold
 - `docs/06-runbooks/`
 - `docs/07-reference/`
 
-The `08-generated/` and `09-archive/` folders can be added later if the repo grows.
+`09-archive/` is created when something is first superseded, rather than kept empty.

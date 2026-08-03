@@ -5,9 +5,11 @@ This file is the repository-aligned source of truth for how the MCP family docs 
 
 
 ## Repository contract
-The repository is a monorepo rooted at `tunisia-gov-data-mcp/` with top-level code, docs, fixtures, and release assets separated cleanly.
-The core doc tree is `docs/00-index/`, `docs/01-program/`, `docs/02-server-specs/`, `docs/03-build-playbook/`, `docs/04-ops-reference/`, `docs/05-architecture/`, `docs/06-runbooks/`, `docs/07-reference/`, `docs/08-generated/`, and `docs/09-archive/`.
+The repository is a monorepo rooted at `tn-gov-data-mcp/` with top-level code, docs, fixtures, and release assets separated cleanly.
+The core doc tree is `docs/00-index/`, `docs/01-program/`, `docs/02-server-specs/`, `docs/03-build-playbook/`, `docs/04-ops-reference/`, `docs/05-architecture/`, `docs/06-runbooks/`, and `docs/07-reference/`, plus `docs/09-archive/` when something is superseded.
 The server specs live only in `docs/02-server-specs/`, and the per-MCP markdown files must stay there rather than in portal code folders or ad hoc locations.
+
+Every document under `docs/` must be named in `docs/00-index/DOCS-INDEX.md`. `scripts/check-docs.sh` enforces both directions — an index entry with no file, and a file with no index entry — with `docs/09-archive/` exempt.
 
 ## File placement rules
 - Root only for high-trust repo files such as `README.md`, `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODEOWNERS`, `.gitignore`, and `.editorconfig`.
@@ -15,8 +17,8 @@ The server specs live only in `docs/02-server-specs/`, and the per-MCP markdown 
 - MCP spec files go in `docs/02-server-specs/`.
 - Build guidance, Claude prompts, and implementation checklists go in `docs/03-build-playbook/`.
 - Operational and runbook material goes in `docs/04-ops-reference/`, `docs/06-runbooks/`, and `docs/07-reference/`.
-- Generated diagrams, tables, and exports go in `docs/08-generated/`.
-- Superseded drafts go in `docs/09-archive/`.
+- Superseded drafts go in `docs/09-archive/`, which is created when first needed rather than kept empty.
+- Nothing is generated into the doc tree. Diagrams are mermaid blocks inside the document that needs them, so they cannot drift from their prose; there is no `docs/08-generated/`.
 
 ## Canonical MCP spec files
 The repository must contain these spec files in `docs/02-server-specs/`:
@@ -32,9 +34,12 @@ The repository must contain these spec files in `docs/02-server-specs/`:
 - `MCP-10-openbaladiati-10.md`
 
 ## Shared Rust architecture rules
-All MCP implementations are Rust binaries in `servers/`, with shared crates in `crates/`.
-CKAN-based MCPs share a reusable `ckan-client` crate, while INS uses its own `ins-client` crate, and file-ingestion sources use `file-ingest` plus `html-crawl` where appropriate.
+All MCP implementations are Rust binaries in `servers/`, with shared crates in `crates/`. Every crate and binary is prefixed `tn-`.
+CKAN-based MCPs share `tn-ckan-client` for the API and `tn-ckan-server` for the tools; INS uses `tn-ins-client`; file ingestion uses `tn-tabular`, with `tn-html-crawl` where a portal has no API.
 The architecture should stay modular: protocol adapter, tool registry, domain services, and infrastructure adapters are separate concerns.
+
+The authoritative lists are the tree itself — `crates/*/Cargo.toml`, `servers/*/Cargo.toml`, and `tests/conformance/golden/tool-surface.txt` for the tool surface. Any document repeating them is derived and must be regenerated from the tree, never edited by hand.
+See `docs/05-architecture/repo-architecture.md` for the current inventory.
 
 ## MCP family grouping
 ### Tier 1
