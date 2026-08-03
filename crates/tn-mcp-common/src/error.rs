@@ -217,11 +217,159 @@ pub fn failure_content(failure: &ToolFailure) -> Vec<ContentBlock> {
     vec![ContentBlock::text(failure.message.clone())]
 }
 
+/// An error and everything underneath it, as one sentence.
+///
+/// # Why this exists
+///
+/// `thiserror`'s `Display` prints **only the outermost message**. A `#[source]`
+/// chain is captured and then silently dropped by the `e.to_string()` that
+/// turns an error into a diagnostic — which is precisely where the cause was
+/// needed.
+///
+/// The case that produced this: two portals became unreachable and
+/// `list_portals` — the tool whose entire job is answering *why* a portal
+/// cannot be reached — said:
+///
+/// ```text
+/// transport failure contacting catalog.agridata.tn after 5 attempt(s)
+/// ```
+///
+/// The real cause was three levels down and named the problem exactly:
+///
+/// ```text
+/// invalid peer certificate: Other(OtherError(NameConstraintViolation))
+/// ```
+///
+/// One is a shrug; the other tells an operator behind an intercepting proxy
+/// what to fix. Diagnosing it without the chain took two wrong hypotheses about
+/// the TLS stack, both refuted by reading vendored source that had nothing to
+/// do with it.
+///
+/// Causes are joined with `: `, each appearing once — a chain that repeats its
+/// parent's text (common when a wrapper adds no information) is deduplicated,
+/// because `a: a: b` reads as two problems.
+///
+/// ```
+/// # use tn_mcp_common::describe_with_causes;
+/// #[derive(Debug, thiserror::Error)]
+/// #[error("outer")]
+/// struct Outer(#[source] Inner);
+/// #[derive(Debug, thiserror::Error)]
+/// #[error("inner detail")]
+/// struct Inner;
+///
+/// assert_eq!(describe_with_causes(&Outer(Inner)), "outer: inner detail");
+/// ```
+#[must_use]
+pub fn describe_with_causes(error: &(dyn std::error::Error + 'static)) -> String {
+    // Bounded: a cyclic or pathologically deep chain must not produce an
+    // unbounded string that then travels to a model's context.
+    const MAX_DEPTH: usize = 8;
+
+    let mut parts: Vec<String> = Vec::new();
+    let mut current: Option<&(dyn std::error::Error + 'static)> = Some(error);
+
+    while let Some(err) = current {
+        if parts.len() >= MAX_DEPTH {
+            parts.push("…".to_owned());
+            break;
+        }
+        let text = err.to_string();
+        // A wrapper whose Display repeats its source adds nothing.
+        if !parts.contains(&text) {
+            parts.push(text);
+        }
+        current = err.source();
+    }
+
+    parts.join(": ")
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    // ------------------------------------------------------ cause chains
+
+    /// The exact shape that lost the diagnosis: three levels, with the only
+    /// useful text at the bottom.
+    #[derive(Debug, thiserror::Error)]
+    #[error("transport failure contacting {host} after 5 attempt(s)")]
+    struct Transport {
+        host: &'static str,
+        #[source]
+        source: Connect,
+    }
+    #[derive(Debug, thiserror::Error)]
+    #[error("client error (Connect)")]
+    struct Connect(#[source] Tls);
+    #[derive(Debug, thiserror::Error)]
+    #[error("invalid peer certificate: NameConstraintViolation")]
+    struct Tls;
+
+    #[test]
+    fn the_cause_a_reader_needs_survives_to_the_diagnostic() {
+        let error = Transport {
+            host: "catalog.agridata.tn",
+            source: Connect(Tls),
+        };
+
+        // What `to_string()` gives, and why it is not an answer: it restates
+        // the question `list_portals` was asked.
+        assert_eq!(
+            error.to_string(),
+            "transport failure contacting catalog.agridata.tn after 5 attempt(s)"
+        );
+
+        let described = describe_with_causes(&error);
+        assert!(
+            described.contains("NameConstraintViolation"),
+            "the actionable cause was dropped: {described}"
+        );
+        assert_eq!(
+            described,
+            "transport failure contacting catalog.agridata.tn after 5 attempt(s): \
+             client error (Connect): invalid peer certificate: NameConstraintViolation"
+        );
+    }
+
+    #[test]
+    fn a_wrapper_that_repeats_its_source_is_not_printed_twice() {
+        #[derive(Debug, thiserror::Error)]
+        #[error("same text")]
+        struct Outer(#[source] Inner);
+        #[derive(Debug, thiserror::Error)]
+        #[error("same text")]
+        struct Inner;
+
+        // `same text: same text` reads as two problems.
+        assert_eq!(describe_with_causes(&Outer(Inner)), "same text");
+    }
+
+    #[test]
+    fn a_deep_chain_is_bounded_rather_than_unbounded() {
+        // This string can reach a model's context. A pathological chain must
+        // not be able to fill it.
+        #[derive(Debug)]
+        struct Deep(usize);
+        impl std::fmt::Display for Deep {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                write!(f, "level {}", self.0)
+            }
+        }
+        impl std::error::Error for Deep {
+            fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+                // Deliberately unbounded: 0 never terminates downward.
+                Some(Box::leak(Box::new(Deep(self.0 + 1))))
+            }
+        }
+
+        let described = describe_with_causes(&Deep(0));
+        assert!(described.ends_with('…'), "not truncated: {described}");
+        assert!(described.len() < 200, "{} chars", described.len());
+    }
 
     /// Every kind, and which side of `call_tool`'s return type it must land on.
     ///

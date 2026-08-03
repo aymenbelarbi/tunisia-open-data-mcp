@@ -58,6 +58,47 @@ echo | openssl s_client -connect catalog.agridata.tn:443 -servername catalog.agr
 
 If the issuer is not the portal's real CA, the chain you are debugging is not the portal's.
 
+### `NameConstraintViolation`, and why curl disagrees with the server
+
+The specific failure an intercepting proxy produces most often here:
+
+```
+invalid peer certificate: Other(OtherError(NameConstraintViolation))
+```
+
+The middlebox's CA carries **name constraints** — a permitted-subtree list bounding which
+domains it may issue for — and the portal you are reaching is outside it. rustls enforces
+name constraints; OpenSSL historically does not apply them to the same extent, so **curl
+succeeds against the same host that these servers reject**. That divergence is the
+signature: if `curl` returns 200 and `list_portals` reports the portal unavailable, this is
+almost certainly why.
+
+Observed on 2026-08-03 in a sandbox whose egress gateway MITMs all outbound TLS:
+`catalog.agridata.tn` and `catalogue-data.transport.tn` failed from the client while curl
+fetched both. `catalog.data.gov.tn` kept working, because its pinned profile takes a
+different verification path.
+
+**Do not "fix" this by relaxing verification.** The name constraint is doing its job;
+the CA is not authorised for that name. Either add the middlebox CA to the system trust
+store with constraints that cover the portals, or route these hosts around the proxy.
+CI fails the build if a verification bypass appears anywhere in the tree.
+
+`list_portals` reports the full cause chain, so the certificate error is visible without
+attaching a debugger:
+
+```sh
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"cli","version":"0"}}}' \
+  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_portals","arguments":{}}}' \
+  | tn-opendata-mcp 2>/dev/null | tail -1
+```
+
+It did not always. Until `describe_with_causes` landed, the reason was the outermost
+message alone — *"transport failure contacting catalog.agridata.tn after 5 attempt(s)"* —
+which restates the question. `thiserror`'s `Display` prints one level, and the
+`e.to_string()` that built the diagnostic discarded the rest.
+
 **Observed example.** `catalog.agridata.tn` and `catalogue-data.transport.tn` fail with
 `InvalidCertificate(Other(OtherError(NameConstraintViolation)))` behind an intercepting
 proxy, and succeed on the same machine with proxy variables unset. Their own chains

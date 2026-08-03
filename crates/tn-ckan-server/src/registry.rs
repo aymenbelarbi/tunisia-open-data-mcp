@@ -204,8 +204,19 @@ impl PortalRegistry {
 
 /// Connect to one portal, flattening every failure into a readable reason.
 async fn connect_one(profile: &PortalProfile) -> Result<CkanClient, String> {
-    let config = profile.client_config().map_err(|e| e.to_string())?;
-    CkanClient::connect(config).await.map_err(|e| e.to_string())
+    // `describe_with_causes`, not `to_string()`. This string is what
+    // `list_portals` reports as `unavailable_reason`, and that tool exists to
+    // answer *why* a portal cannot be reached. `to_string()` on a `thiserror`
+    // type prints only the outermost message, so the answer used to be
+    // "transport failure contacting catalog.agridata.tn after 5 attempt(s)" —
+    // a restatement of the question — while the captured `#[source]` said
+    // "invalid peer certificate: NameConstraintViolation", which is actionable.
+    let config = profile
+        .client_config()
+        .map_err(|e| tn_mcp_common::describe_with_causes(&e))?;
+    CkanClient::connect(config)
+        .await
+        .map_err(|e| tn_mcp_common::describe_with_causes(&e))
 }
 
 #[cfg(test)]
