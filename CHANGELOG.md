@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Added — `find_cultural_sites` and `find_cultural_events`
+- Two tools over the pinned culture resources: search by name or within a radius of a
+  point, returning coordinates, venue and category where the portal records them. **1,210
+  sites and 67 events**, verified live.
+- Every row names the dataset it came from. These merge resources of different years and
+  regions — a 2019 festival list and a 2024 one — and a row without its source cannot be
+  checked or cited.
+- A resource that vanishes or drifts is reported per resource, as a field *and* a caveat;
+  the others still answer. Silently returning what works would show 190 archaeological
+  sites with no hint that 929 monuments are missing from the same answer.
+- Rows with no name, no coordinates, or coordinates outside Tunisia are dropped rather than
+  returned with placeholders — an unnamed point at (0, 0) is in the Gulf of Guinea.
+
+### Fixed — two bugs only a live end-to-end count could find
+- **Degrees-minutes-seconds coordinates were being dropped.** The largest pinned resource
+  stores all 929 of its coordinates as `36°55'3.90"N`; a decimal-only parser discarded every
+  one, and the tool still returned a plausible-looking 281 results from the other resources.
+  Now parsed, recovering 929 rows.
+- **239 of 302 national museums had no name.** The French column is populated for 63 rows
+  and the Arabic one for the rest, so a single name column lost four fifths of them. The map
+  now declares an explicit `name_fallback`.
+- The diagnostic that found these was itself wrong first: it counted rows with its own copy
+  of the mapping logic, so it agreed with itself and reported nothing. It now goes through
+  the real tool.
+
 ### Added — `tn-ckan-server` resource map
 - `resources/openculture.toml` pins nine of the culture portal's eighty-seven queryable
   resources — the ones that answer "where is it and what is it called", 1,519 rows — with

@@ -150,6 +150,40 @@ impl CkanMcpServer {
         }
     }
 
+    /// Find permanent cultural places.
+    #[tool(
+        name = "find_cultural_sites",
+        description = "Find Tunisian museums, classified monuments, archaeological sites and \
+                       regional libraries by name or near a point, with coordinates. Reads \
+                       five pinned resources on the culture portal — 1,452 rows — rather than \
+                       returning datasets to search yourself. Use find_cultural_events for \
+                       festivals, which are dated rather than permanent."
+    )]
+    pub async fn find_cultural_sites(
+        &self,
+        Parameters(args): Parameters<crate::culture::FindArgs>,
+    ) -> Result<Json<ResultEnvelope<crate::culture::CulturalPlaces>>, ToolFailure> {
+        let client = self.registry.client(PortalId::Openculture)?;
+        crate::culture::find_json(&std::sync::Arc::new(client.clone()), "sites", &args).await
+    }
+
+    /// Find dated cultural events.
+    #[tool(
+        name = "find_cultural_events",
+        description = "Find Tunisian festivals by name or near a point, with coordinates, venue \
+                       and category where the portal records them. Reads four pinned resources \
+                       covering Nabeul, Sousse, Tozeur and a national list. Each row names the \
+                       dataset it came from, because these cover different years and regions. \
+                       Use find_cultural_sites for museums and monuments."
+    )]
+    pub async fn find_cultural_events(
+        &self,
+        Parameters(args): Parameters<crate::culture::FindArgs>,
+    ) -> Result<Json<ResultEnvelope<crate::culture::CulturalPlaces>>, ToolFailure> {
+        let client = self.registry.client(PortalId::Openculture)?;
+        crate::culture::find_json(&std::sync::Arc::new(client.clone()), "events", &args).await
+    }
+
     /// The portals this server can reach.
     #[must_use]
     pub fn registry(&self) -> &PortalRegistry {

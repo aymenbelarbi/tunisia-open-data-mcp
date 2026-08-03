@@ -46,6 +46,14 @@ use std::collections::BTreeMap;
 pub enum Field {
     /// What the thing is called.
     Name,
+    /// A second name column, used when the first is empty for a row.
+    ///
+    /// Not a nicety. `liste-et-localisation-de-musees-nationaux` populates
+    /// `musse_name_f` for 63 of its 302 rows and `musee_name_a` for the rest,
+    /// so a single name column loses four fifths of the national museums.
+    /// Declared in the map rather than inferred, because *which* column is the
+    /// fallback is a judgement about the data, not a rule.
+    NameFallback,
     /// Decimal degrees north.
     Latitude,
     /// Decimal degrees east.
@@ -58,8 +66,9 @@ pub enum Field {
 
 impl Field {
     /// Every field, for exhaustive resolution.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Name,
+        Self::NameFallback,
         Self::Latitude,
         Self::Longitude,
         Self::Venue,
@@ -71,6 +80,7 @@ impl Field {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Name => "name",
+            Self::NameFallback => "name_fallback",
             Self::Latitude => "latitude",
             Self::Longitude => "longitude",
             Self::Venue => "venue",
@@ -141,6 +151,9 @@ pub fn resolve(field: Field, columns: &[String]) -> Option<String> {
         Field::Longitude => &["longitude", "longtitude", "x"],
         Field::Venue => &["espace", "lieu", "الفضاء", "المكان/الفضاء", "adresse"],
         Field::Category => &["categorie", "categories", "categoris", "type", "طبيعةالعرض"],
+        // Only ever set explicitly in the map; there is no sensible way to
+        // guess which of two name columns should be the fallback.
+        Field::NameFallback => &[],
         // Name columns that do not begin with `nom`, every one measured on the
         // live portal. French before Arabic, for the reason given in
         // `a_latin_name_is_preferred_over_an_arabic_one_when_both_exist`.

@@ -35,6 +35,7 @@
 //! ```
 
 mod columns;
+mod culture;
 mod discovery;
 mod profile;
 mod registry;
@@ -44,6 +45,7 @@ mod runtime;
 mod server;
 
 pub use columns::{Field, has_coordinates, resolve, resolve_all};
+pub use culture::{CulturalPlace, CulturalPlaces, FindArgs, find as find_cultural};
 pub use discovery::{DatasetSummary, ResourceSummary, SearchArgs, SearchResults};
 pub use profile::{DatastoreCoverage, PortalId, PortalProfile};
 pub use registry::{PortalRegistry, PortalStatus};

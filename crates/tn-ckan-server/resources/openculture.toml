@@ -46,6 +46,9 @@ title = "Liste des monuments classés de Tunisie"
 rows_when_surveyed = 929
 # `Nom_du_site` is the site the monument stands on; `Nom_monument` is the
 # monument itself, which is what someone searching for one means.
+#
+# The coordinates here are degrees-minutes-seconds — `36°55'3.90"N` — not
+# decimal, unlike every other resource in this file. All 929 rows.
 columns = { name = "Nom_monument", latitude = "Latitude", longitude = "Longitude" }
 
 [[resource]]
@@ -65,7 +68,11 @@ title = "Liste et Localisation des Musées nationaux"
 rows_when_surveyed = 302
 # `musse_name_f` is the portal's spelling. The Arabic sibling is
 # `musee_name_a`, correctly spelled, which is how the typo is identifiable.
-columns = { name = "musse_name_f", latitude = "lattitude", longitude = "longitude" }
+#
+# The French column is populated for only 63 of the 302 rows, so the Arabic one
+# is a fallback rather than a translation — without it, four fifths of the
+# national museums have no name and are dropped.
+columns = { name = "musse_name_f", name_fallback = "musee_name_a", latitude = "lattitude", longitude = "longitude" }
 
 [[resource]]
 collection = "sites"
