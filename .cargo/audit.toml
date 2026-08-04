@@ -1,0 +1,29 @@
+# cargo-audit configuration.
+#
+# `cargo audit --deny warnings` runs in CI, so an *informational* advisory —
+# unmaintained, unsound, notice — fails the build exactly like a vulnerability
+# would. That is the setting this project wants: an unmaintained dependency is
+# news, and news should arrive as a failure once rather than as a line nobody
+# reads every time.
+#
+# It also means every acceptance has to be written down here, which is the
+# point. `deny.toml` carries the same list for `cargo deny check advisories`;
+# the two tools do not share a config, so both are kept in step deliberately.
+
+[advisories]
+ignore = [
+    # RUSTSEC-2026-0192 — `ttf-parser` is unmaintained. Accepted 2026-08-04.
+    #
+    # No vulnerability: `informational = "unmaintained"`, `patched = []`. The
+    # author has said the crate will receive no further fixes. It is itself
+    # `#![forbid(unsafe_code)]`.
+    #
+    # Reached only as ttf-parser <- lopdf (feature `wasm_js`) <- pdf-extract,
+    # and not removable here: `pdf-extract` 0.12 is the newest release and pins
+    # `lopdf ^0.42`, while `lopdf` 0.44 still depends on `ttf-parser ^0.25.1`.
+    # The advisory's suggested successor, `skrifa`, is an upstream migration.
+    #
+    # Full reasoning, including what bounds the exposure and when to revisit,
+    # is in `deny.toml` and `docs/01-program/SECURITY-MODEL.md`.
+    "RUSTSEC-2026-0192",
+]

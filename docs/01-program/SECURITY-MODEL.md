@@ -31,6 +31,44 @@ Two dependencies were added after this document was written, both deliberately:
 layer, and nothing else. Each addition is a supply-chain decision and is recorded
 in `CHANGELOG.md` with the measurement that justified it.
 
+## Accepted advisories
+
+`cargo audit --deny warnings` and `cargo deny check advisories` both run in CI, so
+an *informational* advisory fails the build exactly like a vulnerability. Anything
+accepted therefore has to be written down in three places that agree:
+`.cargo/audit.toml`, `deny.toml`, and here.
+
+| Advisory | Crate | Kind | Accepted | Revisit |
+|---|---|---|---|---|
+| [RUSTSEC-2026-0192](https://rustsec.org/advisories/RUSTSEC-2026-0192) | `ttf-parser` 0.25.1 | **unmaintained**, not a vulnerability | 2026-08-04 | when `pdf-extract` publishes past 0.12, or if the advisory becomes a vulnerability |
+
+**What it is.** The author has stated `ttf-parser` will receive no further fixes.
+`patched = []` because there is nothing to patch — no CVE, no known defect. The
+crate is itself `#![forbid(unsafe_code)]`.
+
+**Why it is not removable here.** The path is
+`ttf-parser ← lopdf` (feature `wasm_js`) `← pdf-extract ← tn-tabular`. `pdf-extract`
+0.12 is the newest release and pins `lopdf ^0.42`; `lopdf` 0.44 still depends on
+`ttf-parser ^0.25.1`, so upgrading would not help even if the pin allowed it. The
+feature that pulls it is chosen by `pdf-extract`. The advisory names `skrifa` as
+the successor — an upstream migration, not a change this repository can make.
+
+**What is being accepted, and what bounds it.** The alternative is dropping
+`read_pdf_resource`, and with it the 419 PDF resources on the national catalog —
+96% of which carry a text layer, measured before the dependency was added. A font
+parser inside a PDF extractor does see untrusted government files, so the exposure
+is real but bounded *before* the parser is reached: byte cap, `%PDF` magic sniff,
+page and per-page character caps (`tn_tabular::IngestLimits`). An unmaintained
+parser will not get a fix if a defect is found in it, which is the actual cost of
+this acceptance and the reason it carries a revisit condition rather than a
+permanent exemption.
+
+**This was not caught before it merged.** The dependency landed on 2026-08-03 and
+the advisory had been published on 2026-06-28; the security workflow went red on
+that commit and stayed red for six more. Local gates were run and CI was not
+looked at. The `portal-drift` and `security-scan` workflows are only useful if
+someone reads them.
+
 ## Transport confidentiality
 
 Two portals serve no HTTPS at all — `www.openculture.gov.tn` and `dataportal.ins.tn`

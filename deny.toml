@@ -3,7 +3,44 @@ all-features = true
 
 [advisories]
 yanked = "deny"
-ignore = []
+
+# Accepted advisories. Each entry needs a reason, a date, and a way out —
+# an empty list is the goal, a silent list is the failure mode.
+ignore = [
+    # RUSTSEC-2026-0192 — `ttf-parser` is unmaintained. Accepted 2026-08-04.
+    #
+    # WHAT IT IS AND IS NOT
+    #
+    # `informational = "unmaintained"`, `patched = []`. There is no
+    # vulnerability: the author has said the crate will get no further fixes.
+    # The crate itself is `#![forbid(unsafe_code)]`.
+    #
+    # WHERE IT COMES FROM, AND WHY IT CANNOT BE DROPPED HERE
+    #
+    #   ttf-parser <- lopdf (feature `wasm_js`) <- pdf-extract <- tn-tabular
+    #
+    # Not ours to remove. `pdf-extract` 0.12 is the latest and pins
+    # `lopdf ^0.42`; `lopdf` 0.44 still depends on `ttf-parser ^0.25.1`. The
+    # feature that pulls it is chosen by `pdf-extract`, not exposed to us.
+    # The advisory names `skrifa` as the successor — that is an upstream
+    # migration, not a change this repository can make.
+    #
+    # WHAT WE ACCEPT, AND WHAT BOUNDS IT
+    #
+    # The alternative is dropping `read_pdf_resource`, and with it the 419 PDF
+    # resources on the national catalog — 96% of which carry a text layer.
+    # Exposure is bounded before the parser is reached: size cap, `%PDF` magic
+    # sniff, page and per-page character caps (`tn_tabular::IngestLimits`).
+    # A parser bug there is still a parser bug; `unsafe_code = "forbid"` in
+    # this workspace does not extend to dependencies.
+    #
+    # REVIEW
+    #
+    # Re-check when `pdf-extract` publishes past 0.12, or if this advisory is
+    # ever upgraded from informational to a vulnerability. Recorded in
+    # `docs/01-program/SECURITY-MODEL.md` § Accepted advisories.
+    "RUSTSEC-2026-0192",
+]
 
 [licenses]
 # Apache-2.0 project. Permissive licences only — no copyleft in a distributed
