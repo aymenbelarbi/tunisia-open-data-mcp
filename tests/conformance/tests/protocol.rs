@@ -554,3 +554,80 @@ fn states_count(text: &str, phrase: &str) -> bool {
             .is_none_or(|c| !c.is_alphanumeric() && c != '-')
     })
 }
+
+// ------------------------------------------- the specs' own prescribed names
+
+/// Every tool the original nine specs named must have a recorded outcome.
+///
+/// The nine server specs uploaded on 2026-07-31 name 33 tools. Sixteen ship
+/// under different names, several were deliberately refused, and eight are
+/// blocked by portals that do not answer — all defensible, and all worthless
+/// unless a reader can find out which is which.
+///
+/// The per-spec § 0.1 blocks did not deliver that. They were written from
+/// GitHub issue #28 rather than from the specs' own § 5 lists, so two names —
+/// `listagriculturalcooperatives` and `liststopsbyarea` — had no outcome
+/// anywhere and nobody noticed for weeks. This test makes that failure mode a
+/// build failure: `COMPATIBILITY.md` must mention every prescribed name.
+///
+/// It deliberately does *not* check what the outcome says. A test cannot judge
+/// whether "not built" is well-reasoned; it can insist the question was
+/// answered somewhere a reader will find it.
+#[test]
+fn every_prescribed_tool_has_a_recorded_outcome() {
+    // Transcribed from § 5 of each spec as uploaded, not from any later
+    // revision of them — the point is to measure against what was asked for.
+    const PRESCRIBED: [(&str, &str); 33] = [
+        ("MCP-01", "searchdatasets"),
+        ("MCP-01", "getdatasetdetails"),
+        ("MCP-01", "getresourceschema"),
+        ("MCP-01", "queryresourcerows"),
+        ("MCP-01", "listorganizations"),
+        ("MCP-01", "listthemes"),
+        ("MCP-01", "getdownloadlink"),
+        ("MCP-02", "getclimateobservations"),
+        ("MCP-02", "getcropproduction"),
+        ("MCP-02", "getwaterresources"),
+        ("MCP-02", "listagriculturalcooperatives"),
+        ("MCP-03", "searchstatisticalcubes"),
+        ("MCP-03", "listcubedimensions"),
+        ("MCP-03", "resolvedimensionelement"),
+        ("MCP-03", "getobservations"),
+        ("MCP-03", "refreshcatalogue"),
+        ("MCP-04", "findneareststops"),
+        ("MCP-04", "liststopsbyarea"),
+        ("MCP-04", "findtaxilines"),
+        ("MCP-05", "findculturalinstitutions"),
+        ("MCP-05", "findculturalevents"),
+        ("MCP-07", "listenvironmentfiles"),
+        ("MCP-07", "getfilemetadata"),
+        ("MCP-07", "queryenvironmentrecords"),
+        ("MCP-07", "refreshenvironmentcatalogue"),
+        ("MCP-08", "searchpetroleumcontracts"),
+        ("MCP-08", "getenergybalance"),
+        ("MCP-08", "getminingproduction"),
+        ("MCP-08", "getusefuladdresses"),
+        ("MCP-09", "listpublicdatasets"),
+        ("MCP-09", "getdatasetinventorydetails"),
+        ("MCP-09", "searchinventorybytheme"),
+        ("MCP-09", "listopeninventories"),
+    ];
+
+    let ledger = include_str!("../../../docs/01-program/COMPATIBILITY.md");
+    let mut missing: Vec<&str> = Vec::new();
+    for (spec, name) in PRESCRIBED {
+        if !ledger.contains(name) {
+            missing.push(name);
+            eprintln!("{spec} § 5 named `{name}`, and COMPATIBILITY.md never mentions it");
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "{} of {} prescribed tools have no recorded outcome: {}. \
+         Add each to `## Every tool the original specs named` — shipped under a new name, \
+         refused with a reason, or blocked with its issue.",
+        missing.len(),
+        PRESCRIBED.len(),
+        missing.join(", ")
+    );
+}

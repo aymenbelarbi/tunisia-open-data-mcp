@@ -89,6 +89,23 @@ unauthenticated; an unrecognised `TN_MCP_TRANSPORT` falls back to stdio rather
 than opening a port. A new variable whose default is the dangerous case would be
 a breaking change even if nothing else about it changed.
 
+### Three variables MCP-01 § 8 asked for and this family does not offer
+
+`TNDATAGOVTN_BASE_URL`, `TNDATAGOVTN_RPS` and `TNDATAGOVTN_CACHE_TTL_SECS` — per-portal
+overrides for endpoint, request rate and cache lifetime. None exists. `TN_MCP_RPS` is not
+one of them: it limits *inbound* requests to the remote edge, not outbound traffic to a
+portal.
+
+| Asked for | Decision |
+|---|---|
+| `_BASE_URL` | **Will not be offered.** Portal hostnames are a security control, not configuration — `tn_http::HostAllowlist` is built from them, and an env var that repoints a portal repoints where credentials-free government data is fetched from. Changing one is a code change and a review. |
+| `_RPS` | **Not offered for now.** The default is 5 rps with burst 10, chosen conservatively so the ceiling is never discovered by hitting it. Nobody has reported it as too slow or too aggressive; a knob added before a complaint is a knob tuned by guessing. |
+| `_CACHE_TTL_SECS` | **Not offered for now.** Only `tn-ins-mcp` caches across calls, behind the opt-in `TN_INS_CACHE_DIR`. A TTL override for caches that mostly do not exist would be surface without behaviour. |
+
+The last two are reversible and cheap if a real deployment wants them. Recorded here rather
+than left as silence, because a reader comparing the spec to `DEPLOYMENT.md` would
+otherwise find three names that go nowhere.
+
 ## Breaking-change procedure
 
 1. Land the new tool or field alongside the old one.
@@ -143,3 +160,108 @@ declaring reconfirmation points (the `surveyed` date in a resource map, the meas
 in [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md)) and by the drift signals in
 [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md) — never by silently returning
 less and never by a compatibility bump.
+
+## Every tool the original specs named, and what became of it
+
+The nine server specs uploaded on 2026-07-31 name **33 tools**. This table is the single
+place that says what happened to each. It exists because the per-spec § 0.1 blocks were
+built from GitHub issue #28 rather than from the specs' own § 5 lists, and two names —
+`listagriculturalcooperatives` and `liststopsbyarea` — were invisible until a review
+compared the two.
+
+**None of the shipped names matches a prescribed name verbatim.** The specs used
+`searchdatasets`, `getdatasetdetails`, `findneareststops`; this family ships
+`search_tunisian_open_data`, `get_dataset_metadata`, `find_transport_stops`. Tool names are
+a breaking-change surface (see § Semantic versioning), so they were settled before v1 —
+but the rename was total, and this table is where it is recorded rather than assumed.
+
+`every_prescribed_tool_has_an_outcome` in `tests/conformance/tests/protocol.rs` asserts
+that every name below appears here, so a name cannot quietly stop being accounted for.
+
+### MCP-01 — national catalog
+
+| Prescribed | Outcome |
+|---|---|
+| `searchdatasets` | ships as **`search_tunisian_open_data`** |
+| `getdatasetdetails` | ships as **`get_dataset_metadata`** |
+| `getresourceschema` | ships as **`get_resource_schema`** |
+| `queryresourcerows` | ships as **`query_tabular_dataset`** |
+| `listthemes` | ships as **`list_themes`**, backed by `group_list` — `national_theme` is polluted with test values |
+| `listorganizations` | ships as **`list_organizations`**. Refused once on the grounds that search covered it; it does not — search matches dataset text, not publisher, and there was no way to learn a slug. Measured: 220 bodies nationally, 55 on agriculture |
+| `getdownloadlink` | **not built.** The URL is already on every resource in `get_dataset_metadata`; a tool returning one field of another tool's output is a round trip for nothing |
+
+### MCP-02 — agriculture
+
+| Prescribed | Outcome |
+|---|---|
+| `getclimateobservations` | ships as **`list_climate_stations`** + **`get_climate_observations`**, split because station ids are 60-character slugs no caller can guess |
+| `getcropproduction` | ships as **`find_crop_production_data`**, returning *tables rather than records*: 309 distinct schemas across 360 resources, so a normalised record would need 309 mappings |
+| `getwaterresources` | ships as **`find_water_resource_data`**, same reasoning |
+| `listagriculturalcooperatives` | **not built.** The portal holds **one** cooperative dataset, covering 1 governorate of 24. A nationally-named tool over one governorate is a confident answer from one sample |
+
+### MCP-03 — statistics (INS)
+
+| Prescribed | Outcome |
+|---|---|
+| `searchstatisticalcubes` | ships as **`list_ins_cubes`** — 78 cubes |
+| `listcubedimensions` | ships as **`describe_ins_cube`** |
+| `resolvedimensionelement` | ships as **`search_ins_indicators`**, over a 7,361-node tree |
+| `getobservations` | ships as **`get_ins_observations`** |
+| `refreshcatalogue` | **not a tool.** Caching is internal; a refresh tool hands a model an operational lever |
+
+### MCP-04 — transport
+
+| Prescribed | Outcome |
+|---|---|
+| `findneareststops` | ships as **`find_transport_stops`** — 10,902 stops over five pinned resources |
+| `liststopsbyarea` | **merged into `find_transport_stops`**, whose radius argument is optional. Two tools would have been one tool twice |
+| `findtaxilines` | ships as **`find_taxi_lines`**, *text search only*. All 20 queryable resources consumed their header row into their single column name, so there are no origin, destination or line-id fields to filter on |
+
+### MCP-05 — culture
+
+| Prescribed | Outcome |
+|---|---|
+| `findculturalinstitutions` | ships as **`find_cultural_sites`**. Renamed on meaning: "institutions" excludes monuments and archaeological sites, which are most of what it returns |
+| `findculturalevents` | ships as **`find_cultural_events`** |
+
+### MCP-07 — environment
+
+| Prescribed | Outcome |
+|---|---|
+| `listenvironmentfiles` | ships as **`list_environment_inventories`** — seven agencies |
+| `queryenvironmentrecords` | ships as **`read_environment_inventory`** |
+| `getfilemetadata` | **not built.** The file list already carries the metadata |
+| `refreshenvironmentcatalogue` | **not a tool**, for the same reason as MCP-03's |
+
+### MCP-08 — industry · portal dead, subjects served generically
+
+| Prescribed | Outcome |
+|---|---|
+| `searchpetroleumcontracts` | **not built.** 64 datasets on the national catalog, **0 DataStore-active resources** — 174 PDFs. Read with `read_pdf_resource` |
+| `getenergybalance` | **not built.** 278 datasets, 4 queryable resources; the rest are PDF and XLS |
+| `getminingproduction` | **not built.** 276 datasets, 4 queryable resources |
+| `getusefuladdresses` | **not built.** 53 datasets, 26 queryable resources — the best of the four, and still served by `search_tunisian_open_data` + `read_tabular_resource` without a dedicated tool |
+
+### MCP-09 — register · portal does not answer
+
+| Prescribed | Outcome |
+|---|---|
+| `listpublicdatasets` | **blocked** — `http=000` on six consecutive probes (#34) |
+| `getdatasetinventorydetails` | **blocked** (#34) |
+| `searchinventorybytheme` | **blocked** (#34) |
+| `listopeninventories` | **blocked** (#34). The portal held 6 entries, 3 of them test records, when it last answered |
+
+### MCP-06 — interior
+
+§ 5 describes three tools rather than naming them: minimal discovery, administrative
+division lookup, road-safety lookup. All **blocked** on #33 — the portal does not answer
+from this network, and a scraper written against a host nobody can load fails at call time
+in the field rather than at build time here.
+
+### Tools that exist and no spec asked for
+
+| Shipped | Why |
+|---|---|
+| `read_tabular_resource` | Only 7.5% of national-catalog resources are row-queryable. Without this the other 92.5% are unreachable |
+| `read_pdf_resource` | 419 PDF resources were recorded as a permanent gap. Measuring found **96% carry a text layer** |
+| `list_portals` | Three of the six portals are measurably flaky. A caller needs to know which are answering before believing an empty result |
