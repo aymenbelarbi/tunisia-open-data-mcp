@@ -12,7 +12,14 @@ env:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded *pull request* runs — only the tip of a branch under
+  # review matters, and a reviewer reads the latest result.
+  #
+  # Never cancel a push to `main`. Cancelling there leaves the commit with no
+  # verdict at all, which is worse than a slow one: `main` is the record. Three
+  # commits landed on 2026-08-03 with their CI cancelled by the next push, and
+  # a cancelled run reads as "not failed" at a glance while proving nothing.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Cheap checks that need no compilation. Run first so obvious problems fail
