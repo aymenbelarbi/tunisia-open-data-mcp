@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-### Added — four tools, each preceded by a measurement
+### Added — eight tools, each preceded by a measurement
+
+Surface goes from 15 to 23. Twenty of the 33 tools the original specs named now
+have a shipped counterpart; the other thirteen have a recorded outcome in
+`COMPATIBILITY.md` § Every tool the original specs named.
+
 
 - **`list_climate_stations`** and **`get_climate_observations`** (agridata). Automatic
   weather stations publishing hourly readings. No pinned resource map: a survey of 183
@@ -21,14 +26,40 @@
   survey excluded `cartographie-des-stations-sntri`, which has 319 rows, columns named
   `stop-lat`/`stop-lon`, and every coordinate null — it would have added rows that vanish
   silently at the bounds check.
+- **`find_taxi_lines`** (transport). 1,251 collective-taxi lines across 19 governorates,
+  searchable by text or governorate. MCP-04 § 5 asks for origin/destination lookup; that
+  **cannot** be answered — all 21 resources, one per governorate, consumed their header row
+  into their single column name, so there are no origin, destination or line-id fields.
+  Splitting the free text would manufacture structure nobody can check against the source.
+  Two consequences the survey turned up: six resources hold zero rows, and because the
+  header became a column name, one real line per governorate lives there — those are
+  returned too, flagged `from_consumed_header`.
+- **`list_organizations`** (all CKAN portals). Previously refused on the grounds that
+  search covered it; it does not — search matches dataset text, not publisher, and there
+  was no way to learn a slug. Measured: **220** publishing bodies on the national catalog,
+  **55** on agriculture. Slugs only: `organization_show` per body would be 220 requests to
+  answer a question asked in one.
 - **`read_pdf_resource`** (all CKAN portals). Built only after measuring that **28 of 29
   sampled national-catalog PDFs carry a text layer**. A scanned PDF is refused with its
   page count and the reason, never returned as an empty success.
 
-### Added — dependency
+### Added — dependency, and an advisory accepted with it
 
 - `pdf-extract` 0.12 (MIT, pure Rust) and its tree. Added *after* the 96% measurement, not
   before it; all 45 packages checked against `deny.toml`'s licence allowlist.
+- **[RUSTSEC-2026-0192](https://rustsec.org/advisories/RUSTSEC-2026-0192) accepted** —
+  `ttf-parser` 0.25.1 is unmaintained. `informational = "unmaintained"`, `patched = []`:
+  no vulnerability, and the crate is `#![forbid(unsafe_code)]`. Reached only as
+  `ttf-parser ← lopdf ← pdf-extract`, and not removable — `pdf-extract` 0.12 is the newest
+  release and pins `lopdf ^0.42`, while `lopdf` 0.44 still depends on `ttf-parser ^0.25.1`.
+  Recorded in `.cargo/audit.toml`, `deny.toml` and `SECURITY-MODEL.md` § Accepted
+  advisories, with a revisit condition rather than a permanent exemption.
+
+  **It also went unnoticed for a week.** The advisory was published five weeks before the
+  dependency was added; `Security scan` went red on that commit and stayed red for seven
+  more, each reported green on the strength of a local run. `cargo audit` and `cargo deny`
+  are CI-only by design — they need the advisory database — so local gates could not have
+  caught it. `CLAUDE-CODE-CHECKLIST.md` gained the step that was missing.
 
 ### Added — tooling
 
@@ -106,6 +137,19 @@ and recorded — `3 tools` matching inside `13 tools`, and `one tools` matching 
 - The six empty `tests/{contract,integration,load,security,smoke,unit}/` directories. They
   held only `.gitkeep`, and directories named after test categories imply coverage that
   does not exist.
+- `PdfText::char_count` — public API, called by nothing.
+
+### CI
+
+- **A push to `main` is no longer cancelled by the next one.** `cancel-in-progress` applied
+  to every trigger, so three commits landed with their CI killed mid-run — and a *cancelled*
+  result reads as "not failed" at a glance while proving nothing. Now conditional on
+  `pull_request`, where cancelling superseded runs is correct.
+- **`portal-drift.yml`**, weekly. Runs `resource_map_live` against the 14 pinned resource
+  ids and the four live suites, opening an issue on drift rather than failing required CI —
+  three portals here are measurably flaky, and a suite that cries wolf gets ignored. It
+  makes the `resource_id` stability question in `KNOWN-LIMITATIONS.md` something that is
+  being measured rather than merely noted.
 
 ## v0.1.0 — 2026-08-03
 
