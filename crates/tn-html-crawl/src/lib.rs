@@ -24,4 +24,4 @@ mod server;
 pub use environnement::{EXPECTED_WORKBOOKS, EnvironnementClient, HOST, OPEN_DATA_PAGE, Workbook};
 pub use error::CrawlError;
 pub use harvest::{Expectation, Link, harvest_files, harvest_links};
-pub use server::{EnvironnementMcpServer, InventoryTable, WorkbookList, WorkbookSummary};
+pub use server::{EnvironnementMcpServer, InventoryTable, ReadArgs, WorkbookList, WorkbookSummary};

@@ -178,7 +178,10 @@ CI** — they would produce false failures.
   not match the guessed `/fr/datas/view/…`.
 - Whether transport's Keycloak protects any non-public action; only anonymous reads were tested.
 - Whether CKAN `resource_id` values are stable across xloader re-runs. If they are not,
-  committed resource maps will drift silently.
+  committed resource maps will drift silently. **Now being measured**: the weekly
+  `portal-drift` workflow runs `resource_map_live` against the 14 pinned ids (9 on
+  openculture, 5 on transport) and opens an issue rather than failing CI. After a few
+  months of runs this stops being an unknown and becomes a number, whichever way it goes.
 - Rate limits and CORS policy on all portals — not probed.
 
 ## Protocol limitations
