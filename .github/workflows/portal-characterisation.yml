@@ -1,0 +1,163 @@
+name: Portal characterisation
+
+# Deliberately NOT scheduled.
+#
+# `portal-drift.yml` runs weekly because asking "does this resource still
+# exist" is one cheap request and the answer changes without warning. This
+# workflow is a different kind of thing: it climbs a concurrency ladder against
+# six live government portals, and a weekly ramp against ministry websites is
+# precisely what a well-behaved client should not do. Run it when the numbers
+# are actually wanted — when a portal's behaviour has visibly changed, or when
+# the derived configuration is being revisited.
+#
+# It exists as a workflow rather than a local command for one reason: from a
+# sandbox behind a TLS-intercepting proxy the client reaches no portal at all,
+# and any latency measured there belongs to the proxy. A GitHub runner has
+# clean egress, so it is the only place in this project's toolchain that can
+# produce a number worth writing down. The fixture records where it ran for
+# exactly that reason.
+on:
+  workflow_dispatch:
+    inputs:
+      commit_fixture:
+        description: "Commit the measurement to fixtures/portals/ (otherwise artifact only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  characterise:
+    name: Measure what each portal can take
+    runs-on: ubuntu-latest
+    # Six portals, each costing a 20-second sequential baseline plus up to eight
+    # rungs separated by a ten-second cooldown: roughly a hundred seconds of
+    # deliberate waiting per portal, so ten minutes of measurement plus the
+    # build. Forty-five leaves room for a slow portal without letting one that
+    # has stopped answering hold a runner for an hour.
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      # `continue-on-error`, like the drift job: this step's output is a
+      # measurement, and a portal refusing to answer is a finding rather than a
+      # build failure. The verdict is read from the log below.
+      - name: Climb the ladder
+        id: measure
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          cargo test -p tn-http --features live-tests \
+            --test portal_characterisation -- --ignored --nocapture 2>&1 \
+            | tee characterisation.log
+
+      # The harness prints one JSON object per portal that answered, and a
+      # `NOT CHARACTERISED` line per portal that did not. Both matter: a portal
+      # nobody could reach is a reachability finding, and silently dropping it
+      # would make the fixture look complete when it is not.
+      - name: Assemble the fixture
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p fixtures/portals
+          DATE=$(date -u +%Y-%m-%d)
+          OUT="fixtures/portals/characterisation-${DATE}.json"
+
+          # `grep -c` exits non-zero on no matches, which `set -e` would turn
+          # into a lost log. Counted this way instead.
+          MEASURED=$(grep -c '^{"portal"' characterisation.log || true)
+          MEASURED=${MEASURED:-0}
+
+          {
+            echo '{'
+            echo '  "surveyed": "'"${DATE}"'",'
+            echo '  "gathered_by": "cargo test -p tn-http --features live-tests --test portal_characterisation",'
+            echo '  "ran_on": "github-actions/ubuntu-latest",'
+            echo '  "run_url": "'"${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"'",'
+            echo '  "commit": "'"${GITHUB_SHA}"'",'
+            echo '  "provenance_caveat": "Measured from a GitHub-hosted runner in a datacentre, not from a client in Tunisia. Latency here is a floor: a real deployment sits further away and will see more. The concurrency a portal tolerated is the transferable number; the milliseconds are not.",'
+            echo '  "method_caveat": "The ladder halts at the first 429, 5xx, connection reset, or p95 above three times the sequential baseline. It does not push past a refusal, so no ceiling here is the portal'"'"'s true ceiling — each is a floor below which the portal was demonstrably comfortable.",'
+            echo '  "portals_measured": '"${MEASURED}"','
+            echo '  "portals": ['
+            grep '^{"portal"' characterisation.log | sed 's/^/    /' | sed '$ ! s/$/,/' || true
+            echo '  ],'
+            echo '  "not_characterised": ['
+            grep '^NOT CHARACTERISED' characterisation.log \
+              | sed 's/^NOT CHARACTERISED — //' \
+              | sed 's/"/'"'"'/g' \
+              | sed 's/^/    "/; s/$/"/' \
+              | sed '$ ! s/$/,/' || true
+            echo '  ]'
+            echo '}'
+          } > "$OUT"
+
+          echo "FIXTURE=$OUT" >> "$GITHUB_ENV"
+          echo "--- $OUT ---"
+          cat "$OUT"
+
+      # Parsed rather than eyeballed. A fixture that is almost JSON is worse
+      # than no fixture: it gets committed, and the guard test that reads it
+      # fails somewhere unrelated three commits later.
+      - name: The fixture must be valid JSON
+        if: always()
+        run: python3 -c "import json,sys; d=json.load(open('${{ env.FIXTURE }}')); print(f\"{d['portals_measured']} portal(s) measured, {len(d['not_characterised'])} not\")"
+
+      - name: Keep the log and the fixture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-characterisation
+          path: |
+            characterisation.log
+            fixtures/portals/*.json
+          retention-days: 90
+
+      # Off by default. A measurement is worth committing when someone has read
+      # it and means to derive configuration from it — not automatically,
+      # because a run where five portals were unreachable would otherwise
+      # overwrite a good measurement with a bad one.
+      - name: Commit the measurement
+        if: always() && inputs.commit_fixture
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${FIXTURE}"
+          if git diff --cached --quiet; then
+            echo "No change to commit."
+            exit 0
+          fi
+          # Two -m flags rather than one multi-line string: a bare newline
+          # inside a `run: |` block has to stay indented, and a commit message
+          # that silently loses its body is the kind of thing nobody notices.
+          git commit \
+            -m "measure: portal characterisation $(date -u +%Y-%m-%d)" \
+            -m "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      # The measuring step is allowed to fail; being unable to measure *any*
+      # portal is different, and should be visible as a red cross rather than a
+      # green tick over an empty fixture.
+      - name: Fail if nothing was measured
+        if: always()
+        run: |
+          set -uo pipefail
+          if [ -z "${FIXTURE:-}" ] || [ ! -f "${FIXTURE}" ]; then
+            echo "::error::Assembly never produced a fixture; the run failed before measuring."
+            exit 1
+          fi
+          MEASURED=$(python3 -c "import json; print(json.load(open('${FIXTURE}'))['portals_measured'])")
+          if [ "$MEASURED" -eq 0 ]; then
+            echo "::error::No portal was characterised. Every target failed — see the log."
+            exit 1
+          fi
+          echo "$MEASURED portal(s) characterised."
