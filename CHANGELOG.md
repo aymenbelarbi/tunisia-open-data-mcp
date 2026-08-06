@@ -205,6 +205,52 @@ suggestion: no module outside `tn-mcp-common` may build a `Provenance` or call
 list is checked against the sanitisation ledger so the two suites cannot drift apart —
 which is how the original defect survived in the first place.
 
+### Fixed — 34 resources resolved their name column to Arabic instead of French
+
+Found by the new property suite, on its first run. `columns.rs` documents that a Latin name
+column is preferred when a resource carries several, and a unit test named
+`a_latin_name_is_preferred_over_an_arabic_one_when_both_exist` appeared to prove it. It
+proved it only for a column written in Arabic **script**, which the explicit-candidate list
+catches. A Latin-transliterated `_ar` suffix went straight past into the prefix fallback,
+which took whichever column CKAN happened to list first.
+
+Measured across the 807 recorded schemas: **61 resources carry more than one column
+matching the name prefix**, and on 38 of them the pair is exactly `nom_ar` / `nom_fr`. The
+climate corpus lists `nom_ar` first, so 34 resolved to Arabic and 4 to French — the same
+two columns, opposite answers, decided by upload order.
+
+The prefix fallback now *chooses* among the matches with a total order: French-marked
+suffix, then unmarked, then Arabic-marked, with the normalised spelling as a final
+tiebreak so two names of the same language still resolve identically on every call. Only a
+trailing token counts as a language marker, so `Nom de l'agent` is not read as Arabic for
+ending in a `t` and the portal's `Nom de la nappa` typo is not read as Arabic for ending in
+an `a`.
+
+### Added — property tests over the column resolvers, across all four surveys
+
+`columns.rs` decides which column is a name, a latitude, a year, a place. Its unit tests
+checked one corpus — openculture's 87 resources — and checked specific answers. These check
+invariants, exhaustively, over all **807** recorded resources from four portals:
+
+- a resolver never names a column the resource does not have;
+- fields whose answers would contradict each other never share a column, and the overlaps
+  that *are* legitimate are enumerated rather than tolerated;
+- resolution does not depend on the order the portal lists columns in;
+- nothing panics, on any input, including bidi overrides, CP850 mojibake, combining
+  accents, emoji and a 10,000-character column name — and the properties above still hold
+  for those.
+
+No `proptest`. The inputs that matter here are not generated strings but
+`lmsHt lmbdhwr@ mn lqmH lSlb` and `Non_ de _ festivals`; the recorded corpus **is** the
+input distribution, and the hostile cases are a written list that costs no dependency.
+
+Two of the properties were wrong when first written, and saying so is the point. Forbidding
+*all* overlap between fields would have meant refusing to admit that `Nom de la nappe` is
+both the name of an aquifer and the key its rows are grouped by — seven resources where
+the overlap is the true answer, now pinned. And the corpus-size check caught a bug in the
+test file itself: the loader read only one of the two `fields` shapes the surveys use, so
+360 of the 807 resources were silently absent from every property.
+
 ### Fixed — the accent fold could not fold an uppercase accent
 
 Found while fixing the above. All three copies lowercased with `to_ascii_lowercase`, which

@@ -266,9 +266,9 @@ pub fn resolve(field: Field, columns: &[String]) -> Option<String> {
     // Names are matched by prefix, because the suffix carries the year or the
     // subject — `Non_de_festival_ete_2024`, `Nom_ de_ Site_F`. Counts are
     // excluded first; see `COUNT_PREFIXES`.
-    columns
+    let mut prefixed: Vec<&String> = columns
         .iter()
-        .find(|column| {
+        .filter(|column| {
             let normalised = normalise(column);
             if is_count(&normalised) {
                 return false;
@@ -280,6 +280,35 @@ pub fn resolve(field: Field, columns: &[String]) -> Option<String> {
                 && normalised != "none"
                 && normalised != "nonresident"
         })
+        .collect();
+
+    // **Chosen, not taken in the order the portal listed them.**
+    //
+    // 61 of the 807 recorded resources carry more than one column matching
+    // this prefix, and taking the first meant the answer depended on the order
+    // CKAN happened to return `fields` in. Measured on 2026-08-04: **34
+    // resources resolved their name to `nom_ar` and 4 to `nom_fr` — the same
+    // pair of columns, opposite answers.** The rule this module documents,
+    // that a Latin name is preferred, was being kept only for columns written
+    // in Arabic *script*; a Latin-transliterated `_ar` suffix sailed past it.
+    //
+    // Sorting rather than scanning also makes the answer independent of the
+    // input order, which is what
+    // `resolution_does_not_depend_on_the_order_the_portal_lists_columns`
+    // requires of every resolver.
+    prefixed.sort_by(|a, b| {
+        language_rank(a)
+            .cmp(&language_rank(b))
+            // Lexicographic on the normalised form as the last word, so two
+            // columns of the same language still resolve the same way every
+            // time — `nom_gda` and `nom_puit` are both names and neither is
+            // more right, but the answer must not change between calls.
+            .then_with(|| normalise(a).cmp(&normalise(b)))
+    });
+
+    prefixed
+        .first()
+        .copied()
         .or_else(|| {
             // Arabic-keyed resources, matched whole.
             columns.iter().find(|c| {
@@ -288,6 +317,33 @@ pub fn resolve(field: Field, columns: &[String]) -> Option<String> {
             })
         })
         .cloned()
+}
+
+/// Preference order for a name column, by the language its suffix declares.
+///
+/// Lower sorts first. French beats unmarked beats Arabic — not a judgement
+/// about the languages, but about this corpus: the Latin columns are the ones
+/// whose values are consistently populated, and a caller searching in French
+/// gets a matchable string. (Where the French column is *empty* per row, the
+/// resource map declares an explicit `NameFallback`; that is a per-row
+/// decision and this is a per-column one.)
+///
+/// Only a **trailing token** counts, so `Nom_de_l_agent` is not read as Arabic
+/// for ending in a `t`, and `Nom de la nappa` — the portal's own typo — is not
+/// read as anything. Every marker below appears in
+/// `fixtures/ckan/*_schemas.json`.
+fn language_rank(column: &str) -> u8 {
+    let folded = fold(column);
+    let last = folded
+        .rsplit(['_', '-', ' ', '.'])
+        .next()
+        .unwrap_or("")
+        .trim();
+    match last {
+        "f" | "fr" | "fra" | "francais" | "francaise" => 0,
+        "a" | "ar" | "arab" | "arabe" => 2,
+        _ => 1,
+    }
 }
 
 /// Every field this resource can supply.
@@ -612,6 +668,97 @@ mod tests {
         // asking in French gets a matchable string.
         let found = resolve(Field::Name, &columns(&["المهرجان", "Nom_Festival"]));
         assert_eq!(found.as_deref(), Some("Nom_Festival"));
+    }
+
+    #[test]
+    fn a_french_suffix_beats_an_arabic_one_in_either_order() {
+        // The half the test above did not cover, and the gap that let 34
+        // resources resolve to the wrong column. Both of these are written in
+        // Latin script, so the candidate list never sees them; they reach the
+        // prefix match, which used to take whichever the portal listed first.
+        //
+        // The climate corpus lists `nom_ar` first on 34 of 38 resources, so
+        // "whichever came first" meant "Arabic" almost every time — against a
+        // documented rule saying the opposite.
+        for order in [["nom_ar", "nom_fr"], ["nom_fr", "nom_ar"]] {
+            assert_eq!(
+                resolve(Field::Name, &columns(&order)).as_deref(),
+                Some("nom_fr"),
+                "listed as {order:?}"
+            );
+        }
+
+        // The openculture spelling of the same convention, with the separator
+        // in a different place on each column — verbatim from
+        // `sites-archeologiques-*`.
+        for order in [
+            ["Nom_ de_ Site_F", "Nom_ de _Site_A"],
+            ["Nom_ de _Site_A", "Nom_ de_ Site_F"],
+        ] {
+            assert_eq!(
+                resolve(Field::Name, &columns(&order)).as_deref(),
+                Some("Nom_ de_ Site_F"),
+                "listed as {order:?}"
+            );
+        }
+
+        // And the long forms.
+        assert_eq!(
+            resolve(Field::Name, &columns(&["Nom_arabe", "Nom_francais"])).as_deref(),
+            Some("Nom_francais")
+        );
+    }
+
+    #[test]
+    fn an_unmarked_name_beats_an_arabic_one() {
+        // `nom_delegation` and `nom_delegation_arabe` on the same resource:
+        // the unmarked column is the French one by convention here, and there
+        // is no `_fr` to prefer.
+        for order in [
+            ["Nom_delegation", "Nom_delegation_arabe"],
+            ["Nom_delegation_arabe", "Nom_delegation"],
+        ] {
+            assert_eq!(
+                resolve(Field::Name, &columns(&order)).as_deref(),
+                Some("Nom_delegation"),
+                "listed as {order:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn two_names_of_the_same_language_still_resolve_the_same_way_every_time() {
+        // `nom_gda` and `nom_puit` are both names and neither is more right.
+        // What matters is that the answer does not change between calls, which
+        // is what makes a result cacheable and a bug reproducible.
+        for order in [["Nom_puit", "Nom_gda"], ["Nom_gda", "Nom_puit"]] {
+            assert_eq!(
+                resolve(Field::Name, &columns(&order)).as_deref(),
+                Some("Nom_gda"),
+                "listed as {order:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn only_a_trailing_token_marks_a_language() {
+        // `Nom de l'agent` ends in a `t` and must not be read as anything, and
+        // `Nom de la nappa` — the portal's own typo for `nappe` — must not be
+        // read as Arabic for ending in an `a`. Both are single columns, so the
+        // ranking only shows up as "did this still resolve".
+        assert_eq!(
+            resolve(Field::Name, &columns(&["Nom de l'agent"])).as_deref(),
+            Some("Nom de l'agent")
+        );
+        // Against a French-marked sibling, the typo must still lose — but as an
+        // unmarked column, not as an Arabic one. Both give the same answer
+        // here; the distinction is checked by the ranks themselves.
+        assert_eq!(language_rank("Nom de la nappa"), 1, "not Arabic");
+        assert_eq!(language_rank("Nom de l'agent"), 1, "not Arabic");
+        assert_eq!(language_rank("nom_ar"), 2);
+        assert_eq!(language_rank("Nom_ de _Site_A"), 2);
+        assert_eq!(language_rank("nom_fr"), 0);
+        assert_eq!(language_rank("Nom_ de_ Site_F"), 0);
     }
 
     // ------------------------------------------------------- venue, category
