@@ -95,9 +95,13 @@ impl Outcome {
 
     /// Whether this outcome ends the climb.
     ///
-    /// A 4xx does not: it means the probe URL is wrong, which is a bug in this
-    /// harness rather than a statement about the portal's capacity. It is
-    /// counted, reported, and caught by [`Characterisation::is_credible`].
+    /// A 4xx does not. It says nothing about capacity: at scale it means the
+    /// probe URL is wrong, which is a bug in this harness, and in ones and twos
+    /// it is ordinary noise from a WAF or a load balancer on a public portal.
+    /// Either way it is counted in the rung outcomes, and
+    /// [`Characterisation::is_credible`] decides on the **proportion** — see
+    /// [`CLIENT_ERROR_TOLERANCE_PERCENT`] for why that distinction cost a real
+    /// measurement before it was drawn.
     fn is_refusal(self) -> bool {
         matches!(
             self,
@@ -255,16 +259,34 @@ impl Characterisation {
         // first version of this function reported it that way — "the portal did
         // not answer enough" — which sends a reader to look at a portal that is
         // perfectly healthy and answering every request with a 404.
+        //
+        // # Why a proportion and not "any"
+        //
+        // The first version rejected on a **single** 4xx, and the first real
+        // run showed why that is wrong. `environnement` climbed seven rungs,
+        // answered 160 of 161 requests, and produced a genuine latency knee at
+        // concurrency 16 — p95 2,603ms against a 656ms baseline, the exact
+        // signal this harness exists to find. It was discarded, and the reason
+        // printed was *"the latency numbers describe error pages"*, which was
+        // false: 160 of them described real responses.
+        //
+        // The check is meant to catch a **wrong probe URL**, and a wrong URL
+        // does not return one 4xx — it returns them for everything. So the test
+        // is prevalence. One transient 4xx from a WAF or a load balancer is
+        // noise on a public portal and is recorded in the rung outcomes for
+        // anyone reading; it is not grounds to throw away the measurement.
         let client_errors: usize = self
             .rungs
             .iter()
             .filter_map(|r| r.outcomes.get("client_error"))
             .sum();
-        if client_errors > 0 {
+        if client_errors * 100 > self.total_requests * CLIENT_ERROR_TOLERANCE_PERCENT {
             return Err(format!(
-                "{}: {client_errors} request(s) returned 4xx. A client error is this \
-                 harness asking wrongly, so the latency numbers describe error pages.",
-                self.portal
+                "{}: {client_errors} of {} requests returned 4xx, over the \
+                 {CLIENT_ERROR_TOLERANCE_PERCENT}% tolerance. At that rate the probe URL is \
+                 wrong rather than the portal unhappy, so the latency numbers describe error \
+                 pages.",
+                self.portal, self.total_requests
             ));
         }
         let answered: usize = self
@@ -308,6 +330,15 @@ pub const BASELINE_REQUESTS: usize = 20;
 /// CORS question from the same response, because both are headers on an
 /// ordinary GET.
 pub const HEADER_PROBE_REQUESTS: usize = 1;
+
+/// The share of 4xx responses above which a measurement is refused.
+///
+/// Five per cent. A wrong probe URL 4xxes on everything, so anything near that
+/// rate is the harness asking wrongly; a stray one from a WAF on a public
+/// portal is noise. The value is deliberately low — it exists to catch a broken
+/// probe, not to tolerate a portal that is half-refusing — and the exact counts
+/// stay in the rung outcomes either way.
+pub const CLIENT_ERROR_TOLERANCE_PERCENT: usize = 5;
 
 /// How far above the baseline p95 counts as the knee.
 ///
@@ -1041,6 +1072,49 @@ mod tests {
         assert!(
             verdict.unwrap_err().contains("reachability"),
             "the failure should say what kind of finding this actually is"
+        );
+    }
+
+    #[tokio::test]
+    async fn one_stray_4xx_does_not_discard_a_good_measurement() {
+        // The defect the first live run exposed. `environnement` answered 160
+        // of 161 requests and produced a real latency knee; a single 4xx threw
+        // all of it away with a message saying the latency described error
+        // pages, which was false for 160 of them.
+        let mut rung = 0;
+        let result = climb(
+            "one-blip",
+            &flat_baseline(100),
+            |_| {
+                rung += 1;
+                let blip = rung == 4;
+                async move {
+                    let mut out = vec![answered(100); REQUESTS_PER_RUNG];
+                    if blip && let Some(first) = out.first_mut() {
+                        *first = Outcome::ClientError(403);
+                    }
+                    out
+                }
+            },
+            Duration::ZERO,
+        )
+        .await;
+
+        assert!(
+            result.is_credible().is_ok(),
+            "1 of {} requests returning 4xx must not void the measurement: {:?}",
+            result.total_requests,
+            result.is_credible()
+        );
+        // And the stray is still visible to a reader rather than swallowed.
+        let recorded: usize = result
+            .rungs
+            .iter()
+            .filter_map(|r| r.outcomes.get("client_error"))
+            .sum();
+        assert_eq!(
+            recorded, 1,
+            "the 4xx is counted even though it is tolerated"
         );
     }
 
