@@ -77,12 +77,11 @@ impl InsClient {
     /// The 32 MiB response cap is left alone: 2.3 MB sits comfortably inside it.
     #[must_use]
     pub fn portal_config() -> PortalClientConfig {
-        PortalClientConfig {
-            requests_per_second: 2,
-            burst: 3,
-            request_timeout: std::time::Duration::from_secs(180),
-            ..PortalClientConfig::default()
-        }
+        // The numbers live in `tn_http::RateProfile::for_host`, beside every
+        // other portal's, rather than here. They were stated in two places
+        // once `for_host` began deriving the rate from the host, and two
+        // statements of the same limit are one that can drift.
+        tn_http::RateProfile::config_for_host("dataportal.ins.tn")
     }
 
     /// Build a client against the live portal.

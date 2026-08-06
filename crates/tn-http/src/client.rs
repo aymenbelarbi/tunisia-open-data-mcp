@@ -83,7 +83,27 @@ impl std::fmt::Debug for PortalClient {
 }
 
 impl PortalClient {
-    /// Build a client for `host`, choosing the TLS profile from measured portal behaviour.
+    /// Build a client for `host`, with **both** its TLS profile and its rate
+    /// limit taken from measured portal behaviour.
+    ///
+    /// # The rate comes from the host, not from `config`
+    ///
+    /// This already derived [`TlsProfile`] from the host, because which
+    /// certificate chain a portal needs is a fact about the portal rather than
+    /// a caller's preference. How fast a portal may be addressed is the same
+    /// kind of fact, and it was not treated that way: every caller passed
+    /// [`PortalClientConfig::default`] and every portal therefore got the same
+    /// guessed 5 rps — including [`crate::PortalClient`]s built for arbitrary
+    /// hosts harvested from portal metadata, which nobody had considered at all.
+    ///
+    /// So [`RateProfile::for_host`] is applied over whatever `config` carries.
+    /// The rest of `config` — response cap, user agent, connect timeout, retry
+    /// policy — is honoured untouched, because none of it is per-portal.
+    ///
+    /// A caller that genuinely needs a rate this host is not configured for —
+    /// the characterisation harness, which measures what the limit should be
+    /// and so cannot be bound by it — should use [`Self::with_profile`], where
+    /// nothing is derived and the intent is visible.
     ///
     /// # Errors
     ///
@@ -95,6 +115,7 @@ impl PortalClient {
         config: PortalClientConfig,
     ) -> Result<Self, HttpError> {
         let tls_profile = TlsProfile::for_host(host);
+        let config = crate::rate::RateProfile::for_host(host).apply(config);
         Self::with_profile(tls_profile, allowlist, config)
     }
 

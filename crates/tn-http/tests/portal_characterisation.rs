@@ -478,7 +478,9 @@ mod live {
     };
     use std::collections::BTreeMap;
     use std::time::{Duration, Instant};
-    use tn_http::{HostAllowlist, HttpError, PortalClient, PortalClientConfig, RetryPolicy};
+    use tn_http::{
+        HostAllowlist, HttpError, PortalClient, PortalClientConfig, RetryPolicy, TlsProfile,
+    };
     use url::Url;
 
     /// One portal, and the cheapest thing it will answer.
@@ -541,8 +543,12 @@ mod live {
     ///   both blows the budget and hides the refusal the ladder halts on —
     ///   the retried success would look like capacity the portal does not have.
     fn measuring_client(host: &str) -> Result<PortalClient, HttpError> {
-        PortalClient::for_host(
-            host,
+        // `with_profile`, not `for_host`: `for_host` applies the host's
+        // configured rate, and this is the one caller that must not be bound by
+        // it — it exists to find out what that rate should be. Deriving the TLS
+        // profile by hand is the visible cost of opting out.
+        PortalClient::with_profile(
+            TlsProfile::for_host(host),
             HostAllowlist::portal_family(),
             PortalClientConfig {
                 requests_per_second: 1_000,
