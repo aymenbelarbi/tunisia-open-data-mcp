@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
 use tn_ckan_client::{CkanClient, DatastoreQuery, Resource};
 use tn_http::{HostAllowlist, PortalClient, PortalClientConfig};
-use tn_mcp_common::{Caveat, Provenance, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
 use tn_mcp_security::{Budget, Sanitiser, redact_url, validate};
 use tn_tabular::{Cell, HeaderConfidence, IngestLimits, TabularFormat, TabularTable};
 use url::Url;
@@ -645,11 +645,16 @@ fn finish<T>(
     if let Some(url) = fetched {
         note_download_transport(&mut caveats, url);
     }
-    ResultEnvelope::new(
-        data,
-        Provenance::new(profile.id.as_str(), SystemClock.now_unix()),
-    )
-    .with_caveats(caveats)
+    // The URL the bytes came from when there was a download, and the DataStore
+    // endpoint when there was not. All three of this module's tools shipped
+    // provenance with no `url` at all until 2026-08-04 — `from_url` is a
+    // builder step, and this one was never written.
+    let source = fetched.map_or_else(
+        || discovery::action_url(profile, "datastore_search"),
+        redact_url,
+    );
+    ResultEnvelope::for_portal(data, profile.id.as_str(), source, SystemClock.now_unix())
+        .with_caveats(caveats)
 }
 
 /// Record that `host` was reached over plain HTTP, once per host.

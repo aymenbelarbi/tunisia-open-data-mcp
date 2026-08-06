@@ -75,7 +75,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{CkanClient, DatastoreQuery, SearchQuery};
-use tn_mcp_common::{Caveat, Provenance, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
 use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::profile::{PortalId, PortalProfile};
@@ -470,10 +470,11 @@ async fn vocabulary(
 
 /// Provenance shared by both tools.
 fn envelope<T>(data: T) -> ResultEnvelope<T> {
-    ResultEnvelope::new(
+    ResultEnvelope::for_portal(
         data,
-        Provenance::new("agridata", SystemClock.now_unix())
-            .from_url(PortalProfile::of(PortalId::Agridata).base_url),
+        "agridata",
+        PortalProfile::of(PortalId::Agridata).base_url,
+        SystemClock.now_unix(),
     )
 }
 

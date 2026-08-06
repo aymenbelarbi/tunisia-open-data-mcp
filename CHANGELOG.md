@@ -177,6 +177,34 @@ Proven end to end: `tests/conformance/tests/instrumentation.rs` serves a tool th
 two megabytes on purpose and asserts a real MCP client receives the refusal. Unit tests can
 show `within_budget` works; only that can show `dispatch` still calls it.
 
+### Fixed — eight tools could not name the document they read
+
+`ResultEnvelope` has carried a `source` since the first week, and every tool filled it in
+— with a portal id. The URL is a builder step, `Provenance::from_url`, and builder steps
+are optional. Measured on 2026-08-04, **eight of twenty-three tools** returned `source`
+with no `url` at all: `get_dataset_metadata`, `get_resource_schema`, `list_themes`,
+`list_organizations` and all three row-reading tools. A figure whose source cannot be named
+cannot be checked, which is most of what provenance is for.
+
+Underneath were **five** separate `fn envelope<T>` helpers, one per server module, each
+re-deriving the same three lines; three remembered the URL and two did not. Nothing
+compared them, because each crate's tests only ever looked at that crate.
+
+`ResultEnvelope::for_portal(data, portal, url, at)` takes the URL as a positional argument,
+so it cannot be left out — the same move as `rows::finish` taking the fetched URL rather
+than reading it off the portal profile. All five helpers now call it, and
+`discovery::action_url` gives the CKAN tools the endpoint they actually read.
+
+`ResultEnvelope::for_server` is the named exception, used by `list_portals` alone: it
+reports which portals answered, from measurements this process took, so there is no
+upstream document to cite and inventing one would be worse than omitting it.
+
+`tests/conformance/tests/provenance.rs` keeps the constructor being the door rather than a
+suggestion: no module outside `tn-mcp-common` may build a `Provenance` or call
+`ResultEnvelope::new`, the `for_server` exemption is pinned to one file, and the module
+list is checked against the sanitisation ledger so the two suites cannot drift apart —
+which is how the original defect survived in the first place.
+
 ### Fixed — the accent fold could not fold an uppercase accent
 
 Found while fixing the above. All three copies lowercased with `to_ascii_lowercase`, which

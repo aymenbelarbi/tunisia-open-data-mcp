@@ -50,7 +50,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{CkanClient, DatastoreQuery};
-use tn_mcp_common::{Caveat, Provenance, ResultEnvelope, ToolFailure};
+use tn_mcp_common::{Caveat, ResultEnvelope, ToolFailure};
 use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::columns::fold;
@@ -166,10 +166,11 @@ pub(crate) fn keeps(line: &TaxiLine, query: Option<&str>, governorate: Option<&s
 
 /// Provenance for this tool.
 fn envelope<T>(data: T) -> ResultEnvelope<T> {
-    ResultEnvelope::new(
+    ResultEnvelope::for_portal(
         data,
-        Provenance::new("transport", SystemClock.now_unix())
-            .from_url(PortalProfile::of(PortalId::Transport).base_url),
+        "transport",
+        PortalProfile::of(PortalId::Transport).base_url,
+        SystemClock.now_unix(),
     )
 }
 

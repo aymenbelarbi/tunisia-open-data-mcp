@@ -164,6 +164,12 @@ pub struct ResultEnvelope<T> {
 
 impl<T> ResultEnvelope<T> {
     /// An answer with nothing wrong with it.
+    ///
+    /// Prefer [`for_portal`](Self::for_portal) or [`for_server`](Self::for_server):
+    /// this constructor takes a [`Provenance`] that has already been built, and
+    /// the URL on one of those is optional, so this is the door through which a
+    /// result without a source URL gets out. See `for_portal` for what that
+    /// cost in practice.
     pub fn new(data: T, source: Provenance) -> Self {
         Self {
             data,
@@ -171,6 +177,47 @@ impl<T> ResultEnvelope<T> {
             caveats: Vec::new(),
             warnings: Vec::new(),
         }
+    }
+
+    /// An answer fetched from a portal, with the URL it came from.
+    ///
+    /// # Why the URL is a positional argument and not a builder step
+    ///
+    /// `Provenance::from_url` is optional, which makes it forgettable, and it
+    /// was forgotten. Measured on 2026-08-04: **eight of twenty-three tools**
+    /// returned `source` with no `url` at all — `list_themes`,
+    /// `list_organizations`, `get_dataset_metadata`, `get_resource_schema` and
+    /// all three row-reading tools. Five separate `fn envelope<T>` helpers had
+    /// grown across the servers, each re-deriving the same three lines, and two
+    /// of them had left this one out.
+    ///
+    /// A caller cannot check a figure whose source it cannot name. Making the
+    /// URL a required argument is the same move as `rows::finish` taking the
+    /// fetched URL rather than reading it off the portal profile: the question
+    /// has to be answered to compile.
+    ///
+    /// `url` is echoed back to the caller, so pass it through
+    /// `tn_mcp_security::redact_url` if it could carry a query string.
+    pub fn for_portal(
+        data: T,
+        portal: impl Into<String>,
+        url: impl Into<String>,
+        unix_seconds: u64,
+    ) -> Self {
+        Self::new(data, Provenance::new(portal, unix_seconds).from_url(url))
+    }
+
+    /// An answer about this server rather than from a portal.
+    ///
+    /// The deliberate exception to [`for_portal`](Self::for_portal), and named
+    /// so that it reads as a decision. `list_portals` reports which portals
+    /// answered, from measurements this process took — there is no upstream
+    /// document to cite, and inventing one would be worse than omitting it.
+    ///
+    /// If a second tool ever needs this, that is worth a conversation rather
+    /// than a copy: `tests/conformance/tests/provenance.rs` pins the list.
+    pub fn for_server(data: T, server: impl Into<String>, unix_seconds: u64) -> Self {
+        Self::new(data, Provenance::new(server, unix_seconds))
     }
 
     /// Attach a caveat, keeping the sentence form in step.

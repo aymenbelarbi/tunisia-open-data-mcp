@@ -10,9 +10,7 @@ use rmcp::{tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
-use tn_mcp_common::{
-    Caveat, Provenance, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure,
-};
+use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure};
 use tn_mcp_security::{Budget, Sanitiser, validate};
 use tn_tabular::{Cell, HeaderConfidence, IngestLimits, TabularFormat, TabularTable};
 
@@ -336,9 +334,11 @@ impl EnvironnementMcpServer {
     }
 
     fn envelope<T>(&self, data: T) -> ResultEnvelope<T> {
-        ResultEnvelope::new(
+        ResultEnvelope::for_portal(
             data,
-            Provenance::new("environnement", SystemClock.now_unix()).from_url(OPEN_DATA_PAGE),
+            "environnement",
+            OPEN_DATA_PAGE,
+            SystemClock.now_unix(),
         )
     }
 }

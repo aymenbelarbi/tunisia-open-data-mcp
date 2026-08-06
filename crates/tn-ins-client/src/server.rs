@@ -27,9 +27,7 @@ use rmcp::{tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Cache, CachePolicy, Clock as _, SystemClock, policy::presets};
-use tn_mcp_common::{
-    Caveat, Provenance, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure,
-};
+use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure};
 use tn_mcp_security::{Budget, Sanitiser, validate};
 
 use crate::catalogue::Catalogue;
@@ -729,14 +727,11 @@ impl InsMcpServer {
     /// of these four tools returns cube names, indicator names or attribution
     /// lines — free text out of the portal's XML in all three cases.
     fn envelope<T>(&self, data: T) -> ResultEnvelope<T> {
-        ResultEnvelope::new(
-            data,
-            Provenance::new("ins", SystemClock.now_unix()).from_url(BASE_URL),
-        )
-        .with_caveat(Caveat::PlaintextTransport {
-            host: "dataportal.ins.tn".to_owned(),
-        })
-        .with_caveat(Caveat::PortalSourcedText)
+        ResultEnvelope::for_portal(data, "ins", BASE_URL, SystemClock.now_unix())
+            .with_caveat(Caveat::PlaintextTransport {
+                host: "dataportal.ins.tn".to_owned(),
+            })
+            .with_caveat(Caveat::PortalSourcedText)
     }
 }
 

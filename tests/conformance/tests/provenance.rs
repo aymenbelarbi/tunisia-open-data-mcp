@@ -1,0 +1,213 @@
+//! Can every answer name where it came from?
+//!
+//! # The defect this exists to prevent
+//!
+//! `ResultEnvelope` has carried a `source` since the first week, and every tool
+//! fills it in — with a portal id. The **URL** is a builder step,
+//! `Provenance::from_url`, and builder steps are optional, and optional steps
+//! get skipped.
+//!
+//! Measured on 2026-08-04: **eight of twenty-three tools** returned `source`
+//! with no `url` at all. `get_dataset_metadata`, `get_resource_schema`,
+//! `list_themes`, `list_organizations` and all three row-reading tools named
+//! the portal and not the document. A figure whose source cannot be named
+//! cannot be checked, which is most of what provenance is for.
+//!
+//! Underneath it were **five** separate `fn envelope<T>` helpers, one per
+//! server module, each re-deriving the same three lines. Three remembered the
+//! URL and two did not. Nothing compared them, because each crate's tests only
+//! ever looked at its own.
+//!
+//! # The fix, and why this file is the half that lasts
+//!
+//! `ResultEnvelope::for_portal(data, portal, url, at)` takes the URL as a
+//! positional argument, so it cannot be left out — the same move as
+//! `rows::finish` taking the fetched URL rather than reading it off the portal
+//! profile. The five helpers now call it.
+//!
+//! A constructor only helps while it is the one being used. This checks that:
+//! no crate outside `tn-mcp-common` builds a `Provenance` or reaches for
+//! `ResultEnvelope::new` directly, so `for_portal` stays the door rather than
+//! becoming a suggestion.
+
+#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+/// Every module that builds a result, and its source at compile time.
+struct Module {
+    path: &'static str,
+    source: &'static str,
+}
+
+/// The modules that assemble tool results, across all three servers.
+///
+/// Kept in step with the sanitisation ledger by
+/// [`the_two_ledgers_cover_the_same_modules`], so a module added to one and
+/// forgotten in the other shows up rather than silently escaping a check.
+const MODULES: &[Module] = &[
+    Module {
+        path: "crates/tn-ckan-server/src/discovery.rs",
+        source: include_str!("../../../crates/tn-ckan-server/src/discovery.rs"),
+    },
+    Module {
+        path: "crates/tn-ckan-server/src/server.rs",
+        source: include_str!("../../../crates/tn-ckan-server/src/server.rs"),
+    },
+    Module {
+        path: "crates/tn-ckan-server/src/rows.rs",
+        source: include_str!("../../../crates/tn-ckan-server/src/rows.rs"),
+    },
+    Module {
+        path: "crates/tn-ckan-server/src/culture.rs",
+        source: include_str!("../../../crates/tn-ckan-server/src/culture.rs"),
+    },
+    Module {
+        path: "crates/tn-ckan-server/src/climate.rs",
+        source: include_str!("../../../crates/tn-ckan-server/src/climate.rs"),
+    },
+    Module {
+        path: "crates/tn-ckan-server/src/agri.rs",
+        source: include_str!("../../../crates/tn-ckan-server/src/agri.rs"),
+    },
+    Module {
+        path: "crates/tn-ckan-server/src/taxi.rs",
+        source: include_str!("../../../crates/tn-ckan-server/src/taxi.rs"),
+    },
+    Module {
+        path: "crates/tn-html-crawl/src/server.rs",
+        source: include_str!("../../../crates/tn-html-crawl/src/server.rs"),
+    },
+    Module {
+        path: "crates/tn-ins-client/src/server.rs",
+        source: include_str!("../../../crates/tn-ins-client/src/server.rs"),
+    },
+    Module {
+        path: "crates/tn-ins-client/src/observations.rs",
+        source: include_str!("../../../crates/tn-ins-client/src/observations.rs"),
+    },
+];
+
+/// The sanitisation ledger, so the two lists can be compared.
+const SANITISATION_SUITE: &str = include_str!("sanitisation.rs");
+
+#[test]
+fn no_server_builds_its_own_provenance() {
+    // `Provenance::new` leaves `url` as `None` and `from_url` is the optional
+    // step that fills it. Every call site outside `tn-mcp-common` is therefore
+    // a place the URL can be forgotten, and eight of them had forgotten it.
+    let offenders: Vec<&str> = MODULES
+        .iter()
+        .filter(|m| m.source.contains("Provenance::new"))
+        .map(|m| m.path)
+        .collect();
+
+    assert!(
+        offenders.is_empty(),
+        "these modules build a `Provenance` by hand, so their tool results can \
+         ship without a source URL:\n  {}\n\
+         Use `ResultEnvelope::for_portal`, which takes the URL as an argument, \
+         or `for_server` for a result with no upstream document.",
+        offenders.join("\n  ")
+    );
+}
+
+#[test]
+fn no_server_bypasses_the_two_named_constructors() {
+    // `ResultEnvelope::new` takes an already-built `Provenance`, so it is the
+    // other way round the requirement. It stays public for `tn-mcp-common`'s
+    // own tests; nothing in a server should reach for it.
+    let offenders: Vec<&str> = MODULES
+        .iter()
+        .filter(|m| m.source.contains("ResultEnvelope::new"))
+        .map(|m| m.path)
+        .collect();
+
+    assert!(
+        offenders.is_empty(),
+        "these modules call `ResultEnvelope::new` directly, which accepts a \
+         `Provenance` that may carry no URL:\n  {}\n\
+         Use `for_portal` or `for_server`.",
+        offenders.join("\n  ")
+    );
+}
+
+#[test]
+fn every_module_that_builds_a_result_uses_a_named_constructor() {
+    // The positive half. Without it, a module that stopped returning results
+    // altogether would pass the two checks above by doing nothing — and so
+    // would a module that found a third way to build an envelope.
+    let silent: Vec<&str> = MODULES
+        .iter()
+        .filter(|m| {
+            !m.source.contains("ResultEnvelope::for_portal")
+                && !m.source.contains("ResultEnvelope::for_server")
+        })
+        .map(|m| m.path)
+        .collect();
+
+    assert_eq!(
+        silent,
+        // `observations.rs` attributes values; the envelope around them is
+        // built by `server.rs`, which is listed separately.
+        ["crates/tn-ins-client/src/observations.rs"],
+        "the set of result-building modules that use neither named constructor \
+         has changed. A module that builds envelopes some third way is a module \
+         nothing checks."
+    );
+}
+
+#[test]
+fn for_server_is_used_by_exactly_one_tool() {
+    // The exemption, pinned. `list_portals` reports which portals answered,
+    // from measurements this process took — there is no upstream document to
+    // cite. A second use of `for_server` means a second tool has decided its
+    // answer has no source, which is worth a reviewer looking at.
+    let users: Vec<&str> = MODULES
+        .iter()
+        .filter(|m| m.source.contains("ResultEnvelope::for_server"))
+        .map(|m| m.path)
+        .collect();
+
+    assert_eq!(
+        users,
+        ["crates/tn-ckan-server/src/server.rs"],
+        "`for_server` means \"this answer has no upstream document\". Adding a \
+         use of it is a claim about a tool, not a convenience."
+    );
+}
+
+#[test]
+fn the_two_ledgers_cover_the_same_modules() {
+    // Two source-level suites now name the modules that build tool results.
+    // If they drift apart, one of them is checking a smaller tree than it
+    // appears to — which is exactly how the original defect survived: each
+    // crate's tests only ever looked at that crate.
+    let missing: Vec<&str> = MODULES
+        .iter()
+        .filter(|m| !SANITISATION_SUITE.contains(m.path))
+        .map(|m| m.path)
+        .collect();
+
+    assert!(
+        missing.is_empty(),
+        "these modules are checked for provenance but not for sanitisation: {missing:?}\n\
+         Add them to ASSEMBLERS in sanitisation.rs, or say why they are exempt."
+    );
+}
+
+#[test]
+fn the_guard_would_notice_a_module_that_built_provenance_by_hand() {
+    // The check passes when nothing is wrong, which is also what a check that
+    // has stopped working looks like. Drive the same rules over module-shaped
+    // strings whose verdict is known.
+    let by_hand = "ResultEnvelope::new(data, Provenance::new(\"agridata\", now))";
+    assert!(by_hand.contains("Provenance::new"), "would be caught");
+    assert!(
+        by_hand.contains("ResultEnvelope::new"),
+        "and by the second rule"
+    );
+
+    let correct = "ResultEnvelope::for_portal(data, \"agridata\", url, now)";
+    assert!(!correct.contains("Provenance::new"));
+    assert!(!correct.contains("ResultEnvelope::new"));
+    assert!(correct.contains("ResultEnvelope::for_portal"));
+}

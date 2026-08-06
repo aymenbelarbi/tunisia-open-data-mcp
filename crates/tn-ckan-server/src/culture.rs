@@ -413,7 +413,7 @@ pub async fn find_in(
     let truncated = matched > limit;
     places.truncate(limit);
 
-    let mut envelope = ResultEnvelope::new(
+    let mut envelope = ResultEnvelope::for_portal(
         Places {
             collection: collection.to_owned(),
             places,
@@ -421,11 +421,9 @@ pub async fn find_in(
             resources_read: read,
             resources_unavailable: unavailable.clone(),
         },
-        tn_mcp_common::Provenance::new(
-            portal.as_str(),
-            tn_cache::Clock::now_unix(&tn_cache::SystemClock),
-        )
-        .from_url(profile.base_url),
+        portal.as_str(),
+        profile.base_url,
+        tn_cache::Clock::now_unix(&tn_cache::SystemClock),
     );
 
     // Keyed on the portal, not hardcoded: openculture serves no HTTPS and

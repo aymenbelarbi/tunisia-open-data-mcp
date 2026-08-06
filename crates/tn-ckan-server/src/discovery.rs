@@ -34,7 +34,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{CkanClient, Package, Resource, SearchQuery};
-use tn_mcp_common::{Caveat, Provenance, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
 use tn_mcp_security::{Budget, Sanitiser, redact_url, validate};
 
 use crate::profile::{PortalId, PortalProfile};
@@ -345,10 +345,7 @@ pub(crate) async fn search(
         });
     }
 
-    let provenance = Provenance::new(profile.id.as_str(), SystemClock.now_unix())
-        .from_url(dataset_search_url(profile));
-
-    Ok(ResultEnvelope::new(
+    Ok(ResultEnvelope::for_portal(
         SearchResults {
             portal: profile.id,
             total_matched: result.count,
@@ -356,14 +353,27 @@ pub(crate) async fn search(
             next_offset,
             datasets,
         },
-        provenance,
+        profile.id.as_str(),
+        dataset_search_url(profile),
+        SystemClock.now_unix(),
     )
     .with_caveats(caveats))
 }
 
 /// The search endpoint, redacted for provenance.
 fn dataset_search_url(profile: &PortalProfile) -> String {
-    let raw = format!("{}/api/3/action/package_search", profile.base_url);
+    action_url(profile, "package_search")
+}
+
+/// The CKAN Action API endpoint a tool called, for provenance.
+///
+/// Every CKAN tool in this server should be able to name the document it read,
+/// and until 2026-08-04 eight of them could not: their `Provenance` carried a
+/// portal id and no URL, because `from_url` is a builder step and builder steps
+/// are forgettable. `ResultEnvelope::for_portal` now requires one, and this is
+/// what the CKAN tools pass.
+pub(crate) fn action_url(profile: &PortalProfile, action: &str) -> String {
+    let raw = format!("{}/api/3/action/{action}", profile.base_url);
     url::Url::parse(&raw).map_or(raw, |u| redact_url(&u))
 }
 

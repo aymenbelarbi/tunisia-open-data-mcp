@@ -9,7 +9,7 @@ use rmcp::{ErrorData, ServerHandler, tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
-use tn_mcp_common::{Caveat, Provenance, ResultEnvelope, ServerIdentity, ToolFailure};
+use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolFailure};
 use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::discovery;
@@ -345,10 +345,11 @@ impl CkanMcpServer {
             .map(|(profile, status)| PortalReport::build(profile, status))
             .collect();
 
-        let mut envelope = ResultEnvelope::new(
-            reports,
-            Provenance::new("tn-opendata-mcp", SystemClock.now_unix()),
-        );
+        // `for_server`, not `for_portal`: this reports which portals answered,
+        // from measurements this process took. There is no upstream document
+        // to cite and inventing one would be worse than omitting it.
+        let mut envelope =
+            ResultEnvelope::for_server(reports, "tn-opendata-mcp", SystemClock.now_unix());
 
         // If a portal is down, the catalog the model is looking at is smaller
         // than the family really offers. That is partial coverage and it must
@@ -400,13 +401,15 @@ impl CkanMcpServer {
             .map(|t| clean.text(t))
             .collect();
         let envelope = note_portal_text(
-            ResultEnvelope::new(
+            ResultEnvelope::for_portal(
                 ThemeList {
                     portal: id,
                     count: themes.len(),
                     themes,
                 },
-                Provenance::new(id.as_str(), SystemClock.now_unix()),
+                id.as_str(),
+                discovery::action_url(profile, "group_list"),
+                SystemClock.now_unix(),
             ),
             &clean,
         );
@@ -438,13 +441,15 @@ impl CkanMcpServer {
             .map(|o| clean.text(o))
             .collect();
         let envelope = note_portal_text(
-            ResultEnvelope::new(
+            ResultEnvelope::for_portal(
                 OrganizationList {
                     portal: id,
                     count: organizations.len(),
                     organizations,
                 },
-                Provenance::new(id.as_str(), SystemClock.now_unix()),
+                id.as_str(),
+                discovery::action_url(profile, "organization_list"),
+                SystemClock.now_unix(),
             ),
             &clean,
         );
@@ -533,7 +538,12 @@ impl CkanMcpServer {
         };
 
         let envelope = note_portal_text(
-            ResultEnvelope::new(detail, Provenance::new(id.as_str(), SystemClock.now_unix())),
+            ResultEnvelope::for_portal(
+                detail,
+                id.as_str(),
+                discovery::action_url(profile, "package_show"),
+                SystemClock.now_unix(),
+            ),
             &clean,
         );
         Ok(Json(self.apply_transport_caveat(envelope, profile)))
@@ -593,7 +603,12 @@ impl CkanMcpServer {
         };
 
         let mut envelope = note_portal_text(
-            ResultEnvelope::new(schema, Provenance::new(id.as_str(), SystemClock.now_unix())),
+            ResultEnvelope::for_portal(
+                schema,
+                id.as_str(),
+                discovery::action_url(profile, "resource_show"),
+                SystemClock.now_unix(),
+            ),
             &clean,
         );
         if !has_schema {
