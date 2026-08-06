@@ -24,6 +24,9 @@ rmcp = { workspace = true, features = [
 serde_json.workspace = true
 tn-ckan-server.workspace = true
 tn-html-crawl.workspace = true
+# For the oversize-result server in `instrumentation.rs`, which drives
+# `dispatch` directly to prove the response budget is still wired to it.
+tn-mcp-common.workspace = true
 tn-ins-client.workspace = true
 tn-observability.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util"] }

@@ -1,4 +1,4 @@
-//! One instrumented `call_tool`, shared by every server.
+//! One `call_tool` for the whole family: instrumented, and bounded.
 //!
 //! # Why this is not in `tn-observability`
 //!
@@ -15,15 +15,40 @@
 //! three servers, the outcome classification would drift — and the one thing
 //! that must not drift is which side of the protocol/tool error line a failure
 //! lands on, because that decides whether the model can read it.
+//!
+//! # Why the response budget is enforced here too
+//!
+//! `Budget::max_response_bytes` — one megabyte — existed from the first week
+//! and `check_response_bytes` had **never been called** by anything, in any
+//! server, until 2026-08-04. Twenty-three tools each decided their own row
+//! caps and none of them decided the total.
+//!
+//! It belongs here for the same reason the outcome classification does: this is
+//! the only place that sees every tool's serialized result. A budget applied
+//! per tool is a budget a twenty-fourth tool will not have, and this project
+//! has now watched that exact failure happen three times — the accent fold, the
+//! sanitiser, the tool-count guard.
+//!
+//! This does mean dispatch can turn a success into a failure, which the
+//! previous version of this file promised it would not do. That promise was
+//! about *instrumentation*: a layer that measures must not alter what it
+//! measures. A budget is not a measurement, it is a limit, and a limit that
+//! politely declines to apply is not a limit. The rule that remains is
+//! narrower and still holds — **nothing here converts one kind of failure into
+//! another.** Errors pass through untouched.
 
 use rmcp::ErrorData;
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::tool::ToolCallContext;
-use rmcp::model::CallToolResponse;
+use rmcp::model::{CallToolResponse, CallToolResult};
+use tn_mcp_security::Budget;
 use tn_observability::{CallId, Metrics, Outcome, tool_call_span};
 use tracing::Instrument as _;
 
-/// Dispatch a tool call through `router`, recording timing and outcome.
+use crate::error::{ToolErrorKind, ToolFailure};
+
+/// Dispatch a tool call through `router`, recording timing and outcome and
+/// refusing a result that exceeds the response budget.
 ///
 /// Wraps the whole call in a correlated span so that every upstream request,
 /// cache decision and warning logged underneath carries the same `call_id`.
@@ -32,9 +57,11 @@ use tracing::Instrument as _;
 ///
 /// # Errors
 ///
-/// Propagates whatever the router returns. Nothing here converts one kind of
-/// failure into another — an instrumentation layer that changed the response
-/// would be the worst possible place for that to happen.
+/// Propagates whatever the router returns; **nothing here converts one kind of
+/// failure into another.** A successful result larger than
+/// [`Budget::max_response_bytes`] is replaced with a readable
+/// [`ToolErrorKind::BudgetExceeded`] failure — see the module docs for why that
+/// decision lives at this boundary rather than in each tool.
 pub async fn dispatch<S>(
     server: &str,
     metrics: &Metrics,
@@ -55,6 +82,9 @@ where
     let started = std::time::Instant::now();
 
     let result = router.call(context).instrument(span.clone()).await;
+    // Before the outcome is classified, so a refused oversize result is counted
+    // as the tool error it becomes rather than as the success it was.
+    let result = within_budget(result, &tool, &Budget::default());
     let elapsed = started.elapsed();
     let outcome = classify(&result);
 
@@ -74,6 +104,118 @@ where
     }
 
     result
+}
+
+/// Refuse a successful result that would not fit in one tool call.
+///
+/// Errors are returned untouched: a failure has already cost the caller
+/// nothing, and re-labelling it here would destroy the diagnosis.
+///
+/// Truncation is deliberately not attempted. Half of a JSON document is not a
+/// smaller answer, it is an unparseable one — which is why
+/// [`Budget::check_response_bytes`] is a hard error while
+/// `Budget::limit_rows` is a flag. The tools that *can* return less already do,
+/// per row, and say so with `Caveat::Truncated`; this is the backstop for the
+/// case none of them anticipated.
+fn within_budget(
+    result: Result<CallToolResponse, ErrorData>,
+    tool: &str,
+    budget: &Budget,
+) -> Result<CallToolResponse, ErrorData> {
+    let Ok(response) = result else {
+        return result;
+    };
+
+    // Only the completed arm carries a payload. `InputRequired` and `Task` are
+    // the SEP-2662/2663 extensions, which no server in this family returns and
+    // which hold a handle rather than data — there is nothing to bound.
+    let CallToolResponse::Complete(ref complete) = response else {
+        return Ok(response);
+    };
+
+    let Some(bytes) = serialized_len(complete, budget.max_response_bytes) else {
+        // Not measurable, which means not serializable, which means the
+        // transport is about to fail on it anyway. Passing it through leaves
+        // that failure where it can be diagnosed rather than disguising it as a
+        // budget problem.
+        return Ok(response);
+    };
+
+    if budget.check_response_bytes(bytes).is_ok() {
+        return Ok(response);
+    }
+
+    tracing::warn!(
+        tool,
+        bytes,
+        limit = budget.max_response_bytes,
+        "refused a tool result larger than the response budget"
+    );
+    ToolFailure::new(
+        ToolErrorKind::BudgetExceeded,
+        format!(
+            "`{tool}` produced {bytes} bytes, over the {} byte limit for one tool call",
+            budget.max_response_bytes
+        ),
+    )
+    .suggesting(
+        "Narrow the request — a smaller `limit`, a `query` or a date range — and call again. \
+         A partial JSON document is not a smaller answer, so this is refused rather than cut.",
+    )
+    .into_tool_response()
+}
+
+/// Serialized size of a completed result, or `None` if it cannot be serialized.
+///
+/// Counts into a sink rather than building the bytes, so measuring never
+/// allocates a second copy of the result — `serde_json` hands the sink slices
+/// of data that already exists.
+///
+/// The sink also refuses once `ceiling` is passed, which stops the walk part way
+/// through a result made of **many** pieces: five hundred rows over budget stop
+/// at whichever row crossed the line. It does *not* shorten a single oversize
+/// string, because `serde_json` emits an unescaped string in one `write` — but
+/// that case costs no copy either, so the bound that matters is the one on
+/// allocation and it holds in both.
+///
+/// The returned length is the true one up to where counting stopped, which is
+/// all the caller needs: everything past the ceiling is over budget by
+/// definition.
+fn serialized_len(result: &CallToolResult, ceiling: usize) -> Option<usize> {
+    let mut sink = CountingSink {
+        written: 0,
+        ceiling,
+    };
+    match serde_json::to_writer(&mut sink, result) {
+        Ok(()) => Some(sink.written),
+        // Either the value is not serializable, or the sink stopped early. The
+        // second is the interesting case and is distinguished by having already
+        // passed the ceiling.
+        Err(_) if sink.written > ceiling => Some(sink.written),
+        Err(_) => None,
+    }
+}
+
+/// A `Write` that counts and refuses to keep counting past a ceiling.
+struct CountingSink {
+    written: usize,
+    ceiling: usize,
+}
+
+impl std::io::Write for CountingSink {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.written = self.written.saturating_add(buf.len());
+        if self.written > self.ceiling {
+            // Stops `serde_json` walking the rest of a result that is already
+            // over budget. The error is the signal, not a fault.
+            return Err(std::io::Error::other("over the response budget"));
+        }
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
 }
 
 /// Which side of the taxonomy a dispatch result landed on.
@@ -128,6 +270,116 @@ mod tests {
         let mut complete = CallToolResult::success(vec![]);
         complete.is_error = None;
         assert_eq!(classify(&Ok(complete.into())), Outcome::Ok);
+    }
+
+    // ----------------------------------------------------- response budget
+
+    /// A budget small enough to exercise without allocating a megabyte.
+    fn tiny() -> Budget {
+        Budget {
+            max_response_bytes: 256,
+            ..Budget::default()
+        }
+    }
+
+    /// A successful result carrying `bytes` worth of text.
+    fn result_of_size(bytes: usize) -> Result<CallToolResponse, ErrorData> {
+        Ok(
+            CallToolResult::success(vec![rmcp::model::ContentBlock::text("x".repeat(bytes))])
+                .into(),
+        )
+    }
+
+    #[test]
+    fn a_result_inside_the_budget_passes_through_untouched() {
+        let original = result_of_size(16);
+        let kept = within_budget(original, "search_tunisian_open_data", &tiny());
+        assert_eq!(classify(&kept), Outcome::Ok, "a small result is a success");
+    }
+
+    #[test]
+    fn a_result_over_the_budget_becomes_a_readable_tool_error() {
+        // Not a protocol error: the model has to be able to read this and
+        // narrow its request, which is the whole reason `BudgetExceeded` is on
+        // the tool side of the taxonomy.
+        let refused = within_budget(result_of_size(4_096), "find_taxi_lines", &tiny());
+        assert_eq!(classify(&refused), Outcome::ToolError);
+
+        let CallToolResponse::Complete(complete) = refused.expect("a tool error is `Ok`") else {
+            panic!("expected a completed result");
+        };
+        let payload = complete
+            .structured_content
+            .expect("the failure is structured");
+        let field = |name: &str| -> String {
+            payload
+                .get(name)
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default()
+                .to_owned()
+        };
+        assert_eq!(field("error"), "budget_exceeded");
+        assert!(
+            field("message").contains("find_taxi_lines"),
+            "the failure names the tool that produced it: {payload}"
+        );
+        assert!(
+            field("suggestion").contains("Narrow"),
+            "the model is told what to do next: {payload}"
+        );
+    }
+
+    #[test]
+    fn a_failure_is_never_relabelled_as_a_budget_problem() {
+        // The rule that survived from the version of this module that did no
+        // budgeting: an error keeps its diagnosis.
+        let original = Err(ErrorData::invalid_params("bad `limit`", None));
+        let kept = within_budget(original, "query_tabular_dataset", &tiny());
+        let error = kept.expect_err("still an error");
+        assert!(error.message.contains("bad `limit`"));
+    }
+
+    #[test]
+    fn measuring_a_many_piece_result_stops_near_the_ceiling() {
+        // The shape a runaway result actually has: many rows, not one enormous
+        // cell. `find_taxi_lines` over twenty resources is two hundred
+        // descriptions, and a portal that doubled every one of them should not
+        // cost a full walk to refuse.
+        let many = CallToolResult::success(
+            (0..4_000)
+                .map(|_| rmcp::model::ContentBlock::text("y".repeat(64)))
+                .collect(),
+        );
+        let total = serialized_len(&many, usize::MAX).expect("measurable");
+        let measured = serialized_len(&many, 1_024).expect("measurable");
+
+        assert!(measured > 1_024, "it did pass the ceiling");
+        assert!(
+            measured < total / 10,
+            "counting walked {measured} of {total} bytes; it should have stopped near 1024"
+        );
+    }
+
+    #[test]
+    fn one_oversize_string_is_still_measured_and_still_refused() {
+        // The case the sink cannot cut short, stated rather than glossed:
+        // `serde_json` writes an unescaped string in a single call, so the
+        // whole thing is counted. Nothing is copied to do it, and the verdict
+        // is the same.
+        let huge = CallToolResult::success(vec![rmcp::model::ContentBlock::text(
+            "y".repeat(4 * 1024 * 1024),
+        )]);
+        let measured = serialized_len(&huge, 1_024).expect("measurable");
+        assert!(measured > 4 * 1024 * 1024);
+        assert!(tiny().check_response_bytes(measured).is_err());
+    }
+
+    #[test]
+    fn the_default_budget_is_the_one_dispatch_actually_applies() {
+        // `dispatch` hardcodes `Budget::default()`, so a change to that
+        // constant changes every tool's ceiling. Pinning it here means the
+        // change is deliberate rather than incidental.
+        assert_eq!(Budget::default().max_response_bytes, 1024 * 1024);
     }
 
     #[test]

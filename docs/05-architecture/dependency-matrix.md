@@ -40,6 +40,7 @@ flowchart TD
     HTTP --> COMMON["tn-mcp-common<br/><i>owns and re-exports rmcp</i>"]
     TAB --> COMMON
     COMMON --> OBS["tn-observability"]
+    COMMON --> SEC
     REM --> OBS
 ```
 
@@ -51,7 +52,7 @@ Edges point from dependant to dependency. Nothing points back up.
 |---|---|---|
 | `tn-observability` | — | **The only true leaf.** Logging, metrics, drift signals. Everything may depend on it; it depends on nothing. |
 | `tn-mcp-security` | — | Validators, redaction, output budgets. No async, no I/O. |
-| `tn-mcp-common` | `tn-observability` | Owns and re-exports `rmcp`. Deliberately knows nothing about CKAN, HTTP or spreadsheets. |
+| `tn-mcp-common` | `tn-observability`, `tn-mcp-security` | Owns and re-exports `rmcp`. Deliberately knows nothing about CKAN, HTTP or spreadsheets. Both dependencies are leaves, so this stays acyclic; the security edge is what lets `dispatch` enforce the response-byte budget once for the whole family. |
 | `tn-cache` | `tn-mcp-security` | Keys become filenames, so they are validated rather than trusted. |
 | `tn-mcp-remote` | `tn-observability` | Streamable HTTP, edge auth, health probes. Transport only — no tools. |
 | `tn-tabular` | `tn-mcp-common` | Parsing only. Takes bytes, returns a table; never fetches. |
@@ -70,10 +71,11 @@ that would exist only for symmetry; each has exactly one consumer.
 ## Rules
 
 1. **The SDK boundary is `tn-mcp-common`.** It is the only crate that names `rmcp`, and it
-   re-exports what others need. It is *not* a leaf — it depends on `tn-observability` — but
-   it has no **domain** dependency, and that is the property being protected. Giving it one
-   would make "domain logic must not depend on `rmcp`" unenforceable, because the glue
-   crate would itself be domain code.
+   re-exports what others need. It is *not* a leaf — it depends on `tn-observability` and
+   `tn-mcp-security` — but it has no **domain** dependency, and that is the property being
+   protected. Giving it one would make "domain logic must not depend on `rmcp`"
+   unenforceable, because the glue crate would itself be domain code. Both permitted edges
+   go to leaves that know nothing about a portal: counters, and limits.
 2. **Only `tn-http` performs outbound network I/O.** Certificate trust, retry policy, rate
    limiting and the host allowlist are decided once. A client crate reaching for `reqwest`
    directly has bypassed all four. (`tn-mcp-remote` *listens*, which is the other

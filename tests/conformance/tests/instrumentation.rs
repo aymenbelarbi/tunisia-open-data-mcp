@@ -71,6 +71,148 @@ fn stats(metrics: &Metrics, tool: &str) -> tn_observability::ToolStats {
         .unwrap_or_else(|| panic!("nothing was recorded for `{tool}`"))
 }
 
+/// A server with one tool that returns more than a tool call may return.
+///
+/// # Why a purpose-built server rather than a real one
+///
+/// The response budget is one megabyte, and no tool in this family produces
+/// that against a portal that answers — which is exactly why it went five weeks
+/// without being enforced. Unit tests in `tn-mcp-common` check that
+/// `within_budget` refuses an oversize result; they cannot check that
+/// `dispatch` still *calls* it, and a refactor that dropped the call would
+/// leave every one of them passing.
+///
+/// So this is the same trick as the rest of this suite: a real client, a real
+/// server, a real `tools/call` over a duplex pipe, and a tool built to breach
+/// the limit on purpose.
+mod bloat {
+    use rmcp::handler::server::router::tool::ToolRouter;
+    use rmcp::handler::server::wrapper::Json;
+    use rmcp::{ServerHandler, tool, tool_router};
+    use std::sync::Arc;
+    use tn_observability::Metrics;
+
+    /// Comfortably past the one-megabyte budget, and cheap to build.
+    const OVERSIZE_CHARS: usize = 2 * 1024 * 1024;
+
+    #[derive(Clone)]
+    pub(crate) struct Bloat {
+        pub(crate) metrics: Arc<Metrics>,
+        tool_router: ToolRouter<Self>,
+    }
+
+    impl std::fmt::Debug for Bloat {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.debug_struct("Bloat").finish_non_exhaustive()
+        }
+    }
+
+    #[tool_router]
+    impl Bloat {
+        pub(crate) fn new(metrics: Arc<Metrics>) -> Self {
+            Self {
+                metrics,
+                tool_router: Self::tool_router(),
+            }
+        }
+
+        /// Two megabytes of successful result.
+        #[tool(
+            name = "return_too_much",
+            description = "Returns more than the budget allows."
+        )]
+        pub(crate) async fn return_too_much(&self) -> Json<String> {
+            Json("x".repeat(OVERSIZE_CHARS))
+        }
+
+        /// A result well inside the budget, as the control.
+        #[tool(name = "return_a_little", description = "Returns a small result.")]
+        pub(crate) async fn return_a_little(&self) -> Json<String> {
+            Json("x".to_owned())
+        }
+    }
+
+    impl ServerHandler for Bloat {
+        async fn call_tool(
+            &self,
+            request: rmcp::model::CallToolRequestParams,
+            context: rmcp::service::RequestContext<rmcp::RoleServer>,
+        ) -> Result<rmcp::model::CallToolResponse, rmcp::ErrorData> {
+            let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
+            tn_mcp_common::dispatch("tn-bloat", &self.metrics, &self.tool_router, call).await
+        }
+    }
+}
+
+/// A client talking to the oversize-result server.
+async fn connect_bloat(metrics: Arc<Metrics>) -> RunningService<RoleClient, ()> {
+    let (server_io, client_io) = tokio::io::duplex(64 * 1024);
+    let server = bloat::Bloat::new(metrics);
+    tokio::spawn(async move {
+        if let Ok(running) = server.serve(server_io).await {
+            let _ = running.waiting().await;
+        }
+    });
+    ().serve(client_io).await.expect("client handshake")
+}
+
+#[tokio::test]
+async fn a_result_over_the_response_budget_is_refused_at_dispatch() {
+    let metrics = Arc::new(Metrics::new());
+    let client = connect_bloat(Arc::clone(&metrics)).await;
+
+    let result = call(&client, "return_too_much", serde_json::Map::new())
+        .await
+        .expect("a budget refusal is a *tool* error, so it arrives as Ok");
+
+    assert_eq!(
+        result.is_error,
+        Some(true),
+        "two megabytes reached the caller unrefused"
+    );
+    let payload = result
+        .structured_content
+        .expect("the refusal is structured so a model can act on it");
+    let field = |name: &str| -> String {
+        payload
+            .get(name)
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    assert_eq!(field("error"), "budget_exceeded");
+    assert!(
+        field("message").contains("return_too_much"),
+        "the refusal names the tool: {payload}"
+    );
+
+    // And it is counted as the tool error it became, not the success it was.
+    let stats = stats(&metrics, "return_too_much");
+    assert_eq!(stats.ok, 0);
+    assert_eq!(stats.tool_errors, 1);
+
+    client.cancel().await.ok();
+}
+
+#[tokio::test]
+async fn a_result_inside_the_budget_is_untouched_by_the_same_path() {
+    // The control. Without it, a `within_budget` that refused everything would
+    // pass the test above and break the whole family.
+    let metrics = Arc::new(Metrics::new());
+    let client = connect_bloat(Arc::clone(&metrics)).await;
+
+    let result = call(&client, "return_a_little", serde_json::Map::new())
+        .await
+        .expect("dispatches");
+    assert_ne!(result.is_error, Some(true));
+
+    let stats = stats(&metrics, "return_a_little");
+    assert_eq!(stats.ok, 1);
+    assert_eq!(stats.tool_errors, 0);
+
+    client.cancel().await.ok();
+}
+
 #[tokio::test]
 async fn a_successful_call_is_counted_and_timed() {
     let metrics = Arc::new(Metrics::new());

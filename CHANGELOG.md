@@ -144,6 +144,39 @@ tool-count guard: every published tool, the module that assembles its result, an
 it returns portal text — failing by naming the tool. It caught a real bookkeeping error on
 its first run. Exactly one tool claims exemption (`list_portals`) and that claim is pinned.
 
+### Fixed — the response-byte budget had never been enforced
+
+`Budget::max_response_bytes` is one megabyte and has existed since the security crate
+landed. `check_response_bytes` had **never been called** — by any server, on any path.
+Twenty-three tools each decided their own row caps and none of them decided the total, so
+nothing bounded what a single call could return: `find_taxi_lines` at `limit: 200` across
+twenty resources was bounded only by the portal's own generosity.
+
+It is enforced now in `tn_mcp_common::dispatch`, which is the one place that sees every
+tool's serialized result. A budget applied per tool is a budget the twenty-fourth tool will
+not have — the same failure this project has now watched three times, in the accent fold,
+the sanitiser and the tool-count guard.
+
+An over-budget result becomes a readable `budget_exceeded` **tool** error naming the tool
+and the size, so the model can narrow and retry, and it is counted as the tool error it
+became rather than the success it was. Truncation is deliberately not attempted: half a
+JSON document is not a smaller answer, which is why `check_response_bytes` is a hard error
+while `limit_rows` is a flag.
+
+Measuring uses a counting sink rather than serializing to a buffer, so refusing a runaway
+result never allocates a second copy of it, and stops walking a many-row result once the
+ceiling is passed. A single oversize string is still measured in full — `serde_json` emits
+an unescaped string in one write — and the tests say so rather than claiming otherwise.
+
+This required `tn-mcp-common` to depend on `tn-mcp-security`. Both of its dependencies are
+now leaves that know nothing about a portal — counters, and limits — so the SDK-boundary
+rule in `dependency-matrix.md` still holds, and the doc says which two edges are permitted
+and why.
+
+Proven end to end: `tests/conformance/tests/instrumentation.rs` serves a tool that returns
+two megabytes on purpose and asserts a real MCP client receives the refusal. Unit tests can
+show `within_budget` works; only that can show `dispatch` still calls it.
+
 ### Fixed — the accent fold could not fold an uppercase accent
 
 Found while fixing the above. All three copies lowercased with `to_ascii_lowercase`, which

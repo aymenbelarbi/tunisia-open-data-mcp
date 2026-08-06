@@ -14,9 +14,14 @@ schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-# The one workspace edge this crate has. `tn-observability` is itself a leaf
-# with no internal dependencies, so this stays acyclic — and it is what lets the
-# instrumented dispatch live here instead of in three servers.
+# The two workspace edges this crate has, both to leaves with no internal
+# dependencies of their own, so this stays acyclic.
+#
+# `tn-observability` is what lets the instrumented dispatch live here instead of
+# in three servers. `tn-mcp-security` is what lets the response-byte budget be
+# enforced at that same dispatch — once, for the whole family, rather than as a
+# decision each tool makes and one tool eventually forgets.
+tn-mcp-security.workspace = true
 tn-observability.workspace = true
 tracing.workspace = true
 

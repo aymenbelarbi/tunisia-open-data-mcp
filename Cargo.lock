@@ -2477,6 +2477,7 @@ dependencies = [
  "tn-ckan-server",
  "tn-html-crawl",
  "tn-ins-client",
+ "tn-mcp-common",
  "tn-observability",
  "tokio",
 ]
@@ -2586,6 +2587,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+ "tn-mcp-security",
  "tn-observability",
  "tracing",
 ]
