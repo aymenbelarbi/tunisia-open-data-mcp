@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## v0.2.0 — 2026-08-06
+
+**Twenty-three tools across six Tunisian government portals**, up from fifteen, plus five
+security fixes each of which was a control this project already claimed to have.
+
+**This is the first release the public will see.** `v0.1.0` was prepared and tagged on
+2026-08-03 and its tag push was refused by the environment's git proxy; no tag and no
+release exist upstream, so nothing has ever shipped under that number. Its changelog
+section below is kept as the record of what was built by then rather than rewritten,
+because a dated account of what happened is worth more than a tidy version sequence. The
+absence of a `v0.1.0` release on GitHub is expected and is not a missing artefact.
+
+Everything under this heading was previously listed as *Unreleased*.
 
 ### Added — eight tools, each preceded by a measurement
 

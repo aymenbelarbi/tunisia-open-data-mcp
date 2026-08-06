@@ -33,7 +33,7 @@ assistant to **six Tunisian government data portals**: roughly **4,500 datasets*
 government datasets list it under two spellings — each result names the dataset it
 came from, so you can see that rather than having it quietly deduplicated away.)*
 
-> **Status: alpha — v0.1.0 prepared, awaiting its tag.**
+> **Status: alpha — v0.2.0 prepared, awaiting its tag.**
 > Three server programs are built and serve **twenty-three tools** across six portals. Two
 > further portals are unreachable from CI and have no server yet. See
 > [open issues](../../issues) for what remains and
@@ -41,8 +41,12 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 > about every portal.
 >
 > The release build is verified — a `workflow_dispatch` dry run produced archives for all
-> five targets plus the SBOM — but pushing the `v0.1.0` tag needs a credential this
-> environment does not have. Until someone runs `git push origin v0.1.0`, the
+> five targets plus the SBOM — but pushing a tag needs a credential this environment does
+> not have. `v0.1.0` was prepared on 2026-08-03 and its push was refused for the same
+> reason, so **no release has ever been published**: the version went straight to v0.2.0
+> because the surface grew from fifteen to twenty-three in the meantime, and shipping a
+> first release that described the smaller family would have been wrong.
+> Until someone runs `git push origin v0.2.0`, the
 > [Releases page](../../releases) is empty and [Option B](#option-b--build-from-source)
 > is the way in.
 
@@ -212,18 +216,18 @@ flowchart LR
 
 ## 4. Install
 
-### Option A — download a pre-built binary *(recommended, once v0.1.0 is tagged)*
+### Option A — download a pre-built binary *(recommended, once v0.2.0 is tagged)*
 
 Go to the [**Releases page**](../../releases) and download the archive for your machine.
 Each archive contains **all seven programs**, and needs nothing else installed.
 
 | Your computer | Archive to download |
 |---|---|
-| Mac, Apple Silicon (M1/M2/M3/M4) | `tn-gov-data-mcp-0.1.0-aarch64-apple-darwin.tar.gz` |
-| Mac, Intel | `tn-gov-data-mcp-0.1.0-x86_64-apple-darwin.tar.gz` |
-| Windows | `tn-gov-data-mcp-0.1.0-x86_64-pc-windows-msvc.zip` |
-| Linux, Intel/AMD | `tn-gov-data-mcp-0.1.0-x86_64-unknown-linux-musl.tar.gz` |
-| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-0.1.0-aarch64-unknown-linux-musl.tar.gz` |
+| Mac, Apple Silicon (M1/M2/M3/M4) | `tn-gov-data-mcp-0.2.0-aarch64-apple-darwin.tar.gz` |
+| Mac, Intel | `tn-gov-data-mcp-0.2.0-x86_64-apple-darwin.tar.gz` |
+| Windows | `tn-gov-data-mcp-0.2.0-x86_64-pc-windows-msvc.zip` |
+| Linux, Intel/AMD | `tn-gov-data-mcp-0.2.0-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-0.2.0-aarch64-unknown-linux-musl.tar.gz` |
 
 **Linux archives are statically linked (musl)**, so they run on any Linux distribution
 without matching a system C library.
@@ -235,10 +239,10 @@ the Apple Silicon one.
 
 ```sh
 # 1. Unpack (adjust the filename to what you downloaded)
-tar -xzf tn-gov-data-mcp-0.1.0-aarch64-apple-darwin.tar.gz
+tar -xzf tn-gov-data-mcp-0.2.0-aarch64-apple-darwin.tar.gz
 
 # 2. Move the bundled server somewhere your system can find it
-sudo install -m 755 tn-gov-data-mcp-0.1.0-aarch64-apple-darwin/tn-opendata-mcp /usr/local/bin/
+sudo install -m 755 tn-gov-data-mcp-0.2.0-aarch64-apple-darwin/tn-opendata-mcp /usr/local/bin/
 
 # 3. Check it runs — this asks it for its tool list and prints the count
 printf '%s\n' \
@@ -337,7 +341,7 @@ Paste this, replacing nothing if you installed to `/usr/local/bin`:
 {
   "mcpServers": {
     "tn-opendata": {
-      "command": "C:\\Users\\you\\Downloads\\tn-gov-data-mcp-0.1.0-x86_64-pc-windows-msvc\\tn-opendata-mcp.exe"
+      "command": "C:\\Users\\you\\Downloads\\tn-gov-data-mcp-0.2.0-x86_64-pc-windows-msvc\\tn-opendata-mcp.exe"
     }
   }
 }

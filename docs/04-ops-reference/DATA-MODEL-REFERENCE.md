@@ -91,20 +91,60 @@ without it. And an unrecognised `<Dimension Id>` is dropped rather than rejected
 dimension ids are resolved from the cube and never accepted as tool arguments — see
 [`KNOWN-LIMITATIONS.md`](./KNOWN-LIMITATIONS.md).
 
-## Domain-normalized models
-- ClimateObservation
-- CropProductionRecord
-- WaterResourceRecord
-- TransportStop
-- CollectiveTaxiLine
-- CulturalInstitution
-- CulturalEvent
-- OpenDataFile
-- InventoryEntry
+## Domain models, as built
 
-`EnergyBalanceRecord`, `MiningProductionRecord` and `UsefulAddress` were specified for
-MCP-08, whose portal is dead (Drupal 7 with a failed database). They are **not modelled**
-until that portal returns.
+This section named nine model types before any of them existed. Six were built under
+different names, two were **deliberately not built**, and one turned out to be two types.
+What follows is the tree, verified 2026-08-04 against `cargo doc`.
+
+Every one of these is returned inside a `ResultEnvelope<T>` — never bare — so a caller
+always gets provenance and caveats alongside the data.
+
+| Model | Type, and where it lives | Tools returning it |
+|---|---|---|
+| A placed thing | `culture::Place`, in `culture::Places` | `find_cultural_sites`, `find_cultural_events`, `find_transport_stops` |
+| A climate reading | `climate::Observation`, in `climate::Observations` | `get_climate_observations` |
+| A weather station | `climate::Station` with its `Measurement` list, in `climate::Stations` | `list_climate_stations` |
+| A collective-taxi line | `taxi::TaxiLine`, in `taxi::TaxiLines` | `find_taxi_lines` |
+| A queryable statistical table | `agri::DataTable`, in `agri::DataTables` | `find_crop_production_data`, `find_water_resource_data` |
+| A dataset, summarised | `discovery::DatasetSummary`, in `discovery::SearchResults` | `search_tunisian_open_data` |
+| A dataset, in full | `server::DatasetDetail` | `get_dataset_metadata` |
+| A resource's columns | `server::ResourceSchema` | `get_resource_schema` |
+| Rows from the DataStore | `rows::QueryResult`, whose `QueryOutcome` is `Rows` **or** `NotQueryable` | `query_tabular_dataset` |
+| Rows from a file | `rows::TabularResult` | `read_tabular_resource` |
+| Pages from a PDF | `rows::PdfResult` | `read_pdf_resource` |
+| An agency inventory | `tn_html_crawl::InventoryTable` | `read_environment_inventory` |
+| An INS observation | `observations::AttributedObservation`, in `AttributedSeries` | `get_ins_observations` |
+| An INS indicator | `server::IndicatorMatch`, in `IndicatorSearch` | `search_ins_indicators` |
+| An INS cube | `server::CubeSummary` / `CubeDetail` | `list_ins_cubes`, `describe_ins_cube` |
+
+### Three of the specified models were not built, on purpose
+
+- **`CropProductionRecord` and `WaterResourceRecord`.** MCP-02 § 5 specified normalised
+  records. A survey of every DataStore resource matching those subjects found **309
+  distinct schemas across 360 resources**, with the crop and the unit written into column
+  *names* (`Production lait bovin (tonne)`) and several tables pivoted with years as
+  columns. A normalised record would need 309 mappings, most covering one resource, and
+  would silently drop whatever it failed to map. `DataTable` says which tables are
+  queryable and what columns they carry instead — one extra round trip, no invented
+  taxonomy. See [`agri.rs`](../../crates/tn-ckan-server/src/agri.rs).
+- **`CulturalInstitution` and `CulturalEvent` are one type.** Both are a name, a point, an
+  optional venue and category, and a source dataset. Two structs would have been two
+  copies of the same DMS parsing, Tunisia bounds check and haversine ordering.
+- **`EnergyBalanceRecord`, `MiningProductionRecord`, `UsefulAddress`** were specified for
+  MCP-08, whose portal is dead — Drupal 7 with a failed database. Not modelled until it
+  returns.
+
+### Every result carries an envelope
+
+`ResultEnvelope<T>` (`tn-mcp-common`) is `data`, `source`, `caveats` and `warnings`.
+Construct it with `for_portal(data, portal, url, at)`, which takes the source URL as a
+required argument — `list_portals` alone uses `for_server`, because its answer is a
+measurement this process took rather than a document it read.
+`tests/conformance/tests/provenance.rs` enforces both.
+
+`warnings` duplicates `caveats` as sentences on purpose: the structured form is for code,
+and the prose is what a model actually reads.
 
 ## Tabular file models
 

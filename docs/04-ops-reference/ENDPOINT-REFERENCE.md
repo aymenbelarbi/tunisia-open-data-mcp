@@ -44,6 +44,63 @@ error page, not JSON. Do not implement it, and do not build a SQL guard for it.
 **Write operations are excluded family-wide**: `package_create/update/delete`,
 `resource_create`, `datastore_create/upsert/delete`, and any authenticated write.
 
+### Which tool calls which endpoint
+
+The table a maintainer actually needs when a portal changes, verified against the tree on
+2026-08-04. **Requests** is what one call costs at default arguments — the column that
+says which tools are cheap to retry and which are not.
+
+| Tool | Endpoints | Requests |
+|---|---|---|
+| `list_portals` | none — reports the registry built at startup | 0 |
+| `list_themes` | `group_list` | 1 |
+| `list_organizations` | `organization_list` | 1 |
+| `search_tunisian_open_data` | `package_search` | 1 |
+| `get_dataset_metadata` | `package_show` | 1 |
+| `get_resource_schema` | `resource_show`, then `datastore_search` with `limit=1` | 1–2 |
+| `query_tabular_dataset` | `resource_show`, then `datastore_search` | 1–2 |
+| `read_tabular_resource` | `resource_show`, then a **file download** from the resource's own host | 2 |
+| `read_pdf_resource` | `resource_show`, then a **file download** | 2 |
+| `find_cultural_sites` | `datastore_search` × 5 pinned resources | 5 |
+| `find_cultural_events` | `datastore_search` × 4 pinned resources | 4 |
+| `find_transport_stops` | `datastore_search` × 5 pinned resources | 5 |
+| `list_climate_stations` | `package_search`, then one `datastore_search` **per station** | 1 + n |
+| `get_climate_observations` | `package_search`, `datastore_search` for the vocabulary when a `measurement` is named, then `datastore_search` for the rows | 2–3 |
+| `find_crop_production_data` | `package_search`, then one `datastore_search` per candidate resource | 1 + up to 25 |
+| `find_water_resource_data` | as above | 1 + up to 25 |
+| `find_taxi_lines` | `package_show`, then `datastore_search` × 20 resources | 21 |
+
+Two of these are worth knowing before calling them at scale.
+
+`list_climate_stations` reads each station's own vocabulary, because the stations share a
+schema and **not** a vocabulary — a baked list was wrong for sixteen stations out of
+seventeen. `n` is the number of `station-climatique-*` datasets with a DataStore-active
+resource: **19** in the 2026-08-03 survey, of which **17** carry the long format. The other
+two are listed with an empty `measurements` array and named in a caveat, because dropping
+them would understate the portal and returning `[]` silently would misdescribe them. See
+`fixtures/ckan/agridata_datastore_schemas.json`.
+
+The agridata discovery tools fetch a schema per candidate because 309 of 360 resources
+have a schema shared with nothing else.
+
+Both are bounded by the portal client's 5 rps limiter rather than by hope, and both report
+what they did not reach rather than truncating silently.
+
+The three CKAN calls the client makes but no tool depends on — `organization_show`,
+`group_show`, `tag_list` — are implemented and unused; see `COMPATIBILITY.md`.
+
+### Non-obvious `datastore_search` parameters in use
+
+- `distinct=true` with a `fields` projection, for `list_climate_stations`: 12 rows back
+  instead of 30,768.
+- `limit=0`, for the agridata discovery tools: the schema and the row count, no rows.
+- `sort=Date desc` with a row cap, for `get_climate_observations`: the cap then keeps the
+  *recent* observations rather than an arbitrary window.
+
+Filters are **equality and full text only**. There are no comparisons — date ranges are
+filtered in this process, not upstream, because the SQL endpoint that would provide them
+is the one that returns HTTP 500.
+
 ## DCAT export (data.gov.tn, agridata, openculture — **not** transport)
 
 `dcat_json_interface` is installed on three of the four CKAN portals.
