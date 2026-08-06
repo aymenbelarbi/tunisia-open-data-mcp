@@ -29,7 +29,7 @@ use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
 use tn_ckan_client::{CkanClient, DatastoreQuery, Resource};
 use tn_http::{HostAllowlist, PortalClient, PortalClientConfig};
 use tn_mcp_common::{Caveat, Provenance, ResultEnvelope, ToolErrorKind, ToolFailure};
-use tn_mcp_security::{redact_url, validate};
+use tn_mcp_security::{Budget, Sanitiser, redact_url, validate};
 use tn_tabular::{Cell, HeaderConfidence, IngestLimits, TabularFormat, TabularTable};
 use url::Url;
 
@@ -254,19 +254,29 @@ pub(crate) async fn query_rows(
         });
     }
 
+    // Column names and every cell in the window. `Sanitiser::row` walks the
+    // record rather than naming fields, because which fields are strings is a
+    // property of the resource and not of this code.
+    let mut clean = Sanitiser::new(Budget::default());
+    let columns: Vec<QueryColumn> = page
+        .fields
+        .into_iter()
+        .map(|f| QueryColumn {
+            name: clean.text(&f.id),
+            // Not cleaned: `text`, `numeric`, `timestamp` — CKAN's own
+            // vocabulary, not the publisher's.
+            datastore_type: f.field_type,
+        })
+        .collect();
+    let rows: Vec<_> = page.records.iter().map(|r| clean.row(r)).collect();
+    caveats.extend(text_caveats(&clean));
+
     let result = QueryResult {
         portal: profile.id,
         resource_id: resource_id.to_owned(),
         outcome: QueryOutcome::Rows {
-            columns: page
-                .fields
-                .into_iter()
-                .map(|f| QueryColumn {
-                    name: f.id,
-                    datastore_type: f.field_type,
-                })
-                .collect(),
-            rows: page.records,
+            columns,
+            rows,
             returned,
             total: page.total,
             next_offset,
@@ -403,29 +413,39 @@ pub async fn read_tabular(
     }
 
     let total = table.row_count();
+
+    // Every text cell in a file downloaded from a government portal, plus the
+    // sheet and column names the file declares.
+    let mut clean = Sanitiser::new(Budget::default());
     let window: Vec<Vec<serde_json::Value>> = table
         .rows
         .iter()
         .skip(offset)
         .take(limit)
-        .map(|row| row.iter().map(cell_to_json).collect())
+        .map(|row| row.iter().map(|c| cell_to_json(c, &mut clean)).collect())
         .collect();
     let returned = window.len();
     let next_offset = (offset + returned < total).then(|| (offset + returned) as u32);
+
+    let sheet = clean.optional(table.sheet_name.as_deref());
+    let columns: Vec<TabularColumn> = table
+        .columns
+        .iter()
+        .map(|c| TabularColumn {
+            name: clean.text(&c.name),
+            // Not cleaned: this crate's own inferred-type names.
+            inferred_type: format!("{:?}", c.inferred_type).to_lowercase(),
+        })
+        .collect();
+    // After the last field has been through, not before.
+    caveats.extend(text_caveats(&clean));
 
     let result = TabularResult {
         portal: profile.id,
         resource_id: resource_id.to_owned(),
         format: format.to_string(),
-        sheet: table.sheet_name.clone(),
-        columns: table
-            .columns
-            .iter()
-            .map(|c| TabularColumn {
-                name: c.name.clone(),
-                inferred_type: format!("{:?}", c.inferred_type).to_lowercase(),
-            })
-            .collect(),
+        sheet,
+        columns,
         rows: window,
         returned,
         total_rows_parsed: total,
@@ -534,16 +554,20 @@ pub async fn read_pdf(
             limit: pages,
         });
     }
-    // The text came out of a page description, not a table. Saying so stops a
-    // reader treating column-looking output as columns.
-    caveats.push(Caveat::PortalSourcedText);
+    // A page of extracted PDF text is the least structured thing this family
+    // returns and, until 2026-08-04, the only one that carried the label
+    // without the treatment: the caveat said "untrusted" and the pages were
+    // forwarded exactly as `lopdf` produced them.
+    let mut clean = Sanitiser::new(Budget::default());
+    let pages: Vec<String> = text.pages.iter().map(|p| clean.text(p)).collect();
+    caveats.extend(text_caveats(&clean));
 
     let result = PdfResult {
         portal: profile.id,
         resource_id: resource_id.to_owned(),
-        returned: text.pages.len(),
+        returned: pages.len(),
         total_pages: text.total_pages,
-        pages: text.pages,
+        pages,
         source_url: redact_url(&url),
     };
 
@@ -572,15 +596,33 @@ async fn download(url: &Url) -> Result<Vec<u8>, ToolFailure> {
 }
 
 /// Convert a parsed cell to JSON, preserving the inferred type.
-fn cell_to_json(cell: &Cell) -> serde_json::Value {
+fn cell_to_json(cell: &Cell, clean: &mut Sanitiser) -> serde_json::Value {
     match cell {
         Cell::Null => serde_json::Value::Null,
         Cell::Integer(i) => serde_json::Value::from(*i),
         Cell::Float(f) => serde_json::Number::from_f64(*f)
             .map_or_else(|| serde_json::Value::from(f.to_string()), Into::into),
         Cell::Boolean(b) => serde_json::Value::from(*b),
-        Cell::Text(s) => serde_json::Value::from(s.clone()),
+        // The only arm carrying anything but a number: a text cell is whatever
+        // the publisher typed into the spreadsheet.
+        Cell::Text(s) => serde_json::Value::from(clean.text(s)),
     }
+}
+
+/// The two things a caller is owed about portal-authored strings.
+///
+/// Said from one place by all three tools in this module, so they cannot drift
+/// apart the way they already did once: `read_pdf_resource` attached
+/// `portal_sourced_text` and returned raw `lopdf` output, and the other two
+/// attached nothing at all.
+fn text_caveats(clean: &Sanitiser) -> Vec<Caveat> {
+    let mut caveats = vec![Caveat::PortalSourcedText];
+    if clean.changed() {
+        caveats.push(Caveat::PartialCoverage {
+            detail: Sanitiser::REMOVED.to_owned(),
+        });
+    }
+    caveats
 }
 
 /// Attach provenance and the caveats every result on this portal needs.
@@ -668,7 +710,15 @@ mod tests {
     )]
 
     use super::*;
-    use tn_mcp_security::Budget;
+
+    /// [`super::cell_to_json`] with a throwaway sanitiser.
+    ///
+    /// Shadows the real one for the tests about type preservation. The
+    /// sanitisation test below calls the real function and interrogates the
+    /// sanitiser it passed in.
+    fn cell_to_json(cell: &Cell) -> serde_json::Value {
+        super::cell_to_json(cell, &mut Sanitiser::default())
+    }
 
     fn resource(format: Option<&str>, active: bool) -> Resource {
         Resource {

@@ -56,6 +56,7 @@ use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{CkanClient, DatastoreQuery, SearchQuery};
 use tn_mcp_common::{Caveat, Provenance, ResultEnvelope, ToolFailure};
+use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::columns::{Field, fold, resolve};
 use crate::profile::{PortalId, PortalProfile};
@@ -239,6 +240,12 @@ pub async fn find_tables(
 ) -> Result<ResultEnvelope<DataTables>, ToolFailure> {
     let limit = args.limit.unwrap_or(10).clamp(1, INSPECT_LIMIT as u32) as usize;
 
+    // This tool's entire output is portal-authored strings — the column names
+    // *are* the answer, because the crop and the unit are written into them.
+    // That makes it the one place in the family where skipping this would hand
+    // a model the most free text and the least structure.
+    let mut clean = Sanitiser::new(Budget::default());
+
     let found = client
         .package_search(&SearchQuery {
             q: Some(subject.terms.to_owned()),
@@ -292,11 +299,13 @@ pub async fn find_tables(
             unreadable += 1;
             continue;
         };
+        // Cleaned before `classify`, not after, so the year and place columns
+        // this tool names are the same strings it returns in `columns`.
         let columns: Vec<String> = page
             .fields
             .iter()
             .filter(|f| f.id != "_id")
-            .map(|f| f.id.clone())
+            .map(|f| clean.text(&f.id))
             .collect();
         let (year_column, place_column, measure_columns) = classify(&columns);
         // A resource that will not say how many rows it has is treated as
@@ -313,9 +322,11 @@ pub async fn find_tables(
             continue;
         }
         tables.push(DataTable {
-            dataset: dataset.to_owned(),
-            title: title.to_owned(),
-            organization,
+            dataset: clean.text(dataset),
+            title: clean.text(title),
+            organization: clean.optional(organization.as_deref()),
+            // Not cleaned: a UUID that had a character removed would be a
+            // broken query rather than safer text.
             resource_id: resource_id.to_owned(),
             rows,
             columns,
@@ -341,6 +352,20 @@ pub async fn find_tables(
                     exactly as returned here."
             .to_owned(),
     });
+
+    // Column names, titles and organisation names are all written by whoever
+    // published the resource, and this tool exists to hand them to a model.
+    result = result.with_caveat(Caveat::PortalSourcedText);
+    if clean.changed() {
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "{} — and this tool returns column names to be passed back to \
+                 query_tabular_dataset, so a name that had to be cleaned may no longer \
+                 match the resource's own spelling",
+                Sanitiser::REMOVED
+            ),
+        });
+    }
 
     // Everything this call did not look at, said out loud. The subject search
     // is broad and the corpus is 309 schemas deep; a caller who thinks they

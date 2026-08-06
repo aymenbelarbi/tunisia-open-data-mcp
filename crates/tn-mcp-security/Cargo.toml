@@ -9,6 +9,10 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+# For `Sanitiser::json`: CKAN hands back DataStore records as raw JSON, and the
+# only way to guarantee no portal-authored string escapes uncleaned is to walk
+# the value rather than trust each server to remember which fields are strings.
+serde_json.workspace = true
 thiserror.workspace = true
 url.workspace = true
 

@@ -30,7 +30,7 @@ use tn_cache::{Cache, CachePolicy, Clock as _, SystemClock, policy::presets};
 use tn_mcp_common::{
     Caveat, Provenance, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure,
 };
-use tn_mcp_security::{Budget, validate};
+use tn_mcp_security::{Budget, Sanitiser, validate};
 
 use crate::catalogue::Catalogue;
 use crate::client::{BASE_URL, InsClient};
@@ -125,15 +125,22 @@ pub struct IndicatorMatch {
     pub unit: Option<String>,
 }
 
-impl From<Match> for IndicatorMatch {
-    fn from(m: Match) -> Self {
+impl IndicatorMatch {
+    /// Build one hit, cleaning the portal's own strings.
+    ///
+    /// A method taking a [`Sanitiser`] rather than a `From` impl, because a
+    /// `From` has nowhere to record that cleaning happened and this crate has
+    /// to be able to say so in a caveat.
+    fn from_match(m: Match, clean: &mut Sanitiser) -> Self {
         Self {
+            // Not cleaned: the key is a numeric id the caller passes back to
+            // `get_ins_observations`.
             key: m.key,
-            name: m.name,
-            path: m.path,
+            name: clean.text(&m.name),
+            path: clean.text(&m.path),
             measurable: m.measurable,
-            attribution: m.attribution.describe(),
-            unit: m.attribution.unit.clone(),
+            attribution: clean.text(&m.attribution.describe()),
+            unit: clean.optional(m.attribution.unit.as_deref()),
         }
     }
 }
@@ -339,21 +346,30 @@ impl InsMcpServer {
     )]
     pub async fn list_ins_cubes(&self) -> Result<Json<ResultEnvelope<CubeList>>, ToolFailure> {
         let catalogue = self.catalogue().await?;
+
+        // Cube names and descriptions are free text from the portal's
+        // `GetStructure` XML. Ids are not cleaned: they are arguments the
+        // caller passes back, and a mangled one would be a failed lookup
+        // rather than safer text.
+        let mut clean = Sanitiser::new(Budget::default());
         let cubes: Vec<CubeSummary> = catalogue
             .cubes
             .iter()
             .map(|c| CubeSummary {
                 id: c.id.clone(),
-                name: c.name.clone(),
-                description: c.description.clone(),
+                name: clean.text(&c.name),
+                description: clean.optional(c.description.as_deref()),
                 dimensions: c.dimensions.iter().map(|d| d.id.clone()).collect(),
             })
             .collect();
 
-        Ok(Json(self.envelope(CubeList {
-            count: cubes.len(),
-            cubes,
-        })))
+        Ok(Json(note_cleaning(
+            self.envelope(CubeList {
+                count: cubes.len(),
+                cubes,
+            }),
+            &clean,
+        )))
     }
 
     /// Describe one cube.
@@ -371,18 +387,20 @@ impl InsMcpServer {
         let catalogue = self.catalogue().await?;
         let cube = catalogue.resolve_cube(&args.cube).map_err(to_failure)?;
 
+        let mut clean = Sanitiser::new(Budget::default());
         let detail = CubeDetail {
             id: cube.id.clone(),
-            name: cube.name.clone(),
-            description: cube.description.clone(),
+            name: clean.text(&cube.name),
+            description: clean.optional(cube.description.as_deref()),
             dimensions: cube
                 .dimensions
                 .iter()
                 .map(|d| DimensionSummary {
                     id: d.id.clone(),
-                    name: d.name.clone(),
+                    name: clean.text(&d.name),
+                    // Not cleaned: this crate's own `DimensionKind` names.
                     kind: format!("{:?}", d.kind).to_lowercase(),
-                    last_updated: d.last_updated.clone(),
+                    last_updated: clean.optional(d.last_updated.as_deref()),
                 })
                 .collect(),
             availability: "Fully queryable: search_ins_indicators for keys and attribution, \
@@ -390,7 +408,7 @@ impl InsMcpServer {
                 .to_owned(),
         };
 
-        Ok(Json(self.envelope(detail)))
+        Ok(Json(note_cleaning(self.envelope(detail), &clean)))
     }
 
     /// Search a dimension for an indicator.
@@ -432,18 +450,24 @@ impl InsMcpServer {
 
         let elements = self.dimension(&cube.id, &dimension_id).await?;
         let limit = args.limit.unwrap_or(10).clamp(1, 50) as usize;
+        // Indicator names, their paths through the tree and the attribution
+        // line are all free text out of the portal's dimension XML.
+        let mut clean = Sanitiser::new(Budget::default());
         let matches: Vec<IndicatorMatch> = elements
             .search(&args.query, limit)
             .into_iter()
-            .map(Into::into)
+            .map(|m| IndicatorMatch::from_match(m, &mut clean))
             .collect();
 
-        let mut envelope = self.envelope(IndicatorSearch {
-            cube: cube.id.clone(),
-            dimension: dimension_id,
-            dimension_size: elements.len(),
-            matches,
-        });
+        let mut envelope = note_cleaning(
+            self.envelope(IndicatorSearch {
+                cube: cube.id.clone(),
+                dimension: dimension_id,
+                dimension_size: elements.len(),
+                matches,
+            }),
+            &clean,
+        );
 
         if envelope.data.matches.is_empty() {
             let size = envelope.data.dimension_size;
@@ -593,10 +617,14 @@ impl InsMcpServer {
         }
 
         let count = series.len();
+        // Period labels, dimension coordinates, raw values and every
+        // attribution line, cleaned at the one boundary they all cross.
+        let mut clean = Sanitiser::new(Budget::default());
         let attributed = crate::observations::AttributedSeries::build(
             series,
             &indicator_dimension,
             &attributions,
+            &mut clean,
         )
         .map_err(to_failure)?;
 
@@ -613,7 +641,7 @@ impl InsMcpServer {
             observations: attributed,
         };
 
-        let mut envelope = self.envelope(result);
+        let mut envelope = note_cleaning(self.envelope(result), &clean);
         match &outcome {
             crate::observations::Outcome::Data => {}
             crate::observations::Outcome::OutsideRange {
@@ -696,6 +724,10 @@ impl InsMcpServer {
     }
 
     /// Wrap a result with provenance and the caveats every INS answer carries.
+    ///
+    /// Both are unconditional. The portal serves no HTTPS at all, and every one
+    /// of these four tools returns cube names, indicator names or attribution
+    /// lines — free text out of the portal's XML in all three cases.
     fn envelope<T>(&self, data: T) -> ResultEnvelope<T> {
         ResultEnvelope::new(
             data,
@@ -704,6 +736,22 @@ impl InsMcpServer {
         .with_caveat(Caveat::PlaintextTransport {
             host: "dataportal.ins.tn".to_owned(),
         })
+        .with_caveat(Caveat::PortalSourcedText)
+    }
+}
+
+/// Say that text had to be altered, which is rarer than it being untrusted.
+///
+/// The label itself is unconditional and lives in
+/// [`InsMcpServer::envelope`](InsMcpServer::envelope); this is the stronger
+/// statement, and it is only true when [`Sanitiser::changed`] is.
+fn note_cleaning<T>(envelope: ResultEnvelope<T>, clean: &Sanitiser) -> ResultEnvelope<T> {
+    if clean.changed() {
+        envelope.with_caveat(Caveat::PartialCoverage {
+            detail: Sanitiser::REMOVED.to_owned(),
+        })
+    } else {
+        envelope
     }
 }
 

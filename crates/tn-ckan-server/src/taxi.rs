@@ -51,6 +51,7 @@ use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{CkanClient, DatastoreQuery};
 use tn_mcp_common::{Caveat, Provenance, ResultEnvelope, ToolFailure};
+use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::columns::fold;
 use crate::profile::{PortalId, PortalProfile};
@@ -183,6 +184,12 @@ pub async fn find_lines(
     args: &TaxiArgs,
 ) -> Result<ResultEnvelope<TaxiLines>, ToolFailure> {
     let limit = args.limit.unwrap_or(50).clamp(1, 200) as usize;
+    // Every string below is portal-authored: route descriptions written by
+    // twenty different governorate offices, in two scripts, at whatever length
+    // they chose. It is the least structured text this family returns, and
+    // until 2026-08-04 it was returned raw while carrying a caveat that said
+    // it had been cleaned.
+    let mut clean = Sanitiser::new(Budget::default());
     let package = client.package_show(DATASET).await?;
 
     let wanted: Vec<(&str, String, Option<String>)> = package
@@ -235,9 +242,9 @@ pub async fn find_lines(
         // The consumed header row, recovered. Without this, one real line per
         // governorate exists only as a column name and is never returned.
         let header = TaxiLine {
-            description: column.trim().to_owned(),
-            governorate: governorate.clone(),
-            source_resource: title.clone(),
+            description: clean.text(column.trim()),
+            governorate: clean.optional(governorate.as_deref()),
+            source_resource: clean.text(title),
             from_consumed_header: true,
         };
         if keeps(&header, args.query.as_deref(), args.governorate.as_deref()) {
@@ -260,9 +267,9 @@ pub async fn find_lines(
                 continue;
             }
             let line = TaxiLine {
-                description: text.to_owned(),
-                governorate: governorate.clone(),
-                source_resource: title.clone(),
+                description: clean.text(text),
+                governorate: clean.optional(governorate.as_deref()),
+                source_resource: clean.text(title),
                 from_consumed_header: false,
             };
             if keeps(&line, args.query.as_deref(), args.governorate.as_deref()) {
@@ -298,6 +305,15 @@ pub async fn find_lines(
             .to_owned(),
     });
     result = result.with_caveat(Caveat::PortalSourcedText);
+    // Untrusted is the default and is said above. This says something stronger
+    // and rarer: text actually had to be altered to be safe to return.
+    if clean.changed() {
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: "control characters, bidi overrides or over-long text were removed \
+                     from at least one line before returning it"
+                .to_owned(),
+        });
+    }
     if !empty.is_empty() {
         result = result.with_caveat(Caveat::PartialCoverage {
             detail: format!(

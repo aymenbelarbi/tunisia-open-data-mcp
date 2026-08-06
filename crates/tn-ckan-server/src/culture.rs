@@ -34,6 +34,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_ckan_client::CkanClient;
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::columns::Field;
 use crate::resource_map::{MappedResource, ResourceMap, validate};
@@ -222,9 +223,15 @@ fn parse_dms(text: &str) -> Option<f64> {
 /// A row with no name or no coordinates is skipped rather than returned with
 /// placeholders: an unnamed point at (0, 0) is off the coast of Africa and
 /// worse than absent.
+///
+/// `clean` is taken by value rather than applied by the caller so that a
+/// [`Place`] cannot be built without passing its free text through the
+/// sanitiser — the name, venue and category are whatever a governorate typed
+/// into a spreadsheet, and until 2026-08-04 they were returned raw.
 fn place_from_row(
     row: &serde_json::Map<String, serde_json::Value>,
     resource: &MappedResource,
+    clean: &mut Sanitiser,
 ) -> Option<Place> {
     // The mapped name first, then the fallback the map may declare. On
     // `liste-et-localisation-de-musees-nationaux`, 239 of 302 rows have an
@@ -239,8 +246,16 @@ fn place_from_row(
             .map(str::to_owned)
     };
 
-    let name = text_at(resource.column(Field::Name))
+    let raw_name = text_at(resource.column(Field::Name))
         .or_else(|| text_at(resource.column(Field::NameFallback)))?;
+
+    // Cleaned before the emptiness check rather than after: a "name" made
+    // entirely of bidi overrides sanitises to nothing, and a blank name is a
+    // skipped row, not a returned one.
+    let name = clean.text(&raw_name);
+    if name.trim().is_empty() {
+        return None;
+    }
 
     let latitude = coordinate(row.get(resource.column(Field::Latitude)?))?;
     let longitude = coordinate(row.get(resource.column(Field::Longitude)?))?;
@@ -264,9 +279,11 @@ fn place_from_row(
         name,
         latitude,
         longitude,
-        venue: text(Field::Venue),
-        category: text(Field::Category),
+        venue: clean.optional(text(Field::Venue).as_deref()),
+        category: clean.optional(text(Field::Category).as_deref()),
         distance_km: None,
+        // Not sanitised, and deliberately: the dataset name comes from
+        // `resources/openculture.toml` in this repository, not from the portal.
         source_dataset: resource.dataset.clone(),
     })
 }
@@ -316,6 +333,11 @@ pub async fn find_in(
     let limit = args.limit.unwrap_or(50).clamp(1, 200) as usize;
     let needle = args.query.as_deref().map(fold);
 
+    // Names, venues and categories are typed by whoever published the resource.
+    // One sanitiser for the whole call, so a single dirty field anywhere in the
+    // merged result is enough to raise the caveat at the end.
+    let mut clean = Sanitiser::new(Budget::default());
+
     let mut places = Vec::new();
     let mut read = Vec::new();
     let mut unavailable = Vec::new();
@@ -353,7 +375,7 @@ pub async fn find_in(
 
         read.push(resource.dataset.clone());
         for row in &page.records {
-            let Some(mut place) = place_from_row(row, resource) else {
+            let Some(mut place) = place_from_row(row, resource, &mut clean) else {
                 continue;
             };
 
@@ -419,6 +441,16 @@ pub async fn find_in(
         envelope = envelope.with_caveat(Caveat::Truncated {
             returned: limit,
             limit,
+        });
+    }
+
+    // Names, venues and categories are free text from a government portal.
+    // Said always, because untrusted is the resting state of this data.
+    envelope = envelope.with_caveat(Caveat::PortalSourcedText);
+    // And this says the rarer, stronger thing: text actually had to be altered.
+    if clean.changed() {
+        envelope = envelope.with_caveat(Caveat::PartialCoverage {
+            detail: Sanitiser::REMOVED.to_owned(),
         });
     }
 
@@ -490,6 +522,18 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// [`super::place_from_row`] with a throwaway sanitiser.
+    ///
+    /// Shadows the real one for the tests that are about coordinates and column
+    /// names rather than about cleaning. The tests that *are* about cleaning
+    /// call the real function with a sanitiser they can then interrogate.
+    fn place_from_row(
+        row: &serde_json::Map<String, serde_json::Value>,
+        resource: &MappedResource,
+    ) -> Option<Place> {
+        super::place_from_row(row, resource, &mut Sanitiser::default())
+    }
 
     fn row(pairs: &[(&str, serde_json::Value)]) -> serde_json::Map<String, serde_json::Value> {
         pairs
@@ -718,6 +762,93 @@ mod tests {
             );
             assert!(mapped.is_some(), "({latitude}, {longitude}) is in Tunisia");
         }
+    }
+
+    // ------------------------------------------------------- sanitisation
+
+    #[test]
+    fn a_bidi_override_in_a_name_is_removed_and_recorded() {
+        // The portal is a spreadsheet upload from twenty-four governorates.
+        // A right-to-left override in a name renders the rest of a model's
+        // context in a different order from the one it parses in.
+        let mut clean = Sanitiser::default();
+        let place = super::place_from_row(
+            &row(&[
+                ("Non_ de _ festivals", "Festival\u{202e}gnp.exe".into()),
+                ("Lattitude", 36.45.into()),
+                ("Longitude", 10.73.into()),
+                ("Espace", "Théâtre\u{2066} de plein air".into()),
+            ]),
+            &nabeul(),
+            &mut clean,
+        )
+        .expect("maps");
+
+        assert_eq!(place.name, "Festivalgnp.exe");
+        assert_eq!(place.venue.as_deref(), Some("Théâtre de plein air"));
+        assert!(clean.changed(), "the caveat has to be raised for this row");
+    }
+
+    #[test]
+    fn a_name_made_only_of_overrides_is_skipped_rather_than_returned_blank() {
+        // Cleaning happens before the emptiness check. If it did not, this row
+        // would arrive as a place called "" at a real coordinate.
+        let mut clean = Sanitiser::default();
+        let mapped = super::place_from_row(
+            &row(&[
+                ("Non_ de _ festivals", "\u{202e}\u{200b}".into()),
+                ("Lattitude", 36.45.into()),
+                ("Longitude", 10.73.into()),
+            ]),
+            &nabeul(),
+            &mut clean,
+        );
+        assert!(mapped.is_none());
+    }
+
+    #[test]
+    fn an_over_long_name_is_capped_at_the_budget() {
+        // No cap existed on this path until 2026-08-04: a resource returning a
+        // megabyte in one cell would have spent the caller's whole context.
+        let budget = Budget::default();
+        let cap = budget.max_text_chars;
+        let mut clean = Sanitiser::new(budget);
+
+        let place = super::place_from_row(
+            &row(&[
+                ("Non_ de _ festivals", "و".repeat(cap * 2).into()),
+                ("Lattitude", 36.45.into()),
+                ("Longitude", 10.73.into()),
+            ]),
+            &nabeul(),
+            &mut clean,
+        )
+        .expect("maps");
+
+        assert_eq!(place.name.chars().count(), cap);
+        assert!(clean.changed());
+    }
+
+    #[test]
+    fn ordinary_arabic_and_french_names_are_untouched() {
+        // The other half of the guarantee: a filter that mangles legitimate
+        // text is worse than no filter, because it is silent.
+        let mut clean = Sanitiser::default();
+        let place = super::place_from_row(
+            &row(&[
+                ("Non_ de _ festivals", "مهرجان قرطاج الدولي".into()),
+                ("Lattitude", 36.45.into()),
+                ("Longitude", 10.73.into()),
+                ("Espace", "Théâtre romain d'El Jem".into()),
+            ]),
+            &nabeul(),
+            &mut clean,
+        )
+        .expect("maps");
+
+        assert_eq!(place.name, "مهرجان قرطاج الدولي");
+        assert_eq!(place.venue.as_deref(), Some("Théâtre romain d'El Jem"));
+        assert!(!clean.changed(), "nothing here needed cleaning");
     }
 
     // ------------------------------------------------------------ folding

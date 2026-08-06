@@ -13,7 +13,7 @@ use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
 use tn_mcp_common::{
     Caveat, Provenance, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure,
 };
-use tn_mcp_security::validate;
+use tn_mcp_security::{Budget, Sanitiser, validate};
 use tn_tabular::{Cell, HeaderConfidence, IngestLimits, TabularFormat, TabularTable};
 
 use crate::environnement::{EXPECTED_WORKBOOKS, EnvironnementClient, OPEN_DATA_PAGE, Workbook};
@@ -144,21 +144,31 @@ impl EnvironnementMcpServer {
         &self,
     ) -> Result<Json<ResultEnvelope<WorkbookList>>, ToolFailure> {
         let workbooks = self.workbooks().await?;
+
+        // Agency names, file names and link labels are scraped out of a
+        // ministry web page. Everything a crawler reads off a page is text
+        // someone else controls.
+        let mut clean = Sanitiser::new(Budget::default());
         let summaries: Vec<WorkbookSummary> = workbooks
             .iter()
             .map(|w| WorkbookSummary {
-                agency: w.agency.clone(),
-                file_name: w.file_name.clone(),
+                agency: clean.text(&w.agency),
+                file_name: clean.text(&w.file_name),
+                // Not cleaned: this is a parsed `Url`, already validated
+                // against the host allowlist, and a truncated one would be a
+                // broken link rather than safer text.
                 url: w.url.to_string(),
-                label: w.label.clone(),
+                label: clean.optional(w.label.as_deref()),
             })
             .collect();
 
-        let mut envelope = self.envelope(WorkbookList {
-            count: summaries.len(),
-            workbooks: summaries,
-            source_page: OPEN_DATA_PAGE.to_owned(),
-        });
+        let mut envelope = self
+            .envelope(WorkbookList {
+                count: summaries.len(),
+                workbooks: summaries,
+                source_page: OPEN_DATA_PAGE.to_owned(),
+            })
+            .with_caveats(text_caveats(&clean));
 
         // More than expected is not an error — an eighth agency would be good
         // news — but it is a change worth stating.
@@ -247,20 +257,34 @@ impl EnvironnementMcpServer {
         let limit = args.limit.unwrap_or(50).clamp(1, 500) as usize;
         let offset = args.offset.unwrap_or(0) as usize;
         let total = table.row_count();
+
+        // Every text cell in a spreadsheet an agency uploaded, plus the sheet
+        // and column names. This is the widest untrusted surface the crawl
+        // server has and it had no cleaning at all until 2026-08-04.
+        let mut clean = Sanitiser::new(Budget::default());
         let rows: Vec<Vec<serde_json::Value>> = table
             .rows
             .iter()
             .skip(offset)
             .take(limit)
-            .map(|r| r.iter().map(cell_to_json).collect())
+            .map(|r| r.iter().map(|c| cell_to_json(c, &mut clean)).collect())
             .collect();
         let returned = rows.len();
 
+        let columns: Vec<String> = table.columns.iter().map(|c| clean.text(&c.name)).collect();
+        let agency = clean.text(&workbook.agency);
+        let sheet = clean.optional(table.sheet_name.as_deref());
+        // After every field, not before: `changed` is only the truth once the
+        // last of them has been through.
+        caveats.extend(text_caveats(&clean));
+
         Ok(Json(
             self.envelope(InventoryTable {
-                agency: workbook.agency.clone(),
-                sheet: table.sheet_name.clone(),
-                columns: table.columns.iter().map(|c| c.name.clone()).collect(),
+                agency,
+                sheet,
+                columns,
+                // Not cleaned: these are this crate's own inferred-type names,
+                // not anything the spreadsheet said.
                 column_types: table
                     .columns
                     .iter()
@@ -320,15 +344,32 @@ impl EnvironnementMcpServer {
 }
 
 /// Convert a parsed cell to JSON.
-fn cell_to_json(cell: &Cell) -> serde_json::Value {
+fn cell_to_json(cell: &Cell, clean: &mut Sanitiser) -> serde_json::Value {
     match cell {
         Cell::Null => serde_json::Value::Null,
         Cell::Integer(i) => serde_json::Value::from(*i),
         Cell::Float(f) => serde_json::Number::from_f64(*f)
             .map_or_else(|| serde_json::Value::from(f.to_string()), Into::into),
         Cell::Boolean(b) => serde_json::Value::from(*b),
-        Cell::Text(s) => serde_json::Value::from(s.clone()),
+        // The only arm that can carry anything but a number: a text cell is
+        // whatever an agency typed into a spreadsheet.
+        Cell::Text(s) => serde_json::Value::from(clean.text(s)),
     }
+}
+
+/// The two things a caller is owed about text scraped from a page or a file.
+///
+/// `portal_sourced_text` always, because untrusted is the resting state of
+/// anything a crawler read; the second only when text had to be altered, which
+/// is the rarer and more alarming fact.
+fn text_caveats(clean: &Sanitiser) -> Vec<Caveat> {
+    let mut caveats = vec![Caveat::PortalSourcedText];
+    if clean.changed() {
+        caveats.push(Caveat::PartialCoverage {
+            detail: Sanitiser::REMOVED.to_owned(),
+        });
+    }
+    caveats
 }
 
 /// Map a crawl failure onto the tool taxonomy.

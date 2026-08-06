@@ -39,9 +39,11 @@
 mod budget;
 mod error;
 mod redact;
+mod sanitise;
 pub mod validate;
 
 pub use budget::Budget;
 pub use error::SecurityError;
 pub use redact::{Redacted, redact_url};
+pub use sanitise::Sanitiser;
 pub use validate::SafeKey;

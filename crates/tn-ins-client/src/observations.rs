@@ -952,14 +952,21 @@ impl AttributedSeries {
     /// attribution, or if an attribution line is empty. Failing is the point:
     /// the alternative is emitting a number with no provenance, which the spec
     /// forbids and which a model has no way to notice.
+    ///
+    /// `clean` is a required argument for the same reason attribution is a
+    /// required field: this is the boundary where data leaves for a model, so
+    /// it is the boundary that has to be able to state that nothing crossed it
+    /// uncleaned. Period labels, dimension coordinates and raw values are all
+    /// strings the portal chose.
     pub fn build(
         series: Series,
         indicator_dimension: &str,
         attributions: &BTreeMap<String, IndicatorAttribution>,
+        clean: &mut tn_mcp_security::Sanitiser,
     ) -> Result<Self, InsError> {
         let mut observations = Vec::with_capacity(series.observations.len());
 
-        for observation in series.observations {
+        for mut observation in series.observations {
             let key = observation
                 .coordinates
                 .get(indicator_dimension)
@@ -986,11 +993,27 @@ impl AttributedSeries {
                 });
             }
 
+            // Cleaned after the key lookups above, so a coordinate that had to
+            // be altered cannot silently miss its attribution — the lookup
+            // used the portal's own spelling and the caller sees the cleaned
+            // one, with a caveat saying cleaning happened.
+            observation.raw_value = clean.text(&observation.raw_value);
+            observation.period.label = clean.text(&observation.period.label);
+            observation.period.raw = clean.text(&observation.period.raw);
+            if let Frequency::Other(tag) = &observation.period.frequency {
+                observation.period.frequency = Frequency::Other(clean.text(tag));
+            }
+            observation.coordinates = observation
+                .coordinates
+                .iter()
+                .map(|(k, v)| (clean.text(k), clean.text(v)))
+                .collect();
+
             observations.push(AttributedObservation {
                 observation,
-                indicator: known.name.clone(),
-                attribution: known.attribution.clone(),
-                unit: known.unit.clone(),
+                indicator: clean.text(&known.name),
+                attribution: clean.text(&known.attribution),
+                unit: clean.optional(known.unit.as_deref()),
             });
         }
 
@@ -1029,6 +1052,26 @@ mod attribution_tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// [`AttributedSeries::build`] with a throwaway sanitiser.
+    ///
+    /// Shadows the real one for the tests about attribution rather than about
+    /// cleaning; the cleaning tests call the real function.
+    struct AttributedSeries;
+    impl AttributedSeries {
+        fn build(
+            series: Series,
+            indicator_dimension: &str,
+            attributions: &BTreeMap<String, IndicatorAttribution>,
+        ) -> Result<super::AttributedSeries, InsError> {
+            super::AttributedSeries::build(
+                series,
+                indicator_dimension,
+                attributions,
+                &mut tn_mcp_security::Sanitiser::default(),
+            )
+        }
+    }
 
     const SERIES: &str = include_str!("../../../fixtures/ins/getdata_series.xml");
     const DIM: &str = "RDS_DICT_INDICATORS_NSO";

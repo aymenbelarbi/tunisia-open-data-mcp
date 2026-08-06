@@ -76,6 +76,7 @@ use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{CkanClient, DatastoreQuery, SearchQuery};
 use tn_mcp_common::{Caveat, Provenance, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::profile::{PortalId, PortalProfile};
 
@@ -294,9 +295,22 @@ fn resolve_measurement(requested: &str, known: &[Measurement]) -> Resolved {
     }
 }
 
-/// Read a `text` column, ignoring blanks.
-fn text(row: &serde_json::Map<String, serde_json::Value>, key: &str) -> Option<String> {
-    let value = row.get(key)?.as_str()?.trim();
+/// Read a `text` column, cleaned, ignoring blanks.
+///
+/// Every string this module returns comes through here, and it takes the
+/// sanitiser rather than trusting each call site to remember: `nom_fr` and
+/// `unite` are free text an agronomy service typed, and they end up both in the
+/// result and inside caveat sentences.
+///
+/// Cleaned *before* the emptiness check, so a value made only of bidi overrides
+/// reads as absent rather than as a blank measurement name.
+fn text(
+    row: &serde_json::Map<String, serde_json::Value>,
+    key: &str,
+    clean: &mut Sanitiser,
+) -> Option<String> {
+    let value = clean.text(row.get(key)?.as_str()?);
+    let value = value.trim();
     (!value.is_empty()).then(|| value.to_owned())
 }
 
@@ -304,15 +318,18 @@ fn text(row: &serde_json::Map<String, serde_json::Value>, key: &str) -> Option<S
 ///
 /// Returns `None` when a required field is missing or `valeur` is not a number.
 /// The caller counts those rather than ignoring them.
-fn observation_from_row(row: &serde_json::Map<String, serde_json::Value>) -> Option<Observation> {
-    let observed_at = text(row, "Date")?;
-    let measurement = text(row, "nom_fr")?;
+fn observation_from_row(
+    row: &serde_json::Map<String, serde_json::Value>,
+    clean: &mut Sanitiser,
+) -> Option<Observation> {
+    let observed_at = text(row, "Date", clean)?;
+    let measurement = text(row, "nom_fr", clean)?;
     // A missing unit is not fatal — the reading is still a reading — but an
     // empty string would read as "unitless", which is a different claim.
-    let unit = text(row, "unite").unwrap_or_else(|| "unknown".to_owned());
+    let unit = text(row, "unite", clean).unwrap_or_else(|| "unknown".to_owned());
     // `valeur` is typed `text` upstream for every station. Accept the number
     // rendered either way rather than assuming the portal's decimal separator.
-    let raw = text(row, "valeur")?;
+    let raw = text(row, "valeur", clean)?;
     let value = raw.replace(',', ".").parse::<f64>().ok()?;
     // NaN and infinity are not observations. They also do not survive JSON.
     if !value.is_finite() {
@@ -353,7 +370,14 @@ fn within(observed_at: &str, from: Option<&str>, to: Option<&str>) -> bool {
 }
 
 /// Every climate station on the portal, with its queryable resource.
-async fn station_index(client: &CkanClient) -> Result<Vec<(Station, String)>, ToolFailure> {
+///
+/// Titles and organisation names are portal free text and are cleaned here;
+/// resource ids are not, because a mangled UUID would be a broken query rather
+/// than untrusted prose.
+async fn station_index(
+    client: &CkanClient,
+    clean: &mut Sanitiser,
+) -> Result<Vec<(Station, String)>, ToolFailure> {
     let found = client
         .package_search(&SearchQuery {
             q: Some(STATION_QUERY.to_owned()),
@@ -376,9 +400,10 @@ async fn station_index(client: &CkanClient) -> Result<Vec<(Station, String)>, To
         };
         stations.push((
             Station {
-                name: package.name.clone(),
-                title: package.title.clone(),
-                organization: package.organization.as_ref().map(|o| o.name.clone()),
+                name: clean.text(&package.name),
+                title: clean.text(&package.title),
+                organization: clean
+                    .optional(package.organization.as_ref().map(|o| o.name.as_str())),
                 observations: None,
                 // Filled in per station by `list_stations`; the index itself
                 // stays one request.
@@ -399,16 +424,17 @@ async fn station_index(client: &CkanClient) -> Result<Vec<(Station, String)>, To
 /// them winning arbitrarily.
 fn measurements_from_pairs(
     rows: &[serde_json::Map<String, serde_json::Value>],
+    clean: &mut Sanitiser,
 ) -> Vec<Measurement> {
     let mut by_name: BTreeMap<String, std::collections::BTreeSet<String>> = BTreeMap::new();
     for row in rows {
-        let Some(name) = text(row, "nom_fr") else {
+        let Some(name) = text(row, "nom_fr", clean) else {
             continue;
         };
         by_name
             .entry(name)
             .or_default()
-            .insert(text(row, "unite").unwrap_or_else(|| "unknown".to_owned()));
+            .insert(text(row, "unite", clean).unwrap_or_else(|| "unknown".to_owned()));
     }
     by_name
         .into_iter()
@@ -424,15 +450,22 @@ fn measurements_from_pairs(
 /// One request: `distinct` over a two-column projection, which the portal
 /// answers with as many rows as there are distinct pairs — 12 rather than
 /// 30,768 on the station this was measured against.
+///
+/// Carries its own [`Sanitiser`] back to the caller rather than borrowing one:
+/// `list_climate_stations` runs seventeen of these concurrently, so there is no
+/// single `&mut` to share, and [`Sanitiser::absorb`] merges the verdicts when
+/// they rejoin.
 async fn vocabulary(
     client: &CkanClient,
     resource_id: &str,
-) -> Result<Vec<Measurement>, ToolFailure> {
+) -> Result<(Vec<Measurement>, Sanitiser), ToolFailure> {
     let query = DatastoreQuery::new(VOCABULARY_ROWS)
         .fields(["nom_fr".to_owned(), "unite".to_owned()])
         .distinct();
     let page = client.datastore_query(resource_id, &query).await?;
-    Ok(measurements_from_pairs(&page.records))
+    let mut clean = Sanitiser::new(Budget::default());
+    let measurements = measurements_from_pairs(&page.records, &mut clean);
+    Ok((measurements, clean))
 }
 
 /// Provenance shared by both tools.
@@ -444,6 +477,23 @@ fn envelope<T>(data: T) -> ResultEnvelope<T> {
     )
 }
 
+/// The two things a caller is owed about portal-authored strings.
+///
+/// Said by both tools, from one place, so they cannot drift apart:
+/// `portal_sourced_text` always, because untrusted is the resting state of
+/// station titles and measurement names, and the stronger statement only when
+/// text actually had to be altered.
+fn with_text_caveats<T>(envelope: ResultEnvelope<T>, clean: &Sanitiser) -> ResultEnvelope<T> {
+    let envelope = envelope.with_caveat(Caveat::PortalSourcedText);
+    if clean.changed() {
+        envelope.with_caveat(Caveat::PartialCoverage {
+            detail: Sanitiser::REMOVED.to_owned(),
+        })
+    } else {
+        envelope
+    }
+}
+
 /// List the climate stations.
 ///
 /// # Errors
@@ -453,8 +503,12 @@ pub async fn list_stations(
     client: &Arc<CkanClient>,
     args: &StationArgs,
 ) -> Result<ResultEnvelope<Stations>, ToolFailure> {
+    // Titles, organisation names and every measurement name below are written
+    // by the agronomy services that publish the stations.
+    let mut clean = Sanitiser::new(Budget::default());
+
     let needle = args.query.as_deref().map(fold);
-    let matches: Vec<(Station, String)> = station_index(client)
+    let matches: Vec<(Station, String)> = station_index(client, &mut clean)
         .await?
         .into_iter()
         .filter(|(s, _)| {
@@ -476,7 +530,10 @@ pub async fn list_stations(
     let mut stations: Vec<Station> = Vec::with_capacity(matches.len());
     for ((mut station, _), vocabulary) in matches.into_iter().zip(vocabularies) {
         match vocabulary {
-            Ok(measurements) => station.measurements = measurements,
+            Ok((measurements, branch)) => {
+                station.measurements = measurements;
+                clean.absorb(&branch);
+            }
             // A station whose rows will not answer is still a station; it is
             // listed with an empty vocabulary and named in a caveat, because
             // dropping it would understate the portal and silently returning
@@ -488,6 +545,7 @@ pub async fn list_stations(
 
     let matched = stations.len();
     let mut result = envelope(Stations { stations, matched });
+    result = with_text_caveats(result, &clean);
     if !unreadable.is_empty() {
         result = result.with_caveat(Caveat::PartialCoverage {
             detail: format!(
@@ -511,7 +569,9 @@ pub async fn observations(
     client: &Arc<CkanClient>,
     args: &ObservationArgs,
 ) -> Result<ResultEnvelope<Observations>, ToolFailure> {
-    let index = station_index(client).await?;
+    let mut clean = Sanitiser::new(Budget::default());
+
+    let index = station_index(client, &mut clean).await?;
     let needle = fold(args.station.trim());
     if needle.is_empty() {
         return Err(
@@ -570,7 +630,8 @@ pub async fn observations(
     {
         // One extra request, and the reason the tool can be honest: without it
         // there is nothing to resolve against except a guess about the corpus.
-        let known = vocabulary(client, resource_id).await?;
+        let (known, branch) = vocabulary(client, resource_id).await?;
+        clean.absorb(&branch);
         match resolve_measurement(requested, &known) {
             Resolved::One(name) => {
                 query = query.filter("nom_fr", name.clone());
@@ -630,7 +691,7 @@ pub async fn observations(
     let mut readings = Vec::new();
     let mut unparseable = 0_usize;
     for row in &page.records {
-        match observation_from_row(row) {
+        match observation_from_row(row, &mut clean) {
             Some(observation) => {
                 if within(
                     &observation.observed_at,
@@ -672,6 +733,7 @@ pub async fn observations(
         measurements: present,
         unparseable_values: unparseable,
     });
+    result = with_text_caveats(result, &clean);
 
     // An empty result for a name the station does not use is the case that used
     // to be reported as a confident success. Say both halves: nothing came
@@ -755,6 +817,24 @@ mod tests {
 
     use super::*;
 
+    /// [`super::observation_from_row`] with a throwaway sanitiser.
+    ///
+    /// Shadows the real one for the tests about parsing rather than cleaning.
+    /// The sanitisation tests call the real function and then interrogate the
+    /// sanitiser they passed in.
+    fn observation_from_row(
+        row: &serde_json::Map<String, serde_json::Value>,
+    ) -> Option<Observation> {
+        super::observation_from_row(row, &mut Sanitiser::default())
+    }
+
+    /// [`super::measurements_from_pairs`] with a throwaway sanitiser.
+    fn measurements_from_pairs(
+        rows: &[serde_json::Map<String, serde_json::Value>],
+    ) -> Vec<Measurement> {
+        super::measurements_from_pairs(rows, &mut Sanitiser::default())
+    }
+
     fn row(pairs: &[(&str, &str)]) -> serde_json::Map<String, serde_json::Value> {
         pairs
             .iter()
@@ -837,6 +917,43 @@ mod tests {
             observation.unit, "unknown",
             "an empty unit reads as `unitless`, which is a different claim"
         );
+    }
+
+    #[test]
+    fn a_bidi_override_in_a_measurement_name_is_removed_and_recorded() {
+        // `nom_fr` and `unite` are free text an agronomy service typed, and
+        // they reach the caller both as fields and inside caveat sentences.
+        let mut clean = Sanitiser::default();
+        let mut r = real_row();
+        r.insert("nom_fr".to_owned(), "HC Air\u{202e}erutarepmet".into());
+        let observation = super::observation_from_row(&r, &mut clean).expect("still a reading");
+
+        assert_eq!(observation.measurement, "HC Airerutarepmet");
+        assert!(clean.changed());
+    }
+
+    #[test]
+    fn an_over_long_measurement_name_is_capped_at_the_budget() {
+        let budget = Budget::default();
+        let cap = budget.max_text_chars;
+        let mut clean = Sanitiser::new(budget);
+
+        let mut r = real_row();
+        r.insert("nom_fr".to_owned(), "ح".repeat(cap * 2).into());
+        let observation = super::observation_from_row(&r, &mut clean).expect("still a reading");
+
+        assert_eq!(observation.measurement.chars().count(), cap);
+        assert!(clean.changed());
+    }
+
+    #[test]
+    fn a_real_row_needs_no_cleaning() {
+        // The other half: `°C` and `درجة الحرارة` are legitimate and a filter
+        // that mangles them would be worse than no filter, because it would be
+        // silent.
+        let mut clean = Sanitiser::default();
+        super::observation_from_row(&real_row(), &mut clean).expect("a reading");
+        assert!(!clean.changed());
     }
 
     #[test]
