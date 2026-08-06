@@ -323,6 +323,38 @@ pub const KNEE_MULTIPLE: u64 = 3;
 /// checks it against the ladder arithmetic.
 pub const REQUEST_BUDGET: usize = 250;
 
+/// The longest any single portal may take.
+///
+/// The happy path is about two minutes — a 20-request baseline at one per
+/// second, eight rungs, seven ten-second cooldowns.
+///
+/// What this bounds is the *unhappy* path, and specifically the one that is not
+/// otherwise bounded at all: a portal that answers **slowly without failing**.
+/// Every failure mode halts the climb; latency does not. Twenty sequential
+/// requests at 25 seconds each — inside the 30-second per-request timeout, so
+/// nothing else objects — is eight minutes for a single rung, and nothing
+/// stopped one portal consuming the entire job and the other five with it.
+///
+/// Five minutes is roughly 2.5× the happy path.
+/// `the_per_portal_deadline_leaves_room_for_every_portal` checks it against
+/// [`JOB_TIMEOUT_MINUTES`]; the first value tried was six, and that test caught
+/// it overrunning the job by a minute.
+pub const PER_PORTAL_DEADLINE: Duration = Duration::from_secs(5 * 60);
+
+/// How many portals the live run measures.
+///
+/// Asserted against `TARGETS` in the live module, so this cannot drift from the
+/// list it describes while still being visible to the arithmetic test, which
+/// compiles without the `live-tests` feature.
+pub const PORTAL_COUNT: usize = 6;
+
+/// `timeout-minutes` in `.github/workflows/portal-characterisation.yml`.
+///
+/// Duplicated from the workflow because Rust cannot read YAML at compile time,
+/// and a deadline that does not fit its job is a deadline that never fires —
+/// the job dies first, and takes every portal's result with it.
+pub const JOB_TIMEOUT_MINUTES: u64 = 45;
+
 /// Pause between rungs, so a rung's queue drains before the next one starts.
 ///
 /// Without it the ladder measures its own backlog: requests still in flight
@@ -473,8 +505,8 @@ where
 #[cfg(feature = "live-tests")]
 mod live {
     use super::{
-        BASELINE_REQUESTS, Characterisation, HEADER_PROBE_REQUESTS, Outcome, REQUESTS_PER_RUNG,
-        RUNG_COOLDOWN, climb,
+        BASELINE_REQUESTS, Characterisation, HEADER_PROBE_REQUESTS, Outcome, PER_PORTAL_DEADLINE,
+        PORTAL_COUNT, REQUESTS_PER_RUNG, RUNG_COOLDOWN, climb,
     };
     use std::collections::BTreeMap;
     use std::time::{Duration, Instant};
@@ -664,36 +696,62 @@ mod live {
     ///
     /// Ignored, feature-gated, and never part of required CI: it takes minutes
     /// and it touches six live government portals.
+    ///
+    /// # Every portal's verdict is printed the moment it is known
+    ///
+    /// Not collected and printed at the end. The workflow that runs this greps
+    /// stdout and already handles a partial set — it counts what it finds and
+    /// records the rest under `not_characterised` — so feeding it incrementally
+    /// means a run that dies on the sixth portal still yields the five that
+    /// answered. The first version accumulated everything and printed after the
+    /// loop, which would have thrown away ten minutes of real requests to
+    /// government infrastructure the first time anything hung.
     #[tokio::test]
     #[ignore = "measures six live government portals; run deliberately, on a clean network"]
     async fn characterise_every_portal() {
-        let mut results = Vec::new();
-        let mut unreachable = Vec::new();
+        assert_eq!(
+            TARGETS.len(),
+            PORTAL_COUNT,
+            "`PORTAL_COUNT` is what the deadline arithmetic is checked against, and it no \
+             longer matches the target list"
+        );
+
+        let mut characterised = 0_usize;
+        let mut failures = Vec::new();
 
         for target in TARGETS {
-            match characterise(target).await {
-                Ok(result) => match result.is_credible() {
-                    Ok(()) => results.push(result),
-                    Err(why) => unreachable.push(why),
-                },
-                Err(why) => unreachable.push(why),
+            let verdict =
+                match tokio::time::timeout(PER_PORTAL_DEADLINE, characterise(target)).await {
+                    Err(_elapsed) => Err(format!(
+                        "{}: exceeded the {}-minute per-portal deadline. The portal was answering \
+                     — a failure would have halted the climb — but too slowly to finish, which \
+                     is a finding about the portal rather than about the harness.",
+                        target.portal,
+                        PER_PORTAL_DEADLINE.as_secs() / 60
+                    )),
+                    Ok(Err(why)) => Err(why),
+                    Ok(Ok(result)) => result.is_credible().map(|()| result),
+                };
+
+            match verdict {
+                Ok(result) => {
+                    println!("{}", super::fixture_entry(&result));
+                    characterised += 1;
+                }
+                Err(why) => {
+                    println!("NOT CHARACTERISED — {why}");
+                    failures.push(why);
+                }
             }
         }
 
-        for result in &results {
-            println!("{}", super::fixture_entry(result));
-        }
-        for why in &unreachable {
-            println!("NOT CHARACTERISED — {why}");
-        }
-
         assert!(
-            !results.is_empty(),
+            characterised > 0,
             "no portal was characterised. Every one of {} failed:\n  {}\n\
              If this is a sandbox behind a TLS-intercepting proxy, that is the finding — \
              re-run on a clean network rather than recording these numbers.",
             TARGETS.len(),
-            unreachable.join("\n  ")
+            failures.join("\n  ")
         );
     }
 }
@@ -1025,6 +1083,72 @@ mod tests {
             BASELINE_REQUESTS + LADDER.len() * REQUESTS_PER_RUNG
         );
         assert!(result.total_requests <= REQUEST_BUDGET);
+    }
+
+    #[tokio::test]
+    async fn a_portal_that_hangs_does_not_discard_the_ones_that_answered() {
+        // The defect this file shipped with, driven directly. `climb` is the
+        // only network-shaped thing in the live path, so a rung that never
+        // returns is a portal that never returns — and the loop around it must
+        // still have emitted every earlier portal's line.
+        //
+        // Modelled rather than run against the live test, because the live test
+        // needs six portals and a network. What is checked is the property that
+        // matters: a timeout is a *value* the caller can print, not a hang that
+        // takes the process with it.
+        let hang = tokio::time::timeout(
+            Duration::from_millis(50),
+            climb(
+                "hangs",
+                &flat_baseline(100),
+                |_| async {
+                    // Longer than any deadline this harness would allow.
+                    tokio::time::sleep(Duration::from_secs(3_600)).await;
+                    Vec::new()
+                },
+                Duration::ZERO,
+            ),
+        )
+        .await;
+
+        assert!(
+            hang.is_err(),
+            "a rung that never returns must surface as a timeout the caller can record,              not as a climb that never ends"
+        );
+
+        // And the portal after it still measures normally — the loop is not
+        // poisoned by its predecessor.
+        let after = climb(
+            "answers",
+            &flat_baseline(100),
+            |_| async { vec![answered(100); REQUESTS_PER_RUNG] },
+            Duration::ZERO,
+        )
+        .await;
+        assert_eq!(after.halt, Halt::LadderComplete { top: 24 });
+        assert!(after.is_credible().is_ok());
+    }
+
+    #[test]
+    fn the_per_portal_deadline_leaves_room_for_every_portal() {
+        // Arithmetic over the real constants rather than copies of them: every
+        // portal at its deadline, plus the build the job also pays for, must
+        // fit inside the workflow's timeout. Otherwise the deadline never
+        // fires — the job dies first and takes every result with it.
+        //
+        // This failed on its first run, at a six-minute deadline, by one
+        // minute. The first version of it also duplicated the constants it was
+        // checking, which is why it kept passing against a value it was not
+        // reading.
+        const BUILD_ALLOWANCE_MINUTES: u64 = 10;
+        let portals = PORTAL_COUNT as u64;
+        let deadline = PER_PORTAL_DEADLINE.as_secs() / 60;
+        assert!(
+            portals * deadline + BUILD_ALLOWANCE_MINUTES <= JOB_TIMEOUT_MINUTES,
+            "{portals} portals at {deadline} minutes plus a {BUILD_ALLOWANCE_MINUTES}-minute \
+             build does not fit in {JOB_TIMEOUT_MINUTES}; either the deadline or the \
+             workflow's timeout-minutes is wrong"
+        );
     }
 
     #[test]
