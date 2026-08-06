@@ -155,6 +155,21 @@ catalog. **Parked**, served through MCP-01.
 *not-yet-open* data, not a data catalog. Does not justify a dedicated binary at current
 volume.
 
+## Portal-side security observations
+
+Findings about the portals themselves, not about this client. Recorded because a maintainer
+should know them before pointing new code at these hosts.
+
+- **`www.openculture.gov.tn` answers `user_list` anonymously.** Measured 2026-08-06:
+  `GET /api/3/action/user_list` returns HTTP **200** there, where the same call returns
+  **403** on transport and agridata. No tool in this family calls that endpoint and none
+  should; the contents were deliberately not retrieved, so nothing is recorded here about
+  what it contains. The status code is the whole finding.
+
+  Worth reporting upstream to the portal operator alongside the TLS-chain issue. Until
+  then, treat openculture as a portal that may expose more than it means to — it is also
+  the one serving no HTTPS at all, so anything it returns crosses the network in the clear.
+
 ## Reliability limitations
 
 | Portal | Observed behaviour |
@@ -176,13 +191,44 @@ CI** — they would produce false failures.
   (78 cubes) and `GetData` are both mapped; `get_ins_observations` ships.
 - The interior portal's dataset **detail-page URL pattern** is undetermined — row links did
   not match the guessed `/fr/datas/view/…`.
-- Whether transport's Keycloak protects any non-public action; only anonymous reads were tested.
+- ~~Whether transport's Keycloak protects any non-public action; only anonymous reads were
+  tested.~~ **Probed 2026-08-06.** The question as written cannot be settled without
+  credentials, so it was replaced with the one that matters: *does it withhold anything
+  from the tools this project ships?* No.
+
+  | Portal | `user_list` | `package_search` count | `package_list` |
+  |---|---|---|---|
+  | transport (Keycloak installed) | **403** | 136 | 136 |
+  | agridata (no Keycloak) | **403** | — | — |
+  | openculture (no Keycloak) | **200** | — | — |
+
+  Anonymous callers see all 136 transport datasets — `package_search` and `package_list`
+  agree — and every Action API endpoint the tools use answers 200. Privileged endpoints are
+  gated, and agridata gates them identically **without** Keycloak, so this is CKAN's own
+  authorisation rather than anything the extension adds. Whether *private* datasets exist
+  beyond the 136 remains unknowable without an account; that is now a permanent statement
+  rather than an open question.
 - Whether CKAN `resource_id` values are stable across xloader re-runs. If they are not,
-  committed resource maps will drift silently. **Now being measured**: the weekly
-  `portal-drift` workflow runs `resource_map_live` against the 14 pinned ids (9 on
-  openculture, 5 on transport) and opens an issue rather than failing CI. After a few
-  months of runs this stops being an unknown and becomes a number, whichever way it goes.
-- Rate limits and CORS policy on all portals — not probed.
+  committed resource maps will drift silently. The weekly `portal-drift` workflow runs
+  `resource_map_live` against the 14 pinned ids (9 on openculture, 5 on transport) and
+  opens an issue rather than failing CI.
+
+  **Checked 2026-08-06: the series holds zero runs.** The workflow was created on
+  2026-08-04 and fires Mondays at 06:00 UTC, so its first firing was still ahead — and
+  Actions has had no runner assigned since 2026-08-06 10:33 (#45), so it will not fire
+  until that is resolved. This is written down rather than left implied because "now being
+  measured" reads like data is accumulating, and none is. A stability claim from zero runs
+  would be worse than the open question; revisit once at least four have completed.
+- Rate limits on all portals — **harness built 2026-08-06, not yet run.**
+  `crates/tn-http/tests/portal_characterisation.rs` climbs a concurrency ladder per portal
+  and `tn_http::RateProfile` is where the answer lands; every host is `Unmeasured` today
+  and the conservative 5 rps still applies to all of them. The measurement needs a network
+  that reaches the portals — this project's development sandbox reaches none of them, and
+  re-terminates TLS besides — so it runs from
+  `.github/workflows/portal-characterisation.yml` on a GitHub runner, which needs #45
+  resolved first.
+- CORS policy on all portals — not probed. Carried by the same harness, from the same
+  response as the rate-limit headers.
 
 ## Protocol limitations
 
