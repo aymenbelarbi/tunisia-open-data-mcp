@@ -175,7 +175,7 @@ compared the two.
 a breaking-change surface (see § Semantic versioning), so they were settled before v1 —
 but the rename was total, and this table is where it is recorded rather than assumed.
 
-`every_prescribed_tool_has_an_outcome` in `tests/conformance/tests/protocol.rs` asserts
+`every_prescribed_tool_has_a_recorded_outcome` in `tests/conformance/tests/protocol.rs` asserts
 that every name below appears here, so a name cannot quietly stop being accounted for.
 
 ### MCP-01 — national catalog

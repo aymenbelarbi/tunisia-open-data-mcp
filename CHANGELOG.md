@@ -1,5 +1,116 @@
 # Changelog
 
+## Unreleased — v0.3.0, the measurement release
+
+**Incomplete by its own definition, and the version stays at 0.2.0 until it is not.**
+This release exists to replace guessed configuration with measured configuration, and the
+measurement has not run: it needs a network that reaches the portals, and Actions has had
+no runner assigned since 2026-08-06 10:33 UTC (#45). Bumping the version now would claim a
+measurement release with no measurement in it — the exact species of unbacked claim the
+last release spent itself removing.
+
+What has landed is the apparatus and the rule. What is missing is one workflow dispatch.
+
+### Added — a harness that measures what each portal can take
+
+`PortalClientConfig::default()` throttled every CKAN portal and the environment file host
+at **5 requests per second**, and its doc comment recorded where that came from: *"the
+default the per-MCP specs settled on"* — written before a single portal had been probed.
+`connect_timeout` and `request_timeout` shared that provenance. Only two numbers in the
+client configuration were ever measured, and both carry their reasoning: the retry policy
+("registre needed roughly ten attempts") and INS's 2 rps / 180s.
+
+It is not free: `find_taxi_lines` issues 21 requests, `list_climate_stations` one per
+station, `find_crop_production_data` up to 26.
+
+`crates/tn-http/tests/portal_characterisation.rs` climbs a concurrency ladder per portal
+against a sequential baseline. **It halts at the first 429, 5xx or connection reset rather
+than pushing through.** These are public services, two of which have fallen over
+unprompted; and a limiter belongs below the latency knee — which arrives before refusal —
+never at a ceiling. A portal that climbs the whole ladder is recorded as tolerating *the
+ladder*, which is a statement about the evidence rather than about the portal.
+
+The driver takes a closure that runs one rung, so the halting, the budget and the
+percentile arithmetic are tested with no network and run in ordinary CI. Two of those
+tests caught real bugs as they were written: the credibility check reported an all-4xx run
+as "the portal did not answer", sending a reader after a healthy portal that was answering
+every request with a 404; and the 429 arm matched `UpstreamClientError { status: 429 }`,
+which can never fire, because the client lifts 429 into its own variant to read
+`Retry-After`. Every 429 would have been filed as a network failure.
+
+Percentiles are nearest-rank, so every number in the fixture is a latency some request
+really had. Rungs are 20 requests rather than 15 because at 15 the 95th percentile *is* the
+maximum, and reporting that as p95 would dress up a number in the one file whose purpose is
+to stop dressing up numbers.
+
+### Added — evidence as a type, and a rule that needs it
+
+`tn_http::RateProfile::for_host` mirrors `TlsProfile::for_host`, which already encodes
+per-host measured facts in that crate. Every host carries a `RateEvidence`, and one rule
+follows: **an unmeasured host may not be given a rate above the conservative default.**
+
+The interesting property was never the number. A bare `requests_per_second: 12` is
+indistinguishable from a bare `5`, and a year later nobody can tell which was evidence and
+which was a guess that got rounded up.
+
+**Nothing is faster.** Every value is what it was, because nothing has been measured — and
+shipping a faster default on the strength of a plan would be this project's own recurring
+mistake in a new place.
+
+`PortalClient::for_host` now derives the rate from the host as it already derived TLS,
+which closes a gap nobody had looked at: `rows.rs` builds a client for whatever host a
+resource URL points to — the national catalog harvests the sector portals — and all of
+those got the blanket default. INS's 2 rps / 180s now has one home instead of two.
+
+`tests/rate_evidence.rs` holds configuration and measurement together: no configured rate
+may exceed what a portal was observed to tolerate, and a host claiming `Measured` must
+appear in a recorded measurement. Verified by dropping in a synthetic measurement showing
+agridata comfortable at concurrency 3 and watching the guard name the portal and the file.
+
+### Added — the workflow, deliberately not scheduled
+
+`.github/workflows/portal-characterisation.yml`, `workflow_dispatch` only. `portal-drift`
+runs weekly because "does this resource still exist" is one cheap request; a weekly ramp
+against ministry websites is what a well-behaved client does not do.
+
+It runs on a GitHub runner because this project's development sandbox cannot measure
+anything: verified 2026-08-06, the client reaches no portal from there and `openssl
+s_client` shows every chain re-issued by the egress gateway. The fixture records where it
+ran, and carries two caveats rather than pretending to more than it has — a runner sits in
+a datacentre, so its milliseconds are a floor a real deployment will not see, and the
+ladder stops at the first refusal, so no ceiling in it is a portal's true ceiling.
+
+### Fixed — three open unknowns, one of which was not accumulating
+
+- **Transport's Keycloak.** The recorded question could not be settled without credentials,
+  so it was replaced with the one that matters: does it withhold anything from the tools
+  this project ships? No. All 136 datasets are visible anonymously, every endpoint the
+  tools use answers 200, and `user_list` returns 403 — as it does on agridata, which has no
+  Keycloak, so this is CKAN's own authorisation rather than the extension's.
+- **`resource_id` stability** said "now being measured", which reads like data is
+  accumulating. The series holds **zero** runs: the workflow was created 2026-08-04 and
+  fires Mondays, so its first firing was still ahead, and no runner has been assigned
+  since. A stability claim from zero runs would be worse than the open question.
+- **Rate limits and CORS** downgraded from "not probed" to what is true: the harness
+  exists, nothing is measured, the conservative rate still applies everywhere.
+
+### Fixed — a portal-side finding, recorded without retrieving it
+
+`www.openculture.gov.tn` answers `user_list` anonymously with HTTP 200, where transport and
+agridata return 403. No tool calls that endpoint and none should. The contents were
+deliberately not retrieved, so nothing is recorded about what it holds — the status code is
+the whole finding, and it belongs upstream alongside the TLS-chain report.
+
+### Fixed — two documents that described something that was not there
+
+- **The changelog never announced remote mode**, which is described below under v0.2.0
+  where it belongs. It has been fully built since M6 — bearer auth, health probes, edge
+  rate limiting, wired into all seven binaries, published as an attested container image —
+  and a user reading the release notes could not discover it existed.
+- `COMPATIBILITY.md` named the prescribed-tool guard as
+  `every_prescribed_tool_has_an_outcome`; the function is
+  `every_prescribed_tool_has_a_recorded_outcome`.
+
 ## v0.2.0 — 2026-08-06
 
 **Twenty-three tools across six Tunisian government portals**, up from fifteen, plus five
@@ -13,6 +124,44 @@ because a dated account of what happened is worth more than a tidy version seque
 absence of a `v0.1.0` release on GitHub is expected and is not a missing artefact.
 
 Everything under this heading was previously listed as *Unreleased*.
+
+### Remote mode, announced for the first time
+
+Not new code — it has been built since M6 and shipped in the container image — but **new to
+anyone reading release notes**, because no earlier entry mentioned it. A feature that
+exists, is tested, is published, and is undiscoverable is a feature nobody has.
+
+Every one of the seven binaries speaks **Streamable HTTP** as well as stdio. Set
+`TN_MCP_TRANSPORT=http` and the same server that answers a desktop client over a pipe
+answers a team over a socket. Stdio remains the default and the primary install story; a
+local user never has to know this exists.
+
+- **`/mcp`** — the MCP endpoint. **`/healthz`** and **`/readyz`** — probes, unauthenticated
+  because a load balancer cannot hold a token. Readiness is deliberately *not* gated on
+  portal availability: a process that refuses to serve because a ministry website is down
+  is a process that will be down as often as the ministry is.
+- **Bearer authentication, and it fails closed.** No token means the server refuses to
+  start, not that it starts open. Tokens under 32 characters are rejected. Comparison is
+  constant-time with no early exit across the token list, so a rotation window cannot be
+  walked one byte at a time. The default bind is loopback and the default Host allowlist is
+  loopback-only, so the unconfigured outcome is the safe one.
+- **Edge rate limiting**, tuned to what the portals can absorb rather than to what this
+  process could serve — and applied *after* authentication, so an unauthenticated flood
+  cannot consume a legitimate caller's quota.
+- **Graceful drain** on SIGTERM and SIGINT, so a rolling deploy does not sever calls in
+  flight.
+
+Deliberately out of scope, and documented as such rather than left to be discovered: TLS
+termination (a reverse proxy already does it), per-client rate limiting (behind a proxy
+every request appears to come from the proxy, and trusting `X-Forwarded-For` blind is a
+spoofing vector), multi-tenancy (the single-owner cache design forbids it), HTTP+SSE
+(deprecated in the specification), and OAuth.
+
+`DEPLOYMENT.md` § Remote mode carries the environment variables and the operational
+detail. `crates/tn-mcp-remote/tests/edge.rs` drives a real listener over a real socket:
+wrong token byte-identical to missing token, rotation, probes without credentials,
+readiness with every portal down, 404-not-401 on unknown paths, and auth-before-limiter
+proven by flooding and then succeeding.
 
 ### Added — eight tools, each preceded by a measurement
 

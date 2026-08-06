@@ -83,8 +83,17 @@ them would understate the portal and returning `[]` silently would misdescribe t
 The agridata discovery tools fetch a schema per candidate because 309 of 360 resources
 have a schema shared with nothing else.
 
-Both are bounded by the portal client's 5 rps limiter rather than by hope, and both report
+Both are bounded by the portal client's rate limiter rather than by hope, and both report
 what they did not reach rather than truncating silently.
+
+**That limiter is 5 rps on every portal, and nobody measured it.** It came from "the
+default the per-MCP specs settled on", written before a portal had been probed, so the
+request counts above translate into wall-clock by a number with no evidence behind it —
+`find_taxi_lines`'s 21 requests are at least four seconds of limiter wait that may be
+protecting nothing, or may be too generous for openculture, which 503s. See
+`tn_http::RateProfile`, which now records per host whether its rate is measured, and
+`KNOWN-LIMITATIONS.md` for what remains outstanding. This column is worth recomputing once
+`.github/workflows/portal-characterisation.yml` has run.
 
 The three CKAN calls the client makes but no tool depends on — `organization_show`,
 `group_show`, `tag_list` — are implemented and unused; see `COMPATIBILITY.md`.
