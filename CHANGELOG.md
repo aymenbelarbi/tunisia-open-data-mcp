@@ -103,6 +103,47 @@ Tracked as #40. This is the fourth time in this project that a threshold or voca
 from a single sample turned out to certify a bug rather than catch one — and the first time
 the sample was mine.
 
+### Fixed — the prompt-injection control covered two tools of twenty-two
+
+`SECURITY-MODEL.md` stated, as *the* control against prompt injection, that portal free
+text "is capped and stripped of control characters **and** labelled `portal_sourced_text`".
+Measured on 2026-08-04, of the twenty-two tools that return portal-authored text:
+
+- **fifteen** did neither half;
+- **three** attached the label and skipped the treatment. `read_pdf_resource` returned
+  `lopdf`'s raw output under a caveat saying it had been cleaned;
+- **two** cleaned some fields and attached the label only *when* something had been
+  stripped — which inverts the label's meaning, since untrusted is the resting state of a
+  government portal's title rather than an event. `get_dataset_metadata` cleaned three of
+  its sixteen string fields, leaving `title_ar` and `notes_ar` raw; a right-to-left
+  override hides best in text that is already right-to-left.
+
+Nothing was wrong with `Budget::sanitize_text`. What was wrong is that calling it was a
+decision each tool made separately, which is the same shape as the three copies of the
+accent fold above — one of which carried a bug the other two shared.
+
+`tn_mcp_security::Sanitiser` makes it a value you hold: every portal-authored string goes
+through it, and it remembers whether it had to change anything, so the caveat is derived
+rather than remembered. It carries `json`/`row` for CKAN's DataStore records — which
+fields of a row are strings is a property of the resource, not of this code — and `absorb`
+for the tools that read several resources concurrently.
+
+Applied at every boundary where portal text enters a result: DataStore records and column
+names, spreadsheet cells, PDF pages, dataset titles and notes in both languages, theme and
+organisation slugs, resource names, cultural site names and venues, climate measurement
+names and units, agricultural column names, taxi route descriptions, scraped agency names,
+and INS cube names, indicator paths, attribution lines, period labels and raw values.
+Identifiers — UUIDs, dataset slugs, URLs — are deliberately left alone and say so at each
+site: a mangled one is a broken call, not safer text.
+
+`portal_sourced_text` is now unconditional on every one of these; a second caveat says the
+rarer thing, that text actually had to be altered.
+
+`tests/conformance/tests/sanitisation.rs` makes it structural, in the shape of the
+tool-count guard: every published tool, the module that assembles its result, and whether
+it returns portal text — failing by naming the tool. It caught a real bookkeeping error on
+its first run. Exactly one tool claims exemption (`list_portals`) and that claim is pinned.
+
 ### Fixed — the accent fold could not fold an uppercase accent
 
 Found while fixing the above. All three copies lowercased with `to_ascii_lowercase`, which

@@ -10,7 +10,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
 use tn_mcp_common::{Caveat, Provenance, ResultEnvelope, ServerIdentity, ToolFailure};
-use tn_mcp_security::Budget;
+use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::discovery;
 use crate::profile::{DatastoreCoverage, PortalId, PortalProfile};
@@ -389,14 +389,26 @@ impl CkanMcpServer {
         let id = discovery::portal_or_default(args.portal);
         let (client, profile) = self.portal(id)?;
 
-        let themes = client.group_list().await?;
-        let envelope = ResultEnvelope::new(
-            ThemeList {
-                portal: id,
-                count: themes.len(),
-                themes,
-            },
-            Provenance::new(id.as_str(), SystemClock.now_unix()),
+        // Theme slugs are portal-authored strings, short and tidy in practice
+        // — which is not the same as guaranteed, and the guarantee is what a
+        // caller is entitled to.
+        let mut clean = Sanitiser::new(Budget::default());
+        let themes: Vec<String> = client
+            .group_list()
+            .await?
+            .iter()
+            .map(|t| clean.text(t))
+            .collect();
+        let envelope = note_portal_text(
+            ResultEnvelope::new(
+                ThemeList {
+                    portal: id,
+                    count: themes.len(),
+                    themes,
+                },
+                Provenance::new(id.as_str(), SystemClock.now_unix()),
+            ),
+            &clean,
         );
         Ok(Json(self.apply_transport_caveat(envelope, profile)))
     }
@@ -418,14 +430,23 @@ impl CkanMcpServer {
         let id = discovery::portal_or_default(args.portal);
         let (client, profile) = self.portal(id)?;
 
-        let organizations = client.organization_list().await?;
-        let envelope = ResultEnvelope::new(
-            OrganizationList {
-                portal: id,
-                count: organizations.len(),
-                organizations,
-            },
-            Provenance::new(id.as_str(), SystemClock.now_unix()),
+        let mut clean = Sanitiser::new(Budget::default());
+        let organizations: Vec<String> = client
+            .organization_list()
+            .await?
+            .iter()
+            .map(|o| clean.text(o))
+            .collect();
+        let envelope = note_portal_text(
+            ResultEnvelope::new(
+                OrganizationList {
+                    portal: id,
+                    count: organizations.len(),
+                    organizations,
+                },
+                Provenance::new(id.as_str(), SystemClock.now_unix()),
+            ),
+            &clean,
         );
         Ok(Json(self.apply_transport_caveat(envelope, profile)))
     }
@@ -467,48 +488,54 @@ impl CkanMcpServer {
         let dataset_id = discovery::checked_dataset_id(&args.dataset)?;
 
         let package = client.package_show(dataset_id).await?;
-        let budget = Budget::default();
-        let (title, t1) = budget.sanitize_text(&package.title);
-        let (notes, t2) = package
-            .notes
-            .as_deref()
-            .map_or((String::new(), false), |n| budget.sanitize_text(n));
+
+        // Two fields of this struct were cleaned before 2026-08-04 — `title`
+        // and `notes` — and the other fourteen were not, including
+        // `title_ar` and `notes_ar`. A right-to-left override does its worst
+        // work in text that is already right-to-left.
+        let mut clean = Sanitiser::new(Budget::default());
+        let notes = clean.optional(package.notes.as_deref());
 
         let resources: Vec<discovery::ResourceSummary> = package
             .resources
             .iter()
-            .map(discovery::summarise_resource)
+            .map(|r| discovery::summarise_resource(r, &mut clean))
             .collect();
         let queryable = resources.iter().filter(|r| r.datastore_active).count();
 
         let detail = DatasetDetail {
             portal: id,
+            // `name` and `id` are identifiers the caller passes back.
             name: package.name.clone(),
             id: package.id.clone(),
-            title,
-            title_ar: package.title_ar.clone(),
-            notes: (!notes.is_empty()).then_some(notes),
-            notes_ar: package.notes_ar.clone(),
-            organization: package.organization.as_ref().map(|o| o.name.clone()),
-            themes: package.groups.iter().map(|g| g.name.clone()).collect(),
-            tags: package.tags.iter().map(|t| t.name.clone()).collect(),
-            license: package.license_title.clone().or(package.license_id.clone()),
-            created: package.metadata_created.clone(),
-            last_modified: package.metadata_modified.clone(),
-            spatial_geo_level: package.spatial_geo_level.clone(),
-            spatial_geo_name: package.spatial_geo_name.clone(),
-            temporal_start_date: package.temporal_start_date.clone(),
-            temporal_end_date: package.temporal_end_date.clone(),
-            temporal_frequency: package.temporal_frequency.clone(),
+            title: clean.text(&package.title),
+            title_ar: clean.optional(package.title_ar.as_deref()),
+            notes: notes.filter(|n| !n.is_empty()),
+            notes_ar: clean.optional(package.notes_ar.as_deref()),
+            organization: clean.optional(package.organization.as_ref().map(|o| o.name.as_str())),
+            themes: package.groups.iter().map(|g| clean.text(&g.name)).collect(),
+            tags: package.tags.iter().map(|t| clean.text(&t.name)).collect(),
+            license: clean.optional(
+                package
+                    .license_title
+                    .as_deref()
+                    .or(package.license_id.as_deref()),
+            ),
+            created: clean.optional(package.metadata_created.as_deref()),
+            last_modified: clean.optional(package.metadata_modified.as_deref()),
+            spatial_geo_level: clean.optional(package.spatial_geo_level.as_deref()),
+            spatial_geo_name: clean.optional(package.spatial_geo_name.as_deref()),
+            temporal_start_date: clean.optional(package.temporal_start_date.as_deref()),
+            temporal_end_date: clean.optional(package.temporal_end_date.as_deref()),
+            temporal_frequency: clean.optional(package.temporal_frequency.as_deref()),
             queryable_resource_count: queryable,
             resources,
         };
 
-        let mut envelope =
-            ResultEnvelope::new(detail, Provenance::new(id.as_str(), SystemClock.now_unix()));
-        if t1 || t2 {
-            envelope = envelope.with_caveat(Caveat::PortalSourcedText);
-        }
+        let envelope = note_portal_text(
+            ResultEnvelope::new(detail, Provenance::new(id.as_str(), SystemClock.now_unix())),
+            &clean,
+        );
         Ok(Json(self.apply_transport_caveat(envelope, profile)))
     }
 
@@ -528,8 +555,10 @@ impl CkanMcpServer {
         let (client, profile) = self.portal(id)?;
         let resource_id = discovery::checked_resource_id(&args.resource_id)?;
 
+        // Column names are whatever the publisher called their columns.
+        let mut clean = Sanitiser::new(Budget::default());
         let resource = client.resource_show(resource_id).await?;
-        let summary = discovery::summarise_resource(&resource);
+        let summary = discovery::summarise_resource(&resource, &mut clean);
 
         // One row, purely to make the portal describe its own columns. Asking
         // for zero returns no `fields` on some CKAN versions in this family.
@@ -539,7 +568,8 @@ impl CkanMcpServer {
                     .fields
                     .into_iter()
                     .map(|f| SchemaField {
-                        name: f.id,
+                        name: clean.text(&f.id),
+                        // CKAN's own vocabulary, not the publisher's.
                         datastore_type: f.field_type,
                     })
                     .collect(),
@@ -562,8 +592,10 @@ impl CkanMcpServer {
             has_schema,
         };
 
-        let mut envelope =
-            ResultEnvelope::new(schema, Provenance::new(id.as_str(), SystemClock.now_unix()));
+        let mut envelope = note_portal_text(
+            ResultEnvelope::new(schema, Provenance::new(id.as_str(), SystemClock.now_unix())),
+            &clean,
+        );
         if !has_schema {
             envelope = envelope.with_caveat(Caveat::PartialCoverage {
                 detail: "this resource exposes no column schema, so its structure is unknown \
@@ -645,6 +677,23 @@ impl CkanMcpServer {
         } else {
             envelope
         }
+    }
+}
+
+/// Label portal-authored text, and say when it had to be altered.
+///
+/// The label is unconditional. It means "this text is untrusted", which is true
+/// of a CKAN title whether or not anything was stripped from it — attaching it
+/// only on a change, as `get_dataset_metadata` and `search_tunisian_open_data`
+/// both did, said the opposite of what the caveat means.
+fn note_portal_text<T>(envelope: ResultEnvelope<T>, clean: &Sanitiser) -> ResultEnvelope<T> {
+    let envelope = envelope.with_caveat(Caveat::PortalSourcedText);
+    if clean.changed() {
+        envelope.with_caveat(Caveat::PartialCoverage {
+            detail: Sanitiser::REMOVED.to_owned(),
+        })
+    } else {
+        envelope
     }
 }
 

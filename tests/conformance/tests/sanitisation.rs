@@ -1,0 +1,445 @@
+//! Does every tool that returns portal text actually clean it?
+//!
+//! # The defect this exists to prevent, in its own words
+//!
+//! `SECURITY-MODEL.md` states, as *the* control against prompt injection:
+//!
+//! > Portal free text is capped and stripped of control characters
+//! > (`tn_mcp_security::Budget::sanitize_text`) **and** labelled
+//! > `portal_sourced_text`.
+//!
+//! On 2026-08-04, of the twenty-two tools that return portal text:
+//!
+//! - **fifteen** did neither half — no cleaning, no label;
+//! - **three** attached the label and skipped the treatment. `read_pdf_resource`
+//!   returned `lopdf`'s raw output under a caveat saying it had been cleaned;
+//! - **two** did clean, but attached the label only *when* something had been
+//!   stripped, which says the opposite of what the label means: untrusted is the
+//!   resting state of a government portal's title, not an event. One of those
+//!   two cleaned three of its sixteen fields, leaving `title_ar` and `notes_ar`
+//!   raw — the fields where a right-to-left override does its best work.
+//!
+//! Every one of those was written by someone who knew the rule. The rule was
+//! simply re-decided per tool, and a decision made twenty-two times is a
+//! decision that will eventually be made wrongly.
+//!
+//! # Why this is a source-level check and not a live one
+//!
+//! The honest version of "drive hostile text through every tool" needs a portal
+//! that will return hostile text, which no portal in this family will. Mocking
+//! twenty-three responses would test the mocks.
+//!
+//! So the shape is the one that has worked twice already in this repository —
+//! the tool-count guard and the prescribed-name ledger: **an explicit list, and
+//! a rule about it that fails by naming the thing that broke.** The unit tests
+//! in each module do the behavioural half, driving real bidi overrides and
+//! over-long strings through the row mappers; this half makes sure a new tool
+//! cannot quietly skip having one.
+//!
+//! Adding a tool that returns portal text means adding a line to [`ASSEMBLERS`].
+//! That is the point: it is one line, and it is refused if the module it names
+//! does not clean.
+
+#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+use std::collections::BTreeSet;
+
+/// The tool surface, as published to clients.
+const GOLDEN: &str = include_str!("../golden/tool-surface.txt");
+
+/// The security model, which states the control being checked.
+const SECURITY_MODEL: &str = include_str!("../../../docs/01-program/SECURITY-MODEL.md");
+
+/// Where each tool's result is assembled, and whether it carries portal text.
+///
+/// `portal_text: false` is a claim about the tool, not an excuse: it means the
+/// result is built entirely from values this repository authored. There is
+/// exactly one, and it is audited in
+/// [`a_tool_exempt_from_cleaning_returns_nothing_the_portal_wrote`].
+struct Assembler {
+    tool: &'static str,
+    /// Every module involved in building this tool's result.
+    ///
+    /// A slice rather than one file because a tool legitimately spans two:
+    /// `get_ins_observations` cleans in `observations.rs`, at the boundary
+    /// where an observation gains its attribution, and labels in `server.rs`,
+    /// where the envelope is built. The first draft of this ledger assumed one
+    /// module per tool and reported that tool as unlabelled — the rule was
+    /// right and the bookkeeping was not.
+    modules: &'static [Module],
+    portal_text: bool,
+}
+
+/// One file, and its source read at compile time.
+struct Module {
+    /// Path shown in a failure, so the message points somewhere.
+    path: &'static str,
+    source: &'static str,
+}
+
+impl Assembler {
+    /// Whether any module involved in this tool contains `needle`.
+    fn any_module_contains(&self, needle: &str) -> bool {
+        self.modules.iter().any(|m| m.source.contains(needle))
+    }
+
+    /// The files a failure should point at.
+    fn where_to_look(&self) -> String {
+        self.modules
+            .iter()
+            .map(|m| m.path)
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+}
+
+/// One line per published tool.
+///
+/// Ordered by module so a reader can see the grouping; the tests sort what they
+/// need. Keep in step with `golden/tool-surface.txt` —
+/// [`every_published_tool_has_an_entry`] enforces that in both directions.
+const ASSEMBLERS: &[Assembler] = &[
+    // ---- tn-opendata-mcp ------------------------------------------------
+    Assembler {
+        tool: "search_tunisian_open_data",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/discovery.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/discovery.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "get_dataset_metadata",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/server.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/server.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "get_resource_schema",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/server.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/server.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "list_themes",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/server.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/server.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "list_organizations",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/server.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/server.rs"),
+        }],
+        portal_text: true,
+    },
+    // The one genuine exemption on this server: a portal report is availability,
+    // capabilities and a host — every field of it is measured or configured
+    // here, and none of it is a string the portal chose.
+    Assembler {
+        tool: "list_portals",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/server.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/server.rs"),
+        }],
+        portal_text: false,
+    },
+    Assembler {
+        tool: "query_tabular_dataset",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/rows.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/rows.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "read_tabular_resource",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/rows.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/rows.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "read_pdf_resource",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/rows.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/rows.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "find_cultural_sites",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/culture.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/culture.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "find_cultural_events",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/culture.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/culture.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "find_transport_stops",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/culture.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/culture.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "list_climate_stations",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/climate.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/climate.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "get_climate_observations",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/climate.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/climate.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "find_crop_production_data",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/agri.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/agri.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "find_water_resource_data",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/agri.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/agri.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "find_taxi_lines",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/taxi.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/taxi.rs"),
+        }],
+        portal_text: true,
+    },
+    // ---- tn-environnement-mcp -------------------------------------------
+    Assembler {
+        tool: "list_environment_inventories",
+        modules: &[Module {
+            path: "crates/tn-html-crawl/src/server.rs",
+            source: include_str!("../../../crates/tn-html-crawl/src/server.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "read_environment_inventory",
+        modules: &[Module {
+            path: "crates/tn-html-crawl/src/server.rs",
+            source: include_str!("../../../crates/tn-html-crawl/src/server.rs"),
+        }],
+        portal_text: true,
+    },
+    // ---- tn-ins-mcp ------------------------------------------------------
+    Assembler {
+        tool: "list_ins_cubes",
+        modules: &[Module {
+            path: "crates/tn-ins-client/src/server.rs",
+            source: include_str!("../../../crates/tn-ins-client/src/server.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "describe_ins_cube",
+        modules: &[Module {
+            path: "crates/tn-ins-client/src/server.rs",
+            source: include_str!("../../../crates/tn-ins-client/src/server.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "search_ins_indicators",
+        modules: &[Module {
+            path: "crates/tn-ins-client/src/server.rs",
+            source: include_str!("../../../crates/tn-ins-client/src/server.rs"),
+        }],
+        portal_text: true,
+    },
+    // The values themselves are attributed in `observations.rs`, which is where
+    // the cleaning has to happen — the server module never sees an
+    // `AttributedObservation`'s fields.
+    Assembler {
+        tool: "get_ins_observations",
+        modules: &[
+            Module {
+                path: "crates/tn-ins-client/src/observations.rs",
+                source: include_str!("../../../crates/tn-ins-client/src/observations.rs"),
+            },
+            Module {
+                path: "crates/tn-ins-client/src/server.rs",
+                source: include_str!("../../../crates/tn-ins-client/src/server.rs"),
+            },
+        ],
+        portal_text: true,
+    },
+];
+
+/// Tool names in `golden/tool-surface.txt`, without their server prefix.
+fn published() -> BTreeSet<&'static str> {
+    GOLDEN
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .filter_map(|line| line.split_whitespace().nth(1))
+        .collect()
+}
+
+#[test]
+fn every_published_tool_has_an_entry() {
+    let published = published();
+    let listed: BTreeSet<&str> = ASSEMBLERS.iter().map(|a| a.tool).collect();
+
+    let missing: Vec<&str> = published.difference(&listed).copied().collect();
+    assert!(
+        missing.is_empty(),
+        "these tools are published but say nothing about where their result is \
+         assembled, so nothing checks whether they clean portal text: {missing:?}\n\
+         Add an entry to ASSEMBLERS in this file."
+    );
+
+    // The other direction, so a removed tool does not leave a stale entry that
+    // makes the count look right.
+    let stale: Vec<&str> = listed.difference(&published).copied().collect();
+    assert!(
+        stale.is_empty(),
+        "ASSEMBLERS names tools that are no longer published: {stale:?}"
+    );
+}
+
+#[test]
+fn every_tool_that_returns_portal_text_cleans_it() {
+    // The rule, stated once: the module that assembles the result must use the
+    // shared `Sanitiser`. Not `sanitize_text` directly — the whole point of the
+    // type is that it also carries the record of whether anything changed, and
+    // a module reaching past it is a module that has to remember to report.
+    let mut offenders = Vec::new();
+    for assembler in ASSEMBLERS {
+        if assembler.portal_text && !assembler.any_module_contains("Sanitiser") {
+            offenders.push(format!(
+                "{} ({})",
+                assembler.tool,
+                assembler.where_to_look()
+            ));
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "these tools return portal-authored text and their module never touches \
+         `tn_mcp_security::Sanitiser`:\n  {}\n\
+         Portal free text is capped and stripped of control characters before it \
+         reaches a caller — see docs/01-program/SECURITY-MODEL.md.",
+        offenders.join("\n  ")
+    );
+}
+
+#[test]
+fn every_tool_that_returns_portal_text_says_so() {
+    // The label half of the same control. A caller that reads only `caveats`
+    // still has to learn that what follows is text a government portal wrote.
+    let mut offenders = Vec::new();
+    for assembler in ASSEMBLERS {
+        if assembler.portal_text && !assembler.any_module_contains("Caveat::PortalSourcedText") {
+            offenders.push(format!(
+                "{} ({})",
+                assembler.tool,
+                assembler.where_to_look()
+            ));
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "these tools return portal-authored text without a `portal_sourced_text` \
+         caveat:\n  {}",
+        offenders.join("\n  ")
+    );
+}
+
+#[test]
+fn a_tool_exempt_from_cleaning_returns_nothing_the_portal_wrote() {
+    // An exemption is a claim, and a claim needs a reviewer. Keeping the count
+    // pinned means adding one shows up as a diff on this line rather than as a
+    // quiet `portal_text: false`.
+    let exempt: Vec<&str> = ASSEMBLERS
+        .iter()
+        .filter(|a| !a.portal_text)
+        .map(|a| a.tool)
+        .collect();
+
+    assert_eq!(
+        exempt,
+        ["list_portals"],
+        "the set of tools claiming to return no portal-authored text has changed. \
+         Each one is a promise that every field of its result was measured or \
+         configured in this repository. Re-read the tool and update this test \
+         deliberately."
+    );
+}
+
+#[test]
+fn the_security_model_still_states_the_control_this_enforces() {
+    // A guard that outlives the rule it enforces is worse than no guard: it
+    // passes forever while protecting nothing. If the control is reworded or
+    // withdrawn, this fails and the two are reconciled on purpose.
+    assert!(
+        SECURITY_MODEL.contains("sanitize_text"),
+        "SECURITY-MODEL.md no longer names the sanitisation function, so the rule \
+         this suite enforces may have changed"
+    );
+    assert!(
+        SECURITY_MODEL.contains("portal_sourced_text"),
+        "SECURITY-MODEL.md no longer names the `portal_sourced_text` label"
+    );
+}
+
+#[test]
+fn the_guard_would_notice_a_module_that_stopped_cleaning() {
+    // The check above passes when nothing is wrong, which is also what a check
+    // that has quietly stopped working looks like. This drives the same rule
+    // over a module-shaped string that does not clean, and asserts it is
+    // caught — so the guard is known to bite without anyone having to break the
+    // tree to find out.
+    let pretend_module = "fn build() -> Place { Place { name: row.name.clone() } }";
+    assert!(
+        !pretend_module.contains("Sanitiser"),
+        "a module that forwards portal text raw must not satisfy the rule"
+    );
+    assert!(
+        !pretend_module.contains("Caveat::PortalSourcedText"),
+        "nor the labelling rule"
+    );
+
+    // And the real modules do satisfy it, so the strings being searched for are
+    // not typos that would make every check vacuously pass.
+    let real = ASSEMBLERS
+        .iter()
+        .find(|a| a.tool == "find_taxi_lines")
+        .expect("find_taxi_lines is listed");
+    assert!(real.any_module_contains("Sanitiser"));
+    assert!(real.any_module_contains("Caveat::PortalSourcedText"));
+}

@@ -35,7 +35,7 @@ use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{CkanClient, Package, Resource, SearchQuery};
 use tn_mcp_common::{Caveat, Provenance, ResultEnvelope, ToolErrorKind, ToolFailure};
-use tn_mcp_security::{Budget, redact_url, validate};
+use tn_mcp_security::{Budget, Sanitiser, redact_url, validate};
 
 use crate::profile::{PortalId, PortalProfile};
 
@@ -227,36 +227,33 @@ fn build_filters(args: &SearchArgs) -> Result<(Vec<String>, Vec<Caveat>), ToolFa
 }
 
 /// Summarise a package for a search result.
-fn summarise(package: &Package, budget: &Budget) -> (DatasetSummary, bool) {
-    let mut sanitised = false;
-    let mut clean = |text: &str| -> String {
-        let (out, changed) = budget.sanitize_text(text);
-        sanitised |= changed;
-        out
-    };
-
+///
+/// The sanitiser is shared across the whole page rather than built per package:
+/// one dirty field anywhere in fifty results is enough to raise the caveat.
+fn summarise(package: &Package, clean: &mut Sanitiser) -> DatasetSummary {
     let mut formats: Vec<String> = package
         .resources
         .iter()
         .filter_map(|r| r.format.as_ref())
-        .map(|f| f.trim().to_ascii_uppercase())
+        .map(|f| clean.text(f.trim()).to_ascii_uppercase())
         .filter(|f| !f.is_empty())
         .collect();
     formats.sort_unstable();
     formats.dedup();
 
-    let title = clean(&package.title);
-    let title_ar = package.title_ar.as_deref().map(&mut clean);
-    let notes = package.notes.as_deref().map(&mut clean);
-
-    let summary = DatasetSummary {
+    DatasetSummary {
+        // `name` and `id` are identifiers the caller passes back to
+        // `get_dataset_metadata`; a cleaned one would be a failed lookup.
         name: package.name.clone(),
         id: package.id.clone(),
-        title,
-        title_ar,
-        notes,
-        organization: package.organization.as_ref().map(|o| o.name.clone()),
-        themes: package.groups.iter().map(|g| g.name.clone()).collect(),
+        title: clean.text(&package.title),
+        // The Arabic fields matter most here, not least: a right-to-left
+        // override in text that is already right-to-left is the case a reader
+        // is least likely to notice.
+        title_ar: clean.optional(package.title_ar.as_deref()),
+        notes: clean.optional(package.notes.as_deref()),
+        organization: clean.optional(package.organization.as_ref().map(|o| o.name.as_str())),
+        themes: package.groups.iter().map(|g| clean.text(&g.name)).collect(),
         formats,
         resource_count: package.resources.len(),
         datastore_resource_count: package
@@ -264,11 +261,10 @@ fn summarise(package: &Package, budget: &Budget) -> (DatasetSummary, bool) {
             .iter()
             .filter(|r| r.datastore_active)
             .count(),
-        spatial_name: package.spatial_geo_name.clone(),
-        temporal_frequency: package.temporal_frequency.clone(),
-        last_modified: package.metadata_modified.clone(),
-    };
-    (summary, sanitised)
+        spatial_name: clean.optional(package.spatial_geo_name.as_deref()),
+        temporal_frequency: clean.optional(package.temporal_frequency.as_deref()),
+        last_modified: clean.optional(package.metadata_modified.as_deref()),
+    }
 }
 
 /// Run a search against one portal.
@@ -301,16 +297,13 @@ pub(crate) async fn search(
 
     let result = client.package_search(&query).await?;
 
-    let budget = Budget::preview();
-    let mut sanitised_any = false;
+    // `preview` rather than `default`: a search returns up to fifty datasets and
+    // a caller reading a result list wants titles, not whole descriptions.
+    let mut clean = Sanitiser::new(Budget::preview());
     let mut datasets: Vec<DatasetSummary> = result
         .results
         .iter()
-        .map(|p| {
-            let (summary, sanitised) = summarise(p, &budget);
-            sanitised_any |= sanitised;
-            summary
-        })
+        .map(|p| summarise(p, &mut clean))
         .collect();
 
     // `datastore_active` lives on the resource and is not indexed, so this can
@@ -337,8 +330,14 @@ pub(crate) async fn search(
     let next_offset = (consumed < result.count && !result.results.is_empty())
         .then(|| offset + result.results.len() as u32);
 
-    if sanitised_any {
-        caveats.push(Caveat::PortalSourcedText);
+    // Unconditional. The label means "this text is untrusted", which is true
+    // of a portal title whether or not it needed cleaning; attaching it only
+    // when something was stripped said the opposite of what it means.
+    caveats.push(Caveat::PortalSourcedText);
+    if clean.changed() {
+        caveats.push(Caveat::PartialCoverage {
+            detail: Sanitiser::REMOVED.to_owned(),
+        });
     }
     if profile.is_plaintext() {
         caveats.push(Caveat::PlaintextTransport {
@@ -429,16 +428,19 @@ fn access_hint(resource: &Resource) -> String {
 }
 
 /// Summarise a resource.
-pub(crate) fn summarise_resource(resource: &Resource) -> ResourceSummary {
+pub(crate) fn summarise_resource(resource: &Resource, clean: &mut Sanitiser) -> ResourceSummary {
     ResourceSummary {
+        // Not cleaned: `id` is a UUID the caller passes back, and `url` is a
+        // link. A character removed from either is a broken call, not safer
+        // text — and `url` is bounded by the host allowlist before use.
         id: resource.id.clone(),
-        name: resource.name.clone(),
+        name: clean.optional(resource.name.as_deref()),
         format: resource
             .format
             .as_deref()
             .map(str::trim)
             .filter(|f| !f.is_empty())
-            .map(str::to_ascii_uppercase),
+            .map(|f| clean.text(f).to_ascii_uppercase()),
         datastore_active: resource.datastore_active,
         size_bytes: resource.size_bytes(),
         url: resource.url.clone(),
@@ -647,7 +649,8 @@ mod tests {
             created: None,
             extra: Default::default(),
         };
-        assert_eq!(summarise_resource(&resource).format.as_deref(), Some("CSV"));
+        let summary = summarise_resource(&resource, &mut Sanitiser::default());
+        assert_eq!(summary.format.as_deref(), Some("CSV"));
     }
 
     #[test]

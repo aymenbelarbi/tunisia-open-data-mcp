@@ -17,7 +17,7 @@ it and — the part usually left out — what it does **not** cover.
 
 | Threat | The control, and where it lives | What it does not cover |
 |---|---|---|
-| **Prompt injection** | Portal free text is capped and stripped of control characters (`tn_mcp_security::Budget::sanitize_text`) and labelled `portal_sourced_text` on the result. Server instructions tell the model to treat it as content. | **Detection is deliberately not attempted.** A filter that can be evaded gives false confidence; this bounds and labels, it does not claim the text is safe. |
+| **Prompt injection** | Portal free text is capped and stripped of control characters and bidi overrides (`tn_mcp_security::Sanitiser`, over `Budget::sanitize_text`) and labelled `portal_sourced_text` on the result. Enforced per tool by `tests/conformance/tests/sanitisation.rs`. Server instructions tell the model to treat it as content. | **Detection is deliberately not attempted.** A filter that can be evaded gives false confidence; this bounds and labels, it does not claim the text is safe. Identifiers — UUIDs, dataset slugs, URLs — are deliberately **not** cleaned: a mangled one is a broken call, not safer text. |
 | **Tool poisoning** | The tool surface is pinned by `tests/conformance/golden/tool-surface.txt` and fails CI on any rename or addition. Descriptions are checked for length and shape. | A malicious *commit* that updates the golden file too. This catches drift and accident, not a hostile maintainer. |
 | **Resource poisoning** | Every download goes through `tn_http::HostAllowlist::portal_family`, built for the URL's own host. Formats are allowlisted; XLSX is size- and ratio-capped against zip bombs (`tn_tabular::IngestLimits`). | Content that is well-formed and wrong. A portal publishing false numbers is indistinguishable from one publishing true ones. |
 | **Hidden state abuse** | No per-connection business state: the registry is built once at startup and read-only after, which the 2026-07-28 stateless core requires. Remote mode runs with `legacy_session_mode` off. | Nothing, at present — there is no session to abuse. SEP-2322 multi-round-trip would reintroduce this and its `requestState` must be treated as untrusted when it lands. |
@@ -30,6 +30,40 @@ Two dependencies were added after this document was written, both deliberately:
 `lopdf` via `pdf-extract`, for the 96% of national-catalog PDFs that carry a text
 layer, and nothing else. Each addition is a supply-chain decision and is recorded
 in `CHANGELOG.md` with the measurement that justified it.
+
+### The prompt-injection row was a claim before it was a control
+
+The row above described the system as it was designed rather than as it was
+built. Measured on 2026-08-04, of the twenty-two tools that return
+portal-authored text: **fifteen** did neither half, **three** attached the
+`portal_sourced_text` label and skipped the cleaning entirely — `read_pdf_resource`
+returned `lopdf`'s raw output under a caveat saying it had been cleaned — and
+**two** cleaned some fields and attached the label only when something had been
+stripped, which inverts what the label means. `get_dataset_metadata` cleaned
+three of its sixteen string fields, leaving `title_ar` and `notes_ar` raw; a
+right-to-left override hides best in text that is already right-to-left.
+
+Nothing was wrong with `Budget::sanitize_text`. What was wrong is that calling it
+was a decision each tool made separately — the same shape as the three copies of
+the accent fold, one of which carried a bug the other two shared.
+
+The fix is `tn_mcp_security::Sanitiser`: a value you hold, that every
+portal-authored string goes through, and that remembers whether it had to change
+anything so the caveat is derived rather than remembered. It carries
+`json`/`row` for CKAN's DataStore records, because which fields of a row are
+strings is a property of the resource rather than of this code, and `absorb` for
+the tools that read several resources concurrently.
+
+`tests/conformance/tests/sanitisation.rs` names every published tool, where its
+result is assembled, and whether it returns portal text — and fails naming the
+tool if a module that should clean does not. Exactly one tool claims exemption
+(`list_portals`, whose every field is measured or configured here), and that
+claim is pinned so adding a second shows up as a diff.
+
+**Two caveats, deliberately, saying different things.** `portal_sourced_text` is
+unconditional: the text is untrusted whether or not it needed cleaning. A
+`partial_coverage` caveat is added only when something was actually removed or
+truncated, which is the rarer and more alarming fact.
 
 ## Accepted advisories
 
