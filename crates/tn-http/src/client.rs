@@ -5,6 +5,7 @@
 //! and — worse — trusting the pinned Sectigo intermediate on hosts that have no business
 //! with it.
 
+use std::collections::BTreeMap;
 use std::num::NonZeroU32;
 use std::sync::Arc;
 use std::time::Duration;
@@ -184,18 +185,59 @@ impl PortalClient {
     ) -> Result<Vec<u8>, HttpError> {
         self.send_with_retry(url, Some((content_type, body)))
             .await
-            .map(|(b, _, _)| b)
+            .map(|(b, _, _, _)| b)
+    }
+
+    /// Fetch a URL and return its response headers, discarding the body.
+    ///
+    /// # What this is for
+    ///
+    /// Asking a portal what it says about itself. Several CKAN deployments
+    /// declare their own rate limits in `RateLimit-*` or `X-RateLimit-*`
+    /// headers, and this project spent its first weeks throttling every portal
+    /// at a guessed 5 rps without ever looking. The same call answers the CORS
+    /// question, which `KNOWN-LIMITATIONS.md` has recorded as "not probed"
+    /// since the beginning.
+    ///
+    /// A **GET**, not a HEAD, for the reason given in [`Self::attempt`]:
+    /// `opendata.interieur.gov.tn` resets HEAD requests, and a probe that works
+    /// on five portals and hangs on the sixth is worse than one extra body.
+    /// The body is read and dropped rather than streamed away, so the response
+    /// cap still applies.
+    ///
+    /// Header names are lowercased; HTTP header names are case-insensitive and
+    /// portals in this family disagree about casing.
+    ///
+    /// # Errors
+    ///
+    /// See [`HttpError`]. A 4xx or 5xx is an error here as everywhere else, so
+    /// a caller probing an endpoint that refuses learns that rather than
+    /// receiving an empty map.
+    pub async fn response_headers(
+        &self,
+        url: &Url,
+    ) -> Result<std::collections::BTreeMap<String, String>, HttpError> {
+        self.send_with_retry(url, None)
+            .await
+            .map(|(_, _, _, headers)| headers)
     }
 
     async fn get_bytes_with_type(&self, url: &Url) -> Result<(Vec<u8>, String, String), HttpError> {
-        self.send_with_retry(url, None).await
+        self.send_with_retry(url, None)
+            .await
+            .map(|(b, c, h, _)| (b, c, h))
     }
 
+    /// Returns the body, the content type, the host, and the response headers.
+    ///
+    /// The headers ride along rather than being fetched by a second request:
+    /// [`Self::response_headers`] would otherwise have to re-ask the portal for
+    /// something the first response already carried.
     async fn send_with_retry(
         &self,
         url: &Url,
         body: Option<(&'static str, String)>,
-    ) -> Result<(Vec<u8>, String, String), HttpError> {
+    ) -> Result<(Vec<u8>, String, String, BTreeMap<String, String>), HttpError> {
         let host = self.allowlist.check(url)?;
 
         if url.scheme() == "http" && !self.tls_profile.is_plaintext() {
@@ -246,7 +288,7 @@ impl PortalClient {
         host: &str,
         attempt: u32,
         body: Option<&(&'static str, String)>,
-    ) -> Result<(Vec<u8>, String, String), HttpError> {
+    ) -> Result<(Vec<u8>, String, String, BTreeMap<String, String>), HttpError> {
         // GET rather than HEAD throughout: opendata.interieur.gov.tn resets HEAD requests.
         let request = match body {
             Some((content_type, payload)) => self
@@ -305,8 +347,19 @@ impl PortalClient {
             });
         }
 
+        let headers: BTreeMap<String, String> = response
+            .headers()
+            .iter()
+            .filter_map(|(name, value)| {
+                value
+                    .to_str()
+                    .ok()
+                    .map(|v| (name.as_str().to_ascii_lowercase(), v.to_owned()))
+            })
+            .collect();
+
         let body = self.read_capped(response, host).await?;
-        Ok((body, content_type, host.to_owned()))
+        Ok((body, content_type, host.to_owned(), headers))
     }
 
     /// Read a body, abandoning it the moment it crosses the cap.

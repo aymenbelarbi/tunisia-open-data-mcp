@@ -1,0 +1,1052 @@
+//! What can each portal actually take?
+//!
+//! # The number this exists to replace
+//!
+//! `PortalClientConfig::default()` throttles every CKAN portal and the
+//! environment file host at **5 requests per second**, and its own doc comment
+//! says where that came from: *"the default the per-MCP specs settled on"* — a
+//! number written before a single portal had been probed. `connect_timeout`
+//! (10s) and `request_timeout` (60s) have the same provenance.
+//!
+//! Two of this project's configuration numbers were measured rather than
+//! guessed, and both have their reasoning written next to them:
+//! `RetryPolicy::default()` ("registre needed roughly ten attempts") and
+//! `InsClient::portal_config()` (2 rps, 180s). Everything else is the guess.
+//!
+//! It is not free. `find_taxi_lines` issues 21 requests, `list_climate_stations`
+//! one per station, `find_crop_production_data` up to 26. At 5 rps those are
+//! seconds of pure limiter wait which may be protecting nothing — or may be too
+//! aggressive for openculture, which already 503s. `KNOWN-LIMITATIONS.md` says
+//! it plainly: rate limits are **"not probed"**.
+//!
+//! # What is measured, and what is deliberately not
+//!
+//! A latency-versus-concurrency curve per portal: a sequential baseline, then a
+//! ladder of concurrency levels, recording what each level costs.
+//!
+//! **The ladder halts at the first refusal rather than pushing through it.**
+//! These are public services with citizens on the other end, and two portals in
+//! this family have fallen over without being pushed at all. It is also the
+//! better engineering answer: a limiter belongs below the *latency knee*, which
+//! appears well before refusal, and never at the ceiling — a client configured
+//! at a portal's breaking point spends its life at that portal's breaking point.
+//!
+//! So the result is not "portal X refuses above N". It is "portal X served
+//! concurrency N with latency L, and here is where that stopped being true" —
+//! which is what a limiter is set from. Where a portal climbs the whole ladder
+//! without bending, that is recorded as *tolerates at least the ladder's top*,
+//! with the ladder named as the limit of the evidence rather than the portal's.
+//!
+//! # Why the logic here is testable without a network
+//!
+//! [`climb`] takes a closure that runs one rung and returns its outcomes. The
+//! live tests hand it a real [`PortalClient`]; the unit tests at the bottom of
+//! this file hand it synthetic outcomes and check that the halting, the budget
+//! and the percentile arithmetic are right. A measurement harness that is only
+//! exercised by the thing it measures is a harness nobody has checked.
+//!
+//! # Running it
+//!
+//! ```sh
+//! cargo test -p tn-http --features live-tests --test portal_characterisation \
+//!     -- --ignored --nocapture
+//! ```
+//!
+//! **Not from a sandbox behind a TLS-intercepting proxy.** Measured 2026-08-06
+//! in one: the client reaches no portal at all, and `openssl s_client` shows
+//! every chain re-issued by the egress gateway. Latency taken there is the
+//! proxy's, not the portal's. `.github/workflows/portal-characterisation.yml`
+//! runs this on a GitHub runner for that reason, and the fixture records where
+//! it ran.
+
+#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+// ---------------------------------------------------------------- the shape
+
+/// One request's outcome, reduced to what the ladder decides on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    /// The portal answered, and how long it took.
+    Answered(Duration),
+    /// HTTP 429. The portal is telling us the rate is too high.
+    RateLimited,
+    /// HTTP 5xx. The portal is unwell, whether or not we caused it.
+    ServerError(u16),
+    /// HTTP 4xx other than 429 — a broken probe, not a loaded portal.
+    ClientError(u16),
+    /// No response at all: DNS, connect, TLS, reset or timeout.
+    Transport,
+}
+
+impl Outcome {
+    /// The label this outcome is counted under in the fixture.
+    fn kind(self) -> &'static str {
+        match self {
+            Self::Answered(_) => "answered",
+            Self::RateLimited => "rate_limited",
+            Self::ServerError(_) => "server_error",
+            Self::ClientError(_) => "client_error",
+            Self::Transport => "transport",
+        }
+    }
+
+    /// Whether this outcome ends the climb.
+    ///
+    /// A 4xx does not: it means the probe URL is wrong, which is a bug in this
+    /// harness rather than a statement about the portal's capacity. It is
+    /// counted, reported, and caught by [`Characterisation::is_credible`].
+    fn is_refusal(self) -> bool {
+        matches!(
+            self,
+            Self::RateLimited | Self::ServerError(_) | Self::Transport
+        )
+    }
+}
+
+/// Why the climb stopped.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Halt {
+    /// HTTP 429 — the portal named the limit itself, which is the best case.
+    RateLimited { concurrency: u32 },
+    /// HTTP 5xx.
+    ServerError { concurrency: u32, status: u16 },
+    /// The connection failed rather than the request.
+    Transport { concurrency: u32 },
+    /// Latency crossed the knee: p95 above [`KNEE_MULTIPLE`] × the baseline.
+    ///
+    /// The portal never said no. It got slow, which is the signal that arrives
+    /// first and the one a limiter should actually respect.
+    LatencyKnee {
+        concurrency: u32,
+        p95_ms: u64,
+        baseline_p95_ms: u64,
+    },
+    /// The ladder ran out before the portal did.
+    ///
+    /// **This is a statement about the ladder, not the portal.** It means the
+    /// portal tolerated everything asked of it; the ceiling is unknown and
+    /// deliberately stays that way.
+    LadderComplete { top: u32 },
+    /// The request budget ran out. Should not happen — the budget is sized for
+    /// the whole ladder — so reaching it means the arithmetic drifted.
+    BudgetExhausted { spent: usize },
+}
+
+impl Halt {
+    /// One line for the fixture and the log.
+    fn describe(&self) -> String {
+        match self {
+            Self::RateLimited { concurrency } => {
+                format!("HTTP 429 at concurrency {concurrency}; the portal named its own limit")
+            }
+            Self::ServerError {
+                concurrency,
+                status,
+            } => format!("HTTP {status} at concurrency {concurrency}"),
+            Self::Transport { concurrency } => {
+                format!("connection failed at concurrency {concurrency}")
+            }
+            Self::LatencyKnee {
+                concurrency,
+                p95_ms,
+                baseline_p95_ms,
+            } => format!(
+                "latency knee at concurrency {concurrency}: p95 {p95_ms}ms against a \
+                 {baseline_p95_ms}ms baseline"
+            ),
+            Self::LadderComplete { top } => format!(
+                "tolerated the whole ladder to concurrency {top} without refusing or bending; \
+                 the ceiling is above this and was not sought"
+            ),
+            Self::BudgetExhausted { spent } => {
+                format!("request budget exhausted after {spent}; the ladder arithmetic is wrong")
+            }
+        }
+    }
+}
+
+/// One rung of the ladder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rung {
+    /// Requests issued at once.
+    pub concurrency: u32,
+    /// How many requests this rung issued.
+    pub requests: usize,
+    /// Median latency of the answered requests.
+    pub p50_ms: u64,
+    /// 95th percentile, nearest-rank.
+    pub p95_ms: u64,
+    /// Slowest answered request.
+    pub max_ms: u64,
+    /// Outcomes by kind, including `answered`.
+    pub outcomes: BTreeMap<&'static str, usize>,
+}
+
+/// A portal's measured behaviour.
+#[derive(Debug, Clone)]
+pub struct Characterisation {
+    /// Portal id as this project names it.
+    pub portal: &'static str,
+    /// Sequential p50/p95, the reference the knee is measured against.
+    pub baseline_p50_ms: u64,
+    pub baseline_p95_ms: u64,
+    /// Every rung that ran, in order.
+    pub rungs: Vec<Rung>,
+    /// Why it stopped.
+    pub halt: Halt,
+    /// Every request this harness issued against the portal, baseline included.
+    pub total_requests: usize,
+    /// Rate-limit headers the portal volunteered, if any.
+    ///
+    /// A free finding: several CKAN deployments declare their limits in
+    /// `RateLimit-*` or `X-RateLimit-*` and nobody in this project had looked.
+    pub declared_limits: BTreeMap<String, String>,
+}
+
+impl Characterisation {
+    /// The highest concurrency the portal served without refusing or bending.
+    ///
+    /// `None` when even the first rung failed, which is a portal being down
+    /// rather than a portal being measured.
+    #[must_use]
+    pub fn highest_good_concurrency(&self) -> Option<u32> {
+        self.rungs.last().and_then(|last| {
+            let bad = matches!(
+                self.halt,
+                Halt::RateLimited { .. }
+                    | Halt::ServerError { .. }
+                    | Halt::Transport { .. }
+                    | Halt::LatencyKnee { .. }
+            );
+            if bad {
+                // The last rung is the one that failed; the answer is the one before.
+                self.rungs
+                    .len()
+                    .checked_sub(2)
+                    .and_then(|i| self.rungs.get(i))
+                    .map(|r| r.concurrency)
+            } else {
+                Some(last.concurrency)
+            }
+        })
+    }
+
+    /// Whether this measurement is worth deriving a configuration from.
+    ///
+    /// The `pdf_survey` lesson, which failed exactly this way on its first run
+    /// and was right to: a verdict from three requests is not a verdict. A
+    /// characterisation that halted on the first rung, or that is mostly 4xx,
+    /// describes a broken probe or an unreachable portal — and either way the
+    /// honest output is "could not measure", not a number.
+    pub fn is_credible(&self) -> Result<(), String> {
+        if self.rungs.len() < 2 {
+            return Err(format!(
+                "{}: only {} rung(s) completed — the portal did not answer long enough to \
+                 characterise. This is a reachability finding, not a capacity one.",
+                self.portal,
+                self.rungs.len()
+            ));
+        }
+        // The 4xx check comes first because it is the more specific diagnosis.
+        // An all-4xx run also trips the answered-ratio check below, and the
+        // first version of this function reported it that way — "the portal did
+        // not answer enough" — which sends a reader to look at a portal that is
+        // perfectly healthy and answering every request with a 404.
+        let client_errors: usize = self
+            .rungs
+            .iter()
+            .filter_map(|r| r.outcomes.get("client_error"))
+            .sum();
+        if client_errors > 0 {
+            return Err(format!(
+                "{}: {client_errors} request(s) returned 4xx. A client error is this \
+                 harness asking wrongly, so the latency numbers describe error pages.",
+                self.portal
+            ));
+        }
+        let answered: usize = self
+            .rungs
+            .iter()
+            .filter_map(|r| r.outcomes.get("answered"))
+            .sum();
+        if answered * 2 < self.total_requests {
+            return Err(format!(
+                "{}: only {answered} of {} requests were answered; the portal refused most \
+                 of what was asked and the rungs describe failure, not capacity",
+                self.portal, self.total_requests
+            ));
+        }
+        Ok(())
+    }
+}
+
+// ------------------------------------------------------------- the constants
+
+/// Concurrency levels, in order.
+///
+/// Geometric-ish rather than linear: the interesting region for a small CKAN
+/// box is between 1 and 10, and doubling past that finds the knee without
+/// spending the budget on rungs that differ by one request in flight.
+pub const LADDER: &[u32] = &[1, 2, 3, 5, 8, 12, 16, 24];
+
+/// Requests per rung.
+///
+/// Twenty rather than fifteen for one reason: at fifteen samples the 95th
+/// percentile *is* the largest observation, and reporting a maximum under the
+/// name p95 would dress up a number this whole file exists to stop dressing up.
+pub const REQUESTS_PER_RUNG: usize = 20;
+
+/// Requests in the sequential baseline.
+pub const BASELINE_REQUESTS: usize = 20;
+
+/// Requests spent outside the ladder, on the header probe.
+///
+/// One: `response_headers` answers the declared-rate-limit question and the
+/// CORS question from the same response, because both are headers on an
+/// ordinary GET.
+pub const HEADER_PROBE_REQUESTS: usize = 1;
+
+/// How far above the baseline p95 counts as the knee.
+///
+/// Three, not two: portal latency at low concurrency is noisy enough that a
+/// doubling is within the noise on a shared ministry host, and halting on noise
+/// would understate every portal.
+pub const KNEE_MULTIPLE: u64 = 3;
+
+/// The hard ceiling on requests per portal.
+///
+/// Asserted in [`climb`] rather than trusted, so a loop bug cannot turn a
+/// survey into a flood. `the_budget_covers_the_whole_ladder_with_room_to_spare`
+/// checks it against the ladder arithmetic.
+pub const REQUEST_BUDGET: usize = 250;
+
+/// Pause between rungs, so a rung's queue drains before the next one starts.
+///
+/// Without it the ladder measures its own backlog: requests still in flight
+/// from concurrency 8 would be counted against concurrency 12.
+pub const RUNG_COOLDOWN: Duration = Duration::from_secs(10);
+
+// ------------------------------------------------------------ the arithmetic
+
+/// Nearest-rank percentile over already-sorted durations, in milliseconds.
+///
+/// Nearest-rank rather than interpolated: with twenty samples an interpolated
+/// percentile invents a latency no request actually had, and every number in
+/// the fixture should be one the portal really produced.
+fn percentile_ms(sorted: &[Duration], p: u64) -> u64 {
+    if sorted.is_empty() {
+        return 0;
+    }
+    let n = sorted.len() as u64;
+    // ceil(p/100 * n), 1-based, then clamped into the slice.
+    let rank = p.saturating_mul(n).div_ceil(100).max(1);
+    let index = (rank as usize - 1).min(sorted.len() - 1);
+    sorted
+        .get(index)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
+}
+
+/// Summarise one rung's outcomes.
+fn summarise(concurrency: u32, outcomes: &[Outcome]) -> Rung {
+    let mut latencies: Vec<Duration> = outcomes
+        .iter()
+        .filter_map(|o| match o {
+            Outcome::Answered(d) => Some(*d),
+            _ => None,
+        })
+        .collect();
+    latencies.sort_unstable();
+
+    let mut counts: BTreeMap<&'static str, usize> = BTreeMap::new();
+    for outcome in outcomes {
+        *counts.entry(outcome.kind()).or_insert(0) += 1;
+    }
+
+    Rung {
+        concurrency,
+        requests: outcomes.len(),
+        p50_ms: percentile_ms(&latencies, 50),
+        p95_ms: percentile_ms(&latencies, 95),
+        max_ms: latencies
+            .last()
+            .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX)),
+        outcomes: counts,
+    }
+}
+
+/// The first refusal in a rung, if there is one.
+fn refusal(outcomes: &[Outcome], concurrency: u32) -> Option<Halt> {
+    outcomes.iter().find(|o| o.is_refusal()).map(|o| match o {
+        Outcome::RateLimited => Halt::RateLimited { concurrency },
+        Outcome::ServerError(status) => Halt::ServerError {
+            concurrency,
+            status: *status,
+        },
+        _ => Halt::Transport { concurrency },
+    })
+}
+
+// ---------------------------------------------------------------- the driver
+
+/// Climb the ladder against one portal, stopping at the first refusal or knee.
+///
+/// `run_rung` is handed a concurrency level and returns that rung's outcomes.
+/// Everything network-shaped lives in the caller's closure, which is what lets
+/// the tests below drive this with no portal and no sockets.
+///
+/// `baseline` is the sequential measurement, already taken.
+pub async fn climb<F, Fut>(
+    portal: &'static str,
+    baseline: &[Outcome],
+    mut run_rung: F,
+    cooldown: Duration,
+) -> Characterisation
+where
+    F: FnMut(u32) -> Fut,
+    Fut: std::future::Future<Output = Vec<Outcome>>,
+{
+    let base = summarise(0, baseline);
+    let mut total = baseline.len();
+    let mut rungs = Vec::new();
+    let mut halt = Halt::LadderComplete {
+        top: LADDER.last().copied().unwrap_or(0),
+    };
+
+    for &concurrency in LADDER {
+        if total + REQUESTS_PER_RUNG > REQUEST_BUDGET {
+            halt = Halt::BudgetExhausted { spent: total };
+            break;
+        }
+
+        let outcomes = run_rung(concurrency).await;
+        total += outcomes.len();
+        let rung = summarise(concurrency, &outcomes);
+        let p95 = rung.p95_ms;
+        rungs.push(rung);
+
+        if let Some(stop) = refusal(&outcomes, concurrency) {
+            halt = stop;
+            break;
+        }
+
+        // The knee. Guarded on a non-zero baseline: a portal that answered the
+        // baseline in under a millisecond would otherwise trip on any latency
+        // at all, and that is a fast portal, not a bending one.
+        if base.p95_ms > 0 && p95 > base.p95_ms.saturating_mul(KNEE_MULTIPLE) {
+            halt = Halt::LatencyKnee {
+                concurrency,
+                p95_ms: p95,
+                baseline_p95_ms: base.p95_ms,
+            };
+            break;
+        }
+
+        if concurrency != *LADDER.last().unwrap_or(&concurrency) && !cooldown.is_zero() {
+            tokio::time::sleep(cooldown).await;
+        }
+    }
+
+    assert!(
+        total <= REQUEST_BUDGET,
+        "{portal}: the harness issued {total} requests against a {REQUEST_BUDGET} budget. \
+         This assertion is the thing standing between a survey and a flood."
+    );
+
+    Characterisation {
+        portal,
+        baseline_p50_ms: base.p50_ms,
+        baseline_p95_ms: base.p95_ms,
+        rungs,
+        halt,
+        total_requests: total,
+        declared_limits: BTreeMap::new(),
+    }
+}
+
+// ------------------------------------------------------------------- the live
+// half. Everything above is pure and runs in ordinary CI; everything below
+// needs a portal and a clean network.
+
+#[cfg(feature = "live-tests")]
+mod live {
+    use super::{
+        BASELINE_REQUESTS, Characterisation, HEADER_PROBE_REQUESTS, Outcome, REQUESTS_PER_RUNG,
+        RUNG_COOLDOWN, climb,
+    };
+    use std::collections::BTreeMap;
+    use std::time::{Duration, Instant};
+    use tn_http::{HostAllowlist, HttpError, PortalClient, PortalClientConfig, RetryPolicy};
+    use url::Url;
+
+    /// One portal, and the cheapest thing it will answer.
+    struct Target {
+        portal: &'static str,
+        host: &'static str,
+        probe: &'static str,
+    }
+
+    /// Every portal this family talks to.
+    ///
+    /// The probe URLs are chosen to cost the portal as little as possible:
+    /// `status_show` is CKAN's version banner and touches no dataset. INS is a
+    /// **GET** on an operation that only answers POST — it returns
+    /// `Method not allowed` with HTTP 200 and does no work, which is exactly
+    /// what a capacity probe wants (see `ENDPOINT-REFERENCE.md`, the existence
+    /// oracle). environnement has no API, so its listing page is the honest
+    /// target: it is the page the crawler actually fetches.
+    const TARGETS: &[Target] = &[
+        Target {
+            portal: "data-gov-tn",
+            host: "catalog.data.gov.tn",
+            probe: "https://catalog.data.gov.tn/api/3/action/status_show",
+        },
+        Target {
+            portal: "agridata",
+            host: "catalog.agridata.tn",
+            probe: "https://catalog.agridata.tn/api/3/action/status_show",
+        },
+        Target {
+            portal: "transport",
+            host: "catalogue-data.transport.tn",
+            probe: "https://catalogue-data.transport.tn/api/3/action/status_show",
+        },
+        Target {
+            portal: "openculture",
+            host: "www.openculture.gov.tn",
+            probe: "http://www.openculture.gov.tn/api/3/action/status_show",
+        },
+        Target {
+            portal: "ins",
+            host: "dataportal.ins.tn",
+            probe: "http://dataportal.ins.tn/WebApi/GetStructure",
+        },
+        Target {
+            portal: "environnement",
+            host: "www.environnement.gov.tn",
+            probe: "https://www.environnement.gov.tn/open-data",
+        },
+    ];
+
+    /// A client that measures the portal rather than this project's own limiter.
+    ///
+    /// Two deliberate departures from how the servers are configured:
+    ///
+    /// - **The rate limiter is opened right up.** Leaving it at 5 rps would
+    ///   make every rung above 5 measure `governor`'s queue instead of the
+    ///   portal, and the whole point is to find out whether 5 was ever right.
+    /// - **Retries are off.** A retry turns one 5xx into five requests, which
+    ///   both blows the budget and hides the refusal the ladder halts on —
+    ///   the retried success would look like capacity the portal does not have.
+    fn measuring_client(host: &str) -> Result<PortalClient, HttpError> {
+        PortalClient::for_host(
+            host,
+            HostAllowlist::portal_family(),
+            PortalClientConfig {
+                requests_per_second: 1_000,
+                burst: 1_000,
+                retry: RetryPolicy::none(),
+                request_timeout: Duration::from_secs(30),
+                ..PortalClientConfig::default()
+            },
+        )
+    }
+
+    /// Issue one request and classify what came back.
+    ///
+    /// `HttpError::RateLimited` is its own variant rather than a 429-shaped
+    /// `UpstreamClientError` — the client lifts 429 out early so it can read
+    /// `Retry-After`. Matching on `UpstreamClientError { status: 429 }` would
+    /// silently never fire, and every 429 would have been counted as a
+    /// transport failure: the ladder would still halt, but the fixture would
+    /// blame the network for a portal politely naming its own limit.
+    async fn probe(client: &PortalClient, url: &Url) -> Outcome {
+        let started = Instant::now();
+        match client.get_bytes(url).await {
+            Ok(_) => Outcome::Answered(started.elapsed()),
+            Err(HttpError::RateLimited { .. }) => Outcome::RateLimited,
+            Err(HttpError::UpstreamClientError { status, .. }) => Outcome::ClientError(status),
+            Err(HttpError::UpstreamServerError { status, .. }) => Outcome::ServerError(status),
+            Err(_) => Outcome::Transport,
+        }
+    }
+
+    /// The sequential reference, one request at a time.
+    async fn baseline(client: &PortalClient, url: &Url) -> Vec<Outcome> {
+        let mut outcomes = Vec::with_capacity(BASELINE_REQUESTS);
+        for _ in 0..BASELINE_REQUESTS {
+            outcomes.push(probe(client, url).await);
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+        outcomes
+    }
+
+    /// Measure one portal end to end.
+    async fn characterise(target: &Target) -> Result<Characterisation, String> {
+        let client =
+            measuring_client(target.host).map_err(|e| format!("{}: {e}", target.portal))?;
+        let url = Url::parse(target.probe).map_err(|e| format!("{}: {e}", target.portal))?;
+
+        eprintln!("== {} — sequential baseline", target.portal);
+        let base = baseline(&client, &url).await;
+
+        let mut result = climb(
+            target.portal,
+            &base,
+            |concurrency| {
+                let client = client.clone();
+                let url = url.clone();
+                async move {
+                    let mut issued = 0;
+                    let mut outcomes = Vec::with_capacity(REQUESTS_PER_RUNG);
+                    while issued < REQUESTS_PER_RUNG {
+                        let batch = usize::try_from(concurrency)
+                            .unwrap_or(1)
+                            .min(REQUESTS_PER_RUNG - issued);
+                        let mut handles = Vec::with_capacity(batch);
+                        for _ in 0..batch {
+                            let client = client.clone();
+                            let url = url.clone();
+                            handles.push(tokio::spawn(async move { probe(&client, &url).await }));
+                        }
+                        for handle in handles {
+                            outcomes.push(handle.await.unwrap_or(Outcome::Transport));
+                        }
+                        issued += batch;
+                    }
+                    eprintln!("   concurrency {concurrency}: {} requests", outcomes.len());
+                    outcomes
+                }
+            },
+            RUNG_COOLDOWN,
+        )
+        .await;
+
+        result.declared_limits = declared_limits(&client, &url).await;
+        result.total_requests += HEADER_PROBE_REQUESTS;
+        eprintln!("   halt: {}", result.halt.describe());
+        Ok(result)
+    }
+
+    /// Whatever the portal says about its own limits, plus its CORS stance.
+    ///
+    /// One request. Recorded whether or not anything is found — "declares
+    /// nothing" is the answer for most CKAN deployments, and it is worth
+    /// writing down once rather than leaving the next person to re-check.
+    ///
+    /// `access-control-allow-origin` rides along because it comes from the same
+    /// response, which is the whole reason `KNOWN-LIMITATIONS.md` could list
+    /// CORS as unprobed for so long: nobody was going to make a separate trip
+    /// for it.
+    async fn declared_limits(client: &PortalClient, url: &Url) -> BTreeMap<String, String> {
+        let Ok(headers) = client.response_headers(url).await else {
+            return BTreeMap::new();
+        };
+        headers
+            .into_iter()
+            .filter(|(name, _)| {
+                name.contains("ratelimit")
+                    || name == "retry-after"
+                    || name.starts_with("access-control-")
+            })
+            .collect()
+    }
+
+    /// The measurement of record.
+    ///
+    /// Ignored, feature-gated, and never part of required CI: it takes minutes
+    /// and it touches six live government portals.
+    #[tokio::test]
+    #[ignore = "measures six live government portals; run deliberately, on a clean network"]
+    async fn characterise_every_portal() {
+        let mut results = Vec::new();
+        let mut unreachable = Vec::new();
+
+        for target in TARGETS {
+            match characterise(target).await {
+                Ok(result) => match result.is_credible() {
+                    Ok(()) => results.push(result),
+                    Err(why) => unreachable.push(why),
+                },
+                Err(why) => unreachable.push(why),
+            }
+        }
+
+        for result in &results {
+            println!("{}", super::fixture_entry(result));
+        }
+        for why in &unreachable {
+            println!("NOT CHARACTERISED — {why}");
+        }
+
+        assert!(
+            !results.is_empty(),
+            "no portal was characterised. Every one of {} failed:\n  {}\n\
+             If this is a sandbox behind a TLS-intercepting proxy, that is the finding — \
+             re-run on a clean network rather than recording these numbers.",
+            TARGETS.len(),
+            unreachable.join("\n  ")
+        );
+    }
+}
+
+/// One portal's row, as the fixture records it.
+///
+/// Emitted as JSON lines rather than assembled into the whole document here:
+/// the workflow collects them, and a partial run should still yield the portals
+/// that did answer.
+#[must_use]
+pub fn fixture_entry(result: &Characterisation) -> String {
+    let rungs: Vec<String> = result
+        .rungs
+        .iter()
+        .map(|r| {
+            format!(
+                r#"{{"concurrency":{},"requests":{},"p50_ms":{},"p95_ms":{},"max_ms":{},"outcomes":{}}}"#,
+                r.concurrency,
+                r.requests,
+                r.p50_ms,
+                r.p95_ms,
+                r.max_ms,
+                json_map(&r.outcomes.iter().map(|(k, v)| (*k, v.to_string())).collect())
+            )
+        })
+        .collect();
+
+    format!(
+        r#"{{"portal":"{}","baseline_p50_ms":{},"baseline_p95_ms":{},"highest_good_concurrency":{},"halt":"{}","total_requests":{},"declared_limits":{},"rungs":[{}]}}"#,
+        result.portal,
+        result.baseline_p50_ms,
+        result.baseline_p95_ms,
+        result
+            .highest_good_concurrency()
+            .map_or("null".to_owned(), |c| c.to_string()),
+        result.halt.describe().replace('"', "'"),
+        result.total_requests,
+        json_map(
+            &result
+                .declared_limits
+                .iter()
+                .map(|(k, v)| (k.as_str(), format!("\"{}\"", v.replace('"', "'"))))
+                .collect()
+        ),
+        rungs.join(",")
+    )
+}
+
+/// A tiny JSON object writer, so this file needs no serialiser.
+fn json_map(entries: &BTreeMap<&str, String>) -> String {
+    let body: Vec<String> = entries
+        .iter()
+        .map(|(k, v)| format!(r#""{k}":{v}"#))
+        .collect();
+    format!("{{{}}}", body.join(","))
+}
+
+// ------------------------------------------------------------------- the tests
+// These need no network, run in ordinary CI, and are the reason the driver
+// takes a closure.
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn answered(ms: u64) -> Outcome {
+        Outcome::Answered(Duration::from_millis(ms))
+    }
+
+    /// A baseline that is uniformly `ms`, so the knee threshold is predictable.
+    fn flat_baseline(ms: u64) -> Vec<Outcome> {
+        vec![answered(ms); BASELINE_REQUESTS]
+    }
+
+    #[test]
+    fn the_budget_covers_the_whole_ladder_with_room_to_spare() {
+        // If this fails, either the ladder grew or the budget shrank, and the
+        // assertion inside `climb` would start firing on a healthy portal.
+        let ladder = LADDER.len() * REQUESTS_PER_RUNG;
+        let total = ladder + BASELINE_REQUESTS + HEADER_PROBE_REQUESTS;
+        assert!(
+            total <= REQUEST_BUDGET,
+            "the full ladder costs {total} requests against a {REQUEST_BUDGET} budget"
+        );
+        // And that the budget is not so slack it would never catch a loop bug.
+        assert!(
+            REQUEST_BUDGET < total * 2,
+            "a budget of {REQUEST_BUDGET} against a {total}-request ladder would let a \
+             runaway loop double the traffic before tripping"
+        );
+    }
+
+    #[test]
+    fn nearest_rank_never_invents_a_latency() {
+        let sorted: Vec<Duration> = (1..=20).map(Duration::from_millis).collect();
+        // Every percentile must be one of the observations.
+        for p in [1, 25, 50, 75, 90, 95, 99, 100] {
+            let value = percentile_ms(&sorted, p);
+            assert!(
+                (1..=20).contains(&value),
+                "p{p} produced {value}ms, which no request took"
+            );
+        }
+        assert_eq!(percentile_ms(&sorted, 50), 10);
+        assert_eq!(percentile_ms(&sorted, 95), 19);
+        assert_eq!(percentile_ms(&sorted, 100), 20);
+    }
+
+    #[test]
+    fn a_percentile_of_nothing_is_zero_rather_than_a_panic() {
+        // Reached when a rung is entirely refusals: there are no latencies to
+        // take a percentile of, and panicking inside the measurement would
+        // lose the rung that explains why.
+        assert_eq!(percentile_ms(&[], 95), 0);
+        assert_eq!(percentile_ms(&[Duration::from_millis(7)], 95), 7);
+    }
+
+    #[test]
+    fn at_twenty_samples_p95_is_not_the_maximum() {
+        // The reason REQUESTS_PER_RUNG is 20 and not 15. If this ever fails,
+        // the fixture is reporting a maximum under the name p95.
+        let sorted: Vec<Duration> = (1..=REQUESTS_PER_RUNG as u64)
+            .map(Duration::from_millis)
+            .collect();
+        assert_ne!(
+            percentile_ms(&sorted, 95),
+            percentile_ms(&sorted, 100),
+            "p95 and the maximum coincide at {REQUESTS_PER_RUNG} samples"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_portal_that_never_bends_climbs_the_whole_ladder() {
+        let result = climb(
+            "steady",
+            &flat_baseline(100),
+            |_| async { vec![answered(100); REQUESTS_PER_RUNG] },
+            Duration::ZERO,
+        )
+        .await;
+
+        assert_eq!(result.rungs.len(), LADDER.len());
+        assert_eq!(
+            result.halt,
+            Halt::LadderComplete { top: 24 },
+            "a portal that tolerates everything must be recorded as the ladder ending, \
+             not as a ceiling we found"
+        );
+        assert_eq!(result.highest_good_concurrency(), Some(24));
+    }
+
+    #[tokio::test]
+    async fn a_429_halts_the_climb_at_that_rung() {
+        let mut rung = 0;
+        let result = climb(
+            "polite",
+            &flat_baseline(100),
+            |_| {
+                rung += 1;
+                let refuse = rung == 3;
+                async move {
+                    if refuse {
+                        let mut out = vec![answered(100); REQUESTS_PER_RUNG - 1];
+                        out.push(Outcome::RateLimited);
+                        out
+                    } else {
+                        vec![answered(100); REQUESTS_PER_RUNG]
+                    }
+                }
+            },
+            Duration::ZERO,
+        )
+        .await;
+
+        assert_eq!(
+            result.rungs.len(),
+            3,
+            "the climb must not continue past a refusal"
+        );
+        assert_eq!(result.halt, Halt::RateLimited { concurrency: 3 });
+        // The answer is the rung *before* the one that refused.
+        assert_eq!(result.highest_good_concurrency(), Some(2));
+    }
+
+    #[tokio::test]
+    async fn a_5xx_halts_the_climb_too() {
+        let mut rung = 0;
+        let result = climb(
+            "unwell",
+            &flat_baseline(50),
+            |_| {
+                rung += 1;
+                let fail = rung == 2;
+                async move {
+                    if fail {
+                        vec![Outcome::ServerError(503); REQUESTS_PER_RUNG]
+                    } else {
+                        vec![answered(50); REQUESTS_PER_RUNG]
+                    }
+                }
+            },
+            Duration::ZERO,
+        )
+        .await;
+
+        assert_eq!(
+            result.halt,
+            Halt::ServerError {
+                concurrency: 2,
+                status: 503
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn latency_bending_halts_before_the_portal_ever_refuses() {
+        // The case the whole design turns on: the portal answers every request,
+        // successfully, and is quietly falling over. A ladder that only watched
+        // status codes would climb straight through this.
+        let mut rung = 0;
+        let result = climb(
+            "bending",
+            &flat_baseline(100),
+            |_| {
+                rung += 1;
+                let slow = rung >= 4;
+                async move {
+                    if slow {
+                        vec![answered(400); REQUESTS_PER_RUNG]
+                    } else {
+                        vec![answered(100); REQUESTS_PER_RUNG]
+                    }
+                }
+            },
+            Duration::ZERO,
+        )
+        .await;
+
+        assert_eq!(
+            result.halt,
+            Halt::LatencyKnee {
+                concurrency: 5,
+                p95_ms: 400,
+                baseline_p95_ms: 100
+            },
+            "400ms against a 100ms baseline is past {KNEE_MULTIPLE}×, so the climb stops"
+        );
+        assert_eq!(result.highest_good_concurrency(), Some(3));
+    }
+
+    #[tokio::test]
+    async fn latency_within_the_knee_does_not_halt() {
+        // The control. Without it, a knee test that fired on any increase at
+        // all would pass the test above and make every portal look fragile.
+        let result = climb(
+            "slower-but-fine",
+            &flat_baseline(100),
+            |_| async { vec![answered(250); REQUESTS_PER_RUNG] },
+            Duration::ZERO,
+        )
+        .await;
+
+        assert_eq!(
+            result.halt,
+            Halt::LadderComplete { top: 24 },
+            "250ms against a 100ms baseline is inside {KNEE_MULTIPLE}× and is not a knee"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_thin_measurement_is_refused_rather_than_reported() {
+        // The `pdf_survey` shape. A portal that dies on the first rung has told
+        // us it is down, not how much it can take.
+        let result = climb(
+            "down",
+            &flat_baseline(100),
+            |_| async { vec![Outcome::Transport; REQUESTS_PER_RUNG] },
+            Duration::ZERO,
+        )
+        .await;
+
+        let verdict = result.is_credible();
+        assert!(
+            verdict.is_err(),
+            "one failed rung is not a characterisation"
+        );
+        assert!(
+            verdict.unwrap_err().contains("reachability"),
+            "the failure should say what kind of finding this actually is"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_wrong_probe_url_is_caught_rather_than_measured() {
+        // 4xx everywhere means this harness is asking wrongly. Timing error
+        // pages and calling it capacity is precisely the kind of confident
+        // wrong number this file exists to prevent.
+        let result = climb(
+            "misprobed",
+            &flat_baseline(100),
+            |_| async { vec![Outcome::ClientError(404); REQUESTS_PER_RUNG] },
+            Duration::ZERO,
+        )
+        .await;
+
+        assert!(
+            !matches!(result.halt, Halt::RateLimited { .. }),
+            "a 404 is not a refusal and must not halt the climb"
+        );
+        let verdict = result.is_credible();
+        assert!(verdict.is_err());
+        assert!(verdict.unwrap_err().contains("4xx"));
+    }
+
+    #[tokio::test]
+    async fn the_request_budget_is_never_exceeded() {
+        // The assertion inside `climb` is the real guard; this proves it counts
+        // what it claims to count.
+        let result = climb(
+            "counted",
+            &flat_baseline(10),
+            |_| async { vec![answered(10); REQUESTS_PER_RUNG] },
+            Duration::ZERO,
+        )
+        .await;
+
+        assert_eq!(
+            result.total_requests,
+            BASELINE_REQUESTS + LADDER.len() * REQUESTS_PER_RUNG
+        );
+        assert!(result.total_requests <= REQUEST_BUDGET);
+    }
+
+    #[test]
+    fn the_fixture_entry_is_parseable_json() {
+        let result = Characterisation {
+            portal: "agridata",
+            baseline_p50_ms: 120,
+            baseline_p95_ms: 190,
+            rungs: vec![summarise(1, &[answered(100), answered(120)])],
+            halt: Halt::LadderComplete { top: 24 },
+            total_requests: 182,
+            declared_limits: BTreeMap::new(),
+        };
+
+        let json: serde_json::Value = serde_json::from_str(&fixture_entry(&result))
+            .expect("the hand-written JSON writer must produce parseable output");
+        let at = |path: &[&str]| -> serde_json::Value {
+            let mut node = json.clone();
+            for key in path {
+                node = key.parse::<usize>().map_or_else(
+                    |_| node.get(key).cloned().unwrap_or_default(),
+                    |i| node.get(i).cloned().unwrap_or_default(),
+                );
+            }
+            node
+        };
+        assert_eq!(at(&["portal"]), "agridata");
+        assert_eq!(at(&["baseline_p95_ms"]), 190);
+        assert_eq!(at(&["rungs", "0", "outcomes", "answered"]), 2);
+    }
+}
