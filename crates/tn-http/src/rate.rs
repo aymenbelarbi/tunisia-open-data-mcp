@@ -39,6 +39,31 @@
 //! latency knee, so what it produces is a floor — *this portal was demonstrably
 //! comfortable at N* — rather than a ceiling. A floor is the right input for a
 //! limiter, which should sit below a portal's capacity and not at it.
+//!
+//! # What the first measurement actually changed
+//!
+//! Two runs on 2026-08-06 (`fixtures/portals/characterisation-2026-08-06.json`).
+//! Four of six portals answered; all four climbed the whole ladder to 24
+//! concurrent requests without refusing.
+//!
+//! **One rate rose.** `catalog.data.gov.tn` went from 5 to 10. The other three
+//! measured hosts stayed where they were, and the reasons are written beside
+//! them: openculture has a 503 history that two good days do not overturn, INS
+//! was measured on a **no-work GET** while its real workload is minutes-long
+//! POSTs, and environnement is the one host that visibly bends — the two runs
+//! disagreed about where.
+//!
+//! That is a smaller change than "we measured six portals" suggests, and it is
+//! the honest one. The value here is not that anything got faster; it is that
+//! every number now carries either evidence or an explicit absence of it, and
+//! the three decisions *not* to act on evidence are recorded where the next
+//! person will find them.
+//!
+//! **The two portals where the limiter costs most could not be measured at
+//! all.** `find_taxi_lines` issues 21 requests to transport and
+//! `find_crop_production_data` up to 26 to agridata; both hosts refused the
+//! connection at concurrency 1 on both runs from a GitHub runner while
+//! answering curl from elsewhere the same day. Their limits are still guesses.
 
 use std::time::Duration;
 
@@ -89,13 +114,13 @@ pub struct RateProfile {
     pub evidence: RateEvidence,
 }
 
-/// The rate every unmeasured host gets.
+/// The rate every unmeasured host gets, and the floor most measured ones kept.
 ///
-/// Deliberately identical to [`PortalClientConfig::default`]: this type changes
-/// where the number is *justified*, not what it currently is. Nothing in this
-/// commit speeds anything up, because nothing has been measured yet — and
-/// shipping a faster default on the strength of a plan would be the same
-/// mistake in a new place.
+/// Identical to [`PortalClientConfig::default`], because this type changes where
+/// a number is *justified* rather than what it is. Of the four hosts the
+/// 2026-08-06 characterisation reached, **one** moved: `catalog.data.gov.tn`, to
+/// 10. The other three were measured and left here on purpose, each for a reason
+/// recorded beside it in [`RateProfile::for_host`].
 pub const CONSERVATIVE_RPS: u32 = 5;
 /// Burst for an unmeasured host.
 pub const CONSERVATIVE_BURST: u32 = 10;
@@ -112,29 +137,114 @@ impl RateProfile {
         let host = host.trim_end_matches('.').to_ascii_lowercase();
 
         match host.as_str() {
-            // INS is the one host whose limit was measured before this type
-            // existed, and its reasoning is recorded at
-            // `InsClient::portal_config`: a Prognoz WCF box that takes minutes
-            // to answer a large cube. Reproduced here so the exception is
-            // visible alongside the others rather than hidden in another crate.
+            // **The one rate this measurement raised.**
             //
-            // Still `Unmeasured` by this type's standard: it was reasoned from
-            // observed timeouts, not from a concurrency ladder. It is *slower*
-            // than the conservative default, which needs no evidence — the rule
-            // only guards going faster.
+            // Two independent runs on 2026-08-06 climbed the whole ladder to 24
+            // concurrent requests with no refusal and no latency knee — p50
+            // steady around 150ms throughout. Ten is well under that and double
+            // what the guess allowed.
+            //
+            // Not twenty-four. `highest_good_concurrency` is a floor, not a
+            // ceiling: the ladder ran out before the portal did, so 24 is the
+            // limit of the evidence rather than of the portal. A limiter
+            // belongs below a floor you are comfortable with, and the rungs
+            // were 20-request bursts — sustained load was never measured.
+            "catalog.data.gov.tn" => Self {
+                requests_per_second: 10,
+                burst: 20,
+                request_timeout: Duration::from_secs(60),
+                evidence: RateEvidence::Measured {
+                    surveyed: "2026-08-06",
+                    tolerated_concurrency: 24,
+                    halted_because: "tolerated the whole ladder to concurrency 24 without \
+                                     refusing or bending, on two independent runs",
+                },
+            },
+
+            // Measured, and deliberately **not** raised.
+            //
+            // It climbed the ladder to 24 on both runs. It has also been
+            // recorded 503ing in earlier work, it is CKAN 2.5.3 from 2016, and
+            // it serves no HTTPS at all. Two good days do not overturn that,
+            // and this project has repeatedly caught itself setting a threshold
+            // from one sample — four times, by the changelog's own count.
+            //
+            // The evidence is recorded because it is real. The decision not to
+            // act on it is the judgement, and it belongs next to the evidence
+            // rather than in a commit message nobody will find.
+            "www.openculture.gov.tn" | "openculture.gov.tn" => Self {
+                requests_per_second: CONSERVATIVE_RPS,
+                burst: CONSERVATIVE_BURST,
+                request_timeout: Duration::from_secs(60),
+                evidence: RateEvidence::Measured {
+                    surveyed: "2026-08-06",
+                    tolerated_concurrency: 24,
+                    halted_because: "tolerated the whole ladder to concurrency 24, but has \
+                                     503ed in earlier work; left at the conservative rate",
+                },
+            },
+
+            // Measured, and the measurement does not mean what it looks like.
+            //
+            // INS tolerated concurrency 24 — on a **GET that does no work**.
+            // The probe is deliberately the cheapest thing the portal answers:
+            // a GET on an operation that only accepts POST, which returns
+            // `Method not allowed` with HTTP 200 and touches no data. That was
+            // the right choice for a capacity probe and it is the wrong basis
+            // for a rate limit here, because INS's actual workload is the
+            // opposite: `GetData` POSTs that take minutes and return up to
+            // 29 MB.
+            //
+            // So the 2 rps and 180-second timeout stand, from
+            // `InsClient::portal_config`'s original reasoning about those
+            // expensive calls. Recording the ladder result as evidence while
+            // declining to act on it is the honest shape: a future reader
+            // should see that it was measured *and* why the number did not move.
             "dataportal.ins.tn" => Self {
                 requests_per_second: 2,
                 burst: 3,
                 request_timeout: Duration::from_secs(180),
-                evidence: RateEvidence::Unmeasured,
+                evidence: RateEvidence::Measured {
+                    surveyed: "2026-08-06",
+                    tolerated_concurrency: 24,
+                    halted_because: "tolerated the whole ladder on a no-work GET; the real \
+                                     workload is minutes-long POSTs, so the rate is unchanged",
+                },
             },
 
-            // Every other host, pending the characterisation run.
+            // Measured, and the only portal that visibly bends under load.
             //
-            // When the workflow produces a fixture, each host that answered
-            // gets its own arm here with `RateEvidence::Measured` naming the
-            // run — and `configured_rates_match_the_recorded_measurement` in
-            // `tests/rate_evidence.rs` then holds the two together.
+            // Run 1 halted on a latency knee at concurrency 16 — p95 2,603ms
+            // against a 656ms baseline. Run 2 climbed the whole ladder, but its
+            // p50 still walked from 204ms at concurrency 1 to 654ms at 24,
+            // which is the same story more quietly. Two runs disagreeing about
+            // where the knee is, on the only host that has one, is not a basis
+            // for going faster.
+            //
+            // Its baseline is also the one this harness measures worst: 472ms
+            // p50 against a 204ms first rung, because the listing page is heavy
+            // and warms a server-side cache. That inflates the knee threshold,
+            // which means run 2's "no knee" is a lenient verdict rather than a
+            // clean one. See `KNOWN-LIMITATIONS.md`.
+            "www.environnement.gov.tn" => Self {
+                requests_per_second: CONSERVATIVE_RPS,
+                burst: CONSERVATIVE_BURST,
+                request_timeout: Duration::from_secs(60),
+                evidence: RateEvidence::Measured {
+                    surveyed: "2026-08-06",
+                    tolerated_concurrency: 24,
+                    halted_because: "two runs disagreed — a latency knee at 16 on one, the \
+                                     whole ladder on the other; left at the conservative rate",
+                },
+            },
+
+            // Everything else, including `catalog.agridata.tn` and
+            // `catalogue-data.transport.tn`, which **could not be measured**:
+            // both refused the connection at concurrency 1 on two runs twenty
+            // minutes apart, from a GitHub datacentre runner, while answering
+            // curl from elsewhere the same day. That is a reachability finding
+            // about the runner's network path and not a capacity finding, so
+            // neither host has evidence and neither moves.
             _ => Self {
                 requests_per_second: CONSERVATIVE_RPS,
                 burst: CONSERVATIVE_BURST,
@@ -216,23 +326,73 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_measured_yet_and_that_is_recorded_rather_than_implied() {
-        // Pinned deliberately. When the characterisation workflow runs and a
-        // host gains `Measured` evidence, this test fails and forces the
-        // changelog entry that says so. An "unmeasured" state that quietly
-        // becomes a measured one leaves nobody able to tell which numbers were
-        // checked.
+    fn exactly_the_four_reachable_hosts_carry_evidence() {
+        // This test previously asserted that *nothing* was measured, and it
+        // failed the moment the first characterisation landed — which is what
+        // it was for. An "unmeasured" state that quietly becomes a measured one
+        // leaves nobody able to tell which numbers were checked.
+        //
+        // It now pins the other direction. Four hosts answered the ladder on
+        // 2026-08-06; two refused the connection from the runner entirely and
+        // must stay evidence-free until something reaches them.
         let measured: Vec<&str> = EVERY_PORTAL_HOST
             .iter()
             .filter(|h| RateProfile::for_host(h).evidence.permits_faster())
             .copied()
             .collect();
 
-        assert!(
-            measured.is_empty(),
-            "these hosts now carry measured evidence: {measured:?}. That is the \
-             intended direction — update this test, add them to \
-             `tests/rate_evidence.rs`, and say so in the changelog."
+        assert_eq!(
+            measured,
+            vec![
+                "catalog.data.gov.tn",
+                "www.openculture.gov.tn",
+                "dataportal.ins.tn",
+                "www.environnement.gov.tn",
+            ],
+            "the set of hosts carrying measured evidence has changed. Adding one means a \
+             characterisation run reached it; removing one means evidence was dropped. \
+             Either is worth a changelog line."
+        );
+    }
+
+    #[test]
+    fn the_two_unreachable_hosts_gained_nothing_from_a_run_that_could_not_reach_them() {
+        // agridata and transport failed at concurrency 1 on both runs, from a
+        // GitHub runner, while answering curl from another network the same
+        // day. A workflow that ran is not the same as a portal that was
+        // measured, and the difference has to survive in the type rather than
+        // in someone's memory of the log.
+        for host in ["catalog.agridata.tn", "catalogue-data.transport.tn"] {
+            let profile = RateProfile::for_host(host);
+            assert_eq!(
+                profile.evidence,
+                RateEvidence::Unmeasured,
+                "{host} was never reached by a characterisation run"
+            );
+            assert_eq!(profile.requests_per_second, CONSERVATIVE_RPS);
+        }
+    }
+
+    #[test]
+    fn only_one_rate_actually_rose() {
+        // The measurement raised exactly one limit. Three hosts were measured
+        // and deliberately left alone — openculture for its 503 history, INS
+        // because the probe was a no-work GET and its real workload is not,
+        // environnement because it is the one host that visibly bends.
+        //
+        // Worth pinning: "measured" reads like "raised", and a future reader
+        // skimming for which numbers moved should find that answer here rather
+        // than diffing four comment blocks.
+        let raised: Vec<&str> = EVERY_PORTAL_HOST
+            .iter()
+            .filter(|h| RateProfile::for_host(h).requests_per_second > CONSERVATIVE_RPS)
+            .copied()
+            .collect();
+
+        assert_eq!(
+            raised,
+            vec!["catalog.data.gov.tn"],
+            "a different set of hosts is now faster than the conservative default"
         );
     }
 
