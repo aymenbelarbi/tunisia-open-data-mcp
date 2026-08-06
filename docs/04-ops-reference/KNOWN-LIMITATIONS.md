@@ -219,16 +219,35 @@ CI** — they would produce false failures.
   until that is resolved. This is written down rather than left implied because "now being
   measured" reads like data is accumulating, and none is. A stability claim from zero runs
   would be worse than the open question; revisit once at least four have completed.
-- Rate limits on all portals — **harness built 2026-08-06, not yet run.**
-  `crates/tn-http/tests/portal_characterisation.rs` climbs a concurrency ladder per portal
-  and `tn_http::RateProfile` is where the answer lands; every host is `Unmeasured` today
-  and the conservative 5 rps still applies to all of them. The measurement needs a network
-  that reaches the portals — this project's development sandbox reaches none of them, and
-  re-terminates TLS besides — so it runs from
-  `.github/workflows/portal-characterisation.yml` on a GitHub runner, which needs #45
-  resolved first.
-- CORS policy on all portals — not probed. Carried by the same harness, from the same
-  response as the rate-limit headers.
+- ~~Rate limits and CORS policy on all portals — not probed.~~ **Measured 2026-08-06**,
+  two runs, `fixtures/portals/characterisation-2026-08-06.json`. Four of six portals
+  answered and all four served 24 concurrent requests without refusing; one rate rose
+  (`catalog.data.gov.tn`, 5 → 10 rps) and three were left where they were for reasons
+  recorded in `tn_http::RateProfile::for_host`. **CORS:** `dataportal.ins.tn` declares
+  `access-control-allow-origin: *`; the other three declare nothing. **No portal in this
+  family declares a `RateLimit-*` header** — worth recording once so nobody looks again.
+
+  Two portals are still unmeasured, and they are the two where the limiter costs most:
+  see below.
+
+### Two portals do not answer from GitHub's network
+
+`catalog.agridata.tn` and `catalogue-data.transport.tn` refused the connection at
+concurrency 1 on **both** characterisation runs and again on the weekly drift run — five
+retry attempts each — while answering `curl` from a different network on the same day.
+
+This is not a capacity finding and not a portal outage. It is a property of the path
+between GitHub-hosted runners and those two hosts, and it has consequences worth stating:
+
+- Their rate limits cannot be measured, so both keep the guessed 5 rps — and they back
+  `find_taxi_lines` (21 requests) and `find_crop_production_data` (up to 26), the two tools
+  the limiter slows most.
+- **The weekly drift job cannot validate transport's five pinned resource ids**, and
+  `climate_live` cannot exercise agridata at all. Those suites skip and pass by design; the
+  workflow now reports unreachability separately so the gap is visible rather than implied.
+
+Measuring either one requires running the characterisation from a network that can reach
+them.
 
 ## Protocol limitations
 

@@ -1,15 +1,54 @@
 # Changelog
 
-## Unreleased — v0.3.0, the measurement release
+## v0.3.0 — 2026-08-06, the measurement release
 
-**Incomplete by its own definition, and the version stays at 0.2.0 until it is not.**
-This release exists to replace guessed configuration with measured configuration, and the
-measurement has not run: it needs a network that reaches the portals, and Actions has had
-no runner assigned since 2026-08-06 10:33 UTC (#45). Bumping the version now would claim a
-measurement release with no measurement in it — the exact species of unbacked claim the
-last release spent itself removing.
+**Six portals were throttled at one guessed number. Four have now been measured, and one
+of them changed.**
 
-What has landed is the apparatus and the rule. What is missing is one workflow dispatch.
+That summary is smaller than the work behind it, and it is the honest one. The value of
+this release is not that anything got faster — it is that every rate limit now carries
+either evidence or an explicit, checkable absence of evidence, and that the three decisions
+*not* to act on evidence are recorded next to the numbers they did not change.
+
+### What the measurement found
+
+Two runs on 2026-08-06 from a GitHub runner
+(`fixtures/portals/characterisation-2026-08-06.json`). Four of six portals answered; all
+four climbed the whole ladder to 24 concurrent requests without refusing or bending.
+
+| Portal | Measured | Rate | Why |
+|---|---|---|---|
+| `catalog.data.gov.tn` | 24 concurrent, both runs | **5 → 10 rps** | The one raise. Steady ~150ms p50 throughout |
+| `www.openculture.gov.tn` | 24 concurrent, both runs | stays 5 | Has 503ed in earlier work; CKAN 2.5.3; no HTTPS |
+| `dataportal.ins.tn` | 24 concurrent | stays 2 | Measured on a **no-work GET** — see below |
+| `www.environnement.gov.tn` | 24 concurrent, runs disagree | stays 5 | The one host that visibly bends |
+| `catalog.agridata.tn` | **unreachable** | stays 5 | Refused the connection at concurrency 1, twice |
+| `catalogue-data.transport.tn` | **unreachable** | stays 5 | Same |
+
+Ten, not twenty-four: a tolerated concurrency is a **floor**, not a ceiling — the ladder
+ran out before the portal did — and the rungs were 20-request bursts, so sustained load was
+never measured. A limiter belongs below a floor you are comfortable with.
+
+**INS is the instructive one.** It tolerated 24 on a GET chosen deliberately to cost the
+portal nothing: a GET on a POST-only operation, which returns `Method not allowed` with
+HTTP 200 and touches no data. That was the right probe for measuring capacity and is the
+wrong basis for a limit here, because INS's real workload is `GetData` POSTs that take
+minutes and return up to 29 MB. Measuring the free endpoint says nothing about the
+expensive one, so the number did not move — and the evidence is recorded anyway, so a
+future reader can see it was measured *and* why.
+
+**The two portals where the limiter costs most could not be measured at all.**
+`find_taxi_lines` issues 21 requests to transport and `find_crop_production_data` up to 26
+to agridata. Both refused the connection at concurrency 1 on both runs from a GitHub
+runner, while answering `curl` from another network the same day. That is a reachability
+finding about the runner's path, not a capacity finding.
+
+### Added — CORS, answered for the first time
+
+`KNOWN-LIMITATIONS.md` has carried "CORS policy on all portals — not probed" since the
+project began. `dataportal.ins.tn` declares `access-control-allow-origin: *`; the other
+three measured portals declare nothing. No portal in this family declares a
+`RateLimit-*` header, which is worth writing down once so nobody looks again.
 
 ### Added — a harness that measures what each portal can take
 
@@ -53,9 +92,11 @@ The interesting property was never the number. A bare `requests_per_second: 12` 
 indistinguishable from a bare `5`, and a year later nobody can tell which was evidence and
 which was a guess that got rounded up.
 
-**Nothing is faster.** Every value is what it was, because nothing has been measured — and
-shipping a faster default on the strength of a plan would be this project's own recurring
-mistake in a new place.
+The rule earned itself immediately. Four hosts gained evidence and **one** rate rose; the
+guard is what makes "measured" mean something other than "raised", and three separate pins
+now record which hosts carry evidence, that the two unreachable ones gained none, and that
+exactly one number moved — because a reader skimming for what changed should not have to
+diff four comment blocks.
 
 `PortalClient::for_host` now derives the rate from the host as it already derived TLS,
 which closes a gap nobody had looked at: `rows.rs` builds a client for whatever host a
@@ -79,6 +120,64 @@ s_client` shows every chain re-issued by the egress gateway. The fixture records
 ran, and carries two caveats rather than pretending to more than it has — a runner sits in
 a datacentre, so its milliseconds are a floor a real deployment will not see, and the
 ladder stops at the first refusal, so no ceiling in it is a portal's true ceiling.
+
+### Fixed — the drift workflow could not go red
+
+Its first real run reported success and verified almost nothing. **18 tests passed; 7
+contacted a portal that answered, and all 7 hit the same host.** agridata and transport
+failed after five retry attempts each, so `climate_live` skipped all five of its tests,
+`transport_live` four of five, and `resource_map_live` could not revalidate transport's
+five pinned resource ids at all. The green tick meant "openculture's nine pins are intact"
+and was indistinguishable from "everything was checked".
+
+The skipping is right and stays — a ministry website being briefly down should not turn CI
+red. What was missing is that a skip left no trace anywhere a human would look.
+
+Worse, the alert could not fire for this case even in principle. `resource_map_live`
+returns early and *passes* when a portal is unreachable, and the issue-opening step is
+gated on that test failing — so while transport stays down its pins can neither be
+validated nor raise the alarm, and if it never comes back those five ids are never checked
+again while the workflow stays green forever.
+
+Unreachability is now counted and reported on its own terms, with its own issue and label,
+separate from drift. They are different facts with different fixes: a pinned id that
+changed needs the map updated; a portal that will not answer needs someone to find out why.
+
+### Fixed — two defects found by reviewing the workflow before running it
+
+Both would have wasted live requests to government portals.
+
+- **The harness printed nothing until all six portals were done.** With a 45-minute job
+  timeout and `environnement` last in the list, anything that hung meant the five portals
+  that had already answered produced no output at all. Verdicts are now emitted per portal
+  as each resolves.
+- **Nothing bounded a portal that answered slowly without failing.** Every failure mode
+  halts the climb; latency does not. Twenty sequential requests at 25 seconds each sits
+  inside the 30-second request timeout, so nothing objected. Each portal now runs under a
+  five-minute deadline. The arithmetic test written alongside caught the first value —
+  six minutes overran the job by one — and caught itself duplicating the constants it was
+  checking, so it had been passing against a value it was not reading.
+
+### Fixed — one stray 4xx voided 160 good measurements
+
+The first live run found this, which is what a first live run is for. `environnement`
+climbed seven rungs, answered **160 of 161** requests, and produced exactly the signal the
+harness exists to find: a latency knee at concurrency 16, p95 2,603ms against a 656ms
+baseline. It was discarded, and the reason printed was *"the latency numbers describe error
+pages"* — false for 160 of them.
+
+`is_credible` rejected on a **single** client error. The check is meant to catch a wrong
+probe URL, and a wrong URL does not return one 4xx; it returns them for everything. The
+test is now prevalence rather than presence, at a 5% tolerance, with the count still
+recorded in the rung outcomes so nothing is hidden.
+
+### Known — the baseline this harness measures worst
+
+`environnement`'s sequential baseline came out at 472ms p50 against a 204ms first rung,
+because its listing page is heavy and warms a server-side cache. The other three measured
+portals show no such gap. Since the knee threshold is three times the baseline, an inflated
+baseline makes the verdict lenient — so run 2's "no knee" for environnement is a soft
+result rather than a clean one, and is part of why its rate did not move.
 
 ### Fixed — three open unknowns, one of which was not accumulating
 

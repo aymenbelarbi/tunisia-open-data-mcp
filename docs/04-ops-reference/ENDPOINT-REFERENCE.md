@@ -86,14 +86,22 @@ have a schema shared with nothing else.
 Both are bounded by the portal client's rate limiter rather than by hope, and both report
 what they did not reach rather than truncating silently.
 
-**That limiter is 5 rps on every portal, and nobody measured it.** It came from "the
-default the per-MCP specs settled on", written before a portal had been probed, so the
-request counts above translate into wall-clock by a number with no evidence behind it —
-`find_taxi_lines`'s 21 requests are at least four seconds of limiter wait that may be
-protecting nothing, or may be too generous for openculture, which 503s. See
-`tn_http::RateProfile`, which now records per host whether its rate is measured, and
-`KNOWN-LIMITATIONS.md` for what remains outstanding. This column is worth recomputing once
-`.github/workflows/portal-characterisation.yml` has run.
+**The limiter is per portal, and as of 2026-08-06 four of the six were measured.**
+
+| Portal | rps | Evidence |
+|---|---|---|
+| `catalog.data.gov.tn` | **10** | 24 concurrent tolerated, two runs |
+| `www.openculture.gov.tn` | 5 | measured, left low for its 503 history |
+| `www.environnement.gov.tn` | 5 | measured, the one host that visibly bends |
+| `dataportal.ins.tn` | 2 | measured on a no-work GET; its real calls take minutes |
+| `catalog.agridata.tn` | 5 | **unmeasured** — does not answer from GitHub's network |
+| `catalogue-data.transport.tn` | 5 | **unmeasured** — same |
+
+So the request counts above convert to wall-clock differently per portal now. The
+irony worth noting: the two tools this column exists to warn about — `find_taxi_lines` at
+21 requests and `find_crop_production_data` at up to 26 — hit precisely the two portals
+whose limits are still guesses. See `tn_http::RateProfile::for_host`, where each number
+carries its evidence or its explicit absence.
 
 The three CKAN calls the client makes but no tool depends on — `organization_show`,
 `group_show`, `tag_list` — are implemented and unused; see `COMPATIBILITY.md`.
