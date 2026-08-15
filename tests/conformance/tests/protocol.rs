@@ -39,7 +39,7 @@ use std::sync::Arc;
 use rmcp::ServerHandler;
 use rmcp::model::Tool;
 use tn_ckan_server::{CkanMcpServer, PortalRegistry};
-use tn_html_crawl::EnvironnementMcpServer;
+use tn_html_crawl::{EnvironnementMcpServer, InterieurMcpServer};
 use tn_ins_client::InsMcpServer;
 
 /// One server's advertised surface, captured without any network.
@@ -56,6 +56,7 @@ async fn surfaces() -> Vec<Surface> {
     );
     let ins = InsMcpServer::new().expect("INS server");
     let env = EnvironnementMcpServer::new().expect("environment server");
+    let interieur = InterieurMcpServer::new().expect("interior server");
 
     vec![
         Surface {
@@ -72,6 +73,11 @@ async fn surfaces() -> Vec<Surface> {
             server: "tn-environnement-mcp",
             tools: env.tool_router_surface(),
             info: env.get_info(),
+        },
+        Surface {
+            server: "tn-interieur-mcp",
+            tools: interieur.tool_router_surface(),
+            info: interieur.get_info(),
         },
     ]
 }

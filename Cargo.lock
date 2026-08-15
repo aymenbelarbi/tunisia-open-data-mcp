@@ -2579,6 +2579,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "tn-interieur-mcp"
+version = "0.3.0"
+dependencies = [
+ "anyhow",
+ "rmcp",
+ "tn-html-crawl",
+ "tn-mcp-remote",
+ "tn-observability",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "tn-mcp-common"
 version = "0.3.0"
 dependencies = [

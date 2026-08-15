@@ -16,6 +16,8 @@ tn-ins-mcp describe_ins_cube
 tn-ins-mcp get_ins_observations
 tn-ins-mcp list_ins_cubes
 tn-ins-mcp search_ins_indicators
+tn-interieur-mcp get_interior_dataset
+tn-interieur-mcp search_interior_datasets
 tn-opendata-mcp find_crop_production_data
 tn-opendata-mcp find_cultural_events
 tn-opendata-mcp find_cultural_sites

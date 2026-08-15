@@ -1,0 +1,746 @@
+//! The Ministry of the Interior's catalogue: CakePHP, no API, 210 datasets.
+//!
+//! # What this portal is
+//!
+//! `opendata.interieur.gov.tn` is a custom CakePHP application with
+//! named-parameter routing (`/fr/datas/index/page:2/sort:Data.created`). There
+//! is no API of any kind: `/api/3/action/status_show`, `/data.json` and
+//! `/catalog.json` all 404, and the export link the listing advertises next to
+//! every row — `/fr/catalog/export/<slug>?format=xml` — is dead in both the
+//! query and the percent-encoded form the markup actually emits. Measured
+//! 2026-08-15, eight probes, all returning the home page.
+//!
+//! So everything here is HTML parsing, and the shape of the HTML is the
+//! contract.
+//!
+//! # Three things about this portal that will bite a parser
+//!
+//! **1. Unknown routes answer HTTP 200 with the home page.** Not 404 — 200,
+//! with a complete, well-formed Arabic listing carrying ten real dataset links.
+//! Every heuristic that would normally catch a wrong URL passes on it: the
+//! document is large, valid, full of content, and in one of the site's two real
+//! languages. A crawler that trusts status codes records the home page as the
+//! dataset it asked for. [`is_soft_404`] is the defence and it is applied to
+//! every response before anything else looks at it.
+//!
+//! **2. Every dataset has its own table schema.** 31 sampled datasets produced
+//! **30 distinct header tuples**. There is nothing to normalise to, so
+//! [`DataTable`] returns the header and the rows exactly as published — no
+//! renaming, no type inference, no invented field names. This is the same
+//! answer this project reached for agridata's 309 schemas across 360 resources,
+//! and for the same reason.
+//!
+//! **3. The metadata strip is identified by icon, not by position.** A row's
+//! second `<p>` is a `|`-joined run whose segments are told apart by the
+//! `<i class="icon-…">` that opens them. Segment *count varies* — six when a
+//! period is present, five when it is not — so indexing by position silently
+//! reads the producer as the geographic coverage on every row that omits one.
+//!
+//! # What is not built, and why
+//!
+//! No tool over the two `/infographie:1` link variants: 142 of the 352 links on
+//! the listing pages are a row's own slug with that suffix, and the response is
+//! byte-identical to the plain slug's. Following them is 142 wasted requests
+//! per crawl against a government website.
+//!
+//! No `ajax_rating`. Every detail page carries
+//! `$.get('…/fr/datas/ajax_rating', { id: N, note: … })`, a GET that records a
+//! rating. It is a write. `tests/conformance/tests/read_only.rs` bans the
+//! string from this repository.
+
+use scraper::{ElementRef, Html, Selector};
+use serde::{Deserialize, Serialize};
+use tn_http::{HostAllowlist, PortalClient, PortalClientConfig};
+use url::Url;
+
+use crate::error::CrawlError;
+
+/// The host, for the allowlist and the TLS profile.
+pub const HOST: &str = "opendata.interieur.gov.tn";
+
+/// The catalogue's French listing.
+pub const LISTING_PAGE: &str = "https://opendata.interieur.gov.tn/fr/datas/index";
+
+/// Datasets the portal publishes, as the portal itself states.
+///
+/// Measured 2026-08-15: the paginator says 210 on the first page, the last
+/// page, the sorted listing and the root, in both locales. Issue #33 recorded
+/// the same figure on 2026-08-01, so it has been stable for a fortnight.
+///
+/// Used as a floor, never as a target — a catalogue that grows is good news,
+/// and one that collapses to zero is a markup change rather than a ministry
+/// deleting its data.
+pub const EXPECTED_DATASETS: usize = 210;
+
+/// Rows the portal puts on one listing page.
+pub const ROWS_PER_PAGE: usize = 10;
+
+/// Listing pages at [`ROWS_PER_PAGE`], measured: page 22 returns 404.
+pub const LISTING_PAGES: usize = 21;
+
+/// Does this response answer a route the portal did not recognise?
+///
+/// # Why a content predicate and not a status code
+///
+/// The portal answers **HTTP 200** for unknown routes and returns its home
+/// page. Measured across the recorded corpus: `root.html`, a nonexistent
+/// dataset slug, and six export-route probes are all the same body.
+///
+/// # Why `/pages/`
+///
+/// CakePHP renders every self-referential link from the controller it actually
+/// resolved. The home page resolves to the `pages` controller, so its own
+/// navigation is rooted at `/pages/`; a real listing or detail page is rooted
+/// at `/datas/` or `/catalog/` and never emits `/pages/` at all.
+///
+/// The separation is total rather than statistical — **79 occurrences on every
+/// soft-404 in the corpus, and exactly 0 on every real page**, which is why
+/// this is a boolean and not a score. Body length, link count, language and
+/// title were all measured first and all fail: the soft-404 is a legitimate
+/// Arabic listing by every one of them.
+#[must_use]
+pub fn is_soft_404(html: &str) -> bool {
+    html.contains("/pages/")
+}
+
+/// The total the portal states in its own paginator, if it says one.
+///
+/// Preferred over counting rows: the page size is capped at ten, so a row count
+/// describes the page and this describes the catalogue.
+#[must_use]
+pub fn stated_total(html: &str) -> Option<usize> {
+    // The paginator reads
+    //   Page <strong>1</strong> sur <strong>21</strong>, affichage de
+    //   <strong>10</strong> enregistrement(s) sur <strong>210</strong>
+    // so the number is separated from its label by markup. Taking the digits
+    // immediately after the label finds nothing at all — the first draft did
+    // exactly that and returned `None` on a page that plainly says 210.
+    let at = html.find("enregistrement(s) sur")?;
+    let window = html.get(at..)?.get(..80)?;
+    let digits: String = window
+        .chars()
+        .skip_while(|c| !c.is_ascii_digit())
+        .take_while(char::is_ascii_digit)
+        .collect();
+    digits.parse().ok()
+}
+
+/// A dataset as the listing describes it.
+///
+/// Serializable because the crawled index is cached: 21 requests per search
+/// against a ministry CMS would be both slow and rude.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DatasetSummary {
+    /// The primary key, and locale-independent: `/fr/catalog/<slug>` and
+    /// `/ar/catalog/<slug>` are the same dataset.
+    pub slug: String,
+    /// Title, entity-decoded, in the locale fetched.
+    pub title: String,
+    /// One of five values, and empty on exactly one of the 210 rows.
+    pub dataset_type: Option<String>,
+    /// Category. Empty on nine rows.
+    pub category: Option<String>,
+    /// The producing directorate. Empty on five rows.
+    pub producer: Option<String>,
+    /// `YYYY/MM/DD-YYYY/MM/DD` as published, unparsed.
+    pub temporal_coverage: Option<String>,
+    /// Always `Tunisie` where present, so it is kept as text rather than
+    /// promoted to an enum with one variant.
+    pub geographic_coverage: Option<String>,
+    /// Publication date, `YYYY/MM/DD`.
+    pub published: Option<String>,
+}
+
+/// Text of an element with entities decoded and whitespace collapsed.
+fn text_of(element: &ElementRef<'_>) -> String {
+    collapse(&element.text().collect::<String>())
+}
+
+/// Collapse runs of whitespace and trim, leaving the text otherwise untouched.
+fn collapse(raw: &str) -> String {
+    raw.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The metadata strip, as `(icon class, value)` pairs in document order.
+///
+/// # Why this walks nodes rather than selecting elements
+///
+/// The strip is not a list of wrapped segments. It is one `<p>` holding a
+/// mixture of `<i>` elements and **bare text nodes**:
+///
+/// ```text
+/// <p>
+///  <a href="#"><i class="icon-file-alt"></i> Documents</a>
+/// | <i class="icon-file-alt"></i> Le Ministère    | <i class="icon-file-alt"></i>
+/// | <i class="icon-group"></i> Ministère de l'Intérieur | …
+/// ```
+///
+/// So a value belongs to the icon *preceding* it, and only the first segment is
+/// inside an element at all. Selecting child elements finds the icons and none
+/// of the text; the first draft of this function did that and read every field
+/// as empty.
+///
+/// Segments are keyed by icon because the strip's *length varies* — six when a
+/// temporal coverage exists, five when it does not — so reading by position
+/// takes the producer for the geographic coverage on the 35 rows that omit one.
+fn metadata_segments(strip: &ElementRef<'_>, icon: &Selector) -> Vec<(String, String)> {
+    /// The separator belongs to the layout, not to any value.
+    fn finish(out: &mut Vec<(String, String)>, icon: &mut Option<String>, buffer: &mut String) {
+        if let Some(class) = icon.take() {
+            out.push((class, collapse(&buffer.replace('|', " "))));
+        }
+        buffer.clear();
+    }
+
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut pending: Option<String> = None;
+    let mut buffer = String::new();
+
+    for node in strip.children() {
+        if let Some(element) = ElementRef::wrap(node) {
+            match element.value().name() {
+                // A bare icon: whatever text follows is its value.
+                "i" => {
+                    finish(&mut out, &mut pending, &mut buffer);
+                    pending = element.value().attr("class").map(str::to_owned);
+                }
+                // An anchor carrying its own icon and its own text — how the
+                // first segment, and only the first, is written.
+                "a" => {
+                    finish(&mut out, &mut pending, &mut buffer);
+                    let class = element
+                        .select(icon)
+                        .next()
+                        .and_then(|i| i.value().attr("class"))
+                        .map(str::to_owned);
+                    if let Some(class) = class {
+                        out.push((class, text_of(&element)));
+                    }
+                }
+                _ => {}
+            }
+        } else if let Some(text) = node.value().as_text() {
+            buffer.push_str(text);
+        }
+    }
+    finish(&mut out, &mut pending, &mut buffer);
+    out
+}
+
+/// Parse one listing page into its rows.
+///
+/// # Errors
+///
+/// - [`CrawlError::SoftNotFound`] when the portal answered 200 with its home
+///   page, which it does for every route it does not recognise.
+/// - [`CrawlError::BadSelector`] if a selector stops parsing — a bug here.
+/// - [`CrawlError::ShapeChanged`] when a page yields no rows at all. A listing
+///   page has ten; zero means the markup changed, not that the ministry
+///   withdrew its catalogue.
+pub fn parse_listing(html: &str) -> Result<Vec<DatasetSummary>, CrawlError> {
+    if is_soft_404(html) {
+        return Err(CrawlError::SoftNotFound {
+            describing: "a listing page",
+        });
+    }
+
+    let selector = |s: &'static str| {
+        Selector::parse(s).map_err(|e| CrawlError::BadSelector {
+            selector: s.to_owned(),
+            detail: e.to_string(),
+        })
+    };
+    let document = Html::parse_document(html);
+    let row = selector("table.table tr")?;
+    let title_link = selector("td p a[href^='/fr/catalog/'], td p a[href^='/ar/catalog/']")?;
+    let paragraph = selector("td > p")?;
+    let breadcrumb_item = selector("ul.breadcrumb li")?;
+    let icon = selector("i")?;
+
+    let mut out = Vec::new();
+    for element in document.select(&row) {
+        // The title anchor is the first catalog link that is not the export
+        // link beside it. `export/` is filtered rather than positionally
+        // skipped: the export anchor carries no text, so a text-based rule
+        // would already be doing two things at once.
+        let Some(anchor) = element.select(&title_link).find(|a| {
+            a.value()
+                .attr("href")
+                .is_some_and(|h| !h.contains("/catalog/export/"))
+        }) else {
+            continue;
+        };
+        let Some(href) = anchor.value().attr("href") else {
+            continue;
+        };
+        let Some(slug) = href.rsplit("/catalog/").next() else {
+            continue;
+        };
+        // `<slug>/infographie:1` is the same page as `<slug>`, byte for byte.
+        // Discarding it here is what keeps a full crawl at 231 requests rather
+        // than 373.
+        if slug.contains("/infographie:") || slug.is_empty() {
+            continue;
+        }
+
+        let mut summary = DatasetSummary {
+            slug: slug.to_owned(),
+            title: text_of(&anchor),
+            dataset_type: None,
+            category: None,
+            producer: None,
+            temporal_coverage: None,
+            geographic_coverage: None,
+            published: None,
+        };
+
+        // The metadata strip: the second `<p>` of the second cell. Its segments
+        // are `|`-separated and identified by their icon.
+        // The metadata strip is found by what it contains, not by its index.
+        // A row holds three `<p>`s — the type glyph in cell one, the title, and
+        // the strip — so `nth(1)` is the title, which is what the first draft
+        // read every field out of. Only the strip carries `<i class="icon-…">`:
+        // cell one's glyph is `odicon-…` and the title's is `fa fa-…`.
+        let strip = element.select(&paragraph).find(|p| {
+            p.select(&icon).any(|i| {
+                i.value()
+                    .attr("class")
+                    .is_some_and(|c| c.starts_with("icon-"))
+            })
+        });
+        if let Some(strip) = strip {
+            let mut file_alt_seen = 0;
+            for (class, value) in metadata_segments(&strip, &icon) {
+                let value = (!value.is_empty()).then_some(value);
+                if class.contains("icon-file-alt") {
+                    // Three segments share this icon: type, category, and a
+                    // third that is empty on 209 of the 210 rows. Counting
+                    // them is the only way to tell them apart — they are
+                    // indistinguishable by class.
+                    match file_alt_seen {
+                        0 => summary.dataset_type = value,
+                        1 => summary.category = value,
+                        _ => {}
+                    }
+                    file_alt_seen += 1;
+                } else if class.contains("icon-group") {
+                    summary.producer = value;
+                } else if class.contains("icon-calendar") {
+                    summary.temporal_coverage = value;
+                } else if class.contains("icon-globe") {
+                    summary.geographic_coverage = value;
+                }
+            }
+        }
+
+        // The breadcrumb carries published / modified / views / likes. Only the
+        // first is trustworthy: the modified date moves on read and the view
+        // counter ticks on every fetch, including this crawler's own.
+        if let Some(first) = element.select(&breadcrumb_item).next() {
+            let value = text_of(&first);
+            summary.published = (!value.is_empty()).then_some(value);
+        }
+
+        out.push(summary);
+    }
+
+    if out.is_empty() {
+        return Err(CrawlError::ShapeChanged {
+            describing: "datasets on a listing page",
+            selector: "table.table tr".to_owned(),
+            found: 0,
+            expected: 1,
+        });
+    }
+    Ok(out)
+}
+
+/// One inline data table, exactly as published.
+///
+/// # Why nothing is normalised
+///
+/// 31 sampled datasets produced **30 distinct header tuples**. There is no
+/// shared schema to map onto, so mapping would mean inventing one — and this
+/// project's answer to that, reached twice before, is to hand back the real
+/// column names and let the caller read them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DataTable {
+    /// Position on the page. Two sampled pages carry more than one table, under
+    /// ids `datatable`, `datatable1` and `datatable2`, so tables are addressed
+    /// by position and never selected by id.
+    pub index: usize,
+    /// Row zero, verbatim. Empty cells are preserved as empty strings.
+    pub header: Vec<String>,
+    /// Every remaining row, as strings.
+    pub rows: Vec<Vec<String>>,
+    /// Whether every row has the header's width.
+    ///
+    /// One sampled table is ragged, because a `rowspan` in its label column
+    /// makes a naive row-by-row read mis-align every column after it. Reported
+    /// rather than repaired: repairing it would mean guessing which column a
+    /// value belongs to.
+    pub rectangular: bool,
+    /// Whether row zero looks like data rather than column names.
+    ///
+    /// Two sampled tables are a single row whose row zero **is** the data —
+    /// `['Différence', '-152', '-21', '-229']`. Emitting that as a header would
+    /// publish `-152` as a column name and return no rows, so it is flagged and
+    /// the caller is told.
+    pub header_is_uncertain: bool,
+}
+
+/// A file a detail page offers for download.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DataFile {
+    /// Absolute URL.
+    pub url: String,
+    /// Lowercase extension, from the URL only.
+    ///
+    /// The path segment does **not** encode the format: two of the four files
+    /// measured sit under `/content/pdf/` and one PDF sits under
+    /// `/content/doc/`. Only the suffix is load-bearing.
+    pub extension: Option<String>,
+}
+
+/// A dataset's own page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DatasetDetail {
+    /// The slug asked for.
+    pub slug: String,
+    /// Title as published.
+    pub title: String,
+    /// The eleven `#infodata` fields, keyed by their icon class.
+    ///
+    /// A map rather than named fields because the row set is the portal's, and
+    /// two of the eleven are worthless in a way worth showing rather than
+    /// hiding: `Description` is byte-identical to the title on 22 of 25 sampled
+    /// pages, and `Couverture géographique` is `Tunisie` on every page that has
+    /// one.
+    pub fields: Vec<(String, String)>,
+    /// Inline tables, in page order.
+    pub tables: Vec<DataTable>,
+    /// Downloadable files.
+    pub files: Vec<DataFile>,
+}
+
+/// Parse a dataset's detail page.
+///
+/// # Errors
+///
+/// - [`CrawlError::SoftNotFound`] when the portal returned its home page, which
+///   is what a nonexistent slug produces — with HTTP 200.
+/// - [`CrawlError::BadSelector`] if a selector stops parsing.
+pub fn parse_detail(html: &str, slug: &str, base: &Url) -> Result<DatasetDetail, CrawlError> {
+    if is_soft_404(html) {
+        return Err(CrawlError::SoftNotFound {
+            describing: "a dataset page",
+        });
+    }
+
+    let selector = |s: &'static str| {
+        Selector::parse(s).map_err(|e| CrawlError::BadSelector {
+            selector: s.to_owned(),
+            detail: e.to_string(),
+        })
+    };
+    let document = Html::parse_document(html);
+
+    let title = document
+        .select(&selector("title")?)
+        .next()
+        .map(|t| text_of(&t))
+        .unwrap_or_default();
+
+    // The metadata table, keyed by the icon class in the label cell. The label
+    // *text* is not usable: one cell carries a stray `</span>`, another a
+    // trailing space, and two icon classes also appear outside this table —
+    // which is why the selector is scoped to `#infodata`.
+    let mut fields = Vec::new();
+    for row in document.select(&selector("#infodata tr")?) {
+        let cells: Vec<ElementRef<'_>> = row.select(&selector("td")?).collect();
+        let (Some(label), Some(value)) = (cells.first(), cells.get(1)) else {
+            continue;
+        };
+        let key = label
+            .select(&selector("i")?)
+            .next()
+            .and_then(|i| i.value().attr("class"))
+            .map_or_else(|| text_of(label), str::to_owned);
+        let value = text_of(value);
+        if !value.is_empty() {
+            fields.push((key, value));
+        }
+    }
+
+    // Tables are taken by position. Selecting `#datatable` would miss the
+    // `datatable1` and `datatable2` siblings that two sampled pages carry.
+    let mut tables = Vec::new();
+    for (index, element) in document
+        .select(&selector("table[id^='datatable']")?)
+        .enumerate()
+    {
+        let mut grid: Vec<Vec<String>> = Vec::new();
+        for row in element.select(&selector("tr")?) {
+            let cells: Vec<String> = row.select(&selector("td")?).map(|c| text_of(&c)).collect();
+            if !cells.is_empty() {
+                grid.push(cells);
+            }
+        }
+        let Some(header) = grid.first().cloned() else {
+            continue;
+        };
+        let rows: Vec<Vec<String>> = grid.into_iter().skip(1).collect();
+        let rectangular = rows.iter().all(|r| r.len() == header.len());
+        // A one-row table has no rows left once row zero is taken as a header,
+        // which is the shape where row zero was never a header.
+        let header_is_uncertain = rows.is_empty();
+        tables.push(DataTable {
+            index,
+            header,
+            rows,
+            rectangular,
+            header_is_uncertain,
+        });
+    }
+
+    let mut files = Vec::new();
+    for anchor in document.select(&selector("a[href^='/content/']")?) {
+        let Some(href) = anchor.value().attr("href") else {
+            continue;
+        };
+        let Ok(url) = base.join(href) else {
+            continue;
+        };
+        let extension = url
+            .path()
+            .rsplit('.')
+            .next()
+            .filter(|e| e.len() <= 5 && !e.contains('/'))
+            .map(str::to_ascii_lowercase);
+        files.push(DataFile {
+            url: url.to_string(),
+            extension,
+        });
+    }
+
+    Ok(DatasetDetail {
+        slug: slug.to_owned(),
+        title,
+        fields,
+        tables,
+        files,
+    })
+}
+
+/// The portal client: one listing page or one dataset page at a time.
+///
+/// # Why the crawl is not here
+///
+/// A full catalogue crawl is 231 requests and roughly 10.6 MiB against a
+/// ministry website. That belongs to the server, which caches it, rather than
+/// to a client method any caller could invoke in a loop.
+#[derive(Debug)]
+pub struct InterieurClient {
+    http: PortalClient,
+}
+
+impl InterieurClient {
+    /// Build a client for the interior ministry's host.
+    ///
+    /// # Errors
+    ///
+    /// [`CrawlError::Http`] if the client cannot be built.
+    pub fn new() -> Result<Self, CrawlError> {
+        Ok(Self {
+            http: PortalClient::for_host(
+                HOST,
+                HostAllowlist::portal_family(),
+                // The default 5 rps stands: this portal has never been
+                // characterised, so the guessed rate is the honest one. It is
+                // also a small government CMS, and the crawl below is the
+                // heaviest thing this family does to any host.
+                PortalClientConfig::default(),
+            )?,
+        })
+    }
+
+    /// Fetch one listing page, one-based.
+    ///
+    /// # Errors
+    ///
+    /// [`CrawlError::Http`], [`CrawlError::NotText`], or
+    /// [`CrawlError::SoftNotFound`] when the page number is past the end — the
+    /// portal answers 200 with its home page rather than 404 for some
+    /// out-of-range routes.
+    pub async fn listing_page(&self, page: usize) -> Result<String, CrawlError> {
+        // GET, never HEAD: this server resets HEAD requests. Recorded in
+        // issue #33 and unchanged since.
+        let url = if page <= 1 {
+            Url::parse(LISTING_PAGE)?
+        } else {
+            Url::parse(&format!("{LISTING_PAGE}/page:{page}"))?
+        };
+        self.text(&url).await
+    }
+
+    /// Fetch one dataset's page.
+    ///
+    /// # Errors
+    ///
+    /// As [`listing_page`](Self::listing_page). A slug the portal does not know
+    /// yields [`CrawlError::SoftNotFound`] rather than a 404.
+    pub async fn dataset_page(&self, slug: &str) -> Result<String, CrawlError> {
+        let url = Url::parse(&format!("https://{HOST}/fr/catalog/{slug}"))?;
+        self.text(&url).await
+    }
+
+    /// The base every relative link on this portal resolves against.
+    ///
+    /// # Errors
+    ///
+    /// [`CrawlError::Url`] if the constant stops being a URL, which would be a
+    /// bug here rather than upstream.
+    pub fn base() -> Result<Url, CrawlError> {
+        Ok(Url::parse(&format!("https://{HOST}/"))?)
+    }
+
+    async fn text(&self, url: &Url) -> Result<String, CrawlError> {
+        let bytes = self.http.get_bytes(url).await?;
+        String::from_utf8(bytes).map_err(|_| CrawlError::NotText {
+            host: HOST.to_owned(),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    const LISTING: &str = include_str!("../fixtures/interieur-listing-2026-08-15.html");
+    const DETAIL: &str = include_str!("../fixtures/interieur-detail-2026-08-15.html");
+    const SOFT_404: &str = include_str!("../fixtures/interieur-soft-404-2026-08-15.html");
+
+    fn base() -> Url {
+        Url::parse("https://opendata.interieur.gov.tn/").unwrap()
+    }
+
+    #[test]
+    fn a_listing_page_yields_ten_datasets() {
+        let rows = parse_listing(LISTING).expect("the recorded listing parses");
+        assert_eq!(rows.len(), ROWS_PER_PAGE);
+    }
+
+    #[test]
+    fn the_portal_states_its_own_total_and_it_is_the_one_recorded() {
+        // Preferred over counting rows: the page caps at ten, so a row count
+        // describes the page rather than the catalogue.
+        assert_eq!(stated_total(LISTING), Some(EXPECTED_DATASETS));
+    }
+
+    #[test]
+    fn metadata_segments_are_read_by_icon_and_not_by_position() {
+        // The strip carries six segments when a temporal coverage exists and
+        // five when it does not. Indexing by position reads the producer as the
+        // geographic coverage on every row that omits one, which is 35 of 210.
+        let rows = parse_listing(LISTING).expect("parses");
+        let first = rows.first().expect("a first row");
+        assert_eq!(first.dataset_type.as_deref(), Some("Documents"));
+        assert_eq!(first.producer.as_deref(), Some("Ministère de l'Intérieur"));
+        assert_eq!(first.geographic_coverage.as_deref(), Some("Tunisie"));
+        assert!(
+            first
+                .temporal_coverage
+                .as_deref()
+                .is_some_and(|t| t.contains("2022")),
+            "{:?}",
+            first.temporal_coverage
+        );
+    }
+
+    #[test]
+    fn the_export_link_beside_every_title_is_not_mistaken_for_the_dataset() {
+        // Each row carries two `/fr/catalog/` anchors: the title and a dead
+        // export link. Taking the first anchor blindly would work; taking any
+        // anchor would produce `export/<slug>%3Fformat%3Dxml` as a slug.
+        let rows = parse_listing(LISTING).expect("parses");
+        for row in &rows {
+            assert!(!row.slug.contains("export"), "{}", row.slug);
+            assert!(!row.slug.contains('%'), "{}", row.slug);
+        }
+    }
+
+    #[test]
+    fn infographie_variants_are_discarded_rather_than_crawled() {
+        // 142 of the 352 links on the listing pages are a row's own slug with
+        // `/infographie:1` appended, and the response is the same page. Keeping
+        // them would add 142 requests per crawl and 142 duplicate datasets.
+        let rows = parse_listing(LISTING).expect("parses");
+        assert!(rows.iter().all(|r| !r.slug.contains("infographie")));
+        let unique: std::collections::BTreeSet<&String> = rows.iter().map(|r| &r.slug).collect();
+        assert_eq!(unique.len(), rows.len(), "slugs must not repeat");
+    }
+
+    #[test]
+    fn the_home_page_returned_for_an_unknown_route_is_refused() {
+        // The portal answers HTTP 200 for routes it does not recognise, with a
+        // complete Arabic listing. Every size, language and link-count
+        // heuristic passes on it; only the route echo does not.
+        assert!(is_soft_404(SOFT_404));
+        assert!(!is_soft_404(LISTING));
+        assert!(!is_soft_404(DETAIL));
+
+        let refused = parse_listing(SOFT_404).expect_err("the home page is not a listing");
+        assert!(
+            matches!(refused, CrawlError::SoftNotFound { .. }),
+            "{refused:?}"
+        );
+
+        let refused = parse_detail(SOFT_404, "anything", &base())
+            .expect_err("the home page is not a dataset");
+        assert!(
+            matches!(refused, CrawlError::SoftNotFound { .. }),
+            "{refused:?}"
+        );
+    }
+
+    #[test]
+    fn a_detail_page_yields_its_metadata_keyed_by_icon() {
+        let detail = parse_detail(DETAIL, "recorded", &base()).expect("the detail page parses");
+        assert!(!detail.title.is_empty());
+        assert!(
+            detail.fields.len() >= 5,
+            "expected the #infodata rows, got {:?}",
+            detail.fields
+        );
+        assert!(
+            detail.fields.iter().all(|(k, _)| !k.is_empty()),
+            "every field needs a key"
+        );
+    }
+
+    #[test]
+    fn a_tables_header_and_rows_come_back_exactly_as_published() {
+        let detail = parse_detail(DETAIL, "recorded", &base()).expect("parses");
+        let table = detail
+            .tables
+            .first()
+            .expect("the recorded page has a table");
+        assert!(!table.header.is_empty());
+        assert!(!table.rows.is_empty());
+        // Nothing is renamed, so a header cell that is empty upstream stays
+        // empty here rather than becoming `column_3`.
+        assert!(table.rectangular, "the recorded table is rectangular");
+        assert!(!table.header_is_uncertain);
+    }
+
+    #[test]
+    fn an_empty_document_is_a_shape_change_rather_than_an_empty_catalogue() {
+        // The cardinal rule of this crate. Zero rows means the markup changed;
+        // it does not mean the ministry withdrew 210 datasets.
+        let err = parse_listing("<html><body><table class='table'></table></body></html>")
+            .expect_err("no rows must not be success");
+        assert!(matches!(err, CrawlError::ShapeChanged { .. }), "{err:?}");
+    }
+}

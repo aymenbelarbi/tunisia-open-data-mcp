@@ -153,6 +153,21 @@ fn no_code_in_this_family_can_write_to_a_portal() {
             continue;
         };
         for (number, line) in text.lines().enumerate() {
+            // Comments are exempt, and this is not a loophole — it is the
+            // difference between doing the thing and explaining why the thing
+            // is not done. The CKAN entries achieve the same by requiring the
+            // quotes an action name carries in code, which is why
+            // `COMPATIBILITY.md` and several crate docs can discuss
+            // `package_create` at length.
+            //
+            // `ajax_rating` has no such quoting, so it needs this: the module
+            // documentation in `tn-html-crawl` names the endpoint precisely so
+            // the next person knows why it must never be requested, and that
+            // documentation tripped this guard the first time it ran.
+            let code = line.trim_start();
+            if code.starts_with("//") || code.starts_with("* ") {
+                continue;
+            }
             for forbidden in FORBIDDEN {
                 if line.contains(forbidden.needle) {
                     violations.push(format!(
@@ -171,6 +186,35 @@ fn no_code_in_this_family_can_write_to_a_portal() {
         violations.is_empty(),
         "this family is read-only, and the README promises it in those words. Found:\n{}",
         violations.join("\n")
+    );
+}
+
+#[test]
+fn documenting_a_banned_endpoint_is_allowed_but_calling_it_is_not() {
+    // The exemption above has to be exactly this wide and no wider. When
+    // `tn-interieur-mcp` was written, its module documentation explained why
+    // `ajax_rating` must never be requested — and the guard failed the build
+    // for saying so, which would have left the next reader with a ban and no
+    // reason for it.
+    let banned = FORBIDDEN
+        .iter()
+        .find(|f| f.needle == "ajax_rating")
+        .expect("the interior ministry's rating endpoint is on the list");
+
+    let documented = "    //! `$.get('…/fr/datas/ajax_rating', { id: 1 })` records a rating.";
+    let called = r#"    let url = Url::parse("https://host/fr/datas/ajax_rating")?;"#;
+
+    let is_comment = |line: &str| {
+        let code = line.trim_start();
+        code.starts_with("//") || code.starts_with("* ")
+    };
+    assert!(
+        documented.contains(banned.needle) && is_comment(documented),
+        "documentation naming the endpoint must be exempt"
+    );
+    assert!(
+        called.contains(banned.needle) && !is_comment(called),
+        "code naming the endpoint must not be"
     );
 }
 

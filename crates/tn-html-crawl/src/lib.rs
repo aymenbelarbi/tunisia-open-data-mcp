@@ -19,9 +19,20 @@
 mod environnement;
 mod error;
 mod harvest;
+mod interieur;
+mod interieur_server;
 mod server;
 
 pub use environnement::{EXPECTED_WORKBOOKS, EnvironnementClient, HOST, OPEN_DATA_PAGE, Workbook};
 pub use error::CrawlError;
 pub use harvest::{Expectation, Link, harvest_files, harvest_links};
+pub use interieur::{
+    DataFile, DataTable, DatasetDetail, DatasetSummary, EXPECTED_DATASETS, HOST as INTERIEUR_HOST,
+    InterieurClient, LISTING_PAGE, LISTING_PAGES, ROWS_PER_PAGE, is_soft_404, parse_detail,
+    parse_listing, stated_total,
+};
+pub use interieur_server::{
+    DatasetArgs, DatasetSearch, InterieurMcpServer, InteriorDataset, InteriorDatasetDetail,
+    MetadataField, PublishedFile, PublishedTable, SearchArgs,
+};
 pub use server::{EnvironnementMcpServer, InventoryTable, ReadArgs, WorkbookList, WorkbookSummary};

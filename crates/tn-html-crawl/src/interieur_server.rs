@@ -1,0 +1,668 @@
+//! The interior-ministry MCP server: two tools, both of them measured.
+//!
+//! # Why only two
+//!
+//! MCP-06 § 5 prescribes domain tools — road safety, administrative divisions.
+//! Neither is built, and the reason is in the data rather than in the effort:
+//! the road-safety subset is 39 datasets whose coverage ends in 2013 for
+//! thirteen of them, and the administrative-division subset is two datasets.
+//! A tool called `get_road_safety_statistics` would promise a national, current
+//! lookup over a decade-old fragment. That is the mistake this project already
+//! recorded under `listagriculturalcooperatives`, and the accounting for both
+//! prescribed names lives in `COMPATIBILITY.md`.
+//!
+//! What the data does support is what a caller actually needs: find a dataset,
+//! then read it.
+//!
+//! # The catalogue is crawled once and cached
+//!
+//! There is no search API, so searching means holding the catalogue. A full
+//! listing crawl is 21 requests — every page, ten rows each — and the result is
+//! ~98 KB of index. Detail pages are fetched one at a time, on demand, and
+//! cached separately: crawling all 210 up front would be 231 requests and
+//! ~10.6 MiB against a ministry CMS for data nobody asked for yet.
+
+use std::sync::Arc;
+
+use rmcp::ServerHandler;
+use rmcp::handler::server::router::tool::ToolRouter;
+use rmcp::handler::server::wrapper::{Json, Parameters};
+use rmcp::model::ServerInfo;
+use rmcp::{tool, tool_handler, tool_router};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
+use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure, Window};
+use tn_mcp_security::{Budget, Sanitiser, validate};
+
+use crate::error::CrawlError;
+use crate::interieur::{
+    DatasetSummary, EXPECTED_DATASETS, HOST, InterieurClient, LISTING_PAGE, LISTING_PAGES,
+    parse_detail, parse_listing, stated_total,
+};
+
+const INSTRUCTIONS: &str = "\
+Tunisia's Ministry of the Interior publishes 210 datasets at opendata.interieur.gov.tn: \
+road safety, administrative divisions, municipal and regional statistics, and the \
+ministry's own access-to-information reports.
+
+Four things to know before you rely on it:
+
+1. This is an archive more than a live feed. Most of the catalogue was published between \
+2013 and 2015, and the newest dataset of any kind dates from 2022. Quote the coverage \
+dates this server returns rather than implying the figures are current.
+2. Every dataset carries its own table with its own column names. Nothing is normalised \
+across datasets, so read the column names each one returns instead of assuming a shape.
+3. The site has no API. Everything here is parsed from its HTML, and a page that changes \
+shape is reported as an error rather than as an empty result.
+4. The portal answers HTTP 200 with its home page for any address it does not recognise. \
+A wrong slug is therefore detected and refused rather than returned as an empty dataset.";
+
+/// The result window for a catalogue search.
+///
+/// 200 rather than 210: the ceiling is a window into the catalogue, not a way
+/// to fetch all of it in one call. The whole index with every field serialises
+/// to ~98 KB, under a tenth of the response budget, so the cap is about giving
+/// a caller a reason to filter rather than about bytes.
+const SEARCH_ROWS: Window = Window::new(25, 200);
+
+/// Arguments to `search_interior_datasets`.
+#[derive(Debug, Default, Deserialize, JsonSchema)]
+pub struct SearchArgs {
+    /// Text to match against titles, case- and accent-insensitively.
+    ///
+    /// French only. The catalogue's French listing carries French labels
+    /// throughout, so an Arabic query matches nothing — this is rejected with
+    /// an explanation rather than answered with an empty list.
+    #[serde(default)]
+    pub query: Option<String>,
+    /// Dataset type, e.g. `Documents`. Substring, case-insensitive.
+    #[serde(default)]
+    pub dataset_type: Option<String>,
+    /// Category, e.g. `Le Ministère`. Substring, case-insensitive.
+    #[serde(default)]
+    pub category: Option<String>,
+    /// Producing directorate. Substring, case-insensitive.
+    #[serde(default)]
+    pub producer: Option<String>,
+    /// How many datasets to return, 1–200. Defaults to 25.
+    #[serde(default)]
+    pub limit: Option<u32>,
+    /// Datasets to skip.
+    #[serde(default)]
+    pub offset: Option<u32>,
+}
+
+/// Arguments to `get_interior_dataset`.
+#[derive(Debug, Default, Deserialize, JsonSchema)]
+pub struct DatasetArgs {
+    /// The dataset's slug, from `search_interior_datasets`.
+    pub slug: String,
+}
+
+/// One dataset in a search result.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct InteriorDataset {
+    /// Pass this to `get_interior_dataset`.
+    pub slug: String,
+    /// Title as published.
+    pub title: String,
+    /// Type, when the row states one. One row of 210 states nothing at all.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dataset_type: Option<String>,
+    /// Category, absent on nine rows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
+    /// Producing directorate, absent on five rows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub producer: Option<String>,
+    /// The period the data covers, as published.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temporal_coverage: Option<String>,
+    /// Publication date, `YYYY/MM/DD`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub published: Option<String>,
+}
+
+/// What `search_interior_datasets` returns.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct DatasetSearch {
+    /// Datasets in the whole catalogue, as the portal states it.
+    pub total_in_catalogue: usize,
+    /// How many matched before the window was applied.
+    pub matched: usize,
+    /// How many are in this window.
+    pub returned: usize,
+    /// Offset for the next window, absent at the end.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<u32>,
+    /// The matches.
+    pub datasets: Vec<InteriorDataset>,
+    /// Every value the catalogue actually uses, so a caller can filter without
+    /// guessing. Computed over the whole index rather than the matches.
+    pub available_types: Vec<String>,
+    /// Every category in use.
+    pub available_categories: Vec<String>,
+    /// Every producer in use.
+    pub available_producers: Vec<String>,
+    /// Where the catalogue was read.
+    pub source_page: String,
+}
+
+/// One table on a dataset's page, exactly as published.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct PublishedTable {
+    /// Position on the page. Some datasets publish more than one table.
+    pub index: usize,
+    /// Column names as the portal wrote them. Empty cells stay empty.
+    pub columns: Vec<String>,
+    /// The rows, as text. Nothing is parsed into numbers or dates: the
+    /// catalogue mixes comma decimals, Arabic script and blank cells, and
+    /// guessing a type would be inventing one.
+    pub rows: Vec<Vec<String>>,
+}
+
+/// A file the dataset's page offers.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct PublishedFile {
+    /// Where to download it.
+    pub url: String,
+    /// Extension from the URL, which is the only reliable format signal — the
+    /// directory is not: a PDF is published under `/content/doc/`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub format: Option<String>,
+}
+
+/// What `get_interior_dataset` returns.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct InteriorDatasetDetail {
+    /// The slug read.
+    pub slug: String,
+    /// Title as published.
+    pub title: String,
+    /// The page's own metadata rows, as label/value pairs in page order.
+    pub metadata: Vec<MetadataField>,
+    /// The dataset's tables. Most datasets publish exactly one.
+    pub tables: Vec<PublishedTable>,
+    /// Downloadable files, where the dataset offers any. Most do not.
+    pub files: Vec<PublishedFile>,
+    /// The page this came from.
+    pub source_page: String,
+}
+
+/// One metadata row.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct MetadataField {
+    /// The portal's own label for the field.
+    pub label: String,
+    /// Its value, as published.
+    pub value: String,
+}
+
+/// The interior-ministry MCP server.
+#[derive(Clone)]
+pub struct InterieurMcpServer {
+    client: Arc<InterieurClient>,
+    index: Arc<Cache<Vec<DatasetSummary>>>,
+    pages: Arc<Cache<String>>,
+    metrics: Arc<tn_observability::Metrics>,
+    tool_router: ToolRouter<Self>,
+}
+
+impl std::fmt::Debug for InterieurMcpServer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("InterieurMcpServer").finish_non_exhaustive()
+    }
+}
+
+#[tool_router]
+impl InterieurMcpServer {
+    /// Build a server.
+    ///
+    /// # Errors
+    ///
+    /// [`CrawlError`] if the HTTP client cannot be built.
+    pub fn new() -> Result<Self, CrawlError> {
+        Ok(Self {
+            client: Arc::new(InterieurClient::new()?),
+            index: Arc::new(Cache::in_memory(presets::crawl_index())),
+            pages: Arc::new(Cache::in_memory(presets::parsed_files())),
+            metrics: Arc::new(tn_observability::Metrics::new()),
+            tool_router: Self::tool_router(),
+        })
+    }
+
+    /// This server's counters.
+    #[must_use]
+    pub fn metrics(&self) -> &Arc<tn_observability::Metrics> {
+        &self.metrics
+    }
+
+    /// The tool surface, for the conformance suite.
+    #[must_use]
+    pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
+        self.tool_router.list_all()
+    }
+
+    /// Crawl every listing page once, and keep it.
+    async fn catalogue(&self) -> Result<Vec<DatasetSummary>, ToolFailure> {
+        let key = validate::cache_key("interieur-index")
+            .map_err(|e| ToolFailure::new(ToolErrorKind::Internal, e.to_string()))?;
+        let client = Arc::clone(&self.client);
+
+        let cached = self
+            .index
+            .get_or_refresh(&key, || async move {
+                let mut all = Vec::with_capacity(EXPECTED_DATASETS);
+                for page in 1..=LISTING_PAGES {
+                    let html = client.listing_page(page).await.map_err(to_failure)?;
+                    // Every page states the catalogue total, and every page is
+                    // checked against it: a page that suddenly parses to zero
+                    // rows while still claiming 210 is a markup change, and
+                    // `parse_listing` already refuses that. What is checked
+                    // here is the opposite direction — a page that parses but
+                    // whose stated total has collapsed.
+                    if let Some(stated) = stated_total(&html)
+                        && stated == 0
+                    {
+                        return Err(ToolFailure::new(
+                            ToolErrorKind::UpstreamRejected,
+                            format!(
+                                "listing page {page} reports a catalogue of zero datasets \
+                                 where {EXPECTED_DATASETS} were expected"
+                            ),
+                        ));
+                    }
+                    all.extend(parse_listing(&html).map_err(to_failure)?);
+                }
+                Ok::<_, ToolFailure>(all)
+            })
+            .await?;
+        Ok(cached.value)
+    }
+
+    // ------------------------------------------------------------------ the tools
+
+    /// Search the catalogue.
+    #[tool(
+        name = "search_interior_datasets",
+        description = "Search the 210 datasets published by Tunisia's Ministry of the Interior: \
+                       road safety, administrative divisions, municipal and regional figures. \
+                       Filters on title, type, category and producing directorate, all in \
+                       French. Most of this catalogue dates from 2013-2015, so the coverage \
+                       dates are returned with every result and should be quoted."
+    )]
+    pub async fn search_interior_datasets(
+        &self,
+        Parameters(args): Parameters<SearchArgs>,
+    ) -> Result<Json<ResultEnvelope<DatasetSearch>>, ToolFailure> {
+        // An Arabic query is a guaranteed zero against a French index, and this
+        // project does not report a guaranteed zero as a successful empty
+        // result — it says why.
+        if let Some(query) = args.query.as_deref()
+            && is_arabic(query)
+        {
+            return Err(ToolFailure::new(
+                ToolErrorKind::InvalidArguments,
+                "this catalogue index holds the portal's French labels, so an Arabic query \
+                 matches nothing"
+                    .to_owned(),
+            )
+            .suggesting(
+                "Search in French — `Documents` rather than وثائق. Calling this tool with no \
+                 arguments lists every type, category and producer in use.",
+            ));
+        }
+
+        let rows = self.catalogue().await?;
+        let total_in_catalogue = rows.len();
+
+        let matches: Vec<&DatasetSummary> = rows
+            .iter()
+            .filter(|row| {
+                let keep = |needle: Option<&String>, hay: Option<&String>| match needle {
+                    None => true,
+                    Some(n) => hay.is_some_and(|h| fold(h).contains(&fold(n))),
+                };
+                keep(args.query.as_ref(), Some(&row.title))
+                    && keep(args.dataset_type.as_ref(), row.dataset_type.as_ref())
+                    && keep(args.category.as_ref(), row.category.as_ref())
+                    && keep(args.producer.as_ref(), row.producer.as_ref())
+            })
+            .collect();
+
+        let matched = matches.len();
+        let limit = SEARCH_ROWS.resolve_usize(args.limit);
+        let offset = args.offset.unwrap_or(0) as usize;
+
+        // Every string below is written by a ministry CMS and reaches a model.
+        let mut clean = Sanitiser::new(Budget::default());
+        let datasets: Vec<InteriorDataset> = matches
+            .iter()
+            .skip(offset)
+            .take(limit)
+            .map(|row| InteriorDataset {
+                // Not cleaned: the slug is the key the caller passes back, and
+                // a truncated one would not resolve.
+                slug: row.slug.clone(),
+                title: clean.text(&row.title),
+                dataset_type: clean.optional(row.dataset_type.as_deref()),
+                category: clean.optional(row.category.as_deref()),
+                producer: clean.optional(row.producer.as_deref()),
+                temporal_coverage: clean.optional(row.temporal_coverage.as_deref()),
+                published: clean.optional(row.published.as_deref()),
+            })
+            .collect();
+
+        let returned = datasets.len();
+        let next_offset = (offset + returned < matched)
+            .then(|| u32::try_from(offset + returned).unwrap_or(u32::MAX));
+
+        let mut envelope = ResultEnvelope::for_portal(
+            DatasetSearch {
+                total_in_catalogue,
+                matched,
+                returned,
+                next_offset,
+                datasets,
+                available_types: distinct(&rows, |r| r.dataset_type.as_ref()),
+                available_categories: distinct(&rows, |r| r.category.as_ref()),
+                available_producers: distinct(&rows, |r| r.producer.as_ref()),
+                source_page: LISTING_PAGE.to_owned(),
+            },
+            "interieur",
+            LISTING_PAGE,
+            SystemClock.now_unix(),
+        );
+
+        envelope = envelope.with_caveats(crate::server::text_caveats(&clean));
+        if total_in_catalogue < EXPECTED_DATASETS {
+            envelope = envelope.with_caveat(Caveat::PartialCoverage {
+                detail: format!(
+                    "the crawl yielded {total_in_catalogue} datasets where {EXPECTED_DATASETS} \
+                     were expected; some listing pages may not have been read"
+                ),
+            });
+        }
+        Ok(Json(envelope))
+    }
+
+    /// Read one dataset.
+    #[tool(
+        name = "get_interior_dataset",
+        description = "Read one interior-ministry dataset by slug: its metadata and its data \
+                       tables, returned with the column names exactly as the portal publishes \
+                       them. Every dataset has its own schema, so nothing is renamed or \
+                       normalised. A slug the portal does not know is refused rather than \
+                       returned as empty."
+    )]
+    pub async fn get_interior_dataset(
+        &self,
+        Parameters(args): Parameters<DatasetArgs>,
+    ) -> Result<Json<ResultEnvelope<InteriorDatasetDetail>>, ToolFailure> {
+        let slug = args.slug.trim();
+        // Slugs are `[a-z0-9-]` on all 210 measured rows. Anything else is a
+        // caller error, and letting it through would build a URL that the
+        // portal answers with its home page.
+        if slug.is_empty()
+            || !slug
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        {
+            return Err(ToolFailure::new(
+                ToolErrorKind::InvalidArguments,
+                format!(
+                    "`{slug}` is not a dataset slug; they are lowercase letters, digits \
+                         and hyphens"
+                ),
+            )
+            .suggesting("Get a slug from `search_interior_datasets`."));
+        }
+
+        let key = validate::cache_key(&format!("interieur-{slug}"))
+            .map_err(|e| ToolFailure::new(ToolErrorKind::Internal, e.to_string()))?;
+        let client = Arc::clone(&self.client);
+        let wanted = slug.to_owned();
+        let cached = self
+            .pages
+            .get_or_refresh(&key, || async move {
+                client.dataset_page(&wanted).await.map_err(to_failure)
+            })
+            .await?;
+
+        let base = InterieurClient::base().map_err(to_failure)?;
+        let parsed = parse_detail(&cached.value, slug, &base).map_err(to_failure)?;
+
+        let mut clean = Sanitiser::new(Budget::default());
+        let mut caveats = Vec::new();
+
+        let tables: Vec<PublishedTable> = parsed
+            .tables
+            .iter()
+            .map(|table| {
+                if !table.rectangular {
+                    caveats.push(Caveat::UncertainHeader {
+                        detail: format!(
+                            "table {} has rows of differing widths, which upstream markup \
+                             produces with a row-spanning label cell; columns after it may not \
+                             line up with their headers",
+                            table.index
+                        ),
+                    });
+                }
+                if table.header_is_uncertain {
+                    caveats.push(Caveat::UncertainHeader {
+                        detail: format!(
+                            "table {} has a single row, so what is reported as its column \
+                             names may be its data",
+                            table.index
+                        ),
+                    });
+                }
+                PublishedTable {
+                    index: table.index,
+                    columns: table.header.iter().map(|c| clean.text(c)).collect(),
+                    rows: table
+                        .rows
+                        .iter()
+                        .map(|row| row.iter().map(|c| clean.text(c)).collect())
+                        .collect(),
+                }
+            })
+            .collect();
+
+        let detail = InteriorDatasetDetail {
+            slug: parsed.slug.clone(),
+            title: clean.text(&parsed.title),
+            metadata: parsed
+                .fields
+                .iter()
+                .map(|(label, value)| MetadataField {
+                    label: clean.text(label),
+                    value: clean.text(value),
+                })
+                .collect(),
+            tables,
+            files: parsed
+                .files
+                .iter()
+                .map(|f| PublishedFile {
+                    // Not cleaned: a truncated URL is a broken link rather than
+                    // safer text, and it has already been resolved against the
+                    // allowlisted host.
+                    url: f.url.clone(),
+                    format: f.extension.clone(),
+                })
+                .collect(),
+            source_page: format!("https://{HOST}/fr/catalog/{slug}"),
+        };
+
+        if detail.tables.is_empty() && detail.files.is_empty() {
+            caveats.push(Caveat::PartialCoverage {
+                detail: "this dataset's page publishes neither a table nor a file; the portal \
+                         holds only its metadata"
+                    .to_owned(),
+            });
+        }
+        caveats.extend(crate::server::text_caveats(&clean));
+
+        Ok(Json(
+            ResultEnvelope::for_portal(
+                detail,
+                "interieur",
+                format!("https://{HOST}/fr/catalog/{slug}"),
+                SystemClock.now_unix(),
+            )
+            .with_caveats(caveats),
+        ))
+    }
+}
+
+/// Accent- and case-folded, for matching French text a caller will not type
+/// exactly.
+fn fold(value: &str) -> String {
+    value
+        .chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| match c {
+            'á' | 'à' | 'â' | 'ä' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'ö' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ç' => 'c',
+            other => other,
+        })
+        .collect()
+}
+
+/// Does this text contain Arabic script?
+fn is_arabic(value: &str) -> bool {
+    value.chars().any(|c| ('\u{600}'..='\u{6FF}').contains(&c))
+}
+
+/// Map a crawl failure onto the tool taxonomy.
+fn to_failure(error: CrawlError) -> ToolFailure {
+    let message = error.to_string();
+    match &error {
+        CrawlError::Http(_) => ToolFailure::new(ToolErrorKind::PortalUnavailable, message)
+            .suggesting("The ministry's site is intermittently slow. Retry shortly."),
+        CrawlError::ShapeChanged { .. } => ToolFailure::new(
+            ToolErrorKind::UpstreamRejected,
+            format!(
+                "{message}. This is a drift signal: the data was not withdrawn, the page \
+                 markup changed and the parser needs updating."
+            ),
+        ),
+        CrawlError::SoftNotFound { .. } => ToolFailure::new(ToolErrorKind::NotFound, message)
+            .suggesting(
+                "Check the slug with `search_interior_datasets`. This portal answers 200 with \
+                 its home page for any address it does not recognise.",
+            ),
+        CrawlError::NotText { .. } => ToolFailure::new(ToolErrorKind::UpstreamRejected, message),
+        CrawlError::BadSelector { .. } | CrawlError::Url(_) => {
+            ToolFailure::new(ToolErrorKind::Internal, message)
+        }
+    }
+}
+
+/// Distinct values of one field across the catalogue, sorted.
+fn distinct(rows: &[DatasetSummary], of: fn(&DatasetSummary) -> Option<&String>) -> Vec<String> {
+    let mut values: Vec<String> = rows.iter().filter_map(of).cloned().collect();
+    values.sort_unstable();
+    values.dedup();
+    values
+}
+
+#[tool_handler(router = self.tool_router)]
+impl ServerHandler for InterieurMcpServer {
+    fn get_info(&self) -> ServerInfo {
+        ServerIdentity::new("tn-interieur-mcp", env!("CARGO_PKG_VERSION"))
+            .with_title("Tunisia interior ministry open data")
+            .with_instructions(INSTRUCTIONS)
+            .into_server_info()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    #[test]
+    fn the_tool_catalog_is_sorted_with_output_schemas() {
+        let server = InterieurMcpServer::new().expect("server builds");
+        let tools = server.tool_router_surface();
+        assert_eq!(tools.len(), 2, "two tools, both measured");
+        let names: Vec<&str> = tools.iter().map(|t| t.name.as_ref()).collect();
+        assert!(
+            names.is_sorted(),
+            "the SDK sorts the catalogue; got {names:?}"
+        );
+        for tool in &tools {
+            assert!(
+                tool.output_schema.is_some(),
+                "{} has no output schema",
+                tool.name
+            );
+        }
+    }
+
+    #[test]
+    fn the_instructions_say_this_is_an_archive_rather_than_a_feed() {
+        // The single most misleading thing this server could do is present a
+        // 2013 road-safety figure as current. 187 of the 210 datasets were
+        // published between 2013 and 2015.
+        assert!(INSTRUCTIONS.contains("2013"), "{INSTRUCTIONS}");
+        assert!(INSTRUCTIONS.contains("archive"));
+    }
+
+    #[test]
+    fn the_instructions_warn_about_the_soft_404() {
+        // A caller who does not know this will read a wrong slug's result as an
+        // empty dataset rather than a mistake.
+        assert!(INSTRUCTIONS.contains("200"), "{INSTRUCTIONS}");
+    }
+
+    #[test]
+    fn search_documents_the_window_it_applies() {
+        let stated = tn_mcp_common::documented::<SearchArgs>("limit")
+            .expect("`limit` is an argument of `SearchArgs`");
+        assert!(
+            SEARCH_ROWS.is_stated_by(&stated),
+            "search_interior_datasets says `{stated}`, but returns {} unasked and {} at most",
+            SEARCH_ROWS.default_size(),
+            SEARCH_ROWS.max_size()
+        );
+    }
+
+    #[test]
+    fn an_arabic_query_is_refused_rather_than_answered_with_nothing() {
+        assert!(is_arabic("وثائق"));
+        assert!(!is_arabic("Documents"));
+        assert!(!is_arabic("Ministère de l'Intérieur"));
+    }
+
+    #[test]
+    fn accents_do_not_have_to_be_typed() {
+        assert_eq!(fold("Ministère"), fold("ministere"));
+        assert_eq!(fold("Sécurité"), fold("SECURITE"));
+    }
+
+    #[tokio::test]
+    async fn a_slug_that_is_not_a_slug_is_refused_before_a_request_is_made() {
+        let server = InterieurMcpServer::new().expect("server builds");
+        for bad in ["", "Not A Slug", "../etc/passwd", "slug%3Fformat%3Dxml"] {
+            let outcome = server
+                .get_interior_dataset(Parameters(DatasetArgs {
+                    slug: bad.to_owned(),
+                }))
+                .await;
+            let Err(failure) = outcome else {
+                panic!("`{bad}` should be refused before any request is made");
+            };
+            assert_eq!(failure.kind(), ToolErrorKind::InvalidArguments, "`{bad}`");
+        }
+    }
+}

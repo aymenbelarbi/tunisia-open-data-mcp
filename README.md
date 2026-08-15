@@ -34,8 +34,8 @@ government datasets list it under two spellings — each result names the datase
 came from, so you can see that rather than having it quietly deduplicated away.)*
 
 > **Status: alpha — v0.3.0 prepared, awaiting its tag.**
-> Three server programs are built and serve **twenty-three tools** across six portals. Two
-> further portals are unreachable from CI and have no server yet. See
+> Four server programs are built and serve **twenty-five tools** across seven portals. The
+> two that remained unreachable are reachable now; one portal is parked upstream. See
 > [open issues](../../issues) for what remains and
 > [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) for measured, dated evidence
 > about every portal.
@@ -169,6 +169,7 @@ There are seven programs in this repository. **Most people want `tn-opendata-mcp
 | **`tn-opendata-mcp`** ⭐ | All four CKAN portals: national, agriculture, transport, culture | **17** | …you are not sure. **Start here.** |
 | `tn-ins-mcp` | Statistics (INS): population, GDP, employment, prices | **4** | …you want official statistics over time |
 | `tn-environnement-mcp` | Ministry of Environment agency inventories | **2** | …you want to know what environmental data exists |
+| `tn-interieur-mcp` | Ministry of the Interior: road safety, administrative divisions, municipal figures | **2** | …you want interior-ministry data. Mostly 2013–2015 |
 | `tn-datagovtn-mcp` | National catalog only | 17 | …you are debugging one portal |
 | `tn-agridata-mcp` | Agriculture portal only | 17 | …you are debugging one portal |
 | `tn-transport-mcp` | Transport portal only | 17 | …you are debugging one portal |
@@ -603,7 +604,7 @@ a prompt.
 
 ### The six you will actually use
 
-There are twenty-three, and you do not need to know them. **You will not call any of these
+There are twenty-five, and you do not need to know them. **You will not call any of these
 yourself** — your assistant picks them from the descriptions. This table is here so you can
 tell whether it picked well, and so you know what to ask for.
 
@@ -619,13 +620,13 @@ tell whether it picked well, and so you know what to ask for.
 The pattern is `search` → `get_dataset_metadata` → `query` or `read`.
 [§6](#6-a-complete-worked-example) walks one question through it end to end.
 
-**The other seventeen are mostly shortcuts.** Several subjects were fiddly enough to be
+**The other nineteen are mostly shortcuts.** Several subjects were fiddly enough to be
 worth pre-solving — museums, bus stops, louage lines, weather stations, agriculture tables
 — so there is a tool that goes straight there instead of making you search for the right
 resource and work out its column names. They are in the reference below, each with a note
 on what the survey behind it found.
 
-### The full reference — all twenty-three tools
+### The full reference — all twenty-five tools
 
 #### `tn-opendata-mcp` — open data catalogs (17 tools)
 
@@ -717,6 +718,30 @@ branches. A name does not identify an indicator; the key does. Always
 |---|---|---|
 | `list_environment_inventories` | The seven agency inventories (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Returns an **error** rather than an empty list if the ministry's page changes shape — zero workbooks means the HTML changed, not that agencies withdrew data. | *(none)* |
 | `read_environment_inventory` | Parses one agency's spreadsheet into typed rows. | **`agency`** (e.g. `ANPE`), `limit` (1–500, default 50), `offset` |
+
+#### `tn-interieur-mcp` — interior ministry (2 tools)
+
+| Tool | What it does | Arguments |
+|---|---|---|
+| `search_interior_datasets` | Searches the 210 datasets the interior ministry publishes, by title, type, category or producing directorate — all in French. Returns every filter value the catalogue actually uses, so you can narrow without guessing. | `query`, `dataset_type`, `category`, `producer`, `limit` (1–200, default 25), `offset` |
+| `get_interior_dataset` | Reads one dataset: its metadata and its data tables, with the column names exactly as the portal publishes them. | **`slug`** (required) |
+
+> **Note on this portal.** It has **no API at all** — no CKAN, no `/data.json`, and the XML
+> export its own listing advertises is dead. Everything here is parsed from HTML, so a page
+> that changes shape is reported as an error rather than as an empty result.
+>
+> **It is an archive, not a feed.** 187 of the 210 datasets were published between 2013 and
+> 2015; nothing statistical has appeared since February 2016 and nothing at all since August
+> 2022. Every result carries its coverage dates, and they are worth quoting — a 2013 road
+> safety figure presented as current would be the most misleading thing this family could do.
+>
+> **Every dataset has its own schema.** 31 sampled datasets produced 30 distinct sets of
+> column names, so nothing is renamed or normalised across datasets — the same answer this
+> project reached for agridata's 309 schemas. Read the columns each dataset returns.
+>
+> **The portal answers HTTP 200 with its home page** for any address it does not recognise,
+> so a wrong slug looks like a valid page. It is detected on every response and refused,
+> rather than returned as an empty dataset.
 
 ---
 

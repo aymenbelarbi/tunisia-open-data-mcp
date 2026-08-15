@@ -369,7 +369,7 @@ fn cell_to_json(cell: &Cell, clean: &mut Sanitiser) -> serde_json::Value {
 /// `portal_sourced_text` always, because untrusted is the resting state of
 /// anything a crawler read; the second only when text had to be altered, which
 /// is the rarer and more alarming fact.
-fn text_caveats(clean: &Sanitiser) -> Vec<Caveat> {
+pub(crate) fn text_caveats(clean: &Sanitiser) -> Vec<Caveat> {
     let mut caveats = vec![Caveat::PortalSourcedText];
     if clean.changed() {
         caveats.push(Caveat::PartialCoverage {
@@ -396,6 +396,15 @@ fn to_failure(error: CrawlError) -> ToolFailure {
             ),
         ),
         CrawlError::NotText { .. } => ToolFailure::new(ToolErrorKind::UpstreamRejected, message),
+        // `NotFound`, not `UpstreamRejected`: the portal did not reject
+        // anything, it answered 200 with the wrong page. And deliberately not
+        // retryable — the same route will resolve to the same home page.
+        CrawlError::SoftNotFound { .. } => ToolFailure::new(ToolErrorKind::NotFound, message)
+            .suggesting(
+                "Check the slug against the catalogue listing. This portal answers 200 with \
+                 its home page for any address it does not recognise, so a wrong slug looks \
+                 like a valid page until the route is checked.",
+            ),
         CrawlError::BadSelector { .. } | CrawlError::Url(_) => {
             ToolFailure::new(ToolErrorKind::Internal, message)
         }

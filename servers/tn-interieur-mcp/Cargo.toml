@@ -1,0 +1,21 @@
+[package]
+name = "tn-interieur-mcp"
+description = "MCP server for the Tunisian Ministry of the Interior's open-data catalogue (CakePHP, no API)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+rmcp = { workspace = true, features = ["server", "transport-io"] }
+tn-html-crawl.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-std"] }
+tn-mcp-remote.workspace = true
+tn-observability.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

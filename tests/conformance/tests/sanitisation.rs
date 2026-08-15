@@ -298,6 +298,42 @@ const ASSEMBLERS: &[Assembler] = &[
         ],
         portal_text: true,
     },
+    // ---- tn-interieur-mcp -----------------------------------------------
+    // A CakePHP site with no API, so every string these return was scraped
+    // out of HTML someone else controls — titles, category labels, producing
+    // directorate names, and every cell of every published table.
+    Assembler {
+        tool: "search_interior_datasets",
+        modules: &[
+            Module {
+                path: "crates/tn-html-crawl/src/interieur_server.rs",
+                source: include_str!("../../../crates/tn-html-crawl/src/interieur_server.rs"),
+            },
+            // `text_caveats` lives here and attaches the caveat for both
+            // servers in this crate. Listed rather than copied: a second copy
+            // of that helper is exactly the shape of defect this suite exists
+            // to catch.
+            Module {
+                path: "crates/tn-html-crawl/src/server.rs",
+                source: include_str!("../../../crates/tn-html-crawl/src/server.rs"),
+            },
+        ],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "get_interior_dataset",
+        modules: &[
+            Module {
+                path: "crates/tn-html-crawl/src/interieur_server.rs",
+                source: include_str!("../../../crates/tn-html-crawl/src/interieur_server.rs"),
+            },
+            Module {
+                path: "crates/tn-html-crawl/src/server.rs",
+                source: include_str!("../../../crates/tn-html-crawl/src/server.rs"),
+            },
+        ],
+        portal_text: true,
+    },
 ];
 
 /// Tool names in `golden/tool-surface.txt`, without their server prefix.

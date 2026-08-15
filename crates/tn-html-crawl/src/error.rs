@@ -30,6 +30,26 @@ pub enum CrawlError {
         expected: usize,
     },
 
+    /// The portal answered 200 with a page that is not the one requested.
+    ///
+    /// `opendata.interieur.gov.tn` returns its home page — complete, valid, in
+    /// Arabic, carrying ten real dataset links — for every route it does not
+    /// recognise, under **HTTP 200**. Nothing about the response says "wrong":
+    /// it is large, well-formed, and in one of the site's two real languages,
+    /// so every heuristic that would normally catch a bad URL passes on it.
+    ///
+    /// A crawler that misses this records the home page as whatever it asked
+    /// for. That is worse than an error, because it is an error that looks like
+    /// data, so this is a hard failure and the response is never cached.
+    #[error(
+        "{describing}: the portal answered 200 with its home page, which is what it returns \
+         for a route it does not recognise — the dataset or page asked for does not exist"
+    )]
+    SoftNotFound {
+        /// What was being read when the home page came back instead.
+        describing: &'static str,
+    },
+
     /// A CSS selector did not parse. A bug here, not upstream.
     #[error("selector `{selector}` is invalid: {detail}")]
     BadSelector {
