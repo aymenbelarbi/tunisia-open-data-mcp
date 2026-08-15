@@ -2,6 +2,66 @@
 
 ## Unreleased
 
+### Added — `tn-interieur-mcp`, and the end of M5
+
+The Ministry of the Interior's catalogue, 210 datasets, two tools:
+`search_interior_datasets` over a cached index and `get_interior_dataset` reading one
+dataset's metadata and tables.
+
+It was recorded as blocked. It was not: `opendata.interieur.gov.tn` presents a certificate
+from the same Sectigo CA as the `data.gov.tn` hosts, with the same missing intermediate,
+and that intermediate has been vendored since M1 — only the profile mapping was absent.
+Nothing had ever asked this host for anything, so nothing had contradicted the table.
+
+**What the reconnaissance settled** — 101 recorded pages, two rounds, plus a harvest probe:
+
+| Question | Answer |
+|---|---|
+| How many datasets? | **210**, as issue #33 said. The 352 links are 210 slugs + 142 `/infographie:1` variants returning the same page |
+| Is there an API or export? | **No.** `/data.json` 404s; the XML export the listing advertises answers 200 with the home page |
+| Does the national catalogue already have this? | **No.** Both interior organisations on `catalog.data.gov.tn` publish zero datasets; none of the 210 slugs resolves there |
+| Is there a shared schema? | **No.** 31 sampled datasets, **30 distinct header tuples** — so tables return the portal's own column names, normalised by nothing |
+
+**The portal answers HTTP 200 with its home page** for any route it does not recognise, and
+the body is a complete Arabic listing with ten real dataset links — every size, language and
+link-count heuristic passes on it. Detection keys on the route CakePHP echoes into its own
+navigation: 79 `/pages/` occurrences on every soft-404 in the corpus, zero on every real
+page. A wrong slug is refused rather than returned as an empty dataset.
+
+**Not built:** the domain tools MCP-06 § 5 prescribes. Road safety is 39 datasets whose
+coverage ends in 2013 for thirteen of them; administrative divisions is two datasets nobody
+has read. Both are recorded in `COMPATIBILITY.md` with the measurement that rules them out.
+The server's own instructions say what this is: 187 of 210 published 2013–2015, nothing at
+all since 2022.
+
+### Changed — the register is refused on content, not on reachability
+
+`registre.data.gov.tn`'s four prescribed tools were recorded as **blocked**, which implies
+they would exist if the host answered. They would not. The register holds **6 entries, 3 of
+them test records**, `?status=open` returns **zero**, and every detail page reads *Donnée non
+ouverte* — it is an inventory of data that has not been opened, with a request workflow,
+rather than a data catalogue. Reachability is real and now second: HTTP 502 after five
+retries, twice, on 2026-08-15.
+
+Revisit when `?status=open` returns anything, or the inventory passes ~50 non-test entries.
+
+### Added — a read-only guard that runs without a runner
+
+README § 1 promises, in a table, that this family has *"no write operations anywhere in the
+code — not disabled by a setting, simply absent."* That was enforced by two `grep` steps in
+`ci.yml` and nowhere else, and with no runners allocated it was enforced nowhere. It now runs
+in `cargo test --workspace`; the workflow keeps its copy as a second line.
+
+The ban also stopped being CKAN-shaped. Reconnaissance of `opendata.interieur.gov.tn` found,
+on **41 of 101 recorded pages**, `$.get('…/fr/datas/ajax_rating', { id: N, note: … })` — a
+GET that records a rating. It is a write, any crawler that follows links can reach it, and it
+names no CKAN verb, so the existing pattern would not have seen it.
+
+Comments are exempt, which is not a loophole but the difference between doing the thing and
+explaining why it is not done: the interior crawler's own documentation names the endpoint so
+the next reader knows why it must never be requested, and that documentation failed the guard
+the first time it ran.
+
 ### Added — `TlsProfile::TunTrust`, and two portals that now work
 
 `catalog.agridata.tn` and `catalogue-data.transport.tn` are reachable. They always were;

@@ -242,21 +242,47 @@ that every name below appears here, so a name cannot quietly stop being accounte
 | `getminingproduction` | **not built.** 276 datasets, 4 queryable resources |
 | `getusefuladdresses` | **not built.** 53 datasets, 26 queryable resources — the best of the four, and still served by `search_tunisian_open_data` + `read_tabular_resource` without a dedicated tool |
 
-### MCP-09 — register · portal does not answer
+### MCP-09 — register · not built, on content rather than reachability
 
 | Prescribed | Outcome |
 |---|---|
-| `listpublicdatasets` | **blocked** — `http=000` on six consecutive probes (#34) |
-| `getdatasetinventorydetails` | **blocked** (#34) |
-| `searchinventorybytheme` | **blocked** (#34) |
-| `listopeninventories` | **blocked** (#34). The portal held 6 entries, 3 of them test records, when it last answered |
+| `listpublicdatasets` | **not built.** The register holds **6 entries, 3 of them test records** (`jeu de données de test`, `jeu de données numéro 4`, `jeu de données n°2`). Three real datasets is not a catalogue |
+| `getdatasetinventorydetails` | **not built.** Same three records |
+| `searchinventorybytheme` | **not built.** Search over three records is a list |
+| `listopeninventories` | **not built, and it could only ever return nothing.** `?status=open` returns **zero** results and every detail page reads `Donnée non ouverte`. This is an inventory of data that has *not* been opened, with a request workflow — not a data catalogue |
 
-### MCP-06 — interior
+**The reason changed on 2026-08-15, and the distinction matters.** These were recorded as
+*blocked* — unreachable, `http=000` on six probes — which implies the tools would exist if
+the host answered. They would not. The content was measured on 2026-08-01 and it is three
+health datasets, none of them open. Reachability is the *second* reason and it is real
+(HTTP 502 after five retries, twice, on 2026-08-15, matching the ~10 consecutive 502s
+recorded in #34), but recording it first said something untrue about the decision.
+
+**Revisit when** `?status=open` returns a non-zero count, or the inventory passes roughly
+fifty non-test entries. Both are one request to check.
+
+### MCP-06 — interior · built 2026-08-15
 
 § 5 describes three tools rather than naming them: minimal discovery, administrative
-division lookup, road-safety lookup. All **blocked** on #33 — the portal does not answer
-from this network, and a scraper written against a host nobody can load fails at call time
-in the field rather than at build time here.
+division lookup, road-safety lookup.
+
+| Prescribed | Outcome |
+|---|---|
+| minimal discovery | ships as **`search_interior_datasets`** + **`get_interior_dataset`** |
+| administrative division lookup | **not built.** The subset is **two datasets**, and neither was sampled during reconnaissance, so its payload shape is unmeasured. A tool named for national administrative divisions, over two datasets nobody has read, is a confident answer from no sample |
+| road-safety lookup | **not built.** The subset is 39 datasets whose coverage ends in **2013** for thirteen of them. A tool called `get_road_safety_statistics` promises a national, current lookup and would deliver a decade-old fragment — the `listagriculturalcooperatives` mistake with a different subject |
+
+This spec was recorded as **blocked** until 2026-08-15, on the grounds that the portal did
+not answer. It answered the whole time. `TlsProfile::for_host` mapped
+`opendata.interieur.gov.tn` to the standard trust store, and its certificate — issued by
+the same Sectigo CA as the `data.gov.tn` hosts, with the same missing intermediate — was
+refused. The intermediate had been vendored since M1. Nothing had ever asked this host for
+anything, so the profile table was never contradicted.
+
+The two tools that were built return what the portal has: a searchable index of its 210
+datasets, and one dataset at a time with its tables carrying the portal's own column names.
+Nothing is normalised across datasets, because 31 sampled datasets produced **30 distinct
+sets of column names**.
 
 ### Tools that exist and no spec asked for
 
