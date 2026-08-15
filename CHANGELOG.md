@@ -1,5 +1,40 @@
 # Changelog
 
+## Unreleased
+
+### Fixed — the characterisation baseline measured a cold cache
+
+v0.3.0 shipped this as a known limitation: `environnement`'s sequential baseline came out
+at **472ms p50 against a 204ms first rung**, because its listing page is heavy and warms a
+server-side cache, so the baseline averaged the cold and warm states. The knee is three
+times the baseline p95, so an inflated baseline **under-reports degradation** — the wrong
+direction for a number a rate limiter is set from, and part of why run 2 saw no knee where
+run 1 saw one at concurrency 16.
+
+The harness now discards three warm-up requests before the baseline. They are still counted
+against the request budget, because they were still issued at the portal. The discard lives
+in `climb` rather than in the live caller, so it is covered by the offline tests along with
+everything else in that file — including a test that runs the same simulated portal with
+and without the cache fill in its baseline and shows the two verdicts disagreeing.
+
+**No re-run.** The committed fixture stands as the measurement it was, the configuration
+derived from it does not change, and the fix applies to the next run.
+
+### Changed — one row window instead of ten hand-rolled clamps
+
+`args.limit.unwrap_or(d).clamp(1, m)` was written ten times across seven files, six distinct
+literal pairs. The literals should differ per tool and stay visible; the arithmetic should
+not be retyped. `tn_mcp_common::Window` is `const` and rejects a default outside its own
+range at compile time.
+
+`limit: 0` still clamps to 1 rather than falling back to the default — what all ten sites
+already did. It is arguably wrong, and changing ten tools' behaviour inside a refactor would
+have hidden the change; it is now stated once and pinned by a test.
+
+The numbers are still typed twice, once in the constant and once in the doc comment schemars
+turns into what the model reads. Eight guards now hold those together, each naming its own
+tool when they drift.
+
 ## v0.3.0 — 2026-08-06, the measurement release
 
 **Six portals were throttled at one guessed number. Four have now been measured, and one

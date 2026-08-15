@@ -324,6 +324,31 @@ pub const REQUESTS_PER_RUNG: usize = 20;
 /// Requests in the sequential baseline.
 pub const BASELINE_REQUESTS: usize = 20;
 
+/// Requests issued before the baseline and thrown away.
+///
+/// # The 2026-08-06 run measured a cold cache and called it a baseline
+///
+/// `environnement` recorded a **472ms baseline p50 against a 204ms first
+/// rung** — the portal appearing to get 2.3× faster the moment it was put
+/// under concurrent load. It did not. Its listing page is heavy and warms a
+/// server-side cache, so the first few sequential requests paid for a fill that
+/// every later request rode for free, and the baseline was an average of the
+/// two states. The other three measured portals showed no gap at all
+/// (143/143, 136/135, 142/141), which is what a portal with nothing to warm
+/// looks like.
+///
+/// That matters in one specific direction. The knee is [`KNEE_MULTIPLE`] × the
+/// baseline p95, so an **inflated baseline raises the bar for calling
+/// degradation** — the harness under-reports a portal bending, which is exactly
+/// the error a rate limiter must not be built on. It is part of why the second
+/// run saw no knee where the first saw one at concurrency 16.
+///
+/// Three: the first request pays for the fill, and two more confirm the warmed
+/// state has stuck rather than being one lucky response. Discarded by
+/// [`climb`], and still counted against [`REQUEST_BUDGET`] — they were issued
+/// at the portal whether or not they are reported.
+pub const WARM_UP_REQUESTS: usize = 3;
+
 /// Requests spent outside the ladder, on the header probe.
 ///
 /// One: `response_headers` answers the declared-rate-limit question and the
@@ -356,8 +381,8 @@ pub const REQUEST_BUDGET: usize = 250;
 
 /// The longest any single portal may take.
 ///
-/// The happy path is about two minutes — a 20-request baseline at one per
-/// second, eight rungs, seven ten-second cooldowns.
+/// The happy path is about two minutes — a 3-request warm-up and a 20-request
+/// baseline at one per second, eight rungs, seven ten-second cooldowns.
 ///
 /// What this bounds is the *unhappy* path, and specifically the one that is not
 /// otherwise bounded at all: a portal that answers **slowly without failing**.
@@ -460,10 +485,16 @@ fn refusal(outcomes: &[Outcome], concurrency: u32) -> Option<Halt> {
 /// Everything network-shaped lives in the caller's closure, which is what lets
 /// the tests below drive this with no portal and no sockets.
 ///
-/// `baseline` is the sequential measurement, already taken.
+/// `reference` is the sequential measurement, already taken: its first
+/// [`WARM_UP_REQUESTS`] outcomes are the warm-up and are discarded from the
+/// summary, the rest are the baseline. Discarding happens here rather than in
+/// the caller so that the one number the knee is measured against, and the
+/// request count the budget is measured against, are decided in the same place
+/// — and so that the discard is exercised by the tests below, which never touch
+/// a portal.
 pub async fn climb<F, Fut>(
     portal: &'static str,
-    baseline: &[Outcome],
+    reference: &[Outcome],
     mut run_rung: F,
     cooldown: Duration,
 ) -> Characterisation
@@ -471,8 +502,10 @@ where
     F: FnMut(u32) -> Fut,
     Fut: std::future::Future<Output = Vec<Outcome>>,
 {
-    let base = summarise(0, baseline);
-    let mut total = baseline.len();
+    let base = summarise(0, reference.get(WARM_UP_REQUESTS..).unwrap_or_default());
+    // Every request counts, including the discarded ones: the budget bounds
+    // what the portal was asked, not what the fixture reports.
+    let mut total = reference.len();
     let mut rungs = Vec::new();
     let mut halt = Halt::LadderComplete {
         top: LADDER.last().copied().unwrap_or(0),
@@ -537,7 +570,7 @@ where
 mod live {
     use super::{
         BASELINE_REQUESTS, Characterisation, HEADER_PROBE_REQUESTS, Outcome, PER_PORTAL_DEADLINE,
-        PORTAL_COUNT, REQUESTS_PER_RUNG, RUNG_COOLDOWN, climb,
+        PORTAL_COUNT, REQUESTS_PER_RUNG, RUNG_COOLDOWN, WARM_UP_REQUESTS, climb,
     };
     use std::collections::BTreeMap;
     use std::time::{Duration, Instant};
@@ -643,9 +676,15 @@ mod live {
     }
 
     /// The sequential reference, one request at a time.
-    async fn baseline(client: &PortalClient, url: &Url) -> Vec<Outcome> {
-        let mut outcomes = Vec::with_capacity(BASELINE_REQUESTS);
-        for _ in 0..BASELINE_REQUESTS {
+    ///
+    /// Warm-up and baseline in one run, because they are the same request at
+    /// the same rate — only the first [`WARM_UP_REQUESTS`] of them are thrown
+    /// away, and [`climb`] does the throwing. See [`WARM_UP_REQUESTS`] for the
+    /// portal that made this necessary.
+    async fn reference(client: &PortalClient, url: &Url) -> Vec<Outcome> {
+        let total = WARM_UP_REQUESTS + BASELINE_REQUESTS;
+        let mut outcomes = Vec::with_capacity(total);
+        for _ in 0..total {
             outcomes.push(probe(client, url).await);
             tokio::time::sleep(Duration::from_secs(1)).await;
         }
@@ -658,8 +697,11 @@ mod live {
             measuring_client(target.host).map_err(|e| format!("{}: {e}", target.portal))?;
         let url = Url::parse(target.probe).map_err(|e| format!("{}: {e}", target.portal))?;
 
-        eprintln!("== {} — sequential baseline", target.portal);
-        let base = baseline(&client, &url).await;
+        eprintln!(
+            "== {} — {WARM_UP_REQUESTS} warm-up then {BASELINE_REQUESTS} sequential",
+            target.portal
+        );
+        let base = reference(&client, &url).await;
 
         let mut result = climb(
             target.portal,
@@ -852,9 +894,21 @@ mod tests {
         Outcome::Answered(Duration::from_millis(ms))
     }
 
-    /// A baseline that is uniformly `ms`, so the knee threshold is predictable.
+    /// A reference run that is uniformly `ms`, so the knee is predictable.
+    ///
+    /// Warm-up included at the same latency, which is the case where discarding
+    /// changes nothing — the tests that care about the discard build their own.
     fn flat_baseline(ms: u64) -> Vec<Outcome> {
-        vec![answered(ms); BASELINE_REQUESTS]
+        vec![answered(ms); WARM_UP_REQUESTS + BASELINE_REQUESTS]
+    }
+
+    /// A reference run where the warm-up is slow and the baseline is not.
+    ///
+    /// `environnement` on 2026-08-06, in miniature.
+    fn cold_then_warm(cold_ms: u64, warm_ms: u64) -> Vec<Outcome> {
+        let mut outcomes = vec![answered(cold_ms); WARM_UP_REQUESTS];
+        outcomes.extend(vec![answered(warm_ms); BASELINE_REQUESTS]);
+        outcomes
     }
 
     #[test]
@@ -862,7 +916,7 @@ mod tests {
         // If this fails, either the ladder grew or the budget shrank, and the
         // assertion inside `climb` would start firing on a healthy portal.
         let ladder = LADDER.len() * REQUESTS_PER_RUNG;
-        let total = ladder + BASELINE_REQUESTS + HEADER_PROBE_REQUESTS;
+        let total = ladder + WARM_UP_REQUESTS + BASELINE_REQUESTS + HEADER_PROBE_REQUESTS;
         assert!(
             total <= REQUEST_BUDGET,
             "the full ladder costs {total} requests against a {REQUEST_BUDGET} budget"
@@ -1152,9 +1206,13 @@ mod tests {
         )
         .await;
 
+        // The warm-up is in here because those requests were issued at the
+        // portal. Discarding them from the *summary* must not discard them from
+        // the count: a budget that bounded only what the fixture reports would
+        // undercount the load this harness places on a public service.
         assert_eq!(
             result.total_requests,
-            BASELINE_REQUESTS + LADDER.len() * REQUESTS_PER_RUNG
+            WARM_UP_REQUESTS + BASELINE_REQUESTS + LADDER.len() * REQUESTS_PER_RUNG
         );
         assert!(result.total_requests <= REQUEST_BUDGET);
     }
@@ -1201,6 +1259,78 @@ mod tests {
         .await;
         assert_eq!(after.halt, Halt::LadderComplete { top: 24 });
         assert!(after.is_credible().is_ok());
+    }
+
+    #[tokio::test]
+    async fn the_warm_up_is_kept_out_of_the_baseline_it_would_have_inflated() {
+        // `environnement` on 2026-08-06: a heavy listing page whose first
+        // requests pay for a server-side cache fill. The baseline must describe
+        // the warmed portal, which is the portal every rung then measures.
+        let result = climb(
+            "warming",
+            &cold_then_warm(500, 100),
+            |_| async { vec![answered(100); REQUESTS_PER_RUNG] },
+            Duration::ZERO,
+        )
+        .await;
+
+        assert_eq!(
+            result.baseline_p50_ms, 100,
+            "the cache fill leaked into the baseline"
+        );
+        assert_eq!(result.baseline_p95_ms, 100);
+    }
+
+    #[tokio::test]
+    async fn an_inflated_baseline_is_what_hides_a_knee() {
+        // The reason this is a defect and not a cosmetic one. The knee is
+        // `KNEE_MULTIPLE` × the baseline p95, so the same portal, measured with
+        // and without the cache fill in its baseline, gives different verdicts:
+        // a warm 100ms baseline finds the knee at 350ms, a cold 500ms one calls
+        // the same rung healthy. Under-reporting degradation is the wrong
+        // direction for a number a rate limiter is set from.
+        let bending = |_| async { vec![answered(350); REQUESTS_PER_RUNG] };
+
+        let warmed = climb("warmed", &cold_then_warm(500, 100), bending, Duration::ZERO).await;
+        assert!(
+            matches!(warmed.halt, Halt::LatencyKnee { .. }),
+            "a 100ms baseline should call 350ms a knee, got {:?}",
+            warmed.halt
+        );
+
+        // The same run with the fill left in, which is what the harness did
+        // before `WARM_UP_REQUESTS` existed.
+        let cold = climb(
+            "cold",
+            &vec![answered(500); WARM_UP_REQUESTS + BASELINE_REQUESTS],
+            bending,
+            Duration::ZERO,
+        )
+        .await;
+        assert_eq!(
+            cold.halt,
+            Halt::LadderComplete { top: 24 },
+            "the defect being fixed: the same degradation, not reported"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_reference_run_shorter_than_the_warm_up_yields_no_baseline_rather_than_a_panic() {
+        // Not reachable from `characterise`, which always issues the full run.
+        // Reachable from any future caller, and slicing past the end of a
+        // Vec inside the measurement would lose the whole portal.
+        let result = climb(
+            "truncated",
+            &[answered(100)],
+            |_| async { vec![answered(100); REQUESTS_PER_RUNG] },
+            Duration::ZERO,
+        )
+        .await;
+
+        assert_eq!(result.baseline_p95_ms, 0);
+        // And a zero baseline must not make every rung a knee — the guard in
+        // `climb` covers this, and it is what makes the empty case safe.
+        assert_eq!(result.halt, Halt::LadderComplete { top: 24 });
     }
 
     #[test]
