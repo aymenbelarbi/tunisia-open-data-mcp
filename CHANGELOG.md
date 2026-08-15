@@ -43,6 +43,43 @@ to agridata. Both refused the connection at concurrency 1 on both runs from a Gi
 runner, while answering `curl` from another network the same day. That is a reachability
 finding about the runner's path, not a capacity finding.
 
+### Added — the release-tag guards can be run without a runner
+
+`scripts/package-release.sh` states the rule this applies: *logic that only ever
+executes inside a CI run is logic whose first execution is also its first test.*
+Packaging followed it. The release tag did not — its guards were inline steps in
+`.github/workflows/tag.yml`, unrunnable the moment Actions stopped allocating runners.
+
+They now live in `scripts/check-release-tag.sh`, and `tests/conformance/tests/release_tag.rs`
+drives them through eight cases against throwaway git repositories. Writing the tests added
+two guards the YAML version would have allowed — a leading `v` (the tag is `v0.3.0`, the
+version is `0.3.0`, and passing the tag name produced `vv0.3.0`) and anything that is not
+semver — and tightened one: a version with no changelog section is refused rather than
+warned about, because that is a release page with nothing on it and the fix is impossible
+after the tag exists.
+
+### Verified — the release artifact, by building and running it
+
+With no CI, the packaging path was exercised locally end to end at `0.3.0`:
+
+- `scripts/package-release.sh x86_64-unknown-linux-musl` builds and archives.
+- The `.sha256` verifies against the archive.
+- Extracted, the binaries are **statically linked** — `ldd` reports `statically linked`,
+  which is the property that lets a Linux archive run on a distribution it was not built on.
+- **All seven servers answer `initialize` and `tools/list` from the archive**: 17 tools on
+  each of the four CKAN binaries, 4 on INS, 2 on environnement.
+
+Two binaries appeared to fail on the first pass and did not: `tn-opendata-mcp` and
+`tn-datagovtn-mcp` spend their startup retrying `catalog.data.gov.tn`, which this
+environment cannot reach, and exceeded a 45-second timeout that was mine rather than
+theirs. At 180 seconds they answer in 12 and 34.
+
+### Fixed — `dist/` was never gitignored
+
+`dependency-matrix.md` rule 3 has said release tooling writes to `dist/`, "which is not
+committed", since M1. Nothing enforced it. One archive is 39 MB, and the local packaging
+rehearsal above put it one `git add -A` from the history.
+
 ### Added — CORS, answered for the first time
 
 `KNOWN-LIMITATIONS.md` has carried "CORS policy on all portals — not probed" since the
