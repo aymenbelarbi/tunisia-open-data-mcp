@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
 use tn_ckan_client::{CkanClient, DatastoreQuery, Resource};
 use tn_http::{HostAllowlist, PortalClient, PortalClientConfig};
-use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser, redact_url, validate};
 use tn_tabular::{Cell, HeaderConfidence, IngestLimits, TabularFormat, TabularTable};
 use url::Url;
@@ -36,10 +36,12 @@ use url::Url;
 use crate::discovery;
 use crate::profile::{PortalId, PortalProfile};
 
-/// Largest row window a single call may return.
-const MAX_ROWS: u32 = 500;
-/// Default row window.
-const DEFAULT_ROWS: u32 = 50;
+/// The row window: 50 rows unasked, 500 at most.
+///
+/// The ceiling is not free to move — `the_row_window_stays_inside_the_security_budget`
+/// holds it under [`Budget::max_rows`], because a call returning more than the
+/// security layer's row budget would be a tool overrunning its own guard.
+const ROWS: Window = Window::new(50, 500);
 
 /// Arguments to `query_tabular_dataset`.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -190,7 +192,7 @@ pub(crate) async fn query_rows(
     args: &QueryArgs,
 ) -> Result<ResultEnvelope<QueryResult>, ToolFailure> {
     let resource_id = discovery::checked_resource_id(&args.resource_id)?;
-    let limit = args.limit.unwrap_or(DEFAULT_ROWS).clamp(1, MAX_ROWS);
+    let limit = ROWS.resolve(args.limit);
     let offset = args.offset.unwrap_or(0);
 
     let resource = client.resource_show(resource_id).await?;
@@ -346,7 +348,7 @@ pub async fn read_tabular(
     args: &ReadArgs,
 ) -> Result<ResultEnvelope<TabularResult>, ToolFailure> {
     let resource_id = discovery::checked_resource_id(&args.resource_id)?;
-    let limit = args.limit.unwrap_or(DEFAULT_ROWS).clamp(1, MAX_ROWS) as usize;
+    let limit = ROWS.resolve_usize(args.limit);
     let offset = args.offset.unwrap_or(0) as usize;
 
     let resource = client.resource_show(resource_id).await?;
@@ -493,10 +495,12 @@ pub struct PdfArgs {
     pub pages: Option<u32>,
 }
 
-/// Largest page window a single call may return.
-const MAX_PAGES: u32 = 50;
-/// Default page window.
-const DEFAULT_PAGES: u32 = 10;
+/// The page window: 10 pages unasked, 50 at most.
+///
+/// Smaller than the row window because a page of a government report is far
+/// more text than a row of a table, and the budget being spent is the model's
+/// context.
+const PAGES: Window = Window::new(10, 50);
 
 /// Download a PDF resource and return its text.
 ///
@@ -511,7 +515,7 @@ pub async fn read_pdf(
     args: &PdfArgs,
 ) -> Result<ResultEnvelope<PdfResult>, ToolFailure> {
     let resource_id = discovery::checked_resource_id(&args.resource_id)?;
-    let pages = args.pages.unwrap_or(DEFAULT_PAGES).clamp(1, MAX_PAGES) as usize;
+    let pages = PAGES.resolve_usize(args.pages);
 
     let resource = client.resource_show(resource_id).await?;
 
@@ -715,6 +719,35 @@ mod tests {
     )]
 
     use super::*;
+
+    #[test]
+    fn both_row_tools_document_the_window_they_apply() {
+        for stated in [
+            tn_mcp_common::documented::<QueryArgs>("limit")
+                .expect("`limit` is an argument of `QueryArgs`"),
+            tn_mcp_common::documented::<ReadArgs>("limit")
+                .expect("`limit` is an argument of `ReadArgs`"),
+        ] {
+            assert!(
+                ROWS.is_stated_by(&stated),
+                "a row tool says `{stated}`, but returns {} unasked and {} at most",
+                ROWS.default_size(),
+                ROWS.max_size()
+            );
+        }
+    }
+
+    #[test]
+    fn read_pdf_resource_documents_the_window_it_applies() {
+        let stated = tn_mcp_common::documented::<PdfArgs>("pages")
+            .expect("`pages` is an argument of `PdfArgs`");
+        assert!(
+            PAGES.is_stated_by(&stated),
+            "read_pdf_resource says `{stated}`, but returns {} unasked and {} at most",
+            PAGES.default_size(),
+            PAGES.max_size()
+        );
+    }
 
     /// [`super::cell_to_json`] with a throwaway sanitiser.
     ///
@@ -930,12 +963,13 @@ mod tests {
 
     #[test]
     fn the_row_window_stays_inside_the_security_budget() {
-        // If MAX_ROWS ever exceeded the budget, a single call could return
+        // If the ceiling ever exceeded the budget, a single call could return
         // more than the security layer says a tool result may contain.
         let budget = Budget::default();
         assert!(
-            MAX_ROWS as usize <= budget.max_rows,
-            "MAX_ROWS {MAX_ROWS} exceeds the {} row budget",
+            ROWS.max_size() as usize <= budget.max_rows,
+            "a {}-row ceiling exceeds the {} row budget",
+            ROWS.max_size(),
             budget.max_rows
         );
     }

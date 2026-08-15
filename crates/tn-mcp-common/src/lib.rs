@@ -41,6 +41,9 @@
 //!   provenance, and what is wrong with it. The corpus is full of results that
 //!   are correct and misleading at once, so [`Caveat`] is a first-class part of
 //!   the return type rather than a note in a description.
+//! - [`Window`] — how many rows a tool returns when the caller does not say.
+//!   Ten tools wrote `unwrap_or(d).clamp(1, m)` by hand, six distinct literal
+//!   pairs; the numbers should differ per tool, the arithmetic should not.
 //! - [`ServerIdentity`] — `get_info`, with the protocol version pinned to
 //!   `2026-07-28`. It has to be set explicitly: rmcp's `LATEST` is `2025-11-25`.
 
@@ -58,11 +61,13 @@ pub mod instrument;
 
 mod envelope;
 mod identity;
+mod window;
 
 pub use envelope::{Caveat, Provenance, ResultEnvelope};
 pub use error::{ToolErrorKind, ToolFailure, describe_with_causes};
 pub use identity::ServerIdentity;
 pub use instrument::dispatch;
+pub use window::{Window, documented};
 
 /// Shorthand for a tool body that may fail.
 pub type ToolResult<T> = Result<T, ToolFailure>;

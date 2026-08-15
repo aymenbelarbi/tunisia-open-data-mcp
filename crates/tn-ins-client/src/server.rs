@@ -27,7 +27,7 @@ use rmcp::{tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Cache, CachePolicy, Clock as _, SystemClock, policy::presets};
-use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure};
+use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser, validate};
 
 use crate::catalogue::Catalogue;
@@ -162,6 +162,13 @@ pub struct CubeArgs {
     /// Cube id, such as `C_NSO`. Get one from `list_ins_cubes`.
     pub cube: String,
 }
+
+/// The hit window for indicator search.
+///
+/// Narrow on purpose. A search over a seven-level dimension tree returns names
+/// that repeat across branches, and fifty near-identical hits is worse for the
+/// caller than ten — the answer is a better query, not a longer list.
+const SEARCH_HITS: Window = Window::new(10, 50);
 
 /// Arguments for indicator search.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -447,7 +454,7 @@ impl InsMcpServer {
         };
 
         let elements = self.dimension(&cube.id, &dimension_id).await?;
-        let limit = args.limit.unwrap_or(10).clamp(1, 50) as usize;
+        let limit = SEARCH_HITS.resolve_usize(args.limit);
         // Indicator names, their paths through the tree and the attribution
         // line are all free text out of the portal's dimension XML.
         let mut clean = Sanitiser::new(Budget::default());
@@ -813,6 +820,18 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    #[test]
+    fn search_ins_indicators_documents_the_window_it_applies() {
+        let stated = tn_mcp_common::documented::<SearchArgs>("limit")
+            .expect("`limit` is an argument of `SearchArgs`");
+        assert!(
+            SEARCH_HITS.is_stated_by(&stated),
+            "search_ins_indicators says `{stated}`, but returns {} unasked and {} at most",
+            SEARCH_HITS.default_size(),
+            SEARCH_HITS.max_size()
+        );
+    }
 
     #[test]
     fn the_tool_catalog_is_sorted_and_every_tool_has_a_schema() {

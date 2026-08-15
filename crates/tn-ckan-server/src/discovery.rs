@@ -34,15 +34,13 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{CkanClient, Package, Resource, SearchQuery};
-use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser, redact_url, validate};
 
 use crate::profile::{PortalId, PortalProfile};
 
-/// Largest page a single search may return.
-const MAX_LIMIT: u32 = 50;
-/// Default page size.
-const DEFAULT_LIMIT: u32 = 10;
+/// The search-result window: 10 datasets unasked, 50 at most.
+const RESULTS: Window = Window::new(10, 50);
 
 /// Measured coverage of the sparse scheming filters on the national catalog.
 ///
@@ -273,7 +271,7 @@ pub(crate) async fn search(
     profile: &PortalProfile,
     args: &SearchArgs,
 ) -> Result<ResultEnvelope<SearchResults>, ToolFailure> {
-    let limit = args.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
+    let limit = RESULTS.resolve(args.limit);
     let offset = args.offset.unwrap_or(0);
 
     let (filters, mut caveats) = build_filters(args)?;
@@ -493,6 +491,18 @@ mod tests {
     )]
 
     use super::*;
+
+    #[test]
+    fn search_datasets_documents_the_window_it_applies() {
+        let stated = tn_mcp_common::documented::<SearchArgs>("limit")
+            .expect("`limit` is an argument of `SearchArgs`");
+        assert!(
+            RESULTS.is_stated_by(&stated),
+            "search_datasets says `{stated}`, but returns {} unasked and {} at most",
+            RESULTS.default_size(),
+            RESULTS.max_size()
+        );
+    }
 
     #[test]
     fn sparse_filters_always_carry_a_coverage_caveat() {

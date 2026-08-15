@@ -55,7 +55,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{CkanClient, DatastoreQuery, SearchQuery};
-use tn_mcp_common::{Caveat, ResultEnvelope, ToolFailure};
+use tn_mcp_common::{Caveat, ResultEnvelope, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::columns::{Field, fold, resolve};
@@ -118,6 +118,13 @@ pub const WATER_RESOURCES: Subject = Subject {
     label: "water resources",
     terms: "text:eau OR text:barrage OR text:nappe OR text:irrigation OR text:puits",
 };
+
+/// The table window.
+///
+/// Its ceiling is [`INSPECT_LIMIT`] rather than a number of its own: a caller
+/// cannot be given more tables than the tool fetched schemas for, so the two
+/// must not be able to drift apart.
+const TABLES: Window = Window::new(10, INSPECT_LIMIT as u32);
 
 /// Arguments to the two discovery tools.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
@@ -239,7 +246,7 @@ pub async fn find_tables(
     subject: Subject,
     args: &DataArgs,
 ) -> Result<ResultEnvelope<DataTables>, ToolFailure> {
-    let limit = args.limit.unwrap_or(10).clamp(1, INSPECT_LIMIT as u32) as usize;
+    let limit = TABLES.resolve_usize(args.limit);
 
     // This tool's entire output is portal-authored strings — the column names
     // *are* the answer, because the crop and the unit are written into them.
@@ -439,6 +446,25 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    #[test]
+    fn the_agridata_table_tools_document_the_window_they_apply() {
+        // `list_agricultural_data` and `list_water_data` share `DataArgs`.
+        let stated = tn_mcp_common::documented::<DataArgs>("limit")
+            .expect("`limit` is an argument of `DataArgs`");
+        assert!(
+            TABLES.is_stated_by(&stated),
+            "the agridata table tools say `{stated}`, but return {} unasked and {} at most",
+            TABLES.default_size(),
+            TABLES.max_size()
+        );
+    }
+
+    #[test]
+    fn the_table_window_cannot_promise_more_than_is_inspected() {
+        // A caller cannot be handed more tables than schemas were fetched for.
+        assert_eq!(TABLES.max_size() as usize, INSPECT_LIMIT);
+    }
 
     fn cols(names: &[&str]) -> Vec<String> {
         names.iter().map(|s| (*s).to_owned()).collect()

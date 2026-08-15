@@ -10,7 +10,7 @@ use rmcp::{tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
-use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure};
+use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser, validate};
 use tn_tabular::{Cell, HeaderConfidence, IngestLimits, TabularFormat, TabularTable};
 
@@ -76,6 +76,13 @@ pub struct InventoryTable {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub next_offset: Option<u32>,
 }
+
+/// The row window for reading an inventory.
+///
+/// 500 is generous because these are whole spreadsheets an agency uploaded and
+/// a caller reading one usually wants it, but the sheet still has to fit an
+/// MCP response.
+const READ_ROWS: Window = Window::new(50, 500);
 
 /// Arguments for reading an inventory.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -252,7 +259,7 @@ impl EnvironnementMcpServer {
             });
         }
 
-        let limit = args.limit.unwrap_or(50).clamp(1, 500) as usize;
+        let limit = READ_ROWS.resolve_usize(args.limit);
         let offset = args.offset.unwrap_or(0) as usize;
         let total = table.row_count();
 
@@ -439,6 +446,21 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    #[test]
+    fn read_environment_inventory_documents_the_window_it_applies() {
+        // The numbers are typed twice: once in `READ_ROWS`, once in the doc
+        // comment the model reads. Nothing but this makes them agree, and a
+        // tool advertising a limit it does not honour misleads silently.
+        let stated = tn_mcp_common::documented::<ReadArgs>("limit")
+            .expect("`limit` is an argument of `ReadArgs`");
+        assert!(
+            READ_ROWS.is_stated_by(&stated),
+            "read_environment_inventory says `{stated}`, but returns {} unasked and {} at most",
+            READ_ROWS.default_size(),
+            READ_ROWS.max_size()
+        );
+    }
 
     #[test]
     fn the_tool_catalog_is_sorted_with_output_schemas() {

@@ -1,0 +1,267 @@
+//! How many rows a tool returns when the caller does not say.
+//!
+//! # The answer that was being re-decided ten times
+//!
+//! Every tool taking a `limit` wrote the same line with different numbers:
+//!
+//! ```text
+//! let limit = args.limit.unwrap_or(50).clamp(1, 200) as usize;
+//! ```
+//!
+//! Ten sites across seven files, six distinct literal pairs. The *literals*
+//! should differ — a tool reading 929 monument rows and a tool describing 25
+//! agridata schemas want different windows, and those numbers belong next to
+//! the tool. The **arithmetic** should not be retyped, and neither should the
+//! decision about what `limit: 0` means.
+//!
+//! This is the same shape as three defects already fixed in this project: the
+//! accent fold copied three times with a bug in one, five envelope helpers of
+//! which two forgot the source URL, and the sanitiser that five modules
+//! skipped. Each was one answer re-decided per tool until it stopped agreeing
+//! with itself.
+//!
+//! # `limit: 0` clamps to one, and that is deliberately preserved
+//!
+//! Not because it is obviously right — a caller sending `0` more likely means
+//! "no limit" or made a mistake, and one row is a strange answer to either.
+//! Because it is what all ten sites already did, and changing the behaviour of
+//! ten tools while consolidating them would hide a semantic change inside a
+//! refactor. The behaviour is now stated in one place and pinned by
+//! [`tests::zero_clamps_to_one_rather_than_falling_back_to_the_default`], so
+//! changing it later is a decision someone makes on purpose.
+
+/// The row window a tool offers: what it returns unasked, and its ceiling.
+///
+/// ```
+/// use tn_mcp_common::Window;
+///
+/// const SITES: Window = Window::new(50, 200);
+/// assert_eq!(SITES.resolve(None), 50);        // unasked
+/// assert_eq!(SITES.resolve(Some(10)), 10);    // asked, inside the window
+/// assert_eq!(SITES.resolve(Some(9_999)), 200); // asked for more than exists
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Window {
+    default: u32,
+    max: u32,
+}
+
+impl Window {
+    /// A window with `default` unasked and `max` as the ceiling.
+    ///
+    /// # Panics
+    ///
+    /// If `default` is outside `1..=max`, which would mean a tool's documented
+    /// default is not a value it will actually return. `const` so this fires at
+    /// compile time wherever the window is a constant — which is every current
+    /// caller.
+    #[must_use]
+    pub const fn new(default: u32, max: u32) -> Self {
+        assert!(
+            default >= 1 && default <= max,
+            "a tool's default must be a value it can actually return"
+        );
+        Self { default, max }
+    }
+
+    /// The window a caller gets, as `u32`.
+    #[must_use]
+    pub const fn resolve(self, requested: Option<u32>) -> u32 {
+        match requested {
+            None => self.default,
+            Some(n) if n < 1 => 1,
+            Some(n) if n > self.max => self.max,
+            Some(n) => n,
+        }
+    }
+
+    /// The window a caller gets, as `usize`.
+    ///
+    /// Eight of the ten call sites this replaced ended in `as usize`, and two
+    /// did not. Offering both stops the cast being re-added by hand.
+    #[must_use]
+    pub fn resolve_usize(self, requested: Option<u32>) -> usize {
+        self.resolve(requested) as usize
+    }
+
+    /// What this tool returns when the caller does not ask.
+    #[must_use]
+    pub const fn default_size(self) -> u32 {
+        self.default
+    }
+
+    /// The most this tool will return.
+    #[must_use]
+    pub const fn max_size(self) -> u32 {
+        self.max
+    }
+
+    /// Whether a parameter description states this window.
+    ///
+    /// The description is what the model reads; the window is what the code
+    /// does. Nothing makes them agree — the numbers are typed twice, once in a
+    /// doc comment and once in a constant — so a tool that advertises
+    /// `1–200, defaults to 50` while returning at most 100 is a plain drift
+    /// bug, and an invisible one: the caller is told a limit that is not the
+    /// limit.
+    ///
+    /// The check is deliberately loose. It asks whether both numbers appear in
+    /// the text as whole numbers, not that the prose has any particular shape,
+    /// because the descriptions are written for a reader and should stay free
+    /// to be. It will not catch a description that names the right numbers in
+    /// the wrong roles; it does catch every case where one of them was changed
+    /// and the other was not, which is the failure that actually happens.
+    #[must_use]
+    pub fn is_stated_by(self, description: &str) -> bool {
+        let numbers: Vec<u32> = description
+            .split(|c: char| !c.is_ascii_digit())
+            .filter(|run| !run.is_empty())
+            .filter_map(|run| run.parse().ok())
+            .collect();
+        numbers.contains(&self.default) && numbers.contains(&self.max)
+    }
+}
+
+/// What a tool tells the model about one of its arguments.
+///
+/// The title and description schemars derived from the doc comment on
+/// `property`, joined. Both halves, because schemars splits a doc comment at
+/// its first blank line and puts the halves in different fields — so a guard
+/// reading only `description` would miss the numbers in every doc comment that
+/// has a second paragraph.
+///
+/// `None` when `T` has no such property — which, for a caller checking a
+/// documented limit, means the field was renamed and the check is now looking
+/// at nothing. A guard that passed in that case would be worse than no guard,
+/// so this does not fall back to an empty string.
+#[must_use]
+pub fn documented<T: schemars::JsonSchema>(property: &str) -> Option<String> {
+    let schema = schemars::schema_for!(T);
+    let field = schema.as_value().get("properties")?.get(property)?;
+    Some(
+        ["title", "description"]
+            .iter()
+            .filter_map(|key| field.get(key).and_then(serde_json::Value::as_str))
+            .collect::<Vec<_>>()
+            .join(" "),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    const W: Window = Window::new(50, 200);
+
+    #[test]
+    fn absent_yields_the_default() {
+        assert_eq!(W.resolve(None), 50);
+        assert_eq!(W.resolve_usize(None), 50);
+    }
+
+    #[test]
+    fn a_request_inside_the_window_is_honoured_exactly() {
+        for n in [1, 2, 49, 50, 51, 199, 200] {
+            assert_eq!(W.resolve(Some(n)), n, "{n} is inside the window");
+        }
+    }
+
+    #[test]
+    fn a_request_beyond_the_ceiling_is_capped_rather_than_refused() {
+        // Capping rather than erroring is what every site did, and it is right:
+        // a caller asking for more than exists wants what exists, not a fault.
+        assert_eq!(W.resolve(Some(201)), 200);
+        assert_eq!(W.resolve(Some(u32::MAX)), 200);
+    }
+
+    #[test]
+    fn zero_clamps_to_one_rather_than_falling_back_to_the_default() {
+        // The behaviour of all ten sites this replaced, pinned rather than
+        // quietly changed. See the module documentation: `0` arguably ought to
+        // mean the default, and deciding that is a change to make on purpose
+        // rather than inside a refactor.
+        assert_eq!(W.resolve(Some(0)), 1);
+        assert_ne!(W.resolve(Some(0)), W.resolve(None));
+    }
+
+    #[test]
+    fn a_window_of_one_is_coherent() {
+        const ONE: Window = Window::new(1, 1);
+        assert_eq!(ONE.resolve(None), 1);
+        assert_eq!(ONE.resolve(Some(0)), 1);
+        assert_eq!(ONE.resolve(Some(99)), 1);
+    }
+
+    #[test]
+    fn the_accessors_report_what_was_configured() {
+        // Tool descriptions quote these numbers to the model. If they drifted
+        // from the window, the description would advertise a limit the tool
+        // does not have.
+        assert_eq!(W.default_size(), 50);
+        assert_eq!(W.max_size(), 200);
+    }
+
+    #[test]
+    #[should_panic(expected = "a tool's default must be a value it can actually return")]
+    fn a_default_above_the_ceiling_is_rejected() {
+        // `Window::new(100, 50)` says "returns 100 by default, at most 50",
+        // which is not a window. Caught at compile time for `const` callers.
+        let _ = Window::new(100, 50);
+    }
+
+    #[test]
+    #[should_panic(expected = "a tool's default must be a value it can actually return")]
+    fn a_zero_default_is_rejected() {
+        let _ = Window::new(0, 50);
+    }
+
+    #[test]
+    fn a_description_naming_both_numbers_states_the_window() {
+        assert!(W.is_stated_by("Rows to return, 1–200. Defaults to 50."));
+        assert!(W.is_stated_by("At most 200; 50 unless you say otherwise."));
+    }
+
+    #[test]
+    fn a_description_that_kept_the_old_ceiling_does_not() {
+        // The drift this exists to catch: the constant was lowered, the doc
+        // comment beside it was not, and the tool now advertises a limit it
+        // will not honour.
+        const NARROWED: Window = Window::new(50, 100);
+        assert!(!NARROWED.is_stated_by("Rows to return, 1–200. Defaults to 50."));
+    }
+
+    #[test]
+    fn a_number_is_not_matched_by_a_longer_one_containing_it() {
+        // `5` must not be found inside `50`, or every guard passes vacuously.
+        const FIVE: Window = Window::new(5, 200);
+        assert!(!FIVE.is_stated_by("Rows to return, 1–200. Defaults to 50."));
+        assert!(FIVE.is_stated_by("Rows to return, 1–200. Defaults to 5."));
+    }
+
+    #[derive(schemars::JsonSchema)]
+    #[allow(dead_code)]
+    struct Args {
+        /// Rows to return, 1–200. Defaults to 50.
+        ///
+        /// A second paragraph, which schemars puts in a different field from
+        /// the first — the reason `documented` reads both.
+        limit: Option<u32>,
+    }
+
+    #[test]
+    fn documented_reads_the_whole_doc_comment_not_just_its_tail() {
+        let text = documented::<Args>("limit").expect("`limit` is a property of `Args`");
+        assert!(text.contains("1–200"), "lost the first paragraph: {text}");
+        assert!(text.contains("second paragraph"), "lost the rest: {text}");
+        assert!(W.is_stated_by(&text));
+    }
+
+    #[test]
+    fn a_property_that_does_not_exist_yields_nothing_rather_than_nothing_to_check() {
+        // A guard silently passing because the field it names was renamed would
+        // be worse than no guard, so this is `None` and not an empty string.
+        assert_eq!(documented::<Args>("offset"), None);
+    }
+}

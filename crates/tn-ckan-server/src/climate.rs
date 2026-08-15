@@ -75,7 +75,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{CkanClient, DatastoreQuery, SearchQuery};
-use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::profile::{PortalId, PortalProfile};
@@ -119,6 +119,12 @@ pub struct StationArgs {
     #[serde(default)]
     pub query: Option<String>,
 }
+
+/// The observation window.
+///
+/// Wider than the place-finding tools because these are dated readings and a
+/// caller plotting a series wants the series, not a sample of it.
+const OBSERVATIONS: Window = Window::new(100, 500);
 
 /// Arguments to `get_climate_observations`.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
@@ -614,7 +620,7 @@ pub async fn observations(
         }
     };
 
-    let limit = args.limit.unwrap_or(100).clamp(1, 500) as usize;
+    let limit = OBSERVATIONS.resolve_usize(args.limit);
 
     // Filter by measurement upstream when one was named: it turns ~30,000 rows
     // into a few thousand and costs the portal less. An equality filter needs
@@ -817,6 +823,18 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    #[test]
+    fn get_climate_observations_documents_the_window_it_applies() {
+        let stated = tn_mcp_common::documented::<ObservationArgs>("limit")
+            .expect("`limit` is an argument of `ObservationArgs`");
+        assert!(
+            OBSERVATIONS.is_stated_by(&stated),
+            "get_climate_observations says `{stated}`, but returns {} unasked and {} at most",
+            OBSERVATIONS.default_size(),
+            OBSERVATIONS.max_size()
+        );
+    }
 
     /// [`super::observation_from_row`] with a throwaway sanitiser.
     ///

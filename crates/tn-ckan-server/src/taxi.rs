@@ -50,7 +50,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{CkanClient, DatastoreQuery};
-use tn_mcp_common::{Caveat, ResultEnvelope, ToolFailure};
+use tn_mcp_common::{Caveat, ResultEnvelope, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::columns::fold;
@@ -65,6 +65,13 @@ const DATASET: &str = "taxis-collectifs";
 /// this reads everything with room to spare — and the cap is still stated when
 /// it bites, because a portal that grows should not silently truncate.
 const ROWS_PER_RESOURCE: u32 = 500;
+
+/// The line window.
+///
+/// The whole dataset is 1,251 lines across 24 governorates, so 200 is roughly
+/// "one governorate's worth" — the granularity a caller asking about taxi
+/// routes actually works at.
+const LINES: Window = Window::new(50, 200);
 
 /// Arguments to `find_taxi_lines`.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
@@ -184,7 +191,7 @@ pub async fn find_lines(
     client: &Arc<CkanClient>,
     args: &TaxiArgs,
 ) -> Result<ResultEnvelope<TaxiLines>, ToolFailure> {
-    let limit = args.limit.unwrap_or(50).clamp(1, 200) as usize;
+    let limit = LINES.resolve_usize(args.limit);
     // Every string below is portal-authored: route descriptions written by
     // twenty different governorate offices, in two scripts, at whatever length
     // they chose. It is the least structured text this family returns, and
@@ -365,6 +372,18 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    #[test]
+    fn find_taxi_lines_documents_the_window_it_applies() {
+        let stated = tn_mcp_common::documented::<TaxiArgs>("limit")
+            .expect("`limit` is an argument of `TaxiArgs`");
+        assert!(
+            LINES.is_stated_by(&stated),
+            "find_taxi_lines says `{stated}`, but returns {} unasked and {} at most",
+            LINES.default_size(),
+            LINES.max_size()
+        );
+    }
 
     fn line(description: &str, governorate: Option<&str>) -> TaxiLine {
         TaxiLine {

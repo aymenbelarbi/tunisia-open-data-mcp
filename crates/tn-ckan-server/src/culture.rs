@@ -33,7 +33,7 @@ use rmcp::handler::server::wrapper::Json;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_ckan_client::CkanClient;
-use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure};
+use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::columns::Field;
@@ -45,6 +45,13 @@ use crate::resource_map::{MappedResource, ResourceMap, validate};
 /// reads everything rather than paging. Fetching the lot once and filtering
 /// locally is fewer requests to a portal that 503s than paging would be.
 const ROWS_PER_RESOURCE: u32 = 1_000;
+
+/// The result window shared by both tools.
+///
+/// 200 covers the largest pinned resource's 929 rows only in part, which is the
+/// point: a caller asking "what museums are near here" wants the nearest few,
+/// and the ordering already puts those first.
+const FOUND: Window = Window::new(50, 200);
 
 /// Arguments shared by both tools.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -330,7 +337,7 @@ pub async fn find_in(
 
     let near = origin(args)?;
     let within_km = args.within_km.unwrap_or(25.0).max(0.0);
-    let limit = args.limit.unwrap_or(50).clamp(1, 200) as usize;
+    let limit = FOUND.resolve_usize(args.limit);
     let needle = args.query.as_deref().map(fold);
 
     // Names, venues and categories are typed by whoever published the resource.
@@ -520,6 +527,20 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    #[test]
+    fn both_place_finders_document_the_window_they_apply() {
+        // `find_cultural_places` and `find_transport_points` share `FindArgs`,
+        // so they share one description and one window.
+        let stated = tn_mcp_common::documented::<FindArgs>("limit")
+            .expect("`limit` is an argument of `FindArgs`");
+        assert!(
+            FOUND.is_stated_by(&stated),
+            "the place finders say `{stated}`, but return {} unasked and {} at most",
+            FOUND.default_size(),
+            FOUND.max_size()
+        );
+    }
 
     /// [`super::place_from_row`] with a throwaway sanitiser.
     ///
