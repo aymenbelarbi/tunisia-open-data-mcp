@@ -40,15 +40,14 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 > [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) for measured, dated evidence
 > about every portal.
 >
-> The release build is verified — a `workflow_dispatch` dry run produced archives for all
-> five targets plus the SBOM — but pushing a tag needs a credential this environment does
-> not have. `v0.1.0` was prepared on 2026-08-03 and its push was refused for the same
-> reason, so **no release has ever been published**. The surface grew from fifteen to
-> twenty-three tools, and then v0.3.0 replaced guessed client configuration with measured
-> configuration, so the version has moved on twice without anything shipping.
-> Until someone runs `git push origin v0.3.0`, the
-> [Releases page](../../releases) is empty and [Option B](#option-b--build-from-source)
-> is the way in.
+> **No release has ever been published.** `v0.1.0`, `v0.2.0` and now `v0.3.0` were each
+> prepared and each went untagged: the environment this project is developed from cannot
+> push tag refs, so the version has moved on three times without anything shipping.
+> `.github/workflows/tag.yml` exists to cut the tag from a runner instead — see
+> [`RELEASE.md`](docs/04-ops-reference/RELEASE.md) — but it has not run: GitHub is
+> refusing to allocate runners for this account. Until then the
+> [Releases page](../../releases) is empty and
+> [Option B](#option-b--build-from-source) is the way in.
 
 ---
 

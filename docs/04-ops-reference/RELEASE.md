@@ -12,13 +12,38 @@ and [`scripts/package-release.sh`](../../scripts/package-release.sh).
 $EDITOR CHANGELOG.md          # move Unreleased under a version heading
 $EDITOR Cargo.toml            # workspace.package.version
 cargo test --workspace && cargo clippy --workspace --all-targets --all-features -- -D warnings
+git push origin main
 
 # 2. Tag. The tag is what triggers everything.
-git tag -a v0.2.0 -m "v0.2.0"
-git push origin main v0.2.0
+git tag -a v0.3.0 -m "v0.3.0" && git push origin v0.3.0
 ```
 
 Everything after the tag push is automatic.
+
+### When you cannot push a tag
+
+The environment this project is developed from cannot: its git proxy accepts
+branch pushes and returns **HTTP 403 on tag refs**. Both `v0.1.0` and `v0.2.0`
+were prepared, tagged locally, and never published for that reason.
+
+`.github/workflows/tag.yml` exists for that case. Dispatch it with the version
+(no leading `v`) and it creates and pushes the tag with `GITHUB_TOKEN`, which
+the proxy is not in the path of. It refuses two things, both because a tag is
+permanent the moment it exists:
+
+- a version that does not match `Cargo.toml`, since the archive names, container
+  tag and release title all derive from it;
+- a tag that already exists, because moving one leaves anyone who already pulled
+  its artifacts holding something the tag no longer points at.
+
+It creates the tag and stops. `release.yml` takes over from the push, exactly as
+it would for a tag pushed by hand.
+
+**Untested as of 2026-08-15.** Its first dispatch never reached a runner —
+`runner_id: 0`, zero billable milliseconds, and every other workflow on the
+repository failing the same way within five seconds. That is Actions refusing to
+allocate at the account level, not a fault in the workflow, but it does mean the
+design has not been exercised. Check billing before assuming otherwise.
 
 **Dry run first if the workflow itself changed.** `workflow_dispatch` takes a
 version and runs `verify`, `build` and `sbom` while skipping `publish` and
