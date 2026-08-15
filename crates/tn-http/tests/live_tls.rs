@@ -11,21 +11,28 @@
 //! cargo test -p tn-http --features live-tests -- --nocapture
 //! ```
 //!
-//! # These tests are sensitive to TLS-intercepting proxies
+//! # Check the peer's issuer before believing a result
 //!
-//! Anything that re-terminates TLS — a corporate middlebox, or the egress proxy used by
-//! some CI sandboxes — substitutes its own certificate chain, which makes every
-//! trust-anchor assertion here a statement about the proxy rather than about the portal.
-//! Measured in one such environment:
+//! Anything that re-terminates TLS substitutes its own chain, and every
+//! trust-anchor assertion here then describes the middlebox instead of the
+//! portal. That is a real hazard and the reason for the rule below.
 //!
-//! | Test | Real portal certs visible | Behind a re-terminating proxy |
-//! |---|---|---|
-//! | pinned / no-pin control | meaningful | meaningful only if that host is passed through |
-//! | `agridata_needs_no_pin` | passes | may fail with `NameConstraintViolation` from the *proxy's* CA |
+//! It is also an explanation that was reached for too quickly. `agridata` and
+//! `transport` failed here with `NameConstraintViolation`, the failure was
+//! attributed to interception, both tests were ignored, and both portals were
+//! recorded as unreachable — for nine days, on no evidence beyond the symptom
+//! being consistent with the theory. It was the portals' own chain all along;
+//! `tuntrust_chain.rs` reproduces the rejection from a recorded copy of it with
+//! no network at all.
 //!
-//! Run these against an unintercepted network. Where a result looks like a portal defect,
-//! confirm the peer's issuer with
-//! `openssl s_client -connect <host>:443 -servername <host>` before believing it.
+//! So: confirm the issuer before concluding anything, in both directions.
+//!
+//! ```sh
+//! openssl s_client -proxy "${HTTPS_PROXY#http://}" -connect <host>:443 -servername <host>
+//! ```
+//!
+//! If the subject and issuer are the portal's, the result is about the portal —
+//! whatever else is between you and it.
 
 #![cfg(feature = "live-tests")]
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
@@ -99,8 +106,17 @@ async fn without_the_pin_the_broken_chain_is_rejected() {
     let result: Result<serde_json::Value, HttpError> = client.get_json(&url).await;
 
     match result {
-        Err(HttpError::Transport { .. }) => { /* expected: the chain cannot be built */ }
-        Err(other) => panic!("expected a transport/TLS failure, got: {other}"),
+        // `UnknownIssuer` — not merely "something failed". Before
+        // `CertificateRejected` existed this arm could only assert
+        // `Transport`, which a DNS outage or a reset would also satisfy: the
+        // control would have passed on a day the portal was simply down, and
+        // reported that the pin was still needed without having tested it.
+        Err(HttpError::CertificateRejected { detail, .. }) => assert!(
+            detail.contains("UnknownIssuer"),
+            "the chain should fail because the intermediate is missing, not for some \
+             other reason: {detail}"
+        ),
+        Err(other) => panic!("expected the certificate to be refused, got: {other}"),
         Ok(_) => panic!(
             "catalog.data.gov.tn verified WITHOUT the pinned intermediate. \
              The portal appears to have fixed its chain — retire TlsProfile::Pinned and \
@@ -109,15 +125,22 @@ async fn without_the_pin_the_broken_chain_is_rejected() {
     }
 }
 
-/// agridata has a valid chain and must work on the standard trust store.
+/// agridata's chain is not one this client will build. **This test is wrong.**
 ///
-/// Ignored by default: this assertion is about trust anchors, so any environment that
-/// re-terminates TLS answers it about the middlebox instead. Observed failing with
-/// `InvalidCertificate(NameConstraintViolation)` behind one such proxy while succeeding
-/// on the same machine with proxy environment variables unset — the portal was never the
-/// problem. Run with `--include-ignored` on an unintercepted network.
+/// It asserts the portal "must work on the standard trust store", and its
+/// `#[ignore]` used to blame TLS-intercepting proxies for the failure. Neither
+/// survived being checked: `tuntrust_chain.rs` takes agridata's own recorded
+/// chain and reproduces the rejection with no network at all. The intermediate
+/// carries a critical name-constraints extension with a `directoryName`
+/// subtree that rustls-webpki will not evaluate, so it fails closed.
+///
+/// Left in place, ignored, rather than deleted or quietly inverted: what this
+/// client should do about a portal it cannot verify is an open decision — pin
+/// the chain as `catalog.data.gov.tn`'s Sectigo intermediate is pinned, or
+/// leave the portal unreachable and say so — and it is not one to settle inside
+/// a test. Whichever way it goes, this test changes with it.
 #[tokio::test]
-#[ignore = "trust-anchor assertion; unreliable behind TLS-intercepting proxies"]
+#[ignore = "this client refuses agridata's certificate; see tuntrust_chain.rs for why"]
 async fn agridata_needs_no_pin() {
     let client = PortalClient::for_host(
         "catalog.agridata.tn",

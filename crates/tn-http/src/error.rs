@@ -38,7 +38,42 @@ pub enum HttpError {
         host: String,
     },
 
-    /// The request never produced a response: DNS, connect, TLS or read failure.
+    /// The portal answered, and this client refused its certificate.
+    ///
+    /// # Why this is not [`Self::Transport`]
+    ///
+    /// It was, until 2026-08-15, and that cost two portals their reachability.
+    /// A rejected certificate is the opposite of a transport failure in both
+    /// respects that matter:
+    ///
+    /// - **Who failed.** The portal is up, listening, and completed a TLS
+    ///   handshake. Reporting it as "transport failure contacting X" points the
+    ///   reader at the portal for a decision this client made.
+    /// - **What to do.** Every other transport failure might succeed on a
+    ///   retry. This one cannot: the same chain will be presented and the same
+    ///   verifier will reject it. It was retried five times, with backoff,
+    ///   against a public service, every time.
+    ///
+    /// The consequence was recorded in `fixtures/portals/characterisation-2026-08-06.json`
+    /// as `agridata` and `transport` having *"refused the connection at
+    /// concurrency 1"*, and in issue #47 as two portals that *"do not answer"*.
+    /// Both answer. Their certificates chain through `TunTrust Services CA`,
+    /// whose critical name-constraints extension names a `directoryName`
+    /// subtree that `rustls-webpki` will not evaluate, so it fails closed —
+    /// correctly, and with nothing whatever to do with the portals being up.
+    #[error("{host} presented a certificate this client will not accept: {detail}")]
+    CertificateRejected {
+        /// The host being contacted.
+        host: String,
+        /// The verifier's own words. Not interpreted: the point of recording it
+        /// verbatim is that the next reader can look it up.
+        detail: String,
+    },
+
+    /// The request never produced a response: DNS, connect or read failure.
+    ///
+    /// Not certificate rejection — that is [`Self::CertificateRejected`], for
+    /// the reasons given there.
     #[error("transport failure contacting {host} after {attempts} attempt(s)")]
     Transport {
         /// The host being contacted.
@@ -123,5 +158,94 @@ impl HttpError {
             self,
             Self::Transport { .. } | Self::UpstreamServerError { .. } | Self::RateLimited { .. }
         )
+    }
+
+    /// Read a request failure as a certificate rejection, if that is what it is.
+    ///
+    /// # Why this digs through the error chain instead of matching a string
+    ///
+    /// The verifier's verdict is four levels down — `reqwest::Error` →
+    /// `hyper_util` connect error → `std::io::Error` with `kind: InvalidData` →
+    /// the [`rustls::Error`] itself, reachable through
+    /// [`std::io::Error::get_ref`]. Nothing above the bottom layer says
+    /// "certificate": the top-level display is `error sending request`.
+    ///
+    /// So this downcasts to the real type rather than searching the formatted
+    /// text for a word. A string match would silently stop working the day
+    /// rustls rewrites a message, and would silently start matching the day a
+    /// portal serves a 500 whose body mentions certificates.
+    ///
+    /// `None` for every other failure, including the ones that *are* transport
+    /// problems — this is a narrowing, not a reclassification of everything.
+    #[must_use]
+    pub fn certificate_rejection(host: &str, source: &reqwest::Error) -> Option<Self> {
+        let mut next: Option<&(dyn std::error::Error + 'static)> = Some(source);
+        while let Some(error) = next {
+            let rustls = error
+                .downcast_ref::<rustls::Error>()
+                .or_else(|| {
+                    error
+                        .downcast_ref::<std::io::Error>()
+                        .and_then(std::io::Error::get_ref)
+                        .and_then(|inner| inner.downcast_ref::<rustls::Error>())
+                })
+                .filter(|e| matches!(e, rustls::Error::InvalidCertificate(_)));
+
+            if let Some(rustls) = rustls {
+                return Some(Self::CertificateRejected {
+                    host: host.to_owned(),
+                    detail: rustls.to_string(),
+                });
+            }
+            next = error.source();
+        }
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    #[test]
+    fn a_refused_certificate_is_never_retried() {
+        // The whole reason for the variant. Retrying it cannot succeed: the
+        // same chain is presented and the same verifier rejects it. It was
+        // retried five times, with backoff, against a public service.
+        let refused = HttpError::CertificateRejected {
+            host: "catalog.agridata.tn".to_owned(),
+            detail: "invalid peer certificate: Other(NameConstraintViolation)".to_owned(),
+        };
+        assert!(!refused.is_transient());
+
+        // And the message must not read as the portal's failure.
+        let message = refused.to_string();
+        assert!(
+            message.contains("this client will not accept"),
+            "the message must say who refused: {message}"
+        );
+        assert!(
+            !message.contains("transport failure"),
+            "that is the sentence that got two live portals recorded as down: {message}"
+        );
+    }
+
+    #[tokio::test]
+    async fn an_ordinary_connect_failure_is_not_read_as_a_certificate_problem() {
+        // The narrowing has to hold in both directions, or the new variant just
+        // relabels every transport failure and loses the distinction it was
+        // added to draw. Port 1 on loopback refuses; no network involved.
+        let source = reqwest::Client::new()
+            .get("http://127.0.0.1:1/")
+            .send()
+            .await
+            .expect_err("a closed port refuses");
+
+        assert!(
+            HttpError::certificate_rejection("127.0.0.1", &source).is_none(),
+            "a refused TCP connection is a transport failure, not a trust decision"
+        );
     }
 }

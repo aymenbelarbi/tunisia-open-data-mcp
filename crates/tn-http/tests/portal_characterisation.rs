@@ -52,12 +52,19 @@
 //!     -- --ignored --nocapture
 //! ```
 //!
-//! **Not from a sandbox behind a TLS-intercepting proxy.** Measured 2026-08-06
-//! in one: the client reaches no portal at all, and `openssl s_client` shows
-//! every chain re-issued by the egress gateway. Latency taken there is the
-//! proxy's, not the portal's. `.github/workflows/portal-characterisation.yml`
-//! runs this on a GitHub runner for that reason, and the fixture records where
-//! it ran.
+//! **Latency measured from a sandboxed environment is the proxy's, not the
+//! portal's**, so `.github/workflows/portal-characterisation.yml` runs this on
+//! a GitHub runner and the fixture records where it ran.
+//!
+//! An earlier version of this note gave a stronger reason — *"the client
+//! reaches no portal at all; every chain is re-issued by the egress gateway"* —
+//! and it was wrong, which is worth keeping written down because it stopped
+//! anyone re-checking for nine days. Re-measured 2026-08-15 from the sandbox
+//! this project is developed in: `live_tls.rs` passes in full, including the
+//! pinned `catalog.data.gov.tn` chain, so the client reaches portals from here
+//! and the certificates it receives are the portals' own. Re-issued chains
+//! appear only on connections that bypass the proxy. The reason to prefer a
+//! runner is the latency, and only the latency.
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
@@ -77,7 +84,19 @@ pub enum Outcome {
     ServerError(u16),
     /// HTTP 4xx other than 429 — a broken probe, not a loaded portal.
     ClientError(u16),
-    /// No response at all: DNS, connect, TLS, reset or timeout.
+    /// The portal answered the handshake and we refused its certificate.
+    ///
+    /// Kept apart from [`Self::Transport`] because collapsing the two wrote a
+    /// false claim into a fixture. On 2026-08-06 `agridata` and `transport`
+    /// were recorded as having *"refused the connection at concurrency 1"* and
+    /// filed as unreachable in issue #47. Both were up. Their certificates
+    /// chain through `TunTrust Services CA`, whose critical name-constraints
+    /// extension carries a `directoryName` subtree `rustls-webpki` will not
+    /// evaluate, so it fails closed. That is this client's decision, made
+    /// before a single byte of HTTP, and it says nothing about the portal's
+    /// capacity — which is the only thing this harness exists to measure.
+    CertificateRejected,
+    /// No response at all: DNS, connect, reset or timeout.
     Transport,
 }
 
@@ -89,6 +108,7 @@ impl Outcome {
             Self::RateLimited => "rate_limited",
             Self::ServerError(_) => "server_error",
             Self::ClientError(_) => "client_error",
+            Self::CertificateRejected => "certificate_rejected",
             Self::Transport => "transport",
         }
     }
@@ -108,6 +128,15 @@ impl Outcome {
             Self::RateLimited | Self::ServerError(_) | Self::Transport
         )
     }
+
+    /// Whether this outcome ends the climb *without* being the portal's doing.
+    ///
+    /// A rejected certificate halts — there is nothing to measure through it —
+    /// but it must never be counted as the portal refusing. Separating the two
+    /// questions is the whole point of the variant.
+    fn is_local_refusal(self) -> bool {
+        matches!(self, Self::CertificateRejected)
+    }
 }
 
 /// Why the climb stopped.
@@ -119,6 +148,12 @@ pub enum Halt {
     ServerError { concurrency: u32, status: u16 },
     /// The connection failed rather than the request.
     Transport { concurrency: u32 },
+    /// **We** stopped, not the portal: its certificate was refused.
+    ///
+    /// A halt that is a finding about this client's trust configuration. It is
+    /// reported as such so that no reader — and no future fixture — mistakes it
+    /// for a portal that would not talk to us.
+    CertificateRejected { concurrency: u32 },
     /// Latency crossed the knee: p95 above [`KNEE_MULTIPLE`] × the baseline.
     ///
     /// The portal never said no. It got slow, which is the signal that arrives
@@ -153,6 +188,11 @@ impl Halt {
             Self::Transport { concurrency } => {
                 format!("connection failed at concurrency {concurrency}")
             }
+            Self::CertificateRejected { concurrency } => format!(
+                "this client refused the portal's certificate at concurrency {concurrency}. \
+                 The portal answered the handshake; nothing here measures its capacity, and \
+                 nothing here is evidence that it is down"
+            ),
             Self::LatencyKnee {
                 concurrency,
                 p95_ms,
@@ -223,6 +263,7 @@ impl Characterisation {
                 Halt::RateLimited { .. }
                     | Halt::ServerError { .. }
                     | Halt::Transport { .. }
+                    | Halt::CertificateRejected { .. }
                     | Halt::LatencyKnee { .. }
             );
             if bad {
@@ -246,6 +287,17 @@ impl Characterisation {
     /// describes a broken probe or an unreachable portal — and either way the
     /// honest output is "could not measure", not a number.
     pub fn is_credible(&self) -> Result<(), String> {
+        // Before the rung count, because the generic message below would call
+        // this a reachability finding — and that is the exact sentence that
+        // went into the 2026-08-06 fixture about two portals that were up.
+        if let Halt::CertificateRejected { .. } = self.halt {
+            return Err(format!(
+                "{}: this client refused the portal's certificate, so nothing about the \
+                 portal was measured. Not a reachability finding — the portal completed a \
+                 TLS handshake. Fix or record the trust decision, then measure.",
+                self.portal
+            ));
+        }
         if self.rungs.len() < 2 {
             return Err(format!(
                 "{}: only {} rung(s) completed — the portal did not answer long enough to \
@@ -467,6 +519,12 @@ fn summarise(concurrency: u32, outcomes: &[Outcome]) -> Rung {
 
 /// The first refusal in a rung, if there is one.
 fn refusal(outcomes: &[Outcome], concurrency: u32) -> Option<Halt> {
+    // Our own refusal is looked for first. If a rung holds both, the honest
+    // report is the one that names us: a portal cannot be judged on requests
+    // that never left this process.
+    if outcomes.iter().any(|o| o.is_local_refusal()) {
+        return Some(Halt::CertificateRejected { concurrency });
+    }
     outcomes.iter().find(|o| o.is_refusal()).map(|o| match o {
         Outcome::RateLimited => Halt::RateLimited { concurrency },
         Outcome::ServerError(status) => Halt::ServerError {
@@ -668,6 +726,7 @@ mod live {
         let started = Instant::now();
         match client.get_bytes(url).await {
             Ok(_) => Outcome::Answered(started.elapsed()),
+            Err(HttpError::CertificateRejected { .. }) => Outcome::CertificateRejected,
             Err(HttpError::RateLimited { .. }) => Outcome::RateLimited,
             Err(HttpError::UpstreamClientError { status, .. }) => Outcome::ClientError(status),
             Err(HttpError::UpstreamServerError { status, .. }) => Outcome::ServerError(status),
@@ -1331,6 +1390,87 @@ mod tests {
         // And a zero baseline must not make every rung a knee — the guard in
         // `climb` covers this, and it is what makes the empty case safe.
         assert_eq!(result.halt, Halt::LadderComplete { top: 24 });
+    }
+
+    #[tokio::test]
+    async fn a_refused_certificate_is_never_reported_as_the_portal_refusing() {
+        // The defect this variant exists for. Before it, this rung produced
+        // `Halt::Transport` — "connection failed" — and the fixture said
+        // agridata and transport had refused us at concurrency 1. They had not:
+        // they answered the handshake and we declined their certificate.
+        let result = climb(
+            "agridata",
+            &flat_baseline(100),
+            |_| async { vec![Outcome::CertificateRejected; REQUESTS_PER_RUNG] },
+            Duration::ZERO,
+        )
+        .await;
+
+        assert_eq!(result.halt, Halt::CertificateRejected { concurrency: 1 });
+
+        let described = result.halt.describe();
+        assert!(
+            described.contains("this client"),
+            "the halt must name us as the one who stopped: {described}"
+        );
+        for blames_the_portal in ["connection failed", "did not answer", "unreachable"] {
+            assert!(
+                !described.contains(blames_the_portal),
+                "the halt says `{blames_the_portal}`, which is the false claim this \
+                 variant exists to prevent: {described}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_certificate_rejection_is_not_a_measurement_of_anything() {
+        // And it must not be described as a reachability finding, which is the
+        // sentence the generic rung-count check would have produced.
+        let result = climb(
+            "agridata",
+            &flat_baseline(100),
+            |_| async { vec![Outcome::CertificateRejected; REQUESTS_PER_RUNG] },
+            Duration::ZERO,
+        )
+        .await;
+
+        let verdict = result.is_credible().expect_err("this measures nothing");
+        assert!(verdict.contains("certificate"), "{verdict}");
+        assert!(
+            !verdict.contains("did not answer long enough"),
+            "that is the generic rung-count sentence, and it is the one that went into the \
+             2026-08-06 fixture about two portals that were up: {verdict}"
+        );
+        assert!(
+            verdict.contains("Not a reachability finding"),
+            "the verdict must say what this is not, because the previous one said the \
+             opposite: {verdict}"
+        );
+        assert_eq!(
+            result.highest_good_concurrency(),
+            None,
+            "no concurrency was demonstrated, because no request was sent"
+        );
+    }
+
+    #[tokio::test]
+    async fn our_refusal_is_reported_ahead_of_the_portals() {
+        // A rung holding both. The portal cannot be judged on requests that
+        // never left this process, so the halt that names us wins.
+        let mut mixed = vec![Outcome::Transport; 4];
+        mixed.push(Outcome::CertificateRejected);
+        let result = climb(
+            "mixed",
+            &flat_baseline(100),
+            move |_| {
+                let mixed = mixed.clone();
+                async move { mixed }
+            },
+            Duration::ZERO,
+        )
+        .await;
+
+        assert_eq!(result.halt, Halt::CertificateRejected { concurrency: 1 });
     }
 
     #[test]

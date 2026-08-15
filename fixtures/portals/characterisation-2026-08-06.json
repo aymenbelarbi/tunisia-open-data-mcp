@@ -8,13 +8,389 @@
   "method_caveat": "The ladder halts at the first 429, 5xx, connection reset, or p95 above three times the sequential baseline. It does not push past a refusal, so no ceiling here is the portal's true ceiling — each is a floor below which the portal was demonstrably comfortable.",
   "portals_measured": 4,
   "portals": [
-    {"portal":"data-gov-tn","baseline_p50_ms":143,"baseline_p95_ms":360,"highest_good_concurrency":24,"halt":"tolerated the whole ladder to concurrency 24 without refusing or bending; the ceiling is above this and was not sought","total_requests":181,"declared_limits":{},"rungs":[{"concurrency":1,"requests":20,"p50_ms":143,"p95_ms":144,"max_ms":232,"outcomes":{"answered":20}},{"concurrency":2,"requests":20,"p50_ms":141,"p95_ms":483,"max_ms":1207,"outcomes":{"answered":20}},{"concurrency":3,"requests":20,"p50_ms":147,"p95_ms":266,"max_ms":272,"outcomes":{"answered":20}},{"concurrency":5,"requests":20,"p50_ms":153,"p95_ms":366,"max_ms":665,"outcomes":{"answered":20}},{"concurrency":8,"requests":20,"p50_ms":237,"p95_ms":375,"max_ms":383,"outcomes":{"answered":20}},{"concurrency":12,"requests":20,"p50_ms":158,"p95_ms":197,"max_ms":277,"outcomes":{"answered":20}},{"concurrency":16,"requests":20,"p50_ms":228,"p95_ms":345,"max_ms":349,"outcomes":{"answered":20}},{"concurrency":24,"requests":20,"p50_ms":183,"p95_ms":286,"max_ms":295,"outcomes":{"answered":20}}]},
-    {"portal":"openculture","baseline_p50_ms":136,"baseline_p95_ms":136,"highest_good_concurrency":24,"halt":"tolerated the whole ladder to concurrency 24 without refusing or bending; the ceiling is above this and was not sought","total_requests":181,"declared_limits":{},"rungs":[{"concurrency":1,"requests":20,"p50_ms":135,"p95_ms":137,"max_ms":142,"outcomes":{"answered":20}},{"concurrency":2,"requests":20,"p50_ms":142,"p95_ms":271,"max_ms":271,"outcomes":{"answered":20}},{"concurrency":3,"requests":20,"p50_ms":146,"p95_ms":156,"max_ms":174,"outcomes":{"answered":20}},{"concurrency":5,"requests":20,"p50_ms":165,"p95_ms":373,"max_ms":376,"outcomes":{"answered":20}},{"concurrency":8,"requests":20,"p50_ms":181,"p95_ms":245,"max_ms":312,"outcomes":{"answered":20}},{"concurrency":12,"requests":20,"p50_ms":203,"p95_ms":354,"max_ms":361,"outcomes":{"answered":20}},{"concurrency":16,"requests":20,"p50_ms":206,"p95_ms":339,"max_ms":348,"outcomes":{"answered":20}},{"concurrency":24,"requests":20,"p50_ms":334,"p95_ms":402,"max_ms":405,"outcomes":{"answered":20}}]},
-    {"portal":"ins","baseline_p50_ms":142,"baseline_p95_ms":144,"highest_good_concurrency":24,"halt":"tolerated the whole ladder to concurrency 24 without refusing or bending; the ceiling is above this and was not sought","total_requests":181,"declared_limits":{"access-control-allow-origin":"*"},"rungs":[{"concurrency":1,"requests":20,"p50_ms":141,"p95_ms":141,"max_ms":141,"outcomes":{"answered":20}},{"concurrency":2,"requests":20,"p50_ms":140,"p95_ms":170,"max_ms":283,"outcomes":{"answered":20}},{"concurrency":3,"requests":20,"p50_ms":138,"p95_ms":143,"max_ms":143,"outcomes":{"answered":20}},{"concurrency":5,"requests":20,"p50_ms":138,"p95_ms":271,"max_ms":276,"outcomes":{"answered":20}},{"concurrency":8,"requests":20,"p50_ms":137,"p95_ms":225,"max_ms":262,"outcomes":{"answered":20}},{"concurrency":12,"requests":20,"p50_ms":139,"p95_ms":256,"max_ms":261,"outcomes":{"answered":20}},{"concurrency":16,"requests":20,"p50_ms":138,"p95_ms":260,"max_ms":261,"outcomes":{"answered":20}},{"concurrency":24,"requests":20,"p50_ms":138,"p95_ms":254,"max_ms":260,"outcomes":{"answered":20}}]},
-    {"portal":"environnement","baseline_p50_ms":472,"baseline_p95_ms":509,"highest_good_concurrency":24,"halt":"tolerated the whole ladder to concurrency 24 without refusing or bending; the ceiling is above this and was not sought","total_requests":181,"declared_limits":{},"rungs":[{"concurrency":1,"requests":20,"p50_ms":204,"p95_ms":338,"max_ms":475,"outcomes":{"answered":20}},{"concurrency":2,"requests":20,"p50_ms":204,"p95_ms":481,"max_ms":677,"outcomes":{"answered":20}},{"concurrency":3,"requests":20,"p50_ms":206,"p95_ms":477,"max_ms":637,"outcomes":{"answered":20}},{"concurrency":5,"requests":20,"p50_ms":341,"p95_ms":668,"max_ms":696,"outcomes":{"answered":20}},{"concurrency":8,"requests":20,"p50_ms":399,"p95_ms":683,"max_ms":684,"outcomes":{"answered":20}},{"concurrency":12,"requests":20,"p50_ms":532,"p95_ms":701,"max_ms":701,"outcomes":{"answered":19,"client_error":1}},{"concurrency":16,"requests":20,"p50_ms":408,"p95_ms":682,"max_ms":700,"outcomes":{"answered":20}},{"concurrency":24,"requests":20,"p50_ms":654,"p95_ms":671,"max_ms":685,"outcomes":{"answered":20}}]}
+    {
+      "portal": "data-gov-tn",
+      "baseline_p50_ms": 143,
+      "baseline_p95_ms": 360,
+      "highest_good_concurrency": 24,
+      "halt": "tolerated the whole ladder to concurrency 24 without refusing or bending; the ceiling is above this and was not sought",
+      "total_requests": 181,
+      "declared_limits": {},
+      "rungs": [
+        {
+          "concurrency": 1,
+          "requests": 20,
+          "p50_ms": 143,
+          "p95_ms": 144,
+          "max_ms": 232,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 2,
+          "requests": 20,
+          "p50_ms": 141,
+          "p95_ms": 483,
+          "max_ms": 1207,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 3,
+          "requests": 20,
+          "p50_ms": 147,
+          "p95_ms": 266,
+          "max_ms": 272,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 5,
+          "requests": 20,
+          "p50_ms": 153,
+          "p95_ms": 366,
+          "max_ms": 665,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 8,
+          "requests": 20,
+          "p50_ms": 237,
+          "p95_ms": 375,
+          "max_ms": 383,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 12,
+          "requests": 20,
+          "p50_ms": 158,
+          "p95_ms": 197,
+          "max_ms": 277,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 16,
+          "requests": 20,
+          "p50_ms": 228,
+          "p95_ms": 345,
+          "max_ms": 349,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 24,
+          "requests": 20,
+          "p50_ms": 183,
+          "p95_ms": 286,
+          "max_ms": 295,
+          "outcomes": {
+            "answered": 20
+          }
+        }
+      ]
+    },
+    {
+      "portal": "openculture",
+      "baseline_p50_ms": 136,
+      "baseline_p95_ms": 136,
+      "highest_good_concurrency": 24,
+      "halt": "tolerated the whole ladder to concurrency 24 without refusing or bending; the ceiling is above this and was not sought",
+      "total_requests": 181,
+      "declared_limits": {},
+      "rungs": [
+        {
+          "concurrency": 1,
+          "requests": 20,
+          "p50_ms": 135,
+          "p95_ms": 137,
+          "max_ms": 142,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 2,
+          "requests": 20,
+          "p50_ms": 142,
+          "p95_ms": 271,
+          "max_ms": 271,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 3,
+          "requests": 20,
+          "p50_ms": 146,
+          "p95_ms": 156,
+          "max_ms": 174,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 5,
+          "requests": 20,
+          "p50_ms": 165,
+          "p95_ms": 373,
+          "max_ms": 376,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 8,
+          "requests": 20,
+          "p50_ms": 181,
+          "p95_ms": 245,
+          "max_ms": 312,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 12,
+          "requests": 20,
+          "p50_ms": 203,
+          "p95_ms": 354,
+          "max_ms": 361,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 16,
+          "requests": 20,
+          "p50_ms": 206,
+          "p95_ms": 339,
+          "max_ms": 348,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 24,
+          "requests": 20,
+          "p50_ms": 334,
+          "p95_ms": 402,
+          "max_ms": 405,
+          "outcomes": {
+            "answered": 20
+          }
+        }
+      ]
+    },
+    {
+      "portal": "ins",
+      "baseline_p50_ms": 142,
+      "baseline_p95_ms": 144,
+      "highest_good_concurrency": 24,
+      "halt": "tolerated the whole ladder to concurrency 24 without refusing or bending; the ceiling is above this and was not sought",
+      "total_requests": 181,
+      "declared_limits": {
+        "access-control-allow-origin": "*"
+      },
+      "rungs": [
+        {
+          "concurrency": 1,
+          "requests": 20,
+          "p50_ms": 141,
+          "p95_ms": 141,
+          "max_ms": 141,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 2,
+          "requests": 20,
+          "p50_ms": 140,
+          "p95_ms": 170,
+          "max_ms": 283,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 3,
+          "requests": 20,
+          "p50_ms": 138,
+          "p95_ms": 143,
+          "max_ms": 143,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 5,
+          "requests": 20,
+          "p50_ms": 138,
+          "p95_ms": 271,
+          "max_ms": 276,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 8,
+          "requests": 20,
+          "p50_ms": 137,
+          "p95_ms": 225,
+          "max_ms": 262,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 12,
+          "requests": 20,
+          "p50_ms": 139,
+          "p95_ms": 256,
+          "max_ms": 261,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 16,
+          "requests": 20,
+          "p50_ms": 138,
+          "p95_ms": 260,
+          "max_ms": 261,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 24,
+          "requests": 20,
+          "p50_ms": 138,
+          "p95_ms": 254,
+          "max_ms": 260,
+          "outcomes": {
+            "answered": 20
+          }
+        }
+      ]
+    },
+    {
+      "portal": "environnement",
+      "baseline_p50_ms": 472,
+      "baseline_p95_ms": 509,
+      "highest_good_concurrency": 24,
+      "halt": "tolerated the whole ladder to concurrency 24 without refusing or bending; the ceiling is above this and was not sought",
+      "total_requests": 181,
+      "declared_limits": {},
+      "rungs": [
+        {
+          "concurrency": 1,
+          "requests": 20,
+          "p50_ms": 204,
+          "p95_ms": 338,
+          "max_ms": 475,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 2,
+          "requests": 20,
+          "p50_ms": 204,
+          "p95_ms": 481,
+          "max_ms": 677,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 3,
+          "requests": 20,
+          "p50_ms": 206,
+          "p95_ms": 477,
+          "max_ms": 637,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 5,
+          "requests": 20,
+          "p50_ms": 341,
+          "p95_ms": 668,
+          "max_ms": 696,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 8,
+          "requests": 20,
+          "p50_ms": 399,
+          "p95_ms": 683,
+          "max_ms": 684,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 12,
+          "requests": 20,
+          "p50_ms": 532,
+          "p95_ms": 701,
+          "max_ms": 701,
+          "outcomes": {
+            "answered": 19,
+            "client_error": 1
+          }
+        },
+        {
+          "concurrency": 16,
+          "requests": 20,
+          "p50_ms": 408,
+          "p95_ms": 682,
+          "max_ms": 700,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 24,
+          "requests": 20,
+          "p50_ms": 654,
+          "p95_ms": 671,
+          "max_ms": 685,
+          "outcomes": {
+            "answered": 20
+          }
+        }
+      ]
+    }
   ],
   "not_characterised": [
-    "agridata: only 1 rung(s) completed — the portal did not answer long enough to characterise. This is a reachability finding, not a capacity one.",
-    "transport: only 1 rung(s) completed — the portal did not answer long enough to characterise. This is a reachability finding, not a capacity one."
+    "agridata: 1 rung completed. The recorded reason — that the portal did not answer — is UNPROVEN; see `corrections`.",
+    "transport: 1 rung completed. The recorded reason — that the portal did not answer — is UNPROVEN; see `corrections`."
+  ],
+  "corrections": [
+    {
+      "dated": "2026-08-15",
+      "affects": [
+        "agridata",
+        "transport"
+      ],
+      "was": "Recorded as unreachable: 'the portal did not answer long enough to characterise. This is a reachability finding, not a capacity one.'",
+      "why_it_was_wrong": "The harness classified every pre-response failure as `Outcome::Transport`, so a certificate this client refused was indistinguishable from a portal refusing the connection. Both portals present a chain through `TunTrust Services CA`, whose critical name-constraints extension carries a `directoryName` subtree that rustls-webpki will not evaluate; it fails closed. Reproduced 2026-08-15: the client returns `InvalidCertificate(Other(NameConstraintViolation))` for both hosts, while curl and OpenSSL — which evaluate the same extension — complete the same requests and receive CKAN JSON.",
+      "what_is_actually_known": "That this client rejects both certificates, on any network. Whether the portals were ALSO unreachable from the GitHub runner on 2026-08-06 is unknown and was not measured: the run could not tell the two apart. Neither 'unreachable' nor 'reachable' is supported by this run.",
+      "fixed_in_the_harness": "`Outcome::CertificateRejected` and `Halt::CertificateRejected` are now distinct, `is_credible` names the trust decision rather than calling it a reachability finding, and `HttpError::CertificateRejected` is not retried."
+    }
   ]
 }

@@ -2,6 +2,67 @@
 
 ## Unreleased
 
+### Fixed — two portals were recorded as down, and were not
+
+v0.3.0 shipped this table:
+
+| Portal | Measured | Why |
+|---|---|---|
+| `catalog.agridata.tn` | **unreachable** | Refused the connection at concurrency 1, twice |
+| `catalogue-data.transport.tn` | **unreachable** | Same |
+
+Neither refused anything. Both answer, and answered throughout — `status_show` returns CKAN
+JSON from them today. What happened is that **this client refuses their certificates**, and
+the harness had no way to say so.
+
+Their chains run through `TunTrust Services CA`, whose name-constraints extension is marked
+critical and names a `directoryName` permitted subtree. `rustls-webpki` will not evaluate
+that subtree, so it fails closed — correctly: a verifier that skipped a constraint marked
+critical would be ignoring the field that says it must not be. OpenSSL evaluates the same
+extension and accepts, which is why `curl` completes the request that the client cannot.
+
+The reason it was recorded as a portal failure is that `HttpError` had one variant for
+everything before a response, and the harness collapsed it further:
+
+```rust
+Err(_) => Outcome::Transport      // "connection failed at concurrency 1"
+```
+
+So a trust decision made in this process, before a byte of HTTP, was written down as a
+public service refusing us — and, because `Transport` is classed transient, was **retried
+five times with backoff** against that service on every call.
+
+- `HttpError::CertificateRejected` is now its own variant, is not transient, and names the
+  verifier's verdict verbatim. Detected by downcasting to `rustls::Error` through the error
+  chain rather than by matching on formatted text.
+- `Outcome::CertificateRejected` and `Halt::CertificateRejected` keep it out of the portal's
+  column in the fixture, and `is_credible` refuses to call it a reachability finding.
+- `crates/tn-http/tests/tuntrust_chain.rs` settles the diagnosis **without a network**:
+  agridata's own recorded chain, in `fixtures/tls/`, fed to the same verifier, rejected the
+  same way. The environment is not a variable in it.
+- `fixtures/portals/characterisation-2026-08-06.json` keeps its measurements and gains a
+  `corrections` entry. What that run can support is *"this client rejects both
+  certificates"*; whether the portals were also unreachable from the runner is **unknown
+  and was not measured**, because the harness could not tell the two apart.
+
+**Still open, deliberately:** whether to pin the TunTrust chain the way
+`catalog.data.gov.tn`'s Sectigo intermediate is pinned, or to leave both portals unreachable
+and document it. That is a trust decision, and it is not one to make as a side effect of
+fixing the reporting. `agridata_needs_no_pin` stays ignored, with its reason corrected, until
+it is made.
+
+### Fixed — "the client reaches no portal from a sandbox" was also wrong
+
+The same nine days rested on a second unchecked claim, in the characterisation harness's own
+documentation: that behind a TLS-intercepting proxy *"the client reaches no portal at all,
+and every chain is re-issued by the egress gateway"*. Re-measured 2026-08-15 from the sandbox
+this project is developed in: `live_tls.rs` passes in full, including the pinned
+`catalog.data.gov.tn` chain, and the certificates received are the portals' own. Re-issued
+chains appear only on connections that bypass the proxy.
+
+The reason to run characterisation on a GitHub runner is that the latency measured through a
+proxy is the proxy's. That reason stands. The stronger one did not.
+
 ### Fixed — the characterisation baseline measured a cold cache
 
 v0.3.0 shipped this as a known limitation: `environnement`'s sequential baseline came out

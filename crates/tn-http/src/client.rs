@@ -320,14 +320,16 @@ impl PortalClient {
             None => self.inner.get(url.clone()),
         };
 
-        let response = request
-            .send()
-            .await
-            .map_err(|source| HttpError::Transport {
+        let response = request.send().await.map_err(|source| {
+            // A rejected certificate is separated out here, before the failure
+            // is called transport. It is not retried and it does not describe
+            // the portal — see `HttpError::CertificateRejected`.
+            HttpError::certificate_rejection(host, &source).unwrap_or(HttpError::Transport {
                 host: host.to_owned(),
                 attempts: attempt,
                 source,
-            })?;
+            })
+        })?;
 
         let status = response.status();
         let content_type = response

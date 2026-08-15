@@ -39,15 +39,29 @@ impl From<HttpError> for ToolFailure {
                 ToolErrorKind::UpstreamRejected
             }
 
+            // Deliberately **not** `PortalUnavailable`. The portal is available
+            // — it completed a handshake — and that kind's suggestion tells the
+            // model to retry, which here is advice to do the one thing that
+            // cannot work. It sits with the other certificate-chain failures,
+            // where the model gets to read what happened.
+            HttpError::CertificateRejected { .. } => ToolErrorKind::UpstreamRejected,
+
             // These mean this server was configured or built wrong.
             HttpError::UrlMissingHost { .. } | HttpError::ClientBuild(_) => ToolErrorKind::Internal,
         };
 
         let failure = Self::new(kind, message);
-        match kind {
-            ToolErrorKind::PortalUnavailable => failure.suggesting(
+        match &error {
+            HttpError::Transport { .. }
+            | HttpError::UpstreamServerError { .. }
+            | HttpError::RateLimited { .. } => failure.suggesting(
                 "This portal is intermittently unavailable. Retry, or try the national \
                  catalog at catalog.data.gov.tn, which harvests the sector portals.",
+            ),
+            HttpError::CertificateRejected { .. } => failure.suggesting(
+                "Retrying will not help: the portal will present the same certificate and \
+                 this client will refuse it again. Use the national catalog at \
+                 catalog.data.gov.tn, which harvests the sector portals.",
             ),
             _ => failure,
         }
