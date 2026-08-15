@@ -177,7 +177,19 @@ impl TlsProfile {
     #[must_use]
     pub fn for_host(host: &str) -> Self {
         let host = host.trim_end_matches('.').to_ascii_lowercase();
-        if host == "data.gov.tn" || host.ends_with(".data.gov.tn") {
+        // `opendata.interieur.gov.tn` is here for the same reason and with the
+        // same certificate authority as the `data.gov.tn` hosts: its leaf
+        // (`CN=*.interieur.gov.tn`) is issued by Sectigo Public Server
+        // Authentication CA DV R36 and the server does not send it. Measured
+        // 2026-08-15 — on `Standard` the client gets `UnknownIssuer`, on
+        // `Pinned` the listing page returns 51,946 bytes. The intermediate was
+        // already vendored; only this mapping was missing, and the portal had
+        // been recorded as needing a crawler nobody could reach.
+        if host == "data.gov.tn"
+            || host.ends_with(".data.gov.tn")
+            || host == "interieur.gov.tn"
+            || host.ends_with(".interieur.gov.tn")
+        {
             Self::Pinned
         } else if host == "agridata.tn"
             || host.ends_with(".agridata.tn")
@@ -386,6 +398,25 @@ mod tests {
         assert!(
             left > EXPIRY_WARNING_WINDOW,
             "pinned certificate expires in {left:?}, inside the warning window — re-vendor it"
+        );
+    }
+
+    #[test]
+    fn the_interior_ministry_gets_the_same_pin() {
+        // Same certificate authority as the data.gov.tn hosts, same missing
+        // intermediate, and it went unnoticed because nothing had tried: the
+        // portal was recorded as needing a crawler and no crawler was built.
+        for host in [
+            "opendata.interieur.gov.tn",
+            "interieur.gov.tn",
+            "OPENDATA.INTERIEUR.GOV.TN.",
+        ] {
+            assert_eq!(TlsProfile::for_host(host), TlsProfile::Pinned, "{host}");
+        }
+        assert_eq!(
+            TlsProfile::for_host("interieur.gov.tn.evil.example"),
+            TlsProfile::Standard,
+            "a lookalike must not inherit the pin"
         );
     }
 
