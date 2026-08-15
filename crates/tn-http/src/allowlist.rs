@@ -28,7 +28,12 @@ use url::Url;
 use crate::error::HttpError;
 
 /// Hosts that serve portal **APIs**.
-const API_HOSTS: &[&str] = &[
+///
+/// `pub(crate)` because [`crate::rate`] checks its rate rules against this list rather
+/// than against a copy. A parallel list of "every portal" is a list that goes stale the
+/// first time somebody adds a portal and does not think about rate limiting — which is
+/// precisely the moment the rate rules need to be enforced.
+pub(crate) const API_HOSTS: &[&str] = &[
     "catalog.data.gov.tn",
     "catalog.agridata.tn",
     "catalogue-data.transport.tn",
@@ -41,7 +46,10 @@ const API_HOSTS: &[&str] = &[
 ];
 
 /// Additional hosts that appear only as **resource download** targets, via harvesting.
-const RESOURCE_HOSTS: &[&str] = &[
+///
+/// `pub(crate)` for the same reason as [`API_HOSTS`]: these are contacted too, so the
+/// rate ceiling has to hold for them as well.
+pub(crate) const RESOURCE_HOSTS: &[&str] = &[
     "data.transport.tn",
     "s3-data.transport.tn",
     "openbaladiati.tn",

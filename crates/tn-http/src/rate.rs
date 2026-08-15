@@ -390,22 +390,69 @@ mod tests {
 
     use super::*;
 
-    /// Every host this family addresses, so the rule below is checked against
-    /// all of them rather than the ones someone remembered.
-    const EVERY_PORTAL_HOST: &[&str] = &[
-        "catalog.data.gov.tn",
-        "catalog.agridata.tn",
-        "catalogue-data.transport.tn",
-        "www.openculture.gov.tn",
-        "dataportal.ins.tn",
-        "www.environnement.gov.tn",
+    /// Every host this process may contact, taken from the allowlist itself.
+    ///
+    /// This used to be a hand-written list of six, introduced with a comment
+    /// saying it existed "so the rule below is checked against all of them
+    /// rather than the ones someone remembered". It was, of course, exactly the
+    /// ones someone remembered: `opendata.interieur.gov.tn` shipped a whole
+    /// server against it and never appeared here, so a guard that claimed to
+    /// cover every portal quietly covered six of nine.
+    ///
+    /// Deriving it from [`crate::allowlist`] is the fix. A list maintained in
+    /// parallel with the thing it describes drifts the first time somebody adds
+    /// a portal without thinking about rate limiting — which is the exact
+    /// moment these rules need to hold.
+    fn every_host_we_may_contact() -> impl Iterator<Item = &'static str> {
+        crate::allowlist::API_HOSTS
+            .iter()
+            .chain(crate::allowlist::RESOURCE_HOSTS.iter())
+            .copied()
+    }
+
+    /// API hosts that carry no rate evidence, each with the reason.
+    ///
+    /// This list may shrink freely. It may only *grow* with a reason written
+    /// next to the host, which is the point: adding a portal forces a decision
+    /// about measuring it instead of letting it default into silence.
+    const NO_EVIDENCE_AND_WHY: &[(&str, &str)] = &[
+        // The endpoint that makes this more than a politeness argument is named
+        // in exactly one place — the FORBIDDEN list in
+        // `tests/conformance/tests/read_only.rs` — and this reason points there
+        // rather than repeating it. Writing it out again here put the literal
+        // into a string rather than a comment, which is precisely what that
+        // guard scans for, and it failed this file on the first run. It was
+        // right to: a needle in a string literal is reachable code, and the
+        // exemption for comments is the difference between explaining the thing
+        // and doing it.
+        (
+            "opendata.interieur.gov.tn",
+            "the concurrency ladder must not be pointed at it. It is a CakePHP site rather \
+             than an API, it resets TCP connections while round-robining three IPs, and at \
+             least one of its GET paths records a dataset rating — a crawler that follows \
+             that link writes to a government portal, which is why the read-only conformance \
+             guard names it. Twenty-four concurrent requests at a ministry website, to \
+             produce a number that would not move the conservative rate, is not a \
+             measurement worth taking.",
+        ),
+        (
+            "registre.data.gov.tn",
+            "observed returning 502 on ~10 consecutive attempts. A ladder against a host \
+             already failing would halt on the first rung and record this project's retry \
+             behaviour rather than the portal's capacity.",
+        ),
     ];
 
     #[test]
     fn unmeasured_hosts_never_exceed_the_conservative_default() {
         // The rule this module exists for. A future change that raises a rate
         // without adding the evidence fails here, naming the host.
-        for host in EVERY_PORTAL_HOST {
+        //
+        // Note this covers the resource-download hosts too, not just the API
+        // ones. `find_taxi_lines` fetches from `s3-data.transport.tn` and the
+        // commune sites, and a rate raised there is as much traffic at someone
+        // else's server as a rate raised at a catalog.
+        for host in every_host_we_may_contact() {
             let profile = RateProfile::for_host(host);
             assert!(
                 profile.is_within_unmeasured_ceiling(),
@@ -420,30 +467,57 @@ mod tests {
     }
 
     #[test]
-    fn every_portal_this_family_addresses_now_carries_evidence() {
-        // This test has been rewritten twice, and both rewrites are the point.
+    fn every_api_host_either_carries_evidence_or_says_why_not() {
+        // This test has been rewritten three times, and the rewrites are the
+        // point.
         //
         // It first asserted that *nothing* was measured, and failed the moment
         // the first characterisation landed. It then pinned four measured and
-        // two not, because agridata and transport were believed unreachable.
-        // They were not: this client was refusing their certificates. With that
-        // fixed and both measured on 2026-08-15, the set is all six.
+        // two not, because agridata and transport were believed unreachable —
+        // they were not, this client was refusing their certificates. Rewritten
+        // again when both were measured, it claimed every portal now carried
+        // evidence, and was wrong the day it was written: it iterated six hosts
+        // from a hand-copied list while the allowlist held nine.
         //
-        // A state that quietly changes leaves nobody able to tell which numbers
-        // were checked, which is why this keeps being an assertion rather than
-        // a comment.
-        let unmeasured: Vec<&str> = EVERY_PORTAL_HOST
-            .iter()
-            .filter(|h| !RateProfile::for_host(h).evidence.permits_faster())
-            .copied()
-            .collect();
+        // So the shape changed, not just the contents. A list of *members* goes
+        // stale silently — nobody notices the guard shrinking. A list of
+        // *exceptions* checked against the real registry fails loudly when a
+        // portal is added, and the only way to quiet it is to measure the host
+        // or write down why you did not.
+        for host in crate::allowlist::API_HOSTS {
+            let has_evidence = RateProfile::for_host(host).evidence.permits_faster();
+            let excused = NO_EVIDENCE_AND_WHY.iter().any(|(h, _)| h == host);
+            assert!(
+                has_evidence || excused,
+                "{host} is an API host with no rate evidence and no reason recorded. \
+                 Characterise it (see the portal-characterisation workflow), or add it to \
+                 NO_EVIDENCE_AND_WHY with the reason it should not be measured."
+            );
+        }
+    }
 
-        assert!(
-            unmeasured.is_empty(),
-            "{unmeasured:?} carry no measured evidence. Every portal this family addresses \
-             has been characterised; a host losing its evidence means it was dropped, and a \
-             new host arriving unmeasured means it needs a run before it ships."
-        );
+    #[test]
+    fn the_excuse_list_cannot_outlive_the_excuses() {
+        // An exceptions list is only honest if it shrinks when the exceptions
+        // stop applying. Two ways it rots: an entry for a host that has since
+        // been measured (the excuse is stale), and an entry for a host that is
+        // no longer in the allowlist at all (the excuse is fiction). Both would
+        // otherwise sit there reading like current knowledge.
+        for (host, why) in NO_EVIDENCE_AND_WHY {
+            assert!(
+                crate::allowlist::API_HOSTS.contains(host),
+                "{host} is excused from rate evidence but is not an API host — \
+                 delete the entry"
+            );
+            assert!(
+                !RateProfile::for_host(host).evidence.permits_faster(),
+                "{host} now carries measured evidence; remove it from NO_EVIDENCE_AND_WHY"
+            );
+            assert!(
+                why.len() > 40,
+                "{host}'s reason is too short to be one: {why:?}"
+            );
+        }
     }
 
     #[test]
@@ -484,10 +558,8 @@ mod tests {
         // Worth pinning: "measured" reads like "raised", and a future reader
         // skimming for which numbers moved should find that answer here rather
         // than diffing six comment blocks.
-        let raised: Vec<&str> = EVERY_PORTAL_HOST
-            .iter()
+        let raised: Vec<&str> = every_host_we_may_contact()
             .filter(|h| RateProfile::for_host(h).requests_per_second > CONSERVATIVE_RPS)
-            .copied()
             .collect();
 
         assert_eq!(

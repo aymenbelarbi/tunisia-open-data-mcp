@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+### Fixed — the rate guard was checking six hosts out of nine
+
+Caught the same day it was written. The guard that enforces "no host runs faster than the
+conservative default without evidence" iterated a hand-written list of six portals, copied
+from the allowlist and never updated. The allowlist holds **nine** API hosts plus eight
+resource-download hosts. `opendata.interieur.gov.tn` shipped an entire server against it
+in M5 and never appeared in the guard; neither did any host `find_taxi_lines` downloads
+from. The list's own comment claimed it existed "so the rule below is checked against all
+of them rather than the ones someone remembered".
+
+Both guards now derive from `tn_http::allowlist` itself, so the rule covers every host the
+process may contact. Verified by raising a resource host's rate to 99 rps and watching two
+tests fail that previously would not have noticed.
+
+The completeness check changed shape rather than contents, which is the more durable fix.
+A list of *members* goes stale silently — nobody sees a guard shrink. It is now a list of
+*exceptions* checked against the real registry: adding a portal fails the build until you
+either measure it or record why it should not be measured, and a second test deletes
+excuses that have stopped applying. Two hosts are currently excused, both with reasons:
+`opendata.interieur.gov.tn` (a CakePHP site that resets connections, where a GET path
+records state — pointing a 24-way concurrency ladder at a ministry website for a number
+that would not move the rate is not worth taking) and `registre.data.gov.tn` (observed
+502ing on ~10 consecutive attempts, so a ladder would measure our retry behaviour rather
+than its capacity).
+
+Writing that first reason tripped the read-only conformance guard, correctly: the endpoint
+name went into a string literal rather than a comment, and a needle in a literal is
+reachable code. The reason now points at the single place that names the endpoint instead
+of repeating it.
+
 ### Changed — every portal now carries evidence, and no rate moved
 
 `catalog.agridata.tn` and `catalogue-data.transport.tn` were the last two hosts running on
