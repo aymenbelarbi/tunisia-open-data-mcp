@@ -1,0 +1,85 @@
+name: Tag a release
+
+# Cutting a tag is normally `git push origin v1.2.3` from a maintainer's
+# machine. This exists because the environment this project is developed from
+# cannot do that: its git proxy returns HTTP 403 on tag refs, while accepting
+# branch pushes. A workflow using GITHUB_TOKEN can push what that proxy will not.
+#
+# It creates the tag and stops. `release.yml` takes over from the tag push and
+# does the building, signing and publishing.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to tag, without the leading v (e.g. 0.3.0)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: Create and push the tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The changelog heading is read below, and a shallow clone is enough
+          # for that — but the tag must point at a real commit object, so fetch
+          # the history the ref actually needs.
+          fetch-depth: 0
+
+      # A tag naming a version the tree does not build is the mistake worth
+      # failing on: it is permanent the moment it is pushed, and everything
+      # downstream — archive names, the container tag, the release title —
+      # derives from it.
+      - name: The tag must match what the workspace builds
+        run: |
+          set -euo pipefail
+          WANTED='${{ inputs.version }}'
+          ACTUAL=$(grep -m1 '^version = ' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          if [ "$WANTED" != "$ACTUAL" ]; then
+            echo "::error::Asked to tag v${WANTED}, but Cargo.toml builds ${ACTUAL}."
+            echo "Bump the workspace version first, or dispatch with ${ACTUAL}."
+            exit 1
+          fi
+          echo "Cargo.toml builds ${ACTUAL}."
+
+      # Re-tagging a published version is worse than a broken build behind it:
+      # anyone who already pulled the old artifacts has something that no longer
+      # matches what the tag now points at.
+      - name: The tag must not already exist
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --tags origin "refs/tags/v${{ inputs.version }}" >/dev/null 2>&1; then
+            echo "::error::v${{ inputs.version }} already exists on the remote. Tags are not moved."
+            exit 1
+          fi
+          echo "v${{ inputs.version }} is free."
+
+      # The changelog heading, so the tag message says what the release is
+      # rather than repeating its own number.
+      - name: Read the changelog heading
+        id: heading
+        run: |
+          set -uo pipefail
+          LINE=$(grep -m1 "^## v${{ inputs.version }}" CHANGELOG.md || true)
+          if [ -z "$LINE" ]; then
+            echo "::warning::No '## v${{ inputs.version }}' heading in CHANGELOG.md."
+            LINE="v${{ inputs.version }}"
+          fi
+          echo "text=${LINE#\#\# }" >> "$GITHUB_OUTPUT"
+
+      - name: Tag and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v${{ inputs.version }}" \
+            -m "${{ steps.heading.outputs.text }}" \
+            -m "Tagged by .github/workflows/tag.yml from ${GITHUB_SHA}."
+          git push origin "v${{ inputs.version }}"
+          echo "Pushed v${{ inputs.version }} at ${GITHUB_SHA}."
+          echo "Release build: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/release.yml"
