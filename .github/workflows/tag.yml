@@ -31,46 +31,20 @@ jobs:
           # the history the ref actually needs.
           fetch-depth: 0
 
-      # A tag naming a version the tree does not build is the mistake worth
-      # failing on: it is permanent the moment it is pushed, and everything
-      # downstream — archive names, the container tag, the release title —
-      # derives from it.
-      - name: The tag must match what the workspace builds
+      # The guards live in a script so they can be run without a runner —
+      # `scripts/package-release.sh` states the rule and these did not follow it.
+      # They refuse a leading `v`, a non-semver string, a version the workspace
+      # does not build, a version with no changelog section, and a tag that
+      # already exists. `tests/conformance/tests/release_tag.rs` covers each.
+      #
+      # It prints the tag message on success.
+      - name: May this be tagged?
+        id: check
         run: |
           set -euo pipefail
-          WANTED='${{ inputs.version }}'
-          ACTUAL=$(grep -m1 '^version = ' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
-          if [ "$WANTED" != "$ACTUAL" ]; then
-            echo "::error::Asked to tag v${WANTED}, but Cargo.toml builds ${ACTUAL}."
-            echo "Bump the workspace version first, or dispatch with ${ACTUAL}."
-            exit 1
-          fi
-          echo "Cargo.toml builds ${ACTUAL}."
-
-      # Re-tagging a published version is worse than a broken build behind it:
-      # anyone who already pulled the old artifacts has something that no longer
-      # matches what the tag now points at.
-      - name: The tag must not already exist
-        run: |
-          set -euo pipefail
-          if git ls-remote --exit-code --tags origin "refs/tags/v${{ inputs.version }}" >/dev/null 2>&1; then
-            echo "::error::v${{ inputs.version }} already exists on the remote. Tags are not moved."
-            exit 1
-          fi
-          echo "v${{ inputs.version }} is free."
-
-      # The changelog heading, so the tag message says what the release is
-      # rather than repeating its own number.
-      - name: Read the changelog heading
-        id: heading
-        run: |
-          set -uo pipefail
-          LINE=$(grep -m1 "^## v${{ inputs.version }}" CHANGELOG.md || true)
-          if [ -z "$LINE" ]; then
-            echo "::warning::No '## v${{ inputs.version }}' heading in CHANGELOG.md."
-            LINE="v${{ inputs.version }}"
-          fi
-          echo "text=${LINE#\#\# }" >> "$GITHUB_OUTPUT"
+          MESSAGE=$(./scripts/check-release-tag.sh '${{ inputs.version }}' --check-remote)
+          echo "message=${MESSAGE}" >> "$GITHUB_OUTPUT"
+          echo "Tagging: ${MESSAGE}"
 
       - name: Tag and push
         run: |
@@ -78,7 +52,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "v${{ inputs.version }}" \
-            -m "${{ steps.heading.outputs.text }}" \
+            -m "${{ steps.check.outputs.message }}" \
             -m "Tagged by .github/workflows/tag.yml from ${GITHUB_SHA}."
           git push origin "v${{ inputs.version }}"
           echo "Pushed v${{ inputs.version }} at ${GITHUB_SHA}."

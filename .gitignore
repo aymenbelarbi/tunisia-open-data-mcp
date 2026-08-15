@@ -34,3 +34,9 @@ Thumbs.db
 /*.crt
 /*.pem
 !crates/tn-http/assets/*.pem
+
+# Release artifacts. `scripts/package-release.sh` writes here by default, and one
+# archive is ~39 MB — `dependency-matrix.md` rule 3 already claimed `dist/` "is
+# not committed", which nothing enforced until a local packaging rehearsal made
+# the gap obvious.
+/dist/

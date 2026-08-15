@@ -1,0 +1,242 @@
+//! The checks standing between a typo and a permanent tag.
+//!
+//! # Why these are tested at all
+//!
+//! `scripts/package-release.sh` opens with the rule this file is applying:
+//! *logic that only ever executes inside a CI run is logic whose first
+//! execution is also its first test.* Packaging obeyed it. The release **tag**
+//! did not — its guards were written as inline steps in
+//! `.github/workflows/tag.yml`, and then Actions stopped allocating runners, so
+//! they could not be executed at all. Unproven code guarding a permanent,
+//! unmovable artefact is the wrong way round.
+//!
+//! So the guards live in `scripts/check-release-tag.sh`, the workflow calls it,
+//! and this drives it. Every case below runs against a throwaway git repository
+//! rather than this one, because the happy path is otherwise untestable here:
+//! `v0.3.0` already exists locally, and the script — correctly — refuses to
+//! move a tag that exists.
+//!
+//! # What a tag being permanent actually costs
+//!
+//! Every failing case here is cheap to fix before the tag and impossible after
+//! it. The archive names, the container tag and the release title all derive
+//! from the version string; a release page with no notes cannot be given notes
+//! retroactively without editing history someone may already have fetched.
+
+#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+/// The script under test.
+fn script() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../scripts/check-release-tag.sh")
+}
+
+/// A throwaway repository with a chosen version and changelog.
+///
+/// A real `git init`, because two of the checks ask git whether a tag exists.
+/// Faking that would leave the only part of the script that touches anything
+/// outside its own arguments unexercised.
+///
+/// Hand-rolled rather than pulling in `tempfile`, following
+/// `crates/tn-cache/tests/cache.rs`, which made the same call for the same
+/// reason: the helper is a few lines and this workspace adds dependencies
+/// deliberately.
+struct Fixture {
+    dir: PathBuf,
+}
+
+impl Fixture {
+    fn new(cargo_version: &str, changelog: &str) -> Self {
+        static COUNTER: AtomicUsize = AtomicUsize::new(0);
+        let dir = std::env::temp_dir().join(format!(
+            "tn-release-tag-{}-{}",
+            std::process::id(),
+            COUNTER.fetch_add(1, Ordering::SeqCst)
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("create the fixture directory");
+
+        std::fs::write(
+            dir.join("Cargo.toml"),
+            format!("[workspace.package]\nversion = \"{cargo_version}\"\n"),
+        )
+        .expect("write Cargo.toml");
+        std::fs::write(dir.join("CHANGELOG.md"), changelog).expect("write CHANGELOG.md");
+
+        Command::new("git")
+            .args(["init", "-q", "."])
+            .current_dir(&dir)
+            .output()
+            .expect("git runs");
+
+        Self { dir }
+    }
+
+    fn path(&self) -> &Path {
+        &self.dir
+    }
+
+    /// Tag the fixture, so the "tags are not moved" check has something to find.
+    fn tag(&self, name: &str) {
+        // An empty commit first: a tag needs an object to point at.
+        for args in [
+            vec!["config", "user.email", "t@example.invalid"],
+            vec!["config", "user.name", "test"],
+            vec!["commit", "-q", "--allow-empty", "-m", "x"],
+            vec!["tag", name],
+        ] {
+            Command::new("git")
+                .args(&args)
+                .current_dir(&self.dir)
+                .output()
+                .expect("git runs");
+        }
+    }
+
+    /// Run the script against this fixture. Returns (success, stdout, stderr).
+    fn check(&self, version: &str) -> (bool, String, String) {
+        let out = Command::new("bash")
+            .arg(script())
+            .arg(version)
+            .env("TN_RELEASE_ROOT", self.path())
+            .output()
+            .expect("the script runs");
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&out.stdout).trim().to_owned(),
+            String::from_utf8_lossy(&out.stderr).trim().to_owned(),
+        )
+    }
+}
+
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// A changelog with a section for `version`.
+fn changelog_for(version: &str) -> String {
+    format!("# Changelog\n\n## v{version} — 2026-08-15, a release\n\nSome notes.\n")
+}
+
+#[test]
+fn a_version_that_matches_everything_is_allowed_and_yields_its_heading() {
+    let fixture = Fixture::new("1.4.2", &changelog_for("1.4.2"));
+    let (ok, stdout, stderr) = fixture.check("1.4.2");
+
+    assert!(ok, "should be allowed; stderr: {stderr}");
+    assert_eq!(
+        stdout, "v1.4.2 — 2026-08-15, a release",
+        "the tag message is the changelog heading, so the tag says what the release is \
+         rather than repeating its own number"
+    );
+}
+
+#[test]
+fn a_leading_v_is_refused_and_the_message_says_what_was_meant() {
+    // The most likely typo: the tag is `v1.4.2` and the version is `1.4.2`.
+    // Passing the tag name would otherwise produce `vv1.4.2`.
+    let fixture = Fixture::new("1.4.2", &changelog_for("1.4.2"));
+    let (ok, _, stderr) = fixture.check("v1.4.2");
+
+    assert!(!ok);
+    assert!(
+        stderr.contains("without a leading 'v'") && stderr.contains("'1.4.2'"),
+        "the message should name the version that was meant: {stderr}"
+    );
+}
+
+#[test]
+fn a_version_the_workspace_does_not_build_is_refused() {
+    // The one mistake worth failing hardest on. Archive names, the container
+    // tag and the release title all derive from this string, and it is
+    // permanent from the moment the tag exists.
+    let fixture = Fixture::new("1.4.2", &changelog_for("9.9.9"));
+    let (ok, _, stderr) = fixture.check("9.9.9");
+
+    assert!(!ok);
+    assert!(
+        stderr.contains("9.9.9") && stderr.contains("1.4.2"),
+        "the message should name both versions so the fix is obvious: {stderr}"
+    );
+}
+
+#[test]
+fn a_version_with_no_changelog_section_is_refused() {
+    // A release page with nothing on it. The workflow's first draft only
+    // *warned* about this; failing is right, because writing the notes takes a
+    // minute before the tag and cannot be done cleanly after it.
+    let fixture = Fixture::new("1.4.2", "# Changelog\n\n## v1.0.0 — older\n");
+    let (ok, _, stderr) = fixture.check("1.4.2");
+
+    assert!(!ok);
+    assert!(
+        stderr.contains("no '## v1.4.2' section"),
+        "the message should name the heading it looked for: {stderr}"
+    );
+}
+
+#[test]
+fn an_existing_tag_is_never_moved() {
+    // Anyone who already pulled that tag's artifacts would be left holding
+    // something it no longer points at.
+    let fixture = Fixture::new("1.4.2", &changelog_for("1.4.2"));
+    fixture.tag("v1.4.2");
+    let (ok, _, stderr) = fixture.check("1.4.2");
+
+    assert!(!ok, "an existing tag must not be re-cut");
+    assert!(
+        stderr.contains("already exists") && stderr.contains("not moved"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn nonsense_that_is_not_a_version_is_refused() {
+    let fixture = Fixture::new("1.4.2", &changelog_for("1.4.2"));
+    for nonsense in ["1.2", "latest", "1.4.2.3", "", "1.4.x"] {
+        let (ok, _, stderr) = fixture.check(nonsense);
+        assert!(!ok, "`{nonsense}` should be refused");
+        assert!(
+            !stderr.is_empty(),
+            "`{nonsense}` was refused with no explanation"
+        );
+    }
+}
+
+#[test]
+fn a_pre_release_version_is_allowed() {
+    // `0.4.0-rc.1` is a legitimate thing to tag, and a semver check written
+    // only for `major.minor.patch` would refuse it.
+    let fixture = Fixture::new("0.4.0-rc.1", &changelog_for("0.4.0-rc.1"));
+    let (ok, stdout, stderr) = fixture.check("0.4.0-rc.1");
+
+    assert!(ok, "a pre-release should be taggable; stderr: {stderr}");
+    assert!(stdout.starts_with("v0.4.0-rc.1"), "{stdout}");
+}
+
+#[test]
+fn the_workflow_calls_the_script_rather_than_repeating_it() {
+    // The point of extracting these checks. If `tag.yml` grows its own copy of
+    // a guard, that copy is untested again and this file stops covering the
+    // thing that actually runs.
+    let workflow = std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows/tag.yml"),
+    )
+    .expect("tag.yml exists");
+
+    assert!(
+        workflow.contains("check-release-tag.sh"),
+        "tag.yml should call the script these tests cover"
+    );
+    for reimplemented in ["grep -m1 '^version = '", "ls-remote --exit-code --tags"] {
+        assert!(
+            !workflow.contains(reimplemented),
+            "tag.yml has its own copy of `{reimplemented}`, which nothing tests"
+        );
+    }
+}
