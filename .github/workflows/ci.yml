@@ -54,13 +54,23 @@ jobs:
           fi
           echo "No TLS bypasses found."
 
-      # Every portal client is read-only by design. These CKAN actions mutate
-      # upstream data and must never appear in code, only in documentation.
+      # Every portal client is read-only by design. These mutate upstream data
+      # and must never appear in code, only in documentation.
+      #
+      # The same check runs in `cargo test` — tests/conformance/tests/read_only.rs —
+      # because for two weeks this workflow was the only place it lived and no
+      # runner was allocated, which is the state `check-release-tag.sh` was
+      # extracted to end. This step is the second line now, not the only one.
+      #
+      # `ajax_rating` is not a CKAN action: opendata.interieur.gov.tn records a
+      # dataset rating from a GET, so a crawler that follows page links can write
+      # to a government portal without ever naming a CKAN verb.
       - name: No portal write operations
         run: |
           if grep -rInE --include='*.rs' \
                -e '"(package|resource)_(create|update|delete)"' \
                -e '"datastore_(create|upsert|delete)"' \
+               -e 'ajax_rating' \
                . ; then
             echo "::error::Portal write operation referenced in code. This family is read-only."
             exit 1
