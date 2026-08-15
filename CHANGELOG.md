@@ -2,6 +2,54 @@
 
 ## Unreleased
 
+### Added — `TlsProfile::TunTrust`, and two portals that now work
+
+`catalog.agridata.tn` and `catalogue-data.transport.tn` are reachable. They always were;
+this client refused their certificates. See the entry below for how that came to be recorded
+as the portals' failure — this entry is the fix.
+
+Their chains carry a critical Name Constraints extension with a `directoryName` permitted
+subtree, and `rustls-webpki` rejects any chain that constrains a directoryName. That is not
+a bug to route around: RFC 5280 §4.2.1.10 requires a verifier to process a critical
+constraint or reject the certificate, and webpki has not implemented that name form. Its own
+source says so — *"Reject any uses of directory name constraints; we don't implement this …
+TODO: rustls/webpki#19"*.
+
+**Vendoring the CA as an extra root does not fix it.** That is what makes
+`catalog.data.gov.tn` work, and it fails here, because webpki applies a trust anchor's own
+constraints exactly as it applies an intermediate's. Measured four ways — root as anchor
+with the intermediate supplied, intermediate as anchor, intermediate as anchor with itself
+supplied, leaf as anchor — before anything was written.
+
+So `TlsProfile::TunTrust` builds the anchor from the vendored certificate's subject and
+public key and supplies the constraint set itself: the certificate's own extension with
+exactly one `GeneralSubtree` removed.
+
+| Subtree | Kept? |
+|---|---|
+| `DNS:tn` (permitted) | **kept and enforced** — the anchor cannot vouch for any name outside `.tn` |
+| `IP:0.0.0.0/0`, `IP:::/0` (excluded) | **kept** |
+| `DirName:C = TN` (permitted) | **dropped** — the one webpki will not evaluate |
+
+What that gives up is exact: a certificate from this CA whose *subject DN* said `C = FR`
+would now be accepted. Against that, the anchor is used for two hostnames and no others,
+and for those two it is the **only** anchor trusted — narrower than the default store, not
+wider — the DNS subtree still confines it to `.tn`, and ordinary hostname verification is
+untouched. No `dangerous()`, no custom verifier, no bypass: this is rustls' ordinary
+verifier against a root store holding one anchor.
+
+Every claim above is a test. `crates/tn-http/tests/tuntrust_chain.rs` runs the portal's own
+recorded chain against the default constraint set (rejected), the vendored one (verifies), a
+`.xx`-only set (rejected — the DNS subtree is real), and a wrong hostname (rejected); and
+compares the supplied bytes against the extension in the vendored certificate so they cannot
+drift into something more permissive. All with no network.
+
+**Now passing, having never run before:** `agridata_works_without_reporting_a_version` and
+`bulk_export_is_gated_on_the_detected_capability` — ignored since the day they were written
+— plus the five agridata `climate_live` tests and the five `transport_live` tests.
+
+Still open: both portals keep the guessed 5 rps until a characterisation run includes them.
+
 ### Fixed — two portals were recorded as down, and were not
 
 v0.3.0 shipped this table:

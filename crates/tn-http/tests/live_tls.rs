@@ -125,23 +125,21 @@ async fn without_the_pin_the_broken_chain_is_rejected() {
     }
 }
 
-/// agridata's chain is not one this client will build. **This test is wrong.**
+/// agridata verifies through the vendored TunTrust anchor.
 ///
-/// It asserts the portal "must work on the standard trust store", and its
-/// `#[ignore]` used to blame TLS-intercepting proxies for the failure. Neither
-/// survived being checked: `tuntrust_chain.rs` takes agridata's own recorded
-/// chain and reproduces the rejection with no network at all. The intermediate
-/// carries a critical name-constraints extension with a `directoryName`
-/// subtree that rustls-webpki will not evaluate, so it fails closed.
+/// This test spent its whole life ignored, under a name that asserted the
+/// opposite — `agridata_needs_no_pin`, on the standard trust store. It does need
+/// one, for a reason unlike `catalog.data.gov.tn`'s: not a missing intermediate,
+/// but a `directoryName` name constraint rustls-webpki declines to evaluate, so
+/// it refuses the whole chain. `tuntrust_chain.rs` reproduces that offline, and
+/// `TlsProfile::TunTrust` supplies an anchor carrying the constraints webpki
+/// *can* evaluate — the DNS subtree and the IP exclusions.
 ///
-/// Left in place, ignored, rather than deleted or quietly inverted: what this
-/// client should do about a portal it cannot verify is an open decision — pin
-/// the chain as `catalog.data.gov.tn`'s Sectigo intermediate is pinned, or
-/// leave the portal unreachable and say so — and it is not one to settle inside
-/// a test. Whichever way it goes, this test changes with it.
+/// If this starts failing with `NameConstraintViolation`, the constraint set in
+/// `tls.rs` has drifted. If it fails with `UnknownIssuer`, the portal changed CA
+/// and the vendored certificate needs replacing.
 #[tokio::test]
-#[ignore = "this client refuses agridata's certificate; see tuntrust_chain.rs for why"]
-async fn agridata_needs_no_pin() {
+async fn agridata_verifies_through_the_vendored_tuntrust_anchor() {
     let client = PortalClient::for_host(
         "catalog.agridata.tn",
         HostAllowlist::portal_family(),
@@ -149,7 +147,7 @@ async fn agridata_needs_no_pin() {
     )
     .expect("client should build");
 
-    assert_eq!(client.tls_profile(), TlsProfile::Standard);
+    assert_eq!(client.tls_profile(), TlsProfile::TunTrust);
 
     let url = Url::parse("https://catalog.agridata.tn/api/3/action/package_search?rows=0").unwrap();
     let body: serde_json::Value = client

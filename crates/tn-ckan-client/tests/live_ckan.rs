@@ -34,15 +34,13 @@ async fn data_gov_tn_capabilities_match_reconnaissance() {
 ///
 /// This is the case that makes version-based branching untenable.
 ///
-/// Ignored because this client refuses agridata's certificate — not because the
-/// portal is unreachable, which is what this `#[ignore]` used to say.
-///
-/// `tn-http`'s `tuntrust_chain.rs` reproduces the rejection from the portal's
-/// own recorded chain with no network involved: a critical name-constraints
-/// extension on `TunTrust Services CA` that rustls-webpki will not evaluate.
-/// The portal answers; curl and OpenSSL complete this exact request.
+/// Ignored from the day it was written until 2026-08-15, on a diagnosis that
+/// turned out to be wrong twice over: first "the portal does not answer", then
+/// "an intercepting proxy is answering for it". Neither. This client refused
+/// agridata's own certificate over a `directoryName` name constraint
+/// rustls-webpki does not implement, and `TlsProfile::TunTrust` now supplies an
+/// anchor carrying the constraints it *can* evaluate. It runs.
 #[tokio::test]
-#[ignore = "this client refuses agridata's certificate; see tn-http/tests/tuntrust_chain.rs"]
 async fn agridata_works_without_reporting_a_version() {
     let client = CkanClient::connect(CkanClientConfig::agridata().unwrap())
         .await
@@ -68,10 +66,9 @@ async fn agridata_works_without_reporting_a_version() {
 
 /// The DCAT interface must be *gated*, not assumed — transport lacks the extension.
 ///
-/// Ignored for the same reason as the agridata test above: transport's chain
-/// runs through the same `TunTrust Services CA`, and this client refuses it.
+/// Runs since 2026-08-15, for the same reason as the agridata test above:
+/// transport chains through the same CA and the same anchor reaches it.
 #[tokio::test]
-#[ignore = "this client refuses transport's certificate; see tn-http/tests/tuntrust_chain.rs"]
 async fn bulk_export_is_gated_on_the_detected_capability() {
     let transport = CkanClient::connect(CkanClientConfig::transport().unwrap())
         .await

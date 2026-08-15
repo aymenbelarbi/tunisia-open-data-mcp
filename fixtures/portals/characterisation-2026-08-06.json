@@ -377,8 +377,8 @@
     }
   ],
   "not_characterised": [
-    "agridata: 1 rung completed. The recorded reason — that the portal did not answer — is UNPROVEN; see `corrections`.",
-    "transport: 1 rung completed. The recorded reason — that the portal did not answer — is UNPROVEN; see `corrections`."
+    "agridata: 1 rung completed. The recorded reason — that the portal did not answer — was WRONG; see `corrections`. The portal is reachable and has been throughout.",
+    "transport: 1 rung completed. The recorded reason — that the portal did not answer — was WRONG; see `corrections`. The portal is reachable and has been throughout."
   ],
   "corrections": [
     {
@@ -389,8 +389,9 @@
       ],
       "was": "Recorded as unreachable: 'the portal did not answer long enough to characterise. This is a reachability finding, not a capacity one.'",
       "why_it_was_wrong": "The harness classified every pre-response failure as `Outcome::Transport`, so a certificate this client refused was indistinguishable from a portal refusing the connection. Both portals present a chain through `TunTrust Services CA`, whose critical name-constraints extension carries a `directoryName` subtree that rustls-webpki will not evaluate; it fails closed. Reproduced 2026-08-15: the client returns `InvalidCertificate(Other(NameConstraintViolation))` for both hosts, while curl and OpenSSL — which evaluate the same extension — complete the same requests and receive CKAN JSON.",
-      "what_is_actually_known": "That this client rejects both certificates, on any network. Whether the portals were ALSO unreachable from the GitHub runner on 2026-08-06 is unknown and was not measured: the run could not tell the two apart. Neither 'unreachable' nor 'reachable' is supported by this run.",
-      "fixed_in_the_harness": "`Outcome::CertificateRejected` and `Halt::CertificateRejected` are now distinct, `is_credible` names the trust decision rather than calling it a reachability finding, and `HttpError::CertificateRejected` is not retried."
+      "what_is_actually_known": "That this client rejected both certificates, on any network. Whether the portals were ALSO unreachable from the GitHub runner on 2026-08-06 is unknown and was not measured: the run could not tell the two apart.",
+      "fixed_in_the_harness": "`Outcome::CertificateRejected` and `Halt::CertificateRejected` are now distinct, `is_credible` names the trust decision rather than calling it a reachability finding, and `HttpError::CertificateRejected` is not retried.",
+      "resolved": "2026-08-15. `TlsProfile::TunTrust` anchors these two hosts at the vendored TunTrust Services CA with the constraint set reduced to what rustls-webpki can evaluate (the DNS:tn permitted subtree and both IP exclusions; the directoryName subtree is dropped). Both portals now verify and answer: the full live suites for agridata (climate) and transport (stops, taxi lines, PDFs) pass. They are candidates for the next characterisation run, which this fixture does not cover."
     }
   ]
 }

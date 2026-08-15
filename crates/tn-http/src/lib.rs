@@ -68,4 +68,7 @@ pub use client::{DEFAULT_MAX_RESPONSE_BYTES, PortalClient, PortalClientConfig};
 pub use error::HttpError;
 pub use rate::{CONSERVATIVE_BURST, CONSERVATIVE_RPS, RateEvidence, RateProfile};
 pub use retry::RetryPolicy;
-pub use tls::{TlsProfile, pinned_certificate_expiring_soon, pinned_certificate_remaining_life};
+pub use tls::{
+    TUNTRUST_NAME_CONSTRAINTS, TlsProfile, pinned_certificate_expiring_soon,
+    pinned_certificate_remaining_life,
+};

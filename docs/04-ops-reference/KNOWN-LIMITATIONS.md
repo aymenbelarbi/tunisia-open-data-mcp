@@ -227,27 +227,53 @@ CI** — they would produce false failures.
   `access-control-allow-origin: *`; the other three declare nothing. **No portal in this
   family declares a `RateLimit-*` header** — worth recording once so nobody looks again.
 
-  Two portals are still unmeasured, and they are the two where the limiter costs most:
-  see below.
+  Two portals are still unmeasured, for a reason that turned out not to be the one
+  recorded: see below.
 
-### Two portals do not answer from GitHub's network
+### RESOLVED 2026-08-15 — two portals were never unreachable
 
-`catalog.agridata.tn` and `catalogue-data.transport.tn` refused the connection at
-concurrency 1 on **both** characterisation runs and again on the weekly drift run — five
-retry attempts each — while answering `curl` from a different network on the same day.
+This section used to read *"Two portals do not answer from GitHub's network"*, and said
+`catalog.agridata.tn` and `catalogue-data.transport.tn` had **refused the connection at
+concurrency 1** on both characterisation runs and on the weekly drift run, five retry
+attempts each, while answering `curl` from another network the same day. It concluded that
+the path between GitHub runners and those hosts was at fault.
 
-This is not a capacity finding and not a portal outage. It is a property of the path
-between GitHub-hosted runners and those two hosts, and it has consequences worth stating:
+Every part of that is wrong except the symptom. Neither portal refused anything. **This
+client refused their certificates**, and nothing in the stack could tell the difference:
+`HttpError` had a single variant for every pre-response failure, and the harness collapsed
+it further to `Outcome::Transport` — rendered as "connection failed". The retries were the
+same mistake compounding: a rejected certificate cannot succeed on a retry, so five
+attempts went to a public service on every call for nothing.
 
-- Their rate limits cannot be measured, so both keep the guessed 5 rps — and they back
-  `find_taxi_lines` (21 requests) and `find_crop_production_data` (up to 26), the two tools
-  the limiter slows most.
-- **The weekly drift job cannot validate transport's five pinned resource ids**, and
-  `climate_live` cannot exercise agridata at all. Those suites skip and pass by design; the
-  workflow now reports unreachability separately so the gap is visible rather than implied.
+The cause is a Name Constraints extension on `TunTrust Services CA`, marked critical,
+carrying a `directoryName` permitted subtree. `rustls-webpki` rejects any chain that
+constrains a directoryName — deliberately, since RFC 5280 §4.2.1.10 requires a verifier to
+either process a critical constraint or reject the certificate, and it has not implemented
+that name form. curl and OpenSSL evaluate it and accept.
 
-Measuring either one requires running the characterisation from a network that can reach
-them.
+**The fix.** `TlsProfile::TunTrust` anchors those two hosts at the vendored CA
+(`crates/tn-http/assets/tuntrust-services-ca.pem`) with the constraint set reduced to what
+the verifier can evaluate — the `DNS:tn` permitted subtree and both IP exclusions are kept
+and enforced; only the `directoryName` subtree is dropped. For those two hosts that anchor
+is the *only* one trusted, which is narrower than the default store, not wider.
+
+Vendoring the certificate as an ordinary extra root — the fix that works for
+`catalog.data.gov.tn` — does **not** work here: webpki applies a trust anchor's own
+constraints exactly as it applies an intermediate's. Measured four ways before the
+workaround was written.
+
+**What now works from any network:** both portals verify and answer. The live suites for
+agridata (`climate_live`, 5 tests) and transport (`transport_live`, 5 tests) pass, the
+weekly drift job can validate transport's five pinned resource ids, and both portals are
+candidates for the next characterisation run.
+
+**What is still open:** their rate limits remain the guessed 5 rps, because the committed
+characterisation is from 2026-08-06 and has not been re-run. They back `find_taxi_lines`
+(21 requests) and `find_crop_production_data` (up to 26), the two tools the limiter slows
+most, so re-running is worth doing.
+
+Evidence: `crates/tn-http/tests/tuntrust_chain.rs` reproduces both the rejection and the
+fix from a recorded copy of agridata's own chain, with no network at all.
 
 ## Protocol limitations
 

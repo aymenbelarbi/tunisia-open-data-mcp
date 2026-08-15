@@ -134,6 +134,143 @@ fn the_verifier_refuses_the_portals_real_chain_with_no_network_involved() {
     );
 }
 
+/// Verify the recorded chain against a chosen constraint set.
+fn verify_with(constraints: Option<&'static [u8]>, host: &str) -> Result<(), rustls::Error> {
+    let certs = chain();
+    let mut store = RootCertStore::empty();
+    store
+        .add(certs[1].clone())
+        .expect("the intermediate is a well-formed anchor");
+    let extracted = store.roots[0].clone();
+
+    let anchor = rustls::pki_types::TrustAnchor {
+        subject: extracted.subject.clone(),
+        subject_public_key_info: extracted.subject_public_key_info.clone(),
+        name_constraints: constraints.map(rustls::pki_types::Der::from_slice),
+    };
+    let verifier = WebPkiServerVerifier::builder_with_provider(
+        Arc::new(RootCertStore {
+            roots: vec![anchor],
+        }),
+        Arc::new(rustls::crypto::ring::default_provider()),
+    )
+    .build()
+    .expect("verifier builds");
+
+    let name = ServerName::try_from(host.to_owned()).expect("a valid DNS name");
+    verifier
+        .verify_server_cert(&certs[0], &[], &name, &[], recorded_at())
+        .map(|_| ())
+}
+
+#[test]
+fn the_vendored_anchor_reaches_the_portal_the_default_one_cannot() {
+    // The fix, proved on the same recorded chain the rejection above uses. One
+    // file, two constraint sets, opposite outcomes — which is what makes the
+    // constraint set, and nothing else, the thing that changed.
+    verify_with(
+        Some(tn_http::TUNTRUST_NAME_CONSTRAINTS),
+        "catalog.agridata.tn",
+    )
+    .expect("the vendored constraint set must verify the portal's own chain");
+}
+
+#[test]
+fn the_anchor_cannot_vouch_for_a_name_outside_tn() {
+    // The DNS subtree is kept, not dropped, and this is what "kept" means: swap
+    // `tn` for `xx` in the permitted subtree and the same chain is refused. If
+    // this passes, the constraint is decorative and the anchor is far wider than
+    // its documentation claims.
+    const PERMITS_ONLY_XX: &[u8] = &[0xA0, 0x06, 0x30, 0x04, 0x82, 0x02, b'x', b'x'];
+
+    let error = verify_with(Some(PERMITS_ONLY_XX), "catalog.agridata.tn")
+        .expect_err("a `.tn` name must not satisfy a `.xx`-only permitted subtree");
+    assert!(
+        format!("{error:?}").contains("NameConstraintViolation"),
+        "{error:?}"
+    );
+}
+
+#[test]
+fn the_anchor_does_not_vouch_for_a_different_host() {
+    // Ordinary hostname verification, untouched by any of this. Worth a test
+    // because the change here is to a trust anchor, and it would be easy to
+    // assume something that broad had loosened it.
+    let error = verify_with(Some(tn_http::TUNTRUST_NAME_CONSTRAINTS), "evil.example.com")
+        .expect_err("agridata's certificate must not vouch for another host");
+    assert!(
+        format!("{error:?}").contains("NotValidForName"),
+        "{error:?}"
+    );
+}
+
+#[test]
+fn the_vendored_constraints_are_the_certificates_own_minus_one_subtree() {
+    // The claim `tls.rs` makes about these bytes, checked rather than trusted —
+    // and the check that would have caught the first draft, which had four zero
+    // bytes too many in the IPv6 subtree and produced only `BadEncoding`.
+    //
+    // Read straight out of the vendored certificate's DER: the Name Constraints
+    // extension (OID 2.5.29.30) is located by its own bytes, and what `tls.rs`
+    // supplies must be its contents with the `directoryName` subtree gone and
+    // nothing else altered.
+    let der = &chain()[1];
+
+    // 06 03 55 1D 1E is OID 2.5.29.30; the extnValue OCTET STRING follows the
+    // critical flag.
+    let needle = [0x06u8, 0x03, 0x55, 0x1D, 0x1E];
+    let at = der
+        .as_ref()
+        .windows(needle.len())
+        .position(|w| w == needle)
+        .expect("the vendored certificate must carry a Name Constraints extension");
+
+    // …1E 01 01 FF 04 4F <SEQUENCE 30 4D …>
+    let after = &der.as_ref()[at + needle.len()..];
+    let seq = after
+        .windows(2)
+        .position(|w| w == [0x30, 0x4D])
+        .expect("the extension's NameConstraints SEQUENCE");
+    let contents = &after[seq + 2..seq + 2 + 0x4D];
+
+    const DIRECTORY_NAME_SUBTREE: &[u8] = &[
+        0x30, 0x11, 0xA4, 0x0F, 0x30, 0x0D, 0x31, 0x0B, 0x30, 0x09, 0x06, 0x03, 0x55, 0x04, 0x06,
+        0x13, 0x02, b'T', b'N',
+    ];
+    assert!(
+        contents
+            .windows(DIRECTORY_NAME_SUBTREE.len())
+            .any(|w| w == DIRECTORY_NAME_SUBTREE),
+        "the certificate should carry the directoryName subtree this drops; if it no \
+         longer does, the whole workaround may be unnecessary — re-test without it"
+    );
+
+    // Everything the certificate permits and excludes, other than that subtree,
+    // must appear in what we supply.
+    let ours = tn_http::TUNTRUST_NAME_CONSTRAINTS;
+    assert_eq!(
+        ours.len(),
+        contents.len() - DIRECTORY_NAME_SUBTREE.len(),
+        "the supplied constraints should be the certificate's own, one subtree shorter"
+    );
+    for subtree in [
+        &[0x30u8, 0x04, 0x82, 0x02, b't', b'n'][..], // DNS:tn
+        &[0x30, 0x0A, 0x87, 0x08, 0, 0, 0, 0, 0, 0, 0, 0][..], // IP 0.0.0.0/0
+    ] {
+        assert!(
+            ours.windows(subtree.len()).any(|w| w == subtree),
+            "the supplied constraints dropped a subtree webpki can evaluate: {subtree:02X?}"
+        );
+    }
+    assert!(
+        !ours
+            .windows(DIRECTORY_NAME_SUBTREE.len())
+            .any(|w| w == DIRECTORY_NAME_SUBTREE),
+        "the directoryName subtree is the one thing that must not be supplied — webpki \
+         rejects any chain carrying it"
+    );
+}
+
 #[test]
 fn the_hostname_is_not_what_the_constraint_rejects() {
     // Worth stating separately, because "name constraint" reads like "wrong

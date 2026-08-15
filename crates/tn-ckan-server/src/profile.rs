@@ -285,13 +285,18 @@ mod tests {
             TlsProfile::Pinned,
             "data.gov.tn sends the wrong intermediate; the chain needs the pin"
         );
+        // Both chain through TunTrust Services CA, whose critical name
+        // constraints carry a `directoryName` subtree rustls-webpki refuses to
+        // evaluate. Not a broken chain like data.gov.tn's — a complete and
+        // correct one this verifier will not build. Until 2026-08-15 that was
+        // recorded as the portals being unreachable.
         assert_eq!(
             PortalProfile::of(PortalId::Agridata).tls(),
-            TlsProfile::Standard
+            TlsProfile::TunTrust
         );
         assert_eq!(
             PortalProfile::of(PortalId::Transport).tls(),
-            TlsProfile::Standard
+            TlsProfile::TunTrust
         );
         assert_eq!(
             PortalProfile::of(PortalId::Openculture).tls(),

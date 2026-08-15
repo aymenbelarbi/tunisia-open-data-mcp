@@ -36,6 +36,110 @@ const PINNED_INTERMEDIATE_NOT_AFTER_UNIX: u64 = 2_089_756_799;
 /// Warn this far ahead of expiry so a replacement is scheduled, not discovered.
 const EXPIRY_WARNING_WINDOW: Duration = Duration::from_secs(180 * 24 * 60 * 60);
 
+/// The vendored TunTrust intermediate, with its provenance in the file header.
+const TUNTRUST_SERVICES_CA_PEM: &[u8] = include_bytes!("../assets/tuntrust-services-ca.pem");
+
+/// The constraint set this client evaluates for the TunTrust anchor.
+///
+/// # What these bytes are
+///
+/// The certificate's own Name Constraints extension, with exactly one
+/// `GeneralSubtree` removed. Its extension decodes to:
+///
+/// ```text
+/// 30 4D                                     NameConstraints ::= SEQUENCE
+///    A0 19                                    permittedSubtrees [0]
+///       30 04 82 02 74 6E                       dNSName "tn"          <-- kept
+///       30 11 A4 0F 30 0D 31 0B 30 09 …         directoryName C=TN    <-- DROPPED
+///    A1 30                                    excludedSubtrees [1]
+///       30 0A 87 08 00×8                        iPAddress 0.0.0.0/0   <-- kept
+///       30 22 87 20 00×32                       iPAddress ::/0        <-- kept
+/// ```
+///
+/// The constant below is that, minus the nine-teen-byte `directoryName`
+/// subtree, and minus the outer `SEQUENCE` header — rustls takes the *contents*.
+/// `the_vendored_constraints_are_the_certificates_own_minus_one_subtree` compares
+/// it byte for byte against the extension actually in the file, so it cannot
+/// drift into something more permissive by hand.
+///
+/// # What dropping that subtree gives up
+///
+/// `directoryName C=TN` constrains the **subject DN** of anything this CA
+/// issues to carry `C = TN`. Dropping it means a certificate from this CA with,
+/// say, `C = FR` in its subject would now be accepted where the CA said it
+/// should not be.
+///
+/// That is a real reduction and it is worth being exact about how small it is:
+///
+/// - The `DNS:tn` subtree is **kept and enforced**, so the anchor still cannot
+///   vouch for any name outside `.tn`.
+///   `the_anchor_cannot_vouch_for_a_name_outside_tn` proves it by verifying the
+///   same chain against a constraint set permitting only `.xx`, and watching it
+///   fail.
+/// - The IP exclusions are **kept**, so an IP-address SAN is still refused.
+/// - The anchor is used for two hostnames and no others, and for those two it is
+///   the only anchor trusted — [`build_client`] does not merge it into the
+///   platform store, it replaces it.
+/// - Ordinary hostname verification is untouched.
+///   `the_anchor_does_not_vouch_for_a_different_host` covers it.
+///
+/// The alternative was leaving two national data portals permanently
+/// unreachable over a subtree constraining a country code that is already
+/// implied by the DNS subtree we do enforce.
+///
+/// # Assembled, not typed out
+///
+/// Because typing it out got it wrong: the first draft of this constant had
+/// thirty-six zero bytes where the IPv6 subtree needs thirty-two, and rustls
+/// answered `BadEncoding` — a message that says nothing about which of
+/// fifty-eight hand-typed bytes is the problem. Assembling it makes every
+/// length follow from its part instead of from counting commas.
+///
+/// `indexing_slicing` is allowed here and nowhere near here. This body runs at
+/// compile time: an index past the end of `out` is a build failure, not a
+/// panic in a running server, and that is exactly the property being relied on
+/// — if the arithmetic is wrong the crate does not compile.
+#[allow(clippy::indexing_slicing)]
+pub const TUNTRUST_NAME_CONSTRAINTS: &[u8] = &{
+    // GeneralSubtree ::= SEQUENCE { base GeneralName }
+    const DNS_TN: [u8; 6] = [0x30, 0x04, 0x82, 0x02, b't', b'n'];
+    // iPAddress constraints are address ++ mask: 4+4 for v4, 16+16 for v6.
+    const IPV4_ANY: [u8; 12] = [0x30, 0x0A, 0x87, 0x08, 0, 0, 0, 0, 0, 0, 0, 0];
+    const IPV6_ANY: [u8; 36] = [
+        0x30, 0x22, 0x87, 0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ];
+
+    let mut out = [0u8; 2 + DNS_TN.len() + 2 + IPV4_ANY.len() + IPV6_ANY.len()];
+    let mut at = 0;
+    // permittedSubtrees [0]
+    out[at] = 0xA0;
+    out[at + 1] = DNS_TN.len() as u8;
+    at += 2;
+    let mut i = 0;
+    while i < DNS_TN.len() {
+        out[at + i] = DNS_TN[i];
+        i += 1;
+    }
+    at += DNS_TN.len();
+    // excludedSubtrees [1]
+    out[at] = 0xA1;
+    out[at + 1] = (IPV4_ANY.len() + IPV6_ANY.len()) as u8;
+    at += 2;
+    i = 0;
+    while i < IPV4_ANY.len() {
+        out[at + i] = IPV4_ANY[i];
+        i += 1;
+    }
+    at += IPV4_ANY.len();
+    i = 0;
+    while i < IPV6_ANY.len() {
+        out[at + i] = IPV6_ANY[i];
+        i += 1;
+    }
+    out
+};
+
 /// How a portal's transport security is handled.
 ///
 /// Modelled as a type rather than a config string so the quirks stay visible at the call
@@ -46,6 +150,18 @@ pub enum TlsProfile {
     ///
     /// Only for `*.data.gov.tn`, whose chain is broken upstream.
     Pinned,
+    /// HTTPS anchored **only** at the vendored TunTrust Services CA.
+    ///
+    /// For `catalog.agridata.tn` and `catalogue-data.transport.tn`, whose chains
+    /// are complete and correct but carry a `directoryName` name constraint
+    /// rustls-webpki refuses to evaluate. See
+    /// [`TUNTRUST_NAME_CONSTRAINTS`] for what is and is not enforced, and
+    /// `assets/tuntrust-services-ca.pem` for why merging an extra root — the fix
+    /// that works for [`Self::Pinned`] — cannot work here.
+    ///
+    /// Narrower than [`Self::Standard`], not wider: for these two hosts nothing
+    /// but this one CA is trusted.
+    TunTrust,
     /// HTTPS with the ordinary trust store. The default.
     Standard,
     /// Plain HTTP, because the portal serves no TLS at all.
@@ -63,6 +179,12 @@ impl TlsProfile {
         let host = host.trim_end_matches('.').to_ascii_lowercase();
         if host == "data.gov.tn" || host.ends_with(".data.gov.tn") {
             Self::Pinned
+        } else if host == "agridata.tn"
+            || host.ends_with(".agridata.tn")
+            || host == "transport.tn"
+            || host.ends_with(".transport.tn")
+        {
+            Self::TunTrust
         } else if host == "openculture.gov.tn"
             || host == "www.openculture.gov.tn"
             || host == "dataportal.ins.tn"
@@ -101,6 +223,62 @@ fn pinned_certificates() -> Result<Vec<reqwest::Certificate>, HttpError> {
         ));
     }
     Ok(out)
+}
+
+/// The single trust anchor used for the two TunTrust portals.
+///
+/// Built rather than parsed: [`rustls::RootCertStore::add`] would read the
+/// constraints straight out of the certificate, which is the behaviour that
+/// makes both portals unreachable. The subject and public key come from the
+/// vendored certificate — nothing about the key is invented — and only the
+/// constraint set is supplied separately.
+pub(crate) fn tuntrust_anchor() -> Result<rustls_pki_types::TrustAnchor<'static>, HttpError> {
+    let der = CertificateDer::pem_slice_iter(TUNTRUST_SERVICES_CA_PEM)
+        .next()
+        .ok_or_else(|| {
+            HttpError::PinnedCertificate(
+                "the vendored TunTrust PEM contained no certificate".to_owned(),
+            )
+        })?
+        .map_err(|e| {
+            HttpError::PinnedCertificate(format!("the vendored TunTrust PEM did not parse: {e}"))
+        })?;
+
+    let mut store = rustls::RootCertStore::empty();
+    store.add(der).map_err(|e| {
+        HttpError::PinnedCertificate(format!(
+            "the vendored TunTrust certificate is unusable: {e}"
+        ))
+    })?;
+    let extracted = store.roots.first().ok_or_else(|| {
+        HttpError::PinnedCertificate(
+            "the vendored TunTrust certificate yielded no anchor".to_owned(),
+        )
+    })?;
+
+    Ok(rustls_pki_types::TrustAnchor {
+        subject: extracted.subject.clone(),
+        subject_public_key_info: extracted.subject_public_key_info.clone(),
+        name_constraints: Some(rustls_pki_types::Der::from_slice(TUNTRUST_NAME_CONSTRAINTS)),
+    })
+}
+
+/// A rustls config trusting the TunTrust anchor and nothing else.
+fn tuntrust_client_config() -> Result<rustls::ClientConfig, HttpError> {
+    let roots = rustls::RootCertStore {
+        roots: vec![tuntrust_anchor()?],
+    };
+    Ok(
+        rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(
+            rustls::crypto::ring::default_provider(),
+        ))
+        .with_safe_default_protocol_versions()
+        .map_err(|e| {
+            HttpError::PinnedCertificate(format!("rustls rejected the protocol set: {e}"))
+        })?
+        .with_root_certificates(roots)
+        .with_no_client_auth(),
+    )
 }
 
 /// Check the pinned certificate has not expired, and how close it is.
@@ -171,6 +349,16 @@ pub(crate) fn build_client(
                 .tls_backend_rustls()
                 .tls_certs_merge(pinned_certificates()?)
         }
+        // A hand-built rustls config, because no reqwest certificate API can
+        // express this: every one of them adds a root by parsing the whole
+        // certificate, which is exactly how the unevaluable constraint gets in.
+        // The anchor here carries the subject and public key from the vendored
+        // certificate and the constraint set from `TUNTRUST_NAME_CONSTRAINTS`.
+        //
+        // Note what is *not* used: `dangerous()`, `with_custom_certificate_verifier`,
+        // or any bypass. This is rustls' ordinary verifier doing its ordinary
+        // job against a root store containing one anchor.
+        TlsProfile::TunTrust => builder.use_preconfigured_tls(tuntrust_client_config()?),
         // Standard keeps reqwest's default verifier, so OS trust policy applies.
         // PlaintextHttp has nothing to configure: no TLS is negotiated at all.
         TlsProfile::Standard | TlsProfile::PlaintextHttp => builder,
@@ -227,18 +415,74 @@ mod tests {
 
     #[test]
     fn ordinary_portals_use_the_standard_trust_store() {
+        // A lookalike must not inherit any of the special profiles.
+        for lookalike in [
+            "data.gov.tn.evil.example",
+            "agridata.tn.evil.example",
+            "transport.tn.evil.example",
+            "notagridata.tn",
+        ] {
+            assert_eq!(
+                TlsProfile::for_host(lookalike),
+                TlsProfile::Standard,
+                "`{lookalike}` must not be given a vendored anchor"
+            );
+        }
+    }
+
+    #[test]
+    fn the_two_tuntrust_portals_get_the_tuntrust_anchor() {
+        for host in [
+            "catalog.agridata.tn",
+            "agridata.tn",
+            "catalogue-data.transport.tn",
+            "transport.tn",
+            "CATALOG.AGRIDATA.TN.",
+        ] {
+            assert_eq!(
+                TlsProfile::for_host(host),
+                TlsProfile::TunTrust,
+                "`{host}` chains through TunTrust Services CA"
+            );
+        }
+    }
+
+    #[test]
+    fn the_tuntrust_anchor_carries_our_constraints_and_the_certificates_key() {
+        // The anchor is hand-assembled, and the thing that must not happen is
+        // the key coming from anywhere but the vendored certificate.
+        let anchor = tuntrust_anchor().expect("the vendored certificate must yield an anchor");
         assert_eq!(
-            TlsProfile::for_host("catalog.agridata.tn"),
-            TlsProfile::Standard
+            anchor.name_constraints.as_deref(),
+            Some(TUNTRUST_NAME_CONSTRAINTS),
+            "the anchor must carry the constraint set, not the certificate's own"
         );
+
+        let der = CertificateDer::pem_slice_iter(TUNTRUST_SERVICES_CA_PEM)
+            .next()
+            .expect("one certificate")
+            .expect("it parses");
+        let mut store = rustls::RootCertStore::empty();
+        store.add(der).expect("adds");
+        let straight_from_the_certificate = store.roots.first().expect("one anchor");
         assert_eq!(
-            TlsProfile::for_host("catalogue-data.transport.tn"),
-            TlsProfile::Standard
+            anchor.subject_public_key_info, straight_from_the_certificate.subject_public_key_info,
+            "the anchor's key must be the vendored certificate's, unmodified"
         );
-        // A lookalike must not inherit the pin.
-        assert_eq!(
-            TlsProfile::for_host("data.gov.tn.evil.example"),
-            TlsProfile::Standard
-        );
+        assert_eq!(anchor.subject, straight_from_the_certificate.subject);
+    }
+
+    #[test]
+    fn a_tuntrust_client_builds() {
+        // It has more moving parts than the other profiles — a hand-built root
+        // store and an explicit provider — and a failure here would surface as
+        // every agridata call erroring at construction.
+        build_client(
+            TlsProfile::TunTrust,
+            Duration::from_secs(5),
+            Duration::from_secs(5),
+            "test",
+        )
+        .expect("the TunTrust client must build");
     }
 }
