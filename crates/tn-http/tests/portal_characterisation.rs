@@ -456,6 +456,49 @@ pub const PER_PORTAL_DEADLINE: Duration = Duration::from_secs(5 * 60);
 /// compiles without the `live-tests` feature.
 pub const PORTAL_COUNT: usize = 6;
 
+/// The environment variable that narrows a run to some of the portals.
+///
+/// See [`is_selected`].
+pub const PORTAL_FILTER_VAR: &str = "TN_CHARACTERISE_PORTALS";
+
+/// Whether `portal` runs, given the comma-separated `filter`.
+///
+/// # Why a re-run should be allowed to be partial
+///
+/// Evidence arrives unevenly. The 2026-08-06 run measured four of six portals
+/// and left `agridata` and `transport` with no evidence at all; when the reason
+/// was found and fixed, the useful next run was **those two and a control**, not
+/// six. Re-measuring the four that already carry runner-based evidence would
+/// spend real traffic on public services to produce numbers with worse
+/// provenance than the ones they would replace.
+///
+/// Unset means every portal, which is what the workflow does and what the
+/// measurement of record is.
+///
+/// # An empty filter is no filter, on purpose
+///
+/// `std::env::var` cannot distinguish *unset* from *set to the empty string*,
+/// and the workflow's optional input arrives as `""` whenever nobody fills it
+/// in. Read literally, `""` names no portals and would measure none — a run
+/// that spends a runner, exits zero and produces an empty fixture. So a list
+/// with no names in it falls open to every portal rather than closed to none.
+/// This is the safe direction: measuring six portals when one was meant is a
+/// wasted afternoon, measuring none when six were meant is a silent hole in
+/// the evidence.
+#[must_use]
+pub fn is_selected(portal: &str, filter: Option<&str>) -> bool {
+    let Some(list) = filter else { return true };
+    let mut names = list
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .peekable();
+    if names.peek().is_none() {
+        return true;
+    }
+    names.any(|name| name.eq_ignore_ascii_case(portal))
+}
+
 /// `timeout-minutes` in `.github/workflows/portal-characterisation.yml`.
 ///
 /// Duplicated from the workflow because Rust cannot read YAML at compile time,
@@ -628,7 +671,8 @@ where
 mod live {
     use super::{
         BASELINE_REQUESTS, Characterisation, HEADER_PROBE_REQUESTS, Outcome, PER_PORTAL_DEADLINE,
-        PORTAL_COUNT, REQUESTS_PER_RUNG, RUNG_COOLDOWN, WARM_UP_REQUESTS, climb,
+        PORTAL_COUNT, PORTAL_FILTER_VAR, REQUESTS_PER_RUNG, RUNG_COOLDOWN, WARM_UP_REQUESTS, climb,
+        is_selected,
     };
     use std::collections::BTreeMap;
     use std::time::{Duration, Instant};
@@ -848,10 +892,32 @@ mod live {
              longer matches the target list"
         );
 
+        // A filter that names nothing real would measure nothing and say so only
+        // by the count, which reads exactly like six portals refusing.
+        let filter = std::env::var(PORTAL_FILTER_VAR).ok();
+        if let Some(list) = filter.as_deref() {
+            for name in list.split(',').map(str::trim).filter(|n| !n.is_empty()) {
+                assert!(
+                    TARGETS.iter().any(|t| t.portal.eq_ignore_ascii_case(name)),
+                    "{PORTAL_FILTER_VAR} names `{name}`, which is not a portal this harness \
+                     knows. Known: {}",
+                    TARGETS
+                        .iter()
+                        .map(|t| t.portal)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                );
+            }
+            eprintln!("== filtered to: {list}");
+        }
+
         let mut characterised = 0_usize;
         let mut failures = Vec::new();
 
         for target in TARGETS {
+            if !is_selected(target.portal, filter.as_deref()) {
+                continue;
+            }
             let verdict =
                 match tokio::time::timeout(PER_PORTAL_DEADLINE, characterise(target)).await {
                     Err(_elapsed) => Err(format!(
@@ -1471,6 +1537,46 @@ mod tests {
         .await;
 
         assert_eq!(result.halt, Halt::CertificateRejected { concurrency: 1 });
+    }
+
+    #[test]
+    fn an_absent_filter_measures_everything() {
+        // The default, and the one the workflow relies on. A filter that
+        // defaulted to *nothing* would turn the measurement of record into a
+        // no-op that still exits zero.
+        for portal in ["agridata", "ins", "environnement"] {
+            assert!(is_selected(portal, None));
+        }
+    }
+
+    #[test]
+    fn a_filter_selects_exactly_what_it_names() {
+        let filter = Some("agridata, transport ,data-gov-tn");
+        for named in ["agridata", "transport", "data-gov-tn"] {
+            assert!(is_selected(named, filter), "{named} was named");
+        }
+        for absent in ["ins", "openculture", "environnement"] {
+            assert!(!is_selected(absent, filter), "{absent} was not named");
+        }
+        // Whitespace and case are the two ways a shell mangles a list, and both
+        // would otherwise silently drop a portal from the run.
+        assert!(is_selected("AgriData", Some(" agridata ")));
+        // An empty entry is not a wildcard: `a,,b` names two portals.
+        assert!(!is_selected("ins", Some("agridata,,transport")));
+    }
+
+    #[test]
+    fn a_filter_that_names_nothing_measures_everything() {
+        // The workflow's optional input arrives as `""` when nobody fills it
+        // in, and `std::env::var` cannot tell that from unset. Read literally
+        // it selects no portals, and the run would burn a runner to produce an
+        // empty fixture while exiting zero.
+        for empty in ["", " ", ",", " , , "] {
+            assert!(
+                is_selected("agridata", Some(empty)),
+                "`{empty}` names no portal and must not mean `none`"
+            );
+        }
     }
 
     #[test]

@@ -10,12 +10,15 @@ name: Portal characterisation
 # are actually wanted — when a portal's behaviour has visibly changed, or when
 # the derived configuration is being revisited.
 #
-# It exists as a workflow rather than a local command for one reason: from a
-# sandbox behind a TLS-intercepting proxy the client reaches no portal at all,
-# and any latency measured there belongs to the proxy. A GitHub runner has
-# clean egress, so it is the only place in this project's toolchain that can
-# produce a number worth writing down. The fixture records where it ran for
-# exactly that reason.
+# It exists as a workflow rather than a local command for the latency, and only
+# the latency. An earlier version of this comment gave a stronger reason — that
+# from a sandbox behind a TLS-intercepting proxy the client reaches no portal at
+# all — and that was false; it was corrected on 2026-08-15, and the
+# characterisation of that date was itself run from a sandbox. What is true is
+# narrower: every latency measured from there includes a proxy hop, so the
+# milliseconds are an upper bound and transfer nowhere. The concurrency a portal
+# tolerated does transfer. A runner has clean egress and produces both, which is
+# why it stays the place of record — and why the fixture names where it ran.
 on:
   workflow_dispatch:
     inputs:
@@ -23,6 +26,13 @@ on:
         description: "Commit the measurement to fixtures/portals/ (otherwise artifact only)"
         type: boolean
         default: false
+      portals:
+        description: >-
+          Comma-separated portal ids to measure (data-gov-tn, agridata,
+          transport, openculture, ins, environnement). Empty measures all six.
+          Naming a portal this harness does not know fails the run.
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -54,6 +64,10 @@ jobs:
       - name: Climb the ladder
         id: measure
         continue-on-error: true
+        env:
+          # Empty means every portal, which is what the harness does when the
+          # variable is unset — so the default input needs no special case here.
+          TN_CHARACTERISE_PORTALS: ${{ inputs.portals }}
         run: |
           set -o pipefail
           cargo test -p tn-http --features live-tests \

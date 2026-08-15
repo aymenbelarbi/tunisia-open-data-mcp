@@ -59,11 +59,33 @@
 //! the three decisions *not* to act on evidence are recorded where the next
 //! person will find them.
 //!
-//! **The two portals where the limiter costs most could not be measured at
-//! all.** `find_taxi_lines` issues 21 requests to transport and
-//! `find_crop_production_data` up to 26 to agridata; both hosts refused the
-//! connection at concurrency 1 on both runs from a GitHub runner while
-//! answering curl from elsewhere the same day. Their limits are still guesses.
+//! # The two portals that could not be measured, and now are
+//!
+//! `find_taxi_lines` issues 21 requests to transport and
+//! `find_crop_production_data` up to 26 to agridata — the two tools the limiter
+//! slows most, and the two portals with no evidence at all. The 2026-08-06 run
+//! recorded both as having *refused the connection at concurrency 1*, and that
+//! was this project's own claim about someone else's infrastructure, made
+//! wrongly: **this client was rejecting their certificates**, on any network.
+//! See `KNOWN-LIMITATIONS.md` and `crates/tn-http/tests/tuntrust_chain.rs`.
+//!
+//! With the trust decision fixed, both were measured on 2026-08-15
+//! (`fixtures/portals/characterisation-2026-08-15.json`). Both climbed the
+//! whole ladder to 24 concurrent requests, flat — agridata p50 174ms at
+//! concurrency 1 and 172ms at 24, transport 175ms and 204ms — and **neither
+//! refused a single request**.
+//!
+//! **Neither rate rose.** That is the point of recording it. The run was one
+//! run, from a sandboxed container behind an HTTPS proxy, and the bar this
+//! project set for raising a limit was two independent runs from a runner —
+//! which is what `catalog.data.gov.tn` had when it went to 10. What changed is
+//! not the number but what stands behind it: 5 rps was a guess and is now a
+//! floor, chosen well below a demonstrated 24.
+//!
+//! The same run carried `catalog.data.gov.tn` as a **control**, since a knee at
+//! low concurrency would have been the sandbox's path rather than a portal's.
+//! It found none — and the control's own result is written into its profile
+//! below, because it is the one thing in this run that disagreed with 2026-08-06.
 
 use std::time::Duration;
 
@@ -117,9 +139,9 @@ pub struct RateProfile {
 /// The rate every unmeasured host gets, and the floor most measured ones kept.
 ///
 /// Identical to [`PortalClientConfig::default`], because this type changes where
-/// a number is *justified* rather than what it is. Of the four hosts the
-/// 2026-08-06 characterisation reached, **one** moved: `catalog.data.gov.tn`, to
-/// 10. The other three were measured and left here on purpose, each for a reason
+/// a number is *justified* rather than what it is. Across two characterisation
+/// runs and all six portals, **one** rate moved: `catalog.data.gov.tn`, to 10.
+/// The other five were measured and left here on purpose, each for a reason
 /// recorded beside it in [`RateProfile::for_host`].
 pub const CONSERVATIVE_RPS: u32 = 5;
 /// Burst for an unmeasured host.
@@ -149,6 +171,20 @@ impl RateProfile {
             // limit of the evidence rather than of the portal. A limiter
             // belongs below a floor you are comfortable with, and the rungs
             // were 20-request bursts — sustained load was never measured.
+            //
+            // **2026-08-15 disagreed, and it is recorded here rather than
+            // filed away.** Re-run as the control for the agridata/transport
+            // measurement, this portal was flat to concurrency 16 and then
+            // stalled hard at 24: p50 15,189ms, with all twenty requests still
+            // answered. It was not the network — agridata and transport
+            // climbed to 24 flat through the same proxy minutes later — so it
+            // is this portal, on that day, at that concurrency.
+            //
+            // The rate does not move. Ten sits below the 16 it held even
+            // then, which is what a floor chosen with room to spare is for.
+            // The evidence still cites 2026-08-06 because that is the run the
+            // 10 was derived from, and a citation should name the document it
+            // was read from rather than the most recent one.
             "catalog.data.gov.tn" => Self {
                 requests_per_second: 10,
                 burst: 20,
@@ -238,13 +274,71 @@ impl RateProfile {
                 },
             },
 
-            // Everything else, including `catalog.agridata.tn` and
-            // `catalogue-data.transport.tn`, which **could not be measured**:
-            // both refused the connection at concurrency 1 on two runs twenty
-            // minutes apart, from a GitHub datacentre runner, while answering
-            // curl from elsewhere the same day. That is a reachability finding
-            // about the runner's network path and not a capacity finding, so
-            // neither host has evidence and neither moves.
+            // Measured at last, and deliberately **not** raised.
+            //
+            // These two carried a guessed 5 rps for nine days under a false
+            // record: that they had "refused the connection at concurrency 1"
+            // from a GitHub runner. They had not. This client refused their
+            // certificates — a chain through `TunTrust Services CA`, whose
+            // critical name-constraints extension carries a `directoryName`
+            // subtree rustls-webpki will not evaluate — and nothing in the
+            // stack could tell a trust decision from a portal saying no.
+            //
+            // On 2026-08-15, with `TlsProfile::TunTrust` in place, agridata
+            // climbed the whole ladder to 24 without bending: p50 174ms at
+            // concurrency 1, 172ms at 24, and not one request refused.
+            //
+            // # Why 5 and not 10
+            //
+            // Because the evidence is one run from a sandboxed container
+            // behind an HTTPS proxy, and the only rate this project has ever
+            // raised took two independent runs from a GitHub runner to justify.
+            // Lowering that bar for the two portals whose limiter cost is most
+            // annoying would be letting the inconvenience pick the threshold —
+            // and this project has caught itself setting a threshold from one
+            // sample four times by the changelog's own count.
+            //
+            // The value of the measurement is not a faster number. It is that
+            // `find_crop_production_data`'s 26 requests now run against a limit
+            // known to sit far below what the portal serves, instead of against
+            // a number nobody had checked.
+            "catalog.agridata.tn" => Self {
+                requests_per_second: CONSERVATIVE_RPS,
+                burst: CONSERVATIVE_BURST,
+                request_timeout: Duration::from_secs(60),
+                evidence: RateEvidence::Measured {
+                    surveyed: "2026-08-15",
+                    tolerated_concurrency: 24,
+                    halted_because: "tolerated the whole ladder to concurrency 24 without \
+                                     refusing or bending; one run, from a proxied sandbox \
+                                     rather than a runner, so the rate stays conservative",
+                },
+            },
+
+            // The same story, same run, same decision. Transport is the host
+            // `find_taxi_lines` hits 21 times, and it too climbed the ladder to
+            // 24 — p50 175ms at concurrency 1, 204ms at 24, nothing refused.
+            //
+            // Its baseline is the tightest of the three measured that day
+            // (p50 173ms, p95 180ms), which makes its knee threshold the
+            // strictest, and it still did not trip. See `catalog.agridata.tn`
+            // above for why that is recorded rather than acted on.
+            "catalogue-data.transport.tn" => Self {
+                requests_per_second: CONSERVATIVE_RPS,
+                burst: CONSERVATIVE_BURST,
+                request_timeout: Duration::from_secs(60),
+                evidence: RateEvidence::Measured {
+                    surveyed: "2026-08-15",
+                    tolerated_concurrency: 24,
+                    halted_because: "tolerated the whole ladder to concurrency 24 against the \
+                                     tightest baseline of the run; one run, from a proxied \
+                                     sandbox, so the rate stays conservative",
+                },
+            },
+
+            // Everything else. The national catalog harvests the sector
+            // portals, so a resource URL can name a host no profile knows —
+            // and the unknown host must not get the fast path.
             _ => Self {
                 requests_per_second: CONSERVATIVE_RPS,
                 burst: CONSERVATIVE_BURST,
@@ -326,63 +420,70 @@ mod tests {
     }
 
     #[test]
-    fn exactly_the_four_reachable_hosts_carry_evidence() {
-        // This test previously asserted that *nothing* was measured, and it
-        // failed the moment the first characterisation landed — which is what
-        // it was for. An "unmeasured" state that quietly becomes a measured one
-        // leaves nobody able to tell which numbers were checked.
+    fn every_portal_this_family_addresses_now_carries_evidence() {
+        // This test has been rewritten twice, and both rewrites are the point.
         //
-        // It now pins the other direction. Four hosts answered the ladder on
-        // 2026-08-06; two refused the connection from the runner entirely and
-        // must stay evidence-free until something reaches them.
-        let measured: Vec<&str> = EVERY_PORTAL_HOST
+        // It first asserted that *nothing* was measured, and failed the moment
+        // the first characterisation landed. It then pinned four measured and
+        // two not, because agridata and transport were believed unreachable.
+        // They were not: this client was refusing their certificates. With that
+        // fixed and both measured on 2026-08-15, the set is all six.
+        //
+        // A state that quietly changes leaves nobody able to tell which numbers
+        // were checked, which is why this keeps being an assertion rather than
+        // a comment.
+        let unmeasured: Vec<&str> = EVERY_PORTAL_HOST
             .iter()
-            .filter(|h| RateProfile::for_host(h).evidence.permits_faster())
+            .filter(|h| !RateProfile::for_host(h).evidence.permits_faster())
             .copied()
             .collect();
 
-        assert_eq!(
-            measured,
-            vec![
-                "catalog.data.gov.tn",
-                "www.openculture.gov.tn",
-                "dataportal.ins.tn",
-                "www.environnement.gov.tn",
-            ],
-            "the set of hosts carrying measured evidence has changed. Adding one means a \
-             characterisation run reached it; removing one means evidence was dropped. \
-             Either is worth a changelog line."
+        assert!(
+            unmeasured.is_empty(),
+            "{unmeasured:?} carry no measured evidence. Every portal this family addresses \
+             has been characterised; a host losing its evidence means it was dropped, and a \
+             new host arriving unmeasured means it needs a run before it ships."
         );
     }
 
     #[test]
-    fn the_two_unreachable_hosts_gained_nothing_from_a_run_that_could_not_reach_them() {
-        // agridata and transport failed at concurrency 1 on both runs, from a
-        // GitHub runner, while answering curl from another network the same
-        // day. A workflow that ran is not the same as a portal that was
-        // measured, and the difference has to survive in the type rather than
-        // in someone's memory of the log.
+    fn the_two_late_measurements_cite_the_run_that_actually_reached_them() {
+        // The property the previous version of this test protected, updated
+        // rather than deleted. A workflow that ran is not the same as a portal
+        // that was measured: the 2026-08-06 run *executed* against these two
+        // hosts and produced nothing but this client's own trust failure.
+        //
+        // So it is not enough that they now say `Measured` — they have to cite
+        // 2026-08-15, the run that reached them. Citing the earlier one would
+        // be exactly the confusion that put "the portal did not answer" into a
+        // fixture about two portals that were up the whole time.
         for host in ["catalog.agridata.tn", "catalogue-data.transport.tn"] {
             let profile = RateProfile::for_host(host);
+            let RateEvidence::Measured { surveyed, .. } = profile.evidence else {
+                panic!("{host} was measured on 2026-08-15");
+            };
             assert_eq!(
-                profile.evidence,
-                RateEvidence::Unmeasured,
-                "{host} was never reached by a characterisation run"
+                surveyed, "2026-08-15",
+                "{host} cites {surveyed}; the 2026-08-06 run never reached it"
             );
+            // And measuring them did not become a licence to speed them up.
             assert_eq!(profile.requests_per_second, CONSERVATIVE_RPS);
         }
     }
 
     #[test]
     fn only_one_rate_actually_rose() {
-        // The measurement raised exactly one limit. Three hosts were measured
-        // and deliberately left alone — openculture for its 503 history, INS
-        // because the probe was a no-work GET and its real workload is not,
-        // environnement because it is the one host that visibly bends.
+        // Two characterisation runs, six portals measured, **one** limit
+        // raised. Five hosts were measured and deliberately left alone —
+        // openculture for its 503 history, INS because the probe was a no-work
+        // GET and its real workload is not, environnement because it is the one
+        // host that visibly bends, and agridata and transport because one run
+        // from a proxied sandbox is not the two runner runs that justified the
+        // only increase this project has made.
         //
         // Worth pinning: "measured" reads like "raised", and a future reader
         // skimming for which numbers moved should find that answer here rather
-        // than diffing four comment blocks.
+        // than diffing six comment blocks.
         let raised: Vec<&str> = EVERY_PORTAL_HOST
             .iter()
             .filter(|h| RateProfile::for_host(h).requests_per_second > CONSERVATIVE_RPS)

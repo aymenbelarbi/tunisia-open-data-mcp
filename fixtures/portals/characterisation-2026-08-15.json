@@ -1,0 +1,294 @@
+{
+  "surveyed": "2026-08-15",
+  "gathered_by": "TN_CHARACTERISE_PORTALS=data-gov-tn,agridata,transport cargo test -p tn-http --features live-tests --test portal_characterisation -- --ignored --nocapture",
+  "ran_on": "a sandboxed development container; egress through an HTTPS proxy",
+  "run_url": null,
+  "commit": "051fbc1bc56c5a24162e500ef981846b96ea76c5",
+  "why_a_partial_run": "The 2026-08-06 run measured four portals and left `agridata` and `transport` with no evidence at all. The reason was found and fixed on 2026-08-15 — this client was rejecting their TunTrust chain, which no part of the stack could distinguish from the portals refusing — so the useful next run is those two, plus a control. Re-measuring the four that already carry runner-based evidence would spend real traffic on public services to produce numbers with worse provenance than the ones they would replace. `TN_CHARACTERISE_PORTALS` is what makes a run partial on purpose rather than by accident.",
+  "not_attempted": [
+    "openculture: measured 2026-08-06 from a runner; nothing about it has changed.",
+    "ins: measured 2026-08-06 from a runner; nothing about it has changed.",
+    "environnement: measured 2026-08-06 from a runner; nothing about it has changed."
+  ],
+  "provenance_caveat": "Measured from a sandboxed container whose egress passes through an HTTPS proxy, not from a client in Tunisia and not from a GitHub runner. Every latency here includes a proxy hop, so the milliseconds are an upper bound on the portal's own and transfer nowhere. What transfers is the shape: how latency moves as concurrency rises, measured against that same path's own sequential baseline.",
+  "control": "`data-gov-tn` is in this run as a control, not because its rate was in question. It was measured from a GitHub runner on 2026-08-06 and climbed the whole ladder to 24 with no knee, so a knee here at low concurrency would have been the sandbox's path rather than a portal's. Two things follow from what it did. First, the path is good: agridata and transport both climbed to 24 flat through the same proxy in the same run, so nothing between this client and Tunisia serialises at the concurrencies measured. Second, the control itself stalled at concurrency 24 — p50 15,189ms with all 20 requests still answered — while the other two did not, on the same path minutes apart. That is a finding about `catalog.data.gov.tn` on the day rather than about the egress, and it does not move its rate: 10 rps sits below the concurrency 16 it held here and far below the 24 two runner measurements recorded.",
+  "method_caveat": "The ladder halts at the first 429, 5xx, connection reset, or p95 above three times the sequential baseline. It does not push past a refusal, so no ceiling here is the portal's true ceiling — each is a floor below which the portal was demonstrably comfortable.",
+  "what_did_not_change": "No rate rose. agridata and transport keep the conservative 5 rps they were guessed into, now with evidence under them rather than a shrug. Raising a limit on ONE run from a proxied sandbox would repeat the mistake this whole area of the project was built to stop: `catalog.data.gov.tn` went to 10 on two independent runs from a runner, and that is the bar. See `tn_http::RateProfile::for_host`.",
+  "portals_measured": 3,
+  "portals": [
+    {
+      "portal": "data-gov-tn",
+      "baseline_p50_ms": 167,
+      "baseline_p95_ms": 409,
+      "highest_good_concurrency": 16,
+      "halt": "latency knee at concurrency 24: p95 15620ms against a 409ms baseline",
+      "total_requests": 184,
+      "declared_limits": {},
+      "rungs": [
+        {
+          "concurrency": 1,
+          "requests": 20,
+          "p50_ms": 167,
+          "p95_ms": 227,
+          "max_ms": 301,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 2,
+          "requests": 20,
+          "p50_ms": 170,
+          "p95_ms": 336,
+          "max_ms": 393,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 3,
+          "requests": 20,
+          "p50_ms": 169,
+          "p95_ms": 174,
+          "max_ms": 174,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 5,
+          "requests": 20,
+          "p50_ms": 174,
+          "p95_ms": 179,
+          "max_ms": 179,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 8,
+          "requests": 20,
+          "p50_ms": 176,
+          "p95_ms": 343,
+          "max_ms": 344,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 12,
+          "requests": 20,
+          "p50_ms": 184,
+          "p95_ms": 204,
+          "max_ms": 332,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 16,
+          "requests": 20,
+          "p50_ms": 292,
+          "p95_ms": 440,
+          "max_ms": 446,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 24,
+          "requests": 20,
+          "p50_ms": 15189,
+          "p95_ms": 15620,
+          "max_ms": 15821,
+          "outcomes": {
+            "answered": 20
+          }
+        }
+      ]
+    },
+    {
+      "portal": "agridata",
+      "baseline_p50_ms": 178,
+      "baseline_p95_ms": 336,
+      "highest_good_concurrency": 24,
+      "halt": "tolerated the whole ladder to concurrency 24 without refusing or bending; the ceiling is above this and was not sought",
+      "total_requests": 184,
+      "declared_limits": {},
+      "rungs": [
+        {
+          "concurrency": 1,
+          "requests": 20,
+          "p50_ms": 174,
+          "p95_ms": 178,
+          "max_ms": 245,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 2,
+          "requests": 20,
+          "p50_ms": 173,
+          "p95_ms": 347,
+          "max_ms": 349,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 3,
+          "requests": 20,
+          "p50_ms": 162,
+          "p95_ms": 176,
+          "max_ms": 179,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 5,
+          "requests": 20,
+          "p50_ms": 166,
+          "p95_ms": 323,
+          "max_ms": 327,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 8,
+          "requests": 20,
+          "p50_ms": 167,
+          "p95_ms": 319,
+          "max_ms": 321,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 12,
+          "requests": 20,
+          "p50_ms": 168,
+          "p95_ms": 324,
+          "max_ms": 327,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 16,
+          "requests": 20,
+          "p50_ms": 168,
+          "p95_ms": 328,
+          "max_ms": 453,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 24,
+          "requests": 20,
+          "p50_ms": 172,
+          "p95_ms": 321,
+          "max_ms": 322,
+          "outcomes": {
+            "answered": 20
+          }
+        }
+      ]
+    },
+    {
+      "portal": "transport",
+      "baseline_p50_ms": 173,
+      "baseline_p95_ms": 180,
+      "highest_good_concurrency": 24,
+      "halt": "tolerated the whole ladder to concurrency 24 without refusing or bending; the ceiling is above this and was not sought",
+      "total_requests": 184,
+      "declared_limits": {},
+      "rungs": [
+        {
+          "concurrency": 1,
+          "requests": 20,
+          "p50_ms": 175,
+          "p95_ms": 186,
+          "max_ms": 201,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 2,
+          "requests": 20,
+          "p50_ms": 179,
+          "p95_ms": 331,
+          "max_ms": 356,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 3,
+          "requests": 20,
+          "p50_ms": 181,
+          "p95_ms": 190,
+          "max_ms": 191,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 5,
+          "requests": 20,
+          "p50_ms": 183,
+          "p95_ms": 346,
+          "max_ms": 351,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 8,
+          "requests": 20,
+          "p50_ms": 194,
+          "p95_ms": 352,
+          "max_ms": 386,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 12,
+          "requests": 20,
+          "p50_ms": 201,
+          "p95_ms": 377,
+          "max_ms": 406,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 16,
+          "requests": 20,
+          "p50_ms": 193,
+          "p95_ms": 356,
+          "max_ms": 361,
+          "outcomes": {
+            "answered": 20
+          }
+        },
+        {
+          "concurrency": 24,
+          "requests": 20,
+          "p50_ms": 204,
+          "p95_ms": 363,
+          "max_ms": 399,
+          "outcomes": {
+            "answered": 20
+          }
+        }
+      ]
+    }
+  ],
+  "not_characterised": []
+}

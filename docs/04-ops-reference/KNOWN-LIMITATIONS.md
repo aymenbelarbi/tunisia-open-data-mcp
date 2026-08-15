@@ -227,8 +227,11 @@ CI** — they would produce false failures.
   `access-control-allow-origin: *`; the other three declare nothing. **No portal in this
   family declares a `RateLimit-*` header** — worth recording once so nobody looks again.
 
-  Two portals are still unmeasured, for a reason that turned out not to be the one
-  recorded: see below.
+  **Completed 2026-08-15**, `fixtures/portals/characterisation-2026-08-15.json`: the two
+  portals that run left unmeasured were measured, and **all six now carry evidence**. Both
+  climbed the whole ladder to 24 concurrent requests without refusing anything. Neither rate
+  rose — see below for why, and `tn_http::RateProfile::for_host` for the reasoning beside
+  each number.
 
 ### RESOLVED 2026-08-15 — two portals were never unreachable
 
@@ -263,17 +266,54 @@ constraints exactly as it applies an intermediate's. Measured four ways before t
 workaround was written.
 
 **What now works from any network:** both portals verify and answer. The live suites for
-agridata (`climate_live`, 5 tests) and transport (`transport_live`, 5 tests) pass, the
-weekly drift job can validate transport's five pinned resource ids, and both portals are
-candidates for the next characterisation run.
+agridata (`climate_live`, 5 tests) and transport (`transport_live`, 5 tests) pass, and the
+weekly drift job can validate transport's five pinned resource ids.
 
-**What is still open:** their rate limits remain the guessed 5 rps, because the committed
-characterisation is from 2026-08-06 and has not been re-run. They back `find_taxi_lines`
-(21 requests) and `find_crop_production_data` (up to 26), the two tools the limiter slows
-most, so re-running is worth doing.
+**And both have now been characterised** — 2026-08-15, the same day, once the trust
+decision was fixed. Each climbed the full ladder to concurrency 24 without one refusal:
+
+| Portal | Baseline p50/p95 | c=1 p50 | c=24 p50 | Halt |
+|---|---|---|---|---|
+| `catalog.agridata.tn` | 178 / 336ms | 174ms | 172ms | ladder ran out |
+| `catalogue-data.transport.tn` | 173 / 180ms | 175ms | 204ms | ladder ran out |
+
+**Their rates did not change, and that is the finding, not a gap.** 5 rps was a guess; it
+is now a floor chosen well below a demonstrated 24. Raising it would need what
+`catalog.data.gov.tn` needed to reach 10 — two independent runs from a GitHub runner —
+and this is one run from a sandbox behind an HTTPS proxy.
 
 Evidence: `crates/tn-http/tests/tuntrust_chain.rs` reproduces both the rejection and the
 fix from a recorded copy of agridata's own chain, with no network at all.
+
+### A measurement that measured this project's own limiter
+
+Recorded because it nearly went into a fixture. A first pass at the concurrency ladder was
+written as a throwaway test using `PortalClient::for_host`, with `requests_per_second: 50`
+passed in to keep the limiter out of the way. `for_host` **overwrites** the rate from
+`RateProfile::for_host`, so the client ran at the configured 5 rps with a burst of 10 —
+and the resulting curve looked like a portal with a serialising backend: p95 rising almost
+exactly linearly with concurrency (171 → 343 → 502 → 811ms), p50 flat.
+
+That is the limiter's own shape. Ten requests pass on the burst allowance and the rest wait
+200ms each. A control against `catalog.data.gov.tn` looked flat only because its burst is
+20 and a rung is 20 requests, so no request ever waited.
+
+The real harness uses `PortalClient::with_profile` for exactly this reason, and says so at
+`measuring_client`. The lesson generalises past this one function: a harness that measures a
+system **through** that system's own governor measures the governor. Re-run properly, both
+portals were flat to 24.
+
+### `catalog.data.gov.tn` stalled at concurrency 24 on 2026-08-15
+
+Noted as an open observation, not a resolved one. Run as the control for the above, it was
+flat to concurrency 16 (p50 167 → 292ms) and then stalled at 24: **p50 15,189ms, with all
+twenty requests still answered**. Two runner runs on 2026-08-06 saw no knee at 24 at all.
+
+It is not the network — agridata and transport climbed to 24 flat through the same proxy
+minutes later. Whether it is load on the day, a connection limit on the portal, or something
+about the pinned-chain path is unknown; one observation is not a diagnosis. Its 10 rps is
+unaffected either way, sitting below the 16 it held even then. Worth re-checking on the next
+run rather than acting on now.
 
 ## Protocol limitations
 

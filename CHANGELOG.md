@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+### Changed — every portal now carries evidence, and no rate moved
+
+`catalog.agridata.tn` and `catalogue-data.transport.tn` were the last two hosts running on
+a guessed 5 rps. They are measured now —
+`fixtures/portals/characterisation-2026-08-15.json` — and both climbed the whole ladder to
+**24 concurrent requests without refusing anything**:
+
+| Portal | Baseline p50/p95 | c=1 p50 | c=24 p50 |
+|---|---|---|---|
+| agridata | 178 / 336ms | 174ms | 172ms |
+| transport | 173 / 180ms | 175ms | 204ms |
+
+**Neither rate rose**, which is the point rather than a shortfall. The bar for raising a
+limit in this project is what `catalog.data.gov.tn` cleared to reach 10 rps: two independent
+runs from a GitHub runner. This is one run from a sandbox behind an HTTPS proxy. What
+changed is not the number but what stands behind it — 5 rps was a shrug and is now a floor
+chosen far below a demonstrated 24, which is what `find_taxi_lines` (21 requests) and
+`find_crop_production_data` (26) have been waiting on all along.
+
+Three smaller things came out of the same run:
+
+- **A partial re-run is now a supported thing to do.** `TN_CHARACTERISE_PORTALS` narrows the
+  harness to named portals, so evidence that arrives unevenly can be collected without
+  spending traffic on public services to re-derive numbers that already exist with better
+  provenance. An unknown name fails the run rather than silently measuring nothing.
+- **`rate_evidence.rs` reads every recorded run, not just the newest.** It previously took
+  the latest fixture as *the* measurement, which was correct while exactly one existed and
+  wrong the moment a second did: a partial re-run would have made three already-cited hosts
+  look like they cited a document nobody could find. A profile's `surveyed` date is now
+  resolved as a citation, the ceiling rule applies across every run that measured the host,
+  and a new test catches a profile quoting a concurrency its own fixture does not record.
+- **`catalog.data.gov.tn` stalled at concurrency 24** — p50 15,189ms, every request still
+  answered — where two runner runs had seen nothing. Not the network: the other two climbed
+  to 24 flat through the same proxy minutes later. Recorded in `KNOWN-LIMITATIONS.md` as an
+  observation to re-check, not a diagnosis. Its rate is unaffected.
+
+One near-miss is written down in `KNOWN-LIMITATIONS.md` because it nearly reached a fixture:
+a first pass at this measurement used `PortalClient::for_host`, which **overwrites** the
+rate it is handed with the host's configured one, and so measured this project's own limiter
+at 5 rps. It produced a beautifully linear latency curve and a completely false conclusion
+about a serialising backend.
+
 ### Added — `tn-interieur-mcp`, and the end of M5
 
 The Ministry of the Interior's catalogue, 210 datasets, two tools:
