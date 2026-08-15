@@ -61,7 +61,7 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 | 4 | [Install](#4-install) | you want it on your machine |
 | 5 | [Connect it to your AI assistant](#5-connect-it-to-your-ai-assistant) | you have the program and need to wire it up |
 | 6 | [A complete worked example](#6-a-complete-worked-example) | you want to see the whole thing in motion |
-| 7 | [All twenty-three tools](#7-all-twenty-three-tools) | you want the full reference |
+| 7 | [The tools](#7-the-tools) | you want the six that matter, or the full reference |
 | 8 | [The portals, and what is in them](#8-the-portals-and-what-is-in-them) | you want to know what data exists |
 | 9 | [Why "reading files" is the whole point](#9-why-reading-files-is-the-whole-point) | you wonder why this isn't just a database query |
 | 10 | [Configuration](#10-configuration) | you are deploying it somewhere shared |
@@ -166,13 +166,13 @@ There are seven programs in this repository. **Most people want `tn-opendata-mcp
 
 | Program | Covers | Tools | Install it if… |
 |---|---|---|---|
-| **`tn-opendata-mcp`** ⭐ | All four CKAN portals: national, agriculture, transport, culture | **13** | …you are not sure. **Start here.** |
+| **`tn-opendata-mcp`** ⭐ | All four CKAN portals: national, agriculture, transport, culture | **17** | …you are not sure. **Start here.** |
 | `tn-ins-mcp` | Statistics (INS): population, GDP, employment, prices | **4** | …you want official statistics over time |
 | `tn-environnement-mcp` | Ministry of Environment agency inventories | **2** | …you want to know what environmental data exists |
-| `tn-datagovtn-mcp` | National catalog only | 13 | …you are debugging one portal |
-| `tn-agridata-mcp` | Agriculture portal only | 13 | …you are debugging one portal |
-| `tn-transport-mcp` | Transport portal only | 13 | …you are debugging one portal |
-| `tn-openculture-mcp` | Culture portal only | 13 | …you are debugging one portal |
+| `tn-datagovtn-mcp` | National catalog only | 17 | …you are debugging one portal |
+| `tn-agridata-mcp` | Agriculture portal only | 17 | …you are debugging one portal |
+| `tn-transport-mcp` | Transport portal only | 17 | …you are debugging one portal |
+| `tn-openculture-mcp` | Culture portal only | 17 | …you are debugging one portal |
 
 **Why the bundled one is better than the four single-portal ones:** the national catalog
 *harvests* the sector portals, so it usually holds a copy of what they publish. When one
@@ -249,7 +249,7 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
   | tn-opendata-mcp 2>/dev/null | tail -1 | grep -o '"name":"[a-z_]*"' | wc -l
-# expect: 9
+# expect: 17
 ```
 
 There is no `--help`: an MCP server has no command line. Started with no input it
@@ -594,14 +594,40 @@ understand", which is the safe reading. See
 
 ---
 
-## 7. All twenty-three tools
+## 7. The tools
 
 Tool names are stable — they are pinned by a golden file
 ([`tests/conformance/golden/tool-surface.txt`](tests/conformance/golden/tool-surface.txt))
 that fails CI if a name changes, because renaming a tool breaks anyone who wrote it into
 a prompt.
 
-### `tn-opendata-mcp` — open data catalogs (17 tools)
+### The six you will actually use
+
+There are twenty-three, and you do not need to know them. **You will not call any of these
+yourself** — your assistant picks them from the descriptions. This table is here so you can
+tell whether it picked well, and so you know what to ask for.
+
+| Tool | Ask for this when… |
+|---|---|
+| `list_portals` | you do not know where to start. Four portals, which are up, and what each supports. |
+| `search_tunisian_open_data` | you want to find a dataset. French and Arabic, and it tells you which hits are actually queryable. |
+| `get_dataset_metadata` | you found a dataset and want to know what is inside it — every file, its format, and which tool reads it. |
+| `query_tabular_dataset` | you want rows out of a dataset the portal has already indexed. Filters, search, sorting, paging. |
+| `read_tabular_resource` | the above says the dataset is not indexed — which is the usual answer. This downloads the spreadsheet and parses it. |
+| `search_ins_indicators` | you want a national statistic rather than a file. Returns the key you then read figures with. |
+
+The pattern is `search` → `get_dataset_metadata` → `query` or `read`.
+[§6](#6-a-complete-worked-example) walks one question through it end to end.
+
+**The other seventeen are mostly shortcuts.** Several subjects were fiddly enough to be
+worth pre-solving — museums, bus stops, louage lines, weather stations, agriculture tables
+— so there is a tool that goes straight there instead of making you search for the right
+resource and work out its column names. They are in the reference below, each with a note
+on what the survey behind it found.
+
+### The full reference — all twenty-three tools
+
+#### `tn-opendata-mcp` — open data catalogs (17 tools)
 
 Every tool below takes an optional `portal` argument
 (`data-gov-tn` · `agridata` · `transport` · `openculture`), defaulting to
@@ -672,7 +698,7 @@ Every tool below takes an optional `portal` argument
 > [`openculture.toml`](crates/tn-ckan-server/resources/openculture.toml) with the exact
 > spellings the portal uses, verified against the live portal on 2026-08-03.
 
-### `tn-ins-mcp` — national statistics (4 tools)
+#### `tn-ins-mcp` — national statistics (4 tools)
 
 | Tool | What it does | Arguments |
 |---|---|---|
@@ -685,7 +711,7 @@ Every tool below takes an optional `portal` argument
 branches. A name does not identify an indicator; the key does. Always
 `search_ins_indicators` first.
 
-### `tn-environnement-mcp` — environment ministry (2 tools)
+#### `tn-environnement-mcp` — environment ministry (2 tools)
 
 | Tool | What it does | Arguments |
 |---|---|---|

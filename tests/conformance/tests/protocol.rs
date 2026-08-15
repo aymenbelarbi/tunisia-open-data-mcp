@@ -533,6 +533,101 @@ async fn every_document_that_states_a_tool_count_states_a_real_one() {
     }
 }
 
+/// Every tool count the README writes as a bare numeral must be real too.
+///
+/// The test above looks for the phrase `N tools`, and the README states counts
+/// two other ways that phrase does not reach — both of which had drifted, and
+/// both silently, in a document written for someone who has never used an MCP
+/// server:
+///
+/// - § 3's table has a **`Tools` column**, and every one of its seven rows said
+///   `13` against a surface of 17. The mermaid diagram four lines below it said
+///   17, so the page disagreed with itself on the screen.
+/// - § 4 tells a reader to pipe `tools/list` into `wc -l` and says
+///   **`# expect: 9`**. That is the very first command the install instructions
+///   give, and following it produced 17.
+///
+/// Neither is prose, so neither can be caught by looking for words. This reads
+/// the two shapes structurally and holds them to the same set of real counts.
+#[tokio::test]
+async fn every_tool_count_written_as_a_bare_numeral_is_real() {
+    let readme = include_str!("../../../README.md");
+    let surfaces = surfaces().await;
+    let counts: Vec<usize> = surfaces.iter().map(|s| s.tools.len()).collect();
+    let mut legitimate: BTreeSet<usize> = BTreeSet::new();
+    for mask in 1..(1_usize << counts.len()) {
+        legitimate.insert(
+            counts
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| mask & (1 << i) != 0)
+                .map(|(_, c)| *c)
+                .sum(),
+        );
+    }
+
+    let cell = |line: &str, index: usize| -> Option<String> {
+        line.split('|')
+            .nth(index)
+            .map(|c| c.trim().trim_matches('*').trim().to_owned())
+    };
+
+    // A `Tools` column, wherever one appears.
+    let mut column: Option<usize> = None;
+    for line in readme.lines() {
+        if !line.trim_start().starts_with('|') {
+            column = None;
+            continue;
+        }
+        if let Some(at) = line
+            .split('|')
+            .position(|c| c.trim().eq_ignore_ascii_case("Tools"))
+        {
+            column = Some(at);
+            continue;
+        }
+        let Some(at) = column else { continue };
+        let Some(value) = cell(line, at) else {
+            continue;
+        };
+        let Ok(stated) = value.parse::<usize>() else {
+            continue;
+        };
+        assert!(
+            legitimate.contains(&stated),
+            "README's `Tools` column says {stated} on the row `{}`, and no combination of \
+             servers serves {stated} ({}).",
+            line.trim(),
+            counts
+                .iter()
+                .map(usize::to_string)
+                .collect::<Vec<_>>()
+                .join(" + ")
+        );
+    }
+
+    // `# expect: N` beside a piped `tools/list`.
+    let mut checked = 0;
+    for (at, _) in readme.match_indices("# expect: ") {
+        let rest = readme.get(at + "# expect: ".len()..).unwrap_or_default();
+        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        let Ok(stated) = digits.parse::<usize>() else {
+            continue;
+        };
+        checked += 1;
+        assert!(
+            legitimate.contains(&stated),
+            "README tells the reader to `# expect: {stated}` from a tool listing, and no \
+             server serves {stated} tools."
+        );
+    }
+    assert!(
+        checked > 0,
+        "the README no longer has an `# expect: N` line, so this half of the guard is \
+         checking nothing — either restore the check-it-runs command or delete this"
+    );
+}
+
 /// Does `text` state exactly this count?
 ///
 /// Case-insensitive, because prose capitalises at a sentence start —
