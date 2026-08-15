@@ -15,13 +15,28 @@
 //!
 //! # Three things about this portal that will bite a parser
 //!
-//! **1. Unknown routes answer HTTP 200 with the home page.** Not 404 — 200,
-//! with a complete, well-formed Arabic listing carrying ten real dataset links.
-//! Every heuristic that would normally catch a wrong URL passes on it: the
-//! document is large, valid, full of content, and in one of the site's two real
-//! languages. A crawler that trusts status codes records the home page as the
-//! dataset it asked for. [`is_soft_404`] is the defence and it is applied to
-//! every response before anything else looks at it.
+//! **1. An unknown dataset slug answers HTTP 200 with the home page.** Not
+//! 404 — 200, with a complete, well-formed Arabic listing carrying ten real
+//! dataset links. Every heuristic that would normally catch a wrong URL passes
+//! on it: the document is large, valid, full of content, and in one of the
+//! site's two real languages. A crawler that trusts status codes records the
+//! home page as the dataset it asked for.
+//!
+//! The portal is *inconsistent* about this, and the boundary is worth knowing
+//! because it says where the hazard is. Measured 2026-08-15, statuses observed
+//! rather than inferred:
+//!
+//! | Request | Status | Body |
+//! |---|---|---|
+//! | `/fr/datas/index` | 200 | the listing, 51,946 B |
+//! | `/fr/catalog/<unknown-slug>` | **200** | the home page, 52,109 B |
+//! | `/fr/datas/index/page:99` | 404 | an error page |
+//! | `/fr/nonsense/route` | 404 | an error page |
+//!
+//! So an unknown *controller* and an out-of-range *page* both fail honestly.
+//! It is the unknown **slug on a valid controller** that lies, which is exactly
+//! the request `get_interior_dataset` makes. [`is_soft_404`] is the defence and
+//! it is applied to every response before anything else looks at it.
 //!
 //! **2. Every dataset has its own table schema.** 31 sampled datasets produced
 //! **30 distinct header tuples**. There is nothing to normalise to, so
@@ -42,6 +57,15 @@
 //! the listing pages are a row's own slug with that suffix, and the response is
 //! byte-identical to the plain slug's. Following them is 142 wasted requests
 //! per crawl against a government website.
+//!
+//! No tool over the `#formatsouverts` tab. Every detail page offers CSV, JSON
+//! and XML there, and an adversarial review of the reconnaissance claimed five
+//! pages carry server-side CSV — including one that would have proved two
+//! `datatable` elements are a single 7-column table split for display. It does
+//! not reproduce: all **123** textareas in the recorded corpus (41 `csv`, 41
+//! `json`, 41 `xml`) are **empty**. They are filled client-side by the page's
+//! own `table2CSV`/`tableToJSON`, so there is nothing there to fetch and the
+//! two-table reading stands. Recorded because it was nearly acted on.
 //!
 //! No `ajax_rating`. Every detail page carries
 //! `$.get('…/fr/datas/ajax_rating', { id: N, note: … })`, a GET that records a
@@ -82,9 +106,14 @@ pub const LISTING_PAGES: usize = 21;
 ///
 /// # Why a content predicate and not a status code
 ///
-/// The portal answers **HTTP 200** for unknown routes and returns its home
-/// page. Measured across the recorded corpus: `root.html`, a nonexistent
-/// dataset slug, and six export-route probes are all the same body.
+/// Because the status code is 200. Measured directly on 2026-08-15 rather than
+/// inferred from behaviour: `/fr/catalog/<unknown-slug>` returns **HTTP 200**
+/// with `content-length: 52109` — the home page — while `/fr/datas/index`
+/// returns 200 with 51,946 B of listing. The portal reserves its 404s for
+/// unknown controllers and out-of-range page numbers.
+///
+/// Measured across the recorded corpus, the same body comes back for
+/// `root.html`, a nonexistent dataset slug, and six export-route probes.
 ///
 /// # Why `/pages/`
 ///
@@ -733,6 +762,43 @@ mod tests {
         // empty here rather than becoming `column_3`.
         assert!(table.rectangular, "the recorded table is rectangular");
         assert!(!table.header_is_uncertain);
+    }
+
+    #[test]
+    fn a_files_format_comes_from_its_suffix_and_never_from_its_directory() {
+        // Four files exist across the whole recorded corpus and they falsify two
+        // tempting rules at once:
+        //
+        //   /content/pdf/2014/budget-2014.pdf
+        //   /content/pdf/2021/rapport-acces-information.pdf
+        //   /content/doc/2021/rapport-acces-information-t2.pdf   <- PDF under /doc/
+        //   /content/doc/unités-spécialisées.pdf                 <- no year, raw UTF-8
+        //
+        // So the directory does not encode the format, and the path is not
+        // `/content/<segment>/<year>/`. Only the suffix is load-bearing.
+        let page = r#"<html><body>
+            <a href="/content/doc/unités-spécialisées.pdf">Télécharger</a>
+            <a href="/content/doc/2021/rapport-acces-information-t2.pdf">Télécharger</a>
+        </body></html>"#;
+        let detail = parse_detail(page, "recorded", &base()).expect("parses");
+
+        assert_eq!(detail.files.len(), 2);
+        let first = detail.files.first().expect("two files were parsed");
+        for file in &detail.files {
+            assert_eq!(
+                file.extension.as_deref(),
+                Some("pdf"),
+                "a PDF under /content/doc/ is still a PDF: {}",
+                file.url
+            );
+        }
+        // The un-percent-encoded accents in the href must survive as a URL that
+        // can actually be fetched, rather than as a string that looks right.
+        assert!(
+            first.url.contains("unit%C3%A9s-sp%C3%A9cialis%C3%A9es"),
+            "the raw UTF-8 href must be encoded, got {}",
+            first.url
+        );
     }
 
     #[test]

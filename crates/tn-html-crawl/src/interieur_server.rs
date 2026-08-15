@@ -55,8 +55,9 @@ dates this server returns rather than implying the figures are current.
 across datasets, so read the column names each one returns instead of assuming a shape.
 3. The site has no API. Everything here is parsed from its HTML, and a page that changes \
 shape is reported as an error rather than as an empty result.
-4. The portal answers HTTP 200 with its home page for any address it does not recognise. \
-A wrong slug is therefore detected and refused rather than returned as an empty dataset.";
+4. A slug this portal does not know is answered with HTTP 200 and its home page rather \
+than a 404. That is detected and refused, so a wrong slug is an error you can see rather \
+than an empty dataset you cannot.";
 
 /// The result window for a catalogue search.
 ///
