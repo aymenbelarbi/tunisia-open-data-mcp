@@ -1,80 +1,59 @@
-//! Starting a server over stdio.
+//! Connecting to the portals, then handing the server to the shared runtime.
 //!
 //! Lives here rather than in each binary so that `servers/` stays what
 //! `dependency-matrix.md` says it is: thin binaries. Five copies of a startup
 //! sequence is five places for the degradation rules to drift.
+//!
+//! # What is left here, and what moved
+//!
+//! This used to be two entry points, `serve_stdio` and `serve_remote`, which
+//! agreed on everything except their last four lines. Those last lines were also
+//! in `tn-environnement-mcp`, `tn-interieur-mcp` and `tn-ins-mcp`, so the same
+//! serve-wait-snapshot-log tail existed four times across two crates — and had
+//! begun to disagree. They are now [`tn_mcp_remote::run`], which also owns the
+//! choice between transports, so the five binaries no longer make it themselves.
+//!
+//! What stays is the part that is actually about CKAN: connecting to a set of
+//! portals and degrading rather than failing, capability drift against the last
+//! startup, and the pinned intermediate — which is pinned for
+//! `catalog.data.gov.tn`, a portal only these binaries contact.
 
 use std::sync::Arc;
 
-use rmcp::ServiceExt as _;
-use rmcp::transport::stdio;
 use tn_observability::{Baseline, DriftSignal, Metrics};
 
 use crate::profile::PortalId;
 use crate::registry::PortalRegistry;
 use crate::server::CkanMcpServer;
 
-/// Connect to `portals`, then serve MCP over stdio until the client
-/// disconnects.
+/// Connect to `portals`, then serve MCP on whichever transport the environment
+/// asked for, until the client disconnects or a shutdown signal arrives.
 ///
 /// Portals that do not answer are degraded rather than fatal — see
 /// [`PortalRegistry::connect`]. If *none* answers the server still starts, so
 /// `list_portals` can report why; an operator gets a diagnosis instead of an
-/// exit code.
-///
-/// # Errors
-///
-/// Only if the stdio transport itself cannot be established, or the service
-/// fails while running. An unreachable portal is not an error here.
-pub async fn serve_stdio(
-    name: &'static str,
-    portals: &[PortalId],
-) -> Result<(), Box<dyn std::error::Error>> {
-    tn_observability::log_startup(name, env!("CARGO_PKG_VERSION"));
-
-    let metrics = Arc::new(Metrics::new());
-    let registry = Arc::new(PortalRegistry::connect(portals).await);
-    if registry.available_count() == 0 {
-        tracing::error!("no portal answered at startup; serving diagnostics only");
-    }
-
-    check_pinned_certificate(&metrics);
-    check_capability_drift(&registry, &metrics);
-
-    let server = CkanMcpServer::with_metrics(name, Arc::clone(&registry), Arc::clone(&metrics));
-    let service = server.serve(stdio()).await?;
-    let reason = service.waiting().await?;
-
-    // The export path for stdio mode: there is no port to scrape, so the
-    // counters are logged once on the way out. A session that answered two
-    // hundred calls should not take its latency distribution to the grave.
-    metrics.log_snapshot();
-    tracing::info!(?reason, server = name, "stopped");
-    Ok(())
-}
-
-/// Connect to `portals`, then serve MCP over Streamable HTTP.
+/// exit code. That is the one failure this function deliberately does not have.
 ///
 /// Remote mode is a second transport, never a replacement: `TRANSPORTS.md`
 /// keeps stdio as the default and the primary install story, and a local user
-/// should never have to know this exists.
+/// should never have to know it exists.
 ///
 /// # Errors
 ///
-/// If the configuration is rejected — a missing or weak token is the usual
-/// reason — or the address cannot be bound. Unlike stdio, both are worth
-/// refusing to start over: a remote server that came up unauthenticated is the
-/// failure this whole path is guarding against.
-pub async fn serve_remote(
+/// If the stdio transport cannot be established or the service fails while
+/// running; and, in remote mode only, if the configuration is rejected or the
+/// address cannot be bound. A missing or weak token is worth refusing to start
+/// over — a remote server that came up unauthenticated is the failure that
+/// whole path guards against — and it is reported *before* the portals are
+/// contacted, so four handshakes are not spent learning something knowable at
+/// line one.
+pub async fn serve(
     name: &'static str,
     portals: &[PortalId],
 ) -> Result<(), Box<dyn std::error::Error>> {
-    tn_observability::log_startup(name, env!("CARGO_PKG_VERSION"));
-
-    // Read the configuration *before* touching the network. Failing on a
-    // missing token after four portal handshakes wastes the portals' capacity
-    // to tell an operator something knowable at line one.
-    let config = tn_mcp_remote::RemoteConfig::from_env()?;
+    // Before touching the network, and a no-op unless remote mode was asked
+    // for. See `tn_mcp_remote::preflight`.
+    tn_mcp_remote::preflight()?;
 
     let metrics = Arc::new(Metrics::new());
     let registry = Arc::new(PortalRegistry::connect(portals).await);
@@ -97,16 +76,9 @@ pub async fn serve_remote(
     // it is an `Arc`, so clones share the registry, the parsed-file cache and
     // the counters — whereas rebuilding would give each session a cold cache
     // and re-fetch the same spreadsheet for every client.
-    let prototype = CkanMcpServer::with_metrics(name, registry, Arc::clone(&metrics));
+    let server = CkanMcpServer::with_metrics(name, registry, Arc::clone(&metrics));
 
-    tn_mcp_remote::serve_http(
-        name,
-        &config,
-        metrics,
-        health,
-        move || Ok(prototype.clone()),
-    )
-    .await?;
+    tn_mcp_remote::run(name, server, metrics, health).await?;
     Ok(())
 }
 

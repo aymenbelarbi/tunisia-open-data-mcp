@@ -226,6 +226,55 @@ removing the override again and watching it fail.
   half is always the one that catches the new thing. Both directions now.
 
 
+### Changed — eight binaries had four copies of one startup sequence
+
+`tn-mcp-remote::run` is now the only place a server is put on a transport. It reads
+`TN_MCP_TRANSPORT`, serves over stdio or Streamable HTTP, waits, logs the counters on the way
+out and says why it stopped.
+
+Measured before the change, with `diff`: the stdio tail is **character-identical across
+`tn-environnement-mcp`, `tn-interieur-mcp` and `tn-ins-mcp` but for one string** — eleven
+lines each — and the `serve_http` block is character-identical between environnement and
+interieur but for the name. `tn-ckan-server`'s runtime held a fourth copy, split across
+`serve_stdio` and `serve_remote`, which agreed on everything up to their last four lines.
+Exactly three things genuinely differed: the constructor, the server's name, and `rustfmt`'s
+call layout.
+
+**Two divergences had already appeared, and neither was a bug either copy could see:**
+
+- The three non-CKAN binaries logged `"tn-ins-mcp stopped"` as a *message*; the CKAN five logged
+  `"stopped"` with the name as a *field*. No query over the logs could count both. The field
+  form wins — it is the one a log aggregator can group by.
+- With `TN_MCP_TRANSPORT=http` and no token, the CKAN pair refused **before** announcing
+  itself and the other three announced and then died. All eight now refuse first: a server
+  that will not start should not first log that it is starting.
+
+`tn_mcp_remote::preflight` exists for the one caller that spends something expensive before
+it reaches `run`: `tn-ckan-server` opens four portal handshakes building its registry, and a
+missing token is knowable at line one. Verified at 158 ms against ~1.8 s for the handshakes.
+
+`tn-ckan-server`'s `serve_stdio` and `serve_remote` are replaced by one `serve`, so the five
+CKAN `main`s no longer branch on the transport themselves. This is an API change to a
+publishable crate, and it is the one case where the workspace's *keep unused `pub` items*
+policy does not apply: these are not unused leaves being tidied away, they are two startup
+sequences being replaced by one, and keeping them would preserve exactly the duplication the
+change removes.
+
+Deliberately **not** shared: `check_pinned_certificate`. It stays in `tn-ckan-server`, which
+looks like the missing-dispatch defect this repository has fixed twice — a check running in
+five binaries and not the other three. `TLS_DECISION` gives `TlsProfile::Pinned` to exactly
+one host, `catalog.data.gov.tn`, and the three non-CKAN servers contact
+`opendata.interieur.gov.tn`, `www.environnement.gov.tn` and `dataportal.ins.tn`. Hoisting it
+would make three servers warn about a certificate they never receive.
+
+`no_binary_starts_its_own_transport` is what stops a fifth copy: no file under `servers/` may
+name `transport::stdio`, `serve_http(` or `Transport::from_env`. Verified by breaking it —
+the failure names the file and the primitive. All eight binaries were then driven end to end:
+each answers `initialize` and `tools/list` over stdio with exactly one `starting`, one
+metrics snapshot and one `stopped`, and both families serve `/healthz`, `/readyz` and an
+authenticated `/mcp` over HTTP while refusing an unauthenticated one with `401`.
+
+
 ## v0.4.0 — 2026-08-16, the shippable release
 
 ### Fixed — the README inside every archive said the release did not exist

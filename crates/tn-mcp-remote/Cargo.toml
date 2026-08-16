@@ -19,8 +19,13 @@ http.workspace = true
 http-body-util.workspace = true
 hyper.workspace = true
 hyper-util.workspace = true
+# `transport-io` is stdio, which is not remote — it is here because `runtime.rs`
+# is, and `runtime.rs` is here because this crate already owns the choice
+# between the two transports. Each of the three non-CKAN binaries enabled the
+# feature itself before their startup moved down here.
 rmcp = { workspace = true, features = [
     "server",
+    "transport-io",
     "transport-streamable-http-server",
 ] }
 serde.workspace = true
@@ -29,7 +34,15 @@ serde_json.workspace = true
 subtle.workspace = true
 thiserror.workspace = true
 tn-observability.workspace = true
-tokio = { workspace = true, features = ["rt", "net", "signal", "time", "macros"] }
+tokio = { workspace = true, features = [
+    "rt",
+    "net",
+    "signal",
+    "time",
+    "macros",
+    # stdin/stdout, for the stdio transport `runtime::run` falls back to.
+    "io-std",
+] }
 tokio-util.workspace = true
 tower-service.workspace = true
 tracing.workspace = true

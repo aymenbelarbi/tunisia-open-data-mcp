@@ -10,17 +10,13 @@
 //! Everything of substance is in `tn-ckan-server`. This binary chooses a portal.
 
 use anyhow::Result;
-use tn_ckan_server::{PortalId, Transport, init_tracing, serve_remote, serve_stdio};
+use tn_ckan_server::{PortalId, init_tracing, serve};
 
 #[tokio::main]
 async fn main() -> Result<()> {
     init_tracing();
 
-    // stdio unless asked otherwise, and an unrecognised value falls back to
-    // stdio — the mode that cannot be exposed to a network by accident.
-    match Transport::from_env() {
-        Transport::Stdio => serve_stdio("tn-openculture-mcp", &[PortalId::Openculture]).await,
-        Transport::Http => serve_remote("tn-openculture-mcp", &[PortalId::Openculture]).await,
-    }
-    .map_err(|e| anyhow::anyhow!("{e}"))
+    serve("tn-openculture-mcp", &[PortalId::Openculture])
+        .await
+        .map_err(|e| anyhow::anyhow!("{e}"))
 }

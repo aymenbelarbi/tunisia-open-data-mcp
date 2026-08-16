@@ -3,8 +3,14 @@
 //! # A second mode, not a replacement
 //!
 //! `TRANSPORTS.md` is explicit that stdio is the default and the primary
-//! install story. Nothing in this crate is reachable unless a binary is asked
-//! for remote mode, and a local user should never have to know it exists.
+//! install story. None of the *HTTP* machinery here is reachable unless a binary
+//! is asked for remote mode, and a local user should never have to know it
+//! exists.
+//!
+//! What is reachable either way is the choice itself. [`Transport::from_env`]
+//! is read by all eight binaries, and in stdio mode it is the thing that decides
+//! they stay there — so this crate is already on the stdio path, and
+//! [`runtime::run`] joins it there rather than widening it.
 //!
 //! **HTTP+SSE is not implemented and will not be.** It is deprecated in the
 //! current specification and excluded by the transport strategy; Streamable
@@ -67,9 +73,11 @@
 pub mod auth;
 pub mod config;
 pub mod health;
+pub mod runtime;
 pub mod serve;
 
 pub use auth::{AuthFailure, Authenticator};
 pub use config::{ConfigError, MINIMUM_TOKEN_LENGTH, RemoteConfig, Transport};
 pub use health::{CallCounts, HealthReport, PortalHealth};
+pub use runtime::{StartupError, preflight, run};
 pub use serve::{HEALTH_PATH, MCP_PATH, READY_PATH, RemoteError, serve_http, serve_on};

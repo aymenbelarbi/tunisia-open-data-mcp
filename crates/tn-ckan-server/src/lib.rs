@@ -23,9 +23,9 @@
 //!
 //! This paragraph named `connect_all` until it was checked. That function has
 //! exactly one caller in the workspace — the example below — while every real
-//! path (`runtime::serve_stdio`, `runtime::serve_remote`, and so all five
-//! binaries) calls `connect`, which is where the degradation actually lives. The
-//! promise was true and the attribution was not, which is the worse failure of
+//! path (`runtime::serve`, and so all five binaries) calls `connect`, which is
+//! where the degradation actually lives. The promise was true and the
+//! attribution was not, which is the worse failure of
 //! the two: a reader who went looking for the guarantee would have found a
 //! delegating one-liner. It also said "unless all four portals answer", a shape
 //! the four single-portal binaries never take.
@@ -79,7 +79,7 @@ pub use rows::{
     PdfArgs, PdfResult, QueryArgs, QueryColumn, QueryOutcome, QueryResult, ReadArgs, TabularColumn,
     TabularResult, parsed_file_cache, read_pdf, read_tabular,
 };
-pub use runtime::{init_tracing, serve_remote, serve_stdio};
+pub use runtime::{init_tracing, serve};
 pub use server::{
     CkanMcpServer, DatasetArgs, DatasetDetail, OrganizationList, PortalArgs, PortalReport,
     ResourceArgs, ResourceSchema, SchemaField, ThemeList,

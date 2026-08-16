@@ -143,3 +143,56 @@ fn the_crates_that_disagreed_now_agree() {
         );
     }
 }
+
+/// Transport primitives a `main.rs` must not reach for, and what to call instead.
+///
+/// The startup sequence — choose a transport, serve, wait, log the counters, log
+/// why it stopped — existed in four places across two crates: once in each of
+/// the three non-CKAN binaries, and twice inside `tn-ckan-server`'s runtime,
+/// where `serve_stdio` and `serve_remote` agreed on everything up to their last
+/// four lines.
+///
+/// It had already begun to diverge. The three binaries logged
+/// `"tn-ins-mcp stopped"` as a *message* while the CKAN five logged `"stopped"`
+/// with the name as a *field*, so no query over the logs could count both; and
+/// the CKAN pair refused a missing token before announcing itself while the
+/// other three announced first and died after.
+const TRANSPORT_PRIMITIVES: &[(&str, &str)] = &[
+    ("transport::stdio", "tn_mcp_remote::run picks the transport"),
+    ("serve_http(", "tn_mcp_remote::run calls it for you"),
+    (
+        "Transport::from_env",
+        "tn_mcp_remote::run reads it, so a binary never branches on it",
+    ),
+];
+
+/// No binary starts its own transport.
+///
+/// Scoped to `servers/`, which `dependency-matrix.md` says holds thin binaries:
+/// each one builds a client and hands it over. A `main.rs` that reached for a
+/// transport again would be a fifth copy of the sequence above, and this is what
+/// stops it — the divergence was invisible precisely because each copy was
+/// correct on its own.
+#[test]
+fn no_binary_starts_its_own_transport() {
+    let servers = root().join("servers");
+    let mut sources = Vec::new();
+    rust_sources(&servers, &mut sources);
+    assert!(
+        sources.len() >= 8,
+        "expected one main.rs per shipped binary, walked {} files",
+        sources.len()
+    );
+
+    for path in sources {
+        let text = std::fs::read_to_string(&path).expect("the file reads");
+        let shown = path.strip_prefix(root()).unwrap_or(&path).display();
+        for (primitive, instead) in TRANSPORT_PRIMITIVES {
+            assert!(
+                !text.contains(primitive),
+                "`{shown}` names `{primitive}`, so this binary starts its own transport \
+                 rather than sharing one — {instead}"
+            );
+        }
+    }
+}

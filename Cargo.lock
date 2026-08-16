@@ -2497,12 +2497,10 @@ name = "tn-environnement-mcp"
 version = "0.4.0"
 dependencies = [
  "anyhow",
- "rmcp",
  "tn-html-crawl",
  "tn-mcp-remote",
  "tn-observability",
  "tokio",
- "tracing",
 ]
 
 [[package]]
@@ -2571,12 +2569,10 @@ name = "tn-ins-mcp"
 version = "0.4.0"
 dependencies = [
  "anyhow",
- "rmcp",
  "tn-ins-client",
  "tn-mcp-remote",
  "tn-observability",
  "tokio",
- "tracing",
 ]
 
 [[package]]
@@ -2584,12 +2580,10 @@ name = "tn-interieur-mcp"
 version = "0.4.0"
 dependencies = [
  "anyhow",
- "rmcp",
  "tn-html-crawl",
  "tn-mcp-remote",
  "tn-observability",
  "tokio",
- "tracing",
 ]
 
 [[package]]
