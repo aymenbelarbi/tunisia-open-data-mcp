@@ -540,6 +540,66 @@ only, naming each `$ref` and its path, and a tool renamed to `List.Environment-I
 is named by the identifier rule.
 
 
+### Added — the interface a deep-research client requires, and the identifier that makes it safe
+
+Deep-research clients do not call an arbitrary tool surface. They call `search` for a list of
+documents and `fetch` to read one, and a server without that pair is not reachable from that
+path at all — the seventeen tools this family measured are, from there, invisible. This lands
+the parts that do not depend on any one server; the four implementations follow.
+
+**`tn_mcp_common::id::DocumentId`** is the identifier, and the reason it exists is measured
+rather than imagined. The slug
+`station-climatique-station-mahdia-gda-bir-ben-kemla-sous-serre-dggree-2024-mahdia-fieldclimate`
+appears on **`data-gov-tn` and on `agridata`, with different UUIDs and different
+`datastore_active`** — confirmed in this repository's own recorded fixtures, because the
+national catalog harvests the sector portals. Two real documents, one name, differing in what
+can be read from them. So on the bundled binary a bare name is not an identifier, and a
+`fetch` that guessed would return a real document that is the wrong document.
+
+`portal:kind:key`, exactly three segments, key colon-free. Two consequences worth stating:
+
+- **CKAN keys are UUIDs and never slugs**, though `checked_dataset_id` accepts either. A slug
+  plus a wrong portal resolves to a real wrong document; a UUID plus a wrong portal resolves
+  to nothing. The readable form is exactly the form that resolves wrongly, and that cost —
+  `data-gov-tn:dataset:377ed8c5-…` tells a reader nothing — is real and taken deliberately.
+- **`row` and `element` kinds were designed and then dropped.** Every kind now takes a
+  one-part key, which removes arity ambiguity entirely, and it removes two corpora that are
+  expensive to build: a spreadsheet-row id needs all seven environment workbooks parsed, an
+  INS element id needs a 2.3 MB dimension downloaded.
+
+**A defect caught while writing the refusals.** The obvious way to tell a caller what to do
+is `ToolFailure::suggesting`. `InvalidArguments` is a *protocol* error, so
+`into_tool_response` returns `ErrorData::invalid_params(message, None)` and the suggestion is
+**dropped** — guidance written there reads, in the source, exactly like guidance that was
+given, and reaches nobody. The remedy is in the message, and
+`the_remedy_reaches_the_caller_and_not_just_the_struct` asserts against
+`into_tool_response` rather than against the struct, so it fails if that is ever undone.
+
+**The shapes are the contract's, not this project's.** Everything else here returns a
+`ResultEnvelope`; these cannot, because the contract fixes `{"results": […]}` and a client
+reading by name finds `data` where it expected `results`. Provenance is not dropped — every
+hit carries its redacted `url`, and every fetched document carries portal, retrieval time and
+caveats in `metadata`, which the contract leaves open for it.
+
+### Added — every server driven as an old client would drive it
+
+`client_simulation.rs` drives a real client through a real handshake and a real `tools/call`
+over an in-memory pipe, at `2024-11-05`, `2025-06-18` and `2026-07-28`.
+
+The `2026-07-28` pin in `ServerIdentity` is a *preference*, and its own documentation says
+older clients still negotiate — but nothing checked that. Narrowing
+`supported_protocol_versions` to the pinned revision is a one-line, entirely plausible change
+that would disconnect every client older than 2026, with the only symptom in the field.
+Verified by making exactly that change and watching the guard name the server and both
+versions.
+
+The tool-call assertion deliberately never reads `structuredContent`, because that is
+precisely what a 2024-11-05 client cannot see: a tool returning structured output alone would
+hand such a client a successful, entirely blank answer. It also asserts the text and the
+structured content **agree**, so the two halves of the client population cannot be told
+different things.
+
+
 ## v0.4.0 — 2026-08-16, the shippable release
 
 ### Fixed — the README inside every archive said the release did not exist

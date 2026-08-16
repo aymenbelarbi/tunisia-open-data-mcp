@@ -56,7 +56,9 @@
 /// `rmcp` minors would fail to exchange `ErrorData` at all.
 pub use rmcp;
 
+pub mod discovery;
 pub mod error;
+pub mod id;
 pub mod instrument;
 pub mod portable;
 
@@ -65,8 +67,10 @@ mod identity;
 mod text;
 mod window;
 
+pub use discovery::{DocumentMetadata, FetchedDocument, SearchHit, SearchHits};
 pub use envelope::{Caveat, Provenance, ResultEnvelope, truncate};
 pub use error::{ToolErrorKind, ToolFailure, cache_key, describe_with_causes};
+pub use id::{DocumentId, DocumentKind};
 pub use identity::ServerIdentity;
 pub use instrument::dispatch;
 pub use portable::portable;
