@@ -119,6 +119,9 @@ surface, not less of it. The cost is real and is this row: a client whose only
 authenticated option is OAuth cannot connect, and its alternative here is public
 mode. If this ever serves per-user data, that is the point to revisit it.
 
+[Issue #57](../../../../issues/57) records what OAuth would take and what it
+would unlock, so the option not taken is read rather than rediscovered.
+
 **No HTTP+SSE.** [`TRANSPORTS.md`](TRANSPORTS.md) settled this — *"Do not build
 new HTTP+SSE servers"* — and it is not reopened here. The transport is deprecated
 in the current specification, and Streamable HTTP covers what it did. It is
