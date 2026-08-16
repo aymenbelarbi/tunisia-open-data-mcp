@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Fixed — `www.marchespublics.gov.tn` was unreachable and nobody knew
+
+The TLS decision table added below recorded six hosts as "ordinary chain, **not yet
+exercised**". That phrase was doing real work, so a live test now exercises them:
+`crates/tn-http/tests/live_resource_host_tls.rs` points a fully verifying client at each
+allowlisted download host and asserts exactly one thing — that none fails with
+`CertificateRejected`, the failure that is ours rather than the portal's.
+
+It found one on its first run. `www.marchespublics.gov.tn`, a host the national catalog
+serves dataset files from, had its certificate rejected. Following this crate's own rule,
+the issuer was confirmed against the peer's certificate before anything was changed: leaf
+`CN = www.marchespublics.gov.tn`, `O = PRESIDENCE DU GOUVERNEMENT`, issued by
+`TunTrust Services CA` — the same chain, the same unevaluable `directoryName` constraint,
+and the same fix as agridata and transport. It now verifies and returns 91,155 bytes.
+
+It hid nine days longer than the two portals did for a dull reason: it is a resource-download
+host rather than a portal API, so no live test had ever fetched from it. A user asking for
+one of those datasets would have seen a download failure with no hint that the cause was
+local.
+
+The set of TunTrust-chained hosts is therefore not a fixed pair — TunTrust is Tunisia's
+national CA, and the affected set is "whichever hosts get exercised". Documentation that
+said "two hostnames and no others", including the security rationale on
+`TUNTRUST_NAME_CONSTRAINTS`, has been corrected rather than incremented to three.
+
+The other eight hosts came back clean: `openbaladiati.tn`, `www.cmam.tn` and
+`data.transport.tn` verified, `s3-data.transport.tn` answered 403 and `registre.data.gov.tn`
+502 (both TLS-verified, both the host's business), and three commune sites were down without
+offering a certificate at all — which the test reports and passes over, because a guard that
+fails when a commune's website is offline is a guard everyone learns to ignore.
+
 ### Added — every allowlisted host now has a TLS decision on record
 
 `TlsProfile::for_host` ends in an `else` returning `Standard`, and twice a host landing

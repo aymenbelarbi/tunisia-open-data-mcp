@@ -77,15 +77,18 @@ const TUNTRUST_SERVICES_CA_PEM: &[u8] = include_bytes!("../assets/tuntrust-servi
 ///   same chain against a constraint set permitting only `.xx`, and watching it
 ///   fail.
 /// - The IP exclusions are **kept**, so an IP-address SAN is still refused.
-/// - The anchor is used for two hostnames and no others, and for those two it is
-///   the only anchor trusted — [`build_client`] does not merge it into the
-///   platform store, it replaces it.
+/// - The anchor is used **only** for the hosts [`TlsProfile::for_host`] routes
+///   to [`TlsProfile::TunTrust`] — three as of 2026-08-16 — and for those it is
+///   the only anchor trusted: [`build_client`] does not merge it into the
+///   platform store, it replaces it. Every other host keeps the ordinary store,
+///   and `ordinary_portals_use_the_standard_trust_store` holds that line
+///   against lookalikes.
 /// - Ordinary hostname verification is untouched.
 ///   `the_anchor_does_not_vouch_for_a_different_host` covers it.
 ///
-/// The alternative was leaving two national data portals permanently
-/// unreachable over a subtree constraining a country code that is already
-/// implied by the DNS subtree we do enforce.
+/// The alternative was leaving national data portals permanently unreachable
+/// over a subtree constraining a country code that is already implied by the
+/// DNS subtree we do enforce.
 ///
 /// # Assembled, not typed out
 ///
@@ -152,15 +155,17 @@ pub enum TlsProfile {
     Pinned,
     /// HTTPS anchored **only** at the vendored TunTrust Services CA.
     ///
-    /// For `catalog.agridata.tn` and `catalogue-data.transport.tn`, whose chains
-    /// are complete and correct but carry a `directoryName` name constraint
-    /// rustls-webpki refuses to evaluate. See
+    /// For the hosts whose chains are complete and correct but carry a
+    /// `directoryName` name constraint rustls-webpki refuses to evaluate:
+    /// `catalog.agridata.tn`, `catalogue-data.transport.tn` and
+    /// `www.marchespublics.gov.tn`. TunTrust is Tunisia's national CA, so expect
+    /// this set to keep growing as more download hosts are exercised. See
     /// [`TUNTRUST_NAME_CONSTRAINTS`] for what is and is not enforced, and
     /// `assets/tuntrust-services-ca.pem` for why merging an extra root — the fix
     /// that works for [`Self::Pinned`] — cannot work here.
     ///
-    /// Narrower than [`Self::Standard`], not wider: for these two hosts nothing
-    /// but this one CA is trusted.
+    /// Narrower than [`Self::Standard`], not wider: for these hosts nothing but
+    /// this one CA is trusted.
     TunTrust,
     /// HTTPS with the ordinary trust store. The default.
     Standard,
@@ -195,6 +200,24 @@ impl TlsProfile {
             || host.ends_with(".agridata.tn")
             || host == "transport.tn"
             || host.ends_with(".transport.tn")
+            // `www.marchespublics.gov.tn` is a resource-download host rather
+            // than a portal API, which is the only reason it took longer to
+            // find: nothing pointed a verifying client at it until
+            // `live_resource_host_tls.rs` did, and it failed immediately.
+            //
+            // Its chain is the same one as agridata's — leaf `CN =
+            // www.marchespublics.gov.tn`, `O = PRESIDENCE DU GOUVERNEMENT`,
+            // issued by `TunTrust Services CA` under `TunTrust Root CA`, whose
+            // critical name-constraints extension carries a `directoryName`
+            // subtree rustls-webpki will not evaluate. Confirmed against the
+            // peer's own certificate with `openssl s_client` before changing
+            // anything, per the rule at the top of `tests/live_tls.rs`.
+            //
+            // Exact hosts, not a `.gov.tn` suffix: every other government host
+            // here verifies through the ordinary trust store, and a suffix rule
+            // would hand this narrow anchor to all of them.
+            || host == "marchespublics.gov.tn"
+            || host == "www.marchespublics.gov.tn"
         {
             Self::TunTrust
         } else if host == "openculture.gov.tn"
@@ -237,11 +260,17 @@ fn pinned_certificates() -> Result<Vec<reqwest::Certificate>, HttpError> {
     Ok(out)
 }
 
-/// The single trust anchor used for the two TunTrust portals.
+/// The single trust anchor used by every host on the TunTrust chain.
+///
+/// Three of them as of 2026-08-16: `catalog.agridata.tn`,
+/// `catalogue-data.transport.tn` and `www.marchespublics.gov.tn`. The count has
+/// grown once already and will again — TunTrust is Tunisia's national CA, so
+/// treat it as "whichever hosts `for_host` routes here" rather than a fixed
+/// pair.
 ///
 /// Built rather than parsed: [`rustls::RootCertStore::add`] would read the
 /// constraints straight out of the certificate, which is the behaviour that
-/// makes both portals unreachable. The subject and public key come from the
+/// makes those hosts unreachable. The subject and public key come from the
 /// vendored certificate — nothing about the key is invented — and only the
 /// constraint set is supplied separately.
 pub(crate) fn tuntrust_anchor() -> Result<rustls_pki_types::TrustAnchor<'static>, HttpError> {
@@ -532,8 +561,8 @@ mod tests {
         ),
         (
             "www.marchespublics.gov.tn",
-            TlsProfile::Standard,
-            "ordinary chain, not yet exercised",
+            TlsProfile::TunTrust,
+            "live 2026-08-16: rejected under Standard, issuer confirmed as TunTrust Services CA",
         ),
         (
             "www.cmam.tn",
@@ -586,6 +615,12 @@ mod tests {
             "agridata.tn.evil.example",
             "transport.tn.evil.example",
             "notagridata.tn",
+            // `marchespublics.gov.tn` is matched exactly rather than by
+            // suffix, so these must not inherit its narrow anchor — and
+            // neither must the rest of `.gov.tn`, which verifies normally.
+            "marchespublics.gov.tn.evil.example",
+            "notmarchespublics.gov.tn",
+            "www.environnement.gov.tn",
         ] {
             assert_eq!(
                 TlsProfile::for_host(lookalike),
@@ -596,13 +631,20 @@ mod tests {
     }
 
     #[test]
-    fn the_two_tuntrust_portals_get_the_tuntrust_anchor() {
+    fn every_tuntrust_chained_host_gets_the_tuntrust_anchor() {
         for host in [
             "catalog.agridata.tn",
             "agridata.tn",
             "catalogue-data.transport.tn",
             "transport.tn",
             "CATALOG.AGRIDATA.TN.",
+            // Found 2026-08-16 by `live_resource_host_tls.rs`, which pointed a
+            // verifying client at the download hosts for the first time. It is
+            // a resource host rather than a portal API, which is why it went
+            // unnoticed while the two portals got nine days of attention.
+            "www.marchespublics.gov.tn",
+            "marchespublics.gov.tn",
+            "WWW.MARCHESPUBLICS.GOV.TN.",
         ] {
             assert_eq!(
                 TlsProfile::for_host(host),

@@ -254,11 +254,26 @@ constrains a directoryName — deliberately, since RFC 5280 §4.2.1.10 requires 
 either process a critical constraint or reject the certificate, and it has not implemented
 that name form. curl and OpenSSL evaluate it and accept.
 
-**The fix.** `TlsProfile::TunTrust` anchors those two hosts at the vendored CA
+**The fix.** `TlsProfile::TunTrust` anchors the affected hosts at the vendored CA
 (`crates/tn-http/assets/tuntrust-services-ca.pem`) with the constraint set reduced to what
 the verifier can evaluate — the `DNS:tn` permitted subtree and both IP exclusions are kept
-and enforced; only the `directoryName` subtree is dropped. For those two hosts that anchor
+and enforced; only the `directoryName` subtree is dropped. For those hosts that anchor
 is the *only* one trusted, which is narrower than the default store, not wider.
+
+**It was not two hosts, it was three.** On 2026-08-16 a new live test
+(`crates/tn-http/tests/live_resource_host_tls.rs`) pointed a verifying client at the
+resource-download hosts for the first time, and `www.marchespublics.gov.tn` — a host the
+national catalog serves dataset files from — failed with `CertificateRejected`. Its issuer
+was confirmed against the peer's own certificate before anything changed: leaf
+`CN = www.marchespublics.gov.tn`, `O = PRESIDENCE DU GOUVERNEMENT`, issued by
+`TunTrust Services CA`. Same chain, same constraint, same fix; it went unnoticed for nine
+days longer than the portals did purely because nobody had ever fetched from it. With
+`TlsProfile::TunTrust` it verifies and returns 91,155 bytes.
+
+The lesson generalises past this host: TunTrust is Tunisia's national CA, so the set of
+affected hosts is "whichever ones get exercised", not a fixed pair. Treat any new
+`.gov.tn` download host as a candidate until a verifying client has actually fetched from
+it.
 
 Vendoring the certificate as an ordinary extra root — the fix that works for
 `catalog.data.gov.tn` — does **not** work here: webpki applies a trust anchor's own
