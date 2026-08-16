@@ -453,6 +453,58 @@ fn the_security_model_still_states_the_control_this_enforces() {
     );
 }
 
+/// The sentence announcing sanitisation is the constant, never a rewrite of it.
+///
+/// `Sanitiser::REMOVED` exists so the modules — in the words of its own doc
+/// comment — "do not each invent a slightly different sentence for the same
+/// event". Nine sites announce that event. Eight used the constant and
+/// `taxi.rs` hand-wrote its own: *"…removed from at least one **line** before
+/// returning it"* against the constant's *"…from at least one **portal-authored
+/// field**"*. Same sanitiser, same trigger, two sentences, so a model comparing
+/// two tools' caveats would reasonably infer two different things happened.
+///
+/// The check is the phrase most likely to be retyped rather than the whole
+/// sentence, because a near-copy is the failure and a near-copy will not match
+/// the constant.
+#[test]
+fn no_module_writes_its_own_sentence_for_the_sanitisation_caveat() {
+    // The distinctive middle of `Sanitiser::REMOVED`. A module reaching for the
+    // constant never contains this literally; one retyping the sentence does.
+    const RETYPED: &str = "bidi overrides or over-long text were removed";
+
+    let mut offenders = Vec::new();
+    for assembler in ASSEMBLERS {
+        for module in assembler.modules {
+            if module.source.contains(RETYPED) {
+                offenders.push(module.path);
+            }
+        }
+    }
+    offenders.sort_unstable();
+    offenders.dedup();
+
+    assert!(
+        offenders.is_empty(),
+        "these modules spell out the sanitisation caveat instead of using \
+         `Sanitiser::REMOVED`:\n  {}\n\n\
+         The constant exists precisely so one event has one sentence. A module that \
+         rewrites it produces a caveat that reads as a different finding.",
+        offenders.join("\n  ")
+    );
+
+    // And the constant is genuinely what the modules use, so the check above is
+    // not passing because nothing announces sanitisation any more.
+    let announcing = ASSEMBLERS
+        .iter()
+        .filter(|a| a.any_module_contains("Sanitiser::REMOVED"))
+        .count();
+    assert!(
+        announcing > 5,
+        "only {announcing} tools reach for `Sanitiser::REMOVED`; either the caveat has \
+         been dropped or this test is looking for the wrong name"
+    );
+}
+
 #[test]
 fn the_guard_would_notice_a_module_that_stopped_cleaning() {
     // The check above passes when nothing is wrong, which is also what a check

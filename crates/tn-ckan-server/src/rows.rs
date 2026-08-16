@@ -29,7 +29,7 @@ use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
 use tn_ckan_client::{CkanClient, DatastoreQuery, Resource};
 use tn_http::{HostAllowlist, PortalClient, PortalClientConfig};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure, Window};
-use tn_mcp_security::{Budget, Sanitiser, redact_url, validate};
+use tn_mcp_security::{Budget, Sanitiser, redact_url};
 use tn_tabular::{Cell, HeaderConfidence, IngestLimits, TabularFormat, TabularTable};
 use url::Url;
 
@@ -369,9 +369,7 @@ pub async fn read_tabular(
         )
     })?;
 
-    let key = validate::cache_key(&format!("tabular-{resource_id}")).map_err(|e| {
-        ToolFailure::new(ToolErrorKind::Internal, format!("cache key rejected: {e}"))
-    })?;
+    let key = tn_mcp_common::cache_key(&format!("tabular-{resource_id}"))?;
 
     let table = match cache.get(&key).await {
         Some(hit) => hit,

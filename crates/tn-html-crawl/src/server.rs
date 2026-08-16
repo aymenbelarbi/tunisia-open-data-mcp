@@ -11,7 +11,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
 use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure, Window};
-use tn_mcp_security::{Budget, Sanitiser, validate};
+use tn_mcp_security::{Budget, Sanitiser};
 use tn_tabular::{Cell, HeaderConfidence, IngestLimits, TabularFormat, TabularTable};
 
 use crate::environnement::{EXPECTED_WORKBOOKS, EnvironnementClient, OPEN_DATA_PAGE, Workbook};
@@ -220,8 +220,7 @@ impl EnvironnementMcpServer {
                 ))
             })?;
 
-        let key = validate::cache_key(&format!("env-{}", workbook.agency))
-            .map_err(|e| ToolFailure::new(ToolErrorKind::Internal, e.to_string()))?;
+        let key = tn_mcp_common::cache_key(&format!("env-{}", workbook.agency))?;
 
         let client = Arc::clone(&self.client);
         let url = workbook.url.clone();
@@ -306,8 +305,7 @@ impl EnvironnementMcpServer {
 
     /// The discovered workbooks, cached.
     async fn workbooks(&self) -> Result<Vec<Workbook>, ToolFailure> {
-        let key = validate::cache_key("env-workbooks")
-            .map_err(|e| ToolFailure::new(ToolErrorKind::Internal, e.to_string()))?;
+        let key = tn_mcp_common::cache_key("env-workbooks")?;
         let client = Arc::clone(&self.client);
         let hit = self
             .workbooks

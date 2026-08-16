@@ -272,21 +272,7 @@ fn element_from(e: &quick_xml::events::BytesStart<'_>) -> Element {
 }
 
 /// Lowercase and strip the accents French indicator names are full of.
-fn fold(text: &str) -> String {
-    text.trim()
-        .to_lowercase()
-        .chars()
-        .map(|c| match c {
-            'á' | 'à' | 'â' | 'ä' => 'a',
-            'é' | 'è' | 'ê' | 'ë' => 'e',
-            'í' | 'ì' | 'î' | 'ï' => 'i',
-            'ó' | 'ò' | 'ô' | 'ö' => 'o',
-            'ú' | 'ù' | 'û' | 'ü' => 'u',
-            'ç' => 'c',
-            other => other,
-        })
-        .collect()
-}
+use tn_mcp_common::fold;
 
 /// Parse a `GetDimensionElements` response.
 ///

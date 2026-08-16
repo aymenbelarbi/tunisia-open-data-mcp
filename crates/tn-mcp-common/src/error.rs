@@ -285,6 +285,40 @@ pub fn describe_with_causes(error: &(dyn std::error::Error + 'static)) -> String
     parts.join(": ")
 }
 
+/// Build a validated cache key, failing as an internal error.
+///
+/// # Why a named helper and not a `From` impl
+///
+/// Seven sites wrote `validate::cache_key(&format!(…)).map_err(…)` by hand, and
+/// they did not agree. Five said [`ToolErrorKind::Internal`] with `e.to_string()`,
+/// `tn-ckan-server`'s `rows.rs` said `Internal` with a different sentence, and
+/// `tn-ins-client` said [`ToolErrorKind::InvalidArguments`].
+///
+/// `Internal` is the right one, and the outlier was not a close call. Every one
+/// of those keys is built from a literal, from a value this crate already
+/// validated, or — in the `InvalidArguments` case — from a **catalogue** id,
+/// which its own comment says: *"Ids come from the catalogue"*. A caller who is
+/// told their arguments were invalid will try to fix arguments they did not get
+/// wrong, and the model has no way to reach the value that actually failed.
+///
+/// A blanket `impl From<SecurityError> for ToolFailure` was the obvious move and
+/// is the wrong one. `discovery.rs` runs `validate::ckan_name` and
+/// `validate::ckan_uuid` over values the caller *did* supply, where
+/// `InvalidArguments` is correct and useful — and with a blanket impl in scope a
+/// bare `?` would silently relabel those as internal bugs. The distinction is
+/// load-bearing: it decides whether the model sees the message at all, via
+/// [`ToolErrorKind::is_protocol_error`]. A named function keeps the choice at
+/// the call site while removing the chance to write it differently.
+///
+/// # Errors
+///
+/// When `key` is not a safe cache key — it would escape the cache directory,
+/// collide with the owner lock, or exceed the length a filename may take.
+pub fn cache_key(key: &str) -> Result<tn_mcp_security::SafeKey, ToolFailure> {
+    tn_mcp_security::validate::cache_key(key)
+        .map_err(|e| ToolFailure::new(ToolErrorKind::Internal, format!("cache key rejected: {e}")))
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
@@ -471,6 +505,34 @@ mod tests {
             structured.get("suggestion").is_none(),
             "an empty platitude costs context and teaches nothing"
         );
+    }
+
+    #[test]
+    fn a_rejected_cache_key_is_an_internal_error_not_the_callers_fault() {
+        // `..` escapes the cache directory, so it is refused. The verdict is
+        // the point: seven sites wrote this conversion by hand and one called
+        // it `InvalidArguments`, which tells a model to fix arguments it did
+        // not get wrong — the key there is built from a catalogue id.
+        let failure = cache_key("../etc/passwd").expect_err("a traversal key is refused");
+        assert_eq!(failure.kind(), ToolErrorKind::Internal);
+        assert!(
+            failure.kind().is_protocol_error(),
+            "an invariant this server broke is not something the model can act on"
+        );
+        assert!(
+            failure.message().contains("cache key rejected"),
+            "the one message all seven sites now share: {}",
+            failure.message()
+        );
+    }
+
+    #[test]
+    fn a_safe_cache_key_passes_through_unchanged() {
+        // The helper must not be a validator that quietly rewrites its input:
+        // the returned key becomes a filename, and a key that differs from the
+        // one the caller composed would read a different cache entry.
+        let key = cache_key("interieur-index").expect("a plain key is safe");
+        assert_eq!(key.as_str(), "interieur-index");
     }
 
     #[test]

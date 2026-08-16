@@ -33,7 +33,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
 use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure, Window};
-use tn_mcp_security::{Budget, Sanitiser, validate};
+use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::error::CrawlError;
 use crate::interieur::{
@@ -247,8 +247,7 @@ impl InterieurMcpServer {
 
     /// Crawl every listing page once, and keep it.
     async fn catalogue(&self) -> Result<Vec<DatasetSummary>, ToolFailure> {
-        let key = validate::cache_key("interieur-index")
-            .map_err(|e| ToolFailure::new(ToolErrorKind::Internal, e.to_string()))?;
+        let key = tn_mcp_common::cache_key("interieur-index")?;
         let client = Arc::clone(&self.client);
 
         let cached = self
@@ -420,8 +419,7 @@ impl InterieurMcpServer {
             .suggesting("Get a slug from `search_interior_datasets`."));
         }
 
-        let key = validate::cache_key(&format!("interieur-{slug}"))
-            .map_err(|e| ToolFailure::new(ToolErrorKind::Internal, e.to_string()))?;
+        let key = tn_mcp_common::cache_key(&format!("interieur-{slug}"))?;
         let client = Arc::clone(&self.client);
         let wanted = slug.to_owned();
         let cached = self
@@ -521,21 +519,7 @@ impl InterieurMcpServer {
 
 /// Accent- and case-folded, for matching French text a caller will not type
 /// exactly.
-fn fold(value: &str) -> String {
-    value
-        .chars()
-        .flat_map(char::to_lowercase)
-        .map(|c| match c {
-            'á' | 'à' | 'â' | 'ä' => 'a',
-            'é' | 'è' | 'ê' | 'ë' => 'e',
-            'í' | 'ì' | 'î' | 'ï' => 'i',
-            'ó' | 'ò' | 'ô' | 'ö' => 'o',
-            'ú' | 'ù' | 'û' | 'ü' => 'u',
-            'ç' => 'c',
-            other => other,
-        })
-        .collect()
-}
+use tn_mcp_common::fold;
 
 /// Does this text contain Arabic script?
 fn is_arabic(value: &str) -> bool {

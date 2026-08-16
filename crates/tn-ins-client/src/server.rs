@@ -28,7 +28,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Cache, CachePolicy, Clock as _, SystemClock, policy::presets};
 use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure, Window};
-use tn_mcp_security::{Budget, Sanitiser, validate};
+use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::catalogue::Catalogue;
 use crate::client::{BASE_URL, InsClient};
@@ -679,8 +679,7 @@ impl InsMcpServer {
 
     /// The catalogue, fetched once and cached.
     async fn catalogue(&self) -> Result<Catalogue, ToolFailure> {
-        let key = validate::cache_key("ins-catalogue")
-            .map_err(|e| ToolFailure::new(ToolErrorKind::Internal, e.to_string()))?;
+        let key = tn_mcp_common::cache_key("ins-catalogue")?;
         let client = Arc::clone(&self.client);
         let hit = self
             .catalogue
@@ -698,8 +697,7 @@ impl InsMcpServer {
     ) -> Result<DimensionElements, ToolFailure> {
         // Ids come from the catalogue, but they become a cache filename, so
         // they are validated rather than trusted.
-        let key = validate::cache_key(&format!("ins-dim-{cube_id}-{dimension_id}"))
-            .map_err(|e| ToolFailure::new(ToolErrorKind::InvalidArguments, e.to_string()))?;
+        let key = tn_mcp_common::cache_key(&format!("ins-dim-{cube_id}-{dimension_id}"))?;
 
         let client = Arc::clone(&self.client);
         let (cube, dim) = (cube_id.to_owned(), dimension_id.to_owned());
@@ -863,7 +861,7 @@ mod tests {
         let cache: Cache<Catalogue> = Cache::open(presets::ins_catalogue(), &directory)
             .await
             .expect("opens");
-        let key = validate::cache_key("ins-catalogue").expect("key");
+        let key = tn_mcp_common::cache_key("ins-catalogue").expect("key");
         let catalogue = crate::catalogue::parse_structure(include_str!(
             "../../../fixtures/ins/get_structure.xml"
         ))

@@ -115,39 +115,12 @@ impl Field {
     }
 }
 
-/// Fold text for comparison: lowercase, Latin accents removed.
+/// The family's text-folding primitive, which used to be defined here.
 ///
-/// # Lowercase *first*
-///
-/// The obvious implementation matches `'é' | 'è' | …` and calls
-/// `to_ascii_lowercase` on everything else. It has a hole, and the hole shipped:
-/// `to_ascii_lowercase` leaves `É` alone because `É` is not ASCII, so an
-/// uppercase accent never reaches the match arms. `Évapotranspiration Horaire`
-/// is a real agridata measurement, and a caller typing `evapotranspiration`
-/// could not reach it.
-///
-/// Lowercasing before the accent map closes it. `char::to_lowercase` yields an
-/// iterator because some characters lowercase to several — none here do, but
-/// taking the whole iterator is correct rather than merely adequate.
-///
-/// Arabic is left alone: it has no case, and its column names are matched whole.
-pub(crate) fn fold(text: &str) -> String {
-    text.chars()
-        .flat_map(char::to_lowercase)
-        .map(|c| match c {
-            'é' | 'è' | 'ê' | 'ë' => 'e',
-            'à' | 'â' | 'ä' | 'á' => 'a',
-            'î' | 'ï' | 'í' => 'i',
-            'ô' | 'ö' | 'ó' => 'o',
-            'ù' | 'û' | 'ü' | 'ú' => 'u',
-            'ç' => 'c',
-            // CP850 bytes that leaked in when a spreadsheet was exported
-            // without a codepage. `\x82` is `é`, `\x8a` is `è`.
-            '\u{82}' | '\u{8a}' => 'e',
-            c => c,
-        })
-        .collect()
-}
+/// It was never about columns — `climate.rs` is its heaviest user — and there
+/// were three of it, disagreeing. See [`tn_mcp_common::fold`] for what each copy
+/// got wrong and why the union of their rules is right.
+pub(crate) use tn_mcp_common::fold;
 
 /// Reduce a column name to something comparable.
 ///

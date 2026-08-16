@@ -1,6 +1,6 @@
 [package]
 name = "tn-mcp-common"
-description = "Shared MCP glue for the Tunisia open-data servers: the protocol-versus-tool error taxonomy, result envelopes and caveats, server identity, and the instrumented dispatch every tool call passes through."
+description = "Shared MCP glue for the Tunisia open-data servers: the protocol-versus-tool error taxonomy, result envelopes and caveats, server identity, accent folding for portal text, and the instrumented dispatch every tool call passes through."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -316,10 +316,13 @@ pub async fn find_lines(
     // Untrusted is the default and is said above. This says something stronger
     // and rarer: text actually had to be altered to be safe to return.
     if clean.changed() {
+        // `Sanitiser::REMOVED`, not a sentence written here. The constant exists
+        // so the modules "do not each invent a slightly different sentence for
+        // the same event", and this was the one of nine that had — it said "at
+        // least one line" where the other eight say "at least one
+        // portal-authored field", describing the same sanitisation.
         result = result.with_caveat(Caveat::PartialCoverage {
-            detail: "control characters, bidi overrides or over-long text were removed \
-                     from at least one line before returning it"
-                .to_owned(),
+            detail: Sanitiser::REMOVED.to_owned(),
         });
     }
     if !empty.is_empty() {

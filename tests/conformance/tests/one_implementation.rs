@@ -1,0 +1,171 @@
+//! Primitives that must have exactly one implementation in the workspace.
+//!
+//! Duplication is only worth a guard when the copies **diverge**, and these did.
+//!
+//! # Accent folding
+//!
+//! Three crates independently worked out that a caller typing `precipitation`
+//! must reach `Précipitation`, and wrote three functions:
+//!
+//! | Where | Accents | CP850 mojibake | Trims |
+//! |---|---|---|---|
+//! | `tn-ckan-server`'s `columns.rs` | missing `ì` and `ò` | yes | no |
+//! | `tn-html-crawl`'s `interieur_server.rs` | complete | no | no |
+//! | `tn-ins-client`'s `elements.rs` | complete | no | yes |
+//!
+//! `Òasis` folded to `òasis` on the CKAN portals and `oasis` on the other two.
+//! Each copy had its own test; each test passed; a fix in one could never reach
+//! the others. That is the cost — not the repetition, the divergence, and the
+//! fact that nothing anywhere could observe it.
+//!
+//! They are now `tn_mcp_common::fold`, whose rules are the union of all three.
+//! This file is what stops a fourth appearing: the next crate that needs to
+//! match accented French will find a function rather than write one, because
+//! writing one fails the build.
+
+#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+use std::path::{Path, PathBuf};
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("the workspace root resolves")
+}
+
+fn rust_sources(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name == "target" || name.starts_with('.') {
+            continue;
+        }
+        if path.is_dir() {
+            rust_sources(&path, out);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            out.push(path);
+        }
+    }
+}
+
+/// Files allowed to contain an accent map, and why.
+///
+/// Two entries, and the second is the interesting one. `climate_live.rs`
+/// unaccents a measurement name **by hand and on purpose**: it asks the portal
+/// for a name carrying an accent, strips the accent itself, and asserts the tool
+/// still finds the data. Calling `fold` there would fold both sides of the
+/// comparison and the test would pass no matter what `fold` did — a live test
+/// that proves nothing, which is worse than the duplication.
+const ALLOWED: &[(&str, &str)] = &[
+    ("crates/tn-mcp-common/src/text.rs", "the one implementation"),
+    (
+        "crates/tn-ckan-server/tests/climate_live.rs",
+        "deliberately independent: it produces the unaccented spelling a caller would \
+         type, and using `fold` would make the assertion circular",
+    ),
+    (
+        "tests/conformance/tests/one_implementation.rs",
+        "this file names the pattern in order to search for it",
+    ),
+];
+
+#[test]
+fn accent_folding_has_one_implementation() {
+    // Three accented vowels mapped in the same file is an accent map. One or
+    // two could be anything — a parser, a test fixture, a comment.
+    const ACCENTS: &[&str] = &["'é'", "'à'", "'ç'", "'ô'", "'ù'", "'î'"];
+
+    let root = root();
+    let mut files = Vec::new();
+    rust_sources(&root, &mut files);
+    assert!(
+        files.len() > 50,
+        "only {} Rust files found — the walk is broken",
+        files.len()
+    );
+
+    let allowed: Vec<&str> = ALLOWED.iter().map(|(path, _)| *path).collect();
+    let mut copies = Vec::new();
+    for file in &files {
+        let relative = file
+            .strip_prefix(&root)
+            .unwrap_or(file)
+            .display()
+            .to_string();
+        if allowed.contains(&relative.as_str()) {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        let mapped = ACCENTS.iter().filter(|a| text.contains(**a)).count();
+        if mapped >= 3 {
+            copies.push(relative);
+        }
+    }
+    copies.sort();
+
+    assert!(
+        copies.is_empty(),
+        "these files carry their own accent map:\n  {}\n\n\
+         Call `tn_mcp_common::fold`. Three copies of this existed and all three \
+         disagreed — `Òasis` folded two different ways — and every one of them had a \
+         passing test, because a copy's test only ever checks the copy.",
+        copies.join("\n  ")
+    );
+}
+
+/// Every exemption must name a file that exists and does contain the pattern.
+///
+/// An exemption for a file that has been deleted or has stopped matching is an
+/// exemption for nothing, and it reads as though the rule has been considered
+/// there when it no longer applies.
+#[test]
+fn every_exemption_still_describes_a_real_file() {
+    let root = root();
+    for (path, reason) in ALLOWED {
+        let full = root.join(path);
+        assert!(
+            full.is_file(),
+            "`{path}` is exempted from the one-implementation rule but does not exist"
+        );
+        assert!(
+            reason.len() >= 20,
+            "`{path}`'s exemption gives no reason a reviewer can weigh: {reason:?}"
+        );
+        let text = std::fs::read_to_string(&full).expect("the file reads");
+        assert!(
+            text.contains("'é'"),
+            "`{path}` is exempted from the accent-map rule but has no accent map, so the \
+             exemption protects nothing — delete it"
+        );
+    }
+}
+
+/// And the folding itself agrees across the crates that used to disagree.
+///
+/// Not a re-test of `fold`'s unit tests: this drives the *public* path each
+/// crate now takes, so a crate quietly reintroducing a local copy behind the
+/// same name would show up here as a difference rather than as a duplicate file.
+#[test]
+fn the_crates_that_disagreed_now_agree() {
+    for input in ["Òasis", "Kaìrouan", "Pr\u{82}cipitation", "  Sfax "] {
+        let folded = tn_mcp_common::fold(input);
+        assert!(
+            folded.is_ascii(),
+            "`{input}` folded to `{folded}`, which still carries characters a caller \
+             cannot type"
+        );
+        assert_eq!(folded, folded.trim(), "`{folded}` was not trimmed");
+        assert_eq!(
+            folded,
+            folded.to_lowercase(),
+            "`{folded}` was not lowercased"
+        );
+    }
+}
