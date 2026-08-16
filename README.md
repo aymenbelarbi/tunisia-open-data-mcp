@@ -8,8 +8,9 @@ own published data — with the source URL attached, so you can check it.
 
 This repository is a family of small programs (**MCP servers**) that connect an AI
 assistant to **seven Tunisian government data portals**: roughly **4,700 datasets** and
-**78 statistical cubes**. Written in Rust, distributed as self-contained binaries,
-**read-only by design** — they can look, they cannot touch.
+**78 statistical cubes**. Eight programs, **thirty-three tools** between them. Written in
+Rust, distributed as self-contained binaries, **read-only by design** — they can look,
+they cannot touch.
 
 ```
 > Which museums are near Sousse?
@@ -34,33 +35,20 @@ government datasets list it under two spellings — each result names the datase
 came from, so you can see that rather than having it quietly deduplicated away.)*
 
 <!-- release-status:start -->
-> **Status: alpha — v0.4.0 prepared, awaiting its tag.**
-> Eight server programs are built and serve **thirty-three tools** across seven portals. See
-> [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) for measured, dated evidence
-> about every portal, and [open issues](../../issues) for what remains.
+> **Alpha, and no release has been published yet** — so the
+> [Releases page](../../releases) is empty and
+> [Option B: build from source](#option-b--build-from-source) is how you install this
+> today. It takes one `rustup` command and a few minutes of compiling.
 >
-> **What is verified.** Every tool is exercised against the live portals. The release
-> archive builds and packages all eight binaries, its checksum verifies, and each binary
-> extracted from it answers MCP `initialize` reporting its version — rehearsed on
-> 2026-08-16, not asserted. All seven portals this family talks to have a recorded rate
-> measurement and a recorded TLS decision.
+> Alpha describes the *distribution*, not the code. The tool surface is treated as public
+> API and versioned as one — [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md) sets
+> out what a rename or a changed argument costs — and every tool here is exercised against
+> the live portals it reads.
 >
-> **No release has been published yet.** `v0.1.0`, `v0.2.0`, `v0.3.0` and now `v0.4.0`
-> were each prepared and each went untagged, for one reason: the environment this project
-> is developed from can create and update branches but is **refused when it creates a tag
-> ref** (HTTP 403; deleting a ref is refused too, while creating a new *branch* succeeds —
-> so it is a guardrail on refspecs, not a network fault). A tag pushed from an ordinary
-> clone is enough; `release.yml` triggers on the tag, not on the push that carried it.
-> That still needs a runner, and GitHub is not currently allocating them for this account
-> ([#49](../../issues/49)). Until then the [Releases page](../../releases) is empty and
-> [Option B](#option-b--build-from-source) is the way in.
->
-> **Known gaps in the release pipeline**, none of which affect the binaries themselves:
-> the SBOM attestation binds one crate's dependency graph to archives holding all eight
-> ([#52](../../issues/52)), release notes do not include the changelog
-> ([#53](../../issues/53)), a pre-release tag would publish as latest
-> ([#54](../../issues/54)), and the publish and image jobs have never executed once
-> ([#55](../../issues/55)).
+> **Where the facts come from.** Every claim in this file about what a portal contains,
+> how fast it answers or which endpoint works is measured and dated in
+> [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md). If this README and that
+> document ever disagree, that document is right and this one has a bug.
 <!-- release-status:end -->
 
 ---
@@ -170,7 +158,7 @@ Things it **cannot** do, so you don't waste time trying:
 | Reading *scanned* PDFs | `read_pdf_resource` extracts text, but a PDF that is a photograph of a page has none. Measured: 28 of 29 sampled national-catalog PDFs do have a text layer. |
 | Arbitrary SQL against a dataset | The portal's SQL endpoint returns HTTP 500; it is also safer without it |
 | Writing, editing or uploading anything | Read-only by design |
-| Business-register data | `registre.data.gov.tn` holds 6 records, 3 of them test data — see [#34](../../issues/34). Interior-ministry data **is** supported: `tn-interieur-mcp`. |
+| Company or business-register lookups | `registre.data.gov.tn` publishes 6 records, 3 of them test data. There is nothing there to serve. |
 
 ---
 
@@ -236,7 +224,11 @@ flowchart LR
 ## 4. Install
 
 <!-- release-option-a:start -->
-### Option A — download a pre-built binary *(recommended, once v0.4.0 is tagged)*
+### Option A — download a pre-built binary
+
+**Nothing is published yet, so this path is not open today** — skip to
+[Option B](#option-b--build-from-source). This section describes what a release contains,
+so you know what to expect from one and what to check when it arrives.
 <!-- release-option-a:end -->
 
 Go to the [**Releases page**](../../releases) and download the archive for your machine.
@@ -410,6 +402,13 @@ it exercises the network without needing you to know any dataset names.
 Ready-made configuration files live in [`examples/`](examples/):
 [Claude Desktop](examples/claude-desktop/), [Cursor](examples/cursor/),
 [command line](examples/cli/), and a [prompt set](examples/prompts/flagship-path.md).
+
+**Using something else?** Any client that speaks MCP over stdio works and needs no
+configuration beyond the path to the binary — there is no credential and no port. For a
+client that connects over HTTPS instead, see [`examples/hosted/`](examples/hosted/) and
+[§10](#10-configuration). [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md#clients)
+lists what each client family needs and what has actually been tested; older clients are
+fine, since these servers negotiate every protocol revision back to `2024-11-05`.
 
 ---
 
@@ -641,11 +640,44 @@ tell whether it picked well, and so you know what to ask for.
 The pattern is `search` → `get_dataset_metadata` → `query` or `read`.
 [§6](#6-a-complete-worked-example) walks one question through it end to end.
 
-**The other nineteen are mostly shortcuts.** Several subjects were fiddly enough to be
-worth pre-solving — museums, bus stops, louage lines, weather stations, agriculture tables
-— so there is a tool that goes straight there instead of making you search for the right
+**Nineteen more are shortcuts.** Several subjects were fiddly enough to be worth
+pre-solving — museums, bus stops, louage lines, weather stations, agriculture tables — so
+there is a tool that goes straight there instead of making you search for the right
 resource and work out its column names. They are in the reference below, each with a note
 on what the survey behind it found.
+
+**The last eight are `search` and `fetch`, on each of the four servers.** They are next.
+
+### `search` and `fetch` — the generic pair
+
+Some AI clients cannot call an arbitrary tool surface. Deep-research and
+company-knowledge modes call a fixed pair by name — `search` for a list of documents,
+`fetch` to read one — and a server without both is unreachable from those modes
+entirely. So every server here offers them.
+
+| Tool | Takes | Returns |
+|---|---|---|
+| `search` | **`query`** — one string, nothing else | `{"results": [...]}`, each with an `id`, a title, a snippet and a URL |
+| `fetch` | **`id`** — one string, copied from a `search` result | one document: `id`, `title`, `text`, `url`, and `metadata` carrying the portal, the retrieval time and any caveats |
+
+**Prefer the named tools when your client can call them.** `search` knows a query string;
+`search_tunisian_open_data` knows DataStore coverage, format filters and portal fallback,
+and says which hits are actually queryable. The generic pair is an adapter, not a
+replacement, and each tool's own description says so — a model given both should be
+choosing the specific one.
+
+**Ids are opaque and must be copied, not constructed.** They look like
+`agridata:dataset:ab1ba486-…` or `environnement:sheet:ANGED`, and the portal is inside
+the identifier on purpose: `tn-opendata-mcp` fronts four portals at once, and the slug
+`station-climatique-…-fieldclimate` exists on two of them with different contents. A
+guessed id is refused rather than resolved against the wrong portal, because a wrong
+answer that looks like a right one is the worst thing this could return. CKAN ids are
+UUIDs and never slugs for the same reason — the readable form is exactly the form that
+resolves wrongly.
+
+These two do not return the envelope described in [§6](#what-every-response-carries):
+their shape is fixed by the client contract, so provenance moves into each document's
+`metadata` rather than being dropped.
 
 ### The full reference — all thirty-three tools
 
@@ -720,6 +752,8 @@ Every tool below takes an optional `portal` argument
 > [`openculture.toml`](crates/tn-ckan-server/resources/openculture.toml) with the exact
 > spellings the portal uses, verified against the live portal on 2026-08-03.
 
+**Plus `search` and `fetch`**, described [above](#search-and-fetch--the-generic-pair) — the generic pair every server offers for clients that can call nothing else.
+
 #### `tn-ins-mcp` — national statistics (6 tools)
 
 | Tool | What it does | Arguments |
@@ -733,12 +767,16 @@ Every tool below takes an optional `portal` argument
 branches. A name does not identify an indicator; the key does. Always
 `search_ins_indicators` first.
 
+**Plus `search` and `fetch`**, described [above](#search-and-fetch--the-generic-pair) — the generic pair every server offers for clients that can call nothing else.
+
 #### `tn-environnement-mcp` — environment ministry (4 tools)
 
 | Tool | What it does | Arguments |
 |---|---|---|
 | `list_environment_inventories` | The seven agency inventories (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Returns an **error** rather than an empty list if the ministry's page changes shape — zero workbooks means the HTML changed, not that agencies withdrew data. | *(none)* |
 | `read_environment_inventory` | Parses one agency's spreadsheet into typed rows. | **`agency`** (e.g. `ANPE`), `limit` (1–500, default 50), `offset` |
+
+**Plus `search` and `fetch`**, described [above](#search-and-fetch--the-generic-pair) — the generic pair every server offers for clients that can call nothing else.
 
 #### `tn-interieur-mcp` — interior ministry (4 tools)
 
@@ -763,6 +801,8 @@ branches. A name does not identify an indicator; the key does. Always
 > **The portal answers HTTP 200 with its home page** for any address it does not recognise,
 > so a wrong slug looks like a valid page. It is detected on every response and refused,
 > rather than returned as an empty dataset.
+
+**Plus `search` and `fetch`**, described [above](#search-and-fetch--the-generic-pair) — the generic pair every server offers for clients that can call nothing else.
 
 ---
 
@@ -850,15 +890,29 @@ stdio mode.
 | `TN_MCP_ALLOWED_ORIGINS` | *(none — check disabled)* | `Origin` header allowlist |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Graceful-shutdown drain window |
 
-Full remote-deployment guidance:
-[`docs/04-ops-reference/DEPLOYMENT.md`](docs/04-ops-reference/DEPLOYMENT.md).
-
 | Mode | Transport | Use |
 |---|---|---|
 | Local desktop | stdio | Claude Desktop, Cursor, local CLI — **the default** |
 | Team / remote | Streamable HTTP | Shared deployments, authenticated at the MCP edge |
 
-HTTP+SSE is deprecated upstream and is deliberately not implemented.
+**One setting catches almost everyone who deploys this behind a hostname.**
+`TN_MCP_ALLOWED_HOSTS` defaults to loopback, which is correct — a default accepting any
+`Host` would be a DNS-rebinding hole in every local install — but it means a server
+reached at `https://tn-mcp.example.org/mcp` refuses every request until you set it, and
+the refusal never mentions hostnames. `/readyz` still answers and the log stays quiet, so
+it reads exactly like a routing problem.
+
+[`examples/hosted/`](examples/hosted/) has the environment to copy and the two `curl`
+commands that prove a deployment works before you hand out the URL.
+[`DEPLOYMENT.md`](docs/04-ops-reference/DEPLOYMENT.md) has the full reference, including
+a failure mode named for each thing that can be left out.
+
+**Which clients can connect** — transport, authentication and what has actually been
+tested — is a table in
+[`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md#clients). Two boundaries are worth
+knowing before you plan a deployment: there is **no OAuth 2.1**, so a client that requires
+it cannot connect (public mode exists for exactly that case); and **HTTP+SSE** is
+deprecated upstream and deliberately not implemented.
 
 ---
 
@@ -915,7 +969,7 @@ likely to affect you:
 | `data.industrie.gov.tn` is down | Drupal 7 with a failed database. Its 280 datasets are reachable via the national catalog. |
 | `registre.data.gov.tn` is nearly empty | 6 records, 3 of them test data |
 | Spatial and temporal filters are sparse | `spatial_name` on ~1.8% of datasets, `spatial_level` ~7.2%, `temporal_frequency` ~21.7%. Any result using one carries a caveat saying how much of the catalog it excluded. |
-| Business-register portal | `registre.data.gov.tn`: no server built, 6 records ([#34](../../issues/34)). The interior ministry **is** served — `tn-interieur-mcp`, built in M5 ([#33](../../issues/33)). |
+| No business-register server | `registre.data.gov.tn` publishes 6 records, 3 of them test data. Nothing reads it, and nothing is planned to: there is no data there to reach. |
 
 ---
 
@@ -938,18 +992,25 @@ cargo fmt --all --check
 | Protocol | MCP revision **2026-07-28**, via `rmcp` 3.1 |
 | Layout | 11 library crates in `crates/`, 8 binaries in `servers/`, conformance suite in `tests/conformance/` |
 
-**Live portal tests** are feature-gated and excluded from default CI, because several
-portals are measurably flaky and would produce false failures:
+**Live portal tests** open real sockets to ministry websites, so they are gated twice —
+behind the `live-tests` feature *and* `#[ignore]` — and you have to ask for both. The
+feature alone would not survive `cargo test --all-features`, which is a reflex.
 
 ```sh
+# One suite:
 cargo test -p tn-ckan-server --features live-tests --test culture_live -- --ignored --nocapture
-cargo test -p tn-ckan-server --features live-tests --test resource_map_live -- --ignored --nocapture
-cargo test -p tn-ins-client  --features live-tests --test observations_live -- --ignored --nocapture
+
+# The search/fetch round trip, across all five server types:
+cargo test -p tn-conformance --features live-tests --test deep_research_live -- --ignored --nocapture
 ```
 
-Run `resource_map_live` before a release and whenever a culture tool starts returning
-nothing — it revalidates the pinned column names against the live portal and names the
-file to edit when one drifts.
+`--nocapture` matters: these skip rather than fail when a portal is down, and the reason
+is printed rather than raised. **A skipped run is not evidence the tools work.**
+
+Two are worth running deliberately. `resource_map_live` revalidates the pinned column
+names against the live culture portal and names the file to edit when one drifts — run it
+whenever a culture tool starts returning nothing. `deep_research_live` proves an id
+`search` hands out is one `fetch` takes back, which no offline test can.
 
 Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
@@ -1009,7 +1070,7 @@ Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 | Link | What it is |
 |---|---|
-| [Issues](../../issues) | Bugs, requests, and the remaining roadmap |
+| [Issues](../../issues) | Report a bug, or ask for a portal or tool |
 | [Releases](../../releases) | Binaries, checksums, SBOM, build provenance |
 | [`CHANGELOG.md`](CHANGELOG.md) | What changed, when |
 | [`SECURITY.md`](SECURITY.md) | Reporting a vulnerability |

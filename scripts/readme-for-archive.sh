@@ -71,9 +71,9 @@ done
 awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
   /<!-- release-status:start -->/ {
     print "> **This is release v" version " of the Tunisia government open-data MCP servers.**"
-    print "> " servers " server programs, **" tools " tools**. You are reading the README"
-    print "> bundled with the archive; the repository version of this file describes the"
-    print "> state of development instead."
+    print "> " servers " server programs, **" tools " tools**. You are reading the copy"
+    print "> bundled with the archive, which names the release you are holding; the"
+    print "> repository copy points at building from source instead."
     print ">"
     print "> **Verify what you downloaded** before installing it — see § 2. Each archive"
     print "> carries every binary listed in § 3 and needs nothing else installed."
