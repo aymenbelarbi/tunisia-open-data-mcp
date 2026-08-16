@@ -2,6 +2,59 @@
 
 ## Unreleased
 
+### Added — the tree regenerates its own inventories
+
+`Claude.md` has always carried the rule: *"Any document repeating them is derived and must be
+regenerated from the tree, never edited by hand."* Nothing regenerated anything.
+`check-docs.sh` validated the *structure* of the doc tree and never its content, so the rule
+was intent with no enforcement — and every repair was made by hand, which is the practice the
+rule forbids, so each repair reproduced the cause.
+
+`scripts/regenerate-inventories.sh` is the missing half, and
+`tests/conformance/tests/derived_docs.rs` makes it binding: with no CI runners,
+`cargo test --workspace` is the only verification that runs. `check-docs.sh` gains a section 7
+calling `--check`, so the one documented doc command still covers everything.
+
+Generated content lives in HTML-comment-delimited regions *inside* documents that already
+exist — `Claude.md` also says "Nothing is generated into the doc tree", so there are no new
+files and no `docs/08-generated/`. A document missing its markers is **refused**, never passed
+through unchanged: a substitution that quietly stops matching restores the original defect
+with nothing to notice it.
+
+Three regions so far, and all three were stale:
+
+| Section | Said | Actually |
+|---|---|---|
+| §8 Tests | 2 conformance files | **7** |
+| §10 Scripts | 3, and *"Three, not four."* | **6** |
+| §12 Actions | 4, and *"Four, not five."* | **7** |
+
+§12 was not merely miscounted. It asserted that live portal checks run "rather than on a
+schedule" while `portal-drift.yml` carried a weekly cron. The triggers column is now read from
+each workflow's `on:` block, so the distinction is derived rather than described — no count
+guard could have caught that one.
+
+The emphatic sentences went first. *"Three, not four."* and *"Four, not five."* are sentences
+whose entire content is a count wearing emphasis, which makes a reader trust them over `ls`;
+both were wrong. `no_count_of_a_generated_inventory_is_restated_in_prose` fails on that shape
+now, narrowly — it matches `N, not M` rather than every numeral, because
+`dependency-matrix.md` legitimately says "anything two binaries need moves down into a crate"
+and a guard that fires on true sentences is one people delete.
+
+Every guard verified by breaking it: a hand-edited region, a deleted `:end` marker, both
+markers removed, the emphatic sentence reinserted, a `derived-*` marker the script does not
+know, and a script added with no purpose line. Idempotence proven at the shell as well as in
+a test.
+
+### Fixed — a crate's published description named a control it does not own
+
+`tn-mcp-security` claimed "Host allowlists, payload caps and log redaction". Its `src/` holds
+`budget`, `redact`, `sanitise` and `validate`, and no allowlist — that is
+`crates/tn-http/src/allowlist.rs`, whose own description did not mention it. Both are
+published to crates.io, a more public wrong place than a document, and both are about to
+become the source of the architecture map's crate table.
+
+
 ### Fixed — `tn-interieur-mcp` shipped without instrumentation, tracing or an output budget
 
 `InterieurMcpServer`'s `ServerHandler` impl had only `get_info` and **no `call_tool`

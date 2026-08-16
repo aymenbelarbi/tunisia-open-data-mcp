@@ -120,6 +120,20 @@ while IFS= read -r file; do
              | grep -vE '^(https?:|mailto:|#|\.\./\.\./)' || true)
 done < <(find . -name '*.md' -not -path './target/*' -not -path './.git/*')
 
+# --- 7. Derived inventory regions must be current ----------------------------
+# `Claude.md` says documents repeating the tree "must be regenerated from the
+# tree, never edited by hand". For the whole life of the repository nothing
+# regenerated anything, so the rule was intent with no enforcement and the
+# documents drifted. This is the enforcement; `regenerate-inventories.sh` is the
+# regeneration.
+#
+# `cargo test -p tn-conformance --test derived_docs` checks the same thing, and
+# is the one that actually runs — this step keeps `./scripts/check-docs.sh` the
+# single human-facing doc command it is documented as being.
+echo "==> Derived inventories"
+./scripts/regenerate-inventories.sh --check ||
+  err "a derived inventory is stale — run ./scripts/regenerate-inventories.sh and commit"
+
 if [ "$fail" -eq 0 ]; then
   echo "Doc tree OK."
 else

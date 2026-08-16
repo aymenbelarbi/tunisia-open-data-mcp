@@ -144,17 +144,27 @@ owner (`DiskStore::open` takes a lockfile), and a partial result cannot be publi
 
 ## 8. Tests
 
+<!-- derived-tests:start -->
 ```text
 tests/
 └── conformance/          the only top-level suite
     ├── golden/tool-surface.txt
-    └── tests/{protocol,instrumentation}.rs
+    └── tests/
+        ├── archive_readme.rs
+        ├── derived_docs.rs
+        ├── instrumentation.rs
+        ├── protocol.rs
+        ├── provenance.rs
+        ├── read_only.rs
+        ├── release_tag.rs
+        └── sanitisation.rs
 ```
+<!-- derived-tests:end -->
 
-One directory, not seven. `contract/`, `integration/`, `load/`, `security/`, `smoke/` and
-`unit/` were M1 scaffolding holding nothing but `.gitkeep`, and six empty directories named
-after test categories imply coverage that does not exist — the opposite of what a test tree
-is for. They are removed; recreate one when there is a test to put in it.
+`contract/`, `integration/`, `load/`, `security/`, `smoke/` and `unit/` were M1 scaffolding
+holding nothing but `.gitkeep`, and empty directories named after test categories imply
+coverage that does not exist — the opposite of what a test tree is for. They are removed;
+recreate one when there is a test to put in it.
 
 Per-crate tests live beside their crate in `crates/*/tests/`, which is where most of the
 suite is. Only the cross-cutting checks that compare servers *against each other* earn a
@@ -181,14 +191,18 @@ never called, so there is nothing to record.
 
 ## 10. Scripts
 
-```text
-scripts/
-├── check-docs.sh          doc-tree validation, both directions
-├── survey-portal.sh       record a CKAN portal's DataStore schemas over curl
-└── package-release.sh     build, archive and checksum one target
-```
+<!-- derived-scripts:start -->
+| Script | Does |
+|---|---|
+| `check-docs.sh` | Validate the documentation tree. |
+| `check-release-tag.sh` | Decide whether a version may be tagged, and print the tag message. |
+| `package-release.sh` | Build and archive the release binaries for one target. |
+| `readme-for-archive.sh` | Rewrite README.md for the copy that ships *inside* a release archive. |
+| `regenerate-inventories.sh` | Rewrite the derived inventory regions of the architecture docs from the tree. |
+| `survey-portal.sh` | Survey a CKAN portal's DataStore schemas over curl. |
+<!-- derived-scripts:end -->
 
-Three, not four. Resource-map *validation* is a live test
+Resource-map *validation* is a live test
 (`cargo test -p tn-ckan-server --features live-tests --test resource_map_live`) rather
 than a script, because it needs to assert, not just report. `survey-portal.sh` is the
 opposite: pure recording, and a script because it must work where the Rust client cannot —
@@ -205,17 +219,25 @@ before.
 
 ## 12. GitHub Actions
 
-```text
-.github/workflows/
-├── ci.yml              format, clippy -D warnings, test, MSRV, safety guards
-├── docs-check.yml      scripts/check-docs.sh
-├── security-scan.yml   cargo-audit, cargo-deny
-└── release.yml         build 5 targets, SBOM, SLSA provenance, publish, OCI image
-```
+<!-- derived-workflows:start -->
+| Workflow | Name | Runs on |
+|---|---|---|
+| `ci.yml` | CI | push to `main`, pull request, manual |
+| `docs-check.yml` | Docs check | push to `main`, pull request, manual |
+| `portal-characterisation.yml` | Portal characterisation | manual |
+| `portal-drift.yml` | Portal drift | schedule `0 6 * * 1`, manual |
+| `release.yml` | Release | tag `v*`, manual |
+| `security-scan.yml` | Security scan | push to `main`, pull request, schedule `17 6 * * 1`, manual |
+| `tag.yml` | Tag a release | manual |
+<!-- derived-workflows:end -->
 
-Four, not five. There is no `live-smoke.yml`: live portal checks are the `live-tests`
-feature, run deliberately before a release rather than on a schedule against portals that
-return 503 for minutes at a time.
+There is no `live-smoke.yml`. Live portal *tests* are the `live-tests` feature, run
+deliberately before a release rather than in required CI, because several portals return 503
+for minutes at a time and would produce false failures. `portal-drift.yml` is a different
+thing and is scheduled: it reports on pinned resource ids rather than gating a build. The
+triggers column above is read from each workflow's `on:` block, so that distinction cannot
+drift again — an earlier version of this paragraph claimed nothing here ran on a schedule
+while `portal-drift.yml` already carried a weekly cron.
 
 ## 13. Ownership
 

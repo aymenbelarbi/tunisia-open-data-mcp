@@ -1,6 +1,6 @@
 [package]
 name = "tn-mcp-security"
-description = "Host allowlists, payload caps and log redaction. Security decisions live here, never in the model."
+description = "Payload caps, portal-text sanitisation, cache-key validation and log redaction. Security decisions live here, never in the model."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
