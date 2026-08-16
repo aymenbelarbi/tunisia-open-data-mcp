@@ -1,6 +1,6 @@
 [package]
 name = "tn-html-crawl"
-description = "HTML discovery and crawling for the portals that expose no API (CakePHP, Django, TYPO3)."
+description = "HTML discovery and crawling for the Tunisian portals that expose no API (CakePHP, Django, TYPO3), and the environment and interior MCP servers built on them."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

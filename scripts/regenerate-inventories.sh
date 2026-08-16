@@ -50,8 +50,39 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# Refusing has to reach the exit code, not just the terminal.
+#
+# Most of this script renders through command and process substitution —
+# `$(tools_for_binary …)`, `< <(crate_order)` — and a plain `exit 1` inside one
+# of those kills the subshell and nothing else. The parent carries on, prints
+# the rest of the document and exits 0. Measured, not theorised: the tool-count
+# and dependency-cycle refusals each printed their message and then reported
+# success, so `--check` would have said "Derived inventories are current" about
+# a render that had already failed.
+#
+# That is the precise failure this whole mechanism exists to prevent — a
+# substitution that quietly stops working while the check goes green — so it
+# would have been a fitting way to ship it. `$$` stays the top-level shell's PID
+# inside every subshell bash creates here, so signalling it and trapping the
+# signal turns any `die`, at any depth, into a non-zero exit from the script.
+TOP_PID="$$"
+
+# Scratch space, removed however this script ends.
+#
+# The first version rendered into `<doc>.rendering.$$` beside the document and
+# removed it on the last line, which every `die` skipped. Thirteen of them
+# accumulated in `docs/05-architecture/` during one afternoon of testing
+# refusals, and two were committed — near-identical copies of the architecture
+# map, tracked, sitting next to it. Bash resets caught traps inside the
+# subshells this script renders in, so a directory removed by the top-level
+# shell is the thing that survives a refusal at any depth.
+WORKDIR="$(mktemp -d "${TMPDIR:-/tmp}/regenerate-inventories.XXXXXX")"
+trap 'rm -rf "$WORKDIR"' EXIT
+trap 'rm -rf "$WORKDIR"; exit 1' TERM
+
 die() {
   echo "regenerate-inventories: $*" >&2
+  kill -s TERM "$TOP_PID" 2>/dev/null || true
   exit 1
 }
 
@@ -67,7 +98,8 @@ TARGETS="docs/05-architecture/repo-architecture.md"
 # is exactly the silent failure this whole mechanism exists to prevent.
 regions_for() {
   case "$1" in
-    docs/05-architecture/repo-architecture.md) echo "stamp fixtures tests scripts workflows" ;;
+    docs/05-architecture/repo-architecture.md)
+      echo "stamp crates binaries tools fixtures tests scripts workflows" ;;
     *) die "no regions declared for '$1'" ;;
   esac
 }
@@ -213,9 +245,227 @@ render_fixtures() {
   echo '```'
 }
 
+# The `name` of a manifest. A manifest without one is refused, not skipped.
+#
+# Found by accident, which is the only way this kind of thing is found: a probe
+# truncated `crates/tn-observability/Cargo.toml` to nothing, and instead of
+# failing, the crate simply left § 4.1 — one row shorter, no message, exit 0.
+# A missing row is precisely the defect that shipped seven of eight binaries.
+manifest_name() {
+  local name
+  name="$(sed -n 's/^name[[:space:]]*=[[:space:]]*"\(.*\)"$/\1/p' "$1" | head -1)"
+  [ -n "$name" ] || die "$1 has no 'name' — a manifest this script cannot name is a row \
+that would silently vanish from the document"
+  echo "$name"
+}
+
+# One row per directory, no more and no fewer.
+#
+# `package-release.sh:43` already carries this shape for `servers/`, and it is
+# there because the list it replaced was one short. A directory holding no
+# `Cargo.toml` is otherwise invisible to a `crates/*/Cargo.toml` glob: the
+# document renders cleanly, one row lighter, and reads as complete.
+rows_match_directories() {
+  local rendered="$1" dir="$2" directories
+  directories=$(find "$dir" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
+  [ "$rendered" -gt 0 ] || die "no manifests found under ${dir}/ — refusing to write an \
+inventory claiming none exist"
+  [ "$rendered" -eq "$directories" ] || die "rendered ${rendered} rows for ${dir}/ but it \
+holds ${directories} directories. One of them has no readable Cargo.toml, and a row that \
+never renders is a row nobody misses."
+}
+
+# The `description` of a manifest, or empty.
+manifest_description() {
+  sed -n 's/^description[[:space:]]*=[[:space:]]*"\(.*\)"$/\1/p' "$1" | head -1
+}
+
+# The internal (`tn-*`) entries of a manifest's `[dependencies]`, sorted, space
+# separated. Stops at the next section header, so `[dev-dependencies]` — which
+# is test wiring, not architecture — is deliberately excluded.
+internal_deps() {
+  awk '/^\[dependencies\]/{p=1;next} /^\[/{p=0} p' "$1" |
+    sed -n 's/^\(tn-[a-z0-9-]*\).*/\1/p' | LC_ALL=C sort -u | tr '\n' ' '
+}
+
+# § 4.1. The `Owns` column is each crate's manifest `description`.
+#
+# That is a deliberate substitution and the one thing to judge here. The
+# hand-written column was in places better — it named `ResultEnvelope` and
+# `CallId` — and in places wrong, because nothing checked it: it credited
+# `tn-mcp-security` with the host allowlist that lives in `tn-http`, and it
+# listed one internal dependency for `tn-mcp-common` where the manifest declares
+# two. The descriptions were rewritten to carry the specifics the column had, so
+# the fact now lives once, in the more public of the two places — these crates
+# are published, and a wrong `description` is wrong on crates.io.
+#
+# One thing did not survive: the tool counts ("**Seventeen of the twenty-five
+# tools.**"). They restate § 4.2 and § 6, which are generated, and a count is
+# the part of a sentence most likely to go stale.
+#
+# Rows are in dependency order: a crate appears only after everything it
+# depends on, and crates that become eligible together are sorted by name. Both
+# halves are derived, so the ordering cannot drift, and it carries the same
+# information the hand-ordering was reaching for — leaves first,
+# `tn-ckan-server` last because it sits on eight of the other ten.
+#
+# Sorting by dependency *count* instead was the first attempt and was subtly
+# wrong: `tn-ckan-client` and `tn-mcp-common` both declare two, so the table put
+# a crate directly above its own dependency.
+#
+# A cycle makes this terminate with crates left over, and that is a `die`.
+# `tn-mcp-common`'s manifest comment asserts the graph "stays acyclic"; nothing
+# checked it until now.
+crate_order() {
+  local remaining name deps dep manifest ready emitted progress
+  emitted=" "
+  remaining=""
+  for manifest in crates/*/Cargo.toml; do
+    remaining="${remaining}$(manifest_name "$manifest") "
+  done
+
+  while [ -n "${remaining// /}" ]; do
+    ready=""
+    for name in $remaining; do
+      deps="$(internal_deps "crates/${name}/Cargo.toml")"
+      progress=1
+      for dep in $deps; do
+        case "$emitted" in *" ${dep} "*) ;; *) progress=0 ;; esac
+      done
+      [ "$progress" -eq 1 ] && ready="${ready}${name} "
+    done
+    [ -n "$ready" ] || die "crates/ has a dependency cycle: [${remaining% }] can never \
+be ordered, because every one of them depends on another still in that set"
+    for name in $(printf '%s\n' $ready | LC_ALL=C sort); do
+      echo "$name"
+      emitted="${emitted}${name} "
+      remaining="${remaining/ $name / }"
+      remaining="${remaining#$name }"
+    done
+  done
+}
+
+render_crates() {
+  local name description deps found
+  found=0
+  echo '| Crate | Owns | Depends on (internal) |'
+  echo '|---|---|---|'
+  while IFS= read -r name; do
+    description="$(manifest_description "crates/${name}/Cargo.toml")"
+    [ -n "$description" ] || die "crates/${name} has no description — § 4.1's 'Owns' \
+column has no other source, and an empty cell is a list that has started lying"
+    deps="$(internal_deps "crates/${name}/Cargo.toml")"
+    if [ -z "$deps" ]; then
+      echo "| \`${name}\` | ${description} | — |"
+    else
+      echo "| \`${name}\` | ${description} | $(printf '`%s`, ' $deps | sed 's/, $//') |"
+    fi
+    found=$((found + 1))
+  done < <(crate_order)
+  rows_match_directories "$found" crates
+}
+
+# How many tools a binary advertises.
+#
+# Column 1 of the golden surface is the server name, so most binaries resolve
+# directly. The four single-portal CKAN binaries do not appear there — the
+# conformance suite builds the bundle, and they are the same server pinned to
+# one portal — so they resolve through their internal dependency set instead: a
+# binary with a byte-identical set to one that *is* in the golden file serves
+# the same tools.
+#
+# Zero or several matches is a `die`, never a guess. A tool count invented by a
+# generator is worse than the hand-written one it replaced, because it wears the
+# authority of having been derived.
+tools_for_binary() {
+  local binary="$1" manifest="$2" direct deps candidates other other_name count
+  direct="$(awk -v b="$binary" '$1 == b' tests/conformance/golden/tool-surface.txt | wc -l)"
+  if [ "$direct" -gt 0 ]; then
+    echo "$direct"
+    return
+  fi
+
+  deps="$(internal_deps "$manifest")"
+  candidates=""
+  for other in servers/*/Cargo.toml; do
+    other_name="$(manifest_name "$other")"
+    [ "$other_name" != "$binary" ] || continue
+    count="$(awk -v b="$other_name" '$1 == b' tests/conformance/golden/tool-surface.txt | wc -l)"
+    [ "$count" -gt 0 ] || continue
+    [ "$(internal_deps "$other")" = "$deps" ] || continue
+    candidates="${candidates}${other_name}:${count} "
+  done
+
+  case "$(echo $candidates | wc -w)" in
+    1) echo "${candidates%% *}" | cut -d: -f2 ;;
+    0) die "${binary} is absent from the golden tool surface and no binary in it has \
+its internal dependency set [${deps% }]. Its tool count has no source — add it to \
+tests/conformance/golden/tool-surface.txt rather than letting § 4.2 guess." ;;
+    *) die "${binary} is absent from the golden tool surface and ${candidates% } all \
+share its internal dependency set [${deps% }], so the count is ambiguous. Add \
+${binary} to the golden surface." ;;
+  esac
+}
+
+# § 4.2. The portal each binary serves is *not* here.
+#
+# It was a column, and it is the one fact in the table with no source in the
+# tree: the three non-CKAN binaries name no host anywhere, and the five CKAN
+# ones name a `PortalId` variant whose host mapping lives in another crate.
+# Deriving it would mean a hand-written binary→host table inside the generator —
+# the exact thing this script exists to abolish, moved somewhere less visible.
+#
+# So it moved to § 5, which already carried the same mapping in prose with the
+# reasoning attached, and `the_binary_strategy_names_every_binary` holds § 5 to
+# naming all of them. That deletes a duplication rather than creating one.
+render_binaries() {
+  local manifest name deps found
+  found=0
+  echo '| Binary | Tools | Depends on |'
+  echo '|---|---|---|'
+  while IFS= read -r manifest; do
+    name="$(manifest_name "$manifest")"
+    [ -n "$name" ] || die "$manifest has no name"
+    deps="$(internal_deps "$manifest")"
+    [ -n "$deps" ] || die "${name} declares no internal dependencies, which cannot be \
+right for a binary in this workspace — all substance lives in the library crates"
+    echo "| \`${name}\` | $(tools_for_binary "$name" "$manifest") | \
+$(printf '`%s`, ' $deps | sed 's/, $//') |"
+    found=$((found + 1))
+  done < <(
+    for manifest in servers/*/Cargo.toml; do
+      echo "$(manifest_name "$manifest") ${manifest}"
+    done | LC_ALL=C sort | awk '{print $2}'
+  )
+  rows_match_directories "$found" servers
+}
+
+# § 6. Straight out of the golden surface, which is the contract with clients.
+#
+# No count sentence above it: the golden file is the count, the stamp states it,
+# and `every_document_that_states_a_tool_count_states_a_real_one` checks it.
+render_tools() {
+  local golden servers server tools
+  golden="tests/conformance/golden/tool-surface.txt"
+  servers="$(grep -vE '^[[:space:]]*(#|$)' "$golden" | awk '{print $1}' | LC_ALL=C sort -u)"
+  [ -n "$servers" ] || die "no servers found in ${golden}"
+
+  echo '| Server | Tools |'
+  echo '|---|---|'
+  for server in $servers; do
+    tools="$(awk -v s="$server" '$1 == s {print $2}' "$golden" | LC_ALL=C sort |
+      sed 's/^/`/; s/$/`/' | tr '\n' ' ')"
+    [ -n "$tools" ] || die "${server} appears in ${golden} with no tools"
+    echo "| \`${server}\` | $(echo "$tools" | sed 's/ $//; s/` `/`, `/g') |"
+  done
+}
+
 render_region() {
   case "$1" in
     stamp) render_stamp ;;
+    crates) render_crates ;;
+    binaries) render_binaries ;;
+    tools) render_tools ;;
     fixtures) render_fixtures ;;
     tests) render_tests ;;
     scripts) render_scripts ;;
@@ -261,14 +511,19 @@ expected exactly 1 — a region with a start and no end cannot be replaced"
 }
 
 # Render one document to stdout, markers re-emitted verbatim.
+#
+# Everything intermediate lives in `$WORKDIR`, so a refusal partway through
+# leaves nothing beside the document. Nothing is written next to the document
+# at all — the caller decides what to do with stdout.
 render_doc() {
-  local doc="$1" region content tmp
+  local doc="$1" region content working staged
   validate_markers "$doc"
 
-  cp "$doc" "$doc.rendering.$$"
+  working="${WORKDIR}/rendering.$$"
+  staged="${WORKDIR}/region.$$"
+  cp "$doc" "$working"
   for region in $(regions_for "$doc"); do
     content="$(render_region "$region")"
-    tmp="$doc.region.$$"
     awk -v region="$region" -v content="$content" '
       $0 == "<!-- derived-" region ":start -->" {
         print
@@ -278,11 +533,11 @@ render_doc() {
       }
       $0 == "<!-- derived-" region ":end -->" { skipping = 0 }
       !skipping { print }
-    ' "$doc.rendering.$$" > "$tmp"
-    mv "$tmp" "$doc.rendering.$$"
+    ' "$working" > "$staged"
+    mv "$staged" "$working"
   done
-  cat "$doc.rendering.$$"
-  rm -f "$doc.rendering.$$"
+  cat "$working"
+  rm -f "$working"
 }
 
 # --------------------------------------------------------------- entry points
@@ -310,9 +565,12 @@ case "$MODE" in
     ;;
   render)
     for doc in $TARGETS; do
-      # Rendered to a sibling and moved, never truncating the input before it
-      # has been read.
-      render_doc "$doc" > "$doc.regen.$$"
+      # Rendered fully into scratch space first, so the input is never
+      # truncated before it has been read and a refusal cannot leave a
+      # half-written document. The sibling exists only once the render has
+      # already succeeded, and only long enough to be renamed onto the target.
+      render_doc "$doc" > "${WORKDIR}/rendered.$$"
+      cp "${WORKDIR}/rendered.$$" "$doc.regen.$$"
       mv "$doc.regen.$$" "$doc"
       echo "==> $doc"
     done

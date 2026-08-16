@@ -1,6 +1,6 @@
 [package]
 name = "tn-observability"
-description = "Structured logging, per-tool metrics and portal-drift signals."
+description = "Structured logging to stderr, per-tool metrics, call identifiers, and the portal-drift signals a server emits when a portal changes under it."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

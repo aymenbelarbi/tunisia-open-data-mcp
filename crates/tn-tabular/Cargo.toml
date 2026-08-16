@@ -1,6 +1,6 @@
 [package]
 name = "tn-tabular"
-description = "Safe XLSX/XLS/CSV ingestion. Reaches the ~92% of catalog resources that DataStore does not."
+description = "Safe XLSX/XLS/CSV ingestion with inferred column types and header confidence. Reaches the ~92% of catalog resources DataStore does not index."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

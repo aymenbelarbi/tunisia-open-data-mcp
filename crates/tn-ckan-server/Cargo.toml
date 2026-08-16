@@ -1,6 +1,6 @@
 [package]
 name = "tn-ckan-server"
-description = "The CKAN MCP server, as a library. Four portals share one implementation with different profiles."
+description = "The CKAN MCP server as a library: portal profiles and registry, dataset discovery, row queries, the culture and transport resource maps, and climate stations. Four portals share one implementation."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,6 +1,6 @@
 [package]
 name = "tn-mcp-remote"
-description = "Streamable HTTP transport, edge authentication and health probes for the Tunisia open-data MCP servers."
+description = "Streamable HTTP transport for the Tunisia open-data MCP servers: bearer authentication at the edge, health probes and graceful drain."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -31,7 +31,16 @@ const ARCHITECTURE: &str = "docs/05-architecture/repo-architecture.md";
 
 /// Every region the generator knows about. Kept here as well as in the script
 /// so a region added to one and not the other is caught from both sides.
-const REGIONS: &[&str] = &["stamp", "fixtures", "tests", "scripts", "workflows"];
+const REGIONS: &[&str] = &[
+    "stamp",
+    "crates",
+    "binaries",
+    "tools",
+    "fixtures",
+    "tests",
+    "scripts",
+    "workflows",
+];
 
 fn generator() -> PathBuf {
     root().join("scripts/regenerate-inventories.sh")
@@ -168,6 +177,51 @@ fn an_unknown_option_is_refused_rather_than_treated_as_a_render() {
     assert!(stderr.contains("unknown option"), "{stderr}");
 }
 
+/// The generator must leave nothing behind in the doc tree.
+///
+/// Its first version rendered into `<doc>.rendering.$$` beside the document and
+/// removed it on the last line — a line every `die` skipped. Testing the
+/// refusals produced thirteen of them in `docs/05-architecture/`, and two were
+/// committed and pushed: byte-near copies of the architecture map, tracked,
+/// sitting next to it, each a plausible thing for a reader or a link checker to
+/// open. The scratch files now live outside the repository entirely, removed by
+/// a trap however the script ends.
+///
+/// This walks the whole doc tree rather than the one directory, because the
+/// next target the generator gains will be somewhere else.
+#[test]
+fn no_generator_scratch_file_is_left_in_the_doc_tree() {
+    fn walk(dir: &std::path::Path, found: &mut Vec<String>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.filter_map(Result::ok) {
+            let path = entry.path();
+            if path.is_dir() {
+                walk(&path, found);
+                continue;
+            }
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.contains(".rendering.") || name.contains(".regen.") {
+                found.push(path.display().to_string());
+            }
+        }
+    }
+
+    let mut found = Vec::new();
+    walk(&root().join("docs"), &mut found);
+    found.sort();
+
+    assert!(
+        found.is_empty(),
+        "the doc tree holds generator scratch files:\n  {}\n\n\
+         These are near-copies of a real document, and two of them were once committed. \
+         Delete them; the generator writes its intermediates outside the repository now, \
+         so anything matching here is either a leak or a stale artefact of one.",
+        found.join("\n  ")
+    );
+}
+
 #[test]
 fn the_doc_tree_check_still_runs_the_generator() {
     // The guard is worth nothing if `check-docs.sh` stops calling it — the same
@@ -271,5 +325,98 @@ fn the_hand_written_layout_names_every_top_level_directory() {
         "§ 2's layout tree does not name {missing:?}. It is hand-written on purpose — its \
          annotations are not derivable — so it has to be kept current by hand, and this is \
          what says when."
+    );
+}
+
+/// § 4.2 lost its "Portals served" column, so § 5 has to carry the mapping.
+///
+/// The column was the one cell in the binary table with no source in the tree:
+/// the three non-CKAN binaries name no host anywhere in `servers/`, and the CKAN
+/// five name a `PortalId` variant whose host mapping lives in another crate.
+/// Deriving it would have meant a hand-written binary-to-host table inside the
+/// generator — the practice this whole mechanism exists to abolish, relocated
+/// somewhere less visible than the document.
+///
+/// § 5 already carried the same mapping in prose, with the reasoning attached,
+/// so removing the column deleted a duplication rather than losing a fact. This
+/// is what stops the remaining copy from going stale: add a ninth binary and the
+/// generated table grows a row on its own, while § 5 does not — and this says so.
+#[test]
+fn the_binary_strategy_names_every_binary() {
+    let doc = std::fs::read_to_string(root().join(ARCHITECTURE)).expect("the doc exists");
+    let strategy = doc
+        .split_once("## 5. Binary strategy")
+        .and_then(|(_, rest)| rest.split_once("\n## "))
+        .map(|(section, _)| section)
+        .expect("§ 5 is present");
+
+    let mut missing = Vec::new();
+    for entry in std::fs::read_dir(root().join("servers")).expect("servers/ reads") {
+        let entry = entry.expect("readable");
+        if !entry.path().is_dir() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !strategy.contains(&name) {
+            missing.push(name);
+        }
+    }
+    missing.sort();
+
+    assert!(
+        missing.is_empty(),
+        "§ 5 does not name {missing:?}. § 4.2's table no longer has a `Portals served` \
+         column — that fact has no source in the tree — so § 5 is the only place a reader \
+         learns which portal a binary talks to, and a binary missing from it is a binary \
+         with no stated purpose."
+    );
+}
+
+/// A crate's `description` is what § 4.1 prints, so an empty one is a blank cell.
+///
+/// The generator already dies on a missing description, but only when someone
+/// runs it. This fails in `cargo test`, which is the only verification that
+/// actually runs here, and it names the manifest rather than the document.
+///
+/// It also holds the descriptions to being *worth* printing. Two of them were
+/// wrong when this work started — `tn-mcp-security` claimed the host allowlist
+/// that lives in `tn-http` — and they are published to crates.io, so a bad
+/// description is bad in a more public place than a doc. A length floor is a
+/// crude proxy for "says something", but it is the part that can be checked.
+#[test]
+fn every_crate_manifest_has_a_description_worth_printing() {
+    let mut thin = Vec::new();
+    let mut found = 0usize;
+    for entry in std::fs::read_dir(root().join("crates")).expect("crates/ reads") {
+        let entry = entry.expect("readable");
+        let manifest = entry.path().join("Cargo.toml");
+        if !manifest.is_file() {
+            continue;
+        }
+        found += 1;
+        let text = std::fs::read_to_string(&manifest).expect("the manifest reads");
+        let description = text
+            .lines()
+            .find_map(|l| l.strip_prefix("description = \""))
+            .and_then(|l| l.strip_suffix('"'))
+            .unwrap_or("");
+        if description.len() < 40 {
+            thin.push(format!(
+                "{}: {description:?}",
+                entry.file_name().to_string_lossy()
+            ));
+        }
+    }
+
+    assert!(
+        found > 1,
+        "found {found} crate manifests — the walk is broken"
+    );
+    assert!(
+        thin.is_empty(),
+        "these manifests have no usable `description`:\n  {}\n\n\
+         § 4.1's `Owns` column is the manifest description and has no other source, so a \
+         thin one is a thin cell — and these crates are published, where it is worse.",
+        thin.join("\n  ")
     );
 }

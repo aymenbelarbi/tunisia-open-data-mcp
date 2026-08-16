@@ -1,6 +1,6 @@
 [package]
 name = "tn-ins-client"
-description = "Plain-XML-over-HTTP client for the INS Prognoz statistics portal. XXE-safe by construction."
+description = "Plain-XML-over-HTTP client for the INS Prognoz statistics portal, XXE-safe by construction, and the MCP server built on it."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

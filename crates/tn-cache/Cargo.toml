@@ -1,6 +1,6 @@
 [package]
 name = "tn-cache"
-description = "Memory and disk caches with single-owner refresh semantics and explicit staleness rules."
+description = "Memory and disk caches with a single-owner refresh lock, complete-versus-partial publication, and explicit staleness rules."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
