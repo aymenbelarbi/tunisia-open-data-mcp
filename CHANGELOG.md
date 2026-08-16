@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+### Added — `search` and `fetch` are now exercised, offline and live
+
+They shipped with their whole runtime path unexercised: in the golden surface, in the
+sanitisation registry, checked for schema shape and argument arity, and never once called.
+The property the pair exists for is a runtime one — an id `search` hands out is one `fetch`
+takes back — and nothing checked it.
+
+Offline, in `client_simulation.rs`: `search` answers `{"results": …}` and never this
+project's envelope; `fetch` refuses an id from another server rather than resolving it, on
+all four; and the portal tokens the servers emit are the ones `id.rs`'s grammar documents,
+with neither side retyped — CKAN's come from `PortalId::as_str`, the other three are read out
+of each server's own refusal message, and the documented set is parsed from `id.rs` on disk.
+
+Live, in `deep_research_live.rs`: search, copy the first hit's id **verbatim**, fetch it,
+read the document. All five servers round trip — `agridata:dataset:ab1ba48…`,
+`data-gov-tn:dataset:bb95f2ac…`, `environnement:sheet:ANGED`, `ins:cube:OBJ6959869`, and an
+interior slug. Breaking `search` so it emits a CKAN slug instead of a UUID — the exact defect
+`id.rs` was written to prevent — now fails with the portal's own refusal quoted back.
+
+### Fixed — two mistakes made while writing those tests, kept because they generalise
+
+**A conformance test was firing at live portals.** The first version asserted `search`'s
+shape on all four servers; three of them have no offline state, so it sent nine real requests
+to three ministry websites on every `cargo test --workspace` and took 44 seconds. That is the
+defect §6a of #56 fixed, arriving from a direction `live_gating.rs` cannot see — it checks
+that tests *inside* a `live-tests` gate carry `#[ignore]`, and a test with no gate at all is
+outside its reach. Closing it by name-matching was rejected (the same server types are built
+by tests that are entirely offline, so the rule would fire on correct code); the limitation is
+written into `live_gating.rs` instead. The suite now runs in 0.34s and sends nothing.
+
+**A `curl` probe nearly scoped the live file to three portals instead of five.** Four hosts
+failed `curl` from the machine these were written on — two with *certificate not OK*, two at
+TLS connect — and the obvious reading was that they were unreachable. Every one of them
+passes. `tn_http` does not use the system trust store: it carries a vendored Sectigo
+intermediate and a TunTrust anchor and builds a `TlsProfile` per host, and `curl` on the same
+network has neither. The probe measured `curl`'s configuration. Nothing from it was written
+into `RECON-2026-08.md`, which is the evidence base for what the *portals* do.
+
 ### Added — a public mode, for clients that cannot carry a token
 
 `ConfigError::NoToken` said *"There is no way to disable authentication."* That was protecting

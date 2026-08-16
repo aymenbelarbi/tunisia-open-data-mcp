@@ -18,6 +18,13 @@ tn-ckan-server.workspace = true
 tn-html-crawl.workspace = true
 tn-ins-client.workspace = true
 
+[features]
+# The two gates every live test in this workspace carries. `live_gating.rs`
+# insists on the second one as well: the feature says a test *can* reach a
+# portal, `#[ignore]` says it must be asked to. Only the second survives
+# `--all-features`, which is the invocation that actually happens.
+live-tests = []
+
 [dev-dependencies]
 # The suites depend on this package's own lib for `root()` and the tree walks.
 tn-conformance = { path = "." }
