@@ -18,6 +18,7 @@ use tn_mcp_common::ToolErrorKind;
 
 /// The whole catalogue, crawled and searched.
 #[tokio::test]
+#[ignore = "crawls opendata.interieur.gov.tn; run deliberately"]
 async fn the_catalogue_crawls_and_matches_the_recorded_total() {
     let server = InterieurMcpServer::new().expect("server builds");
     let result = server
@@ -51,6 +52,7 @@ async fn the_catalogue_crawls_and_matches_the_recorded_total() {
 
 /// A filter narrows, and the vocabulary it offers actually works.
 #[tokio::test]
+#[ignore = "crawls opendata.interieur.gov.tn; run deliberately"]
 async fn a_filter_from_the_offered_vocabulary_returns_fewer_and_only_those() {
     let server = InterieurMcpServer::new().expect("server builds");
     let all = server
@@ -89,6 +91,7 @@ async fn a_filter_from_the_offered_vocabulary_returns_fewer_and_only_those() {
 
 /// One dataset, read end to end.
 #[tokio::test]
+#[ignore = "crawls opendata.interieur.gov.tn; run deliberately"]
 async fn a_dataset_reads_with_its_own_column_names() {
     let server = InterieurMcpServer::new().expect("server builds");
     let search = server
@@ -145,6 +148,7 @@ async fn a_dataset_reads_with_its_own_column_names() {
 
 /// The soft-404, against the live portal.
 #[tokio::test]
+#[ignore = "crawls opendata.interieur.gov.tn; run deliberately"]
 async fn a_slug_the_portal_does_not_know_is_refused_rather_than_returned_empty() {
     // The portal answers HTTP 200 with its home page here. Without the route
     // check this returns a dataset made of the home page's markup.

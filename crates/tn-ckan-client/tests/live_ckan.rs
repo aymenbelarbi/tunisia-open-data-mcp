@@ -17,6 +17,7 @@
 use tn_ckan_client::{CkanClient, CkanClientConfig, CkanError, SearchQuery};
 
 #[tokio::test]
+#[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn data_gov_tn_capabilities_match_reconnaissance() {
     let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
         .await
@@ -41,6 +42,7 @@ async fn data_gov_tn_capabilities_match_reconnaissance() {
 /// rustls-webpki does not implement, and `TlsProfile::TunTrust` now supplies an
 /// anchor carrying the constraints it *can* evaluate. It runs.
 #[tokio::test]
+#[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn agridata_works_without_reporting_a_version() {
     let client = CkanClient::connect(CkanClientConfig::agridata().unwrap())
         .await
@@ -69,6 +71,7 @@ async fn agridata_works_without_reporting_a_version() {
 /// Runs since 2026-08-15, for the same reason as the agridata test above:
 /// transport chains through the same CA and the same anchor reaches it.
 #[tokio::test]
+#[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn bulk_export_is_gated_on_the_detected_capability() {
     let transport = CkanClient::connect(CkanClientConfig::transport().unwrap())
         .await
@@ -94,6 +97,7 @@ async fn bulk_export_is_gated_on_the_detected_capability() {
 /// catalog in one request. It does not: it pages at 100, so the claim was wrong and the
 /// docs now say so.
 #[tokio::test]
+#[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn dcat_is_paginated_at_one_hundred_not_a_bulk_dump() {
     let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
         .await
@@ -124,6 +128,7 @@ async fn dcat_is_paginated_at_one_hundred_not_a_bulk_dump() {
 
 /// The measured DataStore ratio is the fact that justifies the whole tabular crate.
 #[tokio::test]
+#[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn most_national_catalog_resources_are_files_not_tables() {
     let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
         .await
@@ -155,6 +160,7 @@ async fn most_national_catalog_resources_are_files_not_tables() {
 
 /// An empty result set is a normal answer, not an error.
 #[tokio::test]
+#[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn no_matches_is_not_an_error() {
     let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
         .await
@@ -172,6 +178,7 @@ async fn no_matches_is_not_an_error() {
 
 /// Groups are the usable theme axis; `national_theme` is polluted with UUIDs and test data.
 #[tokio::test]
+#[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn group_list_returns_clean_slugs() {
     let client = CkanClient::connect(CkanClientConfig::data_gov_tn().unwrap())
         .await

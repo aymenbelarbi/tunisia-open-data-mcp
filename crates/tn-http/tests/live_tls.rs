@@ -55,6 +55,7 @@ fn config() -> PortalClientConfig {
 /// vendored intermediate expired or the portal changed certificates. Do **not** reach for
 /// `danger_accept_invalid_certs`; see `docs/06-runbooks/troubleshooting.md`.
 #[tokio::test]
+#[ignore = "opens TLS connections to four government portals; run deliberately"]
 async fn pinned_intermediate_lets_us_verify_catalog_data_gov_tn() {
     let client = PortalClient::for_host(
         "catalog.data.gov.tn",
@@ -94,6 +95,7 @@ async fn pinned_intermediate_lets_us_verify_catalog_data_gov_tn() {
 /// upstream. If this test starts failing, that is *good news* — the portal repaired its
 /// chain and the pin can be retired.
 #[tokio::test]
+#[ignore = "opens TLS connections to four government portals; run deliberately"]
 async fn without_the_pin_the_broken_chain_is_rejected() {
     let client = PortalClient::with_profile(
         TlsProfile::Standard,
@@ -139,6 +141,7 @@ async fn without_the_pin_the_broken_chain_is_rejected() {
 /// `tls.rs` has drifted. If it fails with `UnknownIssuer`, the portal changed CA
 /// and the vendored certificate needs replacing.
 #[tokio::test]
+#[ignore = "opens TLS connections to four government portals; run deliberately"]
 async fn agridata_verifies_through_the_vendored_tuntrust_anchor() {
     let client = PortalClient::for_host(
         "catalog.agridata.tn",
@@ -163,6 +166,7 @@ async fn agridata_verifies_through_the_vendored_tuntrust_anchor() {
 
 /// The two portals that serve no TLS at all must work over plain HTTP.
 #[tokio::test]
+#[ignore = "opens TLS connections to four government portals; run deliberately"]
 async fn plaintext_only_portals_are_reachable() {
     let client = PortalClient::for_host(
         "www.openculture.gov.tn",
@@ -187,6 +191,7 @@ async fn plaintext_only_portals_are_reachable() {
 
 /// Plain HTTP against a TLS-capable host must be refused, not silently downgraded.
 #[tokio::test]
+#[ignore = "opens TLS connections to four government portals; run deliberately"]
 async fn plaintext_is_refused_for_tls_capable_hosts() {
     let client = PortalClient::for_host(
         "catalog.agridata.tn",
