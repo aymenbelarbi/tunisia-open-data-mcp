@@ -12,6 +12,8 @@ publish = false
 [dependencies]
 
 [dev-dependencies]
+# The suites depend on this package's own lib for `root()` and the tree walks.
+tn-conformance = { path = "." }
 # `client` and `transport-async-rw` so the instrumentation suite can drive a
 # real client against a real server over an in-memory duplex pipe.
 rmcp = { workspace = true, features = [

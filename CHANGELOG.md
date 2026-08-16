@@ -21,13 +21,19 @@ files and no `docs/08-generated/`. A document missing its markers is **refused**
 through unchanged: a substitution that quietly stops matching restores the original defect
 with nothing to notice it.
 
-Three regions so far, and all three were stale:
+Eight regions across two documents — `repo-architecture.md` and
+`RUST-SHARED-CRATES.md` — and every one was stale when it was first generated:
 
-| Section | Said | Actually |
+| Section | Said | Was |
 |---|---|---|
-| §8 Tests | 2 conformance files | **7** |
+| §4.1 Crates | one internal dependency for `tn-mcp-common` | **two** |
+| §4.2 Binaries | — | the portal column had no source in the tree at all |
+| §6 Tools | "Twenty-five tools" as prose | derived from the golden surface |
+| §8 Tests | 2 conformance files | **7** at the time, 12 now |
+| §9 Fixtures | 7 directories | **9** |
 | §10 Scripts | 3, and *"Three, not four."* | **6** |
 | §12 Actions | 4, and *"Four, not five."* | **7** |
+| `RUST-SHARED-CRATES.md` | `tn-html-crawl` holds "the **two** environment tools" | it crawls two portals and holds **four** |
 
 §12 was not merely miscounted. It asserted that live portal checks run "rather than on a
 schedule" while `portal-drift.yml` carried a weekly cron. The triggers column is now read from
@@ -45,6 +51,126 @@ Every guard verified by breaking it: a hand-edited region, a deleted `:end` mark
 markers removed, the emphatic sentence reinserted, a `derived-*` marker the script does not
 know, and a script added with no purpose line. Idempotence proven at the shell as well as in
 a test.
+
+**The generator shipped two defects of the exact kind it exists to prevent, and both were
+caught by testing its refusals rather than its successes.** A `die` inside `$(…)` or
+`< <(…)` killed only the subshell: the ambiguous-tool-count and dependency-cycle refusals
+each printed a perfectly good message and then **exited 0**, so `--check` would have
+reported "Derived inventories are current" about a render that had already failed. And every
+refusal leaked `<doc>.rendering.$$` beside the document, because the cleanup was the last
+line and `die` skipped it — thirteen accumulated during one afternoon of testing refusals,
+and **two were committed and pushed**. `die` now signals the top-level shell, the
+intermediates live outside the repository under a trap, and
+`no_generator_scratch_file_is_left_in_the_doc_tree` walks the doc tree for the rest.
+
+A third, smaller: a manifest with no `name` was *skipped* rather than refused, so a crate
+would have left the table silently. Found when a probe truncated one to nothing.
+
+### Changed — the count guards walk the doc tree instead of naming six files
+
+Both `DOCUMENTS` lists in `protocol.rs` were inclusion lists — the shape that fails in
+silence, since a document not on the list is not checked and nothing says it is missing.
+They existed *because* a guard scoped to `README.md` had certified `README.md` while five
+other files drifted, and then froze at the six files that happened to exist that day. So
+`SECURITY-MODEL.md`, `COMPATIBILITY.md`, `PORTAL-MATRIX.md` and everything written since
+were unguarded for the same reason, one level up.
+
+They now walk `README.md`, `docs/**` and `examples/**`, with an explicit
+`<!-- historical-count: … -->` opt-out that must carry a reason — modelled on
+`check-docs.sh`'s `refuted-endpoint-documented`. Measured before the change: exactly two
+documents need it. `crates` joined `binaries`/`programs` as a checked noun; it had never
+been checked, and the count is stated in six places.
+
+### Fixed — guards that could not run, and one that would have failed the build
+
+`read_only.rs` was extracted from `ci.yml` because a guard living only in a workflow with no
+runner allocated is not a guard. The lesson stopped at the one step it was extracted from:
+**No TLS verification bypasses** and **No datastore_search_sql** stayed in YAML, in the same
+file, under the same absent runner. Both now run in `cargo test`. The TLS one matters most —
+two portals are reached over a deliberately non-default trust path, and the tempting repair
+for any failure there is the one line that turns verification off.
+
+**The write-operation guard would have failed the build the first time a runner ran it.** Its
+`ajax_rating` grep had no comment exemption and matched ten lines of this repository's own
+documentation, including the module doc explaining why that endpoint must never be requested.
+The repair under a red build is to delete the explanation, which is the only thing stopping
+the next person re-adding the call.
+
+The ban list was published by hand in **three** documents and every copy was incomplete —
+`ENDPOINT-REFERENCE.md` gave seven of ten while claiming to state the family-wide exclusions,
+omitting the one entry that makes the list stop being CKAN-shaped. All three now point at
+`FORBIDDEN`, and a fourth partial copy fails.
+
+### Fixed — sixteen live tests fired at government portals under `--all-features`
+
+Three files were `#![cfg(feature = "live-tests")]` with no `#[ignore]`, so
+`cargo test --all-features` dialled `catalog.data.gov.tn`, `opendata.interieur.gov.tn` and
+four more with no `--ignored` and no sign to whoever ran it. The two gates are not redundant:
+the feature says a test *can* reach the network, `#[ignore]` says do not run it unless you
+meant to, and only the second survives someone turning every feature on. `live_gating.rs`
+makes it structural, and understands both gating shapes so `portal_characterisation.rs` keeps
+running its offline arithmetic.
+
+### Fixed — three primitives written more than once, all three disagreeing
+
+Duplication matters when the copies diverge. These had.
+
+- **Accent folding, three implementations.** `Òasis` folded to `òasis` on the CKAN portals
+  and `oasis` on the other two; a station name a spreadsheet had mangled into CP850 was
+  reachable through one crate and not the others. Each copy had its own passing test, because
+  a copy's test only ever checks the copy. Now `tn_mcp_common::fold`, taking the **union** of
+  the three rule sets rather than a compromise.
+- **A rejected cache key, converted seven times, three ways.** Five said `Internal`, one said
+  `Internal` with a different sentence, and one said `InvalidArguments` — which tells a model
+  to fix arguments it did not supply, since that key is built from a catalogue id.
+- **The sanitisation caveat, nine sites, one rewrite.** `Sanitiser::REMOVED` exists so the
+  modules do not each invent a sentence for the same event; `taxi.rs` had invented one, so two
+  tools reported the same sanitisation as two different findings.
+
+Also consolidated: three private `fn envelope<T>` helpers into `PortalId::envelope`, and
+`tn-html-crawl`'s two `CrawlError` mappings into the `mcp.rs` its sibling crates already had —
+those agreed on every classification and disagreed on every sentence.
+
+### Fixed — I overrode a written-down decision and said none existed
+
+`rate.rs` recorded, with four reasons, that the concurrency ladder **must not be pointed at**
+`opendata.interieur.gov.tn`. A commit in this same series added that host to the ladder's
+targets and asserted in its message that the omission "was not a decision". It was.
+
+Nothing caught it because the table lived inside `#[cfg(test)] mod tests`, and the
+characterisation harness is a separate compilation unit that could not see it — two lists,
+opposite intents, no way for either to read the other. The table is
+`tn_http::why_unmeasured` now, and `a_host_excused_from_rate_evidence_is_never_a_ladder_target`
+runs in both directions. The reverted claim is corrected here, in the commit, and on #56.
+
+### Fixed — two shipped tools dropped tables and said nothing
+
+`find_crop_production_data` and `find_water_resource_data` truncate to the requested window
+and emitted no `Caveat::Truncated`, while every sibling tool announces it. It fires on the
+**default** path — `INSPECT_LIMIT` is 25 and the window defaults to 10 — and the caller could
+not recover it: `returned` is computed after the truncation, `inspected` counts resources
+rather than tables, and `is_queryable` filters between the two.
+
+### Fixed — the crate's headline promise named a function nothing calls
+
+`tn-ckan-server`'s module doc attributes "Degrading rather than failing" to
+`PortalRegistry::connect_all`, which has exactly one caller in the workspace: its own doc
+example. Every real path calls `connect`, which is where the degradation lives. The promise
+was true and the attribution was not — the worse of the two, since a reader who went looking
+for the guarantee would have found a delegating one-liner.
+
+### Added — two guard gaps closed
+
+`every_script_this_repository_names_exists` covers `scripts/*.sh` because a shipped error once
+named a script that had never been written. Nothing did the same for **module paths**, and
+`check-docs.sh` never looks at a `.rs` path. In code a stale path is already a compile error —
+the conformance guards carry each module path twice, once for display and once inside
+`include_str!` — so documents were the half that failed quietly.
+
+And `root()` existed in **three shapes across six files**, plus three copies inlined in
+`protocol.rs`. Two shapes differed by `canonicalize()`, which is invisible until something
+calls `strip_prefix` against the result and the strip silently fails. `tn-conformance` gains a
+small lib so there is one.
 
 ### Fixed — a crate's published description named a control it does not own
 

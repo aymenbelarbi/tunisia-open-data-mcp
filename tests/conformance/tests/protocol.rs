@@ -399,9 +399,16 @@ const HISTORICAL_COUNT: &str = "<!-- historical-count:";
 /// states a count which is not this repository's carries `HISTORICAL_COUNT` and
 /// says why. Measured before the change: exactly two documents need it.
 ///
-/// `CHANGELOG.md` is excluded structurally rather than by marker — it is not
-/// under `docs/`, and its released sections record counts that were true when
-/// written. Editing history to satisfy a test would be the wrong repair.
+/// `CHANGELOG.md`'s **released** sections are excluded structurally rather than
+/// by marker: they record counts that were true when written, and editing
+/// history to satisfy a test would be the wrong repair.
+///
+/// Its `## Unreleased` section is a different thing and is **included**. That
+/// reasoning had a hole exactly where it mattered — the section describes the
+/// present, not the past, and it is where the anti-drift work was being written
+/// up while it drifted. It said "Three regions so far" when there were eight
+/// across two documents, and "2 conformance files → 7" when there were eleven.
+/// Neither would have been caught, because the file was skipped whole.
 fn published_prose() -> Vec<(String, String)> {
     fn walk(dir: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
         let Ok(entries) = std::fs::read_dir(dir) else {
@@ -417,7 +424,7 @@ fn published_prose() -> Vec<(String, String)> {
         }
     }
 
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = tn_conformance::root();
     let mut paths = vec![root.join("README.md")];
     walk(&root.join("docs"), &mut paths);
     walk(&root.join("examples"), &mut paths);
@@ -437,6 +444,20 @@ fn published_prose() -> Vec<(String, String)> {
             .display()
             .to_string();
         documents.push((name, text));
+    }
+
+    // The changelog's unreleased section only — everything from `## Unreleased`
+    // to the first released heading. Sliced rather than marked, because a
+    // marker inside the section would have to move every release.
+    let changelog = root.join("CHANGELOG.md");
+    if let Ok(text) = std::fs::read_to_string(&changelog)
+        && let Some((_, rest)) = text.split_once("## Unreleased")
+    {
+        let unreleased = rest.split("\n## v").next().unwrap_or(rest);
+        documents.push((
+            "CHANGELOG.md (## Unreleased)".to_owned(),
+            unreleased.to_owned(),
+        ));
     }
 
     assert!(

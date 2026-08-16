@@ -35,13 +35,7 @@
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
 use std::path::{Path, PathBuf};
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("the workspace root resolves")
-}
+use tn_conformance::root;
 
 /// Every `tests/*.rs` integration target in the workspace.
 fn integration_targets(dir: &Path, out: &mut Vec<PathBuf>) {

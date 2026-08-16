@@ -57,11 +57,18 @@ pub struct PortalRegistry {
 }
 
 impl PortalRegistry {
-    /// Connect to every portal concurrently, degrading the ones that fail.
+    /// [`connect`](Self::connect) over every portal — a convenience, nothing more.
     ///
-    /// Never returns an error: a registry where all four portals are
-    /// unavailable is still a working server that can explain why. Refusing to
-    /// start would leave nobody to ask.
+    /// The degradation this family relies on is `connect`'s, not this function's:
+    /// the per-portal match, the warning, and [`PortalStatus::Unavailable`] with
+    /// the reason kept verbatim are all there. This adds `PortalId::ALL` and no
+    /// behaviour.
+    ///
+    /// Kept because it is a reasonable thing for a downstream caller to want —
+    /// these crates are published — but nothing in this workspace uses it. The
+    /// bundled binary passes `&PortalId::ALL` to `connect` directly and the four
+    /// single-portal binaries pass a one-element slice, so if you are reading
+    /// this to find out how the servers start, read `connect`.
     pub async fn connect_all() -> Self {
         Self::connect(&PortalId::ALL).await
     }

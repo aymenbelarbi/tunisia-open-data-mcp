@@ -41,35 +41,8 @@
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
-use std::path::{Path, PathBuf};
-
-/// The workspace root.
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("the workspace root resolves")
-}
-
-/// Every `.rs` file in the tree, excluding build output.
-fn rust_sources(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let name = entry.file_name();
-        let name = name.to_string_lossy();
-        if name == "target" || name == ".git" || name.starts_with('.') {
-            continue;
-        }
-        if path.is_dir() {
-            rust_sources(&path, out);
-        } else if path.extension().is_some_and(|e| e == "rs") {
-            out.push(path);
-        }
-    }
-}
+use std::path::PathBuf;
+use tn_conformance::{markdown_sources, root, rust_sources};
 
 /// A string that must not appear in code, and why.
 struct Forbidden {
@@ -635,17 +608,97 @@ fn every_script_this_repository_names_exists() {
     );
 }
 
-/// Every `.md` under a directory, for the check above.
-fn markdown_sources(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            markdown_sources(&path, out);
-        } else if path.extension().is_some_and(|e| e == "md") {
-            out.push(path);
+/// Every `crates/…` or `servers/…` module a document names must exist.
+///
+/// The sibling above exists because a shipped error told a caller to run a
+/// script that had never been written. The same hazard applies to module paths
+/// and nothing covered it: `check-docs.sh` validates index integrity, empty
+/// stubs, refuted endpoints and link resolution, and never looks at a `.rs`
+/// path (`grep '\.rs\b' scripts/check-docs.sh` returns nothing).
+///
+/// **In code a stale path is already safe.** `provenance.rs` and
+/// `sanitisation.rs` carry each module path twice — once as a display string and
+/// once inside `include_str!` — so a rename that misses one is a compile error.
+/// Documents are the half that fails quietly, and they are also where a reader
+/// goes first.
+///
+/// It goes in green: one document names a module path today and it is correct.
+/// The value is prospective — it is what makes the module renames safe to do.
+#[test]
+fn every_module_path_a_document_names_exists() {
+    let root = root();
+    let mut docs = Vec::new();
+    for name in ["README.md", "Claude.md", "CONTRIBUTING.md"] {
+        let path = root.join(name);
+        if path.is_file() {
+            docs.push(path);
         }
     }
+    markdown_sources(&root.join("docs"), &mut docs);
+    markdown_sources(&root.join("examples"), &mut docs);
+    assert!(
+        docs.len() > 20,
+        "found {} documents — walk broken",
+        docs.len()
+    );
+
+    let mut missing = Vec::new();
+    for doc in &docs {
+        let Ok(text) = std::fs::read_to_string(doc) else {
+            continue;
+        };
+        for (number, line) in text.lines().enumerate() {
+            for prefix in ["crates/", "servers/", "tests/"] {
+                for (at, _) in line.match_indices(prefix) {
+                    // Boundary-aware on the left, and both false positives it
+                    // prevents were produced by the first draft of this test:
+                    //
+                    // - `tests/` matches inside `tests/conformance/tests/…`, so
+                    //   every correct path reported itself twice, the second
+                    //   time as a truncation of itself that does not exist;
+                    // - `tn-mcp-remote/tests/edge.rs` is a crate-relative
+                    //   reference, and reading it as root-relative turned a true
+                    //   sentence into a broken path.
+                    //
+                    // It fired on nine lines and all nine were correct, which is
+                    // the failure mode a guard has to survive: one that cries
+                    // wolf gets deleted, and then the real thing goes unnoticed.
+                    if line[..at]
+                        .chars()
+                        .next_back()
+                        .is_some_and(|c| c.is_alphanumeric() || matches!(c, '/' | '-' | '_' | '.'))
+                    {
+                        continue;
+                    }
+                    let name: String = line[at..]
+                        .chars()
+                        .take_while(|c| c.is_alphanumeric() || matches!(c, '/' | '-' | '_' | '.'))
+                        .collect();
+                    // Only files, and only Rust — a directory reference like
+                    // `crates/tn-http/` is prose about a crate, not a path
+                    // claim, and `Cargo.toml` paths are covered by the fact that
+                    // the workspace would not build without them.
+                    if !name.ends_with(".rs") {
+                        continue;
+                    }
+                    if !root.join(&name).is_file() {
+                        missing.push(format!(
+                            "{}:{}: names `{name}`, which does not exist",
+                            doc.strip_prefix(&root).unwrap_or(doc).display(),
+                            number + 1
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
+    assert!(
+        missing.is_empty(),
+        "these documents name a Rust module that is not in the tree:\n{}\n\n\
+         A reader following one of these finds nothing, and unlike a stale path in code \
+         — which the conformance guards turn into a compile error — nothing else here \
+         would have said so.",
+        missing.join("\n")
+    );
 }

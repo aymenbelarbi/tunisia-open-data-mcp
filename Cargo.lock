@@ -2475,6 +2475,7 @@ dependencies = [
  "rmcp",
  "serde_json",
  "tn-ckan-server",
+ "tn-conformance",
  "tn-html-crawl",
  "tn-ins-client",
  "tn-mcp-common",

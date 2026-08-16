@@ -22,10 +22,7 @@
 
 use std::path::PathBuf;
 use std::process::Command;
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
+use tn_conformance::root;
 
 const ARCHITECTURE: &str = "docs/05-architecture/repo-architecture.md";
 const SHARED_CRATES: &str = "docs/03-build-playbook/RUST-SHARED-CRATES.md";

@@ -13,22 +13,31 @@
 //! # Degrading rather than failing
 //!
 //! Three portals in this family are measurably flaky and one serves no HTTPS at
-//! all. [`PortalRegistry::connect_all`] therefore never fails: a portal that
-//! does not answer becomes [`PortalStatus::Unavailable`] with its reason kept
+//! all. [`PortalRegistry::connect`] therefore never fails: a portal that does
+//! not answer becomes [`PortalStatus::Unavailable`] with its reason kept
 //! verbatim, and the server starts anyway.
 //!
-//! That matters more than it sounds. A server that refuses to start unless all
-//! four portals answer is a server that is frequently down for no reason — and
-//! when it is down, there is nobody left to explain why.
+//! That matters more than it sounds. A server that refuses to start unless every
+//! portal it was asked for answers is a server that is frequently down for no
+//! reason — and when it is down, there is nobody left to explain why.
+//!
+//! This paragraph named `connect_all` until it was checked. That function has
+//! exactly one caller in the workspace — the example below — while every real
+//! path (`runtime::serve_stdio`, `runtime::serve_remote`, and so all five
+//! binaries) calls `connect`, which is where the degradation actually lives. The
+//! promise was true and the attribution was not, which is the worse failure of
+//! the two: a reader who went looking for the guarantee would have found a
+//! delegating one-liner. It also said "unless all four portals answer", a shape
+//! the four single-portal binaries never take.
 //!
 //! # Example
 //!
 //! ```no_run
 //! use std::sync::Arc;
-//! use tn_ckan_server::{CkanMcpServer, PortalRegistry};
+//! use tn_ckan_server::{CkanMcpServer, PortalId, PortalRegistry};
 //!
 //! # async fn example() -> Result<(), Box<dyn std::error::Error>> {
-//! let registry = Arc::new(PortalRegistry::connect_all().await);
+//! let registry = Arc::new(PortalRegistry::connect(&PortalId::ALL).await);
 //! let server = CkanMcpServer::new("tn-opendata-mcp", registry);
 //! # Ok(())
 //! # }
