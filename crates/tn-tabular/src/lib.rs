@@ -57,7 +57,7 @@ mod format;
 mod limits;
 /// Conversion into the MCP tool-error taxonomy. Enabled by the `mcp` feature.
 #[cfg(feature = "mcp")]
-mod mcp;
+pub mod mcp;
 mod parse;
 mod pdf;
 mod table;

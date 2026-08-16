@@ -39,6 +39,36 @@
 //! security one, and folding for a *match* is not. A twelfth crate for one
 //! function costs more than it explains.
 
+/// The two things a caller is owed about portal-authored strings.
+///
+/// `portal_sourced_text` always, because untrusted is the resting state of
+/// anything a publisher typed; and the stronger, rarer statement only when text
+/// actually had to be altered to be safe to return.
+///
+/// # Why here
+///
+/// Three copies existed. `tn-ckan-server`'s `rows.rs` and `tn-html-crawl`'s
+/// `server.rs` were byte-identical but for the `pub(crate)` keyword;
+/// `climate.rs` had the same logic in envelope-builder shape. They are two
+/// sentences about one event, and `sanitisation.rs` already guards against a
+/// module inventing a third — one of nine sites had.
+///
+/// It cannot live in `tn-mcp-security` beside [`Sanitiser`]: that crate holds
+/// `REMOVED` as a plain `&str` precisely so it need not depend on this one, and
+/// inverting that to share nine lines would be the wrong trade. This crate
+/// already depends on `tn-mcp-security`, so it is the one place both halves are
+/// in scope.
+#[must_use]
+pub fn text_caveats(clean: &tn_mcp_security::Sanitiser) -> Vec<crate::Caveat> {
+    let mut caveats = vec![crate::Caveat::PortalSourcedText];
+    if clean.changed() {
+        caveats.push(crate::Caveat::PartialCoverage {
+            detail: tn_mcp_security::Sanitiser::REMOVED.to_owned(),
+        });
+    }
+    caveats
+}
+
 /// Lowercase, strip accents, repair CP850 mojibake, and trim.
 ///
 /// For comparison only — never for display. The result is not the text the
@@ -104,7 +134,44 @@ pub fn fold(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::fold;
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::{fold, text_caveats};
+    use crate::Caveat;
+    use tn_mcp_security::{Budget, Sanitiser};
+
+    /// `sanitisation.rs` now accepts a call to `text_caveats` as proof that a
+    /// tool labels its portal text, so what it emits has to be checked here —
+    /// otherwise widening that guard would have let a helper that emitted
+    /// nothing satisfy nine tools at once.
+    #[test]
+    fn portal_text_is_always_labelled_and_alterations_are_reported_separately() {
+        let untouched = Sanitiser::new(Budget::default());
+        let caveats = text_caveats(&untouched);
+        assert!(
+            matches!(caveats.as_slice(), [Caveat::PortalSourcedText]),
+            "clean text still gets the label and nothing more: {caveats:?}"
+        );
+
+        // Something that has to be stripped: a bidi override, which is the
+        // attack the label exists for.
+        let mut altered = Sanitiser::new(Budget::default());
+        let _ = altered.text("Tunis\u{202e}sinuT");
+        assert!(altered.changed(), "the sanitiser did not report a change");
+
+        let caveats = text_caveats(&altered);
+        match caveats.as_slice() {
+            [
+                Caveat::PortalSourcedText,
+                Caveat::PartialCoverage { detail },
+            ] => assert_eq!(
+                detail,
+                Sanitiser::REMOVED,
+                "the shared sentence, not a rewrite of it"
+            ),
+            other => panic!("expected the label then the alteration, got {other:?}"),
+        }
+    }
 
     /// The divergence, named. Each of these is a case one copy got right and
     /// at least one other got wrong.

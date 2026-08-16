@@ -30,7 +30,7 @@ use tn_ckan_client::{CkanClient, DatastoreQuery, Resource};
 use tn_http::{HostAllowlist, PortalClient, PortalClientConfig};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser, redact_url};
-use tn_tabular::{Cell, HeaderConfidence, IngestLimits, TabularFormat, TabularTable};
+use tn_tabular::{Cell, IngestLimits, TabularFormat, TabularTable};
 use url::Url;
 
 use crate::discovery;
@@ -392,25 +392,11 @@ pub async fn read_tabular(
     }
     let table = table.value;
 
-    if table.truncated {
-        caveats.push(Caveat::Truncated {
-            returned: table.row_count(),
-            limit: IngestLimits::default().max_rows,
-        });
-    }
-    match table.header_confidence {
-        HeaderConfidence::High => {}
-        HeaderConfidence::Low => caveats.push(Caveat::UncertainHeader {
-            detail: "the first row may be data rather than column labels; column names here \
-                     are a best guess"
-                .to_owned(),
-        }),
-        HeaderConfidence::None => caveats.push(Caveat::UncertainHeader {
-            detail: "no header row was detected, so columns are named positionally \
-                     (`column_1`, `column_2`, …)"
-                .to_owned(),
-        }),
-    }
+    // Truncation and header confidence are properties of the table, so the
+    // sentences describing them live with the table. Freshness is not — it
+    // comes from this crate's cache, which is why the `Stale` arm above stays
+    // here.
+    caveats.extend(tn_tabular::mcp::caveats(&table));
 
     let total = table.row_count();
 
@@ -450,7 +436,7 @@ pub async fn read_tabular(
         returned,
         total_rows_parsed: total,
         next_offset,
-        header_confidence: format!("{:?}", table.header_confidence).to_lowercase(),
+        header_confidence: table.header_confidence.as_str().to_owned(),
         source_url: redact_url(&url),
     };
 
@@ -649,18 +635,13 @@ async fn download(url: &Url) -> Result<Vec<u8>, ToolFailure> {
     Ok(client.get_bytes(url).await?)
 }
 
-/// Convert a parsed cell to JSON, preserving the inferred type.
+/// Convert a parsed cell to JSON, sanitising the one arm that needs it.
+///
+/// A thin adapter over [`tn_tabular::mcp::cell_to_json`], which takes a closure
+/// rather than a `Sanitiser` so that sharing it did not require a
+/// `tn-tabular → tn-mcp-security` dependency edge.
 fn cell_to_json(cell: &Cell, clean: &mut Sanitiser) -> serde_json::Value {
-    match cell {
-        Cell::Null => serde_json::Value::Null,
-        Cell::Integer(i) => serde_json::Value::from(*i),
-        Cell::Float(f) => serde_json::Number::from_f64(*f)
-            .map_or_else(|| serde_json::Value::from(f.to_string()), Into::into),
-        Cell::Boolean(b) => serde_json::Value::from(*b),
-        // The only arm carrying anything but a number: a text cell is whatever
-        // the publisher typed into the spreadsheet.
-        Cell::Text(s) => serde_json::Value::from(clean.text(s)),
-    }
+    tn_tabular::mcp::cell_to_json(cell, &mut |s| clean.text(s))
 }
 
 /// The two things a caller is owed about portal-authored strings.
@@ -669,15 +650,7 @@ fn cell_to_json(cell: &Cell, clean: &mut Sanitiser) -> serde_json::Value {
 /// apart the way they already did once: `read_pdf_resource` attached
 /// `portal_sourced_text` and returned raw `lopdf` output, and the other two
 /// attached nothing at all.
-fn text_caveats(clean: &Sanitiser) -> Vec<Caveat> {
-    let mut caveats = vec![Caveat::PortalSourcedText];
-    if clean.changed() {
-        caveats.push(Caveat::PartialCoverage {
-            detail: Sanitiser::REMOVED.to_owned(),
-        });
-    }
-    caveats
-}
+pub(crate) use tn_mcp_common::text_caveats;
 
 /// Attach provenance and the caveats every result on this portal needs.
 ///

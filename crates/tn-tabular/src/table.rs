@@ -100,6 +100,23 @@ pub enum HeaderConfidence {
     None,
 }
 
+impl HeaderConfidence {
+    /// The wire name, matching this type's `serde` representation.
+    ///
+    /// Callers rendered this with `format!("{self:?}").to_lowercase()`, which
+    /// agrees with `rename_all = "snake_case"` only because all three variants
+    /// happen to be one word. A two-word variant would serialise as
+    /// `very_high` and render as `veryhigh`, in the same payload.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::High => "high",
+            Self::Low => "low",
+            Self::None => "none",
+        }
+    }
+}
+
 /// A parsed table.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TabularTable {

@@ -400,7 +400,17 @@ fn every_tool_that_returns_portal_text_says_so() {
     // still has to learn that what follows is text a government portal wrote.
     let mut offenders = Vec::new();
     for assembler in ASSEMBLERS {
-        if assembler.portal_text && !assembler.any_module_contains("Caveat::PortalSourcedText") {
+        // Two ways to satisfy this, and no more. Either the module names the
+        // caveat itself, or it calls `tn_mcp_common::text_caveats`, which is the
+        // *only* shared helper that emits it — three modules had that logic
+        // written out, two of them byte-identical and the third in
+        // envelope-builder shape, and it moved to one place.
+        //
+        // Named rather than loosened: a module that emits the label some fourth
+        // way must still fail here, because this test is what would notice.
+        let labelled = assembler.any_module_contains("Caveat::PortalSourcedText")
+            || assembler.any_module_contains("text_caveats");
+        if assembler.portal_text && !labelled {
             offenders.push(format!(
                 "{} ({})",
                 assembler.tool,

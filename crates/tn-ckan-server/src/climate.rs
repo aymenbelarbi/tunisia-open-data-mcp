@@ -485,14 +485,7 @@ fn envelope<T>(data: T) -> ResultEnvelope<T> {
 /// station titles and measurement names, and the stronger statement only when
 /// text actually had to be altered.
 fn with_text_caveats<T>(envelope: ResultEnvelope<T>, clean: &Sanitiser) -> ResultEnvelope<T> {
-    let envelope = envelope.with_caveat(Caveat::PortalSourcedText);
-    if clean.changed() {
-        envelope.with_caveat(Caveat::PartialCoverage {
-            detail: Sanitiser::REMOVED.to_owned(),
-        })
-    } else {
-        envelope
-    }
+    envelope.with_caveats(tn_mcp_common::text_caveats(clean))
 }
 
 /// List the climate stations.

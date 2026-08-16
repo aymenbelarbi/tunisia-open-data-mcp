@@ -1,11 +1,37 @@
-//! Mapping ingestion failures onto the MCP tool-error taxonomy.
+//! Mapping ingestion results onto the MCP taxonomy — failures and caveats both.
 //!
 //! Enabled by the `mcp` feature, off by default — see `tn_http::mcp` for why
 //! the mapping lives here rather than in `tn-mcp-common`.
+//!
+//! # Why the caveats moved here
+//!
+//! Two callers read a [`TabularTable`] and turn it into a tool result:
+//! `tn-ckan-server`'s `read_tabular` and `tn-html-crawl`'s
+//! `read_environment_inventory`. They shared seven steps in order, several of
+//! them byte-identical — and where they had drifted, the drift was in what a
+//! model reads:
+//!
+//! - one wrote prose for each `HeaderConfidence` and distinguished `Low` from
+//!   `None`; the other formatted `{:?}` of the enum, so the caveat said
+//!   *"header detection was **Low**"* — a Rust variant name — and gave the same
+//!   sentence for both states;
+//! - one used an exhaustive `match`, the other `!= High`. `HeaderConfidence` is
+//!   not `#[non_exhaustive]`, so a fourth variant would break the first at
+//!   compile time and leave the second quietly asserting "may be a data row"
+//!   about a state nobody had considered.
+//!
+//! What a table *is* is this crate's business, so the sentences describing one
+//! belong here rather than being written twice by its readers.
+//!
+//! The `Stale` caveat deliberately does **not** live here: it reads
+//! `tn_cache::Freshness`, and this crate has no `tn-cache` dependency. It stays
+//! at the call sites, which is where the cache is.
 
-use tn_mcp_common::{ToolErrorKind, ToolFailure};
+use tn_mcp_common::{Caveat, ToolErrorKind, ToolFailure};
 
 use crate::error::TabularError;
+use crate::limits::IngestLimits;
+use crate::table::{Cell, HeaderConfidence, TabularTable};
 
 impl From<TabularError> for ToolFailure {
     fn from(error: TabularError) -> Self {
@@ -41,6 +67,66 @@ impl From<TabularError> for ToolFailure {
             ),
             _ => failure,
         }
+    }
+}
+
+/// What a caller must be told about this table, short of the cache.
+///
+/// Everything a reader of a [`TabularTable`] owes the model that can be decided
+/// from the table itself: rows dropped at ingest, and how far to trust the
+/// column names. The `Stale` caveat is the caller's, because freshness is the
+/// cache's business and this crate does not depend on it.
+#[must_use]
+pub fn caveats(table: &TabularTable) -> Vec<Caveat> {
+    let mut caveats = Vec::new();
+
+    if table.truncated {
+        caveats.push(Caveat::Truncated {
+            returned: table.row_count(),
+            limit: IngestLimits::default().max_rows,
+        });
+    }
+
+    // Exhaustive on purpose. `HeaderConfidence` is not `#[non_exhaustive]`, so a
+    // new variant fails here — once — rather than being absorbed by an `!= High`
+    // that keeps saying something plausible about a state nobody has thought
+    // about. One of the two callers used exactly that `!=`.
+    match table.header_confidence {
+        HeaderConfidence::High => {}
+        HeaderConfidence::Low => caveats.push(Caveat::UncertainHeader {
+            detail: "the first row may be data rather than column labels; column names here \
+                     are a best guess"
+                .to_owned(),
+        }),
+        HeaderConfidence::None => caveats.push(Caveat::UncertainHeader {
+            detail: "no header row was detected, so columns are named positionally \
+                     (`column_1`, `column_2`, …)"
+                .to_owned(),
+        }),
+    }
+
+    caveats
+}
+
+/// Convert a parsed cell to JSON, preserving the inferred type.
+///
+/// `clean` is a closure rather than a `tn_mcp_security::Sanitiser` on purpose.
+/// Both callers pass a sanitiser, but what a cell needs is *a way to clean
+/// text*, not a particular type — and taking the type would mean a new
+/// `tn-tabular → tn-mcp-security` dependency edge to share thirteen lines. The
+/// closure keeps the dependency graph unchanged and states the requirement more
+/// honestly.
+///
+/// Only [`Cell::Text`] is cleaned: it is the one arm that can carry anything a
+/// publisher typed. The numbers are this crate's own parse of the file.
+pub fn cell_to_json(cell: &Cell, clean: &mut impl FnMut(&str) -> String) -> serde_json::Value {
+    match cell {
+        Cell::Null => serde_json::Value::Null,
+        Cell::Integer(i) => serde_json::Value::from(*i),
+        Cell::Float(f) => serde_json::Number::from_f64(*f)
+            .map_or_else(|| serde_json::Value::from(f.to_string()), Into::into),
+        Cell::Boolean(b) => serde_json::Value::from(*b),
+        Cell::Text(s) => serde_json::Value::from(clean(s)),
     }
 }
 

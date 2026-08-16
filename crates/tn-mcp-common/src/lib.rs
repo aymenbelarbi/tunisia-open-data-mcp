@@ -68,7 +68,7 @@ pub use envelope::{Caveat, Provenance, ResultEnvelope};
 pub use error::{ToolErrorKind, ToolFailure, cache_key, describe_with_causes};
 pub use identity::ServerIdentity;
 pub use instrument::dispatch;
-pub use text::fold;
+pub use text::{fold, text_caveats};
 pub use window::{Window, documented};
 
 /// Shorthand for a tool body that may fail.

@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
 use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
-use tn_tabular::{Cell, HeaderConfidence, IngestLimits, TabularFormat, TabularTable};
+use tn_tabular::{Cell, IngestLimits, TabularFormat, TabularTable};
 
 use crate::environnement::{EXPECTED_WORKBOOKS, EnvironnementClient, OPEN_DATA_PAGE, Workbook};
 use crate::error::CrawlError;
@@ -243,20 +243,13 @@ impl EnvironnementMcpServer {
         }
         let table = table.value;
 
-        if table.truncated {
-            caveats.push(Caveat::Truncated {
-                returned: table.row_count(),
-                limit: IngestLimits::default().max_rows,
-            });
-        }
-        if table.header_confidence != HeaderConfidence::High {
-            caveats.push(Caveat::UncertainHeader {
-                detail: format!(
-                    "header detection was {:?}; column names may be a data row",
-                    table.header_confidence
-                ),
-            });
-        }
+        // These two used to be written here, and both were worse than the
+        // versions `rows.rs` had for the same states: this said "header
+        // detection was {:?}", so a model was handed the Rust variant name
+        // `Low`, and it gave one sentence for `Low` and `None` alike. It also
+        // tested `!= High`, which would have absorbed a fourth variant in
+        // silence where an exhaustive match refuses to compile.
+        caveats.extend(tn_tabular::mcp::caveats(&table));
 
         let limit = READ_ROWS.resolve_usize(args.limit);
         let offset = args.offset.unwrap_or(0) as usize;
@@ -348,18 +341,12 @@ impl EnvironnementMcpServer {
     }
 }
 
-/// Convert a parsed cell to JSON.
+/// Convert a parsed cell to JSON, sanitising the one arm that needs it.
+///
+/// A thin adapter over [`tn_tabular::mcp::cell_to_json`], which was
+/// byte-identical here and in `tn-ckan-server`'s `rows.rs`.
 fn cell_to_json(cell: &Cell, clean: &mut Sanitiser) -> serde_json::Value {
-    match cell {
-        Cell::Null => serde_json::Value::Null,
-        Cell::Integer(i) => serde_json::Value::from(*i),
-        Cell::Float(f) => serde_json::Number::from_f64(*f)
-            .map_or_else(|| serde_json::Value::from(f.to_string()), Into::into),
-        Cell::Boolean(b) => serde_json::Value::from(*b),
-        // The only arm that can carry anything but a number: a text cell is
-        // whatever an agency typed into a spreadsheet.
-        Cell::Text(s) => serde_json::Value::from(clean.text(s)),
-    }
+    tn_tabular::mcp::cell_to_json(cell, &mut |s| clean.text(s))
 }
 
 /// The two things a caller is owed about text scraped from a page or a file.
@@ -367,15 +354,7 @@ fn cell_to_json(cell: &Cell, clean: &mut Sanitiser) -> serde_json::Value {
 /// `portal_sourced_text` always, because untrusted is the resting state of
 /// anything a crawler read; the second only when text had to be altered, which
 /// is the rarer and more alarming fact.
-pub(crate) fn text_caveats(clean: &Sanitiser) -> Vec<Caveat> {
-    let mut caveats = vec![Caveat::PortalSourcedText];
-    if clean.changed() {
-        caveats.push(Caveat::PartialCoverage {
-            detail: Sanitiser::REMOVED.to_owned(),
-        });
-    }
-    caveats
-}
+pub(crate) use tn_mcp_common::text_caveats;
 
 /// Map a crawl failure onto the tool taxonomy.
 ///

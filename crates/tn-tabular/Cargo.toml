@@ -10,6 +10,9 @@ authors.workspace = true
 
 [dependencies]
 tn-mcp-common = { workspace = true, optional = true }
+# JSON is MCP's wire format, so it arrives with the `mcp` feature rather than
+# with the parser: a consumer that only reads spreadsheets gets neither.
+serde_json = { workspace = true, optional = true }
 calamine.workspace = true
 zip.workspace = true
 csv.workspace = true
@@ -25,7 +28,7 @@ zip.workspace = true
 [features]
 # Off by default: a consumer that only parses spreadsheets should not compile
 # the MCP SDK. See `tn-http`'s `mcp` feature.
-mcp = ["dep:tn-mcp-common"]
+mcp = ["dep:tn-mcp-common", "dep:serde_json"]
 
 [lints]
 workspace = true
