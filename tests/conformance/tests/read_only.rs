@@ -702,3 +702,87 @@ fn every_module_path_a_document_names_exists() {
         missing.join("\n")
     );
 }
+
+/// Every tool a workflow installs names the version it installs.
+///
+/// `cargo install <tool> --locked` reads as pinned and is not: `--locked` pins
+/// that tool's *own* dependencies from its lockfile, while the tool itself is
+/// whatever crates.io serves that minute. Three installs across two workflows
+/// were written that way.
+///
+/// Two costs, and the second is the one that bites during a release. Nothing
+/// records which generator produced a given bill of materials, so an SBOM
+/// cannot be reproduced from the tag that shipped it — and `release.yml` and
+/// `security-scan.yml` both generate one, so the same tree could yield two.
+/// And an unpinned fetch is a network call that can fail: `cargo install` sits
+/// in `publish`, which runs after `verify` and `build` have already succeeded,
+/// on a tag that is already permanent.
+///
+/// The same tool in two workflows must also name the same version, for the
+/// reason every other check in this suite exists: one answer, written twice,
+/// drifts.
+#[test]
+fn no_workflow_installs_an_unpinned_tool() {
+    let workflows = root().join(".github/workflows");
+    let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(&workflows)
+        .expect("the workflow directory exists")
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "yml" || e == "yaml"))
+        .collect();
+    files.sort();
+    assert!(!files.is_empty(), "no workflows were walked");
+
+    // tool -> (version, where it was found)
+    let mut pinned: std::collections::BTreeMap<String, (String, String)> =
+        std::collections::BTreeMap::new();
+    let mut unpinned = Vec::new();
+
+    for path in &files {
+        let text = std::fs::read_to_string(path).expect("the workflow reads");
+        let shown = path
+            .strip_prefix(root())
+            .unwrap_or(path)
+            .display()
+            .to_string();
+        for (n, line) in text.lines().enumerate() {
+            let Some(rest) = line.split("cargo install ").nth(1) else {
+                continue;
+            };
+            let mut words = rest.split_whitespace();
+            let Some(tool) = words.next() else { continue };
+            let at = format!("{shown}:{}", n + 1);
+
+            let version = rest
+                .split_whitespace()
+                .skip_while(|w| *w != "--version")
+                .nth(1);
+            match version {
+                None => unpinned.push(format!("{at}: `{tool}`")),
+                Some(v) => {
+                    if let Some((seen, first)) = pinned.get(tool) {
+                        assert_eq!(
+                            seen, v,
+                            "`{tool}` is installed at {seen} in {first} and at {v} in {at}; \
+                             two workflows using two versions of one generator is how one \
+                             tree comes to have two bills of materials"
+                        );
+                    } else {
+                        pinned.insert(tool.to_owned(), (v.to_owned(), at));
+                    }
+                }
+            }
+        }
+    }
+
+    assert!(
+        unpinned.is_empty(),
+        "these install a tool whose version is whatever crates.io serves that minute — \
+         `--locked` pins the tool's dependencies, not the tool:\n  {}",
+        unpinned.join("\n  ")
+    );
+    assert!(
+        !pinned.is_empty(),
+        "no `cargo install` was found at all, so this guard is watching nothing"
+    );
+}

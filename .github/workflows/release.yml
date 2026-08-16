@@ -143,7 +143,12 @@ jobs:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo install cargo-cyclonedx --locked
+      # Pinned, because `--locked` pins this tool's *dependencies* and not the
+      # tool. Unpinned, nothing recorded which generator produced a given bill
+      # of materials, and a crates.io wobble failed `publish` after `verify` and
+      # `build` had already succeeded. 0.5.9 is the newest published version,
+      # read from the sparse index on 2026-08-16.
+      - run: cargo install cargo-cyclonedx --version 0.5.9 --locked
       - run: cargo cyclonedx --all --format json
       - name: Collect
         run: |

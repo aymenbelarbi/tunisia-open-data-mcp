@@ -471,6 +471,31 @@ verified by restoring the unconditional `:latest`, restoring the preamble-only p
 removing the empty-section check, each of which fails a named test.
 
 
+### Fixed — three workflows installed a tool whose version was whatever crates.io served (#52, partly)
+
+`cargo install <tool> --locked` reads as pinned and is not: `--locked` pins that tool's own
+dependencies from its lockfile, while the tool itself is whatever the registry serves that
+minute. All three installs in this repository were written that way.
+
+Two costs, and the second is the one that bites during a release. Nothing recorded which
+generator produced a given bill of materials — and `release.yml` and `security-scan.yml`
+*both* generate one, so the same tree could yield two that disagree. And an unpinned install
+is a network call that can fail: it sits in `publish`, which runs after `verify` and `build`
+have already succeeded, on a tag that is by then permanent.
+
+`cargo-cyclonedx` is pinned to 0.5.9 and `cargo-audit` to 0.22.2, both read from the sparse
+index on 2026-08-16 rather than guessed. `no_workflow_installs_an_unpinned_tool` walks every
+workflow and requires a `--version`, and requires that a tool installed in two workflows is
+installed at the same version. Verified from both sides.
+
+**The other half of #52 stays open, deliberately.** The SBOM attestation still binds one
+crate's dependency graph to archives holding eight binaries. Merging CycloneDX documents
+needs component union, `purl` de-duplication and a coherent `metadata.component`, and putting
+a never-executed merge script into the one job that runs on a permanent tag would trade a
+narrow provenance inaccuracy for a broad release failure. That reasoning has not changed;
+only the pin is done, and the issue says so.
+
+
 ## v0.4.0 — 2026-08-16, the shippable release
 
 ### Fixed — the README inside every archive said the release did not exist
