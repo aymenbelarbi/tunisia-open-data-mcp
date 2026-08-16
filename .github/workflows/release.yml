@@ -150,10 +150,17 @@ jobs:
       # read from the sparse index on 2026-08-16.
       - run: cargo install cargo-cyclonedx --version 0.5.9 --locked
       - run: cargo cyclonedx --all --format json
-      - name: Collect
+      - name: Collect and merge
+        # One document per workspace member is what the generator produces, and
+        # every archive holds all eight binaries — so the per-member files are
+        # kept for anyone who wants them and `workspace.cdx.json` is what gets
+        # attested. `scripts/merge-sbom.sh` explains the arithmetic; the short
+        # version is that attesting one member left 31 shipped dependencies out
+        # of the bill of materials.
         run: |
           mkdir -p sbom
           find . -name '*.cdx.json' -not -path './sbom/*' -exec cp {} sbom/ \;
+          ./scripts/merge-sbom.sh sbom sbom/workspace.cdx.json
           ls -l sbom
       - uses: actions/upload-artifact@v4
         with:
@@ -203,11 +210,16 @@ jobs:
         with:
           subject-path: "staging/*.tar.gz,staging/*.zip"
 
+      # The merged document, never a single member's. Each archive contains all
+      # eight binaries, and `tn-opendata-mcp.cdx.json` — which this named until
+      # 2026-08-16 — omitted the 31 crates the two HTML-crawling binaries bring
+      # with them. A scanner reading that SBOM would have called the archive
+      # clean of a CVE whose code was inside it.
       - name: Attest SBOM
         uses: actions/attest-sbom@v2
         with:
           subject-path: "staging/*.tar.gz,staging/*.zip"
-          sbom-path: sbom/tn-opendata-mcp.cdx.json
+          sbom-path: sbom/workspace.cdx.json
 
       # The changelog first, because it is the one thing on the page worth
       # reading; then the preamble, which is identical for every release.

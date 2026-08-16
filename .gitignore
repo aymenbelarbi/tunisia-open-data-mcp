@@ -40,3 +40,11 @@ Thumbs.db
 # not committed", which nothing enforced until a local packaging rehearsal made
 # the gap obvious.
 /dist/
+
+# Bills of materials. `cargo cyclonedx` writes one beside every workspace
+# member's manifest, so running it locally to check `scripts/merge-sbom.sh`
+# scatters twenty untracked files through `crates/` and `servers/`. They are
+# build output: the release workflow regenerates them from `Cargo.lock`, and a
+# committed copy would be a second answer to "what does this depend on".
+*.cdx.json
+/sbom/

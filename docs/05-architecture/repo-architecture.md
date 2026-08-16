@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 33 tools,
-6 scripts, 7 workflows, 15 conformance suites.
+7 scripts, 7 workflows, 16 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -203,7 +203,8 @@ tests/
         ├── provenance.rs
         ├── read_only.rs
         ├── release_tag.rs
-        └── sanitisation.rs
+        ├── sanitisation.rs
+        └── sbom.rs
 ```
 <!-- derived-tests:end -->
 
@@ -253,6 +254,7 @@ never called, so there is nothing to record.
 |---|---|
 | `check-docs.sh` | Validate the documentation tree. |
 | `check-release-tag.sh` | Answer what release.yml asks about a version: taggable, its notes, its kind. |
+| `merge-sbom.sh` | Merge the per-crate CycloneDX documents into one that covers the whole archive. |
 | `package-release.sh` | Build and archive the release binaries for one target. |
 | `readme-for-archive.sh` | Rewrite README.md for the copy that ships *inside* a release archive. |
 | `regenerate-inventories.sh` | Rewrite the derived inventory regions of the architecture docs from the tree. |

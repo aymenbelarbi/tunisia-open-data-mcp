@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Fixed — the SBOM described one binary and was attested against eight (#52)
+
+`cargo cyclonedx` emits one document per workspace member. `release.yml` attested
+`sbom/tn-opendata-mcp.cdx.json` against every archive, and every archive holds all eight
+server binaries.
+
+Measured at v0.4.0's dependency set: that document lists **258** components, the union across
+the eight shipped binaries is **289**, and the **31** in between are the HTML-scraping stack —
+`scraper`, `html5ever`, `cssparser`, `ego-tree` and their dependencies — that
+`tn-environnement-mcp` and `tn-interieur-mcp` bring with them. A scanner reading this
+project's own attested SBOM would have reported the archive clean of a CVE in `cssparser`
+whose affected code was inside it.
+
+`scripts/merge-sbom.sh` unions the per-member documents into `workspace.cdx.json`, and that
+is what is attested. Deduplication is by `bom-ref`, then `purl`, then `name@version` — three
+keys because CycloneDX requires none of them individually, and a merge keyed on `name` alone
+would collapse two versions of one crate, which is exactly the distinction a vulnerability
+report turns on. `metadata.component` names the workspace rather than a member, so the
+confusion is not reintroduced one level down.
+
+Verified locally against the pinned `cargo-cyclonedx 0.5.9` over this workspace: 20 documents
+in, 289 components out, and every shipped binary's dependency set is a subset. The nine tests
+in `tests/conformance/tests/sbom.rs` run the real script against synthetic documents, because
+with no runners `cargo test --workspace` is the only place any of this executes.
+
 ### Added — `search` and `fetch` are now exercised, offline and live
 
 They shipped with their whole runtime path unexercised: in the golden surface, in the
