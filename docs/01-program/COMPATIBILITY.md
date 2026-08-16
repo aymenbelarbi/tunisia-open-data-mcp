@@ -1,5 +1,10 @@
 # Compatibility Policy
 
+<!-- historical-count: this document counts the tools the nine original specs prescribed —
+33 of them — and what became of each. That is a count of what was asked for, not of what
+ships, and it must not move when the shipped surface does. Its "three tools" is likewise a
+statement about one spec's § 5, not about this repository. -->
+
 What this family promises not to break, and what it does when it must.
 
 > **Canonical location.** This document used to exist twice: a stub here and the real

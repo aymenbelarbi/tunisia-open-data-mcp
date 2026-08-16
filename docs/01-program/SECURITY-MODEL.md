@@ -1,5 +1,10 @@
 # Security Model
 
+<!-- historical-count: the prompt-injection section reports a measurement taken on
+2026-08-04 over the twenty-two tools that returned portal-authored text at that date. It is
+a dated finding with its own arithmetic, and rewriting the number as the surface grows
+would destroy the evidence rather than update it. -->
+
 ## Security posture
 All portals, files, and tool inputs are untrusted until validated.
 

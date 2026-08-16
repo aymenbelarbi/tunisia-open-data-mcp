@@ -377,6 +377,140 @@ async fn the_tool_surface_matches_the_golden_record() {
 
 // -------------------------------------------------------- documented counts
 
+/// The opt-out marker for a document whose counts are deliberately not ours.
+///
+/// Modelled on `check-docs.sh`'s `refuted-endpoint-documented`: explicit, so a
+/// new document cannot drift by accident, and greppable, so every exemption can
+/// be read in one command. A colon and a reason follow it, and
+/// `every_historical_count_opt_out_states_a_reason` insists on the reason.
+const HISTORICAL_COUNT: &str = "<!-- historical-count:";
+
+/// Every markdown document this repository publishes.
+///
+/// **This used to be two hand-written lists of six.** Both were inclusion lists,
+/// which is the shape that fails silently: a document not on the list is not
+/// checked, and nothing anywhere says it is missing. The lists were themselves
+/// written *because* a guard scoped to `README.md` had certified `README.md`
+/// while five other files drifted — and then they froze at the six files that
+/// happened to exist, so `SECURITY-MODEL.md`, `COMPATIBILITY.md`, `PORTAL-MATRIX.md`
+/// and everything written since were unguarded for the same reason, one level up.
+///
+/// So the rule is a walk with an explicit opt-out. A document that legitimately
+/// states a count which is not this repository's carries `HISTORICAL_COUNT` and
+/// says why. Measured before the change: exactly two documents need it.
+///
+/// `CHANGELOG.md` is excluded structurally rather than by marker — it is not
+/// under `docs/`, and its released sections record counts that were true when
+/// written. Editing history to satisfy a test would be the wrong repair.
+fn published_prose() -> Vec<(String, String)> {
+    fn walk(dir: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.filter_map(Result::ok) {
+            let path = entry.path();
+            if path.is_dir() {
+                walk(&path, found);
+            } else if path.extension().is_some_and(|e| e == "md") {
+                found.push(path);
+            }
+        }
+    }
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut paths = vec![root.join("README.md")];
+    walk(&root.join("docs"), &mut paths);
+    walk(&root.join("examples"), &mut paths);
+    paths.sort();
+
+    let mut documents = Vec::new();
+    for path in paths {
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        if text.contains(HISTORICAL_COUNT) {
+            continue;
+        }
+        let name = path
+            .strip_prefix(&root)
+            .unwrap_or(&path)
+            .display()
+            .to_string();
+        documents.push((name, text));
+    }
+
+    assert!(
+        documents.len() > 20,
+        "found only {} markdown documents — the walk is broken, and a broken walk is a \
+         guard that passes because it checked nothing",
+        documents.len()
+    );
+    documents
+}
+
+/// An opt-out with no reason is an opt-out nobody can review.
+///
+/// The marker exists so a document may say something true that this guard would
+/// otherwise call drift — `COMPATIBILITY.md` counts the names the original specs
+/// prescribed, not the tools that ship. That is a judgement, and a judgement
+/// with no stated basis is indistinguishable from someone silencing a failure.
+#[test]
+fn every_historical_count_opt_out_states_a_reason() {
+    fn walk(dir: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.filter_map(Result::ok) {
+            let path = entry.path();
+            if path.is_dir() {
+                walk(&path, found);
+            } else if path.extension().is_some_and(|e| e == "md") {
+                found.push(path);
+            }
+        }
+    }
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut paths = vec![root.join("README.md")];
+    walk(&root.join("docs"), &mut paths);
+    walk(&root.join("examples"), &mut paths);
+    paths.sort();
+
+    let mut opted_out = Vec::new();
+    for path in paths {
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let Some((_, rest)) = text.split_once(HISTORICAL_COUNT) else {
+            continue;
+        };
+        let reason = rest.split("-->").next().unwrap_or("").trim();
+        let name = path
+            .strip_prefix(&root)
+            .unwrap_or(&path)
+            .display()
+            .to_string();
+        assert!(
+            reason.len() >= 30,
+            "`{name}` opts out of the count guards with `{HISTORICAL_COUNT}{reason} -->`, \
+             which says nothing a reviewer can weigh. Write why the counts in this document \
+             are not this repository's."
+        );
+        opted_out.push(name);
+    }
+
+    // Not a cap, a record: the exemptions should be few enough to read, and a
+    // number that starts climbing means the rule is being worked around rather
+    // than the documents being fixed.
+    assert!(
+        opted_out.len() <= 4,
+        "{} documents now opt out of the count guards ({}). Each one is a document nothing \
+         checks; if the list is growing, the rule is wrong or the documents are.",
+        opted_out.len(),
+        opted_out.join(", ")
+    );
+}
+
 /// The English word for a small number, for prose that spells counts out.
 ///
 /// Covers the range a tool surface plausibly occupies. It stopped at twenty
@@ -445,33 +579,7 @@ fn spelled(n: usize) -> String {
 /// that misleads a reader is the word on the page.
 #[tokio::test]
 async fn every_document_that_states_a_tool_count_states_a_real_one() {
-    // Explicit, because adding a document here should be a deliberate act that
-    // shows up in a diff. `CHANGELOG.md` is deliberately absent: its released
-    // sections record counts that were true when they were written, and
-    // rewriting history to satisfy a test would be the wrong repair.
-    const DOCUMENTS: [(&str, &str); 6] = [
-        ("README.md", include_str!("../../../README.md")),
-        (
-            "docs/05-architecture/repo-architecture.md",
-            include_str!("../../../docs/05-architecture/repo-architecture.md"),
-        ),
-        (
-            "docs/05-architecture/dependency-matrix.md",
-            include_str!("../../../docs/05-architecture/dependency-matrix.md"),
-        ),
-        (
-            "docs/03-build-playbook/RUST-SHARED-CRATES.md",
-            include_str!("../../../docs/03-build-playbook/RUST-SHARED-CRATES.md"),
-        ),
-        (
-            "examples/cli/README.md",
-            include_str!("../../../examples/cli/README.md"),
-        ),
-        (
-            "examples/cursor/README.md",
-            include_str!("../../../examples/cursor/README.md"),
-        ),
-    ];
+    let documents = published_prose();
 
     let surfaces = surfaces().await;
     let total: usize = surfaces.iter().map(|s| s.tools.len()).sum();
@@ -513,8 +621,8 @@ async fn every_document_that_states_a_tool_count_states_a_real_one() {
         spelled(total)
     );
 
-    // And nowhere may any of them state a count that is not real.
-    for (path, text) in DOCUMENTS {
+    // And nowhere in the published prose may a count appear that is not real.
+    for (path, text) in &documents {
         for wrong in 1..=40_usize {
             if legitimate.contains(&wrong) {
                 continue;
@@ -526,7 +634,10 @@ async fn every_document_that_states_a_tool_count_states_a_real_one() {
                 assert!(
                     !states_count(text, &phrase),
                     "`{path}` says `{phrase}`. The family serves {total} tools across \
-                     {} servers ({}); no combination of them serves {wrong}.",
+                     {} servers ({}); no combination of them serves {wrong}.\n\n\
+                     If this document deliberately counts something else — the names a \
+                     spec prescribed, a measurement taken on a date — mark it with \
+                     `{HISTORICAL_COUNT} … -->` and say so.",
                     surfaces.len(),
                     surfaces
                         .iter()
@@ -651,100 +762,111 @@ async fn every_tool_count_written_as_a_bare_numeral_is_real() {
 /// have turned a silent release defect into a red build. The two build files
 /// now derive their lists from `servers/` instead of repeating them; this holds
 /// the prose to the same source of truth.
+/// `crates` is checked alongside, because it was the unguarded twin.
+///
+/// Every argument above applied to `crates/` word for word, and nothing checked
+/// it: "the eleven library crates" and "The eleven crates in `crates/`" were
+/// headings above tables that the count guards never read, in the two documents
+/// that are the inventory. Both are now generated, so they cannot go stale — but
+/// the count is stated in six other places that are not.
 #[test]
 fn every_document_that_states_a_program_count_states_a_real_one() {
-    const DOCUMENTS: [(&str, &str); 6] = [
-        ("README.md", include_str!("../../../README.md")),
-        (
-            "docs/01-program/ARCHITECTURE.md",
-            include_str!("../../../docs/01-program/ARCHITECTURE.md"),
-        ),
-        (
-            "docs/05-architecture/repo-architecture.md",
-            include_str!("../../../docs/05-architecture/repo-architecture.md"),
-        ),
-        (
-            "docs/05-architecture/dependency-matrix.md",
-            include_str!("../../../docs/05-architecture/dependency-matrix.md"),
-        ),
-        (
-            "docs/04-ops-reference/RELEASE.md",
-            include_str!("../../../docs/04-ops-reference/RELEASE.md"),
-        ),
-        (
-            "examples/README.md",
-            include_str!("../../../examples/README.md"),
-        ),
-    ];
+    let documents = published_prose();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+
+    let directories = |dir: &str| -> usize {
+        let path = root.join(dir);
+        std::fs::read_dir(&path)
+            .unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()))
+            .filter_map(Result::ok)
+            .filter(|entry| entry.path().is_dir())
+            .count()
+    };
 
     // Read from the tree rather than from a constant here, so this test cannot
     // become the eleventh place that says seven.
-    let servers = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../servers");
-    let real = std::fs::read_dir(&servers)
-        .unwrap_or_else(|e| panic!("cannot read {}: {e}", servers.display()))
-        .filter_map(Result::ok)
-        .filter(|entry| entry.path().is_dir())
-        .count();
+    let servers = directories("servers");
+    let crates = directories("crates");
     assert!(
-        real > 1,
-        "found {real} server directories — the walk is broken"
+        servers > 1 && crates > 1,
+        "found {servers} server and {crates} crate directories — the walk is broken"
     );
 
     // Absence is its own drift: the README must state it, not merely avoid
     // stating it wrongly.
-    let readme = DOCUMENTS[0].1;
+    let readme = documents
+        .iter()
+        .find(|(path, _)| path == "README.md")
+        .map(|(_, text)| text.as_str())
+        .expect("README.md is in the published prose");
     assert!(
-        states_count(readme, &format!("{} programs", spelled(real)))
-            || states_count(readme, &format!("{real} programs")),
-        "README never says how many programs there are, and there are {real}"
+        states_count(readme, &format!("{} programs", spelled(servers)))
+            || states_count(readme, &format!("{servers} programs")),
+        "README never says how many programs there are, and there are {servers}"
     );
 
-    for (path, text) in DOCUMENTS {
-        // Rule 1: a count larger than the number of server directories is
-        // impossible under any reading, subset or total.
-        for wrong in (real + 1)..=24_usize {
-            for noun in ["binaries", "programs", "server programs"] {
-                for phrase in [
-                    format!("{wrong} {noun}"),
-                    format!("{} {noun}", spelled(wrong)),
-                ] {
-                    assert!(
-                        !states_count(text, &phrase),
-                        "`{path}` says `{phrase}`, but only {real} directories exist \
-                         under servers/."
-                    );
+    // Each noun group with its directory, its real count, and the `in \`dir/\``
+    // phrasing that names it.
+    let subjects: [(usize, &str, &[&str]); 2] = [
+        (
+            servers,
+            "servers/",
+            &["binaries", "programs", "server programs"],
+        ),
+        (
+            crates,
+            "crates/",
+            &["crates", "library crates", "shared crates"],
+        ),
+    ];
+
+    for (path, text) in &documents {
+        for (real, dir, nouns) in subjects {
+            // Rule 1: a count larger than the number of directories is
+            // impossible under any reading, subset or total.
+            for wrong in (real + 1)..=24_usize {
+                for noun in nouns {
+                    for phrase in [
+                        format!("{wrong} {noun}"),
+                        format!("{} {noun}", spelled(wrong)),
+                    ] {
+                        assert!(
+                            !states_count(text, &phrase),
+                            "`{path}` says `{phrase}`, but only {real} directories exist \
+                             under {dir}"
+                        );
+                    }
                 }
             }
-        }
 
-        // Rule 2: phrasings that can only mean *all* of them must say the real
-        // number. A bare `N binaries` is deliberately not checked —
-        // `dependency-matrix.md` says "anything two binaries need moves down
-        // into a crate" and "five binaries are 26 lines long", and both are
-        // true statements about a subset. Flagging those would make the guard
-        // something people delete rather than something they trust.
-        for wrong in 1..=24_usize {
-            if wrong == real {
-                continue;
-            }
-            for noun in ["binaries", "programs", "server programs"] {
-                for shape in [
-                    format!("all {wrong} {noun}"),
-                    format!("all {} {noun}", spelled(wrong)),
-                    format!("the {wrong} {noun}"),
-                    format!("the {} {noun}", spelled(wrong)),
-                    format!("there are {wrong} {noun}"),
-                    format!("there are {} {noun}", spelled(wrong)),
-                    format!("{wrong} {noun} are built"),
-                    format!("{} {noun} are built", spelled(wrong)),
-                    format!("{wrong} {noun} in `servers/`"),
-                    format!("{} {noun} in `servers/`", spelled(wrong)),
-                ] {
-                    assert!(
-                        !states_count(text, &shape),
-                        "`{path}` says `{shape}`. {real} binaries are built and shipped, \
-                         one per directory under servers/."
-                    );
+            // Rule 2: phrasings that can only mean *all* of them must say the
+            // real number. A bare `N binaries` is deliberately not checked —
+            // `dependency-matrix.md` says "anything two binaries need moves down
+            // into a crate" and "five binaries are 26 lines long", and both are
+            // true statements about a subset. Flagging those would make the
+            // guard something people delete rather than something they trust.
+            for wrong in 1..=24_usize {
+                if wrong == real {
+                    continue;
+                }
+                for noun in nouns {
+                    for shape in [
+                        format!("all {wrong} {noun}"),
+                        format!("all {} {noun}", spelled(wrong)),
+                        format!("the {wrong} {noun}"),
+                        format!("the {} {noun}", spelled(wrong)),
+                        format!("there are {wrong} {noun}"),
+                        format!("there are {} {noun}", spelled(wrong)),
+                        format!("{wrong} {noun} are built"),
+                        format!("{} {noun} are built", spelled(wrong)),
+                        format!("{wrong} {noun} in `{dir}`"),
+                        format!("{} {noun} in `{dir}`", spelled(wrong)),
+                    ] {
+                        assert!(
+                            !states_count(text, &shape),
+                            "`{path}` says `{shape}`. {real} directories exist under {dir}"
+                        );
+                    }
                 }
             }
         }
