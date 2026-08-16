@@ -393,6 +393,43 @@ than from a literal. Its module doc states the uncomfortable part plainly: a ski
 green and looks exactly like a pass, so **a skip is not evidence the tools work**.
 
 
+### Fixed — a tool served day-old rows and told the model the portal had been asked
+
+`read_tabular` — behind `read_tabular_resource` — was the one cache read in this workspace
+that did not call `Cache::get_or_refresh`. It called `get` and used whatever came back. The
+other six already called it. Three consequences, and the first is the one that matters:
+
+- **It said something untrue to a model.** `Caveat::Stale` renders as *"This is cached data
+  from {n} seconds ago; **the portal did not answer a refresh**."* On this path no refresh
+  was ever attempted, so the sentence described an event that had not happened. Same class
+  as the enum name in a caveat and the truncation nothing announced: a model-facing sentence
+  asserting something that did not occur.
+- **A stale entry was never refreshed.** `presets::parsed_files()` is 24 hours of TTL and 24
+  hours of grace. `Cache::get` returns `Freshness::Stale` for anything inside that grace and
+  the old `match` served it, so between hours 24 and 48 the tool returned yesterday's
+  spreadsheet without asking the portal — **with the portal healthy**. `get_or_refresh` tries
+  the refresh first and falls back to stale only when it fails, which is what the caveat has
+  been claiming all along.
+- **No single-flight.** Concurrent callers for one resource now produce one download.
+  `get_or_refresh`'s own doc names the risk — *"a thundering herd is how a flaky portal
+  becomes a down one"* — and this is the site that fetches whole spreadsheets, so it was the
+  worst place in the family to be missing it.
+
+Two guards, because the defect had two halves and neither existed:
+
+- `a_stale_hit_is_refreshed_rather_than_served_when_the_portal_answers` states the rule from
+  the cache's own side. Its counterpart —
+  `a_stale_but_complete_value_is_served_when_a_refresh_fails` — had been there since M2, and
+  a reader with only that one could reasonably conclude that anything inside the grace window
+  is served as-is. That is exactly the conclusion `read_tabular` had drawn.
+- `no_tool_reads_a_cache_without_offering_to_refresh_it` stops a second tool drawing it.
+  `crates/tn-cache` is exempt, since `get` is its own primitive.
+
+Both verified by reproducing the defect: restoring the hand-rolled read names the file and
+line, and making `get_or_refresh` serve stale unconditionally fails the cache test on the
+refresher never being called.
+
+
 ## v0.4.0 — 2026-08-16, the shippable release
 
 ### Fixed — the README inside every archive said the release did not exist

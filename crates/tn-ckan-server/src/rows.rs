@@ -377,18 +377,34 @@ pub async fn read_tabular(
     // One binding, used to parse and then to report: `caveats` needs the cap
     // that was applied, and it cannot read it back off the table.
     let limits = IngestLimits::default();
-    let table = match cache.get(&key).await {
-        Some(hit) => hit,
-        None => {
-            let bytes = download(&url).await?;
-            let table = tn_tabular::parse(&bytes, format, &limits)?;
-            let _ = cache.insert_complete(&key, table.clone()).await;
-            tn_cache::Cached {
-                value: table,
-                freshness: tn_cache::Freshness::Fresh,
-            }
-        }
-    };
+    let parse_with = limits.clone();
+    // Cloned because `url` is still needed below, for provenance and for the
+    // `source_url` the caller is shown.
+    let fetch_from = url.clone();
+
+    // `get_or_refresh` rather than `get` and a hand-rolled miss, which is what
+    // this was. The other six cache reads in this workspace already call it,
+    // and being the odd one out cost three separate things:
+    //
+    // - **It said something untrue to the model.** `Caveat::Stale` renders as
+    //   "the portal did not answer a refresh". The old shape took a stale hit
+    //   unconditionally without ever asking the portal, so the sentence
+    //   described an event that had not happened.
+    // - **A stale entry was never refreshed.** `presets::parsed_files` is 24
+    //   hours of TTL and 24 hours of grace; `Cache::get` returns `Stale` for
+    //   anything inside the grace, and the old `match` served it. Between hours
+    //   24 and 48 this tool returned yesterday's rows and never asked, *even
+    //   with the portal healthy*. `get_or_refresh` tries the refresh and falls
+    //   back to stale only when it fails, which is what the caveat claims.
+    // - **No single-flight.** Concurrent callers for one key now produce one
+    //   download. This is the site that fetches whole spreadsheets, so it was
+    //   the worst place in the family to be missing it.
+    let table = cache
+        .get_or_refresh(&key, || async move {
+            let bytes = download(&fetch_from).await?;
+            tn_tabular::parse(&bytes, format, &parse_with).map_err(ToolFailure::from)
+        })
+        .await?;
 
     let mut caveats = Vec::new();
     if let tn_cache::Freshness::Stale { age } = table.freshness {

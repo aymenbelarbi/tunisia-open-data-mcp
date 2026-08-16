@@ -196,3 +196,57 @@ fn no_binary_starts_its_own_transport() {
         }
     }
 }
+
+/// No tool reads a cache without offering to refresh it.
+///
+/// `Cache::get` returns a value inside the grace window marked
+/// `Freshness::Stale` and asks nothing of the portal. That is the right
+/// primitive for `get_or_refresh` to build on and the wrong one for a tool to
+/// call, because a tool that calls it serves stale data for the whole grace
+/// window without ever attempting a refresh — and then attaches
+/// `Caveat::Stale`, which tells the model *"the portal did not answer a
+/// refresh"* about a refresh that was never tried.
+///
+/// Six of the seven cache reads in this workspace already called
+/// `get_or_refresh`. The seventh was `read_tabular`, which fetches whole
+/// spreadsheets from portals characterised as flaky — so it was also the only
+/// one without single-flight, and the worst place in the family to lack it.
+///
+/// Scoped to `crates/*/src`, and `tn-cache` itself is exempt: `get` is its own
+/// primitive and `get_or_refresh` is built out of it.
+#[test]
+fn no_tool_reads_a_cache_without_offering_to_refresh_it() {
+    let root = root();
+    let mut sources = Vec::new();
+    rust_sources(&root.join("crates"), &mut sources);
+
+    let mut offenders = Vec::new();
+    for path in sources {
+        let relative = path
+            .strip_prefix(&root)
+            .unwrap_or(&path)
+            .display()
+            .to_string();
+        // The crate that defines the primitive, and its own tests.
+        if relative.starts_with("crates/tn-cache/") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).expect("the file reads");
+        for (n, line) in text.lines().enumerate() {
+            // `#[cfg(test)]` blocks legitimately read a cache directly to prove
+            // what survived a restart. Only non-test lines are of interest, and
+            // a whole-file scan cannot see module boundaries — so the narrow
+            // rule is: a line that reads a cache keyed by a `SafeKey`.
+            if line.contains("cache.get(&") || line.contains("parsed.get(&") {
+                offenders.push(format!("{relative}:{}", n + 1));
+            }
+        }
+    }
+
+    assert!(
+        offenders.is_empty(),
+        "these read a cache with `get`, which never refreshes and never \
+         single-flights — use `get_or_refresh`:\n  {}",
+        offenders.join("\n  ")
+    );
+}

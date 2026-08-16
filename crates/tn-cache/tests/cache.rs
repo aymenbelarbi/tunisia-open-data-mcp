@@ -295,6 +295,55 @@ async fn a_fresh_hit_never_calls_the_refresher() {
     assert_eq!(hit.value, 1);
 }
 
+/// A stale hit refreshes; it is not simply served.
+///
+/// The counterpart to `a_stale_but_complete_value_is_served_when_a_refresh_fails`,
+/// and the half that was missing. Serving stale is the **fallback**, not the
+/// behaviour — a reader who saw only that test could conclude that anything
+/// inside the grace window is returned as-is.
+///
+/// `tn-ckan-server`'s `read_tabular` concluded exactly that. It called `get`
+/// and served whatever came back, so with a 24-hour TTL and 24 hours of grace
+/// it returned yesterday's spreadsheet for a full day without ever asking the
+/// portal — while attaching a caveat that says *"the portal did not answer a
+/// refresh"*. Nothing here contradicted it, because nothing here stated the
+/// rule from this side.
+#[tokio::test]
+async fn a_stale_hit_is_refreshed_rather_than_served_when_the_portal_answers() {
+    let clock = Arc::new(ManualClock::new(1_700_000_000));
+    let cache: Cache<u32> = Cache::in_memory_with_clock(policy(), clock.clone());
+    let key = validate::cache_key("tabular-resource").unwrap();
+
+    cache.insert_complete(&key, 1).await.unwrap();
+
+    // Past the 60-second TTL, inside the 600 seconds of grace: `get` alone
+    // would hand this back.
+    clock.advance_secs(120);
+    let stale = cache
+        .get(&key)
+        .await
+        .expect("still inside the grace period");
+    assert!(stale.freshness.is_stale());
+    assert_eq!(stale.value, 1, "and `get` would have served it");
+
+    let calls = Arc::new(AtomicUsize::new(0));
+    let counter = Arc::clone(&calls);
+    let hit = cache
+        .get_or_refresh(&key, || async move {
+            counter.fetch_add(1, Ordering::SeqCst);
+            Ok::<u32, String>(2)
+        })
+        .await
+        .unwrap();
+
+    assert_eq!(calls.load(Ordering::SeqCst), 1, "the portal was asked");
+    assert_eq!(hit.value, 2, "and its answer is what the caller gets");
+    assert!(
+        !hit.freshness.is_stale(),
+        "a value that was just refreshed is not stale, and must not carry the caveat"
+    );
+}
+
 // ------------------------------------------------------------ never-cache
 
 #[tokio::test]
