@@ -578,6 +578,39 @@ pub async fn read_pdf(
     Ok(finish(result, profile, Some(&url), caveats))
 }
 
+/// File extensions that are not top-level domains, for [`host_is_really_a_filename`].
+///
+/// Deliberately excludes `zip` and `mov`, which really are gTLDs — a host
+/// ending in one of those is implausible but not impossible, and this list must
+/// never turn a working download into an error.
+const NOT_A_TLD: &[&str] = &[
+    "pdf", "csv", "xls", "xlsx", "doc", "docx", "ods", "odt", "ppt", "pptx", "rtf", "txt", "tsv",
+    "json", "geojson", "xml", "kml", "shp", "jpg", "jpeg", "png",
+];
+
+/// Is this "host" actually a filename the portal published where a URL belongs?
+///
+/// Measured 2026-08-16 by `resource_host_survey_live`: **eleven** resources across
+/// the national catalog carry URLs like `http://guide.pdf`, `http://plaintes.csv`
+/// and `http://-01.pdf` — a bare filename with a scheme glued on, which
+/// [`Url::parse`] accepts and reports a host for.
+///
+/// Without this check the caller is told **`HostNotAllowed`: guide.pdf**, which
+/// says this server's policy refused a host. It did not. The portal published a
+/// filename, there is no host, and no allowlist change could ever make that
+/// resource readable. Reporting our policy for someone else's data error is the
+/// same mistake as recording two portals as refusing connections when this
+/// client was rejecting their certificates.
+///
+/// Narrow on purpose: it matches the observed corruption and nothing else. A
+/// single-label host like `http://guide` is also nonsense but is left to the
+/// allowlist, because guessing at what is *not* a hostname in general is a much
+/// larger claim than reading a file extension.
+fn host_is_really_a_filename(host: &str) -> Option<&'static str> {
+    let extension = host.rsplit('.').next()?.to_ascii_lowercase();
+    NOT_A_TLD.iter().copied().find(|ext| *ext == extension)
+}
+
 /// Fetch a resource file through the allowlist.
 ///
 /// The client is built for the URL's **own** host rather than the portal's,
@@ -590,6 +623,25 @@ async fn download(url: &Url) -> Result<Vec<u8>, ToolFailure> {
             format!("download URL has no host: {}", redact_url(url)),
         )
     })?;
+
+    // Before the allowlist, because the allowlist's answer would be true and
+    // misleading. `UnsupportedResource` rather than `NotFound`: the dataset is
+    // real and its metadata is readable, and rather than `HostNotAllowed`
+    // because nothing about the host list is what went wrong. It is also
+    // correctly non-retryable — this cannot come right until the portal edits
+    // the record.
+    if let Some(extension) = host_is_really_a_filename(host) {
+        return Err(ToolFailure::new(
+            ToolErrorKind::UnsupportedResource,
+            format!(
+                "this resource's download URL is malformed upstream: the portal published \
+                 the filename `{host}` where a URL belongs, so it parses as a host ending \
+                 in `.{extension}`. Nothing can be fetched, and this is a defect in the \
+                 portal's record rather than a restriction of this server. The dataset's \
+                 other resources, if it has any, are unaffected."
+            ),
+        ));
+    }
 
     let client = PortalClient::for_host(
         host,
@@ -925,6 +977,70 @@ mod tests {
         let failure = download(&url).await.unwrap_err();
         assert_eq!(failure.kind(), ToolErrorKind::HostNotAllowed);
         assert!(!failure.kind().is_retryable());
+    }
+
+    #[tokio::test]
+    async fn a_filename_published_as_a_url_is_an_upstream_defect_not_our_policy() {
+        // Every one of these is a real resource URL from the national catalog,
+        // measured 2026-08-16. `Url::parse` accepts them and reports a host,
+        // so without the check the caller is told this server refused a host
+        // called `guide.pdf` — which blames our allowlist for the portal
+        // publishing a filename.
+        for raw in [
+            "http://guide.pdf",
+            "http://plaintes.csv",
+            "http://-01.pdf",
+            "http://-.docx",
+            "http://bibliotheque-cite-riadh.geojson",
+            "http://perimetre-communal_image-copie-2.jpg",
+            "http://monographieindustries-du-textile-et-de-lhabillement.pdf",
+        ] {
+            let url = Url::parse(raw).unwrap();
+            let failure = download(&url).await.unwrap_err();
+            assert_eq!(
+                failure.kind(),
+                ToolErrorKind::UnsupportedResource,
+                "{raw} should read as an upstream defect"
+            );
+            // The distinction only helps if the sentence carries it.
+            assert!(
+                failure.message().contains("malformed upstream"),
+                "{raw}: {}",
+                failure.message()
+            );
+            assert!(!failure.kind().is_retryable());
+        }
+    }
+
+    #[test]
+    fn a_real_host_is_never_mistaken_for_a_filename() {
+        // The check must not cost a single working download. Every allowlisted
+        // host, plus the shapes most likely to trip a naive extension rule.
+        for host in [
+            "catalog.data.gov.tn",
+            "catalog.agridata.tn",
+            "catalogue-data.transport.tn",
+            "www.openculture.gov.tn",
+            "dataportal.ins.tn",
+            "opendata.interieur.gov.tn",
+            "registre.data.gov.tn",
+            "www.environnement.gov.tn",
+            "www.marchespublics.gov.tn",
+            "s3-data.transport.tn",
+            "openbaladiati.tn",
+            "www.cmam.tn",
+            // A path with an extension is not a host with one.
+            "example.tn",
+            // Real gTLDs deliberately left out of the extension list.
+            "downloads.zip",
+            "clips.mov",
+        ] {
+            assert_eq!(
+                host_is_really_a_filename(host),
+                None,
+                "`{host}` is a hostname, not a filename"
+            );
+        }
     }
 
     #[tokio::test]

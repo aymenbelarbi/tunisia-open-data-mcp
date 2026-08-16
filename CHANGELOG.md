@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Fixed — a filename published as a URL was reported as our policy refusing a host
+
+Eleven resources on the national catalog carry URLs like `http://guide.pdf`,
+`http://plaintes.csv` and `http://-01.pdf` — a bare filename with a scheme glued on.
+`Url::parse` accepts those and reports a host, so the allowlist rejected them and the caller
+was told **`HostNotAllowed`: guide.pdf**.
+
+That sentence is true and it blames the wrong party. The portal published a filename where a
+URL belongs; there is no host, and no allowlist change could ever make the resource readable.
+Someone reading that error would reasonably ask an operator to allowlist `guide.pdf`.
+
+`read_tabular_resource` and `read_pdf_resource` now detect it before the allowlist and return
+`UnsupportedResource` — the kind that already means "exists, cannot be read in a useful form",
+and is already correctly non-retryable — with a message that says the record is malformed
+upstream and that the dataset's other resources are unaffected.
+
+The check is narrow on purpose: it matches a host whose last label is a file extension that
+is definitely not a TLD, and `zip` and `mov` are excluded because those really are gTLDs. A
+test asserts every allowlisted host, plus `downloads.zip` and `clips.mov`, is never mistaken
+for a filename — this must not cost a single working download.
+
 ### Added — the allowlist's own sampling, re-run for the first time
 
 `tn_http::allowlist` opens with a host distribution and the words *"which is where the list
