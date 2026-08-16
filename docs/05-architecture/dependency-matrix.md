@@ -19,7 +19,7 @@ flowchart TD
 
     BIN --> CKS["tn-ckan-server<br/><i>17 tools</i>"]
     BIN --> INS["tn-ins-client<br/><i>4 tools</i>"]
-    BIN --> HTML["tn-html-crawl<br/><i>2 tools</i>"]
+    BIN --> HTML["tn-html-crawl<br/><i>4 tools</i>"]
     BIN --> REM["tn-mcp-remote"]
 
     CKS --> CKC["tn-ckan-client"]
@@ -59,7 +59,7 @@ Edges point from dependant to dependency. Nothing points back up.
 | `tn-http` | `tn-mcp-common` *(feature `mcp`)* | The only crate that opens a socket to a portal. |
 | `tn-ckan-client` | `tn-http`, `tn-mcp-common` *(feature `mcp`)* | CKAN Action API, capability-detected. |
 | `tn-ins-client` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` | Client **and** the four INS tools. |
-| `tn-html-crawl` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Crawler **and** the two environment tools. |
+| `tn-html-crawl` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Crawler **and** four tools: two for environment, two for interior. |
 | `tn-ckan-server` | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Seventeen tools; four portals share it by profile. |
 | `servers/tn-*-mcp` | one server-side crate, plus `tn-mcp-remote` / `tn-observability` where the binary drives them | Binaries only. |
 

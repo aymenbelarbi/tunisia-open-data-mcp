@@ -43,15 +43,16 @@ to talk to.
 
 ## Adding more servers
 
-Each is a separate entry. The statistics and environment servers cover sources
-the CKAN portals do not:
+Each is a separate entry. The statistics, environment and interior servers cover
+sources the CKAN portals do not:
 
 ```json
 {
   "mcpServers": {
     "tn-opendata": { "command": "/usr/local/bin/tn-opendata-mcp" },
     "tn-ins": { "command": "/usr/local/bin/tn-ins-mcp" },
-    "tn-environnement": { "command": "/usr/local/bin/tn-environnement-mcp" }
+    "tn-environnement": { "command": "/usr/local/bin/tn-environnement-mcp" },
+    "tn-interieur": { "command": "/usr/local/bin/tn-interieur-mcp" }
   }
 }
 ```

@@ -97,10 +97,17 @@ Two sources are not CKAN portals at all and have their own binaries.
 
 Calls `list_ins_cubes`, then `describe_ins_cube` or `search_ins_indicators`.
 This portal is a Prognoz BI platform speaking plain XML over HTTP — no JSON, no
-REST, and no HTTPS, because port 443 resets. It exposes the catalogue and the
-indicator dictionary but **no observation tool**: the request schema for
-fetching actual numbers has not been determined, and shipping a tool built on a
-guess would produce a server that compiles and fails on first contact.
+REST, and no HTTPS, because port 443 resets. It exposes the catalogue, the indicator
+dictionary and the observations themselves — `get_ins_observations` returns the
+numbers. That tool was absent when this file was first written, and the sentence
+saying so outlived it.
+
+One caveat is worth knowing before you call it: a `<Dimension Id>` the portal
+does not recognise is **not rejected**. The filter is silently dropped and the
+whole cube comes back, `State="Success"` and all — 251,141 observations and 29 MB
+on `C_NSO`. `get_ins_observations` therefore resolves dimension ids from the
+cube's own declared dimensions and never from a tool argument; you supply element
+keys, not dimension ids.
 
 **Environment** (`tn-environnement-mcp`):
 

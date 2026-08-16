@@ -8,10 +8,27 @@
 - **Target language:** Rust
 - **Dependency model:** `html-crawl` — there is no API to adapt to.
 - **Scale:** 210 datasets
-- **Spec status:** **NO SERVER BUILT.** The portal was reachable on 2026-08-01 and stopped
-  answering from the development network by 2026-08-03 — `RECON-2026-08.md` § 6.2 records
-  transport failure after five attempts. Tracked in issue #33. The spec below is design
-  intent, not a description of shipped software.
+- **Spec status:** **BUILT** — `servers/tn-interieur-mcp`, shipped in M5 (issue #33).
+
+### 0.1 Implementation status
+
+| Prescribed | Shipped as | Note |
+|---|---|---|
+| Dataset discovery | `search_interior_datasets` | By title, type, category or producing directorate. Returns every filter value the catalogue actually uses. |
+| Dataset detail | `get_interior_dataset` | Metadata plus data tables, column names verbatim. |
+
+**The two-week gap between spec and server was our fault, not the portal's.** This block
+previously read *"transport failure after five attempts"* and cited `RECON-2026-08.md`
+§ 6.2 as evidence the portal had stopped answering. It had not. This client was rejecting
+the certificate: the leaf `CN=*.interieur.gov.tn` is issued by the Sectigo intermediate
+already vendored for `*.data.gov.tn`, and only the mapping in `TlsProfile::for_host` was
+missing. Measured 2026-08-15 — on `Standard` the client gets `UnknownIssuer`, on `Pinned`
+the listing page returns 51,946 bytes.
+
+Two behaviours of this portal are load-bearing and documented where they are handled: it
+resets HEAD requests, so probing uses GET throughout (`crates/tn-http/src/client.rs`), and
+at least one of its GET paths records a dataset rating, so the crawler must never follow
+it (`tests/conformance/tests/read_only.rs`).
 
 ## 1. Domain and use cases
 The interior ministry portal contains road safety, administrative division, municipal, regional, and mapping data.

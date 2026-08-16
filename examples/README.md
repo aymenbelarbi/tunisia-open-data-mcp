@@ -50,6 +50,7 @@ down. Given that three of the four are measurably flaky, that happens.
 | `tn-transport-mcp` | Transport |
 | `tn-ins-mcp` | National Institute of Statistics — a Prognoz BI platform, not CKAN |
 | `tn-environnement-mcp` | Ministry of Environment inventories — a scraped website, not CKAN |
+| `tn-interieur-mcp` | Ministry of the Interior — 210 datasets, a CakePHP site, not CKAN |
 
 The per-portal binaries exist for debugging and specialist installs. Install
 several at once if you like; they are separate MCP servers and do not conflict.

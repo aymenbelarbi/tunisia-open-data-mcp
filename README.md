@@ -34,24 +34,33 @@ government datasets list it under two spellings — each result names the datase
 came from, so you can see that rather than having it quietly deduplicated away.)*
 
 > **Status: alpha — v0.4.0 prepared, awaiting its tag.**
-> Eight server programs are built and serve **twenty-five tools** across seven portals. The
-> two that remained unreachable are reachable now; one portal is parked upstream. See
-> [open issues](../../issues) for what remains and
+> Eight server programs are built and serve **twenty-five tools** across seven portals. See
 > [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) for measured, dated evidence
-> about every portal.
+> about every portal, and [open issues](../../issues) for what remains.
 >
-> **No release has ever been published yet.** `v0.1.0`, `v0.2.0`, `v0.3.0` and now
-> `v0.4.0` were each prepared and each went untagged: the environment this project is
-> developed from can create and update branches but is refused when it creates a tag ref,
-> so the version has moved on four times without anything shipping. Everything else is
-> ready — the archive, its checksums, the SBOMs and the image all build and have been
-> rehearsed locally. If you are reading this inside a downloaded archive, the tag was
-> pushed from elsewhere and this paragraph is out of date.
-> `.github/workflows/tag.yml` exists to cut the tag from a runner instead — see
-> [`RELEASE.md`](docs/04-ops-reference/RELEASE.md) — but it has not run: GitHub is
-> refusing to allocate runners for this account. Until then the
-> [Releases page](../../releases) is empty and
-> [Option B](#option-b--build-from-source) is the way in.
+> **What is verified.** Every tool is exercised against the live portals. The release
+> archive builds and packages all eight binaries, its checksum verifies, and each binary
+> extracted from it answers MCP `initialize` reporting its version — rehearsed on
+> 2026-08-16, not asserted. All seven portals this family talks to have a recorded rate
+> measurement and a recorded TLS decision.
+>
+> **No release has been published yet.** `v0.1.0`, `v0.2.0`, `v0.3.0` and now `v0.4.0`
+> were each prepared and each went untagged, for one reason: the environment this project
+> is developed from can create and update branches but is **refused when it creates a tag
+> ref** (HTTP 403; deleting a ref is refused too, while creating a new *branch* succeeds —
+> so it is a guardrail on refspecs, not a network fault). A tag pushed from an ordinary
+> clone is enough; `release.yml` triggers on the tag, not on the push that carried it.
+> That still needs a runner, and GitHub is not currently allocating them for this account
+> ([#49](../../issues/49)). Until then the [Releases page](../../releases) is empty and
+> [Option B](#option-b--build-from-source) is the way in. If you are reading this inside a
+> downloaded archive, the tag was pushed from elsewhere and this paragraph is out of date.
+>
+> **Known gaps in the release pipeline**, none of which affect the binaries themselves:
+> the SBOM attestation binds one crate's dependency graph to archives holding all eight
+> ([#52](../../issues/52)), release notes do not include the changelog
+> ([#53](../../issues/53)), a pre-release tag would publish as latest
+> ([#54](../../issues/54)), and the publish and image jobs have never executed once
+> ([#55](../../issues/55)).
 
 ---
 
@@ -160,7 +169,7 @@ Things it **cannot** do, so you don't waste time trying:
 | Reading *scanned* PDFs | `read_pdf_resource` extracts text, but a PDF that is a photograph of a page has none. Measured: 28 of 29 sampled national-catalog PDFs do have a text layer. |
 | Arbitrary SQL against a dataset | The portal's SQL endpoint returns HTTP 500; it is also safer without it |
 | Writing, editing or uploading anything | Read-only by design |
-| Interior-ministry or business-register data | Those portals do not answer from CI; see [issues #33/#34](../../issues) |
+| Business-register data | `registre.data.gov.tn` holds 6 records, 3 of them test data — see [#34](../../issues/34). Interior-ministry data **is** supported: `tn-interieur-mcp`. |
 
 ---
 
@@ -202,6 +211,9 @@ flowchart LR
     subgraph ENV ["tn-environnement-mcp — 2 tools"]
         E1["inventories"]
     end
+    subgraph INT ["tn-interieur-mcp — 2 tools"]
+        N1["search / read<br/>interior datasets"]
+    end
 
     B1 --> P1["catalog.data.gov.tn<br/>2,897 datasets"]
     B1 --> P2["catalog.agridata.tn<br/>1,132 datasets"]
@@ -210,10 +222,12 @@ flowchart LR
     B2 --> P4
     I1 --> P5["dataportal.ins.tn<br/>78 cubes"]
     E1 --> P6["environnement.gov.tn<br/>7 workbooks"]
+    N1 --> P7["opendata.interieur.gov.tn<br/>210 datasets"]
 
     style BUNDLE fill:#e8f0fe,stroke:#4285f4
     style INS fill:#f3e8fd,stroke:#a142f4
     style ENV fill:#e6f4ea,stroke:#34a853
+    style INT fill:#fef7e0,stroke:#f9ab00
 ```
 
 ---
@@ -763,10 +777,15 @@ branches. A name does not identify an indicator; the key does. Always
 Every figure above is a measurement with a date, not an estimate — see
 [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md).
 
-**Not covered yet:** `opendata.interieur.gov.tn` (road safety, administrative divisions)
-and `registre.data.gov.tn` — neither answers from CI. `data.industrie.gov.tn` is down
-entirely (Drupal 7 with a failed database), but its 280 datasets are reachable through
-the national catalog.
+**Now covered:** `opendata.interieur.gov.tn` (road safety, administrative divisions, 210
+datasets) has its own server, `tn-interieur-mcp`, since M5. It was recorded here as
+unreachable for a fortnight on the strength of a failure that turned out to be this
+client's own TLS profile rather than the portal's — see `KNOWN-LIMITATIONS.md`.
+
+**Not covered:** `registre.data.gov.tn`, which holds 6 records of which 3 are test data.
+`data.industrie.gov.tn` is down entirely (Drupal 7 with a failed database) and
+`catalog.industrie.gov.tn` answers HTTP 301 to its own URL, an infinite redirect loop
+measured 2026-08-16; its 280 datasets are reachable through the national catalog.
 
 ---
 
@@ -890,7 +909,7 @@ likely to affect you:
 | `data.industrie.gov.tn` is down | Drupal 7 with a failed database. Its 280 datasets are reachable via the national catalog. |
 | `registre.data.gov.tn` is nearly empty | 6 records, 3 of them test data |
 | Spatial and temporal filters are sparse | `spatial_name` on ~1.8% of datasets, `spatial_level` ~7.2%, `temporal_frequency` ~21.7%. Any result using one carries a caveat saying how much of the catalog it excluded. |
-| Interior-ministry and business-register portals | Unreachable from CI; no server built ([#33](../../issues/33), [#34](../../issues/34)) |
+| Business-register portal | `registre.data.gov.tn`: no server built, 6 records ([#34](../../issues/34)). The interior ministry **is** served — `tn-interieur-mcp`, built in M5 ([#33](../../issues/33)). |
 
 ---
 
