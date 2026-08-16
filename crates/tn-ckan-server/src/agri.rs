@@ -40,7 +40,7 @@
 //!
 //! # Why not pin a resource map
 //!
-//! [`crate::culture`] and the transport stops pin resources because a handful
+//! [`crate::places`] and the transport stops pin resources because a handful
 //! of them hold nearly all the rows. Here the top fifteen cover barely half,
 //! and keyword classification is unreliable — `la-production-des-cereales`
 //! lands in "water" on a naive title match, because its columns mention

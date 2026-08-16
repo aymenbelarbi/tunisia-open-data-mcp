@@ -2,7 +2,7 @@
 //!
 //! # Why this is not a resource map
 //!
-//! [`crate::culture`] pins nine resources in a committed TOML because the
+//! [`crate::places`] pins nine resources in a committed TOML because the
 //! culture portal returns a different schema from almost every resource. The
 //! agriculture portal is worse in aggregate — a survey of 183 queryable
 //! resources found **151 distinct schemas**, one of them with mojibake'd Arabic

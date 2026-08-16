@@ -45,8 +45,8 @@ struct Module {
 /// forgotten in the other shows up rather than silently escaping a check.
 const MODULES: &[Module] = &[
     Module {
-        path: "crates/tn-ckan-server/src/discovery.rs",
-        source: include_str!("../../../crates/tn-ckan-server/src/discovery.rs"),
+        path: "crates/tn-ckan-server/src/catalog.rs",
+        source: include_str!("../../../crates/tn-ckan-server/src/catalog.rs"),
     },
     Module {
         path: "crates/tn-ckan-server/src/server.rs",
@@ -57,8 +57,8 @@ const MODULES: &[Module] = &[
         source: include_str!("../../../crates/tn-ckan-server/src/rows.rs"),
     },
     Module {
-        path: "crates/tn-ckan-server/src/culture.rs",
-        source: include_str!("../../../crates/tn-ckan-server/src/culture.rs"),
+        path: "crates/tn-ckan-server/src/places.rs",
+        source: include_str!("../../../crates/tn-ckan-server/src/places.rs"),
     },
     Module {
         path: "crates/tn-ckan-server/src/climate.rs",
@@ -73,8 +73,8 @@ const MODULES: &[Module] = &[
         source: include_str!("../../../crates/tn-ckan-server/src/taxi.rs"),
     },
     Module {
-        path: "crates/tn-html-crawl/src/server.rs",
-        source: include_str!("../../../crates/tn-html-crawl/src/server.rs"),
+        path: "crates/tn-html-crawl/src/environnement_server.rs",
+        source: include_str!("../../../crates/tn-html-crawl/src/environnement_server.rs"),
     },
     // Absent until 2026-08-16, so the interior server's provenance went
     // unchecked from the day it shipped — while calling `for_portal` twice.

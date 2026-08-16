@@ -102,12 +102,12 @@ always gets provenance and caveats alongside the data.
 
 | Model | Type, and where it lives | Tools returning it |
 |---|---|---|
-| A placed thing | `culture::Place`, in `culture::Places` | `find_cultural_sites`, `find_cultural_events`, `find_transport_stops` |
+| A placed thing | `places::Place`, in `places::Places` | `find_cultural_sites`, `find_cultural_events`, `find_transport_stops` |
 | A climate reading | `climate::Observation`, in `climate::Observations` | `get_climate_observations` |
 | A weather station | `climate::Station` with its `Measurement` list, in `climate::Stations` | `list_climate_stations` |
 | A collective-taxi line | `taxi::TaxiLine`, in `taxi::TaxiLines` | `find_taxi_lines` |
 | A queryable statistical table | `agri::DataTable`, in `agri::DataTables` | `find_crop_production_data`, `find_water_resource_data` |
-| A dataset, summarised | `discovery::DatasetSummary`, in `discovery::SearchResults` | `search_tunisian_open_data` |
+| A dataset, summarised | `catalog::DatasetSummary`, in `catalog::SearchResults` | `search_tunisian_open_data` |
 | A dataset, in full | `server::DatasetDetail` | `get_dataset_metadata` |
 | A resource's columns | `server::ResourceSchema` | `get_resource_schema` |
 | Rows from the DataStore | `rows::QueryResult`, whose `QueryOutcome` is `Rows` **or** `NotQueryable` | `query_tabular_dataset` |

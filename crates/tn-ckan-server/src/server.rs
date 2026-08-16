@@ -12,7 +12,7 @@ use tn_cache::{Clock as _, SystemClock};
 use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolFailure};
 use tn_mcp_security::{Budget, Sanitiser};
 
-use crate::discovery;
+use crate::catalog;
 use crate::profile::{DatastoreCoverage, PortalId, PortalProfile};
 use crate::registry::{PortalRegistry, PortalStatus};
 use crate::rows;
@@ -161,10 +161,10 @@ impl CkanMcpServer {
     )]
     pub async fn find_cultural_sites(
         &self,
-        Parameters(args): Parameters<crate::culture::FindArgs>,
-    ) -> Result<Json<ResultEnvelope<crate::culture::Places>>, ToolFailure> {
+        Parameters(args): Parameters<crate::places::FindArgs>,
+    ) -> Result<Json<ResultEnvelope<crate::places::Places>>, ToolFailure> {
         let client = self.registry.client(PortalId::Openculture)?;
-        crate::culture::find(&std::sync::Arc::new(client.clone()), "sites", &args)
+        crate::places::find(&std::sync::Arc::new(client.clone()), "sites", &args)
             .await
             .map(Json)
     }
@@ -180,10 +180,10 @@ impl CkanMcpServer {
     )]
     pub async fn find_cultural_events(
         &self,
-        Parameters(args): Parameters<crate::culture::FindArgs>,
-    ) -> Result<Json<ResultEnvelope<crate::culture::Places>>, ToolFailure> {
+        Parameters(args): Parameters<crate::places::FindArgs>,
+    ) -> Result<Json<ResultEnvelope<crate::places::Places>>, ToolFailure> {
         let client = self.registry.client(PortalId::Openculture)?;
-        crate::culture::find(&std::sync::Arc::new(client.clone()), "events", &args)
+        crate::places::find(&std::sync::Arc::new(client.clone()), "events", &args)
             .await
             .map(Json)
     }
@@ -202,7 +202,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<rows::PdfArgs>,
     ) -> Result<Json<ResultEnvelope<rows::PdfResult>>, ToolFailure> {
-        let id = discovery::portal_or_default(args.portal);
+        let id = catalog::portal_or_default(args.portal);
         let (client, profile) = self.portal(id)?;
         Ok(Json(rows::read_pdf(client, profile, &args).await?))
     }
@@ -218,10 +218,10 @@ impl CkanMcpServer {
     )]
     pub async fn find_transport_stops(
         &self,
-        Parameters(args): Parameters<crate::culture::FindArgs>,
-    ) -> Result<Json<ResultEnvelope<crate::culture::Places>>, ToolFailure> {
+        Parameters(args): Parameters<crate::places::FindArgs>,
+    ) -> Result<Json<ResultEnvelope<crate::places::Places>>, ToolFailure> {
         let client = self.registry.client(PortalId::Transport)?;
-        crate::culture::find_transport(&std::sync::Arc::new(client.clone()), &args)
+        crate::places::find_transport(&std::sync::Arc::new(client.clone()), &args)
             .await
             .map(Json)
     }
@@ -411,7 +411,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<PortalArgs>,
     ) -> Result<Json<ResultEnvelope<ThemeList>>, ToolFailure> {
-        let id = discovery::portal_or_default(args.portal);
+        let id = catalog::portal_or_default(args.portal);
         let (client, profile) = self.portal(id)?;
 
         // Theme slugs are portal-authored strings, short and tidy in practice
@@ -432,7 +432,7 @@ impl CkanMcpServer {
                     themes,
                 },
                 id.as_str(),
-                discovery::action_url(profile, "group_list"),
+                catalog::action_url(profile, "group_list"),
                 SystemClock.now_unix(),
             ),
             &clean,
@@ -454,7 +454,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<PortalArgs>,
     ) -> Result<Json<ResultEnvelope<OrganizationList>>, ToolFailure> {
-        let id = discovery::portal_or_default(args.portal);
+        let id = catalog::portal_or_default(args.portal);
         let (client, profile) = self.portal(id)?;
 
         let mut clean = Sanitiser::new(Budget::default());
@@ -472,7 +472,7 @@ impl CkanMcpServer {
                     organizations,
                 },
                 id.as_str(),
-                discovery::action_url(profile, "organization_list"),
+                catalog::action_url(profile, "organization_list"),
                 SystemClock.now_unix(),
             ),
             &clean,
@@ -493,11 +493,11 @@ impl CkanMcpServer {
     )]
     pub async fn search_tunisian_open_data(
         &self,
-        Parameters(args): Parameters<discovery::SearchArgs>,
-    ) -> Result<Json<ResultEnvelope<discovery::SearchResults>>, ToolFailure> {
-        let id = discovery::portal_or_default(args.portal);
+        Parameters(args): Parameters<catalog::SearchArgs>,
+    ) -> Result<Json<ResultEnvelope<catalog::SearchResults>>, ToolFailure> {
+        let id = catalog::portal_or_default(args.portal);
         let (client, profile) = self.portal(id)?;
-        Ok(Json(discovery::search(client, profile, &args).await?))
+        Ok(Json(catalog::search(client, profile, &args).await?))
     }
 
     /// Full metadata for one dataset.
@@ -512,9 +512,9 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<DatasetArgs>,
     ) -> Result<Json<ResultEnvelope<DatasetDetail>>, ToolFailure> {
-        let id = discovery::portal_or_default(args.portal);
+        let id = catalog::portal_or_default(args.portal);
         let (client, profile) = self.portal(id)?;
-        let dataset_id = discovery::checked_dataset_id(&args.dataset)?;
+        let dataset_id = catalog::checked_dataset_id(&args.dataset)?;
 
         let package = client.package_show(dataset_id).await?;
 
@@ -525,10 +525,10 @@ impl CkanMcpServer {
         let mut clean = Sanitiser::new(Budget::default());
         let notes = clean.optional(package.notes.as_deref());
 
-        let resources: Vec<discovery::ResourceSummary> = package
+        let resources: Vec<catalog::ResourceSummary> = package
             .resources
             .iter()
-            .map(|r| discovery::summarise_resource(r, &mut clean))
+            .map(|r| catalog::summarise_resource(r, &mut clean))
             .collect();
         let queryable = resources.iter().filter(|r| r.datastore_active).count();
 
@@ -565,7 +565,7 @@ impl CkanMcpServer {
             ResultEnvelope::for_portal(
                 detail,
                 id.as_str(),
-                discovery::action_url(profile, "package_show"),
+                catalog::action_url(profile, "package_show"),
                 SystemClock.now_unix(),
             ),
             &clean,
@@ -585,14 +585,14 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<ResourceArgs>,
     ) -> Result<Json<ResultEnvelope<ResourceSchema>>, ToolFailure> {
-        let id = discovery::portal_or_default(args.portal);
+        let id = catalog::portal_or_default(args.portal);
         let (client, profile) = self.portal(id)?;
-        let resource_id = discovery::checked_resource_id(&args.resource_id)?;
+        let resource_id = catalog::checked_resource_id(&args.resource_id)?;
 
         // Column names are whatever the publisher called their columns.
         let mut clean = Sanitiser::new(Budget::default());
         let resource = client.resource_show(resource_id).await?;
-        let summary = discovery::summarise_resource(&resource, &mut clean);
+        let summary = catalog::summarise_resource(&resource, &mut clean);
 
         // One row, purely to make the portal describe its own columns. Asking
         // for zero returns no `fields` on some CKAN versions in this family.
@@ -630,7 +630,7 @@ impl CkanMcpServer {
             ResultEnvelope::for_portal(
                 schema,
                 id.as_str(),
-                discovery::action_url(profile, "resource_show"),
+                catalog::action_url(profile, "resource_show"),
                 SystemClock.now_unix(),
             ),
             &clean,
@@ -659,7 +659,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<rows::QueryArgs>,
     ) -> Result<Json<ResultEnvelope<rows::QueryResult>>, ToolFailure> {
-        let id = discovery::portal_or_default(args.portal);
+        let id = catalog::portal_or_default(args.portal);
         let (client, profile) = self.portal(id)?;
         Ok(Json(rows::query_rows(client, profile, &args).await?))
     }
@@ -678,7 +678,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<rows::ReadArgs>,
     ) -> Result<Json<ResultEnvelope<rows::TabularResult>>, ToolFailure> {
-        let id = discovery::portal_or_default(args.portal);
+        let id = catalog::portal_or_default(args.portal);
         let (client, profile) = self.portal(id)?;
         Ok(Json(
             rows::read_tabular(client, profile, &self.parsed_files, &args).await?,
@@ -810,7 +810,7 @@ pub struct ResourceSchema {
     /// Portal the resource belongs to.
     pub portal: PortalId,
     /// The resource itself, including how to read it.
-    pub resource: discovery::ResourceSummary,
+    pub resource: catalog::ResourceSummary,
     /// Columns, empty when the resource is a plain file.
     pub fields: Vec<SchemaField>,
     /// Whether any schema was available.
@@ -874,7 +874,7 @@ pub struct DatasetDetail {
     /// How many resources have queryable rows.
     pub queryable_resource_count: usize,
     /// Every resource, with an `access` sentence naming the next tool.
-    pub resources: Vec<discovery::ResourceSummary>,
+    pub resources: Vec<catalog::ResourceSummary>,
 }
 
 // `router = self.tool_router` rather than the macro default, which is

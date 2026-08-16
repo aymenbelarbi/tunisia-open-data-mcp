@@ -12,24 +12,11 @@
 #![cfg(feature = "live-tests")]
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::print_stdout)]
 
-use std::sync::Arc;
+use tn_ckan_server::{FindArgs, PortalId};
 
-use tn_ckan_client::CkanClient;
-use tn_ckan_server::{FindArgs, PortalId, PortalProfile};
+mod common;
 
-/// Tunis, for radius searches.
-const TUNIS: (f64, f64) = (36.8065, 10.1815);
-
-async fn client() -> Option<Arc<CkanClient>> {
-    let profile = PortalProfile::of(PortalId::Openculture);
-    match CkanClient::connect(profile.client_config().expect("config")).await {
-        Ok(client) => Some(Arc::new(client)),
-        Err(e) => {
-            println!("openculture is not answering ({e}); skipping rather than failing");
-            None
-        }
-    }
-}
+use common::TUNIS;
 
 fn args() -> FindArgs {
     FindArgs {
@@ -50,7 +37,9 @@ fn args() -> FindArgs {
 #[tokio::test]
 #[ignore = "hits the live culture portal"]
 async fn account_for_what_each_resource_contributes() {
-    let Some(client) = client().await else { return };
+    let Some(client) = common::client(PortalId::Openculture).await else {
+        return;
+    };
     let map = tn_ckan_server::ResourceMap::openculture().expect("map");
 
     for collection in ["sites", "events"] {
@@ -86,7 +75,9 @@ async fn account_for_what_each_resource_contributes() {
 #[tokio::test]
 #[ignore = "hits the live culture portal"]
 async fn sites_come_back_named_and_placed() {
-    let Some(client) = client().await else { return };
+    let Some(client) = common::client(PortalId::Openculture).await else {
+        return;
+    };
 
     let envelope = tn_ckan_server::find_cultural(&client, "sites", &args())
         .await
@@ -140,7 +131,9 @@ async fn sites_come_back_named_and_placed() {
 #[tokio::test]
 #[ignore = "hits the live culture portal"]
 async fn events_come_back_from_every_pinned_resource() {
-    let Some(client) = client().await else { return };
+    let Some(client) = common::client(PortalId::Openculture).await else {
+        return;
+    };
 
     let envelope = tn_ckan_server::find_cultural(&client, "events", &args())
         .await
@@ -186,7 +179,9 @@ async fn events_come_back_from_every_pinned_resource() {
 #[tokio::test]
 #[ignore = "hits the live culture portal"]
 async fn a_radius_search_returns_only_what_is_inside_it() {
-    let Some(client) = client().await else { return };
+    let Some(client) = common::client(PortalId::Openculture).await else {
+        return;
+    };
 
     let near_tunis = FindArgs {
         near_latitude: Some(TUNIS.0),
@@ -235,7 +230,9 @@ async fn a_radius_search_returns_only_what_is_inside_it() {
 #[tokio::test]
 #[ignore = "hits the live culture portal"]
 async fn a_name_search_narrows_the_result() {
-    let Some(client) = client().await else { return };
+    let Some(client) = common::client(PortalId::Openculture).await else {
+        return;
+    };
 
     let bardo = FindArgs {
         query: Some("musee".to_owned()),

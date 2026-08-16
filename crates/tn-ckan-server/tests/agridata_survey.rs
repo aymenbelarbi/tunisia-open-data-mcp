@@ -31,8 +31,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use tn_ckan_client::{CkanClient, SearchQuery};
-use tn_ckan_server::{PortalId, PortalProfile};
+use tn_ckan_client::SearchQuery;
+use tn_ckan_server::PortalId;
 
 /// The terms reconnaissance confirmed return results, with the counts it saw.
 /// A term that now returns far fewer is itself a finding, so the expectation is
@@ -47,17 +47,7 @@ const TERMS: &[(&str, usize)] = &[
 /// Where the fixture lands, relative to the workspace root.
 const FIXTURE: &str = "../../fixtures/ckan/agridata_datastore_schemas.json";
 
-async fn client() -> Option<CkanClient> {
-    let profile = PortalProfile::of(PortalId::Agridata);
-    let config = profile.client_config().expect("config");
-    match CkanClient::connect(config).await {
-        Ok(client) => Some(client),
-        Err(e) => {
-            println!("agridata is not answering ({e}); nothing below can run");
-            None
-        }
-    }
-}
+mod common;
 
 /// One surveyed resource, as recorded in the fixture.
 #[derive(serde::Serialize)]
@@ -77,7 +67,9 @@ struct Surveyed {
 #[tokio::test]
 #[ignore = "hits the live agriculture portal"]
 async fn survey_every_queryable_resource_and_record_it() {
-    let Some(client) = client().await else { return };
+    let Some(client) = common::connect(PortalId::Agridata).await else {
+        return;
+    };
 
     let mut surveyed: Vec<Surveyed> = Vec::new();
     let mut seen_ids: BTreeSet<String> = BTreeSet::new();

@@ -1,4 +1,13 @@
-//! Cultural sites and events, from the pinned resources.
+//! Things with a location: monuments, festivals, bus stops.
+//!
+//! # This was `culture.rs`, and the name was wrong
+//!
+//! It has always also held `find_transport_stops` — a different portal, a
+//! different resource map — along with `FindArgs`, `Place` and `Places`, which
+//! `taxi.rs`, the transport portal's *other* module, does not use. So transport
+//! was split across two modules, one of them named for a different portal
+//! entirely. The name is now what the module is: everything this family returns
+//! that has a latitude and a longitude.
 //!
 //! # What these tools add over `search_tunisian_open_data`
 //!
@@ -8,10 +17,11 @@
 //! from one to the other means knowing which resource holds the rows, which
 //! column is the name, and that the latitude column is spelled `lattitude`.
 //!
-//! That knowledge lives in `resources/openculture.toml`, measured rather than
-//! guessed. These two tools are what it is for.
+//! That knowledge lives in `resources/openculture.toml` and
+//! `resources/transport.toml`, measured rather than guessed. These three tools
+//! are what it is for.
 //!
-//! # Why two tools and not one
+//! # Why sites and events are two tools and not one
 //!
 //! Sites are permanent — monuments, museums, libraries, archaeological sites.
 //! Events are dated and recurring. A single tool would either merge them, so

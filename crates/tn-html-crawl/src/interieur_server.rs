@@ -380,7 +380,7 @@ impl InterieurMcpServer {
             SystemClock.now_unix(),
         );
 
-        envelope = envelope.with_caveats(crate::server::text_caveats(&clean));
+        envelope = envelope.with_caveats(crate::environnement_server::text_caveats(&clean));
         if total_in_catalogue < EXPECTED_DATASETS {
             envelope = envelope.with_caveat(Caveat::PartialCoverage {
                 detail: format!(
@@ -508,7 +508,7 @@ impl InterieurMcpServer {
                     .to_owned(),
             });
         }
-        caveats.extend(crate::server::text_caveats(&clean));
+        caveats.extend(crate::environnement_server::text_caveats(&clean));
 
         Ok(Json(
             ResultEnvelope::for_portal(

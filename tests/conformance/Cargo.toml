@@ -10,6 +10,13 @@ authors.workspace = true
 publish = false
 
 [dependencies]
+# The lib builds all four servers for `surfaces()`, which both halves of the
+# split protocol suite need. `server` and `schemars` only: the lib does not
+# drive a client, so the client features stay in dev-dependencies below.
+rmcp = { workspace = true, features = ["server", "macros", "schemars"] }
+tn-ckan-server.workspace = true
+tn-html-crawl.workspace = true
+tn-ins-client.workspace = true
 
 [dev-dependencies]
 # The suites depend on this package's own lib for `root()` and the tree walks.

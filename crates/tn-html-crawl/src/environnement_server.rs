@@ -1,4 +1,8 @@
 //! The environment-ministry MCP server.
+//!
+//! This was `server.rs`, next to a sibling explicitly called
+//! `interieur_server.rs` — so the file that said which ministry it served was
+//! the one that did not need to, and the one that needed to said nothing.
 
 use std::sync::Arc;
 

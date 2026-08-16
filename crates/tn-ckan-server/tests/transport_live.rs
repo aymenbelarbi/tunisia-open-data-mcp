@@ -32,24 +32,12 @@
     clippy::print_stdout
 )]
 
-use std::sync::Arc;
-
-use tn_ckan_client::{CkanClient, SearchQuery};
+use tn_ckan_client::SearchQuery;
 use tn_ckan_server::{FindArgs, PdfArgs, PortalId, PortalProfile, TaxiArgs};
 
-/// Tunis, for radius searches.
-const TUNIS: (f64, f64) = (36.8065, 10.1815);
+mod common;
 
-async fn client(portal: PortalId) -> Option<Arc<CkanClient>> {
-    let profile = PortalProfile::of(portal);
-    match CkanClient::connect(profile.client_config().expect("config")).await {
-        Ok(client) => Some(Arc::new(client)),
-        Err(e) => {
-            println!("{portal:?} is not answering ({e}); skipping rather than failing");
-            None
-        }
-    }
-}
+use common::{TUNIS, client};
 
 // ------------------------------------------------------------------ stops
 

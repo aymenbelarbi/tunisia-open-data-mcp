@@ -1,4 +1,17 @@
-//! Finding datasets, and being honest about what a filter costs.
+//! Addressing a CKAN catalogue: finding datasets in one, and naming things in it.
+//!
+//! # This was `discovery.rs`, and the name covered a third of it
+//!
+//! Counted across the crate: of 28 references from other modules, 20 are to
+//! five shared utilities — `portal_or_default` (8), `action_url` (5),
+//! `checked_resource_id` (4), `summarise_resource` (2) and `checked_dataset_id`
+//! — and one is to `search`, the namesake. Every tool in this crate reaches in
+//! here to work out which portal it is talking to and how to address a resource
+//! on it, whether or not it searches for anything.
+//!
+//! Both halves are about the same thing, which is why they are still one
+//! module: how you locate something in a catalogue, and how you refer to it
+//! once you have.
 //!
 //! # Sparse filters are the trap here
 //!

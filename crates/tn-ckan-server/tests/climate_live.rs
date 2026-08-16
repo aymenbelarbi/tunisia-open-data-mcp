@@ -42,21 +42,9 @@
 )]
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
+use tn_ckan_server::{ObservationArgs, PortalId, StationArgs};
 
-use tn_ckan_client::CkanClient;
-use tn_ckan_server::{ObservationArgs, PortalId, PortalProfile, StationArgs};
-
-async fn client() -> Option<Arc<CkanClient>> {
-    let profile = PortalProfile::of(PortalId::Agridata);
-    match CkanClient::connect(profile.client_config().expect("config")).await {
-        Ok(client) => Some(Arc::new(client)),
-        Err(e) => {
-            println!("agridata is not answering ({e}); skipping rather than failing");
-            None
-        }
-    }
-}
+mod common;
 
 fn observation_args(station: &str, measurement: Option<&str>) -> ObservationArgs {
     ObservationArgs {
@@ -75,7 +63,9 @@ fn observation_args(station: &str, measurement: Option<&str>) -> ObservationArgs
 #[tokio::test]
 #[ignore = "hits the live agriculture portal, one request per station"]
 async fn every_measurement_the_portal_reports_is_one_the_tool_accepts() {
-    let Some(client) = client().await else { return };
+    let Some(client) = common::client(PortalId::Agridata).await else {
+        return;
+    };
 
     let envelope = tn_ckan_server::list_climate_stations(&client, &StationArgs::default())
         .await
@@ -191,7 +181,9 @@ async fn every_measurement_the_portal_reports_is_one_the_tool_accepts() {
 #[tokio::test]
 #[ignore = "hits the live agriculture portal"]
 async fn both_temperature_families_return_their_own_data() {
-    let Some(client) = client().await else { return };
+    let Some(client) = common::client(PortalId::Agridata).await else {
+        return;
+    };
 
     let envelope = tn_ckan_server::list_climate_stations(&client, &StationArgs::default())
         .await
@@ -242,7 +234,9 @@ async fn both_temperature_families_return_their_own_data() {
 #[tokio::test]
 #[ignore = "hits the live agriculture portal"]
 async fn an_unaccented_spelling_reaches_an_accented_measurement() {
-    let Some(client) = client().await else { return };
+    let Some(client) = common::client(PortalId::Agridata).await else {
+        return;
+    };
 
     let envelope = tn_ckan_server::list_climate_stations(&client, &StationArgs::default())
         .await
@@ -291,7 +285,9 @@ async fn an_unaccented_spelling_reaches_an_accented_measurement() {
 #[tokio::test]
 #[ignore = "hits the live agriculture portal"]
 async fn an_unknown_measurement_is_an_empty_answer_not_a_refusal() {
-    let Some(client) = client().await else { return };
+    let Some(client) = common::client(PortalId::Agridata).await else {
+        return;
+    };
 
     let envelope = tn_ckan_server::list_climate_stations(&client, &StationArgs::default())
         .await
@@ -323,7 +319,9 @@ async fn an_unknown_measurement_is_an_empty_answer_not_a_refusal() {
 #[tokio::test]
 #[ignore = "hits the live agriculture portal"]
 async fn readings_come_back_typed_and_within_their_station() {
-    let Some(client) = client().await else { return };
+    let Some(client) = common::client(PortalId::Agridata).await else {
+        return;
+    };
 
     let envelope = tn_ckan_server::list_climate_stations(&client, &StationArgs::default())
         .await

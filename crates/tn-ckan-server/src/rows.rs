@@ -33,7 +33,7 @@ use tn_mcp_security::{Budget, Sanitiser, redact_url};
 use tn_tabular::{Cell, IngestLimits, TabularFormat, TabularTable};
 use url::Url;
 
-use crate::discovery;
+use crate::catalog;
 use crate::profile::{PortalId, PortalProfile};
 
 /// The row window: 50 rows unasked, 500 at most.
@@ -191,7 +191,7 @@ pub(crate) async fn query_rows(
     profile: &PortalProfile,
     args: &QueryArgs,
 ) -> Result<ResultEnvelope<QueryResult>, ToolFailure> {
-    let resource_id = discovery::checked_resource_id(&args.resource_id)?;
+    let resource_id = catalog::checked_resource_id(&args.resource_id)?;
     let limit = ROWS.resolve(args.limit);
     let offset = args.offset.unwrap_or(0);
 
@@ -350,7 +350,7 @@ pub async fn read_tabular(
     cache: &Cache<TabularTable>,
     args: &ReadArgs,
 ) -> Result<ResultEnvelope<TabularResult>, ToolFailure> {
-    let resource_id = discovery::checked_resource_id(&args.resource_id)?;
+    let resource_id = catalog::checked_resource_id(&args.resource_id)?;
     let limit = ROWS.resolve_usize(args.limit);
     let offset = args.offset.unwrap_or(0) as usize;
 
@@ -504,7 +504,7 @@ pub async fn read_pdf(
     profile: &PortalProfile,
     args: &PdfArgs,
 ) -> Result<ResultEnvelope<PdfResult>, ToolFailure> {
-    let resource_id = discovery::checked_resource_id(&args.resource_id)?;
+    let resource_id = catalog::checked_resource_id(&args.resource_id)?;
     let pages = PAGES.resolve_usize(args.pages);
 
     let resource = client.resource_show(resource_id).await?;
@@ -683,7 +683,7 @@ fn finish<T>(
     // provenance with no `url` at all until 2026-08-04 — `from_url` is a
     // builder step, and this one was never written.
     let source = fetched.map_or_else(
-        || discovery::action_url(profile, "datastore_search"),
+        || catalog::action_url(profile, "datastore_search"),
         redact_url,
     );
     ResultEnvelope::for_portal(data, profile.id.as_str(), source, SystemClock.now_unix())

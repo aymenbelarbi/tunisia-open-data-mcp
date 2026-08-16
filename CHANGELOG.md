@@ -341,6 +341,58 @@ domain modules knew about the MCP return shape.
   four one-line bodies with four one-line accessors plus a trait definition.
 
 
+### Changed — three module names that described something other than their contents
+
+Mechanical renames, deliberately in their own commit so no behaviour change hides inside one.
+Each was confirmed by counting rather than by reading:
+
+- **`tn-ckan-server`'s `culture.rs` → `places.rs`.** It has always also held
+  `find_transport_stops`, along with `FindArgs`, `Place` and `Places`, which `taxi.rs` — the
+  transport portal's *other* module — does not use. Transport was split across two modules,
+  one of them named for a different portal.
+- **`tn-ckan-server`'s `discovery.rs` → `catalog.rs`.** Of 28 references from other modules,
+  20 are to five shared utilities (`portal_or_default` ×8, `action_url` ×5,
+  `checked_resource_id` ×4, `summarise_resource` ×2, `checked_dataset_id`) and one is to
+  `search`, its namesake. Both halves are about addressing a catalogue — finding something in
+  one, and naming it once you have — so it stays one module under a name that covers both.
+- **`tn-html-crawl`'s `server.rs` → `environnement_server.rs`.** Its sibling was already
+  `interieur_server.rs`, so the file that did not need to say which ministry it served was
+  the one that did.
+
+The module docs were rewritten with them, because two were wrong in the same way the names
+were: `culture.rs` opened *"Cultural sites and events"* and said *"These two tools"* about a
+module serving three across two portals.
+
+Nothing could have missed silently. `provenance.rs` and `sanitisation.rs` carry each module
+path **twice** — once as a display string and once inside `include_str!` — so a stale path is
+a compile error, and `every_module_path_a_document_names_exists` covers the documents;
+verified by pointing one at the old path and watching it name the file, the line and the
+path.
+
+### Changed — `protocol.rs` split at the seam it had already drawn
+
+994 lines with `// ---- documented counts` at line 378 is a file saying where to cut it. Above:
+what the servers advertise, read out of the binaries. Below, now `documented_counts.rs`: what
+the *prose* claims about them, read off disk and compared with the tree. The first fails when
+code changes; the second fails when code changes and prose does not.
+
+Only `surfaces()` crossed the line — twelve uses above, two below — and it has moved to the
+suite's own lib beside `root()`, which is where the previous cleanup put the other thing six
+of these files each had a copy of.
+
+### Changed — one client factory for the five live suites
+
+`climate_live.rs`, `culture_live.rs`, `transport_live.rs`, `agridata_survey.rs` and
+`openculture_survey.rs` each opened a portal client and skipped when it did not answer.
+`transport_live.rs` had already written the general version — it takes a `PortalId` — and the
+other four were that function with the argument frozen and the portal name typed into the
+message by hand; `TUNIS` was byte-identical, doc comment included, in two of them.
+
+They now share `tests/common/mod.rs`, which names the portal from `PortalId::as_str()` rather
+than from a literal. Its module doc states the uncomfortable part plainly: a skip returns
+green and looks exactly like a pass, so **a skip is not evidence the tools work**.
+
+
 ## v0.4.0 — 2026-08-16, the shippable release
 
 ### Fixed — the README inside every archive said the release did not exist

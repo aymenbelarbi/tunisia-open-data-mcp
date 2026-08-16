@@ -19,8 +19,18 @@
 //! put to, is the kind of duplication that produces a confusing message on the
 //! day something else is already broken.
 //!
-//! This crate exists only to hold that. It is `publish = false` and has no
-//! dependencies.
+//! # And now the four servers' surfaces
+//!
+//! Splitting `protocol.rs` — 994 lines, with a seam its own banner had already
+//! marked — left `surfaces()` needed on both sides of the cut. It builds all
+//! four servers in-process with nothing to connect to, which is a supported
+//! state rather than a compromise: `PortalRegistry::connect(&[])` must serve
+//! when every portal is down, so the tool surface, schemas and identity are all
+//! reachable without a single request. A conformance suite that needed live
+//! portals would be a suite that stops running the day a portal does.
+//!
+//! This crate is `publish = false` and every dependency it has is here for that
+//! function.
 
 // The suites that call this all carry the same allow, and it did not follow the
 // code when it moved: this is a library only in the Cargo sense — every caller
@@ -121,4 +131,56 @@ mod tests {
         markdown_sources(&root.join("docs"), &mut docs);
         assert!(docs.len() > 20, "only {} documents found", docs.len());
     }
+}
+
+/// One server's advertised surface, captured without any network.
+#[derive(Debug)]
+pub struct Surface {
+    /// The binary this surface belongs to.
+    pub server: &'static str,
+    /// Every tool it advertises, sorted by name.
+    pub tools: Vec<rmcp::model::Tool>,
+    /// What it says about itself at `initialize`.
+    pub info: rmcp::model::ServerInfo,
+}
+
+/// Build all four servers in-process and read their surfaces.
+///
+/// # Panics
+///
+/// If a server cannot be built, which would mean the family cannot start at all
+/// — nothing further in a conformance suite would be meaningful.
+pub async fn surfaces() -> Vec<Surface> {
+    use rmcp::ServerHandler as _;
+
+    let ckan = tn_ckan_server::CkanMcpServer::new(
+        "tn-opendata-mcp",
+        std::sync::Arc::new(tn_ckan_server::PortalRegistry::connect(&[]).await),
+    );
+    let ins = tn_ins_client::InsMcpServer::new().expect("INS server");
+    let env = tn_html_crawl::EnvironnementMcpServer::new().expect("environment server");
+    let interieur = tn_html_crawl::InterieurMcpServer::new().expect("interior server");
+
+    vec![
+        Surface {
+            server: "tn-opendata-mcp",
+            tools: ckan.tool_router_surface(),
+            info: ckan.get_info(),
+        },
+        Surface {
+            server: "tn-ins-mcp",
+            tools: ins.tool_router_surface(),
+            info: ins.get_info(),
+        },
+        Surface {
+            server: "tn-environnement-mcp",
+            tools: env.tool_router_surface(),
+            info: env.get_info(),
+        },
+        Surface {
+            server: "tn-interieur-mcp",
+            tools: interieur.tool_router_surface(),
+            info: interieur.get_info(),
+        },
+    ]
 }

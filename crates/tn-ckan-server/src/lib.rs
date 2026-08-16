@@ -44,10 +44,10 @@
 //! ```
 
 mod agri;
+mod catalog;
 mod climate;
 mod columns;
-mod culture;
-mod discovery;
+mod places;
 mod profile;
 mod registry;
 mod resource_map;
@@ -60,16 +60,16 @@ pub use agri::{
     CROP_PRODUCTION, DataArgs, DataTable, DataTables, Subject, WATER_RESOURCES,
     find_tables as find_agricultural_tables,
 };
+pub use catalog::{DatasetSummary, ResourceSummary, SearchArgs, SearchResults};
 pub use climate::{
     Measurement, Observation, ObservationArgs, Observations, Station, StationArgs, Stations,
     list_stations as list_climate_stations, observations as climate_observations,
 };
 pub use columns::{Field, has_coordinates, resolve, resolve_all};
-pub use culture::{
+pub use places::{
     FindArgs, Place, Places, find as find_cultural, find_in as find_places,
     find_transport as find_transport_stops,
 };
-pub use discovery::{DatasetSummary, ResourceSummary, SearchArgs, SearchResults};
 pub use profile::{DatastoreCoverage, PortalId, PortalProfile};
 pub use registry::{PortalRegistry, PortalStatus};
 pub use resource_map::{

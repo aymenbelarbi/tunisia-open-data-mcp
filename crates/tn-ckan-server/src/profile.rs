@@ -89,7 +89,7 @@ impl PortalId {
     /// This is deliberately *not* a way around `for_portal`'s required URL. It
     /// supplies the one URL that is always right for a whole-portal answer —
     /// the base URL — and a tool that read a specific resource must still cite
-    /// that resource, which `rows::finish` and `culture.rs` do.
+    /// that resource, which `rows::finish` and `places.rs` do.
     #[must_use]
     pub fn envelope<T>(self, data: T) -> ResultEnvelope<T> {
         ResultEnvelope::for_portal(

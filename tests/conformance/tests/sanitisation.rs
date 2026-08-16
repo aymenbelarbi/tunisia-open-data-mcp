@@ -103,8 +103,8 @@ const ASSEMBLERS: &[Assembler] = &[
     Assembler {
         tool: "search_tunisian_open_data",
         modules: &[Module {
-            path: "crates/tn-ckan-server/src/discovery.rs",
-            source: include_str!("../../../crates/tn-ckan-server/src/discovery.rs"),
+            path: "crates/tn-ckan-server/src/catalog.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/catalog.rs"),
         }],
         portal_text: true,
     },
@@ -178,24 +178,24 @@ const ASSEMBLERS: &[Assembler] = &[
     Assembler {
         tool: "find_cultural_sites",
         modules: &[Module {
-            path: "crates/tn-ckan-server/src/culture.rs",
-            source: include_str!("../../../crates/tn-ckan-server/src/culture.rs"),
+            path: "crates/tn-ckan-server/src/places.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/places.rs"),
         }],
         portal_text: true,
     },
     Assembler {
         tool: "find_cultural_events",
         modules: &[Module {
-            path: "crates/tn-ckan-server/src/culture.rs",
-            source: include_str!("../../../crates/tn-ckan-server/src/culture.rs"),
+            path: "crates/tn-ckan-server/src/places.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/places.rs"),
         }],
         portal_text: true,
     },
     Assembler {
         tool: "find_transport_stops",
         modules: &[Module {
-            path: "crates/tn-ckan-server/src/culture.rs",
-            source: include_str!("../../../crates/tn-ckan-server/src/culture.rs"),
+            path: "crates/tn-ckan-server/src/places.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/places.rs"),
         }],
         portal_text: true,
     },
@@ -243,16 +243,16 @@ const ASSEMBLERS: &[Assembler] = &[
     Assembler {
         tool: "list_environment_inventories",
         modules: &[Module {
-            path: "crates/tn-html-crawl/src/server.rs",
-            source: include_str!("../../../crates/tn-html-crawl/src/server.rs"),
+            path: "crates/tn-html-crawl/src/environnement_server.rs",
+            source: include_str!("../../../crates/tn-html-crawl/src/environnement_server.rs"),
         }],
         portal_text: true,
     },
     Assembler {
         tool: "read_environment_inventory",
         modules: &[Module {
-            path: "crates/tn-html-crawl/src/server.rs",
-            source: include_str!("../../../crates/tn-html-crawl/src/server.rs"),
+            path: "crates/tn-html-crawl/src/environnement_server.rs",
+            source: include_str!("../../../crates/tn-html-crawl/src/environnement_server.rs"),
         }],
         portal_text: true,
     },
@@ -314,8 +314,8 @@ const ASSEMBLERS: &[Assembler] = &[
             // of that helper is exactly the shape of defect this suite exists
             // to catch.
             Module {
-                path: "crates/tn-html-crawl/src/server.rs",
-                source: include_str!("../../../crates/tn-html-crawl/src/server.rs"),
+                path: "crates/tn-html-crawl/src/environnement_server.rs",
+                source: include_str!("../../../crates/tn-html-crawl/src/environnement_server.rs"),
             },
         ],
         portal_text: true,
@@ -328,8 +328,8 @@ const ASSEMBLERS: &[Assembler] = &[
                 source: include_str!("../../../crates/tn-html-crawl/src/interieur_server.rs"),
             },
             Module {
-                path: "crates/tn-html-crawl/src/server.rs",
-                source: include_str!("../../../crates/tn-html-crawl/src/server.rs"),
+                path: "crates/tn-html-crawl/src/environnement_server.rs",
+                source: include_str!("../../../crates/tn-html-crawl/src/environnement_server.rs"),
             },
         ],
         portal_text: true,

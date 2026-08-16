@@ -17,14 +17,17 @@
 //! its markup, the ministry did not delete its data.
 
 mod environnement;
+mod environnement_server;
 mod error;
 mod harvest;
 mod interieur;
 mod interieur_server;
 mod mcp;
-mod server;
 
 pub use environnement::{EXPECTED_WORKBOOKS, EnvironnementClient, HOST, OPEN_DATA_PAGE, Workbook};
+pub use environnement_server::{
+    EnvironnementMcpServer, InventoryTable, ReadArgs, WorkbookList, WorkbookSummary,
+};
 pub use error::CrawlError;
 pub use harvest::{Expectation, Link, harvest_files, harvest_links};
 pub use interieur::{
@@ -36,4 +39,3 @@ pub use interieur_server::{
     DatasetArgs, DatasetSearch, InterieurMcpServer, InteriorDataset, InteriorDatasetDetail,
     MetadataField, PublishedFile, PublishedTable, SearchArgs,
 };
-pub use server::{EnvironnementMcpServer, InventoryTable, ReadArgs, WorkbookList, WorkbookSummary};

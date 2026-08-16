@@ -19,8 +19,8 @@
 #![cfg(feature = "live-tests")]
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::print_stdout)]
 
-use tn_ckan_client::{CkanClient, SearchQuery};
-use tn_ckan_server::{PortalId, PortalProfile};
+use tn_ckan_client::SearchQuery;
+use tn_ckan_server::PortalId;
 
 /// The terms reconnaissance confirmed return results, with the counts it saw.
 /// A term that now returns far fewer is itself a finding.
@@ -31,22 +31,14 @@ const TERMS: &[(&str, usize)] = &[
     ("musee", 18),
 ];
 
-async fn client() -> Option<CkanClient> {
-    let profile = PortalProfile::of(PortalId::Openculture);
-    let config = profile.client_config().expect("config");
-    match CkanClient::connect(config).await {
-        Ok(client) => Some(client),
-        Err(e) => {
-            println!("openculture is not answering ({e}); nothing below can run");
-            None
-        }
-    }
-}
+mod common;
 
 #[tokio::test]
 #[ignore = "hits the live culture portal"]
 async fn survey_the_portal() {
-    let Some(client) = client().await else { return };
+    let Some(client) = common::connect(PortalId::Openculture).await else {
+        return;
+    };
 
     for (term, expected) in TERMS {
         let result = client
@@ -99,7 +91,9 @@ async fn print_real_column_names_of_every_queryable_resource() {
     // The part that matters. A `resources.toml` written from dataset titles
     // would compile and fail on first contact; only the DataStore's own field
     // list is evidence.
-    let Some(client) = client().await else { return };
+    let Some(client) = common::connect(PortalId::Openculture).await else {
+        return;
+    };
 
     let mut seen = 0_usize;
     for (term, _) in TERMS {
