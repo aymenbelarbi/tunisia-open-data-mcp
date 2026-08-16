@@ -7,7 +7,7 @@ population do between 2000 and 2014?"* and get an answer taken from the governme
 own published data — with the source URL attached, so you can check it.
 
 This repository is a family of small programs (**MCP servers**) that connect an AI
-assistant to **six Tunisian government data portals**: roughly **4,500 datasets** and
+assistant to **seven Tunisian government data portals**: roughly **4,700 datasets** and
 **78 statistical cubes**. Written in Rust, distributed as self-contained binaries,
 **read-only by design** — they can look, they cannot touch.
 
@@ -776,14 +776,15 @@ branches. A name does not identify an indicator; the key does. Always
 | [www.openculture.gov.tn](http://www.openculture.gov.tn) | Museums, festivals, heritage, libraries | 328 datasets | not sampled | ⚠️ **plain HTTP only** |
 | [dataportal.ins.tn](http://dataportal.ins.tn) | National accounts, census, CPI, employment | 78 cubes, 7,361 indicators | n/a (not CKAN) | ⚠️ **plain HTTP only** |
 | [environnement.gov.tn](https://www.environnement.gov.tn/open-data) | Agency data inventories | 7 workbooks | n/a (plain website) | HTTPS |
+| [opendata.interieur.gov.tn](https://opendata.interieur.gov.tn) | Road safety, administrative divisions, municipal figures | 210 datasets | n/a (CakePHP, not CKAN) | HTTPS (pinned intermediate) |
 
 Every figure above is a measurement with a date, not an estimate — see
 [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md).
 
-**Now covered:** `opendata.interieur.gov.tn` (road safety, administrative divisions, 210
-datasets) has its own server, `tn-interieur-mcp`, since M5. It was recorded here as
-unreachable for a fortnight on the strength of a failure that turned out to be this
-client's own TLS profile rather than the portal's — see `KNOWN-LIMITATIONS.md`.
+The interior ministry is the newest row, and it spent a fortnight recorded here as
+unreachable on the strength of a failure that turned out to be this client's own TLS
+profile rather than the portal's — see `KNOWN-LIMITATIONS.md`. It is served by
+`tn-interieur-mcp`, built in M5.
 
 **Not covered:** `registre.data.gov.tn`, which holds 6 records of which 3 are test data.
 `data.industrie.gov.tn` is down entirely (Drupal 7 with a failed database) and

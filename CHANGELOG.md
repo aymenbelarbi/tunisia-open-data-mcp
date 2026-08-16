@@ -2,6 +2,51 @@
 
 ## Unreleased
 
+### Fixed — `tn-interieur-mcp` shipped without instrumentation, tracing or an output budget
+
+`InterieurMcpServer`'s `ServerHandler` impl had only `get_info` and **no `call_tool`
+override**, so `#[tool_handler]` generated the default and no call from that server ever
+reached `tn_mcp_common::dispatch`. No metrics, no `call_id` span, and no
+`Budget::max_response_bytes` on the response. It still held an `Arc<Metrics>`, and
+`tn-interieur-mcp`'s `main` still logged a snapshot of counters that were always empty.
+Shipped that way in v0.4.0.
+
+The cause was mechanical: the file was written by copying the environnement server and the
+copy stopped one method short. Nothing caught it because the instrumentation suite drove one
+server of four and `protocol.rs` checked tool *surfaces* rather than dispatch — and a server
+with no override still lists its tools, still answers them, and still passes every assertion
+about its catalogue.
+
+`every_server_routes_its_calls_through_dispatch` now covers all four, by calling an unknown
+tool name and asserting the metrics registry recorded something: `dispatch` files an
+unrecognised name under `UNKNOWN_TOOL` rather than dropping it, so the registry is non-empty
+exactly when dispatch was reached. No network, no per-server argument knowledge. Verified by
+removing the override again and watching it fail.
+
+### Fixed — five more places where a fact was stated instead of derived
+
+- **The archive README hard-coded its own counts.** `readme-for-archive.sh` printed "Eight
+  server programs, **twenty-five tools**, seven portals" as literal text — added in the same
+  change that removed a hard-coded server list from `package-release.sh`. It now counts
+  `servers/` and the golden tool surface. The portal count is gone rather than guarded:
+  nothing in the tree states it, so any number there was a literal wearing a guard's clothes.
+- **A shipped error named a script that does not exist.** `climate.rs` returned *"Re-run
+  `scripts/survey-agridata.sh`"* as drift remediation, in the binary, to a model. The script
+  is `survey-portal.sh agridata`. `every_script_this_repository_names_exists` now walks Rust
+  and markdown for `scripts/*.sh` paths and fails on any that is not in the tree.
+- **The README said six portals and seven portals**, eleven lines apart, because §8's table
+  had six rows with the interior ministry bolted on as prose underneath. It is a row now, and
+  the dataset figure moved from ~4,500 to ~4,700 to include its 210.
+- **`MCP-01` recorded `listorganizations` as *not built*** while it ships as
+  `list_organizations`. Every other "not built" row was cross-checked against the golden
+  surface and is accurate.
+- **The provenance ledger was checked one way only.** `interieur_server.rs` was in
+  `sanitisation.rs`'s list and absent from `provenance.rs`'s, so the interior server's results
+  were audited for sanitisation and never for provenance — from the day it shipped. A subset
+  check between two ledgers cannot see a module that is only in the other one, and the missing
+  half is always the one that catches the new thing. Both directions now.
+
+
 ## v0.4.0 — 2026-08-16, the shippable release
 
 ### Fixed — the README inside every archive said the release did not exist

@@ -376,3 +376,92 @@ async fn a_shared_registry_aggregates_across_servers() {
     first.cancel().await.ok();
     second.cancel().await.ok();
 }
+
+// ---------------------------------------------- every server, not just the CKAN one
+
+/// Every server in the family must route its calls through `dispatch`.
+///
+/// # The gap this closes
+///
+/// Everything above drives `CkanMcpServer` — one of four. On 2026-08-16
+/// `tn-interieur-mcp` was found shipping **without a `call_tool` override**:
+/// `#[tool_handler]` generated the default, so no call from it ever reached
+/// [`tn_mcp_common::dispatch`]. No metrics, no `call_id` span, and no response
+/// budget — on a server that had already shipped in v0.4.0. It still held an
+/// `Arc<Metrics>`, and its `main` still logged a snapshot of counters that were
+/// always empty.
+///
+/// Nothing caught it because the instrumentation suite tested one server and
+/// `protocol.rs` checked tool *surfaces* rather than dispatch. The per-server
+/// unit tests could not: a server with no override still lists its tools, still
+/// answers them, and still passes every assertion about its catalogue.
+///
+/// # Why an unknown tool name
+///
+/// It needs no network, no per-server argument knowledge, and no tool that
+/// succeeds offline. `dispatch` records an unrecognised name under
+/// [`tn_observability::UNKNOWN_TOOL`] rather than dropping it
+/// (`Metrics::record_call`), so *something* lands in the snapshot exactly when
+/// dispatch was reached. Without the override the call still fails — correctly,
+/// with a protocol error — and the registry stays empty. That difference is the
+/// whole test.
+#[tokio::test]
+async fn every_server_routes_its_calls_through_dispatch() {
+    use rmcp::ServiceExt as _;
+
+    async fn reaches_dispatch<S>(server: S, metrics: Arc<Metrics>) -> bool
+    where
+        S: rmcp::ServerHandler + Send + Sync + 'static,
+    {
+        let (server_io, client_io) = tokio::io::duplex(16 * 1024);
+        tokio::spawn(async move {
+            if let Ok(running) = server.serve(server_io).await {
+                let _ = running.waiting().await;
+            }
+        });
+        let client = ().serve(client_io).await.expect("client handshake");
+        // Expected to fail. The metrics registry, not the result, is the signal.
+        let _ = call(
+            &client,
+            "a_tool_that_does_not_exist",
+            serde_json::Map::new(),
+        )
+        .await;
+        client.cancel().await.ok();
+        !metrics.snapshot().tools.is_empty()
+    }
+
+    let ckan = CkanMcpServer::with_metrics(
+        "tn-opendata-mcp",
+        Arc::new(PortalRegistry::connect(&[]).await),
+        Arc::new(Metrics::new()),
+    );
+    let ckan_metrics = Arc::clone(ckan.metrics());
+    assert!(
+        reaches_dispatch(ckan, ckan_metrics).await,
+        "tn-ckan-server does not route through dispatch"
+    );
+
+    let environnement = tn_html_crawl::EnvironnementMcpServer::new().expect("server builds");
+    let environnement_metrics = Arc::clone(environnement.metrics());
+    assert!(
+        reaches_dispatch(environnement, environnement_metrics).await,
+        "tn-environnement-mcp does not route through dispatch"
+    );
+
+    let interieur = tn_html_crawl::InterieurMcpServer::new().expect("server builds");
+    let interieur_metrics = Arc::clone(interieur.metrics());
+    assert!(
+        reaches_dispatch(interieur, interieur_metrics).await,
+        "tn-interieur-mcp does not route through dispatch — it shipped this way in v0.4.0, \
+         with no metrics, no call_id span and no response budget. Add a `call_tool` override \
+         that calls `tn_mcp_common::dispatch`, as the other three servers do."
+    );
+
+    let ins = tn_ins_client::InsMcpServer::new().expect("server builds");
+    let ins_metrics = Arc::clone(ins.metrics());
+    assert!(
+        reaches_dispatch(ins, ins_metrics).await,
+        "tn-ins-mcp does not route through dispatch"
+    );
+}

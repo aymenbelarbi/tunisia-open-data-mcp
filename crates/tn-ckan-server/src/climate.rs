@@ -17,7 +17,7 @@
 //! call time from the dataset-name prefix, and a pinned map would be a file to
 //! maintain for no benefit. That is a measurement, not a convenience: see
 //! `fixtures/ckan/agridata_datastore_schemas.json` and
-//! `scripts/survey-agridata.sh`.
+//! `scripts/survey-portal.sh agridata`.
 //!
 //! The rest of the portal — water tables, fisheries, rainfall summaries — is
 //! **not** covered here for the same reason it is not covered by a map: 151
@@ -691,7 +691,7 @@ pub async fn observations(
             ),
         )
         .suggesting(
-            "Re-run scripts/survey-agridata.sh; the portal's long format may have changed.",
+            "Re-run `scripts/survey-portal.sh agridata`; the portal's long format may have changed.",
         ));
     }
 

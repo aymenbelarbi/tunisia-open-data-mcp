@@ -583,6 +583,33 @@ impl ServerHandler for InterieurMcpServer {
             .with_instructions(INSTRUCTIONS)
             .into_server_info()
     }
+
+    /// Defined by hand so the call is timed, counted and correlated; see
+    /// [`tn_mcp_common::dispatch`]. `#[tool_handler]` skips generating this
+    /// when the impl already has it.
+    ///
+    /// **This was missing, and shipped missing in v0.4.0.** Without it
+    /// `#[tool_handler]` generated the default, so no call from this server
+    /// reached `dispatch`: no metrics, no `call_id` span, and — the one that
+    /// matters to a caller — **no [`tn_mcp_security::Budget`] on the response**.
+    /// The server still held an `Arc<Metrics>` and `tn-interieur-mcp`'s `main`
+    /// still called `log_snapshot()` on it, printing a counter set that was
+    /// always empty.
+    ///
+    /// The cause was mechanical: this file was written by copying the
+    /// environnement server, and the copy stopped one method short. That is
+    /// exactly the failure `tn_mcp_common::instrument`'s module docs predict —
+    /// "a budget applied per tool is a budget a twenty-fourth tool will not
+    /// have" — and the reason the three non-CKAN binaries should share a
+    /// runtime rather than each carry their own copy of it.
+    async fn call_tool(
+        &self,
+        request: rmcp::model::CallToolRequestParams,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::CallToolResponse, rmcp::ErrorData> {
+        let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
+        tn_mcp_common::dispatch("tn-interieur-mcp", &self.metrics, &self.tool_router, call).await
+    }
 }
 
 #[cfg(test)]

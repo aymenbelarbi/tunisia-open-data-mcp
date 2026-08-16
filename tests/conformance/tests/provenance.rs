@@ -76,6 +76,14 @@ const MODULES: &[Module] = &[
         path: "crates/tn-html-crawl/src/server.rs",
         source: include_str!("../../../crates/tn-html-crawl/src/server.rs"),
     },
+    // Absent until 2026-08-16, so the interior server's provenance went
+    // unchecked from the day it shipped — while calling `for_portal` twice.
+    // `sanitisation.rs` had it; the cross-check below only ran one way, so the
+    // guard against the two ledgers drifting could not see the drift.
+    Module {
+        path: "crates/tn-html-crawl/src/interieur_server.rs",
+        source: include_str!("../../../crates/tn-html-crawl/src/interieur_server.rs"),
+    },
     Module {
         path: "crates/tn-ins-client/src/server.rs",
         source: include_str!("../../../crates/tn-ins-client/src/server.rs"),
@@ -191,6 +199,32 @@ fn the_two_ledgers_cover_the_same_modules() {
         missing.is_empty(),
         "these modules are checked for provenance but not for sanitisation: {missing:?}\n\
          Add them to ASSEMBLERS in sanitisation.rs, or say why they are exempt."
+    );
+
+    // And the other way, which is the direction that actually failed.
+    //
+    // Checking only `MODULES ⊆ sanitisation` means a module can be added to
+    // `sanitisation.rs` and never reach this file, and nothing notices — the
+    // subset relation still holds. That is precisely what happened to
+    // `interieur_server.rs`: listed there, absent here, so its results were
+    // audited for sanitisation and never for provenance, from the day it
+    // shipped. A one-way check between two ledgers is half a check, and the
+    // missing half is always the one that catches the new thing.
+    // Deduplicated: `ASSEMBLERS` is keyed by tool, so a module serving two
+    // tools is named twice and would otherwise be reported twice.
+    let unaudited: std::collections::BTreeSet<String> = SANITISATION_SUITE
+        .match_indices("path: \"crates/")
+        .filter_map(|(at, _)| {
+            let rest = SANITISATION_SUITE.get(at + "path: \"".len()..)?;
+            let path = rest.split('"').next()?;
+            (!MODULES.iter().any(|m| m.path == path)).then(|| path.to_owned())
+        })
+        .collect();
+
+    assert!(
+        unaudited.is_empty(),
+        "these modules are checked for sanitisation but not for provenance: {unaudited:?}\n\
+         Add them to MODULES here, or say why their results carry no provenance."
     );
 }
 

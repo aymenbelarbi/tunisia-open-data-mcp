@@ -259,3 +259,85 @@ fn the_interior_ministrys_rating_endpoint_is_named_somewhere_a_reader_will_find_
         "the module documentation must keep the count that justifies the ban"
     );
 }
+
+/// Every `scripts/…` path this codebase names must exist.
+///
+/// `climate.rs` told a caller, in a live remediation string on a drift error,
+/// to *"Re-run `scripts/survey-agridata.sh`"*. There has never been such a
+/// script. Someone hitting that error followed an instruction into nothing —
+/// and unlike a stale comment, this one was in the shipped binary, returned to
+/// a model as the suggested next step.
+///
+/// It reads Rust and markdown alike: a runbook naming a script that does not
+/// exist fails a reader exactly as hard.
+#[test]
+fn every_script_this_repository_names_exists() {
+    let root = root();
+    let mut sources = Vec::new();
+    rust_sources(&root, &mut sources);
+    let docs = ["README.md", "Claude.md", "CONTRIBUTING.md"];
+    for name in docs {
+        let path = root.join(name);
+        if path.is_file() {
+            sources.push(path);
+        }
+    }
+    markdown_sources(&root.join("docs"), &mut sources);
+
+    let mut missing = Vec::new();
+    for file in &sources {
+        // This file names the script that did not exist, on purpose, as the
+        // example — the same exemption `no_code_in_this_family_can_write_to_a_portal`
+        // takes for the forbidden strings it lists.
+        //
+        // Deliberately *not* a blanket comment exemption: the original defect
+        // appeared both in a shipped `.suggesting(...)` string and in a `//!`
+        // module doc, and exempting comments would have caught only one of them.
+        if file.ends_with("read_only.rs") {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        for (number, line) in text.lines().enumerate() {
+            for (at, _) in line.match_indices("scripts/") {
+                let rest = &line[at..];
+                let name: String = rest
+                    .chars()
+                    .take_while(|c| c.is_alphanumeric() || matches!(c, '/' | '-' | '_' | '.'))
+                    .collect();
+                if !name.ends_with(".sh") {
+                    continue;
+                }
+                if !root.join(&name).is_file() {
+                    missing.push(format!(
+                        "{}:{}: names `{name}`, which does not exist",
+                        file.strip_prefix(&root).unwrap_or(file).display(),
+                        number + 1
+                    ));
+                }
+            }
+        }
+    }
+
+    assert!(
+        missing.is_empty(),
+        "these name a script that is not in the tree:\n{}",
+        missing.join("\n")
+    );
+}
+
+/// Every `.md` under a directory, for the check above.
+fn markdown_sources(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            markdown_sources(&path, out);
+        } else if path.extension().is_some_and(|e| e == "md") {
+            out.push(path);
+        }
+    }
+}

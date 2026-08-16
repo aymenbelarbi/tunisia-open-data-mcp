@@ -32,12 +32,31 @@
 set -euo pipefail
 
 VERSION="${1:?usage: readme-for-archive.sh <version> [readme-path]}"
-README="${2:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/README.md}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+README="${2:-${ROOT}/README.md}"
 
 die() {
   echo "readme-for-archive: $*" >&2
   exit 1
 }
+
+# Counted from the tree, not typed here.
+#
+# The first version of this block printed "Eight server programs, **twenty-five
+# tools**, seven portals" as a literal — a hard-coded server count in a
+# packaging file, written in the same change that removed one from
+# `package-release.sh`. Neither documentation guard covers a shell script, so a
+# ninth server would have produced an archive holding nine binaries whose own
+# README said eight, with only the *repository* README failing the build.
+#
+# Digits rather than spelled numerals: `protocol.rs` already owns the one
+# speller in this repo and its doc comment records the two ways it has been got
+# wrong. A second one in awk is a divergence waiting to happen, and the count
+# guards check digits as well as words.
+SERVERS=$(find "${ROOT}/servers" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
+TOOLS=$(grep -cvE '^[[:space:]]*(#|$)' "${ROOT}/tests/conformance/golden/tool-surface.txt")
+[ "${SERVERS:-0}" -gt 0 ] || die "no server directories found — refusing to write a README claiming none"
+[ "${TOOLS:-0}" -gt 0 ] || die "no tools found in tool-surface.txt"
 
 for marker in release-status release-option-a; do
   grep -q "<!-- ${marker}:start -->" "$README" ||
@@ -49,12 +68,12 @@ done
 
 # `awk` rather than `sed`: the replacement spans lines and contains characters
 # (`&`, `/`, backslashes) that sed would interpret in the replacement text.
-awk -v version="$VERSION" '
+awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
   /<!-- release-status:start -->/ {
     print "> **This is release v" version " of the Tunisia government open-data MCP servers.**"
-    print "> Eight server programs, **twenty-five tools**, seven portals. You are reading the"
-    print "> README bundled with the archive; the repository version of this file describes"
-    print "> the state of development instead."
+    print "> " servers " server programs, **" tools " tools**. You are reading the README"
+    print "> bundled with the archive; the repository version of this file describes the"
+    print "> state of development instead."
     print ">"
     print "> **Verify what you downloaded** before installing it — see § 2. Each archive"
     print "> carries every binary listed in § 3 and needs nothing else installed."

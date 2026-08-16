@@ -142,3 +142,60 @@ fn packaging_generates_the_archive_readme_rather_than_copying_the_repository_one
         "package-release.sh copies the repository README again, which is the defect"
     );
 }
+
+/// The archive README's counts come from the tree, not from a literal.
+///
+/// The first version of `readme-for-archive.sh` printed "Eight server programs,
+/// **twenty-five tools**, seven portals" as text — a hard-coded server count in
+/// a packaging file, added in the same change that removed one from
+/// `package-release.sh`. Neither documentation guard reaches a shell script and
+/// the tests above check phrases, version and markers but never a number, so a
+/// ninth server would have shipped an archive holding nine binaries whose README
+/// said eight. Only the repository README would have failed the build.
+///
+/// This asserts the counts equal what the tree holds, so the literal cannot come
+/// back without failing.
+#[test]
+fn the_archive_readme_counts_what_the_tree_actually_holds() {
+    let readme = archive_readme("0.4.0");
+
+    let servers = std::fs::read_dir(root().join("servers"))
+        .expect("servers/ exists")
+        .filter_map(Result::ok)
+        .filter(|e| e.path().is_dir())
+        .count();
+    let tools = std::fs::read_to_string(root().join("tests/conformance/golden/tool-surface.txt"))
+        .expect("the golden surface exists")
+        .lines()
+        .filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with('#'))
+        .count();
+
+    assert!(
+        servers > 1 && tools > 1,
+        "the walk is broken: {servers}/{tools}"
+    );
+    assert!(
+        readme.contains(&format!("{servers} server programs")),
+        "the archive README does not say `{servers} server programs`, and servers/ holds {servers}"
+    );
+    assert!(
+        readme.contains(&format!("**{tools} tools**")),
+        "the archive README does not say `{tools} tools`, and the golden surface has {tools}"
+    );
+
+    // The portal count went out rather than being guarded: nothing in the tree
+    // states how many portals this family talks to, so any number there would be
+    // a literal wearing a guard's clothes.
+    //
+    // Scoped to the generated block. The body of the README discusses portals at
+    // length and must go on doing so; the claim being retired is the *count* in
+    // the one paragraph this script writes.
+    let block = readme
+        .split_once("**This is release v")
+        .map(|(_, rest)| rest.split_once("\n---").map_or(rest, |(b, _)| b))
+        .expect("the generated status block is present");
+    assert!(
+        !block.contains("portals"),
+        "the generated block states a portal count, which has no source in the tree:\n{block}"
+    );
+}

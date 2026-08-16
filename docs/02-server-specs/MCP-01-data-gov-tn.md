@@ -27,7 +27,7 @@ returns.
 | `readtabularresource` | `read_tabular_resource` | XLSX/XLS/CSV; reaches most of the rest |
 | `listthemes` | `list_themes` | Backed by `group_list`, never `national_theme` |
 | — | `list_portals` | Not in the spec. Added because a model needs to know which portals answered before it chooses one. |
-| `listorganizations` | *not built* | 220 organizations, but nothing asked for them; `search_tunisian_open_data` covers the use case |
+| `listorganizations` | `list_organizations` | Refused once on the grounds that search covered it; it does not — search matches dataset text, not publisher, and there was no way to learn a slug. Measured: 220 bodies nationally, 55 on agriculture. Built 2026-08-15; this row said *not built* until 2026-08-16 |
 | `getdownloadlink` | *not built* | The URL is already on every resource in `get_dataset_metadata`; a tool returning one field of another tool's output is a round trip for nothing |
 
 Renaming to `snake_case` was deliberate and applies family-wide: the conformance suite
