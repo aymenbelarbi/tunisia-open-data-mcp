@@ -103,9 +103,10 @@ capabilities at runtime rather than assuming parity with the 2.9/2.10 portals.
 - `datastore_search_sql`
 
 ### Denylisted endpoints
-- `datastore_create`
-- `datastore_upsert`
-- any write/delete operation
+- Every CKAN write action, and any write or delete operation. The enumerated list is
+  `FORBIDDEN` in [`tests/conformance/tests/read_only.rs`](../../tests/conformance/tests/read_only.rs),
+  which is executable; this section named two of the nine.
+- `datastore_search_sql` — HTTP 500 with an HTML body.
 
 ## 3. Data model
 ### Shared types

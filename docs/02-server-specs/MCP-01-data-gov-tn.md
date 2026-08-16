@@ -100,14 +100,12 @@ interoperability, not to reduce request count:
 `/catalog.json` returns 500 — do not use it.
 
 ### Excluded endpoints
-- `datastore_create`
-- `datastore_upsert`
-- `datastore_delete`
-- `package_create`
-- `package_update`
-- `package_delete`
-- `resource_create`
-- any authenticated write operation
+- Every CKAN write action, and any authenticated write operation. The enumerated list is
+  `FORBIDDEN` in [`tests/conformance/tests/read_only.rs`](../../tests/conformance/tests/read_only.rs),
+  which is executable; this section listed seven of the nine and the two it omitted are
+  both supported by this portal.
+- `datastore_search_sql` — HTTP 500 with an HTML body. See
+  [`ENDPOINT-REFERENCE.md`](../04-ops-reference/ENDPOINT-REFERENCE.md).
 
 ### Endpoint notes
 - Use `package_search` for listing and faceted discovery.

@@ -65,13 +65,23 @@ jobs:
       # `ajax_rating` is not a CKAN action: opendata.interieur.gov.tn records a
       # dataset rating from a GET, so a crawler that follows page links can write
       # to a government portal without ever naming a CKAN verb.
+      #
+      # Comment lines are exempt and `read_only.rs` is skipped entirely, matching
+      # the Rust twin exactly. Without those two exclusions this step matched ten
+      # lines of the repository's own documentation — the module doc in
+      # `tn-html-crawl` that explains why `ajax_rating` must never be requested,
+      # and the guard's own list — and would have failed the build the first time
+      # a runner ran it. The repair under that pressure is to delete the
+      # explanation, which is the only thing stopping the next person re-adding
+      # the call. The CKAN entries need no exemption: they carry the quotes an
+      # action name has in code, so prose can name them freely.
       - name: No portal write operations
         run: |
-          if grep -rInE --include='*.rs' \
+          if grep -rInE --include='*.rs' --exclude='read_only.rs' \
                -e '"(package|resource)_(create|update|delete)"' \
                -e '"datastore_(create|upsert|delete)"' \
                -e 'ajax_rating' \
-               . ; then
+               . | grep -vE ':[0-9]+:[[:space:]]*(//|\*[[:space:]])' ; then
             echo "::error::Portal write operation referenced in code. This family is read-only."
             exit 1
           fi

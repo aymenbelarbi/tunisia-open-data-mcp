@@ -41,8 +41,16 @@ datastore_search
 **`datastore_search_sql` is excluded.** On data.gov.tn it returns HTTP 500 with an HTML
 error page, not JSON. Do not implement it, and do not build a SQL guard for it.
 
-**Write operations are excluded family-wide**: `package_create/update/delete`,
-`resource_create`, `datastore_create/upsert/delete`, and any authenticated write.
+**Write operations are excluded family-wide**: every CKAN write action, any authenticated
+write, and `ajax_rating` — a plain GET on `opendata.interieur.gov.tn` that records a
+dataset rating, which is a write no CKAN-shaped list would ever have caught.
+
+The enumerated list is `FORBIDDEN` in
+[`tests/conformance/tests/read_only.rs`](../../tests/conformance/tests/read_only.rs), and
+it is deliberately not repeated here. This paragraph used to spell out seven of the ten
+entries — including omitting `ajax_rating`, the one entry that makes the list stop being
+CKAN-shaped, and so the one a reader consulting a ban list most needs to see. A list that
+is seven-tenths right reads exactly like a complete one.
 
 ### Which tool calls which endpoint
 

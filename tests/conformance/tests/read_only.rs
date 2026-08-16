@@ -218,6 +218,186 @@ fn documenting_a_banned_endpoint_is_allowed_but_calling_it_is_not() {
     );
 }
 
+/// Ways to stop verifying a TLS certificate, and why each is banned.
+///
+/// The workflow matches these with regexes; these are the literal shapes the
+/// code would actually take, which is what a Rust `contains` can check without
+/// a regex crate. `ServerCertVerifier for` rather than `impl ServerCertVerifier`
+/// so any path prefix — `rustls::client::danger::ServerCertVerifier` — is caught.
+const TLS_BYPASSES: &[Forbidden] = &[
+    Forbidden {
+        needle: "danger_accept_invalid_certs(",
+        reason: "accepts any certificate, including one presented by an interceptor",
+    },
+    Forbidden {
+        needle: "danger_accept_invalid_hostnames(",
+        reason: "accepts a valid certificate issued for a different host",
+    },
+    Forbidden {
+        needle: ".dangerous()",
+        reason: "the rustls escape hatch for installing a custom verifier",
+    },
+    Forbidden {
+        needle: "ServerCertVerifier for",
+        reason: "a hand-written verifier, which is how verification gets quietly skipped",
+    },
+];
+
+/// The TLS-bypass ban, moved where it can run.
+///
+/// This lived only in `ci.yml`, which is the state
+/// `no_code_in_this_family_can_write_to_a_portal` was written to end — and the
+/// lesson did not get generalised at the time, so this one and the
+/// `datastore_search_sql` ban stayed in YAML with no runner allocated. A guard
+/// that cannot run is not a guard, whatever it is guarding.
+///
+/// It matters more than the others. Two portals in this family are reached over
+/// a deliberately non-default TLS path — a pinned Sectigo intermediate for
+/// `*.data.gov.tn`, a TunTrust anchor for agridata and transport — and the
+/// tempting repair for any failure there is one line that turns verification
+/// off. `tls.rs` exists so the correct anchor is configured instead, and
+/// `crates/tn-http/src/tls.rs`'s decision table records which host gets which.
+#[test]
+fn no_code_in_this_family_bypasses_tls_verification() {
+    let root = root();
+    let mut files = Vec::new();
+    rust_sources(&root, &mut files);
+    assert!(
+        files.len() > 50,
+        "only {} Rust files found — the walk is broken",
+        files.len()
+    );
+
+    let mut violations = Vec::new();
+    for file in &files {
+        // This file names every bypass on purpose, as the list.
+        if file.ends_with("read_only.rs") {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        for (number, line) in text.lines().enumerate() {
+            let code = line.trim_start();
+            if code.starts_with("//") || code.starts_with("* ") {
+                continue;
+            }
+            for bypass in TLS_BYPASSES {
+                if line.contains(bypass.needle) {
+                    violations.push(format!(
+                        "{}:{}: `{}` — {}",
+                        file.strip_prefix(&root).unwrap_or(file).display(),
+                        number + 1,
+                        bypass.needle,
+                        bypass.reason
+                    ));
+                }
+            }
+        }
+    }
+
+    assert!(
+        violations.is_empty(),
+        "TLS verification is bypassed at a call site:\n{}\n\n\
+         Pin or trust the correct issuer instead — `crates/tn-http/src/tls.rs` holds the \
+         per-host decision table and `docs/06-runbooks/troubleshooting.md` the diagnosis.",
+        violations.join("\n")
+    );
+}
+
+/// And the same for the shell scripts, where `curl -k` is the one-line version.
+#[test]
+fn no_script_in_this_repository_disables_certificate_verification() {
+    let root = root();
+    let mut violations = Vec::new();
+    let Ok(entries) = std::fs::read_dir(root.join("scripts")) else {
+        panic!("scripts/ is readable");
+    };
+    let mut examined = 0usize;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().is_some_and(|e| e == "sh") {
+            examined += 1;
+            let Ok(text) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            for (number, line) in text.lines().enumerate() {
+                if line.trim_start().starts_with('#') {
+                    continue;
+                }
+                if !line.contains("curl") {
+                    continue;
+                }
+                if line.contains("--insecure") || line.contains(" -k ") || line.ends_with(" -k") {
+                    violations.push(format!(
+                        "{}:{}: {}",
+                        path.strip_prefix(&root).unwrap_or(&path).display(),
+                        number + 1,
+                        line.trim()
+                    ));
+                }
+            }
+        }
+    }
+
+    assert!(
+        examined > 1,
+        "examined {examined} scripts — the walk is broken"
+    );
+    assert!(
+        violations.is_empty(),
+        "a script invokes curl with certificate verification disabled:\n{}",
+        violations.join("\n")
+    );
+}
+
+/// `datastore_search_sql` is unusable upstream, so calling it is a bug.
+///
+/// It returns HTTP 500 with an HTML body on `data.gov.tn`. Matched with the
+/// quotes an action name carries in code, so `COMPATIBILITY.md` and the crate
+/// docs stay free to explain at length why it is absent — which they do, and
+/// which is the reason nobody re-adds it.
+///
+/// Like the TLS ban, this ran only in `ci.yml` until now.
+#[test]
+fn no_code_in_this_family_calls_datastore_search_sql() {
+    let root = root();
+    let mut files = Vec::new();
+    rust_sources(&root, &mut files);
+    assert!(
+        files.len() > 50,
+        "only {} Rust files found — the walk is broken",
+        files.len()
+    );
+
+    let mut violations = Vec::new();
+    for file in &files {
+        if file.ends_with("read_only.rs") {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        for (number, line) in text.lines().enumerate() {
+            if line.contains("\"datastore_search_sql\"") {
+                violations.push(format!(
+                    "{}:{}",
+                    file.strip_prefix(&root).unwrap_or(file).display(),
+                    number + 1
+                ));
+            }
+        }
+    }
+
+    assert!(
+        violations.is_empty(),
+        "`datastore_search_sql` is called at:\n{}\n\n\
+         It answers HTTP 500 with an HTML body on data.gov.tn. Use `datastore_search` \
+         filters instead.",
+        violations.join("\n")
+    );
+}
+
 #[test]
 fn the_workflow_still_carries_its_own_copy() {
     // Deliberately NOT extracted-and-deleted. The release-tag guards moved out
@@ -236,6 +416,9 @@ fn the_workflow_still_carries_its_own_copy() {
         r#""(package|resource)_(create|update|delete)""#,
         r#""datastore_(create|upsert|delete)""#,
         "ajax_rating",
+        // The two that were CI-only until the same argument was applied to them.
+        "danger_accept_invalid_",
+        r#""datastore_search_sql""#,
     ] {
         assert!(
             workflow.contains(pattern),
@@ -243,6 +426,43 @@ fn the_workflow_still_carries_its_own_copy() {
              not a redundant one"
         );
     }
+}
+
+/// The workflow's write-operation grep must exempt comments, as its twin does.
+///
+/// It did not, and it matched **ten lines of this repository's own
+/// documentation** — `tn-html-crawl/src/interieur.rs`'s module doc explaining
+/// why `ajax_rating` must never be requested, and eight lines of this very file.
+/// The step would have failed the build the first time a runner ran it, and the
+/// obvious repair under that pressure is to delete the explanation, which is the
+/// only thing that stops the next person re-adding the call.
+///
+/// Its Rust twin has exempted comments since it was written, for a reason stated
+/// there in as many words: *the difference between doing the thing and
+/// explaining why the thing is not done.* This holds the workflow to it.
+#[test]
+fn the_workflows_write_guard_exempts_comments_as_this_one_does() {
+    let workflow =
+        std::fs::read_to_string(root().join(".github/workflows/ci.yml")).expect("ci.yml exists");
+    let step = workflow
+        .split_once("- name: No portal write operations")
+        .and_then(|(_, rest)| rest.split_once("\n      - name:"))
+        .map_or_else(
+            || panic!("the write-operation step is present"),
+            |(step, _)| step.to_owned(),
+        );
+
+    assert!(
+        step.contains("grep -v"),
+        "ci.yml's write-operation step filters nothing out, so it matches the prose that \
+         documents the ban — ten lines of it when this was written. Exempt comment lines, \
+         the way `no_code_in_this_family_can_write_to_a_portal` does.\n\nThe step:\n{step}"
+    );
+    assert!(
+        step.contains("read_only.rs"),
+        "ci.yml's write-operation step does not exempt read_only.rs, which names every \
+         forbidden string on purpose because it is the list.\n\nThe step:\n{step}"
+    );
 }
 
 #[test]
@@ -257,6 +477,94 @@ fn the_interior_ministrys_rating_endpoint_is_named_somewhere_a_reader_will_find_
     assert!(
         here.contains("41 of the 101 recorded pages"),
         "the module documentation must keep the count that justifies the ban"
+    );
+}
+
+/// No document may enumerate a *subset* of the CKAN write actions.
+///
+/// Three did. `ENDPOINT-REFERENCE.md` claimed to state the family-wide
+/// exclusions and listed seven of ten, omitting `resource_update`,
+/// `resource_delete` and `ajax_rating` — the last being the one entry that made
+/// the list stop being CKAN-shaped, and so the one a reader consulting a ban
+/// list most needs. `MCP-01` listed seven of the nine CKAN actions on a portal
+/// that supports all nine; `MCP-05` listed two.
+///
+/// All three now point at `FORBIDDEN` above, which is executable and therefore
+/// cannot be seven-tenths right. The rule is all or nothing rather than
+/// all-always, because a spec discussing one action in prose is a different
+/// thing from a document publishing the ban list — and a guard that fires on
+/// true sentences is one people delete.
+///
+/// `ajax_rating` is not required: it is one portal's endpoint, and a CKAN spec
+/// has no business listing it. That asymmetry is exactly why the family-wide
+/// list belongs in one place.
+#[test]
+fn no_document_publishes_a_partial_copy_of_the_write_ban() {
+    const CKAN_WRITES: &[&str] = &[
+        "package_create",
+        "package_update",
+        "package_delete",
+        "resource_create",
+        "resource_update",
+        "resource_delete",
+        "datastore_create",
+        "datastore_upsert",
+        "datastore_delete",
+    ];
+
+    // Every needle above is in FORBIDDEN, so the two lists cannot drift apart.
+    for action in CKAN_WRITES {
+        assert!(
+            FORBIDDEN
+                .iter()
+                .any(|f| f.needle.trim_matches('"') == *action),
+            "`{action}` is checked here but is not in FORBIDDEN, so the guard and the ban \
+             disagree about what a write is"
+        );
+    }
+
+    let root = root();
+    let mut docs = Vec::new();
+    markdown_sources(&root.join("docs"), &mut docs);
+    assert!(
+        docs.len() > 10,
+        "found {} documents — walk broken",
+        docs.len()
+    );
+
+    let mut partial = Vec::new();
+    for doc in &docs {
+        let Ok(text) = std::fs::read_to_string(doc) else {
+            continue;
+        };
+        let named: Vec<&str> = CKAN_WRITES
+            .iter()
+            .copied()
+            .filter(|action| text.contains(action))
+            .collect();
+        if !named.is_empty() && named.len() < CKAN_WRITES.len() {
+            let absent: Vec<&str> = CKAN_WRITES
+                .iter()
+                .copied()
+                .filter(|a| !named.contains(a))
+                .collect();
+            partial.push(format!(
+                "{}: names {} of {}, missing {}",
+                doc.strip_prefix(&root).unwrap_or(doc).display(),
+                named.len(),
+                CKAN_WRITES.len(),
+                absent.join(", ")
+            ));
+        }
+    }
+
+    assert!(
+        partial.is_empty(),
+        "a document publishes part of the write ban:\n{}\n\n\
+         Point at `FORBIDDEN` in tests/conformance/tests/read_only.rs instead. Every copy \
+         of this list that has ever been written by hand was missing entries, and a ban \
+         list missing entries reads as complete.",
+        partial.join("\n")
     );
 }
 
