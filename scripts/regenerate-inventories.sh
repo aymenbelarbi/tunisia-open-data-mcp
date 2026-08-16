@@ -67,7 +67,7 @@ TARGETS="docs/05-architecture/repo-architecture.md"
 # is exactly the silent failure this whole mechanism exists to prevent.
 regions_for() {
   case "$1" in
-    docs/05-architecture/repo-architecture.md) echo "tests scripts workflows" ;;
+    docs/05-architecture/repo-architecture.md) echo "stamp fixtures tests scripts workflows" ;;
     *) die "no regions declared for '$1'" ;;
   esac
 }
@@ -165,8 +165,58 @@ render_workflows() {
   [ "$found" -gt 0 ] || die "no workflows found under .github/workflows/"
 }
 
+# The header counts. No date: a generator that stamps today can never satisfy
+# "regeneration is a no-op", and a freshness date is worthless once a test
+# proves freshness. `Last regenerated: 2026-08-16` is gone for that reason.
+render_stamp() {
+  local crates servers tools scripts workflows suites
+  crates=$(find crates -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
+  servers=$(find servers -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
+  tools=$(grep -cvE '^[[:space:]]*(#|$)' tests/conformance/golden/tool-surface.txt)
+  scripts=$(find scripts -maxdepth 1 -name '*.sh' | wc -l | tr -d ' ')
+  workflows=$(find .github/workflows -maxdepth 1 -name '*.yml' | wc -l | tr -d ' ')
+  suites=$(find tests/conformance/tests -maxdepth 1 -name '*.rs' | wc -l | tr -d ' ')
+  echo "Derived from the tree: ${crates} crates, ${servers} binaries, ${tools} tools,"
+  echo "${scripts} scripts, ${workflows} workflows, ${suites} conformance suites."
+  echo
+  echo 'Regenerate with `./scripts/regenerate-inventories.sh`.'
+  echo '`cargo test -p tn-conformance --test derived_docs` fails when this file is stale.'
+}
+
+# § 9. Directory names and file counts.
+#
+# The per-directory prose that used to live inside this fence moved below it:
+# "recorded Action API and DataStore responses" is judgement about what a
+# fixture is *for*, and nothing in the tree states it. The names and the counts
+# are what drifted — this listed seven directories while `fixtures/` held nine.
+render_fixtures() {
+  local dirs dir name count last noun
+  dirs=""
+  while IFS= read -r dir; do
+    dirs="${dirs}${dir}"$'\n'
+  done < <(find fixtures -mindepth 1 -maxdepth 1 -type d | LC_ALL=C sort)
+  [ -n "$dirs" ] || die "no fixture directories found under fixtures/"
+  last="$(printf '%s' "$dirs" | tail -1)"
+
+  echo '```text'
+  echo 'fixtures/'
+  printf '%s' "$dirs" | while IFS= read -r dir; do
+    name="$(basename "$dir")"
+    count=$(find "$dir" -type f | wc -l | tr -d ' ')
+    if [ "$count" -eq 1 ]; then noun="file"; else noun="files"; fi
+    if [ "$dir" = "$last" ]; then
+      printf '└── %-9s %s %s\n' "${name}/" "$count" "$noun"
+    else
+      printf '├── %-9s %s %s\n' "${name}/" "$count" "$noun"
+    fi
+  done
+  echo '```'
+}
+
 render_region() {
   case "$1" in
+    stamp) render_stamp ;;
+    fixtures) render_fixtures ;;
     tests) render_tests ;;
     scripts) render_scripts ;;
     workflows) render_workflows ;;

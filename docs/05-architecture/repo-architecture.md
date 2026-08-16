@@ -6,7 +6,13 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 `crates/*/Cargo.toml`, `servers/*/Cargo.toml`, `scripts/`, `.github/workflows/` and
 `tests/conformance/golden/tool-surface.txt` rather than editing by hand.
 
-Last regenerated: 2026-08-16, at eleven crates / eight binaries / twenty-five tools.
+<!-- derived-stamp:start -->
+Derived from the tree: 11 crates, 8 binaries, 25 tools,
+6 scripts, 7 workflows, 8 conformance suites.
+
+Regenerate with `./scripts/regenerate-inventories.sh`.
+`cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
+<!-- derived-stamp:end -->
 
 ## 1. Repository purpose
 
@@ -21,6 +27,7 @@ tn-gov-data-mcp/
 ├── Cargo.lock
 ├── rust-toolchain.toml   pins 1.94
 ├── deny.toml             cargo-deny policy
+├── .cargo/               registry and build configuration
 ├── Dockerfile            static binaries in a distroless image
 ├── README.md  LICENSE  CHANGELOG.md  CONTRIBUTING.md  SECURITY.md
 ├── CODE_OF_CONDUCT.md  CODEOWNERS  Claude.md
@@ -175,16 +182,27 @@ required CI — several portals are measurably flaky and would produce false fai
 
 ## 9. Fixtures
 
+<!-- derived-fixtures:start -->
 ```text
 fixtures/
-├── ckan/    recorded Action API and DataStore responses, plus the 87-resource survey
-├── ins/     GetData / GetDataBorders request+response pairs
-├── html/    ministry pages for the crawl tests
-├── xlsx/    real upstream spreadsheets, including the malformed ones
-├── csv/
-├── json/
-└── xml/
+├── ckan/     15 files
+├── csv/      2 files
+├── html/     2 files
+├── ins/      15 files
+├── json/     1 file
+├── portals/  3 files
+├── tls/      1 file
+├── xlsx/     2 files
+└── xml/      1 file
 ```
+<!-- derived-fixtures:end -->
+
+What each holds, which the tree does not state: `ckan/` is recorded Action API and DataStore
+responses plus the 87-resource survey; `ins/` is GetData / GetDataBorders request+response
+pairs; `html/` is ministry pages for the crawl tests; `xlsx/` is real upstream spreadsheets
+including the malformed ones; `portals/` is the concurrency-ladder measurements
+`rate_evidence.rs` checks the configured rates against; `tls/` is the recorded certificate
+chain `tuntrust_chain.rs` replays with no network.
 
 There is no `fixtures/sql/` — `datastore_search_sql` returns HTTP 500 upstream and is
 never called, so there is nothing to record.

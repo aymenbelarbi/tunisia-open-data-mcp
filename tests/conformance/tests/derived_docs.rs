@@ -31,7 +31,7 @@ const ARCHITECTURE: &str = "docs/05-architecture/repo-architecture.md";
 
 /// Every region the generator knows about. Kept here as well as in the script
 /// so a region added to one and not the other is caught from both sides.
-const REGIONS: &[&str] = &["tests", "scripts", "workflows"];
+const REGIONS: &[&str] = &["stamp", "fixtures", "tests", "scripts", "workflows"];
 
 fn generator() -> PathBuf {
     root().join("scripts/regenerate-inventories.sh")
@@ -225,5 +225,51 @@ fn no_count_of_a_generated_inventory_is_restated_in_prose() {
          The count belongs in the generated region, which cannot go stale. Keep the \
          reasoning, drop the number — every one of these was wrong when it was found.",
         offenders.join("\n  ")
+    );
+}
+
+/// § 2's layout tree stays hand-written, so this catches what it omits.
+///
+/// It is the one inventory in this document deliberately *not* generated. Its
+/// value is the annotations — "workspace: resolver 3, edition 2024, MSRV 1.88",
+/// "static binaries in a distroless image" — and none of that is in the tree.
+/// Generating the section would trade information for freshness.
+///
+/// The freshness is still worth having, so it is checked rather than rendered:
+/// every top-level directory must be named. It was already missing `.cargo/`
+/// when this was written. Files are not checked — a new dotfile is not
+/// architecture — and neither is the reverse direction, because the tree
+/// legitimately mentions things like `dist/` that are gitignored and absent.
+#[test]
+fn the_hand_written_layout_names_every_top_level_directory() {
+    let doc = std::fs::read_to_string(root().join(ARCHITECTURE)).expect("the doc exists");
+    let layout = doc
+        .split_once("## 2. Top-level layout")
+        .and_then(|(_, rest)| rest.split_once("\n## "))
+        .map(|(section, _)| section)
+        .expect("§ 2 is present");
+
+    let mut missing = Vec::new();
+    for entry in std::fs::read_dir(root()).expect("the workspace root reads") {
+        let entry = entry.expect("readable");
+        if !entry.path().is_dir() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        // Build output and VCS internals are not architecture.
+        if matches!(name.as_str(), "target" | ".git" | "dist" | "node_modules") {
+            continue;
+        }
+        if !layout.contains(&name) {
+            missing.push(name);
+        }
+    }
+    missing.sort();
+
+    assert!(
+        missing.is_empty(),
+        "§ 2's layout tree does not name {missing:?}. It is hand-written on purpose — its \
+         annotations are not derivable — so it has to be kept current by hand, and this is \
+         what says when."
     );
 }
