@@ -839,9 +839,11 @@ stdio mode.
 
 | Variable | Default | Effect |
 |---|---|---|
-| `TN_MCP_TOKEN` | **required** | Comma-separated bearer tokens, minimum length enforced. Generate with `openssl rand -hex 32`. **There is no way to disable authentication.** |
+| `TN_MCP_TOKEN` | **required** | Comma-separated bearer tokens, minimum length enforced. Generate with `openssl rand -hex 32`. |
+| `TN_MCP_AUTH` | `bearer` | `public` serves every request with no credential. Requires the next variable too, and refuses a token alongside it. See [Public mode](docs/04-ops-reference/DEPLOYMENT.md#public-mode) before using it. |
+| `TN_MCP_PUBLIC_ACK` | *(unset)* | Must be exactly `yes-serve-unauthenticated`. Refused on its own, and refuses `TN_MCP_AUTH=public` on its own. |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Listen address |
-| `TN_MCP_RPS` | `10` | Requests per second per client |
+| `TN_MCP_RPS` | `10` | Requests per second **across the server**, not per client — behind a proxy every request looks like it came from the proxy. In public mode this is the only thing protecting the portals. |
 | `TN_MCP_BURST` | `20` | Burst allowance |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` (4 MiB) | Maximum request body |
 | `TN_MCP_ALLOWED_HOSTS` | loopback only | `Host` header allowlist (DNS-rebinding defence) |

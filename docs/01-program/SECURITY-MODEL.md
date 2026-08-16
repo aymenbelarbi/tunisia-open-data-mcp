@@ -28,7 +28,7 @@ it and — the part usually left out — what it does **not** cover.
 | **Hidden state abuse** | No per-connection business state: the registry is built once at startup and read-only after, which the 2026-07-28 stateless core requires. Remote mode runs with `legacy_session_mode` off. | Nothing, at present — there is no session to abuse. SEP-2322 multi-round-trip would reintroduce this and its `requestState` must be treated as untrusted when it lands. |
 | **Path traversal** | Cache keys become filenames, so they are a `SafeKey` or they do not exist: `tn_mcp_security::validate::cache_key` rejects separators, `..`, absolute paths, NUL and control characters. Traversal is a type error, not a review comment. | Nothing known. The newtype is the boundary; a path built any other way would not compile against the cache API. |
 | **File-parser abuse** | Size caps before parsing, decompression ratio caps, and format sniffing before dispatch (`%PDF`, zip magic) so a mislabelled resource costs no parse. | Parser bugs in `calamine`, `lopdf` or `csv` themselves. Mitigated by caps, not eliminated; `unsafe_code = "forbid"` means a memory-safety bug there is not a memory-safety bug here. |
-| **Repeated-call DoS** | Per-portal rate limiting and retry-with-backoff in `tn-http`; per-call row and page budgets; **one response-byte ceiling for every tool**, enforced in `tn_mcp_common::dispatch` rather than per tool, because a limit each tool decides is a limit the next tool will not have. Remote mode adds per-client RPS, burst and body caps. | A caller with a valid token making expensive-but-legal calls. Remote mode's limits bound the rate, not the total cost. |
+| **Repeated-call DoS** | Per-portal rate limiting and retry-with-backoff in `tn-http`; per-call row and page budgets; **one response-byte ceiling for every tool**, enforced in `tn_mcp_common::dispatch` rather than per tool, because a limit each tool decides is a limit the next tool will not have. Remote mode adds RPS, burst and body caps at the edge — global rather than per client, because behind a proxy every request appears to come from the proxy. | A caller with a valid token making expensive-but-legal calls. Remote mode's limits bound the rate, not the total cost. In [public mode](../04-ops-reference/DEPLOYMENT.md#public-mode) that caller needs no token, and the edge limit becomes the only control. |
 | **Supply-chain compromise** | `cargo-deny` (licence allowlist, yanked = deny, no unknown registries) and `cargo-audit` in CI; CycloneDX SBOM and SLSA provenance on every release; `Cargo.lock` committed and `--locked` in release builds. | A compromise upstream of crates.io that predates the advisory. Provenance proves what *we* built, not that what we built was clean. |
 
 Two dependencies were added after this document was written, both deliberately:
@@ -143,6 +143,17 @@ Where portals expose XLSX, HTML, or similar files, parse them in small, isolated
 
 ## Authentication guidance
 Most Tunisian open-data portals are read-only public sources, but remote MCP deployments must still add authentication at the MCP edge.
+
+The reason is worth stating precisely, because "the data is already public" is the argument
+that ends with an open port. Authentication here protects nobody's secrets — there are none.
+It decides **who may spend the portals' capacity through this server's retries and caching**,
+and the INS portal has already gone down once during this project from unthrottled requests.
+
+There is one supported exception, [public mode](../04-ops-reference/DEPLOYMENT.md#public-mode),
+for hosted clients that cannot carry a bearer token at all. It requires two agreeing
+environment variables, refuses a token alongside it, announces itself at every startup and is
+reported by `/readyz`. The edge rate limit is unchanged there and becomes the only control, so
+a deployment using it belongs behind something that can drop packets.
 
 ## Approval guidance
 Avoid broad approval fatigue by keeping sensitive actions out of the default tool set.

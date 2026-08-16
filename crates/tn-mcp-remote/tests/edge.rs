@@ -34,15 +34,38 @@ impl ServerHandler for Bare {}
 /// Overrides go first because the lookup below returns the first match — the
 /// other order silently ignores every override, which cost one confusing test
 /// failure already.
+///
+/// The default token is injected only when the caller did not ask for public
+/// mode. `RemoteConfig::resolve` refuses the two together on purpose, and a
+/// helper that supplied a token unconditionally would make every public-mode
+/// test fail on the helper rather than on what it was testing.
 fn config(pairs: &[(&str, &str)]) -> RemoteConfig {
     let mut all = pairs.to_vec();
-    all.extend_from_slice(&[("TN_MCP_TOKEN", TOKEN), ("TN_MCP_BIND", "127.0.0.1:0")]);
+    if !pairs.iter().any(|(k, _)| *k == "TN_MCP_AUTH") {
+        all.push(("TN_MCP_TOKEN", TOKEN));
+    }
+    all.push(("TN_MCP_BIND", "127.0.0.1:0"));
     let owned: Vec<(String, String)> = all
         .iter()
         .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
         .collect();
     RemoteConfig::resolve(move |key| owned.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone()))
         .expect("valid configuration")
+}
+
+/// The two variables that open a server, as a caller passes them to [`config`].
+const PUBLIC: &[(&str, &str)] = &[
+    ("TN_MCP_AUTH", "public"),
+    ("TN_MCP_PUBLIC_ACK", tn_mcp_remote::PUBLIC_ACKNOWLEDGEMENT),
+];
+
+/// [`PUBLIC`] plus overrides, since a slice cannot be concatenated in a const.
+///
+/// Overrides go first, for the same reason they do in [`config`].
+fn public_with<'a>(extra: &[(&'a str, &'a str)]) -> Vec<(&'a str, &'a str)> {
+    let mut all = extra.to_vec();
+    all.extend_from_slice(PUBLIC);
+    all
 }
 
 /// Start a server on an ephemeral port and return its base URL.
@@ -324,6 +347,92 @@ async fn an_unauthenticated_flood_does_not_consume_the_quota() {
         200,
         "the flood spent someone else's quota"
     );
+}
+
+// ------------------------------------------------------------------ public mode
+
+#[tokio::test]
+async fn public_mode_serves_a_request_that_carries_no_credential() {
+    // The behaviour being added, and the reason it exists: a hosted client
+    // whose only documented choices are OAuth or nothing. Worth being able to
+    // point at, because every other test in this file is about refusing.
+    let (url, _metrics) = start(config(PUBLIC)).await;
+
+    let response = post(&url, None).await;
+    assert_eq!(
+        response.status(),
+        200,
+        "public mode did not reach the protocol"
+    );
+    assert!(
+        response
+            .text()
+            .await
+            .expect("body")
+            .contains("protocolVersion"),
+        "expected a real initialize result, not merely a non-401"
+    );
+}
+
+#[tokio::test]
+async fn public_mode_is_still_rate_limited() {
+    // The property that makes public mode survivable. Authentication was never
+    // what protected the portals — the limiter is — and with the credential
+    // gone it is the only thing left in front of four ministry websites.
+    //
+    // This is also the test that would fail if someone "optimised" the route by
+    // skipping the guard chain when there is nothing to authenticate.
+    let (url, _metrics) = start(config(&public_with(&[
+        ("TN_MCP_RPS", "1"),
+        ("TN_MCP_BURST", "1"),
+    ])))
+    .await;
+
+    let mut responses = Vec::new();
+    for _ in 0..8 {
+        responses.push(post(&url, None).await);
+    }
+
+    let limited = responses
+        .iter()
+        .find(|r| r.status() == 429)
+        .unwrap_or_else(|| {
+            panic!(
+                "an open server answered 8 unauthenticated requests at 1 rps without a 429, \
+                 so nothing is protecting the portals: {:?}",
+                responses
+                    .iter()
+                    .map(reqwest::Response::status)
+                    .collect::<Vec<_>>()
+            )
+        });
+    assert!(
+        limited.headers().contains_key("retry-after"),
+        "a 429 without Retry-After leaves a client guessing"
+    );
+}
+
+#[tokio::test]
+async fn the_readiness_body_says_which_mode_is_running() {
+    // A server that authenticates nothing behaves perfectly for everybody,
+    // which is precisely why it needs to be legible from outside. `/readyz` is
+    // where a monitor can see it without scraping a log.
+    for (configuration, expected) in [(config(&[]), "bearer"), (config(PUBLIC), "public")] {
+        let (url, _metrics) = start(configuration).await;
+        let report: serde_json::Value = client()
+            .get(format!("{url}/readyz"))
+            .send()
+            .await
+            .expect("readyz")
+            .json()
+            .await
+            .expect("json");
+
+        assert_eq!(
+            report.pointer("/auth").and_then(|s| s.as_str()),
+            Some(expected)
+        );
+    }
 }
 
 #[tokio::test]

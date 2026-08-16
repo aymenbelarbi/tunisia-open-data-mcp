@@ -94,19 +94,23 @@ export TN_MCP_TRANSPORT=http
 export TN_MCP_TOKEN="$(openssl rand -hex 32)"
 ```
 
-**The server refuses to start without a token, and there is no flag to disable
-authentication.** The upstream portals are public and keyless, so it is tempting
-to conclude there is nothing to protect. There is: this is a caching, retrying,
-rate-limited front end to four fragile ministry websites, and left open it is a
-convenient amplifier pointed at them. Tokens shorter than 32 characters are
-refused too — a guessable token is worse than an obvious hole, because the
-deployment looks solved and nobody audits it again.
+**The server refuses to start without a token.** The upstream portals are public
+and keyless, so it is tempting to conclude there is nothing to protect. There is:
+this is a caching, retrying, rate-limited front end to four fragile ministry
+websites, and left open it is a convenient amplifier pointed at them. Tokens
+shorter than 32 characters are refused too — a guessable token is worse than an
+obvious hole, because the deployment looks solved and nobody audits it again.
+
+There is exactly one way to serve without one, it is not a flag, and it is
+described under [Public mode](#public-mode) below.
 
 ### Settings
 
 | Variable | Default | Notes |
 |---|---|---|
 | `TN_MCP_TOKEN` | *required* | Comma-separated; every listed token is accepted |
+| `TN_MCP_AUTH` | `bearer` | `public` serves every request; needs the next variable too |
+| `TN_MCP_PUBLIC_ACK` | unset | Must be `yes-serve-unauthenticated`; refused alone |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Loopback until you say otherwise |
 | `TN_MCP_ALLOWED_HOSTS` | loopback only | `Host` allowlist; DNS-rebinding protection |
 | `TN_MCP_ALLOWED_ORIGINS` | none | `Origin` check, off unless set |
@@ -128,9 +132,9 @@ Two defaults are worth explaining:
 
 | Path | Auth | Purpose |
 |---|---|---|
-| `POST/GET/DELETE /mcp` | required | The MCP endpoint |
+| `POST/GET/DELETE /mcp` | required, unless [public mode](#public-mode) | The MCP endpoint |
 | `GET /healthz` | none | Liveness |
-| `GET /readyz` | none | Readiness, plus portal and call detail |
+| `GET /readyz` | none | Readiness, plus auth mode, portal and call detail |
 
 Probes are unauthenticated and unthrottled on purpose: an orchestrator does not
 carry a bearer token, and a rate-limited liveness probe will eventually restart
@@ -153,6 +157,43 @@ alert on it and a load balancer will not act on it.
 1. `TN_MCP_TOKEN=<old>,<new>` and restart.
 2. Move clients to `<new>`.
 3. `TN_MCP_TOKEN=<new>` and restart.
+
+### Public mode
+
+```sh
+export TN_MCP_TRANSPORT=http
+export TN_MCP_AUTH=public
+export TN_MCP_PUBLIC_ACK=yes-serve-unauthenticated
+# and no TN_MCP_TOKEN — setting both is refused, not resolved
+```
+
+**Every request is answered, from anyone who can route to the port.** This exists
+for one reason: some hosted clients cannot carry a bearer token at all. Their
+documented choices are OAuth 2.1 or nothing, this family has no OAuth, and
+without this mode those clients cannot reach these servers by any route.
+
+Read the trade before using it. Authentication was never what protected the
+data — every byte is already public — it is what stopped a stranger spending the
+portals' capacity through this server's retries and caching. **In public mode the
+rate limit is the only thing left doing that**, so `TN_MCP_RPS` and
+`TN_MCP_BURST` stop being tuning and start being the control. Put the port behind
+something that can drop packets.
+
+Four things make it hard to end up here by accident:
+
+- **Two variables that must agree.** Either alone refuses to start, in both
+  directions — `TN_MCP_AUTH=public` without the acknowledgement, and the
+  acknowledgement without the mode. One stray line in a compose file cannot do
+  it.
+- **The acknowledgement is a phrase, not a boolean.** `1`, `true` and `yes` are
+  all rejected. `yes-serve-unauthenticated` is not a value anything sets for
+  another purpose.
+- **A token alongside it is refused**, not ignored and not preferred. Either
+  choice would leave a deployment believing the other one.
+- **It announces itself at every startup**, not just the first, and `/readyz`
+  reports `"auth":"public"` so a monitor can alert on it without reading logs.
+
+To close it again: unset both variables and set `TN_MCP_TOKEN`.
 
 ### Behind a proxy
 

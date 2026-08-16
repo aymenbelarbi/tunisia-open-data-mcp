@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+### Added — a public mode, for clients that cannot carry a token
+
+`ConfigError::NoToken` said *"There is no way to disable authentication."* That was protecting
+against a server which came up unauthenticated **by accident**, and it still does. But it also
+made this family unreachable from hosted clients whose documented choices are OAuth 2.1 or
+nothing — for those, "no way" meant "no route at all".
+
+`TN_MCP_AUTH=public` is that route. Every safeguard is aimed at the accident rather than the
+decision:
+
+- **Two variables that must agree.** `TN_MCP_PUBLIC_ACK` must be exactly
+  `yes-serve-unauthenticated` — a phrase rather than a boolean, because `1`, `true` and `yes`
+  all appear in real environments for other reasons. Either variable alone refuses to start,
+  in both directions: the mode without the acknowledgement is a deployment that thinks it is
+  open and is not; the acknowledgement without the mode is one that thinks the acknowledgement
+  is the switch.
+- **A token alongside it is refused**, not ignored and not preferred. Either choice leaves a
+  deployment believing the other one.
+- **An unrecognised `TN_MCP_AUTH` is fatal.** `TN_MCP_TRANSPORT` falls back on a typo because
+  it has a safe direction to fall back *to*; this has none.
+- **`Authenticator::new(&[])` is unchanged** and still rejects every request. An empty token
+  list means "nothing matches", never "everything passes" — making it mean the latter would
+  turn the safest possible mistake into the worst outcome.
+- **It is loud.** A `warn!` at every startup, not only the first, and `/readyz` now reports
+  `"auth"` so a monitor can alert on it without scraping logs. A server that authenticates
+  nothing behaves perfectly for everybody, which is exactly why it needs to be legible from
+  outside.
+
+The edge rate limiter is untouched and still runs after the auth check. It was always what
+protected the portals; in public mode it is the only thing doing so, which an end-to-end test
+pins by flooding an open server and insisting on a `429`.
+
+### Fixed — two settings documented as something they are not
+
+`README.md` described `TN_MCP_RPS` as "per client" while `DEPLOYMENT.md` and the code have
+always made it global — behind a proxy every request appears to come from the proxy, so a
+per-client limit there would be a limit on nothing. And `serve.rs` logged *"every request is
+authenticated"* beside a publicly-bound server, a sentence that public mode would have made
+false at exactly the moment somebody quoted it back while looking elsewhere for the problem.
+
 ### Added — the tree regenerates its own inventories
 
 `Claude.md` has always carried the rule: *"Any document repeating them is derived and must be

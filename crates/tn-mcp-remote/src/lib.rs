@@ -77,7 +77,9 @@ pub mod runtime;
 pub mod serve;
 
 pub use auth::{AuthFailure, Authenticator};
-pub use config::{ConfigError, MINIMUM_TOKEN_LENGTH, RemoteConfig, Transport};
+pub use config::{
+    ConfigError, MINIMUM_TOKEN_LENGTH, PUBLIC_ACKNOWLEDGEMENT, RemoteConfig, Transport,
+};
 pub use health::{CallCounts, HealthReport, PortalHealth};
 pub use runtime::{StartupError, preflight, run};
 pub use serve::{HEALTH_PATH, MCP_PATH, READY_PATH, RemoteError, serve_http, serve_on};

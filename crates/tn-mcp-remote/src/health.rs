@@ -40,6 +40,18 @@ pub struct HealthReport {
     pub server: String,
     /// Crate version.
     pub version: &'static str,
+    /// `"bearer"` or `"public"` — whether this server asks for a credential.
+    ///
+    /// Reported for the same reason `portals_available` is: so a monitor can
+    /// alert on it without scraping a log. Public mode is a deliberate,
+    /// two-variable decision, and the failure it invites is not that somebody
+    /// chose it but that everybody forgot — a server in that state behaves
+    /// perfectly and has no other symptom.
+    ///
+    /// Not a disclosure. This endpoint is unauthenticated, and a caller learns
+    /// the same thing in one request to `/mcp`: either it answers or it returns
+    /// `401`.
+    pub auth: &'static str,
     /// Seconds since start.
     pub uptime_seconds: u64,
     /// Per-portal availability. Empty for servers with no portal registry.
@@ -68,9 +80,15 @@ pub struct CallCounts {
 
 impl HealthReport {
     /// Build a report from the live counters.
+    ///
+    /// `auth` comes from the live [`Authenticator`](crate::Authenticator) that
+    /// is actually deciding requests, rather than from the configuration that
+    /// built it. A probe reporting the intent while the edge enforced something
+    /// else would be worse than not reporting it.
     #[must_use]
     pub fn build(
         server: &str,
+        auth: &'static str,
         metrics: &tn_observability::Metrics,
         portals: Vec<PortalHealth>,
     ) -> Self {
@@ -86,6 +104,7 @@ impl HealthReport {
             status: "ok",
             server: server.to_owned(),
             version: env!("CARGO_PKG_VERSION"),
+            auth,
             uptime_seconds: snapshot.uptime_seconds,
             portals_available: portals.iter().filter(|p| p.available).count(),
             portals,
@@ -136,7 +155,7 @@ mod tests {
             id: "datagovtn".to_owned(),
             available: false,
         }];
-        let report = HealthReport::build("tn-opendata-mcp", &metrics, all_down);
+        let report = HealthReport::build("tn-opendata-mcp", "bearer", &metrics, all_down);
 
         assert_eq!(report.status, "ok");
         assert_eq!(report.portals_available, 0);
@@ -146,7 +165,7 @@ mod tests {
     fn availability_is_reported_even_though_it_is_not_acted_on() {
         // A dashboard needs the number even when the load balancer must not
         // use it.
-        let report = HealthReport::build("tn-opendata-mcp", &Metrics::new(), portals());
+        let report = HealthReport::build("tn-opendata-mcp", "bearer", &Metrics::new(), portals());
         assert_eq!(report.portals_available, 1);
         assert_eq!(report.portals.len(), 2);
     }
@@ -169,7 +188,7 @@ mod tests {
             Duration::from_millis(1),
         );
 
-        let report = HealthReport::build("tn-opendata-mcp", &metrics, vec![]);
+        let report = HealthReport::build("tn-opendata-mcp", "bearer", &metrics, vec![]);
         assert_eq!(report.calls.ok, 2);
         assert_eq!(report.calls.tool_errors, 1);
         assert_eq!(report.calls.protocol_errors, 1);
@@ -179,7 +198,7 @@ mod tests {
     fn a_server_with_no_registry_omits_the_portal_list_entirely() {
         // tn-ins-mcp and tn-environnement-mcp have no portal registry, and an
         // empty array would read as "all portals are down".
-        let report = HealthReport::build("tn-ins-mcp", &Metrics::new(), vec![]);
+        let report = HealthReport::build("tn-ins-mcp", "bearer", &Metrics::new(), vec![]);
         let json = report.to_json();
         assert!(!json.contains("\"portals\""), "{json}");
         assert!(json.contains("\"portals_available\":0"), "{json}");
@@ -187,13 +206,14 @@ mod tests {
 
     #[test]
     fn the_report_serialises_to_the_keys_a_dashboard_would_query() {
-        let report = HealthReport::build("tn-opendata-mcp", &Metrics::new(), portals());
+        let report = HealthReport::build("tn-opendata-mcp", "bearer", &Metrics::new(), portals());
         let value: serde_json::Value = serde_json::from_str(&report.to_json()).unwrap();
 
         for key in [
             "status",
             "server",
             "version",
+            "auth",
             "uptime_seconds",
             "portals",
             "portals_available",
@@ -209,6 +229,18 @@ mod tests {
     }
 
     #[test]
+    fn the_auth_mode_reaches_the_probe_body_verbatim() {
+        // The one deployment state with no other symptom: a server serving
+        // everyone works perfectly for everyone. A monitor has to be able to
+        // read it without scraping a log.
+        for mode in ["bearer", "public"] {
+            let report = HealthReport::build("tn-opendata-mcp", mode, &Metrics::new(), vec![]);
+            let json = report.to_json();
+            assert!(json.contains(&format!("\"auth\":\"{mode}\"")), "{json}");
+        }
+    }
+
+    #[test]
     fn drift_reaches_the_probe_body() {
         // The one number worth paging on, so it must not need a log scrape.
         let metrics = Metrics::new();
@@ -218,7 +250,7 @@ mod tests {
         }
         .emit(&metrics);
 
-        let report = HealthReport::build("tn-opendata-mcp", &metrics, vec![]);
+        let report = HealthReport::build("tn-opendata-mcp", "bearer", &metrics, vec![]);
         assert_eq!(report.drift_signals, 1);
     }
 }
