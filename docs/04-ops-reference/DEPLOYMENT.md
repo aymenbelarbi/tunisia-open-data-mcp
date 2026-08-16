@@ -209,6 +209,52 @@ without knowing the hop count is a spoofing vector. Per-client limits belong at
 the layer that knows who the client is; the global limit here is what protects
 the portals.
 
+### Connecting a hosted client
+
+A client that runs somewhere else — a connector configured in a web interface
+rather than a binary on your laptop — needs four things to line up. Three of them
+fail loudly. The fourth is the one that costs an afternoon.
+
+```sh
+export TN_MCP_TRANSPORT=http
+export TN_MCP_BIND=0.0.0.0:8080                  # reachable by the proxy
+export TN_MCP_ALLOWED_HOSTS=tn-mcp.example.org   # the name clients use
+export TN_MCP_TOKEN="$(openssl rand -hex 32)"
+```
+
+Terminate TLS at a proxy in front, forward to `TN_MCP_BIND`, and give the client
+`https://tn-mcp.example.org/mcp` and the token. A worked file is in
+[`examples/hosted/`](../../examples/hosted/).
+
+**`TN_MCP_ALLOWED_HOSTS` is the one to get right first.** It defaults to loopback
+because a default that accepted any `Host` would be a DNS-rebinding hole in every
+local install — the direction is correct. But it means a hosted deployment that
+does not set it refuses every request, and the refusal says nothing about
+hostnames. `/readyz` still answers, the process looks healthy, and the logs are
+quiet. It reads exactly like a routing problem.
+
+| Forgotten | What you see | Fix |
+|---|---|---|
+| `TN_MCP_ALLOWED_HOSTS` | Every `/mcp` request refused; `/healthz` and `/readyz` fine; nothing in the log names the cause | Add the hostname clients send, with the port if they send one |
+| `TN_MCP_BIND` left at loopback | Proxy cannot connect at all — connection refused, not a status | Bind to the interface the proxy reaches |
+| `TN_MCP_TRANSPORT` | No port open; the process serves stdio and waits | Set it to `http`; an unrecognised value falls back to stdio |
+| The token, client side | `401` with `WWW-Authenticate: Bearer` | Configure the credential in the client |
+| TLS | The client refuses a plaintext URL before it sends anything | Terminate at the proxy; this server does not |
+
+Two more that are not forgettable, only unwelcome:
+
+- **A client that requires OAuth cannot connect.** There is no OAuth here. If
+  the client's only other option is no authentication at all, that is what
+  [public mode](#public-mode) is for.
+- **A client that speaks only HTTP+SSE cannot connect.** That transport is
+  deprecated in the current specification and excluded on purpose. See
+  [`COMPATIBILITY.md` § Clients](../01-program/COMPATIBILITY.md#clients).
+
+**Check it before handing over the URL.** `curl https://<host>/readyz` is
+unauthenticated and reports the version, uptime, portal availability and whether
+the server is asking for a credential. If that answers and `/mcp` still does not,
+the `Host` allowlist is the first thing to look at.
+
 ### Shutdown
 
 `SIGTERM` and `SIGINT` both start a graceful drain: the listener stops

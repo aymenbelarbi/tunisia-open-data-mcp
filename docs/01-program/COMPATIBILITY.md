@@ -14,13 +14,25 @@ What this family promises not to break, and what it does when it must.
 
 ## Protocol version
 
-Every server pins MCP **`2026-07-28`** and advertises no other. A conformance
-test asserts this across all three server types, so one binary cannot drift into
-a different compatibility story from its siblings.
+Every server **prefers** MCP `2026-07-28` — that is the version it names in its
+own `initialize` response, and a conformance test asserts it across all server
+types so one binary cannot drift into a different compatibility story from its
+siblings.
 
-Worth recording because it is an easy mistake: `rmcp::ProtocolVersion::LATEST`
-is `2025-11-25`, *not* `2026-07-28`. The version has to be set explicitly, and
-the default is wrong for this project.
+**It is a preference, not a floor.** rmcp's `supported_protocol_versions` covers
+every revision it knows, so a client arriving on an older one negotiates
+successfully and gets the same tools. `tests/conformance/tests/client_simulation.rs`
+drives a real client through a real handshake at `2024-11-05`, `2025-06-18` and
+`2026-07-28` against each server type and asserts the negotiated version matches
+what was asked for.
+
+This paragraph used to say "and advertises no other", which was wrong and
+discouraging in the same sentence: a reader on a 2025 client would have
+concluded, from the compatibility policy, not to bother.
+
+Worth recording because it is an easy mistake in the other direction:
+`rmcp::ProtocolVersion::LATEST` is `2025-11-25`, *not* `2026-07-28`. The version
+has to be set explicitly, and the default is wrong for this project.
 
 Two consequences of that revision shape the code:
 
@@ -68,6 +80,49 @@ or churn the major version for what is strictly more information. So new
 variants are minor, they are listed in the changelog under **Added**, and
 clients should treat unknown caveats as "something is qualified about this
 result that I do not understand", which is the safe reading.
+
+## Clients
+
+"Works with any MCP client" was, for most of this project, a hope with nothing
+checking it. Two conformance suites now check the parts that can be checked
+without the client in the room:
+
+- `client_portability.rs` reads what each server *advertises* — every input
+  schema is in the JSON Schema subset that clients translating MCP into their own
+  function-calling format can read, with no `$ref`, no `$defs` and no union of
+  any kind;
+- `client_simulation.rs` drives a real client through a real handshake and a real
+  `tools/call` at three protocol revisions, reading only `content` and never
+  `structuredContent`, because that is what an old client can see.
+
+What neither can check is a specific product's behaviour. So the column below is
+about *evidence*, not about quality:
+
+| Client family | Transport | Auth | Status |
+|---|---|---|---|
+| Claude Desktop | stdio | none needed | **Tested.** [`examples/claude-desktop/`](../../examples/claude-desktop/) |
+| Cursor | stdio | none needed | **Tested.** [`examples/cursor/`](../../examples/cursor/) |
+| Any stdio client | stdio | none needed | **Expected to work.** No credential, no port; the flagship path |
+| A hosted connector, token | Streamable HTTP | bearer | **Expected to work.** [`examples/hosted/`](../../examples/hosted/); exercised over real HTTP by `tn-mcp-remote`'s `edge.rs` |
+| A hosted connector, no auth | Streamable HTTP | none | **Expected to work**, via [public mode](../04-ops-reference/DEPLOYMENT.md#public-mode). Read what it costs first |
+| A client requiring OAuth 2.1 | Streamable HTTP | OAuth | **Not supported.** See below |
+| A deep-research client | either | either | **Expected to work.** Every server offers `search` and `fetch` with the single string argument that contract fixes |
+| An HTTP+SSE-only client | HTTP+SSE | — | **Not supported**, and will not be. See below |
+
+### Two boundaries, stated rather than discovered
+
+**No OAuth 2.1.** [`auth.rs`](../../crates/tn-mcp-remote/src/auth.rs) explains
+why: the authorization framework in the current specification exists for servers
+needing delegated user identity, and there is none here — no per-user data, no
+third party to delegate from. A token-issuing endpoint nobody needs is attack
+surface, not less of it. The cost is real and is this row: a client whose only
+authenticated option is OAuth cannot connect, and its alternative here is public
+mode. If this ever serves per-user data, that is the point to revisit it.
+
+**No HTTP+SSE.** [`TRANSPORTS.md`](TRANSPORTS.md) settled this — *"Do not build
+new HTTP+SSE servers"* — and it is not reopened here. The transport is deprecated
+in the current specification, and Streamable HTTP covers what it did. It is
+listed so a reader who needs it learns it here rather than by trying.
 
 ## What is deliberately not promised
 

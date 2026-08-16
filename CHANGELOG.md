@@ -34,6 +34,35 @@ The edge rate limiter is untouched and still runs after the auth check. It was a
 protected the portals; in public mode it is the only thing doing so, which an end-to-end test
 pins by flooding an open server and insisting on a `429`.
 
+### Added — how to point a hosted client at one of these
+
+`examples/` had a config file for two desktop clients and nothing at all for a
+server behind a proxy, which is the shape every remote client needs.
+`examples/hosted/` is that: the environment to copy, the two `curl`s that prove it
+before you hand over the URL, and the trap named where someone will hit it.
+
+The trap is `TN_MCP_ALLOWED_HOSTS`. It defaults to loopback — correct, because a
+default accepting any `Host` would be a DNS-rebinding hole in every local install
+— but a hosted deployment that does not set it refuses every request, and the
+refusal never mentions hostnames. `/readyz` answers, the process looks healthy,
+the log is quiet. It reads exactly like a routing problem. The variable was in
+the settings table and nowhere was it said that omitting it breaks a hosted
+deployment; `DEPLOYMENT.md` now has a **Connecting a hosted client** section with
+a failure mode named for each thing that can be left out.
+
+`COMPATIBILITY.md` gains a **Clients** matrix — transport, auth and evidence per
+client family — and states the two boundaries rather than leaving them to be
+discovered: no OAuth 2.1, and no HTTP+SSE.
+
+### Fixed — the compatibility policy discouraged clients that work
+
+`COMPATIBILITY.md` said every server *"pins MCP `2026-07-28` and advertises no
+other"*. Half true and wrong in the discouraging direction: `2026-07-28` is what
+these servers *prefer*, rmcp's `supported_protocol_versions` covers every
+revision it knows, and `client_simulation.rs` proves a `2024-11-05` client
+negotiates successfully against each server type. A reader on a 2025 client would
+have concluded from the policy not to bother.
+
 ### Fixed — two settings documented as something they are not
 
 `README.md` described `TN_MCP_RPS` as "per client" while `DEPLOYMENT.md` and the code have

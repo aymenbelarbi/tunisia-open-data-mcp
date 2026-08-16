@@ -73,10 +73,12 @@ That is the flagship path, and it is what
 
 ## Remote mode
 
-Everything above is local stdio, the default, which needs no configuration. For
-a shared team server see the remote-mode section of
-[`DEPLOYMENT.md`](../docs/04-ops-reference/DEPLOYMENT.md) — it needs a bearer
-token and refuses to start without one.
+Everything above is local stdio, the default, which needs no configuration and
+opens no port. For a shared team server, or a client that runs somewhere else
+and connects over HTTPS, start with [`hosted/`](hosted/) — it has the
+environment to copy and the one setting that silently refuses every request when
+you forget it. The full reference is the remote-mode section of
+[`DEPLOYMENT.md`](../docs/04-ops-reference/DEPLOYMENT.md).
 
 ## Directory
 
@@ -84,5 +86,6 @@ token and refuses to start without one.
 |---|---|
 | `claude-desktop/` | Claude Desktop configuration |
 | `cursor/` | Cursor configuration |
+| `hosted/` | A server behind a proxy, for clients that connect over HTTPS |
 | `prompts/` | Prompts demonstrating the flagship path |
 | `cli/` | Talking to a server by hand, for debugging |
