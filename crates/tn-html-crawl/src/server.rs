@@ -378,35 +378,11 @@ pub(crate) fn text_caveats(clean: &Sanitiser) -> Vec<Caveat> {
 }
 
 /// Map a crawl failure onto the tool taxonomy.
+///
+/// The classification lives in [`crate::mcp`], shared with the interior server;
+/// only the suggestion naming *this* server's listing is written here.
 fn to_failure(error: CrawlError) -> ToolFailure {
-    let message = error.to_string();
-    match &error {
-        CrawlError::Http(_) => ToolFailure::new(ToolErrorKind::PortalUnavailable, message)
-            .suggesting("The ministry's site is intermittently slow. Retry shortly."),
-        // A shape change is upstream reality, readable by the model, and
-        // explicitly **not** retryable: the redesigned page will look the same
-        // on the second attempt.
-        CrawlError::ShapeChanged { .. } => ToolFailure::new(
-            ToolErrorKind::UpstreamRejected,
-            format!(
-                "{message}. This is a drift signal: the data was not withdrawn, the page \
-                 markup changed and discovery needs updating."
-            ),
-        ),
-        CrawlError::NotText { .. } => ToolFailure::new(ToolErrorKind::UpstreamRejected, message),
-        // `NotFound`, not `UpstreamRejected`: the portal did not reject
-        // anything, it answered 200 with the wrong page. And deliberately not
-        // retryable — the same route will resolve to the same home page.
-        CrawlError::SoftNotFound { .. } => ToolFailure::new(ToolErrorKind::NotFound, message)
-            .suggesting(
-                "Check the slug against the catalogue listing. This portal answers 200 with \
-                 its home page for any address it does not recognise, so a wrong slug looks \
-                 like a valid page until the route is checked.",
-            ),
-        CrawlError::BadSelector { .. } | CrawlError::Url(_) => {
-            ToolFailure::new(ToolErrorKind::Internal, message)
-        }
-    }
+    crate::mcp::to_failure(&error, "Check the slug against the catalogue listing.")
 }
 
 #[tool_handler(router = self.tool_router)]

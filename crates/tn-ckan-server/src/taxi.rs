@@ -48,13 +48,12 @@ use std::sync::Arc;
 use rmcp::handler::server::wrapper::Json;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{CkanClient, DatastoreQuery};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::columns::fold;
-use crate::profile::{PortalId, PortalProfile};
+use crate::profile::PortalId;
 
 /// The dataset holding every governorate's file.
 const DATASET: &str = "taxis-collectifs";
@@ -173,12 +172,7 @@ pub(crate) fn keeps(line: &TaxiLine, query: Option<&str>, governorate: Option<&s
 
 /// Provenance for this tool.
 fn envelope<T>(data: T) -> ResultEnvelope<T> {
-    ResultEnvelope::for_portal(
-        data,
-        "transport",
-        PortalProfile::of(PortalId::Transport).base_url,
-        SystemClock.now_unix(),
-    )
+    PortalId::Transport.envelope(data)
 }
 
 /// Search the collective-taxi lines.

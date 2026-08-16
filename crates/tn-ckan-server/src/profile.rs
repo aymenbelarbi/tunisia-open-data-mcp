@@ -8,9 +8,10 @@ use std::fmt;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::CkanClientConfig;
 use tn_http::TlsProfile;
-use tn_mcp_common::{ToolErrorKind, ToolFailure};
+use tn_mcp_common::{ResultEnvelope, ToolErrorKind, ToolFailure};
 
 /// A portal in the CKAN family.
 #[derive(
@@ -75,6 +76,28 @@ impl PortalId {
                     ),
                 )
             })
+    }
+
+    /// An envelope citing this portal, its base URL and the moment of reading.
+    ///
+    /// Three modules had a private `fn envelope<T>` that was this, and two of
+    /// them — `climate.rs` and `agri.rs` — were byte-identical; `taxi.rs`
+    /// differed only in which portal it named. They were what a caller reaches
+    /// for when `ResultEnvelope::for_portal`'s four arguments are the same four
+    /// every time, so the shape belongs here, where the portal is.
+    ///
+    /// This is deliberately *not* a way around `for_portal`'s required URL. It
+    /// supplies the one URL that is always right for a whole-portal answer —
+    /// the base URL — and a tool that read a specific resource must still cite
+    /// that resource, which `rows::finish` and `culture.rs` do.
+    #[must_use]
+    pub fn envelope<T>(self, data: T) -> ResultEnvelope<T> {
+        ResultEnvelope::for_portal(
+            data,
+            self.as_str(),
+            PortalProfile::of(self).base_url,
+            SystemClock.now_unix(),
+        )
     }
 }
 

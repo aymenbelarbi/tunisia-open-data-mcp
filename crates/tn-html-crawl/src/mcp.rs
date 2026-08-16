@@ -1,0 +1,142 @@
+//! One mapping from [`CrawlError`] onto the tool taxonomy.
+//!
+//! `tn-http`, `tn-ckan-client` and `tn-tabular` each own an `mcp.rs` that does
+//! exactly this for their error type. This crate had none, so its two servers
+//! wrote the mapping twice — and the copies drifted, in the way copies do:
+//! not in the classification, which is the part a reviewer checks, but in the
+//! sentences, which is the part the model reads.
+//!
+//! `ShapeChanged` said *"discovery needs updating"* on one server and *"the
+//! parser needs updating"* on the other, for the same condition. `SoftNotFound`
+//! carried two different explanations of the same 200-answering-home-page
+//! behaviour, one of them a sentence longer.
+//!
+//! The classification is shared here because it is a property of `CrawlError`.
+//! The one genuinely per-server thing — how a caller finds a valid slug, which
+//! differs because the two servers publish different tools — is an argument.
+
+use tn_mcp_common::{ToolErrorKind, ToolFailure};
+
+use crate::CrawlError;
+
+/// Map a crawl failure onto the tool taxonomy.
+///
+/// `finding_a_slug` is the suggestion attached to a soft 404 — the one piece
+/// that is legitimately different per server, because it names the tool that
+/// lists valid slugs and the two servers publish different ones.
+pub(crate) fn to_failure(error: &CrawlError, finding_a_slug: &str) -> ToolFailure {
+    let message = error.to_string();
+    match error {
+        CrawlError::Http(_) => ToolFailure::new(ToolErrorKind::PortalUnavailable, message)
+            .suggesting("The ministry's site is intermittently slow. Retry shortly."),
+
+        // A shape change is upstream reality, readable by the model, and
+        // explicitly **not** retryable: the redesigned page will look the same
+        // on the second attempt.
+        CrawlError::ShapeChanged { .. } => ToolFailure::new(
+            ToolErrorKind::UpstreamRejected,
+            format!(
+                "{message}. This is a drift signal: the data was not withdrawn, the page \
+                 markup changed and the parser needs updating."
+            ),
+        ),
+
+        CrawlError::NotText { .. } => ToolFailure::new(ToolErrorKind::UpstreamRejected, message),
+
+        // `NotFound`, not `UpstreamRejected`: the portal did not reject
+        // anything, it answered 200 with the wrong page. And deliberately not
+        // retryable — the same route will resolve to the same home page.
+        CrawlError::SoftNotFound { .. } => ToolFailure::new(ToolErrorKind::NotFound, message)
+            .suggesting(format!(
+                "{finding_a_slug} This portal answers 200 with its home page for any address \
+                 it does not recognise, so a wrong slug looks like a valid page until the \
+                 route is checked."
+            )),
+
+        CrawlError::BadSelector { .. } | CrawlError::Url(_) => {
+            ToolFailure::new(ToolErrorKind::Internal, message)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::to_failure;
+    use crate::CrawlError;
+    use tn_mcp_common::ToolErrorKind;
+
+    /// The classification is the part that must not vary by server.
+    ///
+    /// It did not vary before either — both copies agreed on every kind — which
+    /// is exactly why the drift went unnoticed: a reviewer comparing the two
+    /// would have checked the arms, seen them match, and stopped.
+    #[test]
+    fn the_same_condition_gets_the_same_kind_whichever_server_asks() {
+        let error = CrawlError::SoftNotFound {
+            describing: "a dataset page",
+        };
+        let one = to_failure(&error, "Check the slug against the catalogue listing.");
+        let other = to_failure(&error, "Check the slug with `search_interior_datasets`.");
+
+        assert_eq!(one.kind(), other.kind());
+        assert_eq!(one.kind(), ToolErrorKind::NotFound);
+        assert_eq!(
+            one.message(),
+            other.message(),
+            "the message describes the condition and must not vary by caller"
+        );
+    }
+
+    #[test]
+    fn a_soft_404_names_the_tool_that_lists_valid_slugs() {
+        let error = CrawlError::SoftNotFound {
+            describing: "a dataset page",
+        };
+        let failure = to_failure(&error, "Check the slug with `search_interior_datasets`.");
+        assert!(
+            !failure.kind().is_protocol_error(),
+            "a soft 404 must reach the model as a tool error, not an opaque protocol one"
+        );
+
+        // The per-server half is present and the shared half follows it, so the
+        // suggestion reads as one sentence rather than two glued together.
+        let rendered = format!("{failure:?}");
+        assert!(
+            rendered.contains("search_interior_datasets"),
+            "the server's own suggestion is lost: {rendered}"
+        );
+        assert!(
+            rendered.contains("answers 200 with its home page"),
+            "the shared explanation is lost: {rendered}"
+        );
+    }
+
+    #[test]
+    fn a_slow_portal_is_retryable_and_a_redesigned_page_is_not() {
+        // The distinction the model acts on, and the reason this mapping is
+        // worth having in one place at all.
+        let slow = to_failure(
+            &CrawlError::BadSelector {
+                selector: "x".to_owned(),
+                detail: "unexpected token".to_owned(),
+            },
+            "",
+        );
+        assert!(!slow.kind().is_retryable());
+
+        let drifted = to_failure(
+            &CrawlError::ShapeChanged {
+                describing: "the listing table",
+                selector: "table tr".to_owned(),
+                found: 0,
+                expected: 21,
+            },
+            "",
+        );
+        assert_eq!(drifted.kind(), ToolErrorKind::UpstreamRejected);
+        assert!(
+            !drifted.kind().is_retryable(),
+            "a redesigned page looks the same on the second attempt"
+        );
+    }
+}

@@ -53,13 +53,12 @@ use std::sync::Arc;
 use rmcp::handler::server::wrapper::Json;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{CkanClient, DatastoreQuery, SearchQuery};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::columns::{Field, fold, resolve};
-use crate::profile::{PortalId, PortalProfile};
+use crate::profile::PortalId;
 
 /// Datasets to pull from the catalogue before filtering.
 ///
@@ -188,12 +187,7 @@ pub struct DataTables {
 
 /// Provenance shared by both tools.
 fn envelope<T>(data: T) -> ResultEnvelope<T> {
-    ResultEnvelope::for_portal(
-        data,
-        "agridata",
-        PortalProfile::of(PortalId::Agridata).base_url,
-        SystemClock.now_unix(),
-    )
+    PortalId::Agridata.envelope(data)
 }
 
 /// Case- and accent-insensitive substring test, for the `query` argument.

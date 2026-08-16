@@ -527,28 +527,11 @@ fn is_arabic(value: &str) -> bool {
 }
 
 /// Map a crawl failure onto the tool taxonomy.
+///
+/// The classification lives in [`crate::mcp`], shared with the environment
+/// server; only the suggestion naming *this* server's search tool is here.
 fn to_failure(error: CrawlError) -> ToolFailure {
-    let message = error.to_string();
-    match &error {
-        CrawlError::Http(_) => ToolFailure::new(ToolErrorKind::PortalUnavailable, message)
-            .suggesting("The ministry's site is intermittently slow. Retry shortly."),
-        CrawlError::ShapeChanged { .. } => ToolFailure::new(
-            ToolErrorKind::UpstreamRejected,
-            format!(
-                "{message}. This is a drift signal: the data was not withdrawn, the page \
-                 markup changed and the parser needs updating."
-            ),
-        ),
-        CrawlError::SoftNotFound { .. } => ToolFailure::new(ToolErrorKind::NotFound, message)
-            .suggesting(
-                "Check the slug with `search_interior_datasets`. This portal answers 200 with \
-                 its home page for any address it does not recognise.",
-            ),
-        CrawlError::NotText { .. } => ToolFailure::new(ToolErrorKind::UpstreamRejected, message),
-        CrawlError::BadSelector { .. } | CrawlError::Url(_) => {
-            ToolFailure::new(ToolErrorKind::Internal, message)
-        }
-    }
+    crate::mcp::to_failure(&error, "Check the slug with `search_interior_datasets`.")
 }
 
 /// Distinct values of one field across the catalogue, sorted.

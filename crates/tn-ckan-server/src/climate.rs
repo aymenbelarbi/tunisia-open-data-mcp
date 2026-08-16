@@ -73,12 +73,11 @@ use std::sync::Arc;
 use rmcp::handler::server::wrapper::Json;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{CkanClient, DatastoreQuery, SearchQuery};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
 
-use crate::profile::{PortalId, PortalProfile};
+use crate::profile::PortalId;
 
 /// Datasets whose name starts with this are climate stations.
 ///
@@ -476,12 +475,7 @@ async fn vocabulary(
 
 /// Provenance shared by both tools.
 fn envelope<T>(data: T) -> ResultEnvelope<T> {
-    ResultEnvelope::for_portal(
-        data,
-        "agridata",
-        PortalProfile::of(PortalId::Agridata).base_url,
-        SystemClock.now_unix(),
-    )
+    PortalId::Agridata.envelope(data)
 }
 
 /// The two things a caller is owed about portal-authored strings.

@@ -21,6 +21,7 @@ mod error;
 mod harvest;
 mod interieur;
 mod interieur_server;
+mod mcp;
 mod server;
 
 pub use environnement::{EXPECTED_WORKBOOKS, EnvironnementClient, HOST, OPEN_DATA_PAGE, Workbook};

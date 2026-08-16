@@ -148,6 +148,17 @@ fn every_module_that_builds_a_result_uses_a_named_constructor() {
         .filter(|m| {
             !m.source.contains("ResultEnvelope::for_portal")
                 && !m.source.contains("ResultEnvelope::for_server")
+                // `PortalId::envelope` is the third named constructor and the
+                // only one that may be reached from a server. It exists because
+                // `climate.rs`, `agri.rs` and `taxi.rs` each had a private
+                // `fn envelope<T>` that passed the same four arguments to
+                // `for_portal`; it delegates to `for_portal` and cannot omit
+                // the URL, which is what these tests are defending.
+                //
+                // Naming it here rather than widening the rule: an envelope
+                // built some *fourth* way must still fail, and this test is the
+                // only thing that would notice.
+                && !m.source.contains(".envelope(")
         })
         .map(|m| m.path)
         .collect();
