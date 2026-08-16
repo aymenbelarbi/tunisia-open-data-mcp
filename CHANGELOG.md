@@ -496,6 +496,50 @@ narrow provenance inaccuracy for a broad release failure. That reasoning has not
 only the pin is done, and the issue says so.
 
 
+### Fixed — eight tools advertised arguments some clients cannot read
+
+Measured across `tn-opendata-mcp`'s seventeen tools: **8 `$defs`, 8 `$ref`, 8 `anyOf`, 8
+`oneOf` and 32 `const`** — every one of them the same optional `PortalId` argument, on the
+eight tools that take it. `schemars` renders a Rust enum as a named definition, a pointer to
+it, and a union:
+
+```json
+"$defs": { "PortalId": { "oneOf": [ {"const": "data-gov-tn", "type": "string"}, … ] } },
+"properties": { "portal": { "anyOf": [ {"$ref": "#/$defs/PortalId"}, {"type": "null"} ] } }
+```
+
+What that *means* is "one of four strings, or absent". What it *is* is four JSON Schema
+features, three of which a client must implement before it can find that out. Clients that
+translate an MCP schema into their own function-calling format commonly do not resolve
+`$ref` and often reject `oneOf`, so the argument was dropped — or the tool was.
+
+`tn_mcp_common::portable` now flattens it to `{"type":["string","null"],"enum":[…]}`, and
+each variant's documentation is folded into the property description rather than left in a
+definition most clients never resolve. Zero `$ref`, `$defs`, `anyOf` or `oneOf` remain in any
+input schema.
+
+Deliberately a pass over the advertised surface, not `#[schemars(inline)]` on each field:
+the attribute removes the `$ref` and leaves the `oneOf`, and it has to be remembered on the
+next field. Applied through `tool_router_surface`, which both the wire and the conformance
+suite now read — flattening in only one of them would have left the guard certifying a
+surface nobody is served.
+
+`client_portability.rs` refuses `$ref`, `$defs`, `oneOf`, `anyOf`, `allOf` and `not` in any
+input schema, and requires plain snake_case names under 64 characters, a non-empty
+description, and an object root.
+
+**`outputSchema` is held to a weaker rule, and the difference is the point.** It is advisory
+— a client may ignore it, and the answer arrives as text either way — so it bans only the
+unresolvable pointers. Nineteen `oneOf`s survive there and all nineteen are `Caveat`, a
+tagged union whose variants carry different fields: `Stale` has an age, `Truncated` has two
+counts. Flattening that would either drop the fields or claim every variant has all of them,
+which is worse than the union.
+
+Verified by breaking both: dropping the flatten on one server fails for that server's tools
+only, naming each `$ref` and its path, and a tool renamed to `List.Environment-Inventories`
+is named by the identifier rule.
+
+
 ## v0.4.0 — 2026-08-16, the shippable release
 
 ### Fixed — the README inside every archive said the release did not exist

@@ -248,7 +248,15 @@ impl InterieurMcpServer {
     /// more surface to keep in step, not less.
     #[must_use]
     pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
-        self.tool_router.list_all()
+        // Through `portable`, so this and the wire cannot disagree. The
+        // conformance suite reads *this*; a client reads `list_tools`. Flatten
+        // in only one of them and the guard certifies a surface nobody is
+        // served — which is the shape of defect this repository keeps finding.
+        self.tool_router
+            .list_all()
+            .into_iter()
+            .map(tn_mcp_common::portable)
+            .collect()
     }
 
     /// Crawl every listing page once, and keep it.
@@ -549,6 +557,39 @@ fn distinct(rows: &[DatasetSummary], of: fn(&DatasetSummary) -> Option<&String>)
 
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for InterieurMcpServer {
+    /// Defined by hand so a client is served the same schemas the conformance
+    /// suite checks.
+    ///
+    /// `#[tool_handler]` would generate `self.tool_router.list_all()` — the raw
+    /// `schemars` output, with the `$ref` and `oneOf` that several clients
+    /// cannot read. `tool_router_surface` is that output through
+    /// `tn_mcp_common::portable`, and routing both here and the conformance
+    /// suite through it is what stops the guard certifying one surface while
+    /// clients receive another.
+    async fn list_tools(
+        &self,
+        _request: Option<rmcp::model::PaginatedRequestParams>,
+        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
+        Ok(rmcp::model::ListToolsResult {
+            result_type: Some(rmcp::model::ResultType::COMPLETE),
+            tools: self.tool_router_surface(),
+            meta: None,
+            next_cursor: None,
+            ttl_ms: None,
+            cache_scope: None,
+        })
+    }
+
+    /// The same treatment for a single tool, which some clients fetch instead
+    /// of listing.
+    fn get_tool(&self, name: &str) -> Option<rmcp::model::Tool> {
+        self.tool_router
+            .get(name)
+            .cloned()
+            .map(tn_mcp_common::portable)
+    }
+
     fn get_info(&self) -> ServerInfo {
         ServerIdentity::new("tn-interieur-mcp", env!("CARGO_PKG_VERSION"))
             .with_title("Tunisia interior ministry open data")

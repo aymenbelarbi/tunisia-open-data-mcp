@@ -1,0 +1,433 @@
+//! Advertising a tool surface a client other than one can actually read.
+//!
+//! # What was being advertised
+//!
+//! `schemars` renders a Rust enum argument as a named definition, a pointer to
+//! it, and a union. One optional `PortalId` argument produces this:
+//!
+//! ```json
+//! "$defs": {
+//!   "PortalId": { "oneOf": [ {"const": "data-gov-tn", "type": "string"}, … ] }
+//! },
+//! "properties": {
+//!   "portal": { "anyOf": [ {"$ref": "#/$defs/PortalId"}, {"type": "null"} ] }
+//! }
+//! ```
+//!
+//! Measured across `tn-opendata-mcp`'s tool surface before this existed: **8
+//! `$defs`, 8 `$ref`, 8 `anyOf`, 8 `oneOf` and 32 `const`** — every one of them
+//! that same argument, on the eight tools that take it.
+//!
+//! What it *means* is "one of four strings, or absent". What it *is* is four
+//! JSON Schema features, three of which a client has to implement before it can
+//! discover that. Clients that translate an MCP schema into their own
+//! function-calling format commonly do not resolve `$ref`, and several reject
+//! `oneOf` outright — so on those clients the argument is either dropped or the
+//! whole tool is.
+//!
+//! # What is advertised now
+//!
+//! ```json
+//! "portal": {
+//!   "type": ["string", "null"],
+//!   "enum": ["data-gov-tn", "agridata", "transport", "openculture", null],
+//!   "description": "…\n\nValues: `data-gov-tn` — The national catalog…"
+//! }
+//! ```
+//!
+//! Same information, in the subset of JSON Schema every client implements. The
+//! per-variant documentation is not dropped: it is folded into the property's
+//! own description, because that is the text a model actually reads when
+//! choosing an argument, and it was previously buried in a definition most
+//! clients never resolve.
+//!
+//! # Why a pass over the surface rather than an attribute on the field
+//!
+//! `schemars` offers `#[schemars(inline)]`, which would remove the `$ref`. Two
+//! reasons not to use it. It leaves the `oneOf`, which is the half more clients
+//! reject. And it is per-field: the next argument of an enum type reintroduces
+//! everything unless someone remembers, which is the shape of defect this
+//! repository has now fixed several times. One pass over what a server
+//! advertises cannot be forgotten on a field that does not exist yet, and
+//! `client_portability.rs` fails the build if the pass stops being applied.
+
+use std::sync::Arc;
+
+use rmcp::model::Tool;
+use serde_json::{Map, Value};
+
+/// Rewrite a tool's schemas into the JSON Schema subset every client reads.
+///
+/// Lossless: every constraint survives, and documentation that was reachable
+/// only by resolving a `$ref` is moved somewhere a client will show it.
+///
+/// Applied to `input_schema` and `output_schema` alike. The output schema is
+/// advisory — a client may use it to shape its expectations — and a client that
+/// chokes on `$ref` chokes on it in either position.
+#[must_use]
+pub fn portable(mut tool: Tool) -> Tool {
+    tool.input_schema = Arc::new(flatten(&tool.input_schema));
+    tool.output_schema = tool.output_schema.map(|schema| Arc::new(flatten(&schema)));
+    tool
+}
+
+/// Inline the definitions, then simplify what inlining exposed.
+fn flatten(schema: &Map<String, Value>) -> Map<String, Value> {
+    // `$defs` is the lookup table for the whole document, so it is read before
+    // the walk and dropped after it. A `$ref` pointing anywhere else — an
+    // external document, a nested definition block — is left alone rather than
+    // guessed at, and `client_portability.rs` then fails on it, which is the
+    // right outcome: a `$ref` this cannot resolve is one a client cannot either.
+    let defs = schema.get("$defs").and_then(Value::as_object).cloned();
+
+    let mut out = Map::new();
+    for (key, value) in schema {
+        if key == "$defs" {
+            continue;
+        }
+        out.insert(key.clone(), simplify(value, defs.as_ref()));
+    }
+    out
+}
+
+/// One node: resolve, recurse, then collapse the unions.
+fn simplify(value: &Value, defs: Option<&Map<String, Value>>) -> Value {
+    match value {
+        Value::Array(items) => Value::Array(items.iter().map(|v| simplify(v, defs)).collect()),
+        Value::Object(object) => {
+            let resolved = resolve_ref(object, defs);
+            let source: &Map<String, Value> = resolved.unwrap_or(object);
+
+            let mut out = Map::new();
+            for (key, inner) in source {
+                out.insert(key.clone(), simplify(inner, defs));
+            }
+            // A `$ref` beside a description — the shape `anyOf` produces — keeps
+            // the description that was written at the use site.
+            if resolved.is_some() {
+                for (key, inner) in object {
+                    if key != "$ref" {
+                        out.insert(key.clone(), simplify(inner, defs));
+                    }
+                }
+            }
+
+            collapse_nullable(&mut out);
+            collapse_const_union(&mut out);
+            Value::Object(out)
+        }
+        other => other.clone(),
+    }
+}
+
+/// `{"$ref": "#/$defs/Name"}` to the definition it names.
+fn resolve_ref<'a>(
+    object: &Map<String, Value>,
+    defs: Option<&'a Map<String, Value>>,
+) -> Option<&'a Map<String, Value>> {
+    let pointer = object.get("$ref")?.as_str()?;
+    let name = pointer.strip_prefix("#/$defs/")?;
+    defs?.get(name)?.as_object()
+}
+
+/// Append to a schema's description without losing what is already there.
+///
+/// Two sentences about one argument, from two places: the property says what it
+/// is for, the type says what its values mean. Both reach the model.
+fn append_description(object: &mut Map<String, Value>, extra: &str) {
+    let extra = extra.trim();
+    if extra.is_empty() {
+        return;
+    }
+    let existing = object
+        .get("description")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .trim_end()
+        .to_owned();
+    let merged = if existing.is_empty() {
+        extra.to_owned()
+    } else if existing.contains(extra) {
+        existing
+    } else {
+        format!("{existing}\n\n{extra}")
+    };
+    object.insert("description".to_owned(), Value::String(merged));
+}
+
+/// `anyOf: [X, {"type": "null"}]` to `X`, made nullable.
+///
+/// This is how `schemars` renders `Option<T>` for a `T` that is not a primitive
+/// — and the primitive case already renders as `"type": ["string", "null"]`, so
+/// collapsing here makes one schema consistent with itself rather than
+/// inventing a convention.
+fn collapse_nullable(object: &mut Map<String, Value>) {
+    let Some(branches) = object.get("anyOf").and_then(Value::as_array) else {
+        return;
+    };
+    let [first, second] = branches.as_slice() else {
+        return;
+    };
+    let is_null = |v: &Value| v.get("type").and_then(Value::as_str) == Some("null");
+    let subject = match (is_null(first), is_null(second)) {
+        (false, true) => first.clone(),
+        (true, false) => second.clone(),
+        // Two nulls, or two real branches. Neither is the `Option<T>` shape, so
+        // it is left for the guard to refuse rather than collapsed into
+        // something that admits more than the tool accepts.
+        _ => return,
+    };
+
+    let Some(subject) = subject.as_object() else {
+        return;
+    };
+    object.remove("anyOf");
+    for (key, value) in subject {
+        // `description` is the one key that must not simply lose: the property
+        // says what the argument is for and the branch says what its values
+        // mean, and by the time this runs the branch's description already
+        // carries the folded variant list. Keeping only the use site's — which
+        // is what a plain `or_insert` does — silently drops every variant's
+        // documentation, which is the whole thing this module exists to save.
+        if key == "description" {
+            append_description(object, value.as_str().unwrap_or_default());
+            continue;
+        }
+        object.entry(key.clone()).or_insert_with(|| value.clone());
+    }
+    mark_nullable(object);
+}
+
+/// Add `null` to a schema's `type`, however that type is currently spelled.
+fn mark_nullable(object: &mut Map<String, Value>) {
+    match object.get("type") {
+        Some(Value::String(single)) => {
+            let single = single.clone();
+            object.insert(
+                "type".to_owned(),
+                Value::Array(vec![
+                    Value::String(single),
+                    Value::String("null".to_owned()),
+                ]),
+            );
+        }
+        Some(Value::Array(types)) => {
+            if !types.iter().any(|t| t.as_str() == Some("null")) {
+                let mut types = types.clone();
+                types.push(Value::String("null".to_owned()));
+                object.insert("type".to_owned(), Value::Array(types));
+            }
+        }
+        // No `type` to widen. Leaving it absent is correct: a schema with no
+        // type already admits null.
+        _ => {}
+    }
+    if let Some(Value::Array(values)) = object.get_mut("enum")
+        && !values.iter().any(Value::is_null)
+    {
+        values.push(Value::Null);
+    }
+}
+
+/// `oneOf: [{"const": "a"}, {"const": "b"}]` to `{"enum": ["a", "b"]}`.
+///
+/// Each branch's `description` is the documentation for one variant, and it is
+/// the reason this is a fold rather than a delete: dropping the union would
+/// silently drop the sentence explaining what `agridata` is.
+fn collapse_const_union(object: &mut Map<String, Value>) {
+    for keyword in ["oneOf", "anyOf"] {
+        let Some(branches) = object.get(keyword).and_then(Value::as_array) else {
+            continue;
+        };
+        if branches.is_empty() {
+            continue;
+        }
+
+        let mut values = Vec::with_capacity(branches.len());
+        let mut notes = Vec::new();
+        let mut types = Vec::new();
+        for branch in branches {
+            let Some(branch) = branch.as_object() else {
+                return;
+            };
+            // Every branch must be a bare constant. Anything else is a real
+            // union and is left for `client_portability.rs` to refuse loudly,
+            // rather than being flattened into something that admits more than
+            // the tool accepts.
+            let Some(constant) = branch.get("const") else {
+                return;
+            };
+            if let Some(kind) = branch.get("type").and_then(Value::as_str)
+                && !types.contains(&kind.to_owned())
+            {
+                types.push(kind.to_owned());
+            }
+            if let (Some(Value::String(name)), Some(Value::String(note))) =
+                (branch.get("const"), branch.get("description"))
+            {
+                notes.push(format!("`{name}` — {}", note.trim_end_matches('.')));
+            }
+            values.push(constant.clone());
+        }
+
+        object.remove(keyword);
+        object.insert("enum".to_owned(), Value::Array(values));
+        if types.len() == 1 {
+            object.insert("type".to_owned(), Value::String(types.remove(0)));
+        }
+        if !notes.is_empty() {
+            append_description(object, &format!("Values: {}.", notes.join("; ")));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    // Indexing a `serde_json::Value` by key is how these read; a missing key
+    // panicking is the assertion. Same allow as `rows.rs`'s test module.
+    #![allow(
+        clippy::expect_used,
+        clippy::unwrap_used,
+        clippy::panic,
+        clippy::indexing_slicing
+    )]
+
+    use super::*;
+    use serde_json::json;
+
+    fn flat(schema: Value) -> Value {
+        Value::Object(flatten(schema.as_object().expect("an object")))
+    }
+
+    /// The exact shape eight of this family's tools advertised.
+    #[test]
+    fn the_portal_argument_becomes_a_plain_nullable_enum() {
+        let before = json!({
+            "type": "object",
+            "$defs": {
+                "PortalId": {
+                    "description": "A portal in the CKAN family.",
+                    "oneOf": [
+                        {"const": "data-gov-tn", "type": "string",
+                         "description": "The national catalog."},
+                        {"const": "agridata", "type": "string",
+                         "description": "Agriculture."}
+                    ]
+                }
+            },
+            "properties": {
+                "portal": {
+                    "anyOf": [{"$ref": "#/$defs/PortalId"}, {"type": "null"}],
+                    "default": null,
+                    "description": "Which portal to ask."
+                }
+            }
+        });
+
+        let after = flat(before);
+        let portal = &after["properties"]["portal"];
+
+        assert!(
+            after.get("$defs").is_none(),
+            "the definitions block is gone"
+        );
+        assert_eq!(portal["type"], json!(["string", "null"]));
+        assert_eq!(
+            portal["enum"],
+            json!(["data-gov-tn", "agridata", null]),
+            "the values, plus null because the argument is optional"
+        );
+        assert!(portal.get("anyOf").is_none());
+        assert!(portal.get("oneOf").is_none());
+        assert!(portal.get("$ref").is_none());
+
+        let description = portal["description"].as_str().expect("a description");
+        assert!(
+            description.starts_with("Which portal to ask."),
+            "the sentence written at the use site comes first: {description}"
+        );
+        assert!(
+            description.contains("`agridata` — Agriculture"),
+            "the per-variant documentation survives somewhere a client shows it: {description}"
+        );
+        assert_eq!(portal["default"], Value::Null, "the default is untouched");
+    }
+
+    /// Nothing is invented for a schema that was already portable.
+    #[test]
+    fn a_schema_with_nothing_to_flatten_is_returned_unchanged() {
+        let before = json!({
+            "type": "object",
+            "properties": {
+                "query": {"type": ["string", "null"], "description": "Free text."},
+                "limit": {"type": ["integer", "null"], "format": "uint32", "minimum": 0}
+            },
+            "required": []
+        });
+        assert_eq!(flat(before.clone()), before);
+    }
+
+    /// A union that is not a set of constants is left alone, not flattened.
+    ///
+    /// Collapsing it would produce a schema admitting more than the tool
+    /// accepts, which is worse than the `oneOf` — a client would send something
+    /// the server then rejects. `client_portability.rs` fails on what is left,
+    /// which is the outcome that gets it looked at.
+    #[test]
+    fn a_real_union_is_preserved_rather_than_guessed_at() {
+        let before = json!({
+            "type": "object",
+            "properties": {
+                "value": {"oneOf": [{"type": "string"}, {"type": "integer"}]}
+            }
+        });
+        let after = flat(before);
+        assert!(
+            after["properties"]["value"].get("oneOf").is_some(),
+            "a genuine union must survive so the guard can refuse it"
+        );
+    }
+
+    /// A `$ref` this cannot resolve is left in place for the guard to catch.
+    #[test]
+    fn an_unresolvable_ref_is_not_silently_dropped() {
+        let before = json!({
+            "type": "object",
+            "properties": {"thing": {"$ref": "https://example.invalid/schema.json"}}
+        });
+        let after = flat(before);
+        assert!(
+            after["properties"]["thing"].get("$ref").is_some(),
+            "a reference this pass cannot follow is one a client cannot either; \
+             dropping it would advertise an argument with no constraints at all"
+        );
+    }
+
+    /// Applied to both schemas a tool carries.
+    #[test]
+    fn the_output_schema_is_flattened_too() {
+        let schema = json!({
+            "type": "object",
+            "$defs": {"K": {"oneOf": [{"const": "a", "type": "string"}]}},
+            "properties": {"k": {"$ref": "#/$defs/K"}}
+        });
+        let object = schema.as_object().expect("an object").clone();
+
+        let mut tool = Tool::new("t", "d", Arc::new(object.clone()));
+        tool.output_schema = Some(Arc::new(object));
+        let tool = portable(tool);
+
+        for (which, schema) in [
+            ("input", &*tool.input_schema),
+            (
+                "output",
+                &**tool.output_schema.as_ref().expect("an output schema"),
+            ),
+        ] {
+            assert!(schema.get("$defs").is_none(), "{which} kept its $defs");
+            let k = &schema["properties"]["k"];
+            assert_eq!(k["enum"], json!(["a"]), "{which} kept its union");
+            assert_eq!(k["type"], json!("string"), "{which} lost its type");
+        }
+    }
+}

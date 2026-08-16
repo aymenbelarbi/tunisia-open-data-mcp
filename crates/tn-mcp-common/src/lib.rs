@@ -58,6 +58,7 @@ pub use rmcp;
 
 pub mod error;
 pub mod instrument;
+pub mod portable;
 
 mod envelope;
 mod identity;
@@ -68,6 +69,7 @@ pub use envelope::{Caveat, Provenance, ResultEnvelope, truncate};
 pub use error::{ToolErrorKind, ToolFailure, cache_key, describe_with_causes};
 pub use identity::ServerIdentity;
 pub use instrument::dispatch;
+pub use portable::portable;
 pub use text::{fold, text_caveats};
 pub use window::{Window, documented, next_offset};
 
