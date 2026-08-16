@@ -12,13 +12,19 @@ ARG TARGETARCH
 
 # Statically linked musl binaries: no libc, no shell, nothing to attach to.
 # `scratch` is possible precisely because the build target is musl.
-COPY oci/${TARGETARCH}/tn-opendata-mcp /tn-opendata-mcp
-COPY oci/${TARGETARCH}/tn-datagovtn-mcp /tn-datagovtn-mcp
-COPY oci/${TARGETARCH}/tn-agridata-mcp /tn-agridata-mcp
-COPY oci/${TARGETARCH}/tn-openculture-mcp /tn-openculture-mcp
-COPY oci/${TARGETARCH}/tn-transport-mcp /tn-transport-mcp
-COPY oci/${TARGETARCH}/tn-ins-mcp /tn-ins-mcp
-COPY oci/${TARGETARCH}/tn-environnement-mcp /tn-environnement-mcp
+#
+# One `COPY` of the whole directory rather than one line per binary. The
+# per-binary form was a third hand-maintained list of servers — after
+# `scripts/package-release.sh` and the README table — and like both of those it
+# said seven while the tree had eight. `tn-interieur-mcp` would have been
+# missing from every published image, and nothing here would have failed: the
+# build stage unpacks whatever the archives hold, and a `COPY` that is simply
+# absent cannot error.
+#
+# The directory contains exactly the release binaries, unpacked by the `image`
+# job from the musl archives this same workflow built, so copying all of it is
+# narrower than it looks — it is the same set, without the transcription.
+COPY oci/${TARGETARCH}/ /
 
 COPY LICENSE /LICENSE
 

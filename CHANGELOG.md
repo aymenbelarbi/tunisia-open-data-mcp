@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+## v0.4.0 — 2026-08-16, the shippable release
+
+The version that made a release correct rather than merely possible. Everything below
+v0.4.0's heading was written while `v0.3.0` sat untagged; cutting it separately keeps
+v0.3.0's section describing what v0.3.0 actually was.
+
+### Fixed — the release shipped seven of eight servers, and nothing said so
+
+`tn-interieur-mcp` was built, documented and merged in M5. It was absent from
+`scripts/package-release.sh` and from the `Dockerfile`, so **every archive and every
+container image would have been one server short**, and no step would have failed: a
+binary nobody names is a binary nobody misses.
+
+Both files now derive the list from `servers/` instead of repeating it — the script reads
+the package names out of `servers/*/Cargo.toml`, and the image's unpack step selects by the
+executable bit so the `Dockerfile` can copy a directory rather than name eight servers. The
+unpack step also asserts the count against `servers/`, so a lost binary fails the build
+instead of shrinking the image.
+
+Ten documents and one code comment said "seven" as well, including the README's own
+sentence directly above a table with eight rows in it. All corrected, and
+`every_document_that_states_a_program_count_states_a_real_one` now holds them there. It
+deliberately does not flag a bare "N binaries" — `dependency-matrix.md` says "anything two
+binaries need moves down into a crate", which is true — so it checks counts that exceed the
+real one, plus phrasings that can only mean all of them.
+
+### Fixed — the documented way to verify a download did not work
+
+`RELEASE.md` lists per-archive `.sha256` files as release assets and `examples/README.md`
+tells a reader to run `sha256sum -c <archive>.sha256`. Only the combined `SHA256SUMS` was
+ever uploaded, so that command failed on a file that was never published. The per-archive
+files are now attached alongside it.
+
+### Added — the release workflow checks the tag against the workspace
+
+`scripts/check-release-tag.sh` has always been able to refuse a tag that names a version the
+workspace does not build, or one with no changelog section. `release.yml` never called it,
+so a mistyped tag would have produced a release labelled with a version nothing in the
+artifact claimed. The verify job runs it now.
+
+
 ### Fixed — a filename published as a URL was reported as our policy refusing a host
 
 Eleven resources on the national catalog carry URLs like `http://guide.pdf`,

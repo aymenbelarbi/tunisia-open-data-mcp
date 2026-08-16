@@ -18,18 +18,41 @@ TARGET="${1:?usage: package-release.sh <target> <version> [outdir]}"
 VERSION="${2:?usage: package-release.sh <target> <version> [outdir]}"
 OUTDIR="${3:-dist}"
 
-# The seven binaries. Listed rather than globbed: a glob over target/release
-# picks up build scripts and test harnesses, and would silently ship whatever
-# happened to be lying there from an earlier `cargo test`.
-BINARIES=(
-  tn-opendata-mcp
-  tn-datagovtn-mcp
-  tn-agridata-mcp
-  tn-openculture-mcp
-  tn-transport-mcp
-  tn-ins-mcp
-  tn-environnement-mcp
+# Every server crate ships. Read from `servers/*/Cargo.toml` rather than from a
+# list kept here by hand, and rather than from a glob over `target/release`.
+#
+# Both of the alternatives have bitten. Globbing build output picks up build
+# scripts and test harnesses, and would ship whatever an earlier `cargo test`
+# left lying around — which is why the list existed. But the hand-written list
+# said seven for the whole of M5: `tn-interieur-mcp` was built, documented and
+# merged, and would have been absent from every archive of every release, with
+# nothing failing to say so. The archive would simply have been correct-looking
+# and one server short.
+#
+# Reading the package names out of the source tree keeps the property that made
+# the list right — only real server crates ship, never stray build artifacts —
+# and removes the one that made it wrong.
+mapfile -t BINARIES < <(
+  for manifest in servers/*/Cargo.toml; do
+    # First `name =` in the manifest is the package name; the `[[bin]]` sections,
+    # if any, come later.
+    sed -n 's/^name[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' "$manifest" | head -1
+  done | sort
 )
+
+if (( ${#BINARIES[@]} == 0 )); then
+  echo "error: no server crates found under servers/ — refusing to build an empty release" >&2
+  exit 1
+fi
+
+# A server directory that yields no package name would silently drop a binary,
+# which is the failure this whole block exists to prevent.
+expected=$(find servers -mindepth 1 -maxdepth 1 -type d | wc -l)
+if (( ${#BINARIES[@]} != expected )); then
+  echo "error: ${expected} directories under servers/ but ${#BINARIES[@]} package names read" >&2
+  printf 'error:   read: %s\n' "${BINARIES[*]}" >&2
+  exit 1
+fi
 
 case "$TARGET" in
   *windows*) EXT=".exe" ;;
@@ -69,7 +92,7 @@ if [[ "$TARGET" == *windows* ]]; then
   ARCHIVE="${OUTDIR}/${NAME}.zip"
   rm -f "$ARCHIVE"
   # `-j` would flatten the tree; the directory prefix is what stops the archive
-  # scattering seven binaries into whatever directory it is opened in.
+  # scattering every binary into whatever directory it is opened in.
   (cd "$OUTDIR" && 7z a -tzip "${NAME}.zip" "${NAME}" >/dev/null)
 else
   ARCHIVE="${OUTDIR}/${NAME}.tar.gz"

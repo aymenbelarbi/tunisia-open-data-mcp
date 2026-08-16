@@ -177,6 +177,6 @@ fn check_pinned_certificate(metrics: &Metrics) {
 ///
 /// Diagnostics go to **stderr**: stdout carries the JSON-RPC stream, and a
 /// stray log line there corrupts the protocol. The setup itself now lives in
-/// `tn-observability` so that all seven binaries share one; this re-export
+/// `tn-observability` so that all eight binaries share one; this re-export
 /// keeps the call site in each `main` unchanged.
 pub use tn_observability::init as init_tracing;

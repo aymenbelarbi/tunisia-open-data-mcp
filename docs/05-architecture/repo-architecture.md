@@ -6,7 +6,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 `crates/*/Cargo.toml`, `servers/*/Cargo.toml`, `scripts/`, `.github/workflows/` and
 `tests/conformance/golden/tool-surface.txt` rather than editing by hand.
 
-Last regenerated: 2026-08-03, at eleven crates / seven binaries / twenty-three tools.
+Last regenerated: 2026-08-16, at eleven crates / eight binaries / twenty-five tools.
 
 ## 1. Repository purpose
 
@@ -25,7 +25,7 @@ tn-gov-data-mcp/
 ├── README.md  LICENSE  CHANGELOG.md  CONTRIBUTING.md  SECURITY.md
 ├── CODE_OF_CONDUCT.md  CODEOWNERS  Claude.md
 ├── crates/               11 library crates
-├── servers/              7 binaries
+├── servers/              8 binaries
 ├── tests/                cross-cutting suites; only `conformance/` is populated
 ├── fixtures/             recorded upstream responses
 ├── examples/             client configuration and prompt sets
@@ -70,7 +70,7 @@ one-portal server crate that would exist only for symmetry.
 | `tn-html-crawl` | HTML discovery for portals with no API; **and the two environment tools** | `tn-cache`, `tn-mcp-common`, `tn-observability`, `tn-mcp-security`, `tn-tabular`, `tn-http` |
 | `tn-ckan-server` | **Seventeen of the twenty-three tools.** Portal profiles, registry, discovery, rows, the culture and transport resource maps, climate stations | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-observability`, `tn-mcp-security`, `tn-tabular` |
 
-### 4.2 The seven binaries
+### 4.2 The eight binaries
 
 | Binary | Portals served | Tools | Depends on |
 |---|---|---|---|

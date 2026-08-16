@@ -634,6 +634,123 @@ async fn every_tool_count_written_as_a_bare_numeral_is_real() {
     );
 }
 
+/// Every document that states how many *programs* exist must state the real number.
+///
+/// The sibling above guards tool counts. Nothing guarded binary counts, and on
+/// 2026-08-16 that cost more than a wrong sentence.
+///
+/// `tn-interieur-mcp` was built, documented and merged in M5. Ten documents and
+/// two build files went on saying seven — including `scripts/package-release.sh`
+/// and the `Dockerfile`, which are not prose but *the lists that decide what
+/// ships*. Every archive and every container image would have been one server
+/// short, and nothing would have failed: a binary nobody names is a binary
+/// nobody misses. The README meanwhile said "seven programs" directly above a
+/// table with eight rows in it.
+///
+/// So this is not a documentation-tidiness test. It is the guard that would
+/// have turned a silent release defect into a red build. The two build files
+/// now derive their lists from `servers/` instead of repeating them; this holds
+/// the prose to the same source of truth.
+#[test]
+fn every_document_that_states_a_program_count_states_a_real_one() {
+    const DOCUMENTS: [(&str, &str); 6] = [
+        ("README.md", include_str!("../../../README.md")),
+        (
+            "docs/01-program/ARCHITECTURE.md",
+            include_str!("../../../docs/01-program/ARCHITECTURE.md"),
+        ),
+        (
+            "docs/05-architecture/repo-architecture.md",
+            include_str!("../../../docs/05-architecture/repo-architecture.md"),
+        ),
+        (
+            "docs/05-architecture/dependency-matrix.md",
+            include_str!("../../../docs/05-architecture/dependency-matrix.md"),
+        ),
+        (
+            "docs/04-ops-reference/RELEASE.md",
+            include_str!("../../../docs/04-ops-reference/RELEASE.md"),
+        ),
+        (
+            "examples/README.md",
+            include_str!("../../../examples/README.md"),
+        ),
+    ];
+
+    // Read from the tree rather than from a constant here, so this test cannot
+    // become the eleventh place that says seven.
+    let servers = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../servers");
+    let real = std::fs::read_dir(&servers)
+        .unwrap_or_else(|e| panic!("cannot read {}: {e}", servers.display()))
+        .filter_map(Result::ok)
+        .filter(|entry| entry.path().is_dir())
+        .count();
+    assert!(
+        real > 1,
+        "found {real} server directories — the walk is broken"
+    );
+
+    // Absence is its own drift: the README must state it, not merely avoid
+    // stating it wrongly.
+    let readme = DOCUMENTS[0].1;
+    assert!(
+        states_count(readme, &format!("{} programs", spelled(real)))
+            || states_count(readme, &format!("{real} programs")),
+        "README never says how many programs there are, and there are {real}"
+    );
+
+    for (path, text) in DOCUMENTS {
+        // Rule 1: a count larger than the number of server directories is
+        // impossible under any reading, subset or total.
+        for wrong in (real + 1)..=24_usize {
+            for noun in ["binaries", "programs", "server programs"] {
+                for phrase in [
+                    format!("{wrong} {noun}"),
+                    format!("{} {noun}", spelled(wrong)),
+                ] {
+                    assert!(
+                        !states_count(text, &phrase),
+                        "`{path}` says `{phrase}`, but only {real} directories exist \
+                         under servers/."
+                    );
+                }
+            }
+        }
+
+        // Rule 2: phrasings that can only mean *all* of them must say the real
+        // number. A bare `N binaries` is deliberately not checked —
+        // `dependency-matrix.md` says "anything two binaries need moves down
+        // into a crate" and "five binaries are 26 lines long", and both are
+        // true statements about a subset. Flagging those would make the guard
+        // something people delete rather than something they trust.
+        for wrong in 1..=24_usize {
+            if wrong == real {
+                continue;
+            }
+            for noun in ["binaries", "programs", "server programs"] {
+                for shape in [
+                    format!("all {wrong} {noun}"),
+                    format!("all {} {noun}", spelled(wrong)),
+                    format!("the {wrong} {noun}"),
+                    format!("the {} {noun}", spelled(wrong)),
+                    format!("there are {wrong} {noun}"),
+                    format!("there are {} {noun}", spelled(wrong)),
+                    format!("{wrong} {noun} are built"),
+                    format!("{} {noun} are built", spelled(wrong)),
+                    format!("{wrong} {noun} in `servers/`"),
+                    format!("{} {noun} in `servers/`", spelled(wrong)),
+                ] {
+                    assert!(
+                        !states_count(text, &shape),
+                        "`{path}` says `{shape}`. {real} binaries are built and shipped, \
+                         one per directory under servers/."
+                    );
+                }
+            }
+        }
+    }
+}
+
 /// Does `text` state exactly this count?
 ///
 /// Case-insensitive, because prose capitalises at a sentence start —

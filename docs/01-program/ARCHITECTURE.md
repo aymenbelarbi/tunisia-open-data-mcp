@@ -3,7 +3,7 @@
 ## Purpose
 This document defines the shared architecture for the Tunisia MCP family. It describes what is common across every server and what must vary by portal.
 
-Ten portals are specified in `docs/02-server-specs/`; seven binaries are built, from three server-side crates. See [`repo-architecture.md`](../05-architecture/repo-architecture.md) for the current inventory and [`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md) for why the rest are not built.
+Ten portals are specified in `docs/02-server-specs/`; eight binaries are built, from three server-side crates. See [`repo-architecture.md`](../05-architecture/repo-architecture.md) for the current inventory and [`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md) for why the rest are not built.
 
 ## Design goals
 - Keep the codebase modular and testable.

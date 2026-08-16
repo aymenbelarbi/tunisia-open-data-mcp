@@ -54,7 +54,7 @@ release, and a tag is permanent in a way a failed run is not.
 
 | Artifact | Notes |
 |---|---|
-| `tn-gov-data-mcp-<version>-<target>.tar.gz` | Linux and macOS, all seven binaries |
+| `tn-gov-data-mcp-<version>-<target>.tar.gz` | Linux and macOS, all eight binaries |
 | `tn-gov-data-mcp-<version>-<target>.zip` | Windows |
 | `<archive>.sha256` and `SHA256SUMS` | Per-archive and combined |
 | `*.cdx.json` | CycloneDX SBOM |

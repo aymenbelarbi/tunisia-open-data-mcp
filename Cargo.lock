@@ -2410,7 +2410,7 @@ checksum = "1f3ccbac311fea05f86f61904b462b55fb3df8837a366dfc601a0161d0532f20"
 
 [[package]]
 name = "tn-agridata-mcp"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "tn-ckan-server",
@@ -2419,7 +2419,7 @@ dependencies = [
 
 [[package]]
 name = "tn-cache"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2431,7 +2431,7 @@ dependencies = [
 
 [[package]]
 name = "tn-ckan-client"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2445,7 +2445,7 @@ dependencies = [
 
 [[package]]
 name = "tn-ckan-server"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "futures",
  "rmcp",
@@ -2470,7 +2470,7 @@ dependencies = [
 
 [[package]]
 name = "tn-conformance"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "rmcp",
  "serde_json",
@@ -2484,7 +2484,7 @@ dependencies = [
 
 [[package]]
 name = "tn-datagovtn-mcp"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "tn-ckan-server",
@@ -2493,7 +2493,7 @@ dependencies = [
 
 [[package]]
 name = "tn-environnement-mcp"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "rmcp",
@@ -2506,7 +2506,7 @@ dependencies = [
 
 [[package]]
 name = "tn-html-crawl"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "rmcp",
  "schemars",
@@ -2527,7 +2527,7 @@ dependencies = [
 
 [[package]]
 name = "tn-http"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "futures",
  "governor",
@@ -2546,7 +2546,7 @@ dependencies = [
 
 [[package]]
 name = "tn-ins-client"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "quick-xml",
  "rmcp",
@@ -2567,7 +2567,7 @@ dependencies = [
 
 [[package]]
 name = "tn-ins-mcp"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "rmcp",
@@ -2580,7 +2580,7 @@ dependencies = [
 
 [[package]]
 name = "tn-interieur-mcp"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "rmcp",
@@ -2593,7 +2593,7 @@ dependencies = [
 
 [[package]]
 name = "tn-mcp-common"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "rmcp",
  "schemars",
@@ -2607,7 +2607,7 @@ dependencies = [
 
 [[package]]
 name = "tn-mcp-remote"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "bytes",
  "governor",
@@ -2630,7 +2630,7 @@ dependencies = [
 
 [[package]]
 name = "tn-mcp-security"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde_json",
  "thiserror",
@@ -2639,7 +2639,7 @@ dependencies = [
 
 [[package]]
 name = "tn-observability"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2650,7 +2650,7 @@ dependencies = [
 
 [[package]]
 name = "tn-openculture-mcp"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "tn-ckan-server",
@@ -2659,7 +2659,7 @@ dependencies = [
 
 [[package]]
 name = "tn-opendata-mcp"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "tn-ckan-server",
@@ -2668,7 +2668,7 @@ dependencies = [
 
 [[package]]
 name = "tn-tabular"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "calamine",
  "csv",
@@ -2683,7 +2683,7 @@ dependencies = [
 
 [[package]]
 name = "tn-transport-mcp"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "tn-ckan-server",

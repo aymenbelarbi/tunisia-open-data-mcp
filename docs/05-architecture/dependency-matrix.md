@@ -15,7 +15,7 @@ Last regenerated: 2026-08-03.
 
 ```mermaid
 flowchart TD
-    BIN["servers/tn-*-mcp<br/><i>7 binaries, 26–59 lines each</i>"]
+    BIN["servers/tn-*-mcp<br/><i>8 binaries, 26–59 lines each</i>"]
 
     BIN --> CKS["tn-ckan-server<br/><i>17 tools</i>"]
     BIN --> INS["tn-ins-client<br/><i>4 tools</i>"]
@@ -103,7 +103,7 @@ So the mapping lives in the client crates behind an **optional `mcp` feature, of
 default**. Servers turn it on. `tn-ckan-client/mcp` enables `tn-http/mcp` transitively, so
 the two mappings cannot be pulled in separately and drift apart.
 
-The alternative — each of the seven binaries mapping transport errors to tool errors
+The alternative — each of the eight binaries mapping transport errors to tool errors
 itself — is exactly the drift the shared crates exist to prevent, and it would be
 invisible: a portal outage misclassified as a *protocol* error still compiles, still
 returns, and merely stops the model from ever learning the portal is down.

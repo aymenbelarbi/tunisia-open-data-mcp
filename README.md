@@ -33,16 +33,20 @@ assistant to **six Tunisian government data portals**: roughly **4,500 datasets*
 government datasets list it under two spellings — each result names the dataset it
 came from, so you can see that rather than having it quietly deduplicated away.)*
 
-> **Status: alpha — v0.3.0 prepared, awaiting its tag.**
-> Four server programs are built and serve **twenty-five tools** across seven portals. The
+> **Status: alpha — v0.4.0 prepared, awaiting its tag.**
+> Eight server programs are built and serve **twenty-five tools** across seven portals. The
 > two that remained unreachable are reachable now; one portal is parked upstream. See
 > [open issues](../../issues) for what remains and
 > [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) for measured, dated evidence
 > about every portal.
 >
-> **No release has ever been published.** `v0.1.0`, `v0.2.0` and now `v0.3.0` were each
-> prepared and each went untagged: the environment this project is developed from cannot
-> push tag refs, so the version has moved on three times without anything shipping.
+> **No release has ever been published yet.** `v0.1.0`, `v0.2.0`, `v0.3.0` and now
+> `v0.4.0` were each prepared and each went untagged: the environment this project is
+> developed from can create and update branches but is refused when it creates a tag ref,
+> so the version has moved on four times without anything shipping. Everything else is
+> ready — the archive, its checksums, the SBOMs and the image all build and have been
+> rehearsed locally. If you are reading this inside a downloaded archive, the tag was
+> pushed from elsewhere and this paragraph is out of date.
 > `.github/workflows/tag.yml` exists to cut the tag from a runner instead — see
 > [`RELEASE.md`](docs/04-ops-reference/RELEASE.md) — but it has not run: GitHub is
 > refusing to allocate runners for this account. Until then the
@@ -162,7 +166,7 @@ Things it **cannot** do, so you don't waste time trying:
 
 ## 3. Which program do I install?
 
-There are seven programs in this repository. **Most people want `tn-opendata-mcp`.**
+There are eight programs in this repository. **Most people want `tn-opendata-mcp`.**
 
 | Program | Covers | Tools | Install it if… |
 |---|---|---|---|
@@ -216,18 +220,18 @@ flowchart LR
 
 ## 4. Install
 
-### Option A — download a pre-built binary *(recommended, once v0.3.0 is tagged)*
+### Option A — download a pre-built binary *(recommended, once v0.4.0 is tagged)*
 
 Go to the [**Releases page**](../../releases) and download the archive for your machine.
-Each archive contains **all seven programs**, and needs nothing else installed.
+Each archive contains **all eight programs**, and needs nothing else installed.
 
 | Your computer | Archive to download |
 |---|---|
-| Mac, Apple Silicon (M1/M2/M3/M4) | `tn-gov-data-mcp-0.3.0-aarch64-apple-darwin.tar.gz` |
-| Mac, Intel | `tn-gov-data-mcp-0.3.0-x86_64-apple-darwin.tar.gz` |
-| Windows | `tn-gov-data-mcp-0.3.0-x86_64-pc-windows-msvc.zip` |
-| Linux, Intel/AMD | `tn-gov-data-mcp-0.3.0-x86_64-unknown-linux-musl.tar.gz` |
-| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-0.3.0-aarch64-unknown-linux-musl.tar.gz` |
+| Mac, Apple Silicon (M1/M2/M3/M4) | `tn-gov-data-mcp-0.4.0-aarch64-apple-darwin.tar.gz` |
+| Mac, Intel | `tn-gov-data-mcp-0.4.0-x86_64-apple-darwin.tar.gz` |
+| Windows | `tn-gov-data-mcp-0.4.0-x86_64-pc-windows-msvc.zip` |
+| Linux, Intel/AMD | `tn-gov-data-mcp-0.4.0-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-0.4.0-aarch64-unknown-linux-musl.tar.gz` |
 
 **Linux archives are statically linked (musl)**, so they run on any Linux distribution
 without matching a system C library.
@@ -239,10 +243,10 @@ the Apple Silicon one.
 
 ```sh
 # 1. Unpack (adjust the filename to what you downloaded)
-tar -xzf tn-gov-data-mcp-0.3.0-aarch64-apple-darwin.tar.gz
+tar -xzf tn-gov-data-mcp-0.4.0-aarch64-apple-darwin.tar.gz
 
 # 2. Move the bundled server somewhere your system can find it
-sudo install -m 755 tn-gov-data-mcp-0.3.0-aarch64-apple-darwin/tn-opendata-mcp /usr/local/bin/
+sudo install -m 755 tn-gov-data-mcp-0.4.0-aarch64-apple-darwin/tn-opendata-mcp /usr/local/bin/
 
 # 3. Check it runs — this asks it for its tool list and prints the count
 printf '%s\n' \
@@ -294,7 +298,7 @@ sudo install -m 755 target/release/tn-opendata-mcp /usr/local/bin/
 ```
 
 Want the statistics server too? `cargo build --release --bin tn-ins-mcp`, same install
-step. To build all seven at once: `cargo build --release`.
+step. To build all eight at once: `cargo build --release`.
 
 | | |
 |---|---|
@@ -341,7 +345,7 @@ Paste this, replacing nothing if you installed to `/usr/local/bin`:
 {
   "mcpServers": {
     "tn-opendata": {
-      "command": "C:\\Users\\you\\Downloads\\tn-gov-data-mcp-0.3.0-x86_64-pc-windows-msvc\\tn-opendata-mcp.exe"
+      "command": "C:\\Users\\you\\Downloads\\tn-gov-data-mcp-0.4.0-x86_64-pc-windows-msvc\\tn-opendata-mcp.exe"
     }
   }
 }
@@ -907,7 +911,7 @@ cargo fmt --all --check
 | Edition | 2024, resolver 3 |
 | Lints | `unsafe_code = "forbid"`; `unwrap_used`, `expect_used`, `panic`, `indexing_slicing` denied in production code |
 | Protocol | MCP revision **2026-07-28**, via `rmcp` 3.1 |
-| Layout | 11 library crates in `crates/`, 7 binaries in `servers/`, conformance suite in `tests/conformance/` |
+| Layout | 11 library crates in `crates/`, 8 binaries in `servers/`, conformance suite in `tests/conformance/` |
 
 **Live portal tests** are feature-gated and excluded from default CI, because several
 portals are measurably flaky and would produce false failures:

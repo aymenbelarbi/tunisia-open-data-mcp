@@ -98,9 +98,15 @@ impl Fixture {
 
     /// Run the script against this fixture. Returns (success, stdout, stderr).
     fn check(&self, version: &str) -> (bool, String, String) {
+        self.check_with(version, &[])
+    }
+
+    /// As [`Self::check`], with extra arguments.
+    fn check_with(&self, version: &str, args: &[&str]) -> (bool, String, String) {
         let out = Command::new("bash")
             .arg(script())
             .arg(version)
+            .args(args)
             .env("TN_RELEASE_ROOT", self.path())
             .output()
             .expect("the script runs");
@@ -239,4 +245,72 @@ fn the_workflow_calls_the_script_rather_than_repeating_it() {
             "tag.yml has its own copy of `{reimplemented}`, which nothing tests"
         );
     }
+}
+
+/// `--already-tagged` skips the "does not exist yet" rule and nothing else.
+///
+/// `release.yml` runs after the push that created the tag, so the tag is always
+/// present by then. Wiring the plain form into that workflow — which is what the
+/// first attempt at this did — produces a step that fails on every single
+/// release, while looking like a careful safety check.
+#[test]
+fn already_tagged_allows_the_tag_to_exist_but_still_checks_everything_else() {
+    let fixture = Fixture::new("1.2.3", &changelog_for("1.2.3"));
+    fixture.tag("v1.2.3");
+
+    // The pre-tag form refuses it, which is the behaviour tagging relies on.
+    let (ok, _, stderr) = fixture.check("1.2.3");
+    assert!(!ok, "the pre-tag form must still refuse an existing tag");
+    assert!(stderr.contains("not moved"), "{stderr}");
+
+    // The post-tag form accepts it, and still yields the heading.
+    let (ok, stdout, stderr) = fixture.check_with("1.2.3", &["--already-tagged"]);
+    assert!(
+        ok,
+        "--already-tagged should accept an existing tag: {stderr}"
+    );
+    assert!(stdout.contains("1.2.3"), "{stdout}");
+}
+
+#[test]
+fn already_tagged_does_not_excuse_a_version_the_workspace_does_not_build() {
+    // The flag relaxes exactly one rule. If it relaxed the version match, a
+    // mistyped tag would sail through the very job added to catch it.
+    let fixture = Fixture::new("1.2.3", &changelog_for("9.9.9"));
+    fixture.tag("v9.9.9");
+    let (ok, _, stderr) = fixture.check_with("9.9.9", &["--already-tagged"]);
+    assert!(
+        !ok,
+        "a version the workspace does not build must still be refused"
+    );
+    assert!(stderr.contains("builds 1.2.3"), "{stderr}");
+}
+
+#[test]
+fn an_unknown_option_is_refused_rather_than_ignored() {
+    // A typo'd flag that is silently ignored would turn a check into a no-op,
+    // which is worse than not having it.
+    let fixture = Fixture::new("1.2.3", &changelog_for("1.2.3"));
+    let (ok, _, stderr) = fixture.check_with("1.2.3", &["--check-remot"]);
+    assert!(!ok, "an unknown option must not be ignored");
+    assert!(stderr.contains("unknown option"), "{stderr}");
+}
+
+/// `release.yml` must call the script too, and with the right form.
+#[test]
+fn the_release_workflow_calls_the_script_in_its_post_tag_form() {
+    let workflow = std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows/release.yml"),
+    )
+    .expect("release.yml exists");
+
+    assert!(
+        workflow.contains("check-release-tag.sh"),
+        "release.yml publishes a release without checking the tag names the version built"
+    );
+    assert!(
+        workflow.contains("--already-tagged"),
+        "release.yml runs after the tag exists, so it needs --already-tagged; the plain \
+         form would fail every release"
+    );
 }

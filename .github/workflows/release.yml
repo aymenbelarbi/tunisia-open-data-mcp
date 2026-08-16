@@ -28,6 +28,31 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+
+      # The tag must name the version the workspace actually builds, and that
+      # version must have changelog notes. `check-release-tag.sh` has always
+      # been able to say so and this file never asked it — so a mistyped tag
+      # would have produced a release labelled with a version nothing inside the
+      # artifact claims, discovered by whoever downloaded it.
+      #
+      # First, before the expensive jobs: the failure it catches costs a minute
+      # to fix beforehand and cannot be fixed afterwards, because tags are not
+      # moved.
+      #
+      # `--already-tagged`, because this runs after the push that created the
+      # tag. The plain form asserts the tag does *not* exist yet — right before
+      # tagging, and guaranteed false here, so wiring it in unqualified would
+      # have produced a step that fails on every release.
+      - name: The tag must match the workspace version
+        if: github.ref_type == 'tag'
+        run: ./scripts/check-release-tag.sh "${GITHUB_REF_NAME#v}" --already-tagged
+
+      # The dry run validates the version it was given the same way, which is
+      # the point of having one.
+      - name: The requested version must be tagable
+        if: github.event_name == 'workflow_dispatch'
+        run: ./scripts/check-release-tag.sh "${{ inputs.version }}"
+
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --workspace --all-targets
@@ -187,11 +212,19 @@ jobs:
         # untestable until the first tag, and its delimiter has to sit at
         # column 0 — which YAML indentation quietly breaks.
         run: |
+          # The per-archive `.sha256` files are attached as well as the combined
+          # `SHA256SUMS`. Both are documented as release assets — RELEASE.md
+          # lists them in its asset table and examples/README.md tells a reader
+          # to run `sha256sum -c <archive>.sha256` — and until now only the
+          # combined file was uploaded, so the documented command failed on a
+          # file that was never published. They cost a few hundred bytes.
           gh release create "${GITHUB_REF_NAME}" \
             --title "${GITHUB_REF_NAME}" \
             --notes-file .github/release-notes-preamble.md \
             --generate-notes \
-            staging/*.tar.gz staging/*.zip staging/SHA256SUMS sbom/*.cdx.json
+            staging/*.tar.gz staging/*.zip \
+            staging/*.sha256 staging/SHA256SUMS \
+            sbom/*.cdx.json
 
   image:
     name: OCI image
@@ -213,15 +246,37 @@ jobs:
           merge-multiple: true
 
       - name: Unpack the static binaries
+        # Only the binaries reach `oci/`, so the Dockerfile can copy the whole
+        # directory instead of naming each server. The archives also carry
+        # LICENSE, README.md, DEPLOYMENT.md and examples/, and those must not
+        # land in the image root.
+        #
+        # Selecting by the executable bit rather than by name is the point: the
+        # Dockerfile used to list seven servers while the tree had eight, and a
+        # `COPY` for a binary nobody remembered to add cannot fail — it simply
+        # is not there. Nothing is named here, so nothing can be forgotten.
         run: |
-          mkdir -p oci/amd64 oci/arm64
-          for archive in staging/*x86_64-unknown-linux-musl.tar.gz; do
-            tar -xzf "$archive" -C oci/amd64 --strip-components=1
+          set -euo pipefail
+          for arch in amd64:x86_64 arm64:aarch64; do
+            out="oci/${arch%%:*}"
+            triple="${arch##*:}-unknown-linux-musl"
+            mkdir -p "$out"
+            tmp="$(mktemp -d)"
+            for archive in staging/*"${triple}".tar.gz; do
+              tar -xzf "$archive" -C "$tmp" --strip-components=1
+            done
+            find "$tmp" -maxdepth 1 -type f -executable -exec mv {} "$out/" \;
+            rm -rf "$tmp"
+            count=$(find "$out" -maxdepth 1 -type f | wc -l)
+            expected=$(find servers -mindepth 1 -maxdepth 1 -type d | wc -l)
+            if [[ "$count" -ne "$expected" ]]; then
+              echo "error: ${out} holds ${count} binaries, but servers/ has ${expected}" >&2
+              ls -l "$out" >&2
+              exit 1
+            fi
+            echo "==> ${out}: ${count} binaries"
+            ls "$out"
           done
-          for archive in staging/*aarch64-unknown-linux-musl.tar.gz; do
-            tar -xzf "$archive" -C oci/arm64 --strip-components=1
-          done
-          ls oci/amd64 oci/arm64
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
