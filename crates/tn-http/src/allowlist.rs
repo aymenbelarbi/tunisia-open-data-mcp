@@ -60,6 +60,35 @@ pub(crate) const RESOURCE_HOSTS: &[&str] = &[
     "www.cmam.tn",
 ];
 
+/// Every host that serves a portal API.
+///
+/// The lists above are `pub(crate)` so nothing outside can mutate the policy, but they
+/// have to be *readable* outside: two places had already copied them by hand rather than
+/// reach for a getter that did not exist.
+///
+/// - `portal_characterisation.rs` — an integration test, so external to this crate —
+///   carried a six-host `TARGETS` documented as "Every portal this family talks to"
+///   while this list held nine.
+/// - `tn-ckan-server`'s `rows.rs` retyped twelve hostnames to check that a real host is
+///   never mistaken for a filename, which is a test of a rule against a *sample* rather
+///   than against the set the rule applies to.
+///
+/// Both are now derived. A getter is what the copies were substituting for.
+#[must_use]
+pub fn api_hosts() -> &'static [&'static str] {
+    API_HOSTS
+}
+
+/// Every host contacted only to download a resource.
+///
+/// Separate from [`api_hosts`] because the distinction is real — these appear through
+/// harvesting and serve no API — and a caller checking "is this a host we contact" wants
+/// both, while a caller characterising *portals* wants only the first.
+#[must_use]
+pub fn resource_hosts() -> &'static [&'static str] {
+    RESOURCE_HOSTS
+}
+
 /// Hosts that are never permitted, with the reason recorded.
 ///
 /// `www.agridata.tn` answers **every** path with HTTP 200 and an HTML body — including

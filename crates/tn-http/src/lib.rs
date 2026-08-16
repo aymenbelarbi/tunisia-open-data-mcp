@@ -63,7 +63,7 @@ mod tls;
 #[cfg(feature = "mcp")]
 mod mcp;
 
-pub use allowlist::HostAllowlist;
+pub use allowlist::{HostAllowlist, api_hosts, resource_hosts};
 pub use client::{DEFAULT_MAX_RESPONSE_BYTES, PortalClient, PortalClientConfig};
 pub use error::HttpError;
 pub use rate::{CONSERVATIVE_BURST, CONSERVATIVE_RPS, RateEvidence, RateProfile};

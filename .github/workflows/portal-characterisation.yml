@@ -5,10 +5,10 @@ name: Portal characterisation
 # `portal-drift.yml` runs weekly because asking "does this resource still
 # exist" is one cheap request and the answer changes without warning. This
 # workflow is a different kind of thing: it climbs a concurrency ladder against
-# six live government portals, and a weekly ramp against ministry websites is
-# precisely what a well-behaved client should not do. Run it when the numbers
-# are actually wanted — when a portal's behaviour has visibly changed, or when
-# the derived configuration is being revisited.
+# every live government portal this family addresses, and a weekly ramp against
+# ministry websites is precisely what a well-behaved client should not do. Run
+# it when the numbers are actually wanted — when a portal's behaviour has
+# visibly changed, or when the derived configuration is being revisited.
 #
 # It exists as a workflow rather than a local command for the latency, and only
 # the latency. An earlier version of this comment gave a stronger reason — that

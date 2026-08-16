@@ -1014,21 +1014,28 @@ mod tests {
 
     #[test]
     fn a_real_host_is_never_mistaken_for_a_filename() {
-        // The check must not cost a single working download. Every allowlisted
-        // host, plus the shapes most likely to trip a naive extension rule.
+        // The check must not cost a single working download, so it runs against
+        // the allowlist itself rather than a copy of it.
+        //
+        // It was a copy: twelve hostnames retyped here, which tested the rule
+        // against a *sample* of the set the rule applies to and would have gone
+        // on passing while a newly allowlisted host — `www.commune-metouia.gov.tn`,
+        // say — was refused as a filename in production. Retyping them was only
+        // ever a substitute for `api_hosts()`, which did not exist until the
+        // portal-characterisation list turned out to have the same defect.
+        let allowlisted = tn_http::api_hosts().iter().chain(tn_http::resource_hosts());
+        for host in allowlisted {
+            assert_eq!(
+                host_is_really_a_filename(host),
+                None,
+                "`{host}` is on the allowlist, so a download from it must not be refused \
+                 as a malformed URL"
+            );
+        }
+
+        // And the shapes most likely to trip a naive extension rule, which are
+        // not hosts this family contacts and so are not in either list.
         for host in [
-            "catalog.data.gov.tn",
-            "catalog.agridata.tn",
-            "catalogue-data.transport.tn",
-            "www.openculture.gov.tn",
-            "dataportal.ins.tn",
-            "opendata.interieur.gov.tn",
-            "registre.data.gov.tn",
-            "www.environnement.gov.tn",
-            "www.marchespublics.gov.tn",
-            "s3-data.transport.tn",
-            "openbaladiati.tn",
-            "www.cmam.tn",
             // A path with an extension is not a host with one.
             "example.tn",
             // Real gTLDs deliberately left out of the extension list.
