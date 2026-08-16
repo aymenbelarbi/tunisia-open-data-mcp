@@ -31,6 +31,32 @@
 //! every `#[test]` and `#[tokio::test]` carries `#[ignore]`. A test that is
 //! feature-gated but harmless is rare enough that paying one `#[ignore]` for it
 //! is cheaper than a rule with exceptions.
+//!
+//! # What this cannot catch, stated because it has already happened once
+//!
+//! **A test with no gate at all is outside this guard's reach.** It reasons
+//! about what is inside a `live-tests` block; a test that reaches a portal
+//! without ever claiming to be live is invisible to it.
+//!
+//! That is not hypothetical. The first version of
+//! `client_simulation.rs`'s `search` assertion drove all four servers, and three
+//! of them have no offline state — `InsMcpServer`, `EnvironnementMcpServer` and
+//! `InterieurMcpServer` each consult their catalogue before answering anything.
+//! It passed, and it fired nine real requests at three ministry websites on
+//! every `cargo test --workspace`, taking **44 seconds** to do it. Nothing here
+//! objected, because there was no gate to check.
+//!
+//! Closing it by name-matching was considered and rejected: the same three
+//! server types are constructed by tests that are entirely offline — the
+//! handshake, the surface comparison, `fetch`'s refusal of a foreign id, which
+//! is decided before any lookup — so a rule keyed on the constructor would fire
+//! on correct code, and a guard that cries wolf is one somebody silences.
+//!
+//! The rule that does hold is a question, and it belongs where a test author is
+//! already reading: **can this answer with the network unplugged?** CKAN can,
+//! via `PortalRegistry::connect(&[])`. The other three cannot, ever. That is
+//! written at the top of `client_simulation.rs`, next to the assertions it
+//! governs.
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 

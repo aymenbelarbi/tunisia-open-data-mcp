@@ -108,42 +108,59 @@ async fn every_server_negotiates_down_to_the_first_revision() {
     }
 }
 
+/// A connected client per server type, all four, at one client revision.
+///
+/// One function rather than four blocks because `connect` erases the server
+/// type: whatever it is handed, it returns the same
+/// `RunningService<RoleClient, ClientInfo>`. Every test below iterates this, so
+/// a fifth server joins the suite by joining this list.
+async fn clients(version: ProtocolVersion) -> Vec<(&'static str, Client)> {
+    vec![
+        (
+            "tn-opendata-mcp",
+            connect(ckan().await, version.clone()).await,
+        ),
+        (
+            "tn-ins-mcp",
+            connect(
+                tn_ins_client::InsMcpServer::new().expect("INS server"),
+                version.clone(),
+            )
+            .await,
+        ),
+        (
+            "tn-environnement-mcp",
+            connect(
+                tn_html_crawl::EnvironnementMcpServer::new().expect("environment server"),
+                version.clone(),
+            )
+            .await,
+        ),
+        (
+            "tn-interieur-mcp",
+            connect(
+                tn_html_crawl::InterieurMcpServer::new().expect("interior server"),
+                version,
+            )
+            .await,
+        ),
+    ]
+}
+
+/// The one client type every server ends up behind.
+type Client = RunningService<RoleClient, ClientInfo>;
+
 /// The negotiated version each server reports, for one client revision.
 async fn negotiations(version: ProtocolVersion) -> Vec<(&'static str, ProtocolVersion)> {
     let mut out = Vec::new();
-
-    let client = connect(ckan().await, version.clone()).await;
-    out.push(("tn-opendata-mcp", peer_version(&client)));
-    let _ = client.cancel().await;
-
-    let client = connect(
-        tn_ins_client::InsMcpServer::new().expect("INS server"),
-        version.clone(),
-    )
-    .await;
-    out.push(("tn-ins-mcp", peer_version(&client)));
-    let _ = client.cancel().await;
-
-    let client = connect(
-        tn_html_crawl::EnvironnementMcpServer::new().expect("environment server"),
-        version.clone(),
-    )
-    .await;
-    out.push(("tn-environnement-mcp", peer_version(&client)));
-    let _ = client.cancel().await;
-
-    let client = connect(
-        tn_html_crawl::InterieurMcpServer::new().expect("interior server"),
-        version,
-    )
-    .await;
-    out.push(("tn-interieur-mcp", peer_version(&client)));
-    let _ = client.cancel().await;
-
+    for (name, client) in clients(version).await {
+        out.push((name, peer_version(&client)));
+        let _ = client.cancel().await;
+    }
     out
 }
 
-fn peer_version(client: &RunningService<RoleClient, ClientInfo>) -> ProtocolVersion {
+fn peer_version(client: &Client) -> ProtocolVersion {
     client
         .peer_info()
         .expect("the server sent its info")
@@ -251,4 +268,307 @@ async fn the_tool_surface_does_not_shrink_for_an_older_client() {
         seen.is_some_and(|names| !names.is_empty()),
         "no tools were listed at any revision, so this proves nothing"
     );
+}
+
+// ------------------------------------------------ the two-tool door, called
+//
+// `client_portability.rs` reads what `search` and `fetch` *advertise* — the
+// names, the single string argument, the schema subset. Nothing called them.
+// Eight tools across four servers went in with their whole runtime path
+// unexercised, and the property they exist for is a runtime one: an id `search`
+// hands out is an id `fetch` takes back.
+//
+// # Only one of these four servers can be asked a question offline
+//
+// **CKAN is the exception, and the rest of this suite is built on it.**
+// `PortalRegistry::connect(&[])` is a supported state, so `search` iterates zero
+// portals and answers `{"results": []}` with no request made. The other three
+// have no such state: `InsMcpServer`, `EnvironnementMcpServer` and
+// `InterieurMcpServer` each consult their catalogue before they can answer
+// anything, and consulting it means a request to a ministry website.
+//
+// The first version of this file ignored that and asserted `search`'s shape on
+// all four. It passed — and took **44 seconds**, because it was firing nine
+// real requests at `dataportal.ins.tn`, `www.environnement.gov.tn` and
+// `opendata.interieur.gov.tn` on every `cargo test --workspace`. That is the
+// defect `live_gating.rs` was written for, arriving from a direction that guard
+// cannot see: it checks that tests *inside* a `live-tests` gate carry
+// `#[ignore]`, and a test with no gate at all is outside its reach.
+//
+// So the split below is not fastidiousness, it is the rule:
+//
+// - **`fetch`'s refusal is offline on all four.** Every server compares the
+//   id's portal segment against its own *before* looking anything up, so a
+//   foreign id is refused with no request made. Measured: well under a second.
+// - **`search`'s shape is asserted on CKAN only.** The other three are covered
+//   by `deep_research_live.rs`, gated and `#[ignore]`d, where hitting a portal
+//   is the point and the person running it meant to.
+//
+// Anything added here gets the same question asked of it: can it answer with
+// the network unplugged? If not, it belongs in the live file.
+
+use rmcp::ServiceError;
+
+/// One string argument, which is all either of these two tools takes.
+///
+/// `with_arguments` wants a `Map`, and the single-argument shape is fixed by
+/// the contract — `client_portability.rs` asserts it — so a helper that can
+/// only express that shape is the right one here.
+fn arguments(name: &str, value: &str) -> serde_json::Map<String, serde_json::Value> {
+    let mut map = serde_json::Map::new();
+    map.insert(name.to_owned(), serde_json::Value::String(value.to_owned()));
+    map
+}
+
+/// Text content of a tool result, which is all a 2024-11-05 client can read.
+fn text_of(result: &rmcp::model::CallToolResult) -> String {
+    result
+        .content
+        .iter()
+        .filter_map(|c| c.as_text().map(|t| t.text.as_str()))
+        .collect()
+}
+
+/// `search` answers in the contract's shape, at every revision.
+///
+/// The contract fixes the top-level key: `{"results": [...]}`. This family's
+/// every other tool returns `{"data": …, "source": …}`, and a deep-research
+/// client reading by name finds nothing where it looked. Wrapping these two in
+/// `ResultEnvelope` "for consistency" is the single most likely future change,
+/// it would break exactly one client family, and no other test in the tree
+/// would notice.
+///
+/// CKAN only, and read the banner above for why: it is the one server here that
+/// can answer with the network unplugged. The other three prove the same
+/// property in `deep_research_live.rs`, where reaching a portal is intended.
+#[tokio::test]
+async fn search_answers_in_the_contracts_shape_and_not_in_this_projects() {
+    for version in REVISIONS {
+        let client = connect(ckan().await, version.clone()).await;
+
+        let result = client
+            .call_tool(
+                CallToolRequestParams::new("search").with_arguments(arguments("query", "eau")),
+            )
+            .await
+            .unwrap_or_else(|e| {
+                panic!(
+                    "search failed as a protocol error at {}, so a client cannot tell a \
+                     portal outage from a broken server: {e}",
+                    version.as_str()
+                )
+            });
+
+        assert_ne!(
+            result.is_error,
+            Some(true),
+            "search failed at {} with no portals configured, which is the supported \
+             offline state: {:.300}",
+            version.as_str(),
+            text_of(&result)
+        );
+
+        // `content`, never `structuredContent` — the whole reason this file
+        // exists. A 2024-11-05 client has only the former.
+        let text = text_of(&result);
+        let parsed: serde_json::Value = serde_json::from_str(&text)
+            .unwrap_or_else(|e| panic!("search text is not JSON: {e}: {text:.200}"));
+
+        assert!(
+            parsed.get("results").is_some(),
+            "search must answer `{{\"results\": …}}`; a deep-research client reads that key \
+             by name and this answer has none: {text:.200}"
+        );
+        assert!(
+            parsed.get("data").is_none() && parsed.get("source").is_none(),
+            "search answered in this project's envelope, which the contract has no room \
+             for — see `tn_mcp_common::discovery`: {text:.200}"
+        );
+
+        let _ = client.cancel().await;
+    }
+}
+
+/// An id from somewhere else is refused, on every server, with no lookup.
+///
+/// The failure this guards is the worst shape a defect can take: `fetch`
+/// resolving an unrecognised portal against a default would return a real
+/// document that is the *wrong* document, and look exactly like success.
+/// `tn_mcp_common::id` exists for this, and `CkanMcpServer::configured_portal`
+/// carries the note about deliberately not using `portal_or_default`.
+///
+/// Offline on purpose: the portal check runs before anything is fetched, so
+/// this is the half of the two-tool door that a machine with no network still
+/// proves.
+#[tokio::test]
+async fn fetch_refuses_an_id_from_another_server_rather_than_resolving_it() {
+    // A well-formed id for a portal no server in this family fronts, and two
+    // that are not ids at all. All three must be refused by name, not by
+    // reaching a portal and finding nothing.
+    let strangers = [
+        "somewhere-else:dataset:0123abcd-0000-0000-0000-000000000000",
+        "not-an-id",
+        "data-gov-tn:parcel:0123abcd",
+    ];
+
+    for (name, client) in clients(ProtocolVersion::V_2025_06_18).await {
+        for stranger in strangers {
+            let outcome = client
+                .call_tool(
+                    CallToolRequestParams::new("fetch").with_arguments(arguments("id", stranger)),
+                )
+                .await;
+
+            // `InvalidArguments` is a protocol error, so it arrives as a
+            // JSON-RPC error rather than a result — see
+            // `ToolFailure::into_tool_response`.
+            let message = match outcome {
+                Err(ServiceError::McpError(e)) => e.message.to_string(),
+                Err(other) => panic!("{name} / fetch(`{stranger}`) failed oddly: {other}"),
+                Ok(result) if result.is_error == Some(true) => text_of(&result),
+                Ok(result) => panic!(
+                    "{name} / fetch accepted `{stranger}` and returned a document. An id \
+                     this server did not issue must never resolve: {:.300}",
+                    text_of(&result)
+                ),
+            };
+
+            assert!(
+                message.contains("search"),
+                "{name} / fetch(`{stranger}`) refused without telling the caller where ids \
+                 come from, which is the one thing the model can act on: {message}"
+            );
+            // The refusal is an error message, not a catalogue. `edge.rs` makes
+            // the same assertion about the `401` body.
+            assert!(
+                !message.contains("read_tabular_resource"),
+                "{name} / the refusal lists tools: {message}"
+            );
+        }
+
+        let _ = client.cancel().await;
+    }
+}
+
+/// The portal tokens the servers emit are the ones `id.rs` documents.
+///
+/// `DocumentId::parse` deliberately does not resolve the portal segment — the
+/// crate cannot know what portals exist, and says so. The consequence is that
+/// the grammar in `id.rs`'s module note and the tokens the servers actually put
+/// on the wire are two statements of one fact with nothing comparing them.
+/// That is this repository's recurring shape, and it is the one it keeps paying
+/// for.
+///
+/// **Neither side is retyped here.** The CKAN tokens come from
+/// `PortalId::as_str` through `PortalId::ALL`; the three single-portal tokens
+/// are read out of each server's own refusal message, which names the shape it
+/// serves; and the documented set is parsed from `id.rs` on disk.
+#[tokio::test]
+async fn every_portal_token_a_server_emits_is_one_the_grammar_documents() {
+    use std::collections::BTreeSet;
+
+    let documented = documented_portal_tokens();
+    assert_eq!(
+        documented.len(),
+        7,
+        "the grammar in `id.rs` no longer lists seven portals; if that is deliberate the \
+         count here moves with it: {documented:?}"
+    );
+
+    let mut emitted: BTreeSet<String> = tn_ckan_server::PortalId::ALL
+        .iter()
+        .map(|p| p.as_str().to_owned())
+        .collect();
+
+    // The other three do not expose their `PORTAL` const, and re-declaring it
+    // here would be the copy this test exists to forbid. Their refusal names it
+    // — offline, since the portal check precedes any lookup.
+    for (name, client) in clients(ProtocolVersion::V_2025_06_18).await {
+        if name == "tn-opendata-mcp" {
+            let _ = client.cancel().await;
+            continue;
+        }
+        let outcome = client
+            .call_tool(
+                CallToolRequestParams::new("fetch")
+                    .with_arguments(arguments("id", "somewhere-else:dataset:x")),
+            )
+            .await;
+        let message = match outcome {
+            Err(ServiceError::McpError(e)) => e.message.to_string(),
+            Ok(result) => text_of(&result),
+            Err(other) => panic!("{name} / fetch failed oddly: {other}"),
+        };
+        let token = token_in(&message).unwrap_or_else(|| {
+            panic!(
+                "{name} / the refusal no longer names the id shape it serves, so neither a \
+                 model nor this test can learn it: {message}"
+            )
+        });
+        emitted.insert(token);
+        let _ = client.cancel().await;
+    }
+
+    let undocumented: Vec<&String> = emitted.difference(&documented).collect();
+    assert!(
+        undocumented.is_empty(),
+        "these servers emit portal tokens the grammar in \
+         `crates/tn-mcp-common/src/id.rs` does not list: {undocumented:?}. An id nothing \
+         documents is one no reader can check and no second server could ever route."
+    );
+
+    let unemitted: Vec<&String> = documented.difference(&emitted).collect();
+    assert!(
+        unemitted.is_empty(),
+        "the grammar lists portal tokens no server emits: {unemitted:?}. Either a server \
+         stopped issuing them or the grammar outlived the portal."
+    );
+}
+
+/// The portal alternatives from `id.rs`'s ABNF, read off disk.
+fn documented_portal_tokens() -> std::collections::BTreeSet<String> {
+    let source =
+        std::fs::read_to_string(tn_conformance::root().join("crates/tn-mcp-common/src/id.rs"))
+            .expect("id.rs is readable");
+
+    let mut tokens = std::collections::BTreeSet::new();
+    let mut inside = false;
+    for line in source.lines() {
+        let Some(text) = line.strip_prefix("//!") else {
+            continue;
+        };
+        let text = text.trim();
+        if text.starts_with("portal =") {
+            inside = true;
+        } else if inside && !text.starts_with('/') {
+            // The continuation lines begin with `/`; anything else ends the rule.
+            break;
+        }
+        if inside {
+            for quoted in text.split('"').skip(1).step_by(2) {
+                tokens.insert(quoted.to_owned());
+            }
+        }
+    }
+    assert!(
+        !tokens.is_empty(),
+        "no `portal =` rule found in `id.rs`; the grammar moved and this guard is now \
+         checking nothing"
+    );
+    tokens
+}
+
+/// The portal segment of the `portal:kind:<…>` shape quoted in a refusal.
+fn token_in(message: &str) -> Option<String> {
+    message.split('`').find_map(|span| {
+        let mut parts = span.split(':');
+        let portal = parts.next()?;
+        let kind = parts.next()?;
+        let rest = parts.next()?;
+        (rest.starts_with('<')
+            && matches!(kind, "dataset" | "resource" | "sheet" | "cube")
+            && !portal.is_empty()
+            && portal.chars().all(|c| c.is_ascii_lowercase() || c == '-'))
+        .then(|| portal.to_owned())
+    })
 }
