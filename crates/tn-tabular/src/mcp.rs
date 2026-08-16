@@ -76,14 +76,27 @@ impl From<TabularError> for ToolFailure {
 /// from the table itself: rows dropped at ingest, and how far to trust the
 /// column names. The `Stale` caveat is the caller's, because freshness is the
 /// cache's business and this crate does not depend on it.
+///
+/// # `limits` is a parameter rather than a guess
+///
+/// [`TabularTable`] records *that* it was truncated and not *what* it was
+/// truncated to, so this used to report `IngestLimits::default().max_rows` —
+/// correct for both callers today, and wrong for anyone following this crate's
+/// own documented example, which parses with [`IngestLimits::preview`]. A cap
+/// that was never applied is worse than no number: the caveat renders as
+/// *"capped at {limit}"*, so it would name a limit the caller could not
+/// reconcile with what it asked for.
+///
+/// Passing the same value used to parse is now the caller's job, which is where
+/// it can be got right — both call sites parse and report inside one function.
 #[must_use]
-pub fn caveats(table: &TabularTable) -> Vec<Caveat> {
+pub fn caveats(table: &TabularTable, limits: &IngestLimits) -> Vec<Caveat> {
     let mut caveats = Vec::new();
 
     if table.truncated {
         caveats.push(Caveat::Truncated {
             returned: table.row_count(),
-            limit: IngestLimits::default().max_rows,
+            limit: limits.max_rows,
         });
     }
 
@@ -175,5 +188,40 @@ mod tests {
         .into();
         assert_eq!(failure.kind(), ToolErrorKind::UnsupportedResource);
         assert!(failure.message().contains("not a zip archive"));
+    }
+
+    /// The reported cap is the one that was applied, not the default.
+    ///
+    /// `caveats` used to read `IngestLimits::default().max_rows` off nothing —
+    /// correct for both in-tree callers, and wrong for the parse this crate's
+    /// own module documentation demonstrates, which uses `IngestLimits::preview`.
+    /// The caveat renders as *"capped at {limit}"*, so a guessed number is not a
+    /// harmless approximation: it names a cap the caller never asked for and
+    /// cannot reconcile with what it did.
+    #[test]
+    fn the_truncation_caveat_names_the_cap_that_was_applied() {
+        let table = TabularTable {
+            columns: Vec::new(),
+            rows: vec![Vec::new(); 50],
+            truncated: true,
+            header_confidence: HeaderConfidence::High,
+            sheet_name: None,
+        };
+
+        let preview = IngestLimits::preview();
+        let reported = caveats(&table, &preview);
+        assert_eq!(
+            reported,
+            vec![Caveat::Truncated {
+                returned: 50,
+                limit: preview.max_rows,
+            }],
+            "a preview parse must not report the default cap"
+        );
+        assert_ne!(
+            preview.max_rows,
+            IngestLimits::default().max_rows,
+            "this test proves nothing unless the two limits differ"
+        );
     }
 }

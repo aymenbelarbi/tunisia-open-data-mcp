@@ -70,7 +70,6 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use rmcp::handler::server::wrapper::Json;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_ckan_client::{CkanClient, DatastoreQuery, SearchQuery};
@@ -710,8 +709,7 @@ pub async fn observations(
     });
 
     let matched = readings.len();
-    let truncated = matched > limit;
-    readings.truncate(limit);
+    let truncated = tn_mcp_common::truncate(&mut readings, limit);
 
     let present: Vec<String> = readings
         .iter()
@@ -752,11 +750,8 @@ pub async fn observations(
             },
         });
     }
-    if truncated {
-        result = result.with_caveat(Caveat::Truncated {
-            returned: limit,
-            limit,
-        });
+    if let Some(caveat) = truncated {
+        result = result.with_caveat(caveat);
     }
     if unparseable > 0 {
         result = result.with_caveat(Caveat::PartialCoverage {
@@ -779,30 +774,6 @@ pub async fn observations(
     }
 
     Ok(result)
-}
-
-/// [`list_stations`], wrapped for a tool return.
-///
-/// # Errors
-///
-/// As [`list_stations`].
-pub(crate) async fn list_stations_json(
-    client: &Arc<CkanClient>,
-    args: &StationArgs,
-) -> Result<Json<ResultEnvelope<Stations>>, ToolFailure> {
-    list_stations(client, args).await.map(Json)
-}
-
-/// [`observations`], wrapped for a tool return.
-///
-/// # Errors
-///
-/// As [`observations`].
-pub(crate) async fn observations_json(
-    client: &Arc<CkanClient>,
-    args: &ObservationArgs,
-) -> Result<Json<ResultEnvelope<Observations>>, ToolFailure> {
-    observations(client, args).await.map(Json)
 }
 
 #[cfg(test)]

@@ -635,7 +635,6 @@ impl InsMcpServer {
 
         let budget = Budget::default();
         let (attributed, truncated) = attributed.truncate_to(budget.max_rows);
-        let returned = attributed.len();
 
         let result = ObservationResult {
             cube: cube.id.clone(),
@@ -668,11 +667,8 @@ impl InsMcpServer {
                 });
             }
         }
-        if truncated {
-            envelope = envelope.with_caveat(Caveat::Truncated {
-                returned,
-                limit: budget.max_rows,
-            });
+        if let Some(caveat) = truncated {
+            envelope = envelope.with_caveat(caveat);
         }
         Ok(Json(envelope))
     }
@@ -807,6 +803,12 @@ impl InsMcpServer {
     ///
     /// Sorted by name, because `ToolRouter::list_all` sorts — a property the
     /// conformance suite pins rather than assumes.
+    ///
+    /// Four servers carry this method with identical bodies, and it is left that
+    /// way on purpose. `tool_router` is a private field on all four structs, so
+    /// a shared free function cannot reach it, and a trait would replace four
+    /// one-line bodies with four one-line accessors plus a trait definition —
+    /// more surface to keep in step, not less.
     #[must_use]
     pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
         self.tool_router.list_all()

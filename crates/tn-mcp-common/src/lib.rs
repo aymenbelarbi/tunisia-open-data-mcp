@@ -64,12 +64,12 @@ mod identity;
 mod text;
 mod window;
 
-pub use envelope::{Caveat, Provenance, ResultEnvelope};
+pub use envelope::{Caveat, Provenance, ResultEnvelope, truncate};
 pub use error::{ToolErrorKind, ToolFailure, cache_key, describe_with_causes};
 pub use identity::ServerIdentity;
 pub use instrument::dispatch;
 pub use text::{fold, text_caveats};
-pub use window::{Window, documented};
+pub use window::{Window, documented, next_offset};
 
 /// Shorthand for a tool body that may fail.
 pub type ToolResult<T> = Result<T, ToolFailure>;

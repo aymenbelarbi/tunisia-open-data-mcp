@@ -224,13 +224,17 @@ impl EnvironnementMcpServer {
 
         let client = Arc::clone(&self.client);
         let url = workbook.url.clone();
+        // One binding, used to parse and then to report: `caveats` needs the cap
+        // that was applied, and it cannot read it back off the table.
+        let limits = IngestLimits::default();
+        let parse_with = limits.clone();
         let table = self
             .parsed
             .get_or_refresh(&key, || async move {
                 let bytes = client.download(&url).await.map_err(to_failure)?;
                 // Both arms produce a `ToolFailure`: the download via
                 // `to_failure`, the parse via tn-tabular's `mcp` feature.
-                tn_tabular::parse(&bytes, TabularFormat::Xlsx, &IngestLimits::default())
+                tn_tabular::parse(&bytes, TabularFormat::Xlsx, &parse_with)
                     .map_err(ToolFailure::from)
             })
             .await?;
@@ -249,7 +253,7 @@ impl EnvironnementMcpServer {
         // `Low`, and it gave one sentence for `Low` and `None` alike. It also
         // tested `!= High`, which would have absorbed a fourth variant in
         // silence where an exhaustive match refuses to compile.
-        caveats.extend(tn_tabular::mcp::caveats(&table));
+        caveats.extend(tn_tabular::mcp::caveats(&table, &limits));
 
         let limit = READ_ROWS.resolve_usize(args.limit);
         let offset = args.offset.unwrap_or(0) as usize;
@@ -290,7 +294,7 @@ impl EnvironnementMcpServer {
                 rows,
                 returned,
                 total_rows: total,
-                next_offset: (offset + returned < total).then(|| (offset + returned) as u32),
+                next_offset: tn_mcp_common::next_offset(offset, returned, total),
             })
             .with_caveats(caveats),
         ))
@@ -397,6 +401,12 @@ impl EnvironnementMcpServer {
     ///
     /// Sorted by name, because `ToolRouter::list_all` sorts — a property the
     /// conformance suite pins rather than assumes.
+    ///
+    /// Four servers carry this method with identical bodies, and it is left that
+    /// way on purpose. `tool_router` is a private field on all four structs, so
+    /// a shared free function cannot reach it, and a trait would replace four
+    /// one-line bodies with four one-line accessors plus a trait definition —
+    /// more surface to keep in step, not less.
     #[must_use]
     pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
         self.tool_router.list_all()

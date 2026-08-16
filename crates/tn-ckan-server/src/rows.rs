@@ -241,6 +241,9 @@ pub(crate) async fn query_rows(
     let page = client.datastore_query(resource_id, &query).await?;
 
     let returned = page.records.len();
+    // Not `tn_mcp_common::next_offset`: DataStore does not always report a
+    // total, and `None` there has to mean "no next page is offered" rather than
+    // being folded into a zero, which would read as "you have seen everything".
     let consumed = u64::from(offset) + returned as u64;
     let next_offset = page
         .total
@@ -371,11 +374,14 @@ pub async fn read_tabular(
 
     let key = tn_mcp_common::cache_key(&format!("tabular-{resource_id}"))?;
 
+    // One binding, used to parse and then to report: `caveats` needs the cap
+    // that was applied, and it cannot read it back off the table.
+    let limits = IngestLimits::default();
     let table = match cache.get(&key).await {
         Some(hit) => hit,
         None => {
             let bytes = download(&url).await?;
-            let table = tn_tabular::parse(&bytes, format, &IngestLimits::default())?;
+            let table = tn_tabular::parse(&bytes, format, &limits)?;
             let _ = cache.insert_complete(&key, table.clone()).await;
             tn_cache::Cached {
                 value: table,
@@ -396,7 +402,7 @@ pub async fn read_tabular(
     // sentences describing them live with the table. Freshness is not — it
     // comes from this crate's cache, which is why the `Stale` arm above stays
     // here.
-    caveats.extend(tn_tabular::mcp::caveats(&table));
+    caveats.extend(tn_tabular::mcp::caveats(&table, &limits));
 
     let total = table.row_count();
 
@@ -411,7 +417,7 @@ pub async fn read_tabular(
         .map(|row| row.iter().map(|c| cell_to_json(c, &mut clean)).collect())
         .collect();
     let returned = window.len();
-    let next_offset = (offset + returned < total).then(|| (offset + returned) as u32);
+    let next_offset = tn_mcp_common::next_offset(offset, returned, total);
 
     let sheet = clean.optional(table.sheet_name.as_deref());
     let columns: Vec<TabularColumn> = table

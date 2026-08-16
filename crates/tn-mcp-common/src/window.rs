@@ -122,6 +122,43 @@ impl Window {
     }
 }
 
+/// The offset a caller passes to get the next page, or `None` at the end.
+///
+/// # Why the cast is `try_from` and not `as`
+///
+/// Three tools computed this and two of them wrote `(offset + returned) as u32`,
+/// which wraps: a collection of more than `u32::MAX` rows would page back to a
+/// small offset and loop forever. `tn-html-crawl`'s interior server had already
+/// worked that out and written the saturating form. Nothing in this family
+/// currently holds four billion rows, so neither version is reachable today —
+/// which is exactly why the wrong one survived in two places, and why taking the
+/// safe one costs nothing.
+///
+/// # Two sites deliberately do not use this
+///
+/// `tn-ckan-server`'s `discovery.rs` advances by the *pre-filter* page length,
+/// because CKAN's `count` is of the unfiltered result and the rows this tool
+/// drops still consumed offsets; it also guards on the page being non-empty, so
+/// a portal that returns nothing while claiming more does not produce an
+/// infinite pager. And `rows.rs`'s DataStore path has an `Option<u64>` total —
+/// DataStore does not always report one — where absent must mean "no next page
+/// offered", not "compute one from a zero".
+///
+/// # Examples
+///
+/// ```
+/// use tn_mcp_common::next_offset;
+///
+/// assert_eq!(next_offset(0, 50, 200), Some(50));
+/// assert_eq!(next_offset(150, 50, 200), None);   // exactly consumed
+/// assert_eq!(next_offset(0, 0, 0), None);        // nothing to page through
+/// ```
+#[must_use]
+pub fn next_offset(offset: usize, returned: usize, total: usize) -> Option<u32> {
+    let consumed = offset.saturating_add(returned);
+    (consumed < total).then(|| u32::try_from(consumed).unwrap_or(u32::MAX))
+}
+
 /// What a tool tells the model about one of its arguments.
 ///
 /// The title and description schemars derived from the doc comment on

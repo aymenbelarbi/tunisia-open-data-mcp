@@ -45,7 +45,6 @@
 
 use std::sync::Arc;
 
-use rmcp::handler::server::wrapper::Json;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_ckan_client::{CkanClient, DatastoreQuery};
@@ -282,8 +281,7 @@ pub async fn find_lines(
 
     let resources_read = wanted.len();
     let matched = lines.len();
-    let over_limit = matched > limit;
-    lines.truncate(limit);
+    let over_limit = tn_mcp_common::truncate(&mut lines, limit);
 
     let mut governorates: Vec<String> =
         lines.iter().filter_map(|l| l.governorate.clone()).collect();
@@ -334,11 +332,8 @@ pub async fn find_lines(
             detail: format!("{unreadable} of the {resources_read} resources did not answer"),
         });
     }
-    if over_limit {
-        result = result.with_caveat(Caveat::Truncated {
-            returned: limit,
-            limit,
-        });
+    if let Some(caveat) = over_limit {
+        result = result.with_caveat(caveat);
     }
     if truncated {
         result = result.with_caveat(Caveat::PartialCoverage {
@@ -350,18 +345,6 @@ pub async fn find_lines(
     }
 
     Ok(result)
-}
-
-/// [`find_lines`], wrapped for a tool return.
-///
-/// # Errors
-///
-/// As [`find_lines`].
-pub(crate) async fn find_lines_json(
-    client: &Arc<CkanClient>,
-    args: &TaxiArgs,
-) -> Result<Json<ResultEnvelope<TaxiLines>>, ToolFailure> {
-    find_lines(client, args).await.map(Json)
 }
 
 #[cfg(test)]

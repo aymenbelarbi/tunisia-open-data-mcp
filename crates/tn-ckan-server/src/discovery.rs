@@ -324,6 +324,13 @@ pub(crate) async fn search(
     }
 
     let returned = datasets.len();
+    // Not `tn_mcp_common::next_offset`, and the difference is the point.
+    // `result.count` is CKAN's count of the *unfiltered* search, while
+    // `datasets` has already had rows dropped locally — so paging must advance
+    // by the page length the portal sent, not by what survived the filter, or
+    // the dropped rows are visited again forever. The `is_empty` guard is the
+    // second half: a portal that claims more results and returns none would
+    // otherwise page in place indefinitely.
     let consumed = u64::from(offset) + result.results.len() as u64;
     let next_offset = (consumed < result.count && !result.results.is_empty())
         .then(|| offset + result.results.len() as u32);

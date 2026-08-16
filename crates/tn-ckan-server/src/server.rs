@@ -164,7 +164,9 @@ impl CkanMcpServer {
         Parameters(args): Parameters<crate::culture::FindArgs>,
     ) -> Result<Json<ResultEnvelope<crate::culture::Places>>, ToolFailure> {
         let client = self.registry.client(PortalId::Openculture)?;
-        crate::culture::find_json(&std::sync::Arc::new(client.clone()), "sites", &args).await
+        crate::culture::find(&std::sync::Arc::new(client.clone()), "sites", &args)
+            .await
+            .map(Json)
     }
 
     /// Find dated cultural events.
@@ -181,7 +183,9 @@ impl CkanMcpServer {
         Parameters(args): Parameters<crate::culture::FindArgs>,
     ) -> Result<Json<ResultEnvelope<crate::culture::Places>>, ToolFailure> {
         let client = self.registry.client(PortalId::Openculture)?;
-        crate::culture::find_json(&std::sync::Arc::new(client.clone()), "events", &args).await
+        crate::culture::find(&std::sync::Arc::new(client.clone()), "events", &args)
+            .await
+            .map(Json)
     }
 
     /// Read a PDF resource's text.
@@ -217,7 +221,9 @@ impl CkanMcpServer {
         Parameters(args): Parameters<crate::culture::FindArgs>,
     ) -> Result<Json<ResultEnvelope<crate::culture::Places>>, ToolFailure> {
         let client = self.registry.client(PortalId::Transport)?;
-        crate::culture::find_transport_json(&std::sync::Arc::new(client.clone()), &args).await
+        crate::culture::find_transport(&std::sync::Arc::new(client.clone()), &args)
+            .await
+            .map(Json)
     }
 
     /// List the agriculture portal's climate stations.
@@ -236,7 +242,9 @@ impl CkanMcpServer {
         Parameters(args): Parameters<crate::climate::StationArgs>,
     ) -> Result<Json<ResultEnvelope<crate::climate::Stations>>, ToolFailure> {
         let client = self.registry.client(PortalId::Agridata)?;
-        crate::climate::list_stations_json(&std::sync::Arc::new(client.clone()), &args).await
+        crate::climate::list_stations(&std::sync::Arc::new(client.clone()), &args)
+            .await
+            .map(Json)
     }
 
     /// Search the collective-taxi lines.
@@ -256,7 +264,9 @@ impl CkanMcpServer {
         Parameters(args): Parameters<crate::taxi::TaxiArgs>,
     ) -> Result<Json<ResultEnvelope<crate::taxi::TaxiLines>>, ToolFailure> {
         let client = self.registry.client(PortalId::Transport)?;
-        crate::taxi::find_lines_json(&std::sync::Arc::new(client.clone()), &args).await
+        crate::taxi::find_lines(&std::sync::Arc::new(client.clone()), &args)
+            .await
+            .map(Json)
     }
 
     /// Find agridata's crop, livestock and fisheries tables.
@@ -275,7 +285,13 @@ impl CkanMcpServer {
         Parameters(args): Parameters<crate::agri::DataArgs>,
     ) -> Result<Json<ResultEnvelope<crate::agri::DataTables>>, ToolFailure> {
         let client = self.registry.client(PortalId::Agridata)?;
-        crate::agri::crop_production_json(&std::sync::Arc::new(client.clone()), &args).await
+        crate::agri::find_tables(
+            &std::sync::Arc::new(client.clone()),
+            crate::agri::CROP_PRODUCTION,
+            &args,
+        )
+        .await
+        .map(Json)
     }
 
     /// Find agridata's water tables.
@@ -294,7 +310,13 @@ impl CkanMcpServer {
         Parameters(args): Parameters<crate::agri::DataArgs>,
     ) -> Result<Json<ResultEnvelope<crate::agri::DataTables>>, ToolFailure> {
         let client = self.registry.client(PortalId::Agridata)?;
-        crate::agri::water_resources_json(&std::sync::Arc::new(client.clone()), &args).await
+        crate::agri::find_tables(
+            &std::sync::Arc::new(client.clone()),
+            crate::agri::WATER_RESOURCES,
+            &args,
+        )
+        .await
+        .map(Json)
     }
 
     /// Read observations from one climate station.
@@ -315,7 +337,9 @@ impl CkanMcpServer {
         Parameters(args): Parameters<crate::climate::ObservationArgs>,
     ) -> Result<Json<ResultEnvelope<crate::climate::Observations>>, ToolFailure> {
         let client = self.registry.client(PortalId::Agridata)?;
-        crate::climate::observations_json(&std::sync::Arc::new(client.clone()), &args).await
+        crate::climate::observations(&std::sync::Arc::new(client.clone()), &args)
+            .await
+            .map(Json)
     }
 
     /// The portals this server can reach.
@@ -886,6 +910,12 @@ impl CkanMcpServer {
     ///
     /// Sorted by name, because `ToolRouter::list_all` sorts — a property the
     /// conformance suite pins rather than assumes.
+    ///
+    /// Four servers carry this method with identical bodies, and it is left that
+    /// way on purpose. `tool_router` is a private field on all four structs, so
+    /// a shared free function cannot reach it, and a trait would replace four
+    /// one-line bodies with four one-line accessors plus a trait definition —
+    /// more surface to keep in step, not less.
     #[must_use]
     pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
         self.tool_router.list_all()

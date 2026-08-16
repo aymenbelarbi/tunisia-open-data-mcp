@@ -45,11 +45,27 @@ impl Budget {
         }
     }
 
-    /// Clamp a row count, reporting whether anything was dropped.
+    /// Clamp a row count against **this budget**, reporting whether anything was
+    /// dropped.
     ///
     /// Truncation is the expected outcome here rather than a failure, so it is
     /// returned as a flag for the caller to turn into a caveat — not an error.
     /// The counterpart in `tn-mcp-common` is `Caveat::Truncated`.
+    ///
+    /// # It is not what the tools in this workspace use, and that is not a bug
+    ///
+    /// Every tool that drops rows calls `tn_mcp_common::truncate`, which caps a
+    /// `Vec` at a caller-supplied `usize` and returns the caveat directly.
+    /// Routing them through here was considered and measured against the sites:
+    /// six of seven cap at a window the *caller* asked for rather than at
+    /// `self.max_rows`, and all seven hold a `Vec` rather than a count, so this
+    /// signature fits one of them.
+    ///
+    /// It stays because this crate is published and an unconsumed `pub` item on
+    /// a published crate is offered API rather than dead code — the workspace's
+    /// standing policy, applied here as everywhere. What it offers is genuine
+    /// and distinct: *"how many rows may I return under this budget"*, which is
+    /// a question about the budget, not about a window.
     #[must_use]
     pub fn limit_rows(&self, available: usize) -> (usize, bool) {
         if available > self.max_rows {

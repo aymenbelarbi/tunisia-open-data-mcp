@@ -275,6 +275,72 @@ metrics snapshot and one `stopped`, and both families serve `/healthz`, `/readyz
 authenticated `/mcp` over HTTP while refusing an unauthenticated one with `401`.
 
 
+### Fixed — a caveat assembled far from the truncation it describes
+
+`tn_mcp_common::truncate` caps a `Vec` and **returns the caveat**, so the two halves cannot
+drift apart. Five call sites previously wrote the arithmetic — measure, compare, truncate — and
+then built `Caveat::Truncated` tens of lines later from a boolean named `truncated`,
+`over_limit` or nothing at all.
+
+That gap is where the last defect lived: both agridata tools dropped tables and emitted no
+caveat, on the default path, from the day they shipped. `#[must_use]` closes it — verified by
+deleting a caveat and watching the build refuse, naming the file and line.
+
+Two corrections came out of the conversion:
+
+- **`returned` was assumed rather than read.** Three sites wrote
+  `Caveat::Truncated { returned: limit, limit }`. True by construction, which is why it
+  survived unexamined in three places; it is now read back off the vector.
+- **`tn_tabular::mcp::caveats` guessed which cap produced the table.** `TabularTable` records
+  *that* it was truncated, not *what to*, so the function read `IngestLimits::default()
+  .max_rows` — right for both in-tree callers and wrong for anyone following this crate's own
+  documented example, which parses with `IngestLimits::preview()`. It reported *"capped at
+  100000"* for a parse capped at 100. The limits are now a parameter, both call sites bind
+  them once and use the same value to parse and to report, and
+  `the_truncation_caveat_names_the_cap_that_was_applied` fails on the old behaviour.
+
+`AttributedSeries::truncate_to` returns the caveat instead of a `bool` for the same reason —
+its caller was rebuilding one thirty-four lines away, retyping the limit by hand.
+
+### Changed — `next_offset`, and the two pagers that deliberately differ
+
+Of the five pagers in this workspace, three computed the next offset the same way and two of
+those wrote `(offset + returned) as u32`, which wraps. `tn-html-crawl`'s interior server had already worked that out and written the
+saturating form; `tn_mcp_common::next_offset` is now that one, used by all three. Nothing in
+this family holds four billion rows, so neither version is reachable today — which is exactly
+why the wrong one survived in two places.
+
+The other two pagers stay hand-written and now say why. `discovery.rs` advances by the
+*pre-filter* page length, because CKAN's `count` is of the unfiltered search and locally
+dropped rows still consumed offsets; it also refuses to advance on an empty page, so a portal
+claiming more results while returning none cannot produce an infinite pager. `rows.rs`'s
+DataStore path has an `Option<u64>` total, where absent must mean "no next page offered"
+rather than being folded into a zero that reads as "you have seen everything".
+
+### Removed — seven wrappers whose whole body was `.map(Json)`
+
+`list_stations_json`, `observations_json`, `crop_production_json`, `water_resources_json`,
+`find_json`, `find_transport_json` and `find_lines_json` were `pub(crate)` free functions
+that called the real one and wrapped the result. `Json<T>` is required by rmcp's macro on the
+**annotated method** only, syntactically, so the wrap belongs at the tool method — which the
+repository already did inline elsewhere. The eight tool bodies now do it directly.
+
+The measurable result: `agri.rs`, `climate.rs`, `culture.rs` and `taxi.rs` no longer import
+`rmcp::handler::server::wrapper::Json` at all. The wrappers were the only reason those
+domain modules knew about the MCP return shape.
+
+### Kept, with the reasons written down
+
+- **`Budget::limit_rows`** has no caller and stays. Routing the truncation sites through it
+  was measured and rejected — six of seven cap at a window the caller supplied rather than at
+  `self.max_rows`, and all seven hold a `Vec` rather than a count — but this crate is
+  published, and on a published crate an unconsumed `pub` item is offered API rather than
+  dead code. Its doc now says which question it answers and which one `truncate` answers.
+- **`tool_router_surface`**, four identical one-line bodies. `tool_router` is a private field
+  on all four structs, so a shared free function cannot reach it, and a trait would replace
+  four one-line bodies with four one-line accessors plus a trait definition.
+
+
 ## v0.4.0 — 2026-08-16, the shippable release
 
 ### Fixed — the README inside every archive said the release did not exist

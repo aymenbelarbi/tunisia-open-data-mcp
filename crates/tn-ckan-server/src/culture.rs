@@ -29,7 +29,6 @@
 
 use std::sync::Arc;
 
-use rmcp::handler::server::wrapper::Json;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_ckan_client::CkanClient;
@@ -417,8 +416,7 @@ pub async fn find_in(
     }
 
     let matched = places.len();
-    let truncated = matched > limit;
-    places.truncate(limit);
+    let truncated = tn_mcp_common::truncate(&mut places, limit);
 
     let mut envelope = ResultEnvelope::for_portal(
         Places {
@@ -442,11 +440,8 @@ pub async fn find_in(
         });
     }
 
-    if truncated {
-        envelope = envelope.with_caveat(Caveat::Truncated {
-            returned: limit,
-            limit,
-        });
+    if let Some(caveat) = truncated {
+        envelope = envelope.with_caveat(caveat);
     }
 
     // Names, venues and categories are free text from a government portal.
@@ -495,31 +490,6 @@ pub async fn find_transport(
     let map = ResourceMap::transport()
         .map_err(|e| ToolFailure::new(ToolErrorKind::Internal, e.to_string()))?;
     find_in(client, &map, crate::PortalId::Transport, "stops", args).await
-}
-
-/// [`find`], wrapped for a tool return.
-///
-/// # Errors
-///
-/// As [`find`].
-pub(crate) async fn find_json(
-    client: &Arc<CkanClient>,
-    collection: &'static str,
-    args: &FindArgs,
-) -> Result<Json<ResultEnvelope<Places>>, ToolFailure> {
-    find(client, collection, args).await.map(Json)
-}
-
-/// [`find_transport`], wrapped for a tool return.
-///
-/// # Errors
-///
-/// As [`find_transport`].
-pub(crate) async fn find_transport_json(
-    client: &Arc<CkanClient>,
-    args: &FindArgs,
-) -> Result<Json<ResultEnvelope<Places>>, ToolFailure> {
-    find_transport(client, args).await.map(Json)
 }
 
 #[cfg(test)]

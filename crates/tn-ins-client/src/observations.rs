@@ -1038,12 +1038,18 @@ impl AttributedSeries {
         &self.observations
     }
 
-    /// Keep at most `limit`, reporting whether anything was dropped.
+    /// Keep at most `limit`, returning the caveat owed if anything was dropped.
+    ///
+    /// The caveat rather than a `bool` deliberately. This used to hand back a
+    /// flag and the caller rebuilt `Caveat::Truncated` from it thirty-four lines
+    /// later, retyping the limit by hand — the same arrangement under which both
+    /// agridata tools shipped dropping tables and saying nothing, because a
+    /// forgotten `if truncated` is invisible and a dropped `#[must_use]` is a
+    /// warning.
     #[must_use]
-    pub fn truncate_to(mut self, limit: usize) -> (Self, bool) {
-        let dropped = self.observations.len() > limit;
-        self.observations.truncate(limit);
-        (self, dropped)
+    pub fn truncate_to(mut self, limit: usize) -> (Self, Option<tn_mcp_common::Caveat>) {
+        let caveat = tn_mcp_common::truncate(&mut self.observations, limit);
+        (self, caveat)
     }
 }
 
@@ -1163,12 +1169,19 @@ mod attribution_tests {
 
         let (kept, dropped) = attributed.clone().truncate_to(5);
         assert_eq!(kept.len(), 5);
-        assert!(dropped);
+        assert_eq!(
+            dropped,
+            Some(tn_mcp_common::Caveat::Truncated {
+                returned: 5,
+                limit: 5
+            }),
+            "the caveat carries the cap that was applied, not the count that was found"
+        );
 
         let (kept, dropped) = attributed.truncate_to(100);
         assert_eq!(kept.len(), 15);
         assert!(
-            !dropped,
+            dropped.is_none(),
             "nothing was dropped, so nothing should be claimed"
         );
     }

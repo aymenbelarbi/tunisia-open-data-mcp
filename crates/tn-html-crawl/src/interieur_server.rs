@@ -240,6 +240,12 @@ impl InterieurMcpServer {
     }
 
     /// The tool surface, for the conformance suite.
+    ///
+    /// Four servers carry this method with identical bodies, and it is left that
+    /// way on purpose. `tool_router` is a private field on all four structs, so
+    /// a shared free function cannot reach it, and a trait would replace four
+    /// one-line bodies with four one-line accessors plus a trait definition —
+    /// more surface to keep in step, not less.
     #[must_use]
     pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
         self.tool_router.list_all()
@@ -355,8 +361,7 @@ impl InterieurMcpServer {
             .collect();
 
         let returned = datasets.len();
-        let next_offset = (offset + returned < matched)
-            .then(|| u32::try_from(offset + returned).unwrap_or(u32::MAX));
+        let next_offset = tn_mcp_common::next_offset(offset, returned, matched);
 
         let mut envelope = ResultEnvelope::for_portal(
             DatasetSearch {

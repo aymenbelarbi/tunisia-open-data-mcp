@@ -105,6 +105,62 @@ impl Caveat {
     }
 }
 
+/// Cap `items` at `limit`, and say so when something was dropped.
+///
+/// # Why this is a function
+///
+/// Five tools wrote the same three lines — measure, compare, truncate — and then
+/// wrote the caveat separately, tens of lines further down, where the connection
+/// between the two is a boolean named `truncated`, `over_limit` or nothing at
+/// all. The arithmetic is trivial; keeping the two halves together is the point.
+///
+/// **The gap between them is where the defect lives.** Both agridata tools
+/// dropped tables and emitted no caveat at all, on the default path, from the
+/// day they shipped — the truncation was at line 367 and the caveats were at
+/// 380 onwards, and nothing connected them. Two shipped tools told a model they
+/// had returned everything when they had not. There is no gap to fall into
+/// here: the caveat *is* the return value, and `#[must_use]` means dropping it
+/// is a warning rather than a silence.
+///
+/// `returned` is read back from the vector after truncating rather than assumed
+/// to equal `limit`. The two agree today by construction, which is exactly why
+/// the assumption survived in three call sites without being examined.
+///
+/// # The cap is a `usize`, not a [`Window`](crate::Window)
+///
+/// Deliberately, and measured: of the sites this replaces, four cap at a window
+/// a caller supplied, one caps at `Budget::max_rows`, and one caps at an ingest
+/// limit. A signature that took a `Window` would fit four of six and quietly
+/// push the other two back into writing it out by hand.
+///
+/// # Examples
+///
+/// ```
+/// use tn_mcp_common::{Caveat, truncate};
+///
+/// let mut rows = vec![1, 2, 3, 4, 5];
+/// let caveat = truncate(&mut rows, 3);
+/// assert_eq!(rows, [1, 2, 3]);
+/// assert_eq!(caveat, Some(Caveat::Truncated { returned: 3, limit: 3 }));
+///
+/// // Nothing dropped, nothing claimed. A caveat here would tell a model to
+/// // distrust a complete answer.
+/// let mut rows = vec![1, 2];
+/// assert_eq!(truncate(&mut rows, 10), None);
+/// assert_eq!(rows, [1, 2]);
+/// ```
+#[must_use = "the caveat is the only record that rows were dropped; attach it to the result"]
+pub fn truncate<T>(items: &mut Vec<T>, limit: usize) -> Option<Caveat> {
+    if items.len() <= limit {
+        return None;
+    }
+    items.truncate(limit);
+    Some(Caveat::Truncated {
+        returned: items.len(),
+        limit,
+    })
+}
+
 /// Where an answer came from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Provenance {

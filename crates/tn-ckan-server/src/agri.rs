@@ -50,7 +50,6 @@
 
 use std::sync::Arc;
 
-use rmcp::handler::server::wrapper::Json;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_ckan_client::{CkanClient, DatastoreQuery, SearchQuery};
@@ -188,22 +187,6 @@ pub struct DataTables {
 /// Provenance shared by both tools.
 fn envelope<T>(data: T) -> ResultEnvelope<T> {
     PortalId::Agridata.envelope(data)
-}
-
-/// The caveat owed when the window dropped tables, or `None` if it did not.
-///
-/// A named function so the decision is testable without a portal. Both tools
-/// here are `async` and take a `CkanClient`, so every existing test in this
-/// module is over the pure classification helpers — which is exactly why nobody
-/// noticed that neither tool announced its truncation. The one line that
-/// mattered had no reachable seam.
-///
-/// `limit` is **the cap that was applied**, not the number found: the caveat
-/// renders as *"Only {returned} rows are shown, capped at {limit}. More rows
-/// exist upstream."*, so passing the found-count would print a cap that was
-/// never applied.
-fn truncation_caveat(queryable: usize, returned: usize, limit: usize) -> Option<Caveat> {
-    (queryable > returned).then_some(Caveat::Truncated { returned, limit })
 }
 
 /// Case- and accent-insensitive substring test, for the `query` argument.
@@ -358,13 +341,13 @@ pub async fn find_tables(
     // one, and a caller scanning the head of the list should meet it.
     tables.sort_by(|a, b| b.rows.cmp(&a.rows).then_with(|| a.dataset.cmp(&b.dataset)));
     let inspected = inspecting;
-    // Counted *before* the truncation, because nothing else in the result can
-    // recover it. `returned` is the post-truncation length and `inspected`
-    // counts resources whose schema was read — not tables found — and
-    // `is_queryable` filters between the two, so a caller given only those
-    // numbers cannot tell whether anything was dropped.
-    let queryable = tables.len();
-    tables.truncate(limit);
+    // The caveat is the *only* record that tables were dropped, and nothing
+    // else in the result can stand in for it: `returned` is the
+    // post-truncation length, `inspected` counts resources whose schema was
+    // read rather than tables found, and `is_queryable` filters between the
+    // two — so a caller given only those numbers cannot recover the difference.
+    // Both tools shipped without it.
+    let truncation = tn_mcp_common::truncate(&mut tables, limit);
     let returned = tables.len();
 
     let mut result = envelope(DataTables {
@@ -397,7 +380,7 @@ pub async fn find_tables(
     // about what `returned` had been cut down from, so a caller with more than
     // ten queryable tables was told, by omission, that ten was all there was.
     // Every sibling tool announces this; these two did not.
-    if let Some(caveat) = truncation_caveat(queryable, returned, limit) {
+    if let Some(caveat) = truncation {
         result = result.with_caveat(caveat);
     }
 
@@ -441,30 +424,6 @@ pub async fn find_tables(
     });
 
     Ok(result)
-}
-
-/// [`find_tables`] over [`CROP_PRODUCTION`], wrapped for a tool return.
-///
-/// # Errors
-///
-/// As [`find_tables`].
-pub(crate) async fn crop_production_json(
-    client: &Arc<CkanClient>,
-    args: &DataArgs,
-) -> Result<Json<ResultEnvelope<DataTables>>, ToolFailure> {
-    find_tables(client, CROP_PRODUCTION, args).await.map(Json)
-}
-
-/// [`find_tables`] over [`WATER_RESOURCES`], wrapped for a tool return.
-///
-/// # Errors
-///
-/// As [`find_tables`].
-pub(crate) async fn water_resources_json(
-    client: &Arc<CkanClient>,
-    args: &DataArgs,
-) -> Result<Json<ResultEnvelope<DataTables>>, ToolFailure> {
-    find_tables(client, WATER_RESOURCES, args).await.map(Json)
 }
 
 #[cfg(test)]
@@ -522,7 +481,9 @@ mod tests {
     #[test]
     fn dropping_tables_for_the_window_produces_a_caveat() {
         // The default path: 25 inspected, 10 returned.
-        let caveat = truncation_caveat(25, 10, 10).expect("fifteen tables were dropped");
+        let mut tables: Vec<usize> = (0..25).collect();
+        let caveat = tn_mcp_common::truncate(&mut tables, 10).expect("fifteen tables were dropped");
+        assert_eq!(tables.len(), 10, "the window was applied");
         match caveat {
             Caveat::Truncated { returned, limit } => {
                 assert_eq!(returned, 10);
@@ -536,10 +497,12 @@ mod tests {
 
         // And no caveat when the window held everything — an unconditional one
         // would teach a model to ignore it.
+        let mut tables: Vec<usize> = (0..8).collect();
         assert!(
-            truncation_caveat(8, 8, 10).is_none(),
+            tn_mcp_common::truncate(&mut tables, 10).is_none(),
             "nothing was dropped, so nothing should be claimed"
         );
+        assert_eq!(tables.len(), 8, "and nothing was removed");
     }
 
     fn cols(names: &[&str]) -> Vec<String> {
