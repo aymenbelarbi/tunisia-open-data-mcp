@@ -39,6 +39,7 @@ CKAN-based MCPs share `tn-ckan-client` for the API and `tn-ckan-server` for the 
 The architecture should stay modular: protocol adapter, tool registry, domain services, and infrastructure adapters are separate concerns.
 
 The authoritative lists are the tree itself — `crates/*/Cargo.toml`, `servers/*/Cargo.toml`, and `tests/conformance/golden/tool-surface.txt` for the tool surface. Any document repeating them is derived and must be regenerated from the tree, never edited by hand.
+Run `./scripts/regenerate-inventories.sh` and commit the result; it rewrites the marked `<!-- derived-* -->` regions in place, and refuses rather than passing a document through when a marker is missing. `cargo test -p tn-conformance --test derived_docs` fails when a committed document differs from what it would render, so a stale inventory is a red build rather than a wrong page.
 See `docs/05-architecture/repo-architecture.md` for the current inventory.
 
 ## MCP family grouping

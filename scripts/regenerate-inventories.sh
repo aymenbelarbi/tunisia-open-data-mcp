@@ -86,9 +86,9 @@ die() {
   exit 1
 }
 
-# Documents carrying generated regions. One for now; the list is the only place
-# a second target needs adding.
-TARGETS="docs/05-architecture/repo-architecture.md"
+# Documents carrying generated regions.
+TARGETS="docs/05-architecture/repo-architecture.md
+docs/03-build-playbook/RUST-SHARED-CRATES.md"
 
 # The regions a given document is expected to declare.
 #
@@ -100,6 +100,7 @@ regions_for() {
   case "$1" in
     docs/05-architecture/repo-architecture.md)
       echo "stamp crates binaries tools fixtures tests scripts workflows" ;;
+    docs/03-build-playbook/RUST-SHARED-CRATES.md) echo "crates-brief" ;;
     *) die "no regions declared for '$1'" ;;
   esac
 }
@@ -460,10 +461,38 @@ render_tools() {
   done
 }
 
+# `RUST-SHARED-CRATES.md`'s shorter table: responsibility, no dependency edges.
+#
+# The same source and the same order as § 4.1, two columns instead of three,
+# because that document says in its own header that the inventory *with*
+# dependency edges lives in `repo-architecture.md`. Rendering the wide table in
+# both places would make that sentence false and give a reader two tables to
+# reconcile; rendering neither would leave the build playbook pointing at
+# another document for the list it is about.
+#
+# What this replaces was wrong in the way an unchecked list always eventually
+# is: `tn-html-crawl` was described as "HTML discovery for the TYPO3 portal —
+# and the **two** environment tools", written before the interior server existed
+# and never revisited. It crawls two portals and holds four tools.
+render_crates_brief() {
+  local name description found
+  found=0
+  echo '| Crate | Responsibility |'
+  echo '|---|---|'
+  while IFS= read -r name; do
+    description="$(manifest_description "crates/${name}/Cargo.toml")"
+    [ -n "$description" ] || die "crates/${name} has no description"
+    echo "| \`${name}\` | ${description} |"
+    found=$((found + 1))
+  done < <(crate_order)
+  rows_match_directories "$found" crates
+}
+
 render_region() {
   case "$1" in
     stamp) render_stamp ;;
     crates) render_crates ;;
+    crates-brief) render_crates_brief ;;
     binaries) render_binaries ;;
     tools) render_tools ;;
     fixtures) render_fixtures ;;

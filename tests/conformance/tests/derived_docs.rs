@@ -28,18 +28,32 @@ fn root() -> PathBuf {
 }
 
 const ARCHITECTURE: &str = "docs/05-architecture/repo-architecture.md";
+const SHARED_CRATES: &str = "docs/03-build-playbook/RUST-SHARED-CRATES.md";
 
-/// Every region the generator knows about. Kept here as well as in the script
-/// so a region added to one and not the other is caught from both sides.
-const REGIONS: &[&str] = &[
-    "stamp",
-    "crates",
-    "binaries",
-    "tools",
-    "fixtures",
-    "tests",
-    "scripts",
-    "workflows",
+/// Every document the generator writes, and the regions each carries.
+///
+/// Kept here as well as in the script, because the script already checks itself
+/// against each document in both directions — this is the third opinion, and it
+/// is the one that catches a region being dropped from the script *and* the
+/// document together, which the other two agree about and nobody notices.
+///
+/// `every_target_the_generator_declares_is_checked_here` holds the paths to the
+/// script's own `TARGETS`, so a document added there cannot arrive unchecked.
+const TARGETS: &[(&str, &[&str])] = &[
+    (
+        ARCHITECTURE,
+        &[
+            "stamp",
+            "crates",
+            "binaries",
+            "tools",
+            "fixtures",
+            "tests",
+            "scripts",
+            "workflows",
+        ],
+    ),
+    (SHARED_CRATES, &["crates-brief"]),
 ];
 
 fn generator() -> PathBuf {
@@ -60,44 +74,82 @@ fn run(args: &[&str]) -> (bool, String, String) {
     )
 }
 
+/// Every document the generator's own `TARGETS` names must be covered above.
+///
+/// The list in this file is the third opinion, and a third opinion nobody
+/// consults is worse than none: add a document to the script, forget this one,
+/// and it renders forever without a staleness check while the suite stays
+/// green. So the script's list is parsed and compared.
 #[test]
-fn regenerating_the_architecture_map_changes_nothing() {
-    let (ok, rendered, stderr) = run(&["--stdout", ARCHITECTURE]);
-    assert!(ok, "the generator failed: {stderr}");
+fn every_target_the_generator_declares_is_checked_here() {
+    let script = std::fs::read_to_string(generator()).expect("the generator reads");
+    let declared: Vec<&str> = script
+        .split_once("\nTARGETS=\"")
+        .and_then(|(_, rest)| rest.split_once('"'))
+        .map(|(list, _)| list.split_whitespace().collect())
+        .expect("the generator declares TARGETS");
 
-    let committed = std::fs::read_to_string(root().join(ARCHITECTURE)).expect("the doc exists");
-    if rendered == committed {
-        return;
+    assert!(
+        !declared.is_empty(),
+        "parsed no targets out of the generator — the parse is broken, not the list"
+    );
+
+    let checked: Vec<&str> = TARGETS.iter().map(|(path, _)| *path).collect();
+    for path in &declared {
+        assert!(
+            checked.contains(path),
+            "the generator writes `{path}` and this file does not check it, so it would \
+             render forever with nothing noticing when it went stale. Add it to TARGETS."
+        );
     }
+    for path in &checked {
+        assert!(
+            declared.contains(path),
+            "this file checks `{path}` but the generator no longer writes it"
+        );
+    }
+}
 
-    // Name the first difference rather than dumping two documents.
-    let (mut line, mut first) = (0usize, None);
-    for (n, (a, b)) in rendered.lines().zip(committed.lines()).enumerate() {
-        if a != b {
-            line = n + 1;
-            first = Some((a.to_owned(), b.to_owned()));
-            break;
+#[test]
+fn regenerating_a_derived_document_changes_nothing() {
+    for (path, _) in TARGETS {
+        let (ok, rendered, stderr) = run(&["--stdout", path]);
+        assert!(ok, "the generator failed on {path}: {stderr}");
+
+        let committed = std::fs::read_to_string(root().join(path)).expect("the doc exists");
+        if rendered == committed {
+            continue;
         }
-    }
-    let differing = rendered
-        .lines()
-        .zip(committed.lines())
-        .filter(|(a, b)| a != b)
-        .count();
 
-    match first {
-        Some((generated, committed_line)) => panic!(
-            "{ARCHITECTURE} is stale at line {line} ({differing} differing lines).\n  \
-             committed: {committed_line}\n  generated: {generated}\n\n\
-             Run ./scripts/regenerate-inventories.sh and commit the result. This document \
-             is derived from the tree; when they disagree the tree is right."
-        ),
-        None => panic!(
-            "{ARCHITECTURE} is stale: the two differ in length ({} rendered lines vs {}). \
-             Run ./scripts/regenerate-inventories.sh and commit the result.",
-            rendered.lines().count(),
-            committed.lines().count()
-        ),
+        // Name the first difference rather than dumping two documents.
+        let (mut line, mut first) = (0usize, None);
+        for (n, (a, b)) in rendered.lines().zip(committed.lines()).enumerate() {
+            if a != b {
+                line = n + 1;
+                first = Some((a.to_owned(), b.to_owned()));
+                break;
+            }
+        }
+        let differing = rendered
+            .lines()
+            .zip(committed.lines())
+            .filter(|(a, b)| a != b)
+            .count();
+
+        match first {
+            Some((generated, committed_line)) => panic!(
+                "{path} is stale at line {line} ({differing} differing lines).\n  \
+                 committed: {committed_line}\n  generated: {generated}\n\n\
+                 Run ./scripts/regenerate-inventories.sh and commit the result. This \
+                 document is derived from the tree; when they disagree the tree is right."
+            ),
+            None => panic!(
+                "{path} is stale: the two differ in length ({} rendered lines vs {}). \
+                 Run ./scripts/regenerate-inventories.sh and commit the result.",
+                rendered.lines().count(),
+                committed.lines().count()
+            ),
+        }
     }
 }
 
@@ -106,44 +158,55 @@ fn regeneration_is_a_fixpoint() {
     // Independent of whether the committed file is current: rendering the
     // rendered output must change nothing. A generator that is not idempotent
     // turns every run into a diff and teaches everyone to stop running it.
-    let (ok, once, stderr) = run(&["--stdout", ARCHITECTURE]);
-    assert!(ok, "{stderr}");
+    for (path, _) in TARGETS {
+        let (ok, once, stderr) = run(&["--stdout", path]);
+        assert!(ok, "{path}: {stderr}");
 
-    let scratch = std::env::temp_dir().join(format!("tn-derived-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&scratch);
-    std::fs::create_dir_all(scratch.join("docs/05-architecture")).expect("scratch");
-    let copy = scratch.join(ARCHITECTURE);
-    std::fs::write(&copy, &once).expect("write");
+        let scratch = std::env::temp_dir().join(format!(
+            "tn-derived-{}-{}",
+            std::process::id(),
+            path.replace('/', "-")
+        ));
+        let _ = std::fs::remove_dir_all(&scratch);
+        let copy = scratch.join(path);
+        std::fs::create_dir_all(copy.parent().expect("the doc has a parent")).expect("scratch");
+        std::fs::write(&copy, &once).expect("write");
 
-    let (ok, twice, stderr) = run(&["--stdout", copy.to_str().expect("utf-8")]);
-    let _ = std::fs::remove_dir_all(&scratch);
+        let (ok, twice, stderr) = run(&["--stdout", copy.to_str().expect("utf-8")]);
+        let _ = std::fs::remove_dir_all(&scratch);
 
-    // The script resolves targets relative to the repository root, so a path
-    // outside it is refused — which is itself correct behaviour. Only assert
-    // idempotence when it did run.
-    if ok {
-        assert_eq!(once, twice, "rendering the rendered output changed it");
-    } else {
-        assert!(
-            stderr.contains("regenerate-inventories"),
-            "unexpected failure: {stderr}"
-        );
+        // The script resolves targets relative to the repository root, so a
+        // path outside it is refused — which is itself correct behaviour. Only
+        // assert idempotence when it did run.
+        if ok {
+            assert_eq!(
+                once, twice,
+                "{path}: rendering the rendered output changed it"
+            );
+        } else {
+            assert!(
+                stderr.contains("regenerate-inventories"),
+                "{path}: unexpected failure: {stderr}"
+            );
+        }
     }
 }
 
 #[test]
-fn the_architecture_map_keeps_every_marker_the_generator_needs() {
-    let doc = std::fs::read_to_string(root().join(ARCHITECTURE)).expect("the doc exists");
-    for region in REGIONS {
-        for marker in [
-            format!("<!-- derived-{region}:start -->"),
-            format!("<!-- derived-{region}:end -->"),
-        ] {
-            assert!(
-                doc.contains(&marker),
-                "{ARCHITECTURE} lost `{marker}`. The generator needs it to find the region, \
-                 and without it the document keeps whatever it last said."
-            );
+fn every_derived_document_keeps_the_markers_the_generator_needs() {
+    for (path, regions) in TARGETS {
+        let doc = std::fs::read_to_string(root().join(path)).expect("the doc exists");
+        for region in *regions {
+            for marker in [
+                format!("<!-- derived-{region}:start -->"),
+                format!("<!-- derived-{region}:end -->"),
+            ] {
+                assert!(
+                    doc.contains(&marker),
+                    "{path} lost `{marker}`. The generator needs it to find the region, \
+                     and without it the document keeps whatever it last said."
+                );
+            }
         }
     }
 }
@@ -247,8 +310,6 @@ fn no_count_of_a_generated_inventory_is_restated_in_prose() {
     // numeral, because `dependency-matrix.md` legitimately says "anything two
     // binaries need moves down into a crate", and a guard that fires on true
     // sentences is one people delete.
-    let doc = std::fs::read_to_string(root().join(ARCHITECTURE)).expect("the doc exists");
-
     let numeral = |token: &str| -> bool {
         const WORDS: &[&str] = &[
             "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
@@ -260,15 +321,18 @@ fn no_count_of_a_generated_inventory_is_restated_in_prose() {
     };
 
     let mut offenders = Vec::new();
-    for (number, line) in doc.lines().enumerate() {
-        for (at, _) in line.match_indices(", not ") {
-            let before = line[..at].split_whitespace().next_back().unwrap_or("");
-            let after = line[at + ", not ".len()..]
-                .split_whitespace()
-                .next()
-                .unwrap_or("");
-            if numeral(before) && numeral(after) {
-                offenders.push(format!("{}:{}: {}", ARCHITECTURE, number + 1, line.trim()));
+    for (path, _) in TARGETS {
+        let doc = std::fs::read_to_string(root().join(path)).expect("the doc exists");
+        for (number, line) in doc.lines().enumerate() {
+            for (at, _) in line.match_indices(", not ") {
+                let before = line[..at].split_whitespace().next_back().unwrap_or("");
+                let after = line[at + ", not ".len()..]
+                    .split_whitespace()
+                    .next()
+                    .unwrap_or("");
+                if numeral(before) && numeral(after) {
+                    offenders.push(format!("{}:{}: {}", path, number + 1, line.trim()));
+                }
             }
         }
     }
