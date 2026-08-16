@@ -33,6 +33,7 @@ assistant to **six Tunisian government data portals**: roughly **4,500 datasets*
 government datasets list it under two spellings — each result names the dataset it
 came from, so you can see that rather than having it quietly deduplicated away.)*
 
+<!-- release-status:start -->
 > **Status: alpha — v0.4.0 prepared, awaiting its tag.**
 > Eight server programs are built and serve **twenty-five tools** across seven portals. See
 > [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) for measured, dated evidence
@@ -52,8 +53,7 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 > clone is enough; `release.yml` triggers on the tag, not on the push that carried it.
 > That still needs a runner, and GitHub is not currently allocating them for this account
 > ([#49](../../issues/49)). Until then the [Releases page](../../releases) is empty and
-> [Option B](#option-b--build-from-source) is the way in. If you are reading this inside a
-> downloaded archive, the tag was pushed from elsewhere and this paragraph is out of date.
+> [Option B](#option-b--build-from-source) is the way in.
 >
 > **Known gaps in the release pipeline**, none of which affect the binaries themselves:
 > the SBOM attestation binds one crate's dependency graph to archives holding all eight
@@ -61,6 +61,7 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 > ([#53](../../issues/53)), a pre-release tag would publish as latest
 > ([#54](../../issues/54)), and the publish and image jobs have never executed once
 > ([#55](../../issues/55)).
+<!-- release-status:end -->
 
 ---
 
@@ -234,7 +235,9 @@ flowchart LR
 
 ## 4. Install
 
+<!-- release-option-a:start -->
 ### Option A — download a pre-built binary *(recommended, once v0.4.0 is tagged)*
+<!-- release-option-a:end -->
 
 Go to the [**Releases page**](../../releases) and download the archive for your machine.
 Each archive contains **all eight programs**, and needs nothing else installed.

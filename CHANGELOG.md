@@ -4,6 +4,28 @@
 
 ## v0.4.0 — 2026-08-16, the shippable release
 
+### Fixed — the README inside every archive said the release did not exist
+
+`package-release.sh` copied the repository README into every archive, and the repository
+README opens by saying **no release has been published**. True where it is written, false
+everywhere it is read. A reader who downloaded the archive, unpacked it and opened the
+README was told the version was still awaiting its tag, that the Releases page was empty,
+and that building from source was the way in — a document arguing against installing the
+thing it was inside.
+
+The first fix for this added one sentence to the status block: *"if you are reading this
+inside a downloaded archive, the tag was pushed from elsewhere and this paragraph is out of
+date."* It hedged its own paragraph and nothing else. The status line, the "Releases page
+is empty" sentence and the Option A heading were all still unqualified. A partial fix that
+reads like a complete one is worse than none, because nothing goes looking again.
+
+`scripts/readme-for-archive.sh` now generates the archive copy, substituting two regions
+delimited by HTML comments — delimited rather than pattern-matched, so rewording the prose
+cannot silently disable the substitution. A README missing the markers fails the script
+rather than passing through unchanged. Five tests hold it, including that the packaging
+script has not gone back to `cp`.
+
+
 The version that made a release correct rather than merely possible. Everything below
 v0.4.0's heading was written while `v0.3.0` sat untagged; cutting it separately keeps
 v0.3.0's section describing what v0.3.0 actually was.

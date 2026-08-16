@@ -82,7 +82,13 @@ for binary in "${BINARIES[@]}"; do
 done
 
 # Enough to install from the archive alone, without going back to the repo.
-cp LICENSE README.md "$STAGE/"
+#
+# The README is rewritten rather than copied. The repository copy describes a
+# repository where no release has been published — true where it is written,
+# false everywhere it is read from inside an archive. See
+# `readme-for-archive.sh` for what that cost and why a disclaimer was not enough.
+cp LICENSE "$STAGE/"
+"$(dirname "${BASH_SOURCE[0]}")/readme-for-archive.sh" "$VERSION" > "$STAGE/README.md"
 cp docs/04-ops-reference/DEPLOYMENT.md "$STAGE/"
 cp -r examples "$STAGE/examples"
 
