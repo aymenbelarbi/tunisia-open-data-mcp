@@ -66,7 +66,10 @@ mod mcp;
 pub use allowlist::{HostAllowlist, api_hosts, resource_hosts};
 pub use client::{DEFAULT_MAX_RESPONSE_BYTES, PortalClient, PortalClientConfig};
 pub use error::HttpError;
-pub use rate::{CONSERVATIVE_BURST, CONSERVATIVE_RPS, RateEvidence, RateProfile};
+pub use rate::{
+    CONSERVATIVE_BURST, CONSERVATIVE_RPS, RateEvidence, RateProfile, unmeasured_on_purpose,
+    why_unmeasured,
+};
 pub use retry::RetryPolicy;
 pub use tls::{
     TUNTRUST_NAME_CONSTRAINTS, TlsProfile, pinned_certificate_expiring_soon,

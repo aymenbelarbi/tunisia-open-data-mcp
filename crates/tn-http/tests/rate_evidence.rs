@@ -53,11 +53,19 @@ use std::path::PathBuf;
 
 use tn_http::{CONSERVATIVE_RPS, RateEvidence, RateProfile};
 
-/// Every host this family addresses, with the portal id the fixture uses.
+/// Every host that appears in a characterisation fixture, with its portal id.
 ///
 /// The fixture is keyed by portal name and the profile by host, so one of the
 /// two has to carry the mapping. It lives here rather than in the library
 /// because it exists only to compare the two.
+///
+/// **Not** "every host this family addresses" — which is what this said, over
+/// six of the allowlist's nine. The sentence was harmless here and dangerous
+/// next door: the same words sat over `portal_characterisation.rs`'s `TARGETS`,
+/// were read as a defect, and produced a commit that pointed the concurrency
+/// ladder at a portal `rate.rs` had recorded a decision not to measure. A host
+/// with no fixture entry has nothing to map, so six is the right length for
+/// this list and the claim above it is the only thing that was wrong.
 const HOSTS: &[(&str, &str)] = &[
     ("data-gov-tn", "catalog.data.gov.tn"),
     ("agridata", "catalog.agridata.tn"),

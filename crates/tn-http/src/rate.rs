@@ -384,6 +384,74 @@ impl RateProfile {
     }
 }
 
+/// API hosts deliberately left unmeasured, each with the reason.
+///
+/// This list may shrink freely. It may only *grow* with a reason written next to
+/// the host, which is the point: adding a portal forces a decision about
+/// measuring it instead of letting it default into silence.
+///
+/// # Why this is not `#[cfg(test)]`
+///
+/// It was, and that was the bug. The characterisation harness
+/// (`tn-http/tests/portal_characterisation.rs`) is an integration test — a
+/// separate compilation unit — so it could not see this table, and the two
+/// disagreed without either being able to notice. A commit added
+/// `opendata.interieur.gov.tn` to the ladder's target list while this table said
+/// in as many words that the ladder must not be pointed at it, and nothing
+/// failed. `a_host_excused_from_evidence_is_never_a_ladder_target` in that file
+/// now reads this through [`why_unmeasured`], so the contradiction cannot recur.
+///
+/// It is also worth having as API. `RateEvidence::Unmeasured` is a unit variant
+/// carrying no reason, so "why is this host on the conservative default?" had no
+/// answer an operator could reach.
+const UNMEASURED_ON_PURPOSE: &[(&str, &str)] = &[
+    // The endpoint that makes this more than a politeness argument is named in
+    // exactly one place — the FORBIDDEN list in
+    // `tests/conformance/tests/read_only.rs` — and this reason points there
+    // rather than repeating it. Writing it out again here put the literal into a
+    // string rather than a comment, which is precisely what that guard scans
+    // for, and it failed this file on the first run. It was right to: a needle
+    // in a string literal is reachable code, and the exemption for comments is
+    // the difference between explaining the thing and doing it.
+    (
+        "opendata.interieur.gov.tn",
+        "the concurrency ladder must not be pointed at it. It is a CakePHP site rather \
+         than an API, it resets TCP connections while round-robining three IPs, and at \
+         least one of its GET paths records a dataset rating — a crawler that follows \
+         that link writes to a government portal, which is why the read-only conformance \
+         guard names it. Twenty-four concurrent requests at a ministry website, to \
+         produce a number that would not move the conservative rate, is not a \
+         measurement worth taking.",
+    ),
+    (
+        "registre.data.gov.tn",
+        "observed returning 502 on ~10 consecutive attempts. A ladder against a host \
+         already failing would halt on the first rung and record this project's retry \
+         behaviour rather than the portal's capacity.",
+    ),
+];
+
+/// Why this host has no measured rate, when the absence is a decision.
+///
+/// `None` means either that the host *does* carry evidence, or that nobody has
+/// decided anything — and `every_api_host_has_evidence_or_a_reason` refuses the
+/// second case for API hosts.
+#[must_use]
+pub fn why_unmeasured(host: &str) -> Option<&'static str> {
+    UNMEASURED_ON_PURPOSE
+        .iter()
+        .find(|(candidate, _)| *candidate == host)
+        .map(|(_, reason)| *reason)
+}
+
+/// Every host deliberately left unmeasured.
+///
+/// Exposed so the characterisation harness can check itself against this list
+/// rather than keeping a second one; see [`why_unmeasured`].
+pub fn unmeasured_on_purpose() -> impl Iterator<Item = &'static str> {
+    UNMEASURED_ON_PURPOSE.iter().map(|(host, _)| *host)
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
@@ -409,39 +477,6 @@ mod tests {
             .chain(crate::allowlist::RESOURCE_HOSTS.iter())
             .copied()
     }
-
-    /// API hosts that carry no rate evidence, each with the reason.
-    ///
-    /// This list may shrink freely. It may only *grow* with a reason written
-    /// next to the host, which is the point: adding a portal forces a decision
-    /// about measuring it instead of letting it default into silence.
-    const NO_EVIDENCE_AND_WHY: &[(&str, &str)] = &[
-        // The endpoint that makes this more than a politeness argument is named
-        // in exactly one place — the FORBIDDEN list in
-        // `tests/conformance/tests/read_only.rs` — and this reason points there
-        // rather than repeating it. Writing it out again here put the literal
-        // into a string rather than a comment, which is precisely what that
-        // guard scans for, and it failed this file on the first run. It was
-        // right to: a needle in a string literal is reachable code, and the
-        // exemption for comments is the difference between explaining the thing
-        // and doing it.
-        (
-            "opendata.interieur.gov.tn",
-            "the concurrency ladder must not be pointed at it. It is a CakePHP site rather \
-             than an API, it resets TCP connections while round-robining three IPs, and at \
-             least one of its GET paths records a dataset rating — a crawler that follows \
-             that link writes to a government portal, which is why the read-only conformance \
-             guard names it. Twenty-four concurrent requests at a ministry website, to \
-             produce a number that would not move the conservative rate, is not a \
-             measurement worth taking.",
-        ),
-        (
-            "registre.data.gov.tn",
-            "observed returning 502 on ~10 consecutive attempts. A ladder against a host \
-             already failing would halt on the first rung and record this project's retry \
-             behaviour rather than the portal's capacity.",
-        ),
-    ];
 
     #[test]
     fn unmeasured_hosts_never_exceed_the_conservative_default() {
@@ -486,12 +521,12 @@ mod tests {
         // or write down why you did not.
         for host in crate::allowlist::API_HOSTS {
             let has_evidence = RateProfile::for_host(host).evidence.permits_faster();
-            let excused = NO_EVIDENCE_AND_WHY.iter().any(|(h, _)| h == host);
+            let excused = why_unmeasured(host).is_some();
             assert!(
                 has_evidence || excused,
                 "{host} is an API host with no rate evidence and no reason recorded. \
                  Characterise it (see the portal-characterisation workflow), or add it to \
-                 NO_EVIDENCE_AND_WHY with the reason it should not be measured."
+                 UNMEASURED_ON_PURPOSE with the reason it should not be measured."
             );
         }
     }
@@ -503,7 +538,7 @@ mod tests {
         // been measured (the excuse is stale), and an entry for a host that is
         // no longer in the allowlist at all (the excuse is fiction). Both would
         // otherwise sit there reading like current knowledge.
-        for (host, why) in NO_EVIDENCE_AND_WHY {
+        for (host, why) in UNMEASURED_ON_PURPOSE {
             assert!(
                 crate::allowlist::API_HOSTS.contains(host),
                 "{host} is excused from rate evidence but is not an API host — \
@@ -511,7 +546,7 @@ mod tests {
             );
             assert!(
                 !RateProfile::for_host(host).evidence.permits_faster(),
-                "{host} now carries measured evidence; remove it from NO_EVIDENCE_AND_WHY"
+                "{host} now carries measured evidence; remove it from UNMEASURED_ON_PURPOSE"
             );
             assert!(
                 why.len() > 40,

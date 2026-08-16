@@ -456,7 +456,16 @@ struct Target {
     probe: &'static str,
 }
 
-/// Every portal this family talks to.
+/// Every portal a concurrency ladder may be pointed at.
+///
+/// Not "every portal this family talks to" — that sentence was here, over six of
+/// nine hosts, and reading it as a defect is what produced one. Two allowlisted
+/// API hosts are deliberately never measured, with the reasons recorded in
+/// `tn_http::why_unmeasured`; the interior ministry's is that pointing a
+/// twenty-four-request ladder at a CakePHP ministry site would produce a number
+/// that could not move the conservative rate.
+/// `every_portal_a_ladder_may_address_is_a_target_or_excused` holds this list to
+/// that one, in both directions.
 ///
 /// The probe URLs are chosen to cost the portal as little as possible:
 /// `status_show` is CKAN's version banner and touches no dataset. INS is a
@@ -496,16 +505,6 @@ const TARGETS: &[Target] = &[
         host: "www.environnement.gov.tn",
         probe: "https://www.environnement.gov.tn/open-data",
     },
-    // Added when the list was first checked against the allowlist rather
-    // than trusted. `tn-interieur-mcp` shipped in M5 and crawls this portal
-    // 21 listing pages at a time, and it had no capacity evidence at all.
-    // Like environnement it has no API, so the listing page — the page the
-    // crawler actually fetches — is the honest probe.
-    Target {
-        portal: "interieur",
-        host: "opendata.interieur.gov.tn",
-        probe: "https://opendata.interieur.gov.tn/fr/datas/index",
-    },
 ];
 
 /// How many portals the live run measures.
@@ -513,7 +512,7 @@ const TARGETS: &[Target] = &[
 /// Asserted against `TARGETS` in the live module, so this cannot drift from the
 /// list it describes while still being visible to the arithmetic test, which
 /// compiles without the `live-tests` feature.
-pub const PORTAL_COUNT: usize = 7;
+pub const PORTAL_COUNT: usize = 6;
 
 /// The environment variable that narrows a run to some of the portals.
 ///
@@ -881,7 +880,7 @@ mod live {
     /// The measurement of record.
     ///
     /// Ignored, feature-gated, and never part of required CI: it takes minutes
-    /// and it touches every live government portal this family addresses.
+    /// and it touches every live government portal a ladder may be pointed at.
     ///
     /// # Every portal's verdict is printed the moment it is known
     ///
@@ -893,7 +892,7 @@ mod live {
     /// loop, which would have thrown away ten minutes of real requests to
     /// government infrastructure the first time anything hung.
     #[tokio::test]
-    #[ignore = "measures every live government portal; run deliberately, on a clean network"]
+    #[ignore = "climbs a ladder against live government portals; run deliberately, on a clean network"]
     async fn characterise_every_portal() {
         assert_eq!(
             TARGETS.len(),
@@ -1046,43 +1045,39 @@ mod tests {
         outcomes
     }
 
-    /// Hosts on the allowlist that `TARGETS` deliberately does not characterise.
+    /// Hosts `TARGETS` skips for a reason that is *not* about rate evidence.
     ///
-    /// An excuse list rather than a shorter claim: the reason a host is skipped
-    /// is a judgement, and a judgement nobody wrote down is indistinguishable
-    /// from an oversight. That is exactly what happened — `TARGETS` said "Every
-    /// portal this family talks to" over six of nine hosts, and the missing
-    /// `opendata.interieur.gov.tn` was not a decision, it was `tn-interieur-mcp`
-    /// shipping in M5 without anyone revisiting this list. It is measured now.
-    const NOT_CHARACTERISED: &[(&str, &str)] = &[
-        (
-            "openculture.gov.tn",
-            "an alias for www.openculture.gov.tn, which is characterised; probing both \
-             would double the load on one portal to learn the same number twice",
-        ),
-        (
-            "registre.data.gov.tn",
-            "allowlisted for MCP-09, which has no binary — nothing in this family has \
-             ever sent it a request, so there is no capacity to characterise yet",
-        ),
-    ];
+    /// Exactly one, and it is a naming fact rather than a decision about load:
+    /// the bare domain is an alias for the `www.` host that *is* characterised,
+    /// so probing both would double the traffic to learn the same number twice.
+    ///
+    /// Every other exemption belongs in `tn_http::why_unmeasured`, because the
+    /// question "may a ladder be pointed at this host" and the question "why does
+    /// this host have no measured rate" have the same answer, and keeping two
+    /// answers is what went wrong. This list previously held a second entry whose
+    /// reason contradicted `rate.rs`'s on a matter of fact.
+    const NOT_A_RATE_QUESTION: &[(&str, &str)] = &[(
+        "openculture.gov.tn",
+        "an alias for www.openculture.gov.tn, which is characterised; probing both \
+         would double the load on one portal to learn the same number twice",
+    )];
 
     /// `TARGETS` must cover the allowlist, minus written-down exceptions.
     ///
-    /// The list could not be derived before because `API_HOSTS` was `pub(crate)`
-    /// and this is an integration test; `tn_http::api_hosts()` exists so the two
-    /// stop being independent lists that agree by luck. This runs without the
-    /// `live-tests` feature, which is the point — the coverage claim used to be
-    /// checked only inside the `#[ignore]`d live test, where it could be false
-    /// for months without anyone seeing it.
+    /// Runs without the `live-tests` feature, which is the point: the coverage
+    /// claim used to be checked only inside the `#[ignore]`d live test, where it
+    /// could be false for months with nobody seeing it.
     #[test]
-    fn every_portal_this_family_addresses_is_characterised_or_excused() {
-        let excused: Vec<&str> = NOT_CHARACTERISED.iter().map(|(host, _)| *host).collect();
+    fn every_portal_a_ladder_may_address_is_a_target_or_excused() {
         let measured: Vec<&str> = TARGETS.iter().map(|t| t.host).collect();
+        let alias: Vec<&str> = NOT_A_RATE_QUESTION.iter().map(|(host, _)| *host).collect();
 
         let mut unaccounted = Vec::new();
         for host in tn_http::api_hosts() {
-            if measured.contains(host) || excused.contains(host) {
+            if measured.contains(host)
+                || alias.contains(host)
+                || tn_http::why_unmeasured(host).is_some()
+            {
                 continue;
             }
             unaccounted.push(*host);
@@ -1090,13 +1085,14 @@ mod tests {
         assert!(
             unaccounted.is_empty(),
             "these portals are on the allowlist and neither characterised nor excused: \
-             {unaccounted:?}.\n\nAdd a `Target` with the cheapest thing the portal will \
-             answer, or add it to `NOT_CHARACTERISED` with the reason. Running without \
-             capacity evidence means the rate limit for that portal is a guess."
+             {unaccounted:?}.\n\nEither add a `Target` with the cheapest thing the portal \
+             will answer, or record in `tn_http::why_unmeasured` why a ladder must not be \
+             pointed at it. Running with neither means the rate limit is a guess that \
+             nobody decided."
         );
 
-        // And the reverse: a target for a host nothing may contact would spend
-        // real traffic outside the policy the allowlist states.
+        // A target for a host nothing may contact would spend real traffic
+        // outside the policy the allowlist states.
         for target in TARGETS {
             assert!(
                 tn_http::api_hosts().contains(&target.host),
@@ -1108,13 +1104,57 @@ mod tests {
 
         // An excuse for a host that is no longer allowlisted is an excuse for
         // nothing, and reads as coverage.
-        for (host, _) in NOT_CHARACTERISED {
+        for (host, _) in NOT_A_RATE_QUESTION {
             assert!(
                 tn_http::api_hosts().contains(host),
                 "`{host}` is excused from characterisation but is not on the allowlist \
                  at all; delete the excuse rather than leaving it to look like a decision"
             );
         }
+    }
+
+    /// The check that was missing, and that a commit needed.
+    ///
+    /// `rate.rs` said, in a table, that the concurrency ladder must not be
+    /// pointed at `opendata.interieur.gov.tn`. A commit added exactly that host
+    /// to `TARGETS`. **Nothing failed** — because the table lived inside
+    /// `#[cfg(test)] mod tests` in the library, and this file is a separate
+    /// compilation unit that could not see it. Two lists, opposite intents, no
+    /// way for either to read the other.
+    ///
+    /// The table is `tn_http::why_unmeasured` now, and this is the test that
+    /// would have caught it. It runs in both directions: a host excused from
+    /// evidence must not be a ladder target, and a ladder target must not be
+    /// excused — because measuring a host while claiming it is unmeasurable is
+    /// as incoherent as the reverse.
+    #[test]
+    fn a_host_excused_from_rate_evidence_is_never_a_ladder_target() {
+        for target in TARGETS {
+            assert!(
+                tn_http::why_unmeasured(target.host).is_none(),
+                "`{}` is a concurrency-ladder target, and `tn_http::why_unmeasured` says \
+                 it must not be measured:\n\n  {}\n\nOne of the two is wrong. Changing \
+                 this file is not the way to resolve it — the reason above was written \
+                 from an observation about the host.",
+                target.host,
+                tn_http::why_unmeasured(target.host).unwrap_or_default()
+            );
+        }
+
+        for host in tn_http::unmeasured_on_purpose() {
+            assert!(
+                !TARGETS.iter().any(|t| t.host == host),
+                "`{host}` is excused from rate evidence but appears in TARGETS"
+            );
+        }
+
+        // And the excuse list is not vacuous — if it empties, this test starts
+        // passing for the wrong reason and the guard above is all that is left.
+        assert!(
+            tn_http::unmeasured_on_purpose().count() > 0,
+            "no host is excused from rate evidence; either every portal is now measured \
+             (delete this assertion and say so) or the lookup is broken"
+        );
     }
 
     #[test]
