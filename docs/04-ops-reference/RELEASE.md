@@ -15,16 +15,24 @@ cargo test --workspace && cargo clippy --workspace --all-targets --all-features 
 git push origin main
 
 # 2. Tag. The tag is what triggers everything.
-git tag -a v0.3.0 -m "v0.3.0" && git push origin v0.3.0
+git tag -a v0.4.0 -m "v0.4.0" && git push origin v0.4.0
 ```
 
 Everything after the tag push is automatic.
 
 ### When you cannot push a tag
 
-The environment this project is developed from cannot: its git proxy accepts
-branch pushes and returns **HTTP 403 on tag refs**. Both `v0.1.0` and `v0.2.0`
-were prepared, tagged locally, and never published for that reason.
+The environment this project is developed from cannot. Measured 2026-08-16:
+pushing a commit to an existing branch succeeds, **creating a new branch
+succeeds**, creating a tag returns **HTTP 403**, and deleting any ref returns
+403 too. A host- or network-level rule could not tell those apart — they are the
+same request to the same endpoint — so something reads the refspec. Treat it as
+a deliberate guardrail on agent-created tags rather than a fault, and do not
+route around it.
+
+Four versions have now been prepared without publishing: `v0.1.0`, `v0.2.0`,
+`v0.3.0` and `v0.4.0`. `v0.2.0` was never tagged even locally; `v0.1.0`,
+`v0.3.0` and `v0.4.0` exist as local tags and the remote has none.
 
 `.github/workflows/tag.yml` exists for that case. Dispatch it with the version
 (no leading `v`) and it creates and pushes the tag with `GITHUB_TOKEN`, which
