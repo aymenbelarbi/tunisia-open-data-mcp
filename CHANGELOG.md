@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+### Added — every allowlisted host now has a TLS decision on record
+
+`TlsProfile::for_host` ends in an `else` returning `Standard`, and twice a host landing
+there by accident has made this project write down a false statement about a government
+portal: `catalog.agridata.tn` and `catalogue-data.transport.tn` spent nine days recorded as
+*refusing the connection* while answering fine, and `opendata.interieur.gov.tn` was recorded
+as needing "a crawler nobody could reach" when only its mapping to the already-vendored
+Sectigo intermediate was missing.
+
+The existing tests covered the security direction well — a lookalike host cannot inherit a
+pinned anchor. Nothing covered completeness, so a host could reach the default in silence.
+All seventeen allowlisted hosts are now listed with the profile they get and how that is
+known, and two tests hold it: one fails when an allowlisted host has no entry, the other
+deletes entries for hosts that are no longer contacted. `Standard` remains a perfectly good
+answer; it just has to be an answer somebody gave.
+
+The table records the *decision*, not that each was exercised live — four are covered
+against the real portals by `tests/live_tls.rs`, and the rest are marked as inherited from a
+shared suffix or as an ordinary chain not yet exercised.
+
+Verified by reproducing both incidents: deleting the interior mapping and demoting the
+TunTrust hosts to `Standard` each fail the new guard, which is what nine days of a false
+record would have cost instead.
+
 ### Fixed — the rate guard was checking six hosts out of nine
 
 Caught the same day it was written. The guard that enforces "no host runs faster than the

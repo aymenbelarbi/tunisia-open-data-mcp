@@ -381,7 +381,7 @@ pub(crate) fn build_client(
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::expect_used, clippy::unwrap_used)]
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
 
@@ -442,6 +442,140 @@ mod tests {
     fn tls_free_portals_are_marked_plaintext() {
         assert!(TlsProfile::for_host("www.openculture.gov.tn").is_plaintext());
         assert!(TlsProfile::for_host("dataportal.ins.tn").is_plaintext());
+    }
+
+    /// The TLS decision on record for every host this process may contact.
+    ///
+    /// # Why this is a table and not a default
+    ///
+    /// `for_host` ends in an `else` that hands back [`TlsProfile::Standard`],
+    /// and twice now a host landing in that `else` by accident has produced a
+    /// false statement about a government portal:
+    ///
+    /// - `catalog.agridata.tn` and `catalogue-data.transport.tn` were recorded
+    ///   as *refusing the connection* for nine days. They were answering; this
+    ///   client was rejecting their TunTrust chain.
+    /// - `opendata.interieur.gov.tn` was recorded as needing "a crawler nobody
+    ///   could reach". Its leaf is issued by the Sectigo intermediate already
+    ///   vendored for `*.data.gov.tn`; only the mapping was missing.
+    ///
+    /// In both cases the code was silent, the default was wrong, and the
+    /// project wrote down a portal's failure instead of its own. So `Standard`
+    /// stays a perfectly good answer — it just has to be an answer somebody
+    /// gave, which is what listing it here means.
+    ///
+    /// Note this records the *decision*, not that each was exercised live.
+    /// `tests/live_tls.rs` covers four of these against the real portals; the
+    /// rest are reasoned from a shared suffix or from the ordinary trust store
+    /// being sufficient, and are marked accordingly.
+    const TLS_DECISION: &[(&str, TlsProfile, &str)] = &[
+        // --- API hosts -----------------------------------------------------
+        ("catalog.data.gov.tn", TlsProfile::Pinned, "live"),
+        (
+            "registre.data.gov.tn",
+            TlsProfile::Pinned,
+            "suffix of data.gov.tn",
+        ),
+        (
+            "opendata.interieur.gov.tn",
+            TlsProfile::Pinned,
+            "live 2026-08-15",
+        ),
+        ("catalog.agridata.tn", TlsProfile::TunTrust, "live"),
+        (
+            "catalogue-data.transport.tn",
+            TlsProfile::TunTrust,
+            "suffix of transport.tn; reached live by the 2026-08-15 characterisation",
+        ),
+        ("www.openculture.gov.tn", TlsProfile::PlaintextHttp, "live"),
+        (
+            "openculture.gov.tn",
+            TlsProfile::PlaintextHttp,
+            "alias of the above",
+        ),
+        ("dataportal.ins.tn", TlsProfile::PlaintextHttp, "live"),
+        (
+            "www.environnement.gov.tn",
+            TlsProfile::Standard,
+            "ordinary chain; characterised 2026-08-06 over HTTPS without incident",
+        ),
+        // --- Resource-download hosts ---------------------------------------
+        (
+            "data.transport.tn",
+            TlsProfile::TunTrust,
+            "suffix of transport.tn",
+        ),
+        (
+            "s3-data.transport.tn",
+            TlsProfile::TunTrust,
+            "suffix of transport.tn",
+        ),
+        (
+            "openbaladiati.tn",
+            TlsProfile::Standard,
+            "ordinary chain, not yet exercised",
+        ),
+        (
+            "app.openbaladiati.tn",
+            TlsProfile::Standard,
+            "ordinary chain, not yet exercised",
+        ),
+        (
+            "www.commune-metouia.gov.tn",
+            TlsProfile::Standard,
+            "ordinary chain, not yet exercised",
+        ),
+        (
+            "www.commune-jendouba.gov.tn",
+            TlsProfile::Standard,
+            "ordinary chain, not yet exercised",
+        ),
+        (
+            "www.marchespublics.gov.tn",
+            TlsProfile::Standard,
+            "ordinary chain, not yet exercised",
+        ),
+        (
+            "www.cmam.tn",
+            TlsProfile::Standard,
+            "ordinary chain, not yet exercised",
+        ),
+    ];
+
+    #[test]
+    fn every_allowlisted_host_has_a_tls_decision_on_record() {
+        for host in crate::allowlist::API_HOSTS
+            .iter()
+            .chain(crate::allowlist::RESOURCE_HOSTS.iter())
+        {
+            let Some((_, expected, _)) = TLS_DECISION.iter().find(|(h, _, _)| h == host) else {
+                panic!(
+                    "{host} is in the allowlist with no TLS decision on record. Add it to \
+                     TLS_DECISION with the profile it should get and how you know. \
+                     `Standard` is a fine answer; defaulting into it silently is not — \
+                     that is how agridata spent nine days recorded as refusing us."
+                );
+            };
+            assert_eq!(
+                TlsProfile::for_host(host),
+                *expected,
+                "{host} resolves to a different profile than the one on record"
+            );
+        }
+    }
+
+    #[test]
+    fn the_tls_decision_table_has_no_entries_for_hosts_we_never_contact() {
+        // The other direction, so the table cannot accumulate hosts that were
+        // removed from the allowlist and now read as current knowledge.
+        for (host, _, why) in TLS_DECISION {
+            assert!(
+                crate::allowlist::API_HOSTS.contains(host)
+                    || crate::allowlist::RESOURCE_HOSTS.contains(host),
+                "{host} has a TLS decision but is not allowlisted — delete the entry"
+            );
+            assert!(!why.is_empty(), "{host} records no basis for its profile");
+        }
     }
 
     #[test]
