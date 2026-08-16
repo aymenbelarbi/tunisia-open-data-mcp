@@ -119,12 +119,17 @@ pub struct DocumentMetadata {
 }
 
 impl DocumentMetadata {
-    /// Provenance for `portal`, stamped now, with `caveats` rendered.
+    /// Provenance for `portal` at `unix_seconds`, with `caveats` rendered.
+    ///
+    /// Takes the raw seconds and formats them through [`Provenance`](crate::Provenance)
+    /// rather than taking a pre-formatted string: the RFC 3339 rendering exists
+    /// once in this crate, and a second caller formatting its own is how two
+    /// timestamps in one answer come to disagree.
     #[must_use]
-    pub fn new(portal: &str, retrieved_at: String, caveats: &[crate::Caveat]) -> Self {
+    pub fn new(portal: &str, unix_seconds: u64, caveats: &[crate::Caveat]) -> Self {
         Self {
             portal: portal.to_owned(),
-            retrieved_at,
+            retrieved_at: crate::Provenance::new(portal, unix_seconds).retrieved_at,
             caveats: caveats.iter().map(crate::Caveat::describe).collect(),
         }
     }
@@ -199,7 +204,7 @@ mod tests {
             url: None,
             metadata: Some(DocumentMetadata::new(
                 "agridata",
-                "2026-08-16T00:00:00Z".to_owned(),
+                1_755_302_400,
                 &[Caveat::PortalSourcedText],
             )),
         };

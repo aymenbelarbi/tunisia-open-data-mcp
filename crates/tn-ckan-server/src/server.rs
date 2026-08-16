@@ -98,6 +98,54 @@ impl PortalReport {
     }
 }
 
+/// The one argument `search` takes.
+///
+/// One string, because the contract says one string. No portal, no limit, no
+/// filters — a client on this path cannot supply them, and inventing optional
+/// arguments it will never send would only widen the surface a model has to
+/// reason about.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct DeepSearchArgs {
+    /// What to look for. Matches French and Arabic titles, descriptions and tags.
+    pub query: String,
+}
+
+/// The one argument `fetch` takes.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct DeepFetchArgs {
+    /// An `id` from a `search` result, copied exactly.
+    pub id: String,
+}
+
+/// Enough of a dataset to rank it against the others.
+///
+/// A snippet rather than the document: `fetch` is what returns the document,
+/// and a search that returned everything would defeat the two-step the contract
+/// is built around.
+fn snippet(dataset: &catalog::DatasetSummary) -> String {
+    let mut parts = Vec::new();
+    if let Some(notes) = dataset.notes.as_deref() {
+        parts.push(notes.chars().take(400).collect::<String>());
+    }
+    if let Some(org) = dataset.organization.as_deref() {
+        parts.push(format!("Published by {org}."));
+    }
+    parts.push(format!(
+        "{} resource(s), {} DataStore-queryable.",
+        dataset.resource_count, dataset.datastore_resource_count
+    ));
+    parts.join(" ")
+}
+
+/// One parsed cell as a reader would see it.
+fn render_cell(cell: &serde_json::Value) -> String {
+    match cell {
+        serde_json::Value::Null => String::new(),
+        serde_json::Value::String(text) => text.clone(),
+        other => other.to_string(),
+    }
+}
+
 /// The CKAN MCP server.
 ///
 /// Holds no per-connection state: the registry is built once at startup and
@@ -154,10 +202,9 @@ impl CkanMcpServer {
     #[tool(
         name = "find_cultural_sites",
         description = "Find Tunisian museums, classified monuments, archaeological sites and \
-                       regional libraries by name or near a point, with coordinates. Reads \
-                       five pinned resources on the culture portal — 1,452 rows — rather than \
-                       returning datasets to search yourself. Use find_cultural_events for \
-                       festivals, which are dated rather than permanent."
+            regional libraries by name or near a point, with coordinates. Reads five pinned \
+            resources on the culture portal — 1,452 rows — rather than returning datasets to search \
+            yourself. Use find_cultural_events for festivals, which are dated rather than permanent."
     )]
     pub async fn find_cultural_sites(
         &self,
@@ -172,11 +219,11 @@ impl CkanMcpServer {
     /// Find dated cultural events.
     #[tool(
         name = "find_cultural_events",
-        description = "Find Tunisian festivals by name or near a point, with coordinates, venue \
-                       and category where the portal records them. Reads four pinned resources \
-                       covering Nabeul, Sousse, Tozeur and a national list. Each row names the \
-                       dataset it came from, because these cover different years and regions. \
-                       Use find_cultural_sites for museums and monuments."
+        description = "Find Tunisian festivals by name or near a point, with coordinates, venue and \
+            category where the portal records them. Reads four pinned resources covering Nabeul, \
+            Sousse, Tozeur and a national list. Each row names the dataset it came from, because \
+            these cover different years and regions. Use find_cultural_sites for museums and \
+            monuments."
     )]
     pub async fn find_cultural_events(
         &self,
@@ -191,12 +238,11 @@ impl CkanMcpServer {
     /// Read a PDF resource's text.
     #[tool(
         name = "read_pdf_resource",
-        description = "Extract the text of a PDF resource, page by page. Most Tunisian \
-                       government PDFs are reports, decrees and price lists with a real text \
-                       layer — 28 of 29 sampled — and this reads those. A PDF that is a \
-                       scanned image is refused with a clear reason rather than returned \
-                       empty, because there is no text in it to find. Use read_tabular_resource \
-                       for XLSX, XLS and CSV."
+        description = "Extract the text of a PDF resource, page by page. Most Tunisian government \
+            PDFs are reports, decrees and price lists with a real text layer — 28 of 29 sampled — \
+            and this reads those. A PDF that is a scanned image is refused with a clear reason \
+            rather than returned empty, because there is no text in it to find. Use \
+            read_tabular_resource for XLSX, XLS and CSV."
     )]
     pub async fn read_pdf_resource(
         &self,
@@ -211,10 +257,10 @@ impl CkanMcpServer {
     #[tool(
         name = "find_transport_stops",
         description = "Find Tunisian bus, metro and rail stops by name or near a point, with \
-                       coordinates. Reads five pinned resources on the transport portal — \
-                       10,902 stops covering the national reference, the TRANSTU network in \
-                       Tunis, the metro and two GTFS station files. Each row names the dataset \
-                       it came from, because the resources overlap and disagree."
+            coordinates. Reads five pinned resources on the transport portal — 10,902 stops covering \
+            the national reference, the TRANSTU network in Tunis, the metro and two GTFS station \
+            files. Each row names the dataset it came from, because the resources overlap and \
+            disagree."
     )]
     pub async fn find_transport_stops(
         &self,
@@ -229,13 +275,12 @@ impl CkanMcpServer {
     /// List the agriculture portal's climate stations.
     #[tool(
         name = "list_climate_stations",
-        description = "List Tunisia's automatic climate stations, publishing hourly readings \
-                       of temperature, humidity, rainfall, solar radiation and wind. Returns \
-                       each station's identifier, which get_climate_observations needs, and \
-                       the measurements that station itself records — they differ per station, \
-                       and some are named in French and some in English. Call this first: the \
-                       identifiers are long portal slugs that cannot be guessed, and the \
-                       measurement names must be copied exactly as returned."
+        description = "List Tunisia's automatic climate stations, publishing hourly readings of \
+            temperature, humidity, rainfall, solar radiation and wind. Returns each station's \
+            identifier, which get_climate_observations needs, and the measurements that station \
+            itself records — they differ per station, and some are named in French and some in \
+            English. Call this first: the identifiers are long portal slugs that cannot be guessed, \
+            and the measurement names must be copied exactly as returned."
     )]
     pub async fn list_climate_stations(
         &self,
@@ -250,14 +295,13 @@ impl CkanMcpServer {
     /// Search the collective-taxi lines.
     #[tool(
         name = "find_taxi_lines",
-        description = "Search Tunisia's collective-taxi (louage) lines by text or governorate. \
-                       Each line comes back as the portal's own free-text description, \
-                       verbatim — mostly Arabic script, French on some governorates — so \
-                       search in the language the file uses. There are no origin, destination \
-                       or line-id fields to filter on: every resource in the dataset consumed \
-                       its header row into its column name, so one free-text blob per row is \
-                       all that exists, and splitting it would invent structure that cannot be \
-                       checked against the source."
+        description = "Search Tunisia's collective-taxi (louage) lines by text or governorate. Each \
+            line comes back as the portal's own free-text description, verbatim — mostly Arabic \
+            script, French on some governorates — so search in the language the file uses. There are \
+            no origin, destination or line-id fields to filter on: every resource in the dataset \
+            consumed its header row into its column name, so one free-text blob per row is all that \
+            exists, and splitting it would invent structure that cannot be checked against the \
+            source."
     )]
     pub async fn find_taxi_lines(
         &self,
@@ -273,12 +317,11 @@ impl CkanMcpServer {
     #[tool(
         name = "find_crop_production_data",
         description = "Find the agriculture portal's queryable tables on crop, livestock and \
-                       fisheries output, returning each table's real columns and row count so \
-                       you can read the right one with query_tabular_dataset. It returns tables, \
-                       not figures: a survey found 309 distinct schemas across 360 resources, \
-                       with the crop and the unit written into column names rather than a shared \
-                       vocabulary, so no normalised production record can be built without \
-                       inventing one. Only tables keyed by a period and an area are offered."
+            fisheries output, returning each table's real columns and row count so you can read the \
+            right one with query_tabular_dataset. It returns tables, not figures: a survey found 309 \
+            distinct schemas across 360 resources, with the crop and the unit written into column \
+            names rather than a shared vocabulary, so no normalised production record can be built \
+            without inventing one. Only tables keyed by a period and an area are offered."
     )]
     pub async fn find_crop_production_data(
         &self,
@@ -297,13 +340,12 @@ impl CkanMcpServer {
     /// Find agridata's water tables.
     #[tool(
         name = "find_water_resource_data",
-        description = "Find the agriculture portal's queryable tables on dams, aquifers, \
-                       irrigation and drinking-water supply, returning each table's real columns \
-                       and row count so you can read the right one with query_tabular_dataset. \
-                       Like the crop tool it returns tables rather than figures, because the \
-                       portal's water resources share no schema — 33 water tables measured, 33 \
-                       different column sets. Only tables keyed by a period and an area are \
-                       offered."
+        description = "Find the agriculture portal's queryable tables on dams, aquifers, irrigation \
+            and drinking-water supply, returning each table's real columns and row count so you can \
+            read the right one with query_tabular_dataset. Like the crop tool it returns tables \
+            rather than figures, because the portal's water resources share no schema — 33 water \
+            tables measured, 33 different column sets. Only tables keyed by a period and an area are \
+            offered."
     )]
     pub async fn find_water_resource_data(
         &self,
@@ -322,15 +364,13 @@ impl CkanMcpServer {
     /// Read observations from one climate station.
     #[tool(
         name = "get_climate_observations",
-        description = "Fetch hourly weather readings from one Tunisian climate station, \
-                       optionally narrowed to a measurement and a date range. Values are \
-                       returned as numbers with their unit; readings the portal stores as \
-                       non-numeric text are excluded and counted rather than coerced. Take \
-                       the measurement name from list_climate_stations: stations do not \
-                       share a vocabulary, and a name matching more than one of theirs is an \
-                       error listing the candidates rather than a silent choice between \
-                       them. A name the station does not use returns no observations and \
-                       says what it does record."
+        description = "Fetch hourly weather readings from one Tunisian climate station, optionally \
+            narrowed to a measurement and a date range. Values are returned as numbers with their \
+            unit; readings the portal stores as non-numeric text are excluded and counted rather \
+            than coerced. Take the measurement name from list_climate_stations: stations do not \
+            share a vocabulary, and a name matching more than one of theirs is an error listing the \
+            candidates rather than a silent choice between them. A name the station does not use \
+            returns no observations and says what it does record."
     )]
     pub async fn get_climate_observations(
         &self,
@@ -357,10 +397,10 @@ impl CkanMcpServer {
     /// Report every configured portal, so the model can pick one deliberately.
     #[tool(
         name = "list_portals",
-        description = "List the Tunisian open-data portals this server can reach, with each \
-                       portal's live availability, detected CKAN capabilities, measured \
-                       DataStore coverage, and whether it is served over plain HTTP. Call this \
-                       first when unsure which portal holds the data you need."
+        description = "List the Tunisian open-data portals this server can reach, with each portal's \
+            live availability, detected CKAN capabilities, measured DataStore coverage, and whether \
+            it is served over plain HTTP. Call this first when unsure which portal holds the data \
+            you need."
     )]
     pub async fn list_portals(&self) -> Result<Json<ResultEnvelope<Vec<PortalReport>>>, ErrorData> {
         let reports: Vec<PortalReport> = self
@@ -388,7 +428,7 @@ impl CkanMcpServer {
             envelope = envelope.with_caveat(Caveat::PartialCoverage {
                 detail: format!(
                     "{} of {} portals did not answer at startup ({}), so their datasets are \
-                     not reachable in this session",
+                   not reachable in this session",
                     missing.len(),
                     PortalId::ALL.len(),
                     missing.join(", ")
@@ -403,9 +443,9 @@ impl CkanMcpServer {
     #[tool(
         name = "list_themes",
         description = "List a portal's theme slugs, for use as the `theme` filter on \
-                       search_tunisian_open_data. Themes come from CKAN groups, which are \
-                       clean and indexed — unlike the portal's `national_theme` field, which \
-                       is polluted with test values and raw UUIDs and is deliberately not used."
+            search_tunisian_open_data. Themes come from CKAN groups, which are clean and indexed — \
+            unlike the portal's `national_theme` field, which is polluted with test values and raw \
+            UUIDs and is deliberately not used."
     )]
     pub async fn list_themes(
         &self,
@@ -443,12 +483,11 @@ impl CkanMcpServer {
     /// Publishing-body slugs, for the `organization` filter on search.
     #[tool(
         name = "list_organizations",
-        description = "List a portal's publishing bodies, for use as an `organization:` filter \
-                       on search_tunisian_open_data. There is no other way to learn the slugs: \
-                       they are things like `dgacta` and `avfa`, and search matches dataset \
-                       text, not publisher. Measured 2026-08-03: 220 on the national catalog, \
-                       55 on agriculture. Slugs only — fetching a title for each would be 220 \
-                       requests to answer a question asked in one."
+        description = "List a portal's publishing bodies, for use as an `organization:` filter on \
+            search_tunisian_open_data. There is no other way to learn the slugs: they are things \
+            like `dgacta` and `avfa`, and search matches dataset text, not publisher. Measured \
+            2026-08-03: 220 on the national catalog, 55 on agriculture. Slugs only — fetching a \
+            title for each would be 220 requests to answer a question asked in one."
     )]
     pub async fn list_organizations(
         &self,
@@ -483,13 +522,12 @@ impl CkanMcpServer {
     /// Search a portal's catalog.
     #[tool(
         name = "search_tunisian_open_data",
-        description = "Search Tunisian government open data by free text and filters. The \
-                       query matches French and Arabic titles, descriptions and tags. \
-                       Filters cover theme, resource format, geographic scope and update \
-                       frequency. Results say how many resources of each dataset are \
-                       DataStore-queryable, which decides how to read them next. Spatial and \
-                       temporal filters are sparsely populated and any result using one \
-                       carries a caveat saying how much of the catalog it excluded."
+        description = "Search Tunisian government open data by free text and filters. The query \
+            matches French and Arabic titles, descriptions and tags. Filters cover theme, resource \
+            format, geographic scope and update frequency. Results say how many resources of each \
+            dataset are DataStore-queryable, which decides how to read them next. Spatial and \
+            temporal filters are sparsely populated and any result using one carries a caveat saying \
+            how much of the catalog it excluded."
     )]
     pub async fn search_tunisian_open_data(
         &self,
@@ -503,10 +541,9 @@ impl CkanMcpServer {
     /// Full metadata for one dataset.
     #[tool(
         name = "get_dataset_metadata",
-        description = "Fetch one dataset's full metadata, including every resource with its \
-                       format, size, and whether its rows are queryable. Each resource \
-                       carries an `access` sentence naming the tool to use on it next. Accepts \
-                       either the dataset's slug or its UUID."
+        description = "Fetch one dataset's full metadata, including every resource with its format, \
+            size, and whether its rows are queryable. Each resource carries an `access` sentence \
+            naming the tool to use on it next. Accepts either the dataset's slug or its UUID."
     )]
     pub async fn get_dataset_metadata(
         &self,
@@ -576,10 +613,10 @@ impl CkanMcpServer {
     /// The column schema of a resource, or the reason it has none.
     #[tool(
         name = "get_resource_schema",
-        description = "Describe a resource's columns. For DataStore-backed resources this is \
-                       the real field list with types. For the majority that are plain files \
-                       it says so plainly and names the tool that can read them, because a \
-                       missing schema is the normal case here rather than an error."
+        description = "Describe a resource's columns. For DataStore-backed resources this is the \
+            real field list with types. For the majority that are plain files it says so plainly and \
+            names the tool that can read them, because a missing schema is the normal case here \
+            rather than an error."
     )]
     pub async fn get_resource_schema(
         &self,
@@ -638,7 +675,7 @@ impl CkanMcpServer {
         if !has_schema {
             envelope = envelope.with_caveat(Caveat::PartialCoverage {
                 detail: "this resource exposes no column schema, so its structure is unknown \
-                         until the file itself is parsed"
+                       until the file itself is parsed"
                     .to_owned(),
             });
         }
@@ -648,12 +685,11 @@ impl CkanMcpServer {
     /// Query rows from a DataStore-backed resource.
     #[tool(
         name = "query_tabular_dataset",
-        description = "Query rows from a resource loaded into CKAN's DataStore, with \
-                       exact-match column filters, full-text search, field selection and \
-                       paging. When the resource has no DataStore entry — the common case, \
-                       since only about 7.5% of the national catalog does — this returns a \
-                       successful result saying so, with the download URL and the name of the \
-                       tool that can read the file, rather than an error."
+        description = "Query rows from a resource loaded into CKAN's DataStore, with exact-match \
+            column filters, full-text search, field selection and paging. When the resource has no \
+            DataStore entry — the common case, since only about 7.5% of the national catalog does — \
+            this returns a successful result saying so, with the download URL and the name of the \
+            tool that can read the file, rather than an error."
     )]
     pub async fn query_tabular_dataset(
         &self,
@@ -667,12 +703,11 @@ impl CkanMcpServer {
     /// Download and parse a resource file.
     #[tool(
         name = "read_tabular_resource",
-        description = "Download a resource file and return typed rows. This is how most of \
-                       the catalog is actually read: XLSX, CSV and XLS resources vastly \
-                       outnumber DataStore-backed ones. Column types are inferred from the \
-                       data rather than from any declaration, and results say plainly when the \
-                       header row is uncertain or when rows were truncated. PDF and other \
-                       formats are refused rather than guessed at."
+        description = "Download a resource file and return typed rows. This is how most of the \
+            catalog is actually read: XLSX, CSV and XLS resources vastly outnumber DataStore-backed \
+            ones. Column types are inferred from the data rather than from any declaration, and \
+            results say plainly when the header row is uncertain or when rows were truncated. PDF \
+            and other formats are refused rather than guessed at."
     )]
     pub async fn read_tabular_resource(
         &self,
@@ -683,6 +718,260 @@ impl CkanMcpServer {
         Ok(Json(
             rows::read_tabular(client, profile, &self.parsed_files, &args).await?,
         ))
+    }
+
+    // ----------------------------------------- the deep-research two-tool door
+
+    /// Search every configured portal, in the shape one client family requires.
+    #[tool(
+        name = "search",
+        description = "Search Tunisian government open data by free text, across every portal this \
+            server fronts. Returns documents with ids that `fetch` reads. Matches French and Arabic \
+            titles, descriptions and tags. Generic entry point, for clients that can only call \
+            `search` and `fetch`. Every other tool on this server returns more: typed fields, \
+            coverage caveats and portal provenance. Prefer them when you can call them."
+    )]
+    pub async fn search(
+        &self,
+        Parameters(args): Parameters<DeepSearchArgs>,
+    ) -> Result<Json<tn_mcp_common::SearchHits>, ToolFailure> {
+        let query = args.query.trim();
+        let mut results = Vec::new();
+
+        // Over `registry.entries()`, never `PortalId::ALL` and never
+        // `portal_or_default`. That is what makes one implementation correct for
+        // both the bundled binary and the four single-portal ones: the portal
+        // segment of every id emitted here is a fact about which HTTP response
+        // produced the row, not an inference anyone could get wrong later.
+        for (profile, status) in self.registry.entries() {
+            if !status.is_available() {
+                continue;
+            }
+            let Ok(client) = self.registry.client(profile.id) else {
+                continue;
+            };
+            let args = catalog::SearchArgs {
+                query: Some(query.to_owned()),
+                ..Default::default()
+            };
+            // One portal being down must not empty the whole answer. The
+            // remaining portals still answer, which is this family's rule
+            // everywhere else.
+            let Ok(envelope) = catalog::search(client, profile, &args).await else {
+                continue;
+            };
+
+            for dataset in &envelope.data.datasets {
+                // The CKAN id, which is a UUID. Never `name`: the slug
+                // `station-climatique-…-fieldclimate` exists on two portals
+                // with two different UUIDs, so a slug-bearing id plus a wrong
+                // portal resolves to a real, wrong document.
+                let Ok(id) = tn_mcp_common::DocumentId::new(
+                    profile.id.as_str(),
+                    tn_mcp_common::DocumentKind::Dataset,
+                    &dataset.id,
+                ) else {
+                    continue;
+                };
+                results.push(tn_mcp_common::SearchHit {
+                    id: id.to_string(),
+                    title: dataset.title.clone(),
+                    text: snippet(dataset),
+                    url: Some(catalog::action_url(profile, "package_show")),
+                });
+            }
+        }
+
+        Ok(Json(tn_mcp_common::SearchHits { results }))
+    }
+
+    /// Read one document named by a `search` id.
+    #[tool(
+        name = "fetch",
+        description = "Read one document returned by `search`. Takes an `id` from a `search` result, \
+            copied exactly. Ids are opaque and encode which portal the document is on; one that was \
+            guessed rather than copied is refused rather than resolved against the wrong portal."
+    )]
+    pub async fn fetch(
+        &self,
+        Parameters(args): Parameters<DeepFetchArgs>,
+    ) -> Result<Json<tn_mcp_common::FetchedDocument>, ToolFailure> {
+        let id = tn_mcp_common::DocumentId::parse(&args.id)?;
+        let portal = self.configured_portal(&id)?;
+        let (client, profile) = self.portal(portal)?;
+
+        match id.kind() {
+            tn_mcp_common::DocumentKind::Dataset => self.fetch_dataset(&id, client, profile).await,
+            tn_mcp_common::DocumentKind::Resource => {
+                self.fetch_resource(&id, client, profile).await
+            }
+            // A kind this portal does not have. Refused rather than coerced
+            // into the nearest thing that exists, which is how a fetch returns
+            // a real document that is the wrong document.
+            other => Err(ToolFailure::new(
+                tn_mcp_common::ToolErrorKind::InvalidArguments,
+                format!(
+                    "`{other}` is not a kind of document on a CKAN portal; \
+                   this server has `dataset` and `resource`."
+                ),
+            )),
+        }
+        .map(Json)
+    }
+
+    /// Resolve an id's portal against the portals *this process* fronts.
+    ///
+    /// Deliberately not `catalog::portal_or_default`, which returns the
+    /// national catalog for anything it cannot read. On this path that default
+    /// would silently turn an unresolvable portal segment into a national-catalog
+    /// lookup — the exact wrong-document failure the identifier exists to stop.
+    fn configured_portal(&self, id: &tn_mcp_common::DocumentId) -> Result<PortalId, ToolFailure> {
+        self.registry
+            .entries()
+            .map(|(profile, _)| profile.id)
+            .find(|candidate| candidate.as_str() == id.portal())
+            .ok_or_else(|| {
+                let configured: Vec<&str> = self
+                    .registry
+                    .entries()
+                    .map(|(profile, _)| profile.id.as_str())
+                    .collect();
+                ToolFailure::new(
+                    tn_mcp_common::ToolErrorKind::InvalidArguments,
+                    format!(
+                        "this server does not front `{}`; it fronts {}. \
+                       Ids come from this server's own `search` results.",
+                        id.portal(),
+                        configured.join(", ")
+                    ),
+                )
+            })
+    }
+
+    /// A dataset, rendered as a document rather than as an envelope.
+    async fn fetch_dataset(
+        &self,
+        id: &tn_mcp_common::DocumentId,
+        client: &tn_ckan_client::CkanClient,
+        profile: &PortalProfile,
+    ) -> Result<tn_mcp_common::FetchedDocument, ToolFailure> {
+        // UUID only. `checked_dataset_id` would accept a slug, and a slug is
+        // exactly what resolves against the wrong portal.
+        let key = catalog::checked_resource_id(id.key())?;
+        let package = client.package_show(key).await?;
+
+        let mut clean = Sanitiser::new(Budget::default());
+        let title = clean.text(&package.title);
+
+        let mut text = String::new();
+        text.push_str(&title);
+        if let Some(arabic) = clean.optional(package.title_ar.as_deref()) {
+            text.push('\n');
+            text.push_str(&arabic);
+        }
+        if let Some(org) = clean.optional(package.organization.as_ref().map(|o| o.name.as_str())) {
+            text.push_str(&format!("\n\nPublished by {org}."));
+        }
+        for notes in [package.notes.as_deref(), package.notes_ar.as_deref()] {
+            if let Some(notes) = clean.optional(notes) {
+                text.push_str("\n\n");
+                text.push_str(&notes);
+            }
+        }
+        if !package.resources.is_empty() {
+            text.push_str("\n\nResources:");
+            for resource in &package.resources {
+                let name = clean
+                    .optional(resource.name.as_deref())
+                    .unwrap_or_else(|| "unnamed".to_owned());
+                let format = clean
+                    .optional(resource.format.as_deref())
+                    .map(|f| f.to_uppercase())
+                    .unwrap_or_else(|| "unknown format".to_owned());
+                // The resource id is itself fetchable, so a reader can follow
+                // the document rather than guess at a second search.
+                let line = match tn_mcp_common::DocumentId::new(
+                    profile.id.as_str(),
+                    tn_mcp_common::DocumentKind::Resource,
+                    &resource.id,
+                ) {
+                    Ok(child) => format!("\n- {name} ({format}) — fetch `{child}`"),
+                    Err(_) => format!("\n- {name} ({format})"),
+                };
+                text.push_str(&line);
+            }
+        }
+
+        Ok(tn_mcp_common::FetchedDocument {
+            id: id.to_string(),
+            title,
+            text,
+            url: Some(catalog::action_url(profile, "package_show")),
+            metadata: Some(self.provenance(profile, &clean)),
+        })
+    }
+
+    /// One resource file, read and rendered as a table.
+    async fn fetch_resource(
+        &self,
+        id: &tn_mcp_common::DocumentId,
+        client: &tn_ckan_client::CkanClient,
+        profile: &PortalProfile,
+    ) -> Result<tn_mcp_common::FetchedDocument, ToolFailure> {
+        let args = rows::ReadArgs {
+            portal: Some(profile.id),
+            resource_id: id.key().to_owned(),
+            limit: None,
+            offset: None,
+        };
+        let envelope = rows::read_tabular(client, profile, &self.parsed_files, &args).await?;
+        let table = &envelope.data;
+
+        let title = table
+            .sheet
+            .clone()
+            .unwrap_or_else(|| format!("{} resource", profile.id));
+
+        // Rendered, not serialised: a deep-research client reads `text` as the
+        // document, and a JSON dump there is a wall of punctuation presented as
+        // a source.
+        let mut text = String::new();
+        let header: Vec<&str> = table.columns.iter().map(|c| c.name.as_str()).collect();
+        text.push_str(&header.join(" | "));
+        for row in &table.rows {
+            let cells: Vec<String> = row.iter().map(render_cell).collect();
+            text.push('\n');
+            text.push_str(&cells.join(" | "));
+        }
+
+        let mut clean = Sanitiser::new(Budget::default());
+        let _ = clean.text("");
+        Ok(tn_mcp_common::FetchedDocument {
+            id: id.to_string(),
+            title,
+            text,
+            url: Some(table.source_url.clone()),
+            metadata: Some(tn_mcp_common::DocumentMetadata::new(
+                profile.id.as_str(),
+                SystemClock.now_unix(),
+                &envelope.caveats,
+            )),
+        })
+    }
+
+    /// Provenance for a freshly assembled document.
+    fn provenance(
+        &self,
+        profile: &PortalProfile,
+        clean: &Sanitiser,
+    ) -> tn_mcp_common::DocumentMetadata {
+        let mut caveats = tn_mcp_common::text_caveats(clean);
+        if profile.is_plaintext() {
+            caveats.push(Caveat::PlaintextTransport {
+                host: profile.host().to_owned(),
+            });
+        }
+        tn_mcp_common::DocumentMetadata::new(profile.id.as_str(), SystemClock.now_unix(), &caveats)
     }
 
     /// Look up a portal's client and profile together.

@@ -65,9 +65,20 @@ async fn every_tool_name_is_lowercase_snake_case() {
 async fn tool_names_are_unique_within_and_across_servers() {
     // The bundled server may one day compose these routers. Two tools sharing a
     // name would silently shadow one another at that point.
+    //
+    // `search` and `fetch` are declared by all four servers and are exempt,
+    // because their names are not this project's to choose: the deep-research
+    // contract fixes them. **The hazard above is not thereby resolved, only
+    // recorded.** If these routers are ever composed, four `search` tools
+    // cannot be renamed apart — they would have to be merged into one that fans
+    // out across the composed portals, which is a design decision and not a
+    // rename. That is the debt this exemption carries.
     let mut seen: BTreeMap<String, &'static str> = BTreeMap::new();
     for surface in surfaces().await {
         for tool in &surface.tools {
+            if NOT_ENVELOPE_SHAPED.contains(&tool.name.as_ref()) {
+                continue;
+            }
             let name = tool.name.to_string();
             if let Some(previous) = seen.insert(name.clone(), surface.server) {
                 assert_eq!(
@@ -157,6 +168,24 @@ async fn every_tool_declares_both_schemas() {
     }
 }
 
+/// Tools whose shape is fixed by somebody else's contract.
+///
+/// `search` and `fetch` implement the two-tool interface deep-research clients
+/// require, and that interface fixes the top-level keys: `{"results": […]}` and
+/// the document itself. Wrapping them in this family's envelope would put the
+/// hits under `data`, where a client reading `results` by name finds nothing —
+/// so the choice is between breaking the convention and breaking the tool.
+///
+/// Provenance is not lost, it moves: each hit carries its redacted `url`, and
+/// each document carries portal, retrieval time and rendered caveats in
+/// `metadata`, which the contract leaves open for exactly this. See
+/// `tn_mcp_common::discovery`.
+///
+/// Named rather than pattern-matched, and listed here rather than skipped
+/// silently, because the next tool that finds the envelope inconvenient must
+/// still fail this test.
+const NOT_ENVELOPE_SHAPED: &[&str] = &["search", "fetch"];
+
 #[tokio::test]
 async fn every_result_is_wrapped_in_the_family_envelope() {
     // The contract that makes provenance and caveats uniform. A server that
@@ -164,6 +193,9 @@ async fn every_result_is_wrapped_in_the_family_envelope() {
     // convention every other server teaches the model to expect.
     for surface in surfaces().await {
         for tool in &surface.tools {
+            if NOT_ENVELOPE_SHAPED.contains(&tool.name.as_ref()) {
+                continue;
+            }
             let schema = serde_json::to_value(tool.output_schema.as_ref().unwrap()).unwrap();
             let properties = schema
                 .get("properties")
@@ -194,8 +226,17 @@ async fn the_envelope_schema_documents_the_caveat_vocabulary() {
     // learn it.
     let surface = surfaces().await;
     let any = surface.first().expect("at least one server");
+    // An *enveloped* tool, not simply the first one. `search` and `fetch` sort
+    // ahead of most names and return the deep-research contract's shape, which
+    // has no caveat vocabulary to document — reading the vocabulary off one of
+    // those would fail for the right reason and report the wrong one.
+    let enveloped = any
+        .tools
+        .iter()
+        .find(|t| !NOT_ENVELOPE_SHAPED.contains(&t.name.as_ref()))
+        .expect("at least one tool returns the family envelope");
     let schema = serde_json::to_string(
-        &serde_json::to_value(any.tools.first().unwrap().output_schema.as_ref().unwrap()).unwrap(),
+        &serde_json::to_value(enveloped.output_schema.as_ref().unwrap()).unwrap(),
     )
     .unwrap();
 

@@ -35,7 +35,7 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 
 <!-- release-status:start -->
 > **Status: alpha — v0.4.0 prepared, awaiting its tag.**
-> Eight server programs are built and serve **twenty-five tools** across seven portals. See
+> Eight server programs are built and serve **thirty-three tools** across seven portals. See
 > [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) for measured, dated evidence
 > about every portal, and [open issues](../../issues) for what remains.
 >
@@ -180,14 +180,14 @@ There are eight programs in this repository. **Most people want `tn-opendata-mcp
 
 | Program | Covers | Tools | Install it if… |
 |---|---|---|---|
-| **`tn-opendata-mcp`** ⭐ | All four CKAN portals: national, agriculture, transport, culture | **17** | …you are not sure. **Start here.** |
-| `tn-ins-mcp` | Statistics (INS): population, GDP, employment, prices | **4** | …you want official statistics over time |
-| `tn-environnement-mcp` | Ministry of Environment agency inventories | **2** | …you want to know what environmental data exists |
-| `tn-interieur-mcp` | Ministry of the Interior: road safety, administrative divisions, municipal figures | **2** | …you want interior-ministry data. Mostly 2013–2015 |
-| `tn-datagovtn-mcp` | National catalog only | 17 | …you are debugging one portal |
-| `tn-agridata-mcp` | Agriculture portal only | 17 | …you are debugging one portal |
-| `tn-transport-mcp` | Transport portal only | 17 | …you are debugging one portal |
-| `tn-openculture-mcp` | Culture portal only | 17 | …you are debugging one portal |
+| **`tn-opendata-mcp`** ⭐ | All four CKAN portals: national, agriculture, transport, culture | **19** | …you are not sure. **Start here.** |
+| `tn-ins-mcp` | Statistics (INS): population, GDP, employment, prices | **6** | …you want official statistics over time |
+| `tn-environnement-mcp` | Ministry of Environment agency inventories | **4** | …you want to know what environmental data exists |
+| `tn-interieur-mcp` | Ministry of the Interior: road safety, administrative divisions, municipal figures | **4** | …you want interior-ministry data. Mostly 2013–2015 |
+| `tn-datagovtn-mcp` | National catalog only | 19 | …you are debugging one portal |
+| `tn-agridata-mcp` | Agriculture portal only | 19 | …you are debugging one portal |
+| `tn-transport-mcp` | Transport portal only | 19 | …you are debugging one portal |
+| `tn-openculture-mcp` | Culture portal only | 19 | …you are debugging one portal |
 
 **Why the bundled one is better than the four single-portal ones:** the national catalog
 *harvests* the sector portals, so it usually holds a copy of what they publish. When one
@@ -195,24 +195,24 @@ portal is down, `tn-opendata-mcp` can often answer from a sibling. A single-port
 cannot.
 
 **You can install more than one.** Running `tn-opendata-mcp` *and* `tn-ins-mcp` together
-gives your assistant 21 tools. They are separate processes and do not interfere.
+gives your assistant 25 tools. They are separate processes and do not interfere.
 
 ### Which program reads which portal
 
 ```mermaid
 flowchart LR
-    subgraph BUNDLE ["tn-opendata-mcp — the default, 17 tools"]
+    subgraph BUNDLE ["tn-opendata-mcp — the default, 19 tools"]
         direction TB
         B1["search / metadata / schema<br/>rows / files / themes / portals"]
         B2["find_cultural_sites<br/>find_cultural_events"]
     end
-    subgraph INS ["tn-ins-mcp — 4 tools"]
+    subgraph INS ["tn-ins-mcp — 6 tools"]
         I1["cubes / indicators<br/>observations"]
     end
-    subgraph ENV ["tn-environnement-mcp — 2 tools"]
+    subgraph ENV ["tn-environnement-mcp — 4 tools"]
         E1["inventories"]
     end
-    subgraph INT ["tn-interieur-mcp — 2 tools"]
+    subgraph INT ["tn-interieur-mcp — 4 tools"]
         N1["search / read<br/>interior datasets"]
     end
 
@@ -271,7 +271,7 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
   | tn-opendata-mcp 2>/dev/null | tail -1 | grep -o '"name":"[a-z_]*"' | wc -l
-# expect: 17
+# expect: 19
 ```
 
 There is no `--help`: an MCP server has no command line. Started with no input it
@@ -625,7 +625,7 @@ a prompt.
 
 ### The six you will actually use
 
-There are twenty-five, and you do not need to know them. **You will not call any of these
+There are thirty-three, and you do not need to know them. **You will not call any of these
 yourself** — your assistant picks them from the descriptions. This table is here so you can
 tell whether it picked well, and so you know what to ask for.
 
@@ -647,9 +647,9 @@ worth pre-solving — museums, bus stops, louage lines, weather stations, agricu
 resource and work out its column names. They are in the reference below, each with a note
 on what the survey behind it found.
 
-### The full reference — all twenty-five tools
+### The full reference — all thirty-three tools
 
-#### `tn-opendata-mcp` — open data catalogs (17 tools)
+#### `tn-opendata-mcp` — open data catalogs (19 tools)
 
 Every tool below takes an optional `portal` argument
 (`data-gov-tn` · `agridata` · `transport` · `openculture`), defaulting to
@@ -720,7 +720,7 @@ Every tool below takes an optional `portal` argument
 > [`openculture.toml`](crates/tn-ckan-server/resources/openculture.toml) with the exact
 > spellings the portal uses, verified against the live portal on 2026-08-03.
 
-#### `tn-ins-mcp` — national statistics (4 tools)
+#### `tn-ins-mcp` — national statistics (6 tools)
 
 | Tool | What it does | Arguments |
 |---|---|---|
@@ -733,14 +733,14 @@ Every tool below takes an optional `portal` argument
 branches. A name does not identify an indicator; the key does. Always
 `search_ins_indicators` first.
 
-#### `tn-environnement-mcp` — environment ministry (2 tools)
+#### `tn-environnement-mcp` — environment ministry (4 tools)
 
 | Tool | What it does | Arguments |
 |---|---|---|
 | `list_environment_inventories` | The seven agency inventories (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Returns an **error** rather than an empty list if the ministry's page changes shape — zero workbooks means the HTML changed, not that agencies withdrew data. | *(none)* |
 | `read_environment_inventory` | Parses one agency's spreadsheet into typed rows. | **`agency`** (e.g. `ANPE`), `limit` (1–500, default 50), `offset` |
 
-#### `tn-interieur-mcp` — interior ministry (2 tools)
+#### `tn-interieur-mcp` — interior ministry (4 tools)
 
 | Tool | What it does | Arguments |
 |---|---|---|

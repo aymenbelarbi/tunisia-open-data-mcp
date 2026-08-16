@@ -143,7 +143,7 @@ opposite intents, no way for either to read the other. The table is
 `tn_http::why_unmeasured` now, and `a_host_excused_from_rate_evidence_is_never_a_ladder_target`
 runs in both directions. The reverted claim is corrected here, in the commit, and on #56.
 
-### Fixed — two shipped tools dropped tables and said nothing
+### Fixed — a pair of shipped tools dropped tables and said nothing
 
 `find_crop_production_data` and `find_water_resource_data` truncate to the requested window
 and emitted no `Caveat::Truncated`, while every sibling tool announces it. It fires on the
@@ -360,7 +360,7 @@ Each was confirmed by counting rather than by reading:
   the one that did.
 
 The module docs were rewritten with them, because two were wrong in the same way the names
-were: `culture.rs` opened *"Cultural sites and events"* and said *"These two tools"* about a
+were: `culture.rs` opened *"Cultural sites and events"* and claimed a pair of tools for a
 module serving three across two portals.
 
 Nothing could have missed silently. `provenance.rs` and `sanitisation.rs` carry each module
@@ -498,7 +498,7 @@ only the pin is done, and the issue says so.
 
 ### Fixed — eight tools advertised arguments some clients cannot read
 
-Measured across `tn-opendata-mcp`'s seventeen tools: **8 `$defs`, 8 `$ref`, 8 `anyOf`, 8
+Measured across `tn-opendata-mcp`'s tool surface as it stood before this change: **8 `$defs`, 8 `$ref`, 8 `anyOf`, 8
 `oneOf` and 32 `const`** — every one of them the same optional `PortalId` argument, on the
 eight tools that take it. `schemars` renders a Rust enum as a named definition, a pointer to
 it, and a union:
@@ -544,7 +544,7 @@ is named by the identifier rule.
 
 Deep-research clients do not call an arbitrary tool surface. They call `search` for a list of
 documents and `fetch` to read one, and a server without that pair is not reachable from that
-path at all — the seventeen tools this family measured are, from there, invisible. This lands
+path at all — every tool this family measured is, from there, invisible. This lands
 the parts that do not depend on any one server; the four implementations follow.
 
 **`tn_mcp_common::id::DocumentId`** is the identifier, and the reason it exists is measured
@@ -598,6 +598,59 @@ precisely what a 2024-11-05 client cannot see: a tool returning structured outpu
 hand such a client a successful, entirely blank answer. It also asserts the text and the
 structured content **agree**, so the two halves of the client population cannot be told
 different things.
+
+
+### Added — `search` and `fetch` on every server
+
+The two-tool interface deep-research clients require, implemented on all four server types.
+Counts move 17 → 19, 4 → 6, 2 → 4 and 2 → 4; the family total is 33.
+
+Each is an **adapter, not a replacement**. `search_tunisian_open_data` knows about DataStore
+coverage, format filters and portal fallback; `search` knows a query string. All sixteen
+named tools are untouched, and each new description says which to prefer.
+
+**`fetch` never re-implements a read.** It calls the tool that already does it and renders
+the result, which is what keeps two portal-specific traps handled by tested code:
+
+- The interior ministry answers an address it does not know with **HTTP 200 and its home
+  page**. `fetch` goes through `get_interior_dataset`, which runs `parse_detail`, which runs
+  `is_soft_404`. Rendering from the cached raw HTML would have skipped exactly that check and
+  returned the ministry's home page as a document.
+- INS does not reject an unrecognised dimension — it **drops the constraint** and returns the
+  whole cube with `State=Success`. Scoping ids to whole cubes means no dimension is ever
+  interpolated into a request from a caller-supplied string, so that trap is closed by
+  construction rather than by a check.
+
+`fetch`'s `text` is rendered prose or a rendered table, never a serialised envelope: a
+deep-research client reads it as the document, and a JSON dump there is a wall of punctuation
+presented as a source.
+
+**Three existing guards refused this and were amended rather than widened**, each with the
+argument written where the exemption is:
+
+- `every_result_is_wrapped_in_the_family_envelope` — the contract fixes `{"results": […]}`,
+  so wrapping would put hits under `data` where a client reading `results` finds nothing. Two
+  names are exempt; the next tool that finds the envelope inconvenient still fails.
+- `the_envelope_schema_documents_the_caveat_vocabulary` — read the *first* tool's schema, and
+  `fetch` now sorts first. It reads an enveloped tool's schema now, or the check would have
+  failed for the right reason and reported the wrong one.
+- `tool_names_are_unique_within_and_across_servers` — its stated worry is that composing the
+  routers would let one name shadow another. **That worry is not resolved, only
+  recorded:** four `search` tools cannot be renamed apart, because the names are not this
+  project's to choose. Composing would mean merging them into one that fans out — a design
+  decision, not a rename — and the exemption says so.
+
+`every_published_tool_has_an_entry` caught that the new tools return portal text with nothing
+checking they clean it; both are in the sanitisation ledger now, listing all four modules
+that assemble them.
+
+`every_server_offers_search_and_fetch_with_one_string_argument` is the new guard: both names
+on all four servers, exactly one required string argument each. Verified from both sides —
+renaming `fetch` on one server, and adding a `limit` to one `search`.
+
+The count guards then found nine stale numbers across the README, two architecture documents,
+two server specs, two example READMEs and this changelog. Two of those were my own prose from
+earlier in this release, caught for the third time this session.
 
 
 ## v0.4.0 — 2026-08-16, the shippable release

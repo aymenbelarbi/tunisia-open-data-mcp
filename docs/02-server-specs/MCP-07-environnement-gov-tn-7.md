@@ -13,7 +13,8 @@
 
 ## 0.1 Implementation status — 2026-08-03
 
-Built and merged as `tn-environnement-mcp`. Two tools, not the four in § 5.
+Built and merged as `tn-environnement-mcp`. Four tools: the two below, plus the generic
+`search`/`fetch` pair a deep-research client requires — none of them the four in § 5.
 
 | Spec name | Implemented as | Notes |
 |---|---|---|

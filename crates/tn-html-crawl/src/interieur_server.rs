@@ -200,6 +200,23 @@ pub struct MetadataField {
     pub value: String,
 }
 
+/// This portal's token in a document id.
+const PORTAL: &str = "interieur";
+
+/// The one argument `search` takes.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct DeepSearchArgs {
+    /// What to look for.
+    pub query: String,
+}
+
+/// The one argument `fetch` takes.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct DeepFetchArgs {
+    /// An `id` from a `search` result, copied exactly.
+    pub id: String,
+}
+
 /// The interior-ministry MCP server.
 #[derive(Clone)]
 pub struct InterieurMcpServer {
@@ -259,6 +276,131 @@ impl InterieurMcpServer {
             .collect()
     }
 
+    // ----------------------------------------- the deep-research two-tool door
+
+    /// Search the crawled catalogue.
+    #[tool(
+        name = "search",
+        description = "Search the Tunisian interior ministry's open-data catalogue by free text over \
+            dataset titles, categories and producers. Returns documents with ids that `fetch` reads. \
+            Generic entry point, for clients that can only call `search` and `fetch`. Prefer \
+            `search_interior_datasets`, which filters and returns more."
+    )]
+    pub async fn search(
+        &self,
+        Parameters(args): Parameters<DeepSearchArgs>,
+    ) -> Result<Json<tn_mcp_common::SearchHits>, ToolFailure> {
+        let needle = tn_mcp_common::fold(&args.query);
+        let rows = self.catalogue().await?;
+        let mut clean = Sanitiser::new(Budget::preview());
+
+        let results = rows
+            .iter()
+            .filter(|row| {
+                needle.is_empty()
+                    || tn_mcp_common::fold(&row.title).contains(&needle)
+                    || row
+                        .category
+                        .as_deref()
+                        .is_some_and(|c| tn_mcp_common::fold(c).contains(&needle))
+                    || row
+                        .producer
+                        .as_deref()
+                        .is_some_and(|p| tn_mcp_common::fold(p).contains(&needle))
+            })
+            .filter_map(|row| {
+                let id = tn_mcp_common::DocumentId::new(
+                    PORTAL,
+                    tn_mcp_common::DocumentKind::Dataset,
+                    &row.slug,
+                )
+                .ok()?;
+                let mut parts = Vec::new();
+                if let Some(category) = clean.optional(row.category.as_deref()) {
+                    parts.push(category);
+                }
+                if let Some(producer) = clean.optional(row.producer.as_deref()) {
+                    parts.push(format!("Published by {producer}."));
+                }
+                if let Some(coverage) = clean.optional(row.temporal_coverage.as_deref()) {
+                    parts.push(format!("Covers {coverage}."));
+                }
+                Some(tn_mcp_common::SearchHit {
+                    id: id.to_string(),
+                    title: clean.text(&row.title),
+                    text: parts.join(" "),
+                    url: None,
+                })
+            })
+            .collect();
+
+        Ok(Json(tn_mcp_common::SearchHits { results }))
+    }
+
+    /// Read one dataset named by a `search` id.
+    #[tool(
+        name = "fetch",
+        description = "Read one dataset returned by `search`. Takes an `id` from a `search` result, \
+            copied exactly. An id that was guessed rather than copied is refused: this portal \
+            answers an unknown address with HTTP 200 and its home page, so a guess would otherwise \
+            look like a document."
+    )]
+    pub async fn fetch(
+        &self,
+        Parameters(args): Parameters<DeepFetchArgs>,
+    ) -> Result<Json<tn_mcp_common::FetchedDocument>, ToolFailure> {
+        let id = tn_mcp_common::DocumentId::parse(&args.id)?;
+        if id.portal() != PORTAL || id.kind() != tn_mcp_common::DocumentKind::Dataset {
+            return Err(ToolFailure::new(
+                ToolErrorKind::InvalidArguments,
+                format!(
+                    "`{}` does not name a document on this server, which serves \
+                   `{PORTAL}:dataset:<slug>`. Ids come from this server's own `search` \
+                   results.",
+                    args.id
+                ),
+            ));
+        }
+
+        // Through the existing tool rather than around it. `get_interior_dataset`
+        // runs `parse_detail`, and `parse_detail` runs `is_soft_404` — which is
+        // the only thing standing between a wrong slug and the ministry's home
+        // page returned as a document, because this portal answers HTTP 200 for
+        // an address it does not know. Rendering from the cached raw HTML would
+        // skip exactly that check.
+        let detail = self
+            .get_interior_dataset(Parameters(DatasetArgs {
+                slug: id.key().to_owned(),
+            }))
+            .await?
+            .0;
+
+        let mut text = String::new();
+        for field in &detail.data.metadata {
+            text.push_str(&format!("{}: {}\n", field.label, field.value));
+        }
+        for table in &detail.data.tables {
+            text.push('\n');
+            text.push_str(&table.columns.join(" | "));
+            for row in &table.rows {
+                text.push('\n');
+                text.push_str(&row.join(" | "));
+            }
+        }
+
+        Ok(Json(tn_mcp_common::FetchedDocument {
+            id: id.to_string(),
+            title: detail.data.title.clone(),
+            text,
+            url: Some(detail.data.source_page.clone()),
+            metadata: Some(tn_mcp_common::DocumentMetadata::new(
+                PORTAL,
+                tn_cache::Clock::now_unix(&tn_cache::SystemClock),
+                &detail.caveats,
+            )),
+        }))
+    }
+
     /// Crawl every listing page once, and keep it.
     async fn catalogue(&self) -> Result<Vec<DatasetSummary>, ToolFailure> {
         let key = tn_mcp_common::cache_key("interieur-index")?;
@@ -283,7 +425,7 @@ impl InterieurMcpServer {
                             ToolErrorKind::UpstreamRejected,
                             format!(
                                 "listing page {page} reports a catalogue of zero datasets \
-                                 where {EXPECTED_DATASETS} were expected"
+                               where {EXPECTED_DATASETS} were expected"
                             ),
                         ));
                     }
@@ -300,11 +442,11 @@ impl InterieurMcpServer {
     /// Search the catalogue.
     #[tool(
         name = "search_interior_datasets",
-        description = "Search the 210 datasets published by Tunisia's Ministry of the Interior: \
-                       road safety, administrative divisions, municipal and regional figures. \
-                       Filters on title, type, category and producing directorate, all in \
-                       French. Most of this catalogue dates from 2013-2015, so the coverage \
-                       dates are returned with every result and should be quoted."
+        description = "Search the 210 datasets published by Tunisia's Ministry of the Interior: road \
+            safety, administrative divisions, municipal and regional figures. Filters on title, \
+            type, category and producing directorate, all in French. Most of this catalogue dates \
+            from 2013-2015, so the coverage dates are returned with every result and should be \
+            quoted."
     )]
     pub async fn search_interior_datasets(
         &self,
@@ -319,12 +461,12 @@ impl InterieurMcpServer {
             return Err(ToolFailure::new(
                 ToolErrorKind::InvalidArguments,
                 "this catalogue index holds the portal's French labels, so an Arabic query \
-                 matches nothing"
+               matches nothing"
                     .to_owned(),
             )
             .suggesting(
                 "Search in French — `Documents` rather than وثائق. Calling this tool with no \
-                 arguments lists every type, category and producer in use.",
+               arguments lists every type, category and producer in use.",
             ));
         }
 
@@ -393,7 +535,7 @@ impl InterieurMcpServer {
             envelope = envelope.with_caveat(Caveat::PartialCoverage {
                 detail: format!(
                     "the crawl yielded {total_in_catalogue} datasets where {EXPECTED_DATASETS} \
-                     were expected; some listing pages may not have been read"
+                   were expected; some listing pages may not have been read"
                 ),
             });
         }
@@ -403,11 +545,10 @@ impl InterieurMcpServer {
     /// Read one dataset.
     #[tool(
         name = "get_interior_dataset",
-        description = "Read one interior-ministry dataset by slug: its metadata and its data \
-                       tables, returned with the column names exactly as the portal publishes \
-                       them. Every dataset has its own schema, so nothing is renamed or \
-                       normalised. A slug the portal does not know is refused rather than \
-                       returned as empty."
+        description = "Read one interior-ministry dataset by slug: its metadata and its data tables, \
+            returned with the column names exactly as the portal publishes them. Every dataset has \
+            its own schema, so nothing is renamed or normalised. A slug the portal does not know is \
+            refused rather than returned as empty."
     )]
     pub async fn get_interior_dataset(
         &self,
@@ -426,7 +567,7 @@ impl InterieurMcpServer {
                 ToolErrorKind::InvalidArguments,
                 format!(
                     "`{slug}` is not a dataset slug; they are lowercase letters, digits \
-                         and hyphens"
+                       and hyphens"
                 ),
             )
             .suggesting("Get a slug from `search_interior_datasets`."));
@@ -456,8 +597,8 @@ impl InterieurMcpServer {
                     caveats.push(Caveat::UncertainHeader {
                         detail: format!(
                             "table {} has rows of differing widths, which upstream markup \
-                             produces with a row-spanning label cell; columns after it may not \
-                             line up with their headers",
+                           produces with a row-spanning label cell; columns after it may not \
+                           line up with their headers",
                             table.index
                         ),
                     });
@@ -466,7 +607,7 @@ impl InterieurMcpServer {
                     caveats.push(Caveat::UncertainHeader {
                         detail: format!(
                             "table {} has a single row, so what is reported as its column \
-                             names may be its data",
+                           names may be its data",
                             table.index
                         ),
                     });
@@ -512,7 +653,7 @@ impl InterieurMcpServer {
         if detail.tables.is_empty() && detail.files.is_empty() {
             caveats.push(Caveat::PartialCoverage {
                 detail: "this dataset's page publishes neither a table nor a file; the portal \
-                         holds only its metadata"
+                       holds only its metadata"
                     .to_owned(),
             });
         }
@@ -635,7 +776,12 @@ mod tests {
     fn the_tool_catalog_is_sorted_with_output_schemas() {
         let server = InterieurMcpServer::new().expect("server builds");
         let tools = server.tool_router_surface();
-        assert_eq!(tools.len(), 2, "two tools, both measured");
+        assert_eq!(
+            tools.len(),
+            4,
+            "the pair this portal was measured for, plus the generic `search`/`fetch` \
+             a deep-research client requires"
+        );
         let names: Vec<&str> = tools.iter().map(|t| t.name.as_ref()).collect();
         assert!(
             names.is_sorted(),

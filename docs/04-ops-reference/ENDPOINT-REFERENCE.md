@@ -106,7 +106,7 @@ what they did not reach rather than truncating silently.
 | `catalogue-data.transport.tn` | 5 | **unmeasured** — same |
 
 So the request counts above convert to wall-clock differently per portal now. The
-irony worth noting: the two tools this column exists to warn about — `find_taxi_lines` at
+irony worth noting: the pair this column exists to warn about — `find_taxi_lines` at
 21 requests and `find_crop_production_data` at up to 26 — hit precisely the two portals
 whose limits are still guesses. See `tn_http::RateProfile::for_host`, where each number
 carries its evidence or its explicit absence.

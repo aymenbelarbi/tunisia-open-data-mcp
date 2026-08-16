@@ -219,3 +219,76 @@ async fn every_tool_describes_itself_and_takes_an_object() {
         }
     }
 }
+
+// ------------------------------------------------ the deep-research two-tool door
+
+/// The two-tool interface, on every server, in the shape its contract fixes.
+///
+/// Deep-research clients do not call an arbitrary tool surface: they call
+/// `search` for a list of documents and `fetch` to read one, and a server
+/// without that pair is unreachable from that path entirely. So this is not a
+/// style rule — a server that lost either name would still pass every other
+/// check in this suite and simply stop being usable from one client family.
+///
+/// The single-string argument is the part most likely to erode. It is tempting
+/// to add a `limit`, or a `portal`, or a filter, because every named tool here
+/// has them; a client on this path can send none of them.
+#[tokio::test]
+async fn every_server_offers_search_and_fetch_with_one_string_argument() {
+    let mut servers = 0;
+
+    for surface in surfaces().await {
+        servers += 1;
+        for (name, argument) in [("search", "query"), ("fetch", "id")] {
+            let tool = surface
+                .tools
+                .iter()
+                .find(|t| t.name.as_ref() == name)
+                .unwrap_or_else(|| {
+                    panic!(
+                        "{} does not offer `{name}`, so a deep-research client cannot \
+                         reach it at all",
+                        surface.server
+                    )
+                });
+
+            let schema = schema_value(&tool.input_schema);
+            let properties = schema
+                .get("properties")
+                .and_then(Value::as_object)
+                .unwrap_or_else(|| panic!("{} / `{name}` takes no arguments", surface.server));
+
+            let names: Vec<&String> = properties.keys().collect();
+            assert_eq!(
+                names,
+                vec![&argument.to_owned()],
+                "{} / `{name}` must take exactly one argument, `{argument}` — a client on \
+                 this path can send nothing else",
+                surface.server
+            );
+            assert_eq!(
+                properties
+                    .get(argument)
+                    .and_then(|p| p.get("type"))
+                    .and_then(Value::as_str),
+                Some("string"),
+                "{} / `{name}`'s `{argument}` must be a plain string",
+                surface.server
+            );
+
+            let required = schema.get("required").and_then(Value::as_array);
+            assert_eq!(
+                required.map(|r| r.len()),
+                Some(1),
+                "{} / `{name}`'s only argument must be required; an optional one lets a \
+                 client call it with nothing and get an answer it did not ask for",
+                surface.server
+            );
+        }
+    }
+
+    assert_eq!(
+        servers, 4,
+        "expected all four server types to be checked, saw {servers}"
+    );
+}

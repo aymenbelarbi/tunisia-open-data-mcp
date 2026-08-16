@@ -334,6 +334,55 @@ const ASSEMBLERS: &[Assembler] = &[
         ],
         portal_text: true,
     },
+    // The deep-research pair. One entry each rather than four, because the
+    // ledger is keyed by tool *name* and all four servers publish these two
+    // names — so every module that assembles either is listed together, and a
+    // server that added `search` without cleaning would be caught by the module
+    // it was added to being absent from this list.
+    Assembler {
+        tool: "search",
+        modules: &[
+            Module {
+                path: "crates/tn-ckan-server/src/server.rs",
+                source: include_str!("../../../crates/tn-ckan-server/src/server.rs"),
+            },
+            Module {
+                path: "crates/tn-html-crawl/src/environnement_server.rs",
+                source: include_str!("../../../crates/tn-html-crawl/src/environnement_server.rs"),
+            },
+            Module {
+                path: "crates/tn-html-crawl/src/interieur_server.rs",
+                source: include_str!("../../../crates/tn-html-crawl/src/interieur_server.rs"),
+            },
+            Module {
+                path: "crates/tn-ins-client/src/server.rs",
+                source: include_str!("../../../crates/tn-ins-client/src/server.rs"),
+            },
+        ],
+        portal_text: true,
+    },
+    Assembler {
+        tool: "fetch",
+        modules: &[
+            Module {
+                path: "crates/tn-ckan-server/src/server.rs",
+                source: include_str!("../../../crates/tn-ckan-server/src/server.rs"),
+            },
+            Module {
+                path: "crates/tn-html-crawl/src/environnement_server.rs",
+                source: include_str!("../../../crates/tn-html-crawl/src/environnement_server.rs"),
+            },
+            Module {
+                path: "crates/tn-html-crawl/src/interieur_server.rs",
+                source: include_str!("../../../crates/tn-html-crawl/src/interieur_server.rs"),
+            },
+            Module {
+                path: "crates/tn-ins-client/src/server.rs",
+                source: include_str!("../../../crates/tn-ins-client/src/server.rs"),
+            },
+        ],
+        portal_text: true,
+    },
 ];
 
 /// Tool names in `golden/tool-surface.txt`, without their server prefix.

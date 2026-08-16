@@ -10,14 +10,21 @@
 # and paste the surface from the failure message. Lines beginning with `#` and
 # blank lines are ignored, so this header survives regeneration.
 
+tn-environnement-mcp fetch
 tn-environnement-mcp list_environment_inventories
 tn-environnement-mcp read_environment_inventory
+tn-environnement-mcp search
 tn-ins-mcp describe_ins_cube
+tn-ins-mcp fetch
 tn-ins-mcp get_ins_observations
 tn-ins-mcp list_ins_cubes
+tn-ins-mcp search
 tn-ins-mcp search_ins_indicators
+tn-interieur-mcp fetch
 tn-interieur-mcp get_interior_dataset
+tn-interieur-mcp search
 tn-interieur-mcp search_interior_datasets
+tn-opendata-mcp fetch
 tn-opendata-mcp find_crop_production_data
 tn-opendata-mcp find_cultural_events
 tn-opendata-mcp find_cultural_sites
@@ -34,4 +41,5 @@ tn-opendata-mcp list_themes
 tn-opendata-mcp query_tabular_dataset
 tn-opendata-mcp read_pdf_resource
 tn-opendata-mcp read_tabular_resource
+tn-opendata-mcp search
 tn-opendata-mcp search_tunisian_open_data

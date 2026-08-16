@@ -101,6 +101,58 @@ pub struct ReadArgs {
     pub offset: Option<u32>,
 }
 
+/// The one argument `search` takes. See `tn_mcp_common::discovery`.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct DeepSearchArgs {
+    /// What to look for.
+    pub query: String,
+}
+
+/// The one argument `fetch` takes.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct DeepFetchArgs {
+    /// An `id` from a `search` result, copied exactly.
+    pub id: String,
+}
+
+/// This portal's token in a document id.
+const PORTAL: &str = "environnement";
+
+/// Parse an id and insist it names the kind this server has.
+///
+/// A kind mismatch is refused rather than coerced into the nearest thing that
+/// exists — coercion is how a `fetch` returns a real document that is the wrong
+/// document.
+fn check_id(
+    raw: &str,
+    expected: tn_mcp_common::DocumentKind,
+) -> Result<tn_mcp_common::DocumentId, ToolFailure> {
+    let id = tn_mcp_common::DocumentId::parse(raw)?;
+    if id.portal() != PORTAL || id.kind() != expected {
+        return Err(ToolFailure::new(
+            ToolErrorKind::InvalidArguments,
+            format!(
+                "`{raw}` does not name a document on this server, which serves \
+               `{PORTAL}:{expected}:<agency>`. Ids come from this server's own \
+               `search` results."
+            ),
+        ));
+    }
+    Ok(id)
+}
+
+/// One parsed row as a reader would see it.
+fn render_row(row: &[serde_json::Value]) -> String {
+    row.iter()
+        .map(|cell| match cell {
+            serde_json::Value::Null => String::new(),
+            serde_json::Value::String(text) => text.clone(),
+            other => other.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join(" | ")
+}
+
 /// The environment MCP server.
 #[derive(Clone)]
 pub struct EnvironnementMcpServer {
@@ -145,9 +197,9 @@ impl EnvironnementMcpServer {
     #[tool(
         name = "list_environment_inventories",
         description = "List the seven data inventories published by Tunisia's Ministry of \
-                       Environment, one per agency (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). \
-                       Each is a spreadsheet cataloguing what data that agency holds. Returns \
-                       an error rather than an empty list if the ministry's page changes shape."
+            Environment, one per agency (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Each is a \
+            spreadsheet cataloguing what data that agency holds. Returns an error rather than an \
+            empty list if the ministry's page changes shape."
     )]
     pub async fn list_environment_inventories(
         &self,
@@ -186,7 +238,7 @@ impl EnvironnementMcpServer {
             envelope = envelope.with_caveat(Caveat::PartialCoverage {
                 detail: format!(
                     "the page now lists {count} workbooks where {EXPECTED_WORKBOOKS} were \
-                     expected; the ministry may have added an agency"
+                   expected; the ministry may have added an agency"
                 ),
             });
         }
@@ -196,9 +248,9 @@ impl EnvironnementMcpServer {
     /// Read one inventory's rows.
     #[tool(
         name = "read_environment_inventory",
-        description = "Download and parse one agency's inventory spreadsheet, returning typed \
-                       rows. Column types are inferred from the data rather than declared, and \
-                       an uncertain header row is flagged rather than presented as tidy."
+        description = "Download and parse one agency's inventory spreadsheet, returning typed rows. \
+            Column types are inferred from the data rather than declared, and an uncertain header \
+            row is flagged rather than presented as tidy."
     )]
     pub async fn read_environment_inventory(
         &self,
@@ -302,6 +354,105 @@ impl EnvironnementMcpServer {
             })
             .with_caveats(caveats),
         ))
+    }
+
+    // ----------------------------------------- the deep-research two-tool door
+
+    /// Search the discovered inventories.
+    #[tool(
+        name = "search",
+        description = "Search the Tunisian environment ministry's published data inventories by \
+            agency name or file name. Returns documents with ids that `fetch` reads. Generic entry \
+            point, for clients that can only call `search` and `fetch`. Prefer \
+            `list_environment_inventories`, which returns more."
+    )]
+    pub async fn search(
+        &self,
+        Parameters(args): Parameters<DeepSearchArgs>,
+    ) -> Result<Json<tn_mcp_common::SearchHits>, ToolFailure> {
+        let needle = tn_mcp_common::fold(&args.query);
+        let workbooks = self.workbooks().await?;
+        let mut clean = Sanitiser::new(Budget::preview());
+
+        let results = workbooks
+            .iter()
+            .filter(|w| {
+                needle.is_empty()
+                    || tn_mcp_common::fold(&w.agency).contains(&needle)
+                    || tn_mcp_common::fold(&w.file_name).contains(&needle)
+                    || w.label
+                        .as_deref()
+                        .is_some_and(|l| tn_mcp_common::fold(l).contains(&needle))
+            })
+            .filter_map(|w| {
+                // A scraped agency is the one key in this family that is not
+                // shape-guaranteed by a validator upstream, so an id that could
+                // not round trip is dropped here rather than handed out.
+                let id = tn_mcp_common::DocumentId::new(
+                    PORTAL,
+                    tn_mcp_common::DocumentKind::Sheet,
+                    &w.agency,
+                )
+                .ok()?;
+                Some(tn_mcp_common::SearchHit {
+                    id: id.to_string(),
+                    title: clean.text(w.label.as_deref().unwrap_or(&w.agency)),
+                    text: format!(
+                        "Data inventory workbook published by {}, file {}.",
+                        clean.text(&w.agency),
+                        clean.text(&w.file_name)
+                    ),
+                    url: Some(tn_mcp_security::redact_url(&w.url)),
+                })
+            })
+            .collect();
+
+        Ok(Json(tn_mcp_common::SearchHits { results }))
+    }
+
+    /// Read one inventory named by a `search` id.
+    #[tool(
+        name = "fetch",
+        description = "Read one inventory returned by `search`. Takes an `id` from a `search` \
+            result, copied exactly. An id that was guessed rather than copied is refused rather than \
+            resolved against the wrong workbook."
+    )]
+    pub async fn fetch(
+        &self,
+        Parameters(args): Parameters<DeepFetchArgs>,
+    ) -> Result<Json<tn_mcp_common::FetchedDocument>, ToolFailure> {
+        let id = check_id(&args.id, tn_mcp_common::DocumentKind::Sheet)?;
+
+        // Through the existing tool rather than around it: the agency lookup,
+        // the cache, the parse and every caveat are already written and already
+        // tested there. A second path to the same workbook is a second place
+        // for them to drift.
+        let table = self
+            .read_environment_inventory(Parameters(ReadArgs {
+                agency: id.key().to_owned(),
+                limit: None,
+                offset: None,
+            }))
+            .await?
+            .0;
+
+        let mut text = table.data.columns.join(" | ");
+        for row in &table.data.rows {
+            text.push('\n');
+            text.push_str(&render_row(row));
+        }
+
+        Ok(Json(tn_mcp_common::FetchedDocument {
+            id: id.to_string(),
+            title: format!("{} data inventory", table.data.agency),
+            text,
+            url: table.source.url.clone(),
+            metadata: Some(tn_mcp_common::DocumentMetadata::new(
+                PORTAL,
+                tn_cache::Clock::now_unix(&tn_cache::SystemClock),
+                &table.caveats,
+            )),
+        }))
     }
 
     /// The discovered workbooks, cached.

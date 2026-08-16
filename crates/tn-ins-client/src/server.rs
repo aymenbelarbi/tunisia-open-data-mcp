@@ -234,6 +234,23 @@ pub struct ObservationResult {
     pub observations: crate::observations::AttributedSeries,
 }
 
+/// This portal's token in a document id.
+const PORTAL: &str = "ins";
+
+/// The one argument `search` takes.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct DeepSearchArgs {
+    /// What to look for.
+    pub query: String,
+}
+
+/// The one argument `fetch` takes.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct DeepFetchArgs {
+    /// An `id` from a `search` result, copied exactly.
+    pub id: String,
+}
+
 /// The INS MCP server.
 #[derive(Clone)]
 pub struct InsMcpServer {
@@ -344,10 +361,9 @@ impl InsMcpServer {
     /// List the statistical cubes.
     #[tool(
         name = "list_ins_cubes",
-        description = "List the 78 statistical cubes published by Tunisia's National \
-                       Institute of Statistics, with what each one covers. Start here, then \
-                       use describe_ins_cube for a cube's dimensions and \
-                       search_ins_indicators to find a specific indicator's key."
+        description = "List the 78 statistical cubes published by Tunisia's National Institute of \
+            Statistics, with what each one covers. Start here, then use describe_ins_cube for a \
+            cube's dimensions and search_ins_indicators to find a specific indicator's key."
     )]
     pub async fn list_ins_cubes(&self) -> Result<Json<ResultEnvelope<CubeList>>, ToolFailure> {
         let catalogue = self.catalogue().await?;
@@ -380,10 +396,9 @@ impl InsMcpServer {
     /// Describe one cube.
     #[tool(
         name = "describe_ins_cube",
-        description = "Describe one INS cube: its dimensions, what each dimension is for, \
-                       and what can currently be retrieved from it. Accepts a cube id from \
-                       list_ins_cubes; an unknown id returns suggestions rather than an \
-                       arbitrary near match."
+        description = "Describe one INS cube: its dimensions, what each dimension is for, and what \
+            can currently be retrieved from it. Accepts a cube id from list_ins_cubes; an unknown id \
+            returns suggestions rather than an arbitrary near match."
     )]
     pub async fn describe_ins_cube(
         &self,
@@ -409,7 +424,7 @@ impl InsMcpServer {
                 })
                 .collect(),
             availability: "Fully queryable: search_ins_indicators for keys and attribution, \
-                           then get_ins_observations for the values."
+                         then get_ins_observations for the values."
                 .to_owned(),
         };
 
@@ -419,10 +434,10 @@ impl InsMcpServer {
     /// Search a dimension for an indicator.
     #[tool(
         name = "search_ins_indicators",
-        description = "Search an INS cube's indicator dictionary by name, ignoring accents. \
-                       Returns each hit with its numeric key, its full path through the \
-                       indicator tree — names repeat across branches, so the path is what \
-                       identifies it — and the source attribution the portal states for it."
+        description = "Search an INS cube's indicator dictionary by name, ignoring accents. Returns \
+            each hit with its numeric key, its full path through the indicator tree — names repeat \
+            across branches, so the path is what identifies it — and the source attribution the \
+            portal states for it."
     )]
     pub async fn search_ins_indicators(
         &self,
@@ -479,7 +494,7 @@ impl InsMcpServer {
             envelope = envelope.with_caveat(Caveat::PartialCoverage {
                 detail: format!(
                     "nothing in the {size} nodes of this dimension matched `{}`; the search \
-                     is substring-based, so try a shorter or more common term",
+                   is substring-based, so try a shorter or more common term",
                     args.query
                 ),
             });
@@ -490,11 +505,11 @@ impl InsMcpServer {
     /// Return the actual numbers.
     #[tool(
         name = "get_ins_observations",
-        description = "Fetch observation values for one or more INS indicators, optionally \
-                       narrowed to a region and a range of years. Get the indicator key from \
-                       search_ins_indicators first. An empty result is never ambiguous: it \
-                       reports either that data exists outside the years requested — naming \
-                       the years that do exist — or that the selection has no data at all."
+        description = "Fetch observation values for one or more INS indicators, optionally narrowed \
+            to a region and a range of years. Get the indicator key from search_ins_indicators \
+            first. An empty result is never ambiguous: it reports either that data exists outside \
+            the years requested — naming the years that do exist — or that the selection has no data \
+            at all."
     )]
     pub async fn get_ins_observations(
         &self,
@@ -571,7 +586,7 @@ impl InsMcpServer {
                 ToolErrorKind::NotFound,
                 format!(
                     "cube `{cube_id}` declares coverage of {}–{}, which does not overlap \
-                         {from}–{to}",
+                       {from}–{to}",
                     declared.start_year, declared.finish_year
                 ),
             )
@@ -655,14 +670,14 @@ impl InsMcpServer {
                 envelope = envelope.with_caveat(Caveat::PartialCoverage {
                     detail: format!(
                         "this selection has data from {available_from} to {available_to}, \
-                         which does not overlap the years requested"
+                       which does not overlap the years requested"
                     ),
                 });
             }
             crate::observations::Outcome::NoSuchSelection => {
                 envelope = envelope.with_caveat(Caveat::PartialCoverage {
                     detail: "this selection has no data at any period; the indicator key may \
-                             be a grouping node rather than a measurable leaf"
+                           be a grouping node rather than a measurable leaf"
                         .to_owned(),
                 });
             }
@@ -671,6 +686,117 @@ impl InsMcpServer {
             envelope = envelope.with_caveat(caveat);
         }
         Ok(Json(envelope))
+    }
+
+    // ----------------------------------------- the deep-research two-tool door
+
+    /// Search the statistical cubes.
+    ///
+    /// Cubes only, deliberately. Searching the indicator dictionary would mean
+    /// downloading 2.3 MB from a portal that takes forty seconds to send it, on
+    /// a path a client reaches for first; `search_ins_indicators` is still there
+    /// for a caller that wants it and knows what it costs.
+    #[tool(
+        name = "search",
+        description = "Search Tunisia's national statistics cubes by name. Returns documents with \
+            ids that `fetch` reads. Generic entry point, for clients that can only call `search` and \
+            `fetch`. Prefer `search_ins_indicators` to find a specific measure, and \
+            `get_ins_observations` to read values."
+    )]
+    pub async fn search(
+        &self,
+        Parameters(args): Parameters<DeepSearchArgs>,
+    ) -> Result<Json<tn_mcp_common::SearchHits>, ToolFailure> {
+        let needle = tn_mcp_common::fold(&args.query);
+        let catalogue = self.catalogue().await?;
+        let mut clean = Sanitiser::new(Budget::preview());
+
+        let results = catalogue
+            .cubes
+            .iter()
+            .filter(|cube| {
+                needle.is_empty()
+                    || tn_mcp_common::fold(&cube.name).contains(&needle)
+                    || tn_mcp_common::fold(&cube.id).contains(&needle)
+            })
+            .filter_map(|cube| {
+                let id = tn_mcp_common::DocumentId::new(
+                    PORTAL,
+                    tn_mcp_common::DocumentKind::Cube,
+                    &cube.id,
+                )
+                .ok()?;
+                Some(tn_mcp_common::SearchHit {
+                    id: id.to_string(),
+                    title: clean.text(&cube.name),
+                    text: clean
+                        .optional(cube.description.as_deref())
+                        .unwrap_or_else(|| format!("Statistical cube {}.", cube.id)),
+                    url: None,
+                })
+            })
+            .collect();
+
+        Ok(Json(tn_mcp_common::SearchHits { results }))
+    }
+
+    /// Read one cube named by a `search` id.
+    #[tool(
+        name = "fetch",
+        description = "Read one cube returned by `search`: what it measures and the dimensions it is \
+            indexed by. Takes an `id` from a `search` result, copied exactly — cube ids are \
+            case-sensitive. Use `get_ins_observations` to read the values themselves."
+    )]
+    pub async fn fetch(
+        &self,
+        Parameters(args): Parameters<DeepFetchArgs>,
+    ) -> Result<Json<tn_mcp_common::FetchedDocument>, ToolFailure> {
+        let id = tn_mcp_common::DocumentId::parse(&args.id)?;
+        if id.portal() != PORTAL || id.kind() != tn_mcp_common::DocumentKind::Cube {
+            return Err(ToolFailure::new(
+                ToolErrorKind::InvalidArguments,
+                format!(
+                    "`{}` does not name a document on this server, which serves \
+                   `{PORTAL}:cube:<id>`. Ids come from this server's own `search` results.",
+                    args.id
+                ),
+            ));
+        }
+
+        // Through the existing tool, so `resolve_cube`'s exact-match-first
+        // lookup and its suggestions are what answer an id that no longer
+        // names a cube.
+        let detail = self
+            .describe_ins_cube(Parameters(CubeArgs {
+                cube: id.key().to_owned(),
+            }))
+            .await?
+            .0;
+
+        let mut text = detail.data.name.clone();
+        if let Some(description) = detail.data.description.as_deref() {
+            text.push_str("\n\n");
+            text.push_str(description);
+        }
+        text.push_str(&format!("\n\nAvailability: {}.", detail.data.availability));
+        if !detail.data.dimensions.is_empty() {
+            text.push_str("\n\nIndexed by:");
+            for dimension in &detail.data.dimensions {
+                text.push_str(&format!("\n- {} (`{}`)", dimension.name, dimension.id));
+            }
+        }
+
+        Ok(Json(tn_mcp_common::FetchedDocument {
+            id: id.to_string(),
+            title: detail.data.name.clone(),
+            text,
+            url: None,
+            metadata: Some(tn_mcp_common::DocumentMetadata::new(
+                PORTAL,
+                tn_cache::Clock::now_unix(&tn_cache::SystemClock),
+                &detail.caveats,
+            )),
+        }))
     }
 
     /// The catalogue, fetched once and cached.
@@ -713,8 +839,8 @@ impl InsMcpServer {
                 ToolErrorKind::NotFound,
                 format!(
                     "dimension `{dimension_id}` on cube `{cube_id}` returned no elements; \
-                     the portal reports success for unknown dimension ids, so this usually \
-                     means the id is wrong"
+                   the portal reports success for unknown dimension ids, so this usually \
+                   means the id is wrong"
                 ),
             )
             .suggesting("Call `describe_ins_cube` for this cube's real dimension ids."));
@@ -769,7 +895,7 @@ fn to_failure(error: InsError) -> ToolFailure {
     if matches!(error, InsError::Http(_)) {
         failure.suggesting(
             "The INS portal is intermittently slow and rate-sensitive. Wait and retry \
-             rather than repeating immediately.",
+           rather than repeating immediately.",
         )
     } else {
         failure
@@ -1034,7 +1160,12 @@ mod tests {
             names.iter().any(|n| n == "get_ins_observations"),
             "expected an observation tool, got {names:?}"
         );
-        assert_eq!(names.len(), 4, "{names:?}");
+        assert_eq!(
+            names.len(),
+            6,
+            "the four this portal was measured for, plus the generic `search`/`fetch` \
+             a deep-research client requires: {names:?}"
+        );
     }
 
     #[test]
