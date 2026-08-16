@@ -190,6 +190,22 @@ fn envelope<T>(data: T) -> ResultEnvelope<T> {
     PortalId::Agridata.envelope(data)
 }
 
+/// The caveat owed when the window dropped tables, or `None` if it did not.
+///
+/// A named function so the decision is testable without a portal. Both tools
+/// here are `async` and take a `CkanClient`, so every existing test in this
+/// module is over the pure classification helpers — which is exactly why nobody
+/// noticed that neither tool announced its truncation. The one line that
+/// mattered had no reachable seam.
+///
+/// `limit` is **the cap that was applied**, not the number found: the caveat
+/// renders as *"Only {returned} rows are shown, capped at {limit}. More rows
+/// exist upstream."*, so passing the found-count would print a cap that was
+/// never applied.
+fn truncation_caveat(queryable: usize, returned: usize, limit: usize) -> Option<Caveat> {
+    (queryable > returned).then_some(Caveat::Truncated { returned, limit })
+}
+
 /// Case- and accent-insensitive substring test, for the `query` argument.
 ///
 /// Titles on this portal are shouted as often as not — `PÉRIMÈTRES IRRIGUÉS` —
@@ -342,6 +358,12 @@ pub async fn find_tables(
     // one, and a caller scanning the head of the list should meet it.
     tables.sort_by(|a, b| b.rows.cmp(&a.rows).then_with(|| a.dataset.cmp(&b.dataset)));
     let inspected = inspecting;
+    // Counted *before* the truncation, because nothing else in the result can
+    // recover it. `returned` is the post-truncation length and `inspected`
+    // counts resources whose schema was read — not tables found — and
+    // `is_queryable` filters between the two, so a caller given only those
+    // numbers cannot tell whether anything was dropped.
+    let queryable = tables.len();
     tables.truncate(limit);
     let returned = tables.len();
 
@@ -367,6 +389,16 @@ pub async fn find_tables(
                 Sanitiser::REMOVED
             ),
         });
+    }
+
+    // Tables found and then dropped for the window. This fires on the *default*
+    // path — `TABLES` defaults to 10 while `INSPECT_LIMIT` admits 25 — and it
+    // was missing entirely: both tools reported `returned` and said nothing
+    // about what `returned` had been cut down from, so a caller with more than
+    // ten queryable tables was told, by omission, that ten was all there was.
+    // Every sibling tool announces this; these two did not.
+    if let Some(caveat) = truncation_caveat(queryable, returned, limit) {
+        result = result.with_caveat(caveat);
     }
 
     // Everything this call did not look at, said out loud. The subject search
@@ -458,6 +490,56 @@ mod tests {
     fn the_table_window_cannot_promise_more_than_is_inspected() {
         // A caller cannot be handed more tables than schemas were fetched for.
         assert_eq!(TABLES.max_size() as usize, INSPECT_LIMIT);
+    }
+
+    /// Truncation here is the *default* outcome, not an edge case.
+    ///
+    /// `TABLES` defaults to 10 while `INSPECT_LIMIT` admits 25, so any subject
+    /// with more than ten queryable tables loses the rest on a call with no
+    /// `limit` argument at all. That is what made the missing caveat matter: not
+    /// a rare path, the ordinary one.
+    ///
+    /// If the default is ever raised to meet the ceiling this fails, and whoever
+    /// raises it should decide deliberately whether the caveat still has work to
+    /// do rather than leaving a branch nothing reaches.
+    #[test]
+    fn the_default_window_is_smaller_than_what_gets_inspected() {
+        assert!(
+            (TABLES.default_size() as usize) < INSPECT_LIMIT,
+            "the default window ({}) now covers everything inspected ({INSPECT_LIMIT}), so \
+             truncation is unreachable by default",
+            TABLES.default_size()
+        );
+    }
+
+    /// Tables dropped for the window must be announced.
+    ///
+    /// Neither of these tools said so. They reported `returned` — computed
+    /// *after* the truncation — beside `inspected`, which counts resources whose
+    /// schema was read rather than tables found; with `is_queryable` filtering
+    /// between the two, no combination of the returned fields lets a caller
+    /// recover the dropped count. So the result read as complete.
+    #[test]
+    fn dropping_tables_for_the_window_produces_a_caveat() {
+        // The default path: 25 inspected, 10 returned.
+        let caveat = truncation_caveat(25, 10, 10).expect("fifteen tables were dropped");
+        match caveat {
+            Caveat::Truncated { returned, limit } => {
+                assert_eq!(returned, 10);
+                assert_eq!(
+                    limit, 10,
+                    "`limit` is the cap applied, not the number found"
+                );
+            }
+            other => panic!("expected Truncated, got {other:?}"),
+        }
+
+        // And no caveat when the window held everything — an unconditional one
+        // would teach a model to ignore it.
+        assert!(
+            truncation_caveat(8, 8, 10).is_none(),
+            "nothing was dropped, so nothing should be claimed"
+        );
     }
 
     fn cols(names: &[&str]) -> Vec<String> {
