@@ -124,9 +124,16 @@ impl Drop for Fixture {
     }
 }
 
-/// A changelog with a section for `version`.
+/// A changelog with a section for `version`, and an older one after it.
+///
+/// The second section is not decoration: it is what makes `--notes` provable.
+/// An extractor with no lower bound returns the rest of the file, and against a
+/// one-section fixture that is indistinguishable from correct.
 fn changelog_for(version: &str) -> String {
-    format!("# Changelog\n\n## v{version} — 2026-08-15, a release\n\nSome notes.\n")
+    format!(
+        "# Changelog\n\n## v{version} — 2026-08-15, a release\n\nSome notes.\n\n\
+         ## v0.0.1 — 2020-01-01, ancient\n\nNot these.\n"
+    )
 }
 
 #[test]
@@ -312,5 +319,126 @@ fn the_release_workflow_calls_the_script_in_its_post_tag_form() {
         workflow.contains("--already-tagged"),
         "release.yml runs after the tag exists, so it needs --already-tagged; the plain \
          form would fail every release"
+    );
+}
+
+// ------------------------------------------------------- the release page
+
+/// An empty section is refused, because it is the page the guard exists to stop.
+///
+/// The check used to grep for the `## vX.Y.Z` heading alone. A heading followed
+/// immediately by the next heading satisfied it — so the guard whose whole
+/// purpose is "a release page must say something" was satisfied by a release
+/// page that says nothing. Confirmed against the real script before the fix.
+#[test]
+fn a_changelog_section_with_no_body_is_refused() {
+    let fixture = Fixture::new(
+        "1.4.2",
+        "# Changelog\n\n## v1.4.2 — 2026-08-15\n\n## v1.4.1 — 2026-08-01\n\nOld notes.\n",
+    );
+    let (ok, _, stderr) = fixture.check("1.4.2");
+
+    assert!(!ok, "an empty section must not be taggable");
+    assert!(
+        stderr.contains("empty"),
+        "the message must say what is wrong, not just that something is: {stderr}"
+    );
+}
+
+/// `--notes` returns this version's section and stops at the next one.
+#[test]
+fn notes_are_this_versions_section_and_end_where_the_next_begins() {
+    let fixture = Fixture::new("1.4.2", &changelog_for("1.4.2"));
+    let (ok, stdout, stderr) = fixture.check_with("1.4.2", &["--notes"]);
+
+    assert!(ok, "should succeed; stderr: {stderr}");
+    assert!(stdout.contains("Some notes."), "the section body: {stdout}");
+    assert!(
+        !stdout.contains("Not these."),
+        "the extractor ran past the next heading and swept up an older release: {stdout}"
+    );
+    assert!(
+        !stdout.contains("## v1.4.2"),
+        "the heading is the release title, which `gh release create` sets from the tag; \
+         repeating it in the body prints it twice: {stdout}"
+    );
+}
+
+/// A version is not a prefix of a longer one.
+///
+/// `## v1.4.20` starts with `## v1.4.2`, and the old heading check was a bare
+/// prefix grep. A release could have taken another release's notes.
+#[test]
+fn a_version_does_not_match_a_longer_version_that_starts_with_it() {
+    let fixture = Fixture::new(
+        "1.4.2",
+        "# Changelog\n\n## v1.4.20 — later\n\nThe wrong notes.\n",
+    );
+    let (ok, _, stderr) = fixture.check("1.4.2");
+
+    assert!(
+        !ok,
+        "1.4.2 has no section of its own and must not borrow 1.4.20's"
+    );
+    assert!(stderr.contains("no '## v1.4.2' section"), "{stderr}");
+}
+
+// ------------------------------------------------------------ pre-release
+
+/// `--is-stable` answers the question both dangerous actions turn on.
+///
+/// Phrased positively on purpose. Publishing as the current release and moving
+/// `:latest` are the irreversible half, so they are gated on an explicit
+/// success — any failure of this script declines to do them, rather than doing
+/// them by default.
+#[test]
+fn is_stable_separates_a_release_from_a_candidate() {
+    let fixture = Fixture::new("1.4.2", &changelog_for("1.4.2"));
+
+    let (stable, _, _) = fixture.check_with("1.4.2", &["--is-stable"]);
+    assert!(stable, "1.4.2 is a stable release");
+
+    let (candidate, _, _) = fixture.check_with("1.4.2-rc.1", &["--is-stable"]);
+    assert!(
+        !candidate,
+        "1.4.2-rc.1 is a candidate; treating it as stable is what moves :latest onto it"
+    );
+
+    // And it answers about the version alone: a candidate the fixture cannot
+    // build and has no changelog for still gets a straight answer, because the
+    // caller is asking what kind of version it is, not whether it may be tagged.
+    let (nonsense, _, _) = fixture.check_with("9.9.9-beta", &["--is-stable"]);
+    assert!(!nonsense, "9.9.9-beta is a candidate whatever else is true");
+}
+
+/// The workflow must consume both answers rather than deciding for itself.
+#[test]
+fn the_release_workflow_takes_its_notes_and_its_prerelease_flag_from_the_script() {
+    let workflow = std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows/release.yml"),
+    )
+    .expect("release.yml exists");
+
+    assert!(
+        workflow.contains("--notes"),
+        "the release page is built from the preamble and commit subjects alone; the \
+         changelog section the tag guard forced someone to write never reaches it"
+    );
+    assert!(
+        !workflow.contains("--notes-file .github/release-notes-preamble.md"),
+        "the preamble is still the whole page"
+    );
+    assert!(
+        workflow.contains("--prerelease"),
+        "a candidate would publish as the current release"
+    );
+    assert!(
+        workflow.contains("--is-stable"),
+        "the pre-release decision must come from the tested script, not from a \
+         string test written twice in YAML"
+    );
+    assert!(
+        !workflow.contains(":latest\n"),
+        ":latest is pushed unconditionally, so a release candidate takes it"
     );
 }

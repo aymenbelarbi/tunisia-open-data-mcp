@@ -249,7 +249,7 @@ never called, so there is nothing to record.
 | Script | Does |
 |---|---|
 | `check-docs.sh` | Validate the documentation tree. |
-| `check-release-tag.sh` | Decide whether a version may be tagged, and print the tag message. |
+| `check-release-tag.sh` | Answer what release.yml asks about a version: taggable, its notes, its kind. |
 | `package-release.sh` | Build and archive the release binaries for one target. |
 | `readme-for-archive.sh` | Rewrite README.md for the copy that ships *inside* a release archive. |
 | `regenerate-inventories.sh` | Rewrite the derived inventory regions of the architecture docs from the tree. |

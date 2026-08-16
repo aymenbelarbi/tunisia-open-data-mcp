@@ -430,6 +430,47 @@ line, and making `get_or_refresh` serve stale unconditionally fails the cache te
 refresher never being called.
 
 
+### Fixed — the release page never showed the changelog a guard forced someone to write (#53)
+
+`check-release-tag.sh` refuses a tag whose version has no `## vX.Y.Z` section, on the
+reasoning that *"a version with no changelog section is a release whose page says nothing"*.
+The page then said nothing anyway: `gh release create` built it from
+`.github/release-notes-preamble.md` — identical for every release — plus `--generate-notes`,
+which is a list of commit subjects. Neither is the changelog.
+
+**And the guard was weaker than it read.** It grepped for the *heading* alone, so
+`## v0.5.0` followed immediately by the next heading satisfied it. The check whose entire
+purpose is "a release page must say something" was satisfied by a release page that says
+nothing — confirmed against the real script before the fix. The same bare-prefix grep also
+let `v1.4.2` match a `## v1.4.20` heading and take another release's notes.
+
+One extraction now answers both, so the guard and the page cannot disagree about where a
+section ends: `--notes` prints the body from `## vX.Y.Z` to the next `## `, and the tag check
+requires that body to be non-empty. `release.yml` puts the changelog first and the preamble
+after it — what changed is the reason someone opened the page.
+
+### Fixed — a release candidate would have published as the current release (#54)
+
+`check-release-tag.sh` accepts a pre-release suffix and `a_pre_release_version_is_allowed`
+pins that. Nothing downstream treated one as a pre-release: `gh release create` carried no
+`--prerelease`, so `v0.5.0-rc.1` would become what the Releases page presents as current —
+the page the README's install table points at — and the `image` job pushed `:latest`
+unconditionally, so it would move to the candidate with no way back except another push.
+
+Cutting a release candidate is the ordinary way to rehearse a release path that has never
+run (#55). It was the action with the widest blast radius.
+
+Both now come from `--is-stable`, phrased positively on purpose: publishing as current and
+moving `:latest` are the irreversible half, so they are gated on an explicit success. Any
+failure of the script declines to do them. The inverse spelling would have made every
+failure mode publish a candidate as stable.
+
+Neither of these needed a runner to fix or to test. `release_tag.rs` drives the script
+against throwaway `git init` repositories, and reads `release.yml` to pin the YAML side —
+verified by restoring the unconditional `:latest`, restoring the preamble-only page, and
+removing the empty-section check, each of which fails a named test.
+
+
 ## v0.4.0 — 2026-08-16, the shippable release
 
 ### Fixed — the README inside every archive said the release did not exist

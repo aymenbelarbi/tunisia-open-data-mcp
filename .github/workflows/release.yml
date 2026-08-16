@@ -204,6 +204,22 @@ jobs:
           subject-path: "staging/*.tar.gz,staging/*.zip"
           sbom-path: sbom/tn-opendata-mcp.cdx.json
 
+      # The changelog first, because it is the one thing on the page worth
+      # reading; then the preamble, which is identical for every release.
+      # `check-release-tag.sh` owns the extraction, so the guard that refuses a
+      # tag without notes and the page those notes are written for cannot
+      # disagree about where a section ends.
+      - name: Assemble the release notes
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          {
+            ./scripts/check-release-tag.sh "$version" --notes
+            echo
+            cat .github/release-notes-preamble.md
+          } > release-notes.md
+          wc -l release-notes.md
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -212,6 +228,16 @@ jobs:
         # untestable until the first tag, and its delimiter has to sit at
         # column 0 — which YAML indentation quietly breaks.
         run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          # `--is-stable` is asked, rather than `--is-prerelease`, so that a
+          # script failure declines to publish a candidate as the current
+          # release rather than doing it by default.
+          prerelease=()
+          if ! ./scripts/check-release-tag.sh "$version" --is-stable; then
+            echo "==> ${version} is a pre-release; marking it as one"
+            prerelease=(--prerelease)
+          fi
           # The per-archive `.sha256` files are attached as well as the combined
           # `SHA256SUMS`. Both are documented as release assets — RELEASE.md
           # lists them in its asset table and examples/README.md tells a reader
@@ -220,8 +246,9 @@ jobs:
           # file that was never published. They cost a few hundred bytes.
           gh release create "${GITHUB_REF_NAME}" \
             --title "${GITHUB_REF_NAME}" \
-            --notes-file .github/release-notes-preamble.md \
+            --notes-file release-notes.md \
             --generate-notes \
+            "${prerelease[@]}" \
             staging/*.tar.gz staging/*.zip \
             staging/*.sha256 staging/SHA256SUMS \
             sbom/*.cdx.json
@@ -286,6 +313,24 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
+      # `:latest` moves, and there is no way to move it back other than pushing
+      # another image. A release candidate must not take it: cutting one is the
+      # ordinary way to rehearse a release, and it would otherwise become what
+      # everyone pulling the untagged image gets. Asked as `--is-stable` so a
+      # script failure leaves `:latest` where it is.
+      - id: tags
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          tags="ghcr.io/${GITHUB_REPOSITORY}:${GITHUB_REF_NAME}"
+          if ./scripts/check-release-tag.sh "$version" --is-stable; then
+            tags="${tags}"$'\n'"ghcr.io/${GITHUB_REPOSITORY}:latest"
+          else
+            echo "==> ${version} is a pre-release; :latest stays where it is"
+          fi
+          echo "$tags"
+          { echo 'value<<TAGS_EOF'; echo "$tags"; echo TAGS_EOF; } >> "$GITHUB_OUTPUT"
+
       - id: push
         uses: docker/build-push-action@v6
         with:
@@ -293,9 +338,7 @@ jobs:
           file: Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: |
-            ghcr.io/${{ github.repository }}:${{ github.ref_name }}
-            ghcr.io/${{ github.repository }}:latest
+          tags: ${{ steps.tags.outputs.value }}
 
       - uses: actions/attest-build-provenance@v2
         with:
