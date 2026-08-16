@@ -33,6 +33,34 @@ it actually fetched, not the portal that listed the resource — see
 [`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md) § Transport confidentiality for
 the defect this corrects and how it is now prevented.
 
+### 221 resources point at hosts this client will not contact
+
+Measured 2026-08-16 over all four CKAN portals (4,495 datasets,
+`crates/tn-ckan-server/tests/resource_host_survey_live.rs`). **35 hosts outside the
+allowlist carry 221 resources.** Downloads from them are refused before a request is made,
+which is the allowlist working — but it had never been measured, so nobody knew the size of
+it.
+
+None was worth adding, and the two that looked most like real data were probed rather than
+assumed:
+
+| Host | Resources | What it actually does |
+|---|---|---|
+| `41.231.38.254` | 122 | CKAN download URLs behind a bare IP. Answers **HTTP 503**. |
+| `catalog.industrie.gov.tn` | 20 | CKAN download URLs. nginx/1.4.6 answers **301 to the identical URL** — an infinite redirect loop. See #39. |
+
+The bare IP is worth a second note: an IP host cannot be verified by hostname, and the
+TunTrust anchor excludes every IP address deliberately. Allowlisting it would mean plaintext
+downloads from an unauthenticated address, so its 503 is not the only reason to leave it out.
+
+The remaining 33 split in two. Eleven are **upstream URL corruption** — a bare filename with
+a scheme glued on, so `guide.pdf` is published as `http://guide.pdf` and the filename parses
+as a hostname. The other 22 were never data: web pages, two 3D-tour embeds, a Facebook page,
+a Google My Maps link, a `bit.ly` shortener, a OneDrive share, and one dataset pointing at a
+free `000webhostapp.com` domain.
+
+The survey now fails on any **new** host, so this stays a decision rather than a drift.
+
 ### `www.agridata.tn` returns HTTP 200 HTML for every path
 Including nonexistent ones. A naive client sees success and non-JSON. This host is not an
 API and must not be allowlisted.

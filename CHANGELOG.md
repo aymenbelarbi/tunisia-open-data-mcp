@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Added — the allowlist's own sampling, re-run for the first time
+
+`tn_http::allowlist` opens with a host distribution and the words *"which is where the list
+below comes from"*. That sampling was real and had never been repeated, so nothing noticed
+when the catalog began serving files from hosts the allowlist has never heard of.
+
+`crates/tn-ckan-server/tests/resource_host_survey_live.rs` re-runs it: 4,495 datasets across
+the four CKAN portals, tallying the host of every resource URL. It found **35 hosts outside
+the allowlist carrying 221 resources**, every one of which fails before a request is made.
+
+None was worth adding, which is a conclusion rather than an assumption — the two that looked
+like real data were probed:
+
+- `41.231.38.254` (122 resources, all CKAN download URLs behind a bare IP) answers **503**.
+  It is also an IP, which cannot be verified by hostname at all; the TunTrust anchor excludes
+  every IP address on purpose.
+- `catalog.industrie.gov.tn` (20 resources) answers **301 to the identical URL** — an
+  infinite redirect loop from nginx/1.4.6. Reported on #39, which had recorded the industry
+  portal as simply down.
+
+The other 33 are upstream URL corruption (a bare filename with a scheme glued on, giving
+`http://guide.pdf`) or links that were never data: web pages, 3D-tour embeds, a Facebook
+page, a My Maps link, a `bit.ly` shortener, a OneDrive share and a free-webhosting domain.
+
+All 35 are classified with reasons, and the survey fails on any **new** host, so this stays a
+decision instead of drifting. Verified by deleting an entry and watching the run name it.
+
 ### Fixed — `www.marchespublics.gov.tn` was unreachable and nobody knew
 
 The TLS decision table added below recorded six hosts as "ordinary chain, **not yet
