@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Changed — a refusal that rested on an assertion now rests on a measurement (#62)
+
+#62 asks for three things alongside the `decisions_live.rs` suite that closed its item 4:
+write the query down, fold accents when measuring, and give every closed decision a date and
+a re-check trigger. The MCP-08 and MCP-09 refusals now carry all of that. **One row did
+not.**
+
+`getfilemetadata` was refused with *"the file list already carries the metadata"* — a claim
+about the portal, checkable, and never checked. It is not quite true: the HTTP responses
+carry a `Content-Length` and a `Last-Modified` that the list drops.
+
+Measured by requesting all seven inventory workbooks, 2026-08-17: sizes run 17,377 to
+38,390 bytes, and **every one reports `Wed, 14 Jan 2026 14:43:54 GMT`, identical to the
+second.** That is a deploy stamp, not a revision date. So the refusal is stronger than the
+reason it gave: a `getfilemetadata` returning that header would hand a model a date it would
+read as *when this inventory was last updated*, which the portal does not know — and size is
+the only other thing on offer, where `read_environment_inventory` already returns the row
+count.
+
+`the_ministry_publishes_no_per_file_revision_date` is the re-check trigger: it fails the day
+the seven stop being identical, which is the day the tool becomes worth reconsidering.
+
+It uses a bare `reqwest` client because `PortalClient` returns bytes rather than headers.
+That is faithful **here and nowhere else** — this host is `TlsProfile::Standard`, so a
+system-store client sees what the family sees. Against the pinned or TunTrust hosts it would
+be the mistake `resource_liveness_live.rs` records making three times.
+
 ### Fixed — four guards that could not fail on what they named (#64)
 
 A guard that cannot fail reads as coverage. Four of them:

@@ -43,6 +43,83 @@ use tn_html_crawl::{EXPECTED_WORKBOOKS, EnvironnementMcpServer};
 /// The seven agencies the crate expects the ministry to publish.
 const AGENCIES: [&str; 7] = ["ANGED", "ANPE", "APAL", "BNG", "CITET", "ME", "ONAS"];
 
+/// The premise of a refusal: the portal publishes no per-file revision date.
+///
+/// `COMPATIBILITY.md` refuses MCP-07's `getfilemetadata`. The reason it gave —
+/// *"the file list already carries the metadata"* — was a claim about the
+/// portal with nothing behind it, and it is not quite true: the HTTP responses
+/// carry a `Content-Length` and a `Last-Modified` that the list drops.
+///
+/// **Measured 2026-08-17: all seven workbooks report the same
+/// `Last-Modified`** — one timestamp, to the second, across files of 17 to 38
+/// KB. That is a deploy stamp, not a revision date. A `getfilemetadata`
+/// returning it would hand a model a date it would read as *when this
+/// inventory was last updated*, which the portal does not know.
+///
+/// So the refusal stands on a stated and checkable premise instead of an
+/// assertion, and **this test is its re-check trigger**: if the seven ever
+/// differ, the ministry has begun tracking per-file revisions and the tool is
+/// worth reconsidering. Size is the other thing the list drops, and it is real
+/// per-file — but `read_environment_inventory` already returns the row count,
+/// which is the figure a caller would act on.
+///
+/// Issue #62 items 1 and 3: write the query down, and give a closed decision a
+/// trigger.
+#[tokio::test]
+#[ignore = "requests seven workbooks from the live environment ministry site"]
+async fn the_ministry_publishes_no_per_file_revision_date() {
+    let server = EnvironnementMcpServer::new().expect("server");
+    let listed = match server.list_environment_inventories().await {
+        Ok(json) => json.0,
+        Err(e) => {
+            println!("the ministry page is not answering ({e}); skipping rather than failing");
+            return;
+        }
+    };
+
+    let client = match reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(25))
+        .build()
+    {
+        Ok(client) => client,
+        Err(e) => panic!("a client should build: {e}"),
+    };
+
+    let mut stamps: std::collections::BTreeMap<String, Vec<String>> =
+        std::collections::BTreeMap::new();
+    for workbook in &listed.data.workbooks {
+        let Ok(response) = client.get(&workbook.url).send().await else {
+            println!("  {} did not answer; skipping it", workbook.agency);
+            continue;
+        };
+        let modified = response
+            .headers()
+            .get(reqwest::header::LAST_MODIFIED)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("(none)")
+            .to_owned();
+        let length = response.content_length().unwrap_or_default();
+        println!("  {:<6} {length:>6} bytes   {modified}", workbook.agency);
+        stamps
+            .entry(modified)
+            .or_default()
+            .push(workbook.agency.clone());
+    }
+
+    if stamps.is_empty() {
+        println!("no workbook answered; skipping rather than concluding");
+        return;
+    }
+    assert_eq!(
+        stamps.len(),
+        1,
+        "the workbooks now carry more than one `Last-Modified`, so the ministry has begun \
+         publishing per-file revision dates. That is the premise `COMPATIBILITY.md`'s \
+         refusal of `getfilemetadata` rests on — reconsider the tool rather than relaxing \
+         this: {stamps:?}"
+    );
+}
+
 #[tokio::test]
 #[ignore = "hits the live environment ministry page"]
 async fn the_ministry_still_publishes_the_inventories_this_crate_expects() {

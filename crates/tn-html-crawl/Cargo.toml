@@ -27,6 +27,12 @@ url.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+# For one live test that needs response *headers*, which `PortalClient` does not
+# surface — it returns bytes. Faithful here and nowhere else: this host is
+# `TlsProfile::Standard`, so a client with the system store sees what the family
+# sees. It would not be faithful against the pinned or TunTrust hosts, which is
+# the mistake `resource_liveness_live.rs` records making three times.
+reqwest = { workspace = true }
 
 [features]
 # Live probes against the ministry site.

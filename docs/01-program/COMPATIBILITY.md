@@ -293,7 +293,7 @@ that every name below appears here, so a name cannot quietly stop being accounte
 |---|---|
 | `listenvironmentfiles` | ships as **`list_environment_inventories`** — seven agencies |
 | `queryenvironmentrecords` | ships as **`read_environment_inventory`** |
-| `getfilemetadata` | **not built.** The file list already carries the metadata |
+| `getfilemetadata` | **not built. The decision holds; the reason it gave was an assertion.** It read *"the file list already carries the metadata"*, and the list does **not** carry two things the HTTP responses do: `Content-Length` and `Last-Modified`. Measured 2026-08-17 by requesting all seven workbooks: sizes run 17,377 to 38,390 bytes, and **every one reports the same `Last-Modified`, `Wed, 14 Jan 2026 14:43:54 GMT`, to the second.** That is a deploy stamp, not a revision date — a `getfilemetadata` returning it would hand a model a date it would read as *when this inventory was last updated*, which the portal does not know. Size is genuinely per-file, and `read_environment_inventory` already returns the row count, which is the figure a caller acts on. **Revisit when** the seven `Last-Modified` values stop being identical; `the_ministry_publishes_no_per_file_revision_date` in `environnement_live.rs` fails on exactly that |
 | `refreshenvironmentcatalogue` | **not a tool**, for the same reason as MCP-03's |
 
 ### MCP-08 — industry · portal dead, subjects served generically
