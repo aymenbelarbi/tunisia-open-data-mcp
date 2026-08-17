@@ -2,6 +2,55 @@
 
 ## Unreleased
 
+### Fixed — an adversarial review of the day's work, and what it found
+
+Five reviewers over the four commits landed today, each finding attacked by two independent
+skeptics. **22 findings survived verification, 13 were refuted.** The ones that mattered:
+
+**A hierarchy that could silently collapse to one governorate, twenty-four times over.**
+`divisions::key_of` keeps only ASCII alphanumerics and `fold` leaves Arabic alone by design,
+so an Arabic governorate name — or a bare `-` — keys to the **empty string**. Every such row
+then shared one key: `BTreeMap::insert` overwrote while the order vector kept the duplicate,
+and the rebuild handed back N copies of the last row. Demonstrated by running it: rewriting
+the 24 name cells of the recorded fixture to Arabic returns `Ok` with 24 identical
+governorates and a delegation total of 168 instead of 274 — no error, no caveat. One edited
+cell is enough to lose a governorate and double another, and this portal really does serve
+Arabic table content on `/fr/` pages. `enough()` could not see it because it counts source
+rows rather than distinct keys. Both cases are now `ShapeChanged`, with guards.
+
+**`El Kef` found nothing.** The tool's schema promises a governorate is *"matched without
+accents or the definite article"*, and the filter was `fold(name).contains(fold(query))` —
+which folds accents and case but not the article. `kef` worked because `elkef` contains
+`kef`; `El Kef`, the spelling on the portal's own coordinates dataset and a likely first
+query, did not. Matching now goes through the same normalisation as the join.
+
+**Two hand-typed lists of dead hosts with nothing binding them.** `ORPHANED_HOSTS` in
+`catalog.rs` warns callers; `RECORDED` in the live guard checked them. Deleting a host from
+the shipped list would have left the guard still checking it and still passing while callers
+stopped being warned. The guard now derives its dead set from the shipped list.
+
+**A truncated crawl returned as a complete one.** `resource_urls_by_host` returned whatever
+it had collected when the portal stopped answering mid-enumeration, and the guard then
+classified hosts from a prefix and printed a total as though it were the catalogue. A
+partial enumeration is now a skip.
+
+**Three assertions that could not fail.** `regions.len() <= 13` where the window caps the set
+at 10; and per-table `rows > 0` / `!measure_columns.is_empty()` restating the precondition
+that already gates every push. Removed, with the reasoning kept — a test that cannot fail is
+worse than no test, because it reads as coverage.
+
+**Overclaims, corrected.** `MCP-08 § 0.1` said `decisions_live.rs` "asserts every one of"
+its figures; the energy and mining rows are guarded only for *convergence*, and the resource
+counts are not asserted at all — now stated row by row. `find_agricultural_cooperatives`'
+description implied a total covers 13 governorates when the returned tables covered 6.
+README's own arithmetic read 6 + 20 + 8 = 34 against a stated thirty-five. The `#59`
+denominator was written 5,131 in three places and 5,137 in three others. The ASCII-hyphen
+comment said five of 24 rows use it; one does.
+
+`Verdict::Serves` documented itself as "every sampled URL returned a body" while the code
+takes one — the code is right for a dead-or-not-dead classification, and the doc now says so
+rather than promising a stricter check than it makes.
+
 ### Fixed — the most-repeated number in the project was wrong by a factor of two (#62)
 
 **DataStore coverage on the national catalog is 3.72%, not 7.5%.** Every resource

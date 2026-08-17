@@ -543,6 +543,34 @@ impl InterieurMcpServer {
         self.detail_in(Locale::French, slug).await
     }
 
+    /// One dataset page, with the caller's own suggestion on failure.
+    ///
+    /// `detail` attaches the shared *"check the slug"* advice, which is right
+    /// when the slug came from the caller and wrong when it did not.
+    async fn detail_or<F, M>(
+        &self,
+        slug: &'static str,
+        suggestion: F,
+    ) -> Result<crate::interieur::DatasetDetail, ToolFailure>
+    where
+        F: Fn(&'static str) -> M,
+        M: Fn(CrawlError) -> ToolFailure,
+    {
+        let key = tn_mcp_common::cache_key(&format!("interieur-fr-{slug}"))?;
+        let client = Arc::clone(&self.client);
+        let wanted = slug.to_owned();
+        let map = suggestion(slug);
+        let cached = self
+            .pages
+            .get_or_refresh(&key, || async move {
+                client.dataset_page(&wanted).await.map_err(&map)
+            })
+            .await?;
+
+        let base = InterieurClient::base().map_err(suggestion(slug))?;
+        parse_detail_in(&cached.value, slug, &base, Locale::French).map_err(suggestion(slug))
+    }
+
     /// One dataset page in one locale, fetched once and parsed.
     async fn detail_in(
         &self,
@@ -688,27 +716,55 @@ impl InterieurMcpServer {
         &self,
         Parameters(args): Parameters<DivisionArgs>,
     ) -> Result<Json<ResultEnvelope<AdministrativeDivisions>>, ToolFailure> {
-        // Four pages, through the same cache `get_interior_dataset` uses.
-        let listed = self.detail(crate::divisions::DELEGATIONS_LISTED).await?;
-        let counted = self.detail(crate::divisions::DELEGATIONS_COUNTED).await?;
-        let imadas = self.detail(crate::divisions::IMADAS_COUNTED).await?;
-        let capitals = self.detail(crate::divisions::CAPITALS).await?;
+        // Four pages, through the same cache `get_interior_dataset` uses. All
+        // four are required — the tool's whole point is the disagreement between
+        // two of them — so any failure is fatal to the call.
+        //
+        // **It must not be fatal in the wrong words.** These slugs come from
+        // this crate, not from the caller, and the shared failure mapper ends
+        // every message with *"Check the slug with `search_interior_datasets`"*.
+        // On a soft-404 that told a model to re-check a slug it never supplied,
+        // for a dataset the ministry had renamed or withdrawn — advice that
+        // cannot be acted on, attached to a failure that is ours.
+        let source = |slug: &'static str| {
+            move |error: CrawlError| {
+                crate::mcp::to_failure(
+                    &error,
+                    &format!(
+                        "This tool reads four fixed datasets and `{slug}` did not answer. The                          slug is built in, not something you passed, so there is nothing to                          correct in the call. `get_interior_dataset` on `{slug}` will show                          what the portal is serving for it."
+                    ),
+                )
+            }
+        };
+        let listed = self
+            .detail_or(crate::divisions::DELEGATIONS_LISTED, source)
+            .await?;
+        let counted = self
+            .detail_or(crate::divisions::DELEGATIONS_COUNTED, source)
+            .await?;
+        let imadas = self
+            .detail_or(crate::divisions::IMADAS_COUNTED, source)
+            .await?;
+        let capitals = self.detail_or(crate::divisions::CAPITALS, source).await?;
 
         let divisions = crate::divisions::assemble(&listed, &counted, &imadas, &capitals)
-            .map_err(to_failure)?;
+            .map_err(|e| source(crate::divisions::DELEGATIONS_COUNTED)(e))?;
 
-        let wanted = args.governorate.as_deref().map(fold);
+        let wanted = args.governorate.as_deref();
         let with_names = args.include_delegation_names.unwrap_or(true);
         let mut clean = Sanitiser::new(Budget::default());
 
         let governorates: Vec<GovernorateRow> = divisions
             .governorates
             .iter()
+            // Through `divisions`, so the promise this tool's schema makes —
+            // matched without accents *or the definite article* — is kept by the
+            // same normalisation that keeps the join honest. Matching here with
+            // `fold` alone folded accents and not the article, so `El Kef` —
+            // the spelling on the portal's own coordinates dataset — found
+            // nothing while `kef` worked.
             .filter(|row| {
-                wanted.as_ref().is_none_or(|needle| {
-                    fold(&row.name).contains(needle)
-                        || row.also_spelled.iter().any(|s| fold(s).contains(needle))
-                })
+                wanted.is_none_or(|needle| crate::divisions::names_governorate(row, needle))
             })
             .map(|row| GovernorateRow {
                 name: clean.text(&row.name),

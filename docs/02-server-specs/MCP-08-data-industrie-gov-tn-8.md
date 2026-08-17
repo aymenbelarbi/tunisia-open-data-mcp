@@ -46,9 +46,21 @@ Two of these rows carry a caveat, and both are the same caveat:
   filling-station list. Neither is a contract, so the refusal stands; but it is not the
   zero the earlier table implied.
 
-**These figures are re-run rather than trusted.**
-`tests/conformance/tests/decisions_live.rs` asserts every one of them and prints the `curl`
-that reproduces it on failure. That guard exists because of what the row below records.
+**Most of these figures are re-run rather than trusted**, by
+`tests/conformance/tests/decisions_live.rs`, which prints the `curl` that reproduces a figure
+when it moves. Specifically:
+
+| Row | Guarded |
+|---|---|
+| contracts — 12 datasets, 0 active | **yes**, both figures; the zero is an `Exact` revisit trigger |
+| the wider subject — 32 datasets, 2 active | **yes**, both figures |
+| `getusefuladdresses` — 49 datasets | **yes**; the 26 active is printed but asserted only as `> 0` |
+| `text:energie` / `text:mine` — 275 / 274 | **no absolute assertion.** What is guarded is that the two stay *converged*, since the finding is that they measure one group rather than two subjects. Either number could drift a long way without failing anything |
+
+The resource counts and format mixes in the table are not asserted at all — they are a
+snapshot of what the subjects looked like, and a format mix that shifts is not a finding.
+Said explicitly because the earlier version of this sentence claimed every figure was
+asserted, which would have let a reader trust two numbers nothing checks.
 
 **So these four stay unbuilt, and the generic tools cover them:**
 `search_tunisian_open_data` finds the datasets, `read_tabular_resource` reads the XLS and

@@ -369,9 +369,12 @@ impl CkanMcpServer {
             table's real columns and row count so you can read the right one with \
             query_tabular_dataset. Searches the word the portal actually uses: `cooperative` \
             finds one dataset where the subject has sixteen, because they are titled `mutuelle`. \
-            Coverage is regional rather than national — 13 of Tunisia's 24 governorates publish \
-            one, each through its own CRDA, and the rest publish none — so a total summed across \
-            these tables is a total for those governorates, which the result says in a caveat. \
+            Coverage is regional rather than national: 13 of Tunisia's 24 governorates publish \
+            a cooperative dataset and the rest publish none, and the tables actually returned \
+            are a smaller subset again — only those keyed by a period and an area — so a total \
+            summed across them is not a national figure and not even a figure for all thirteen. \
+            The result states this in a caveat and names the producing organisation on every \
+            table, which is the only coverage the payload itself can evidence. \
             Like the crop and water tools it returns tables rather than figures, because the \
             subject's queryable resources share no schema."
     )]

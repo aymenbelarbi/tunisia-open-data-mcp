@@ -235,6 +235,42 @@ pub fn assemble(
 
     for (name, count) in &counted_rows {
         let key = key_of(name);
+        // **Two ways the spine can silently collapse, both now refused.**
+        //
+        // `key_of` keeps only ASCII alphanumerics, and `tn_mcp_common::fold`
+        // leaves Arabic alone by design — so an Arabic governorate name folds to
+        // the **empty string**, and so does a bare `-`. Every such row then
+        // shares one key: `BTreeMap::insert` overwrites while `order` keeps the
+        // duplicate, and the rebuild below hands back N copies of the last one.
+        //
+        // Measured by doing it: rewriting the 24 name cells of the recorded
+        // `nombre-de-delegations-par-gouvernorat` to Arabic makes `assemble`
+        // return `Ok` with 24 identical governorates and a delegation total of
+        // 168 instead of 274 — no error, no caveat. One edited cell is enough
+        // to lose a governorate and double another.
+        //
+        // This portal really does serve Arabic table content on `/fr/` pages —
+        // `annuaire-des-municipalites` is one — so this is not hypothetical, and
+        // `enough()` cannot see it because it counts source rows rather than
+        // distinct keys.
+        if key.is_empty() {
+            return Err(CrawlError::ShapeChanged {
+                describing: "a governorate name this module can key on",
+                selector: format!("{DELEGATIONS_COUNTED} row `{name}`"),
+                found: 0,
+                expected: 1,
+            });
+        }
+        if by_key.contains_key(&key) {
+            return Err(CrawlError::ShapeChanged {
+                describing: "distinct governorate names",
+                selector: format!(
+                    "{DELEGATIONS_COUNTED} row `{name}` keys to `{key}`, already taken"
+                ),
+                found: by_key.len(),
+                expected: order.len() + 1,
+            });
+        }
         order.push(key.clone());
         by_key.insert(
             key,
@@ -363,6 +399,27 @@ fn key_of(name: &str) -> String {
     key.to_owned()
 }
 
+/// Does `query` name this governorate?
+///
+/// Uses the same normalisation as the join, so the promise the tool's schema
+/// makes — *matched without accents or the definite article* — is kept by the
+/// code that keeps the join honest rather than by a second, weaker rule.
+///
+/// The server previously matched with `fold(name).contains(fold(query))`, which
+/// folds accents and case but **not** the article: `kef` found `ElKef` because
+/// `elkef` contains `kef`, while `El Kef` — the spelling on the portal's own
+/// coordinates dataset, and a likely first query — found nothing at all.
+#[must_use]
+pub fn names_governorate(row: &Governorate, query: &str) -> bool {
+    let needle = key_of(query);
+    if needle.is_empty() {
+        return false;
+    }
+    std::iter::once(&row.name)
+        .chain(row.also_spelled.iter())
+        .any(|spelling| key_of(spelling).contains(&needle))
+}
+
 /// The one data table a division dataset publishes.
 fn table<'a>(detail: &'a DatasetDetail, slug: &'static str) -> Result<&'a DataTable, CrawlError> {
     detail.tables.first().ok_or(CrawlError::ShapeChanged {
@@ -444,9 +501,10 @@ fn listed_delegations(
 /// Split the prose delegation column into names.
 ///
 /// The portal writes them as `A – B – C.` using an en dash, with a full stop at
-/// the end. Both hyphen forms are accepted because five of the 24 rows use the
-/// ASCII one, and a split that missed those would report a governorate as having
-/// one very long delegation.
+/// the end. Both hyphen forms are accepted because **one** of the 24 rows uses
+/// the ASCII one, and a split that missed it would report that governorate as
+/// having a single very long delegation. (An earlier version of this comment
+/// said five. Counted: one.)
 fn split_delegations(cell: &str) -> Vec<String> {
     cell.split(['–', '—', '-'])
         .map(|part| part.trim().trim_end_matches('.').trim())
@@ -681,6 +739,95 @@ mod tests {
         assert!(
             format!("{error}").contains("Gouvernorat"),
             "the error must name the column it could not find: {error}"
+        );
+    }
+
+    /// A name this module cannot key on is refused, not collapsed.
+    ///
+    /// `fold` leaves Arabic alone, so an Arabic governorate name keys to the
+    /// empty string — and before this guard every such row shared that key,
+    /// `insert` overwrote, and the rebuild handed back N copies of the last
+    /// one. Running it: 24 Arabic names gave 24 identical governorates and a
+    /// delegation total of 168 rather than 274, with no error.
+    #[test]
+    fn a_name_that_cannot_be_keyed_is_refused_rather_than_collapsed() {
+        assert_eq!(key_of("الولاية"), "", "the premise: Arabic keys to nothing");
+
+        let base = InterieurClient::base().expect("base");
+        let mut detail =
+            parse_detail(COUNTED, DELEGATIONS_COUNTED, &base).expect("the recorded page");
+        for row in &mut detail.tables.first_mut().expect("a table").rows {
+            if let Some(name) = row.first_mut() {
+                *name = "تونس".to_owned();
+            }
+        }
+
+        let one = |html: &str, slug: &'static str| parse_detail(html, slug, &base).expect(slug);
+        let error = assemble(
+            &one(LISTED, DELEGATIONS_LISTED),
+            &detail,
+            &one(IMADAS, IMADAS_COUNTED),
+            &one(CAPS, CAPITALS),
+        )
+        .expect_err("24 unkeyable names must not assemble into 24 clones");
+        let text = format!("{error}");
+        assert!(text.contains("key on"), "{text}");
+    }
+
+    /// Two governorates keying the same is a shape change, not a silent merge.
+    #[test]
+    fn two_rows_that_key_alike_are_refused_rather_than_merged() {
+        let base = InterieurClient::base().expect("base");
+        let mut detail =
+            parse_detail(COUNTED, DELEGATIONS_COUNTED, &base).expect("the recorded page");
+        {
+            let rows = &mut detail.tables.first_mut().expect("a table").rows;
+            let first = rows
+                .first()
+                .and_then(|r| r.first())
+                .cloned()
+                .expect("a name");
+            if let Some(name) = rows.get_mut(1).and_then(|r| r.first_mut()) {
+                *name = first;
+            }
+        }
+
+        let one = |html: &str, slug: &'static str| parse_detail(html, slug, &base).expect(slug);
+        let error = assemble(
+            &one(LISTED, DELEGATIONS_LISTED),
+            &detail,
+            &one(IMADAS, IMADAS_COUNTED),
+            &one(CAPS, CAPITALS),
+        )
+        .expect_err("a duplicated governorate must not silently become one row");
+        assert!(format!("{error}").contains("already taken"), "{error}");
+    }
+
+    /// The article is stripped from the *query*, not only from the name.
+    #[test]
+    fn a_governorate_is_found_under_the_spelling_a_caller_would_type() {
+        let divisions = built();
+        let kef = divisions
+            .governorates
+            .iter()
+            .find(|g| g.name.to_lowercase().contains("kef"))
+            .expect("Kef is a governorate");
+
+        for typed in ["kef", "El Kef", "elkef", "Le Kef", "le kef", "KEF"] {
+            assert!(
+                names_governorate(kef, typed),
+                "`{typed}` should find {} — the schema promises the definite article is \
+                 ignored, and `El Kef` is how the portal's own coordinates dataset spells it",
+                kef.name
+            );
+        }
+        assert!(
+            !names_governorate(kef, "Sfax"),
+            "matching must still discriminate"
+        );
+        assert!(
+            !names_governorate(kef, "  "),
+            "an all-punctuation query keys to nothing and must not match everything"
         );
     }
 

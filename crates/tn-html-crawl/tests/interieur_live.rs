@@ -242,7 +242,10 @@ async fn the_administrative_hierarchy_joins_and_still_contradicts_itself() {
 #[ignore = "reads four pages on opendata.interieur.gov.tn; run deliberately"]
 async fn a_governorate_is_found_without_its_accents_or_its_article() {
     let server = InterieurMcpServer::new().expect("server builds");
-    for typed in ["kef", "kebili", "beja"] {
+    // `El Kef` and `Le Kef` are how two of the portal's own datasets spell it,
+    // and both found nothing before the matcher stripped the article from the
+    // *query* as well as from the name.
+    for typed in ["kef", "El Kef", "Le Kef", "kebili", "Kébili", "beja"] {
         let result = server
             .get_administrative_divisions(Parameters(DivisionArgs {
                 governorate: Some(typed.to_owned()),

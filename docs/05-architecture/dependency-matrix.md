@@ -63,8 +63,8 @@ Edges point from dependant to dependency. Nothing points back up.
 | `tn-tabular` | `tn-mcp-common` | Parsing only. Takes bytes, returns a table; never fetches. |
 | `tn-http` | `tn-mcp-common` *(feature `mcp`)* | The only crate that opens a socket to a portal. |
 | `tn-ckan-client` | `tn-http`, `tn-mcp-common` *(feature `mcp`)* | CKAN Action API, capability-detected. |
-| `tn-ins-client` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` | Client **and** the four INS tools. |
-| `tn-html-crawl` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Crawler **and** both crawl servers' surfaces: four apiece, environment and interior. |
+| `tn-ins-client` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` | Six tools over the INS SDMX portal. |
+| `tn-html-crawl` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Two servers: four tools for environment, five for interior. |
 | `tn-ckan-server` | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Twenty tools; four portals share it by profile. |
 | `servers/tn-*-mcp` | one server-side crate, plus `tn-mcp-remote` / `tn-observability` where the binary drives them | Binaries only. |
 

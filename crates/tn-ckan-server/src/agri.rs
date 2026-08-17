@@ -163,10 +163,13 @@ pub const COOPERATIVES: Subject = Subject {
     terms: "text:mutuelle OR text:smsa OR text:cooperative OR text:coopérative",
     caveat: Some(
         "coverage is regional, not national: 13 of Tunisia's 24 governorates publish a \
-         cooperative dataset, each through its own CRDA, and the rest publish none. A total \
-         summed across these tables is a total for those governorates. The tables that reach \
-         you are a further subset — only those keyed by a period and an area are offered, \
-         and the dropped ones are counted in another caveat here.",
+         cooperative dataset, each through its own CRDA, and the rest publish none. **The \
+         tables returned here are a smaller subset again** — only those keyed by a period and \
+         an area are offered, the dropped ones are counted in another caveat, and the window \
+         may cut further. Measured 2026-08-17: 16 datasets in the subject, 9 tables returned, \
+         6 producing organisations among them. So a total summed across these tables is \
+         neither a national figure nor a figure for all thirteen governorates; the \
+         `organization` on each table is the coverage you actually have.",
     ),
 };
 

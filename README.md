@@ -641,7 +641,7 @@ tell whether it picked well, and so you know what to ask for.
 The pattern is `search` → `get_dataset_metadata` → `query` or `read`.
 [§6](#6-a-complete-worked-example) walks one question through it end to end.
 
-**Twenty more are shortcuts.** Several subjects were fiddly enough to be worth
+**Twenty-one more are shortcuts.** Several subjects were fiddly enough to be worth
 pre-solving — museums, bus stops, louage lines, weather stations, agriculture tables, cooperatives — so
 there is a tool that goes straight there instead of making you search for the right
 resource and work out its column names. They are in the reference below, each with a note

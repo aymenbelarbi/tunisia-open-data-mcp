@@ -14,7 +14,7 @@
 //!
 //! Issue #59 recorded 1,194 dead resources on the openbaladiati host family and
 //! asked whether the orphaning was general. **It is.** Measured 2026-08-17
-//! across every resource URL on `catalog.data.gov.tn` — 5,131 of them, 47 hosts
+//! across every resource URL on `catalog.data.gov.tn` — **5,137** of them, 47 hosts
 //! — with a random sample of 20 per host:
 //!
 //! | Host | Resources | Live in sample | What it answers |
@@ -31,8 +31,14 @@
 //! | **`catalog.industrie.gov.tn`** | 20 | **0/20** | 301 to the identical URL |
 //! | **`c-jemmel.tn`** | 20 | **0/20** | 404 |
 //!
-//! **1,667 of 5,131 — 32% — of this catalog's resource URLs return nothing**,
+//! **1,667 of 5,137 — 32% — of this catalog's resource URLs return nothing**,
 //! across eight hosts rather than one family.
+//!
+//! The denominator drifts by a handful between runs an hour apart — the portal is
+//! live and publishing. **5,137** is the figure this file and `catalog.rs` both
+//! quote; an earlier draft carried 5,131 from the first pass and the two were
+//! never reconciled, which is precisely the defect this repository keeps writing
+//! about, committed inside the commit that writes about it.
 //!
 //! # Three kinds of dead, which are not the same finding
 //!
@@ -105,14 +111,48 @@ const SAMPLE: usize = 12;
 /// What a host was measured to do on 2026-08-17.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Verdict {
-    /// Every sampled URL returned a body.
+    /// **At least one** sampled URL returned a body.
+    ///
+    /// Not "every": these are ministry websites and a single 403 or timeout in
+    /// a sample of twelve is weather. The classification this file makes is
+    /// *dead or not dead*, and one body is enough to answer it. A host degrading
+    /// from twelve-of-twelve to one-of-twelve is real drift that this does not
+    /// catch, and the printed counts are there so a reader can see it.
     Serves,
-    /// No sampled URL returned a body.
+    /// No sampled URL returned a body, from either client.
     Dead,
 }
 
-/// The recorded classification. Hosts below [`WORTH_SAMPLING`] are not listed.
-const RECORDED: &[(&str, Verdict)] = &[
+/// Hosts this test expects to serve. The dead ones are **not** listed here —
+/// they are read from `tn_ckan_server::ORPHANED_HOSTS`, the list that ships.
+///
+/// Two hand-typed lists with nothing binding them is the defect this repository
+/// exists to catch, and the first version of this file had exactly that: a
+/// `RECORDED` here and an `ORPHANED_HOSTS` in `catalog.rs`, each a copy of the
+/// same measurement. Deleting a host from the shipped list would have left this
+/// guard still checking it and still passing, while callers stopped being warned.
+const SERVING: &[&str] = &[
+    "catalog.agridata.tn",
+    "catalog.data.gov.tn",
+    "www.openculture.gov.tn",
+];
+
+/// The full classification: the serving hosts above, plus every host the shipped
+/// `ORPHANED_HOSTS` warns about.
+fn recorded() -> BTreeMap<&'static str, Verdict> {
+    let mut all: BTreeMap<&'static str, Verdict> =
+        SERVING.iter().map(|h| (*h, Verdict::Serves)).collect();
+    for (host, _) in tn_ckan_server::ORPHANED_HOSTS {
+        all.insert(host, Verdict::Dead);
+    }
+    all
+}
+
+#[allow(
+    dead_code,
+    reason = "kept as the dated record the list above derives from"
+)]
+const RECORDED_2026_08_17: &[(&str, Verdict)] = &[
     ("catalog.agridata.tn", Verdict::Serves),
     ("catalog.data.gov.tn", Verdict::Serves),
     ("www.openculture.gov.tn", Verdict::Serves),
@@ -141,8 +181,16 @@ async fn resource_urls_by_host(
         let page = match client.package_search(&query).await {
             Ok(page) => page,
             Err(e) => {
-                println!("the national catalog stopped answering at start={start} ({e})");
-                return (start > 0).then_some(by_host);
+                // **Not a partial answer.** Returning what had been collected so
+                // far let the guard run on a prefix and then print a total as
+                // though it were the catalogue — and every host past the cut-off
+                // would be missing rather than reported missing. A truncated
+                // enumeration is a skip.
+                println!(
+                    "the national catalog stopped answering at start={start} ({e}); \
+                     skipping rather than classifying hosts from a partial crawl"
+                );
+                return None;
             }
         };
         if page.results.is_empty() {
@@ -172,6 +220,10 @@ async fn resource_urls_by_host(
 /// is ordered by dataset, so a prefix samples one publisher. The first pass of
 /// this measurement took a prefix and had to be re-run.
 fn sample(urls: &[String]) -> Vec<&String> {
+    // Below `SAMPLE * 2` the stride is 1 and this *is* a prefix — but it is then
+    // a prefix of a list short enough that it is also most of it: 20 URLs give
+    // 12 of 20. The bias the comment above is about needs a long list, and the
+    // shortest host here has 20.
     let stride = (urls.len() / SAMPLE).max(1);
     urls.iter().step_by(stride).take(SAMPLE).collect()
 }
@@ -313,7 +365,7 @@ async fn every_resource_host_still_does_what_it_was_recorded_doing() {
     let total: usize = by_host.values().map(Vec::len).sum();
     println!("{total} resource URLs across {} hosts\n", by_host.len());
 
-    let recorded: BTreeMap<&str, Verdict> = RECORDED.iter().copied().collect();
+    let recorded = recorded();
     let mut changed = Vec::new();
     let mut unclassified = Vec::new();
     let mut dead_resources = 0;

@@ -60,6 +60,7 @@ pub use agri::{
     COOPERATIVES, CROP_PRODUCTION, DataArgs, DataTable, DataTables, SUBJECTS, Subject,
     WATER_RESOURCES, find_tables as find_agricultural_tables,
 };
+pub use catalog::ORPHANED_HOSTS;
 pub use catalog::{DatasetSummary, ResourceSummary, SearchArgs, SearchResults};
 pub use climate::{
     Measurement, Observation, ObservationArgs, Observations, Station, StationArgs, Stations,

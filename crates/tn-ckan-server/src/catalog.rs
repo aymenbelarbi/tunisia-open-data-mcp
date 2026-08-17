@@ -421,7 +421,7 @@ pub struct ResourceSummary {
 ///
 /// # Why this is here rather than left to a 404
 ///
-/// **1,667 of the national catalog's 5,131 resource URLs — 32% — are on hosts
+/// **1,667 of the national catalog's 5,137 resource URLs — 32% — are on hosts
 /// that serve nothing.** Measured 2026-08-17 by enumerating every resource URL
 /// and sampling 20 per host; `tests/resource_liveness_live.rs` re-runs it and
 /// fails if any of these classifications flips, in either direction.
@@ -434,7 +434,7 @@ pub struct ResourceSummary {
 ///
 /// So the sentence that decides the next call says it up front, per host, with
 /// what that host actually answers. Issue #59.
-const ORPHANED_HOSTS: &[(&str, &str)] = &[
+pub const ORPHANED_HOSTS: &[(&str, &str)] = &[
     (
         "openbaladiati.tn",
         "the municipal open-data portal this was harvested from; the domain now serves an \
@@ -482,8 +482,17 @@ const ORPHANED_HOSTS: &[(&str, &str)] = &[
 ];
 
 /// The note for a URL's host, if that host was measured to serve nothing.
+///
+/// The host is lowercased **and** stripped of a trailing dot, because
+/// `tn_http::HostAllowlist` does the same before permitting one — and a check
+/// that normalises less than the allowlist it guards is a check a
+/// `openbaladiati.tn.` slips straight past.
 fn orphaned_host(url: &str) -> Option<(&'static str, &'static str)> {
-    let host = url::Url::parse(url).ok()?.host_str()?.to_lowercase();
+    let host = url::Url::parse(url)
+        .ok()?
+        .host_str()?
+        .trim_end_matches('.')
+        .to_lowercase();
     ORPHANED_HOSTS
         .iter()
         .find(|(known, _)| *known == host)

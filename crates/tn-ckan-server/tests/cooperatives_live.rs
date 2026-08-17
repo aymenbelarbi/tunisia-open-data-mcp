@@ -83,15 +83,16 @@ async fn the_cooperative_subject_comes_back_as_tables_with_their_real_columns() 
          meaning what it means — and this tool exists because that exact failure went \
          unnoticed once."
     );
+    // No per-table `rows > 0` / `!measure_columns.is_empty()` assertions: both
+    // restate `agri::is_queryable`, which already gates every push into
+    // `tables`, so neither can fail. What is worth asserting is that the subject
+    // reaches this tool at all — above — and that every table names the resource
+    // a caller passes on to `query_tabular_dataset`.
     for table in &data.tables {
         assert!(
-            table.rows > 0,
-            "{}: an empty table is not a table",
-            table.title
-        );
-        assert!(
-            !table.measure_columns.is_empty(),
-            "{}: a table with no measure columns has nothing to read",
+            !table.resource_id.is_empty(),
+            "{}: a table with no resource_id cannot be read by the tool this one \
+             hands off to",
             table.title
         );
     }
@@ -182,10 +183,11 @@ async fn the_result_says_the_coverage_is_regional_rather_than_national() {
             .map(tn_mcp_common::Caveat::describe)
             .collect::<Vec<_>>()
     );
-    assert!(
-        regions.len() <= 13,
-        "{} producing organisations is more than the 13 governorates the subject was \
-         measured to cover; the coverage caveat now understates it",
-        regions.len()
-    );
+    // No assertion on `regions.len()` against 13. The window caps `tables` at
+    // ten, so the set this is built from can never exceed ten and any `<= 13`
+    // check would be unfailable — the shape of test that looks like a guard and
+    // is not. What the count is *for* is the gap it shows: six organisations
+    // behind ten tables, against a subject spanning thirteen governorates, which
+    // is why the coverage statement has to be a stated caveat rather than
+    // something a caller could infer from the payload.
 }
