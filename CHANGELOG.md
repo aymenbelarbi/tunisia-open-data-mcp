@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Fixed — tn-interieur-mcp reported four datasets as empty when their tables were present (#58)
+
+`parse_detail` selected `table[id^='datatable']`. Four of the portal's 210 detail pages
+publish a real data table in a `<table>` that carries **no `id` at all**, so the parser saw
+none and `get_interior_dataset` told callers *"this dataset's page publishes neither a table
+nor a file; the portal holds only its metadata"* — for the **263-row directory of every
+Tunisian municipality** and the 141-row list of municipal arrondissements.
+
+Telling a model, with confidence, that published data does not exist is the failure this
+crate is written to avoid.
+
+**The fix is a fallback, not a wider selector, and the measurement is why.** Selecting every
+`<table>` under `div.datas` also picks up the separate one-row totals table
+(`Total | 8924 | 1208 | 12495`) that about **a third** of these pages carry — 8 of 26 sampled
+— adding it as a second table whose header is the totals row. That would change what 206
+working pages return in order to fix 4. So `.datas` is consulted only when the marked
+selector finds nothing, and a page that works today returns exactly what it returned before.
+
+Two fixtures recorded from the live portal, and two guards. The second one had to be
+re-anchored: written against the existing detail fixture it passed the wrong fix cleanly,
+because that page happens to carry no totals table. It now runs against a page that exhibits
+the hazard, and fails with the offending output printed.
+
 ### Fixed — 13 recorded facts about the portals were no longer true
 
 Every claim in this repository about a portal being dead, unreachable, empty or without an

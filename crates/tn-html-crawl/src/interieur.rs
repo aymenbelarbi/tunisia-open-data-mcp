@@ -30,14 +30,14 @@
 //! |---|---|---|
 //! | `/fr/datas/index` | 200 | the listing, 51,946 B |
 //! | `/fr/catalog/<unknown-slug>` | **200** | the home page, 52,109 B |
-//!
-//! Re-measured 2026-08-17: the unknown slug now answers **302** to the home page,
-//! which is **52,108 B** carrying **58** `/pages/` markers rather than 79. The
-//! defence still holds — `reqwest` follows the redirect and [`is_soft_404`]
-//! catches what it lands on — but the numbers above are 2026-08-01's, and the
-//! marker count is the one that would matter if it ever reached zero.
 //! | `/fr/datas/index/page:99` | 404 | an error page |
 //! | `/fr/nonsense/route` | 404 | an error page |
+//!
+//! Re-measured 2026-08-17: the unknown slug now answers **302** to the home
+//! page, which is **52,108 B** carrying **58** `/pages/` markers rather than 79.
+//! The defence still holds — `reqwest` follows the redirect and [`is_soft_404`]
+//! catches what it lands on — but the figures above are 2026-08-15's, and the
+//! marker count is the one that would matter if it ever reached zero.
 //!
 //! So an unknown *controller* and an out-of-range *page* both fail honestly.
 //! It is the unknown **slug on a valid controller** that lies, which is exactly
@@ -509,11 +509,37 @@ pub fn parse_detail(html: &str, slug: &str, base: &Url) -> Result<DatasetDetail,
 
     // Tables are taken by position. Selecting `#datatable` would miss the
     // `datatable1` and `datatable2` siblings that two sampled pages carry.
-    let mut tables = Vec::new();
-    for (index, element) in document
+    //
+    // # The fallback, and why it is a fallback rather than a wider selector
+    //
+    // **Four of the 210 detail pages publish a real data table in a `<table>`
+    // that carries no `id` at all**, so the selector above found none and this
+    // function reported the page as metadata-only. Two of them are the portal's
+    // best reference data: the 263-row directory of every Tunisian municipality
+    // and the 141-row list of municipal arrondissements. Measured 2026-08-17;
+    // the server was telling a model, with confidence, that data it publishes
+    // does not exist.
+    //
+    // The obvious repair — select every `<table>` under `div.datas` — is wrong,
+    // and the measurement says so. About **a third** of these pages carry a
+    // separate one-row totals table (`Total | 8924 | 1208 | 12495`) inside the
+    // same container. Widening the primary selector would add it to 8 of 26
+    // sampled pages as a second table whose "header" is the totals row —
+    // changing what 206 working pages return in order to fix 4.
+    //
+    // So `.datas` is consulted **only when the id selector finds nothing**. A
+    // page that works today returns exactly what it returned before.
+    let by_id: Vec<ElementRef<'_>> = document
         .select(&selector("table[id^='datatable']")?)
-        .enumerate()
-    {
+        .collect();
+    let found: Vec<ElementRef<'_>> = if by_id.is_empty() {
+        document.select(&selector("div.datas table")?).collect()
+    } else {
+        by_id
+    };
+
+    let mut tables = Vec::new();
+    for (index, element) in found.into_iter().enumerate() {
         let mut grid: Vec<Vec<String>> = Vec::new();
         for row in element.select(&selector("tr")?) {
             let cells: Vec<String> = row.select(&selector("td")?).map(|c| text_of(&c)).collect();
@@ -656,6 +682,20 @@ mod tests {
     const LISTING: &str = include_str!("../fixtures/interieur-listing-2026-08-15.html");
     const DETAIL: &str = include_str!("../fixtures/interieur-detail-2026-08-15.html");
     const SOFT_404: &str = include_str!("../fixtures/interieur-soft-404-2026-08-15.html");
+    /// A detail page whose data table carries no `id`.
+    ///
+    /// `annuaire-des-municipalites`, the directory of every Tunisian
+    /// municipality, recorded 2026-08-17. Four of the portal's 210 pages look
+    /// like this and every one of them was reported as metadata-only.
+    const UNTAGGED: &str = include_str!("../fixtures/interieur-untagged-table-2026-08-17.html");
+    /// A detail page that carries a separate one-row **totals** table.
+    ///
+    /// `nombre-d-accidents-victimes-par-gouvernorat-2010`, recorded 2026-08-17.
+    /// Its marked table holds 24 governorate rows; a second, unmarked table in
+    /// the same container holds only `Total | 8924 | 1208 | 12495`. About a
+    /// third of the portal's pages look like this, and they are why the
+    /// `div.datas` fallback must not become the primary selector.
+    const TOTALS: &str = include_str!("../fixtures/interieur-totals-table-2026-08-17.html");
 
     fn base() -> Url {
         Url::parse("https://opendata.interieur.gov.tn/").unwrap()
@@ -752,6 +792,81 @@ mod tests {
         assert!(
             detail.fields.iter().all(|(k, _)| !k.is_empty()),
             "every field needs a key"
+        );
+    }
+
+    /// A page whose data table carries no `id` still yields its rows.
+    ///
+    /// The regression this exists for shipped: `parse_detail` selected
+    /// `table[id^='datatable']`, four of the portal's 210 pages publish a real
+    /// table with no `id`, and `get_interior_dataset` told callers *"this
+    /// dataset's page publishes neither a table nor a file; the portal holds
+    /// only its metadata"* — for the directory of every Tunisian municipality.
+    ///
+    /// Telling a model, with confidence, that published data does not exist is
+    /// the failure this whole crate is written to avoid, so the assertion is on
+    /// the row count rather than on "a table was found": a fallback that
+    /// returned the *metadata* table would satisfy the weaker form.
+    #[test]
+    fn a_data_table_with_no_id_is_still_found() {
+        let detail = parse_detail(UNTAGGED, "annuaire-des-municipalites", &base())
+            .expect("the recorded page parses");
+
+        let table = detail.tables.first().unwrap_or_else(|| {
+            panic!(
+                "no table found on a page that publishes 263 rows of them — this is the \
+                 defect, and the server reports it to a model as `the portal holds only \
+                 its metadata`"
+            )
+        });
+
+        assert!(
+            table.rows.len() > 200,
+            "found a table with {} rows; the municipality directory has 263, so this is \
+             probably the two-column metadata strip rather than the data",
+            table.rows.len()
+        );
+        assert!(
+            table.header.len() >= 4,
+            "the data table is five columns wide; {:?} looks like the metadata strip",
+            table.header
+        );
+    }
+
+    /// And the fallback does not fire on a page that already worked.
+    ///
+    /// The tempting repair was to select every `<table>` under `div.datas`.
+    /// Measured across 26 real pages, that adds the separate one-row totals
+    /// table — `Total | 8924 | 1208 | 12495` — to about a third of them, as a
+    /// second table whose header is the totals row. Fixing four pages by
+    /// changing what two hundred working ones return is the same defect facing
+    /// the other way.
+    #[test]
+    fn the_fallback_is_only_reached_when_the_marked_selector_finds_nothing() {
+        // `DETAIL` alone cannot prove this — it carries no totals table, so the
+        // wrong fix passes against it. The first version of this guard did
+        // exactly that and caught nothing. `TOTALS` is a page that exhibits the
+        // hazard.
+        let detail = parse_detail(TOTALS, "recorded", &base()).expect("parses");
+        assert_eq!(
+            detail.tables.len(),
+            1,
+            "expected only the marked table; the fallback fired alongside the primary \
+             selector and picked up the one-row totals table as a second dataset. \
+             Found: {:?}",
+            detail
+                .tables
+                .iter()
+                .map(|t| (t.header.clone(), t.rows.len()))
+                .collect::<Vec<_>>()
+        );
+
+        let table = detail.tables.first().expect("the marked table");
+        assert!(
+            table.rows.len() > 20,
+            "the marked table covers 24 governorates; {} rows means the totals table \
+             was taken instead of it",
+            table.rows.len()
         );
     }
 
