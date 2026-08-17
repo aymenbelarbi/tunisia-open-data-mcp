@@ -260,7 +260,7 @@ that every name below appears here, so a name cannot quietly stop being accounte
 | `getclimateobservations` | ships as **`list_climate_stations`** + **`get_climate_observations`**, split because station ids are 60-character slugs no caller can guess |
 | `getcropproduction` | ships as **`find_crop_production_data`**, returning *tables rather than records*: 309 distinct schemas across 360 resources, so a normalised record would need 309 mappings |
 | `getwaterresources` | ships as **`find_water_resource_data`**, same reasoning |
-| `listagriculturalcooperatives` | **not built.** The portal holds **one** cooperative dataset, covering 1 governorate of 24. A nationally-named tool over one governorate is a confident answer from one sample |
+| `listagriculturalcooperatives` | **Refusal withdrawn 2026-08-17 — the count was wrong.** Recorded as "one dataset, 1 governorate of 24"; re-measured, it is **14 datasets across 13 of 24 governorates**. "One" reproduces only under unaccented `q=cooperative` — not `coopérative`, not `SMSA`, the term the portal and Tunisian law use. CKAN search is accent-sensitive and `tn_mcp_common::fold()` exists for exactly this. Reopened as #61 |
 
 ### MCP-03 — statistics (INS)
 
@@ -301,8 +301,8 @@ that every name below appears here, so a name cannot quietly stop being accounte
 | Prescribed | Outcome |
 |---|---|
 | `searchpetroleumcontracts` | **not built.** 64 datasets on the national catalog, **0 DataStore-active resources** — 174 PDFs. Read with `read_pdf_resource` |
-| `getenergybalance` | **not built.** 278 datasets, 4 queryable resources; the rest are PDF and XLS |
-| `getminingproduction` | **not built.** 276 datasets, 4 queryable resources |
+| `getenergybalance` | **not built.** The decision stands; **the number behind it does not.** `text:energie` matches the CKAN *group title* "Industrie, Mines et Energie" through Solr's catch-all field, so 278 measures a group name rather than a subject. Almost all files, almost no rows — that part re-measured true |
+| `getminingproduction` | **not built.** Same decision, same artifact: `text:mine` lands on the same group, and both counts converge on 274 with an identical intersection |
 | `getusefuladdresses` | **not built.** 53 datasets, 26 queryable resources — the best of the four, and still served by `search_tunisian_open_data` + `read_tabular_resource` without a dedicated tool |
 
 ### MCP-09 — register · not built, on content rather than reachability
@@ -332,7 +332,7 @@ division lookup, road-safety lookup.
 | Prescribed | Outcome |
 |---|---|
 | minimal discovery | ships as **`search_interior_datasets`** + **`get_interior_dataset`** |
-| administrative division lookup | **not built.** The subset is **two datasets**, and neither was sampled during reconnaissance, so its payload shape is unmeasured. A tool named for national administrative divisions, over two datasets nobody has read, is a confident answer from no sample |
+| administrative division lookup | **Refusal withdrawn 2026-08-17 — both stated reasons were false.** The subset is **six** on a strict reading and **eight** including the municipality directory and governorate-capital coordinates, not two; and it has now been read. It is the most complete reference data on the portal: 24 governorates → delegations → ~2,074 imadas → municipalities, with coordinates. One real hazard the sampling exposed — the two primary datasets disagree, 264 delegations against 274 — which prescribes the tool's shape rather than blocking it. Reopened as #60 |
 | road-safety lookup | **not built.** The subset is 39 datasets whose coverage ends in **2013** for thirteen of them. A tool called `get_road_safety_statistics` promises a national, current lookup and would deliver a decade-old fragment — the `listagriculturalcooperatives` mistake with a different subject |
 
 This spec was recorded as **blocked** until 2026-08-15, on the grounds that the portal did

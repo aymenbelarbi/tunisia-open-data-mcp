@@ -16,9 +16,16 @@ Mitigation: pin the correct intermediate as an extra trust anchor. **Never disab
 certificate verification** — CI enforces this. Worth reporting upstream to
 `opendata@tunisia.gov.tn`; if fixed, the pin can be dropped.
 
-### `datastore_search_sql` returns HTTP 500
-On data.gov.tn this endpoint returns a 39 KB HTML error page rather than JSON. It is
-unusable. MCP-01's SQL guardrail section and the `sqlguard` crate are therefore not built.
+### `datastore_search_sql` is not used — and no longer returns HTTP 500
+Recorded 2026-08-01 as returning a 39 KB HTML error page rather than JSON. **Re-tested
+2026-08-17: it works** — `?sql=SELECT 1` answers HTTP 200 with `"success": true` and a real
+result set, three times running.
+
+**It is still not used, and that has not changed.** Arbitrary SQL composed by a model is an
+injection surface, `read_only.rs` bans the endpoint by name, and MCP-01's SQL guardrail
+section and the `sqlguard` crate remain unbuilt. What changed is the *reason*: this is a
+design refusal, not an upstream defect, and it should never have been filed here under
+"defects we must work around".
 
 ### Two portals serve no HTTPS at all
 `www.openculture.gov.tn` and `dataportal.ins.tn` reset connections on port 443. All
@@ -46,7 +53,7 @@ assumed:
 
 | Host | Resources | What it actually does |
 |---|---|---|
-| `41.231.38.254` | 122 | CKAN download URLs behind a bare IP. Answers **HTTP 503**. |
+| `41.231.38.254` | 122 | CKAN download URLs behind a bare IP. Recorded as answering **HTTP 503**; on 2026-08-17 it **does not answer at all** — `http` times out, `https` refuses at TLS. |
 | `catalog.industrie.gov.tn` | 20 | CKAN download URLs. nginx/1.4.6 answers **301 to the identical URL** — an infinite redirect loop. See #39. |
 
 The bare IP is worth a second note: an IP host cannot be verified by hostname, and the
@@ -174,14 +181,30 @@ healthy (`/robots.txt` returns a normal 403), so only the application is broken.
 sibling `industrie.gov.tn` returns 503. **Parked.** Its 280 datasets are served through
 the national catalog.
 
-### MCP-10 openbaladiati — no API
-WordPress, no machine-readable interface, despite supplying ~204 resources to the national
-catalog. **Parked**, served through MCP-01.
+### MCP-10 openbaladiati — the domain no longer publishes municipal data
+Recorded as "WordPress, no machine-readable interface". **Both halves were wrong**, and the
+truth is worse. It serves the stock `wp/v2` REST API with 129 routes — and it is now a
+sixteen-post affiliate blog on cosmetics, footwear and real estate. Zero pages, zero
+municipal content, a media library of sixteen images and no CSV, XLSX or PDF.
+`app.openbaladiati.tn` is **NXDOMAIN from its own authoritative nameservers**.
+
+**Its harvested resources are dead too**, which removes the stated fallback: a full census
+found **1,194** resources in the national catalog pointing at these hosts (689 CSV, 37
+XLSX), and twelve of twelve sampled returned **404**. The allowlist entries that exist so
+`read_tabular_resource` will not refuse them now protect access to nothing. See
+[`../07-reference/REVERIFY-2026-08-17.md`](../07-reference/REVERIFY-2026-08-17.md) § 1.1–1.2
+and issue #59.
 
 ### MCP-09 registre — almost no content
 6 entries, 3 of them test records, and `?status=open` returns zero. It is an inventory of
 *not-yet-open* data, not a data catalog. Does not justify a dedicated binary at current
-volume.
+volume. **Re-confirmed 2026-08-17**, along with a second inventory nobody had counted —
+`/fr/inventaire/etablissements`, holding 2 public organisations.
+
+The host is **flaky, not unreachable**: measured ~17% success, in bursts. Where this project
+records it as "unreachable after five attempts", that is a description of
+`RetryPolicy::default()`'s budget being exhausted rather than of the host being absent —
+and `retry.rs`'s own comment says ten attempts were needed. See issue #62.
 
 ## Portal-side security observations
 

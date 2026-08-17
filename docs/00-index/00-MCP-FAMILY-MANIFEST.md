@@ -59,7 +59,7 @@ This manifest is the index for the Tunisia MCP documentation suite. It groups th
 
 | Live | Live, no API | Parked |
 |---|---|---|
-| MCP-01, 02, 03, 04, 05, 07 | MCP-06, 09 | MCP-08 (dead portal), MCP-10 (no API) |
+| MCP-01, 02, 03, 04, 05, 07 | MCP-06, 09 | MCP-08 (dead portal), MCP-10 (**domain repurposed — no municipal data, 2026-08-17**) |
 
 Four portals run CKAN across **three different versions** (2.5.3 / 2.9.7 / 2.10.4), two of
 which do not report their version — the shared client detects capabilities at runtime.

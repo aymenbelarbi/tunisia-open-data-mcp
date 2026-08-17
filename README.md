@@ -47,8 +47,9 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 >
 > **Where the facts come from.** Every claim in this file about what a portal contains,
 > how fast it answers or which endpoint works is measured and dated in
-> [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md). If this README and that
-> document ever disagree, that document is right and this one has a bug.
+> [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md), re-tested in
+> [`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md). If this README and
+> those documents ever disagree, they are right and this one has a bug.
 <!-- release-status:end -->
 
 ---
@@ -965,8 +966,8 @@ likely to affect you:
 | Limitation | Detail |
 |---|---|
 | Scanned PDFs are not readable | `read_pdf_resource` handles the 96% with a text layer; the rest need OCR, which is not implemented |
-| No arbitrary SQL | CKAN's `datastore_search_sql` returns HTTP 500 on data.gov.tn. Also the safer design. |
-| `data.industrie.gov.tn` is down | Drupal 7 with a failed database. Its 280 datasets are reachable via the national catalog. |
+| No arbitrary SQL | `datastore_search_sql` is refused by design — arbitrary SQL from a model is an injection surface. It was also broken upstream when that was decided; as of 2026-08-17 it works again, and the refusal stands on its own. |
+| `data.industrie.gov.tn` is down | HTTP 503 on every path. Its datasets are reachable via the national catalog — 221 under `ministere-industrie`, mostly XLS and CSV, which `read_tabular_resource` reads. |
 | `registre.data.gov.tn` is nearly empty | 6 records, 3 of them test data |
 | Spatial and temporal filters are sparse | `spatial_name` on ~1.8% of datasets, `spatial_level` ~7.2%, `temporal_frequency` ~21.7%. Any result using one carries a caveat saying how much of the catalog it excluded. |
 | No business-register server | `registre.data.gov.tn` publishes 6 records, 3 of them test data. Nothing reads it, and nothing is planned to: there is no data there to reach. |
@@ -1022,6 +1023,7 @@ Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 |---|---|
 | [`docs/00-index/DOCS-INDEX.md`](docs/00-index/DOCS-INDEX.md) | Map of every document |
 | [`docs/07-reference/RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) | **Measured portal facts — read before trusting any endpoint claim** |
+| [`docs/07-reference/REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md) | The above re-tested sixteen days later, and what had already stopped being true |
 | [`docs/02-server-specs/`](docs/02-server-specs/) | Per-portal specifications |
 | [`docs/01-program/ARCHITECTURE.md`](docs/01-program/ARCHITECTURE.md) | Shared architecture |
 | [`docs/01-program/SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md) | Threat model and controls |

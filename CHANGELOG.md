@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+### Fixed — 13 recorded facts about the portals were no longer true
+
+Every claim in this repository about a portal being dead, unreachable, empty or without an
+API was re-tested on 2026-08-17 — the claims that *closed decisions*, which are the ones
+nobody re-opens to check. **50 tested: 18 confirmed, 13 refuted, 18 partly wrong.**
+
+Almost every decision held. Almost two thirds of the reasons did not.
+[`docs/07-reference/REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md) is
+the full sweep; the corrections are made in place, with the superseded text kept as dated
+history where the portal has since changed.
+
+The largest: **`openbaladiati.tn` is no longer a municipal open-data portal.** The domain
+now serves a sixteen-post affiliate blog on cosmetics and footwear — zero pages, zero
+municipal content, and `app.openbaladiati.tn` is NXDOMAIN from its own authoritative
+nameservers. Its recorded reason for being parked, "no API of any kind", was also false:
+it serves 129 stock WordPress routes. The verdict survives on better evidence than the one
+originally given — not "there is no API" but **"there is no data"**. And 1,194 harvested
+resources in the national catalog point at it, all dead (#59).
+
+Also corrected: `catalog.industrie.gov.tn` "does not resolve" (it does, and carries 20
+resource URLs rather than 2 — the tree already contradicted itself); `data.industrie.gov.tn`'s
+Drupal diagnosis, which is now unobservable behind a generic 503; `41.231.38.254` "answers
+HTTP 503" (it does not answer); `datastore_search_sql` "returns HTTP 500" (it returns 200
+with `"success": true` — the refusal to use it stands on security grounds alone); the
+national DataStore coverage figure, understated at 7.5% when it is 3.72%; and three drifted
+constants in `interieur.rs`.
+
+**Two refusals are withdrawn.** `listagriculturalcooperatives` was refused over "one
+cooperative dataset" — that figure reproduces only under an unaccented `q=cooperative`; the
+real count is 14 across 13 of 24 governorates (#61). The administrative-division tool was
+refused over "two datasets, neither sampled" — it is six to eight, and reading them found
+the most complete reference data on the interior portal (#60).
+
+### Fixed — tn-interieur-mcp reported four datasets as empty when their tables were present
+
+`parse_detail` requires `table[id^='datatable']`. Four of the portal's 210 pages publish a
+real data table in a `<table>` with no `id`, so the server told callers *"the portal holds
+only its metadata"* for the 263-row directory of every Tunisian municipality and the 141-row
+list of municipal arrondissements. Tracked as **#58** — the precise failure this project
+says it exists to prevent.
+
 ### Fixed — the SBOM described one binary and was attested against eight (#52)
 
 `cargo cyclonedx` emits one document per workspace member. `release.yml` attested

@@ -16,7 +16,7 @@
 | 2026-08-01 | `www.agridata.tn` returns HTTP 200 HTML for every path | Open — host excluded from allowlist |
 | 2026-08-01 | `national_theme` polluted with UUIDs and `ntheme_test` (151 datasets) | Open — use `group_list` |
 | 2026-08-01 | Transport `taxis-collectifs` header row consumed as a column name | Open — upstream defect |
-| 2026-08-01 | data.industrie.gov.tn — Drupal 7 with a failed database, HTTP 500 everywhere | Open — portal parked |
+| 2026-08-01 | data.industrie.gov.tn — Drupal 7 with a failed database, HTTP 500 everywhere | Open — portal parked. **2026-08-17: now 503 everywhere, no Drupal fingerprint; cause no longer observable** |
 | 2026-08-01 | registre.data.gov.tn holds 6 entries, 3 test records, 0 open | Open — deprioritised |
 | 2026-08-01 | Three CKAN versions in play; two portals omit `ckan_version` | Open — runtime capability detection |
 | 2026-08-01 | INS `GetData` response schema unmapped | **Resolved 2026-08-03** — schema published at `http://dataportal.ins.tn/en/Api`; `get_ins_observations` ships |

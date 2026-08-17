@@ -4,17 +4,19 @@
 - **MCP name:** *(none — no server is built)*
 - **Tier:** parked
 - **Source portal:** http://openbaladiati.tn and http://app.openbaladiati.tn
-- **Underlying platform:** **WordPress 7.0.2**. No API of any kind.
+- **Underlying platform:** WordPress (7.0.2 at first probe, 7.0.4 on 2026-08-17). It **does**
+  serve the stock `wp/v2` REST API — see § 3.
 - **Target language:** n/a
 - **Dependency model:** none — content is reached through MCP-01.
-- **Spec status:** **PARKED — documented for discoverability, not for implementation.**
-- **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
+- **Spec status:** **PARKED — permanently. The domain no longer publishes municipal data.**
+- **Endpoints verified:** 2026-08-01; **re-verified 2026-08-17** — see
+  `docs/07-reference/REVERIFY-2026-08-17.md` § 1.1
 
 ## 1. Why this file exists
 
 This portal appears nowhere in the original documentation set, yet it carries a
 meaningful share of the national catalog. It was discovered by sampling resource URLs
-across `catalog.data.gov.tn`: **~204 of the sampled resources** are served from
+across `catalog.data.gov.tn`: **~204 of the sampled resources** (a sample; the full census on 2026-08-17 found **1,194**) are served from
 `openbaladiati.tn` (143) and `app.openbaladiati.tn` (61) — more than `data.transport.tn`
 (65) and comparable to `www.openculture.gov.tn` (163).
 
@@ -29,16 +31,43 @@ resource URLs, e.g. `www.commune-metouia.gov.tn` (9) and `www.commune-jendouba.g
 
 ## 3. Why no server is built
 
-- `http://openbaladiati.tn/` → 200 `text/html`, `<meta name="generator" content="WordPress 7.0.2">`,
-  title "open baladiati".
-- `http://openbaladiati.tn/api/3/action/status_show` → **404**. It is not CKAN.
-- `http://app.openbaladiati.tn/` did not complete a connection during probing.
+> **Rewritten 2026-08-17.** The original reason — "no API of any kind" — was **false**, and
+> the true reason is worse. Both are recorded, because a reader who checks the old reason
+> will find an API and conclude the parking was a mistake.
 
-There is no machine-readable interface to integrate with. Building a WordPress scraper
-would duplicate content that is already available, in structured CKAN form, through the
-national catalog.
+**The domain has been repurposed.** It is now a sixteen-post affiliate blog on real
+estate, excavators, cosmetics and footwear, linking out to `lamode.tn`, `motors.tn` and
+`itrend.tn`, served from `130.162.169.103` behind OVH's Tunisian nameservers. The
+WordPress *site title* is still `open baladiati`, which is why a shallow check still reads
+as the portal.
+
+| Probe, 2026-08-17 | Result |
+|---|---|
+| `/wp-json/` namespaces | 5, **all stock WordPress**; 129 routes; no custom namespace |
+| Registered post types | 11, all stock. No `dataset` type |
+| Media library | **16 items — 11 jpg, 2 jpeg, 2 png, 1 webp.** No CSV, XLSX or PDF |
+| Pages | **0** |
+| Search `baladia` / `municipal` / `commune` | **0 / 0 / 0 hits** |
+| `app.openbaladiati.tn` | **NXDOMAIN**, returned with the zone's own authoritative SOA |
+
+**The API question is settled the other way and it does not matter.** `wp/v2` is enabled,
+anonymous-readable, on both schemes, with working pagination. The original claim was
+asserted without testing `/wp-json/`. It changes nothing: there is nothing municipal in
+it to serve.
+
+`app.openbaladiati.tn` returning NXDOMAIN **from the authoritative nameservers** is not a
+transport hiccup, which is how § 6 recorded it. No retry will change it.
+
+`http://openbaladiati.tn/api/3/action/status_show` → **404**, still not CKAN. Confirmed.
 
 ## 4. Supported access path
+
+> **This access path does not work, measured 2026-08-17.** The metadata is reachable; the
+> resources are not. A full census — not a sample — found **1,194** resources in the
+> national catalog pointing at these hosts (900 + 294), including **689 CSV and 37 XLSX**.
+> A random sample of twelve returned **HTTP 404, twelve out of twelve**. The allowlist
+> entries described below therefore protect access to nothing. See
+> `docs/07-reference/REVERIFY-2026-08-17.md` § 1.2 and issue #59.
 
 Use MCP-01 (`tn-datagovtn-mcp`). The harvested copies in `catalog.data.gov.tn` carry
 normal CKAN metadata; only the resource download URLs point back at

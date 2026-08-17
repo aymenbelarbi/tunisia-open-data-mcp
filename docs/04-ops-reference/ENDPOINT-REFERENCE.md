@@ -27,7 +27,7 @@ Locale prefixes (`/fr/api/3/action/`) work on all four but are unnecessary. **`/
 | `http://data.transport.tn/api/3/action/` | Portal front-end. Returns 404; the API is on `catalogue-data.transport.tn` |
 | `http://www.openculture.gov.tn/apiaction/` | Does not exist (404). A typo for `/api/3/action/` |
 | `http://data.industrie.gov.tn/*` | Drupal 7 with a dead database. HTTP 500 on every path |
-| `http://catalog.industrie.gov.tn` | Does not resolve |
+| `http://catalog.industrie.gov.tn` | Resolves (`193.95.63.137`); 301s each of its 20 resource URLs to itself — verified 2026-08-17 |
 
 ## CKAN Action API endpoints used
 

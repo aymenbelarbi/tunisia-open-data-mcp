@@ -4,7 +4,9 @@
 - **MCP name:** tn-industrie-mcp
 - **Tier:** 3
 - **Source portal:** http://data.industrie.gov.tn
-- **Underlying platform:** **Drupal 7 with a dead database.** Not CKAN, and not reachable.
+- **Underlying platform:** Not CKAN, and not reachable. Recorded 2026-08-01 as **Drupal 7
+  with a dead database**; on **2026-08-17 the cause is no longer observable** — every path
+  returns a generic 503 maintenance page with no Drupal fingerprint. See § 5.
 - **Target language:** Rust
 - **Dependency model:** None — nothing is built against this portal.
 - **Spec status:** **PARKED.** Verified unusable 2026-08-01.
@@ -93,6 +95,18 @@ Apache **403**, so the web server is healthy and only the application's database
 is broken. `https://` resets the connection. `www.data.industrie.gov.tn` is NXDOMAIN.
 The sibling `http://www.industrie.gov.tn/` returns **503**, suggesting wider trouble.
 `catalog.industrie.gov.tn` — seen in two harvested resource URLs — does not resolve.
+
+> **Corrected 2026-08-17.** It resolves (`193.95.63.137`) and carries **20** resource URLs,
+> not two. Each answers a 301 from `nginx/1.4.6` whose `location` is byte-identical to the
+> request — a real loop, verified per-resource rather than at the root.
+>
+> **And the portal's own failure mode has changed.** It now answers **HTTP 503** on every
+> path with an 798-byte generic maintenance page: no `<title>`, no
+> `Erreur de la base de données`, none of the Drupal 7 signature headers, and `/robots.txt`
+> and `/sitemap.xml` no longer return the Apache 403 that supported "the web server is
+> healthy and only the database is broken". The parked decision stands; the diagnosis below
+> is dated history that can no longer be re-derived.
+> See [`../07-reference/REVERIFY-2026-08-17.md`](../07-reference/REVERIFY-2026-08-17.md) § 1.3–1.4.
 
 ### Re-check trigger
 

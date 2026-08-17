@@ -34,15 +34,18 @@ from this file for two milestones.
 - MCP-07-environnement-gov-tn-7.md
 - MCP-08-data-industrie-gov-tn-8.md
 - MCP-09-registre-data-gov-tn-9.md
-- MCP-10-openbaladiati-10.md (parked — no API; reached via MCP-01)
+- MCP-10-openbaladiati-10.md (parked permanently — the domain no longer publishes municipal data)
 
 Each spec carries an **Implementation status** block naming what shipped, under what tool
 names, and what did not.
 
 ## Evidence
 
-- 07-reference/RECON-2026-08.md — measured portal ground truth. **Read this before trusting
-  any endpoint claim in a spec.**
+- 07-reference/RECON-2026-08.md — measured portal ground truth (2026-08-01). **Read this
+  before trusting any endpoint claim in a spec.**
+- 07-reference/REVERIFY-2026-08-17.md — every "dead / unreachable / empty / no API" claim in
+  the above, re-tested sixteen days later. **13 refuted, 18 partly wrong.** Read it with
+  RECON, not instead of it
 - 07-reference/portal-matrix.md — the M0 portal comparison; superseded by
   `04-ops-reference/PORTAL-MATRIX.md`, kept for its dated first-contact record
 - 07-reference/endpoint-catalog.md — every endpoint probed, with verdicts

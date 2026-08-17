@@ -30,6 +30,12 @@
 //! |---|---|---|
 //! | `/fr/datas/index` | 200 | the listing, 51,946 B |
 //! | `/fr/catalog/<unknown-slug>` | **200** | the home page, 52,109 B |
+//!
+//! Re-measured 2026-08-17: the unknown slug now answers **302** to the home page,
+//! which is **52,108 B** carrying **58** `/pages/` markers rather than 79. The
+//! defence still holds — `reqwest` follows the redirect and [`is_soft_404`]
+//! catches what it lands on — but the numbers above are 2026-08-01's, and the
+//! marker count is the one that would matter if it ever reached zero.
 //! | `/fr/datas/index/page:99` | 404 | an error page |
 //! | `/fr/nonsense/route` | 404 | an error page |
 //!

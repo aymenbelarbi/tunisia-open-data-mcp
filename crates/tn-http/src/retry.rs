@@ -28,8 +28,15 @@ pub struct RetryPolicy {
 }
 
 impl Default for RetryPolicy {
-    /// Tuned for the observed failure pattern: registre needed roughly ten attempts, so
-    /// five with backoff is a reasonable default without pinning a worker for minutes.
+    /// Five with backoff, without pinning a worker for minutes.
+    ///
+    /// **The observation above and this number disagree, and the observation is right.**
+    /// The module note records registre needing roughly ten attempts; five is half that,
+    /// and a 2026-08-17 re-measurement put the host at **~17% availability in bursts**, so
+    /// five attempts fail about half the time. That is the mechanism behind
+    /// `portal-matrix.md` recording it as "unreachable" — a description of this budget
+    /// being exhausted, not of the host being absent. Raising it is tracked in #62; it is
+    /// not a one-line change because the ceiling is shared with every other portal.
     fn default() -> Self {
         Self {
             max_attempts: 5,
