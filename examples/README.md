@@ -57,7 +57,7 @@ several at once if you like; they are separate MCP servers and do not conflict.
 
 ## The one thing worth knowing first
 
-**Most of this catalog is files, not queryable tables.** Only about 7.5% of the
+**Most of this catalog is files, not queryable tables.** Only 3.7% of the
 national catalog is loaded into CKAN's DataStore; agridata is the exception at
 roughly 62%.
 

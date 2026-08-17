@@ -4,7 +4,7 @@ Find a dataset, discover it is not DataStore-queryable, read the spreadsheet
 anyway.
 
 This is the sequence most questions about Tunisian open data actually take,
-because **only about 7.5% of the national catalog is loaded into CKAN's
+because **only 3.7% of the national catalog is loaded into CKAN's
 DataStore**. A server that stopped at the DataStore would answer "no data" for
 the other 92% — while the data sat in a spreadsheet on the same portal.
 
@@ -20,7 +20,7 @@ copy-pasted JSON; these are prompts.
 
 Calls `list_portals`. You get four portals with live availability, detected CKAN
 extensions, and **measured** DataStore coverage — agridata around 62%, the
-national catalog around 7.5%.
+national catalog 3.7%.
 
 Two things worth noticing in the answer:
 

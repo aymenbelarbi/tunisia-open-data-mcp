@@ -195,11 +195,21 @@ impl PortalProfile {
                 id,
                 title: "Tunisian national open data catalog",
                 base_url: "https://catalog.data.gov.tn",
-                dataset_count: 2_897,
+                dataset_count: 2_898,
+                // **Not a sample.** Every resource on the portal was enumerated on
+                // 2026-08-17 — 26 requests at `rows=200` — and 192 of 5,157 are
+                // DataStore-active.
+                //
+                // The figure this replaced was `73 / 971`, **7.5%**, and it was
+                // wrong by a factor of two in the direction that matters: it made
+                // the catalogue look twice as queryable as it is. A 971-resource
+                // sample of a 5,157-resource catalogue over-represented the
+                // queryable slice, and nothing re-ran it for a fortnight while
+                // fourteen documents and tool descriptions repeated it. Issue #62.
                 datastore_coverage: DatastoreCoverage::Measured {
-                    active: 73,
-                    sampled: 971,
-                    measured: "2026-08",
+                    active: 192,
+                    sampled: 5_157,
+                    measured: "2026-08-17",
                 },
                 notes: "The largest catalog, and it harvests the sector portals — so it \
                         usually holds a copy of what the others publish. Most resources are \
@@ -390,10 +400,12 @@ mod tests {
     fn coverage_reports_its_sample_size_or_admits_it_has_none() {
         let national = PortalProfile::of(PortalId::DataGovTn).datastore_coverage;
         let share = national.share_percent().expect("measured");
-        assert!((share - 7.5).abs() < 0.1, "expected ~7.5%, got {share}");
+        assert!((share - 3.72).abs() < 0.05, "expected ~3.72%, got {share}");
         assert!(
-            national.describe().contains("971"),
-            "sample size must be stated"
+            national.describe().contains("5157") || national.describe().contains("5,157"),
+            "the denominator must be stated, and it is the whole catalogue rather than a \
+             sample: {}",
+            national.describe()
         );
 
         let transport = PortalProfile::of(PortalId::Transport).datastore_coverage;

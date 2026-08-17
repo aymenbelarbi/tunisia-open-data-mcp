@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Fixed — the most-repeated number in the project was wrong by a factor of two (#62)
+
+**DataStore coverage on the national catalog is 3.72%, not 7.5%.** Every resource
+enumerated on 2026-08-17 — 26 requests at `rows=200`, not a sample: **192 of 5,157**.
+
+The 7.5% came from `73 / 971`, a sample that over-represented the queryable slice by a
+factor of two, and it had reached **fourteen** places before anything re-ran it — including
+`tn-opendata-mcp`'s server instructions and `query_tabular_dataset`'s tool description,
+which is to say it was being told to models on every connection. It made the catalogue look
+twice as queryable as it is.
+
+The sweep recorded the correction in `REVERIFY-2026-08-17.md` a day earlier and **the
+correction never propagated**, which is the failure mode of a fact living in fourteen places:
+finding it wrong once is not the same as fixing it. Corrected in all of them, along with the
+92.5% complement (now 96.3%), the portal profile constant, and its unit test.
+
+**The guard was a sample too, and worse.** `decisions_live.rs` took 200 datasets off the
+front of the catalogue, got **1.61%**, and printed that figure while criticising 7.5% — wrong
+in the other direction, by more. It now enumerates every resource. Twenty-six requests once a
+run is the price of a number that means what it says.
+
+The assertion stays one-sided on purpose: the argument for a shared file-ingestion crate
+needs coverage to be *small*, and does not care whether it is 1.6 or 3.7. What would break it
+is coverage climbing, which is a design decision rather than a statistic.
+
 ### Changed — the road-safety refusal now carries its query and a re-check trigger (#62)
 
 The last live refusal resting on a count nobody could reproduce. It read *"39 datasets whose

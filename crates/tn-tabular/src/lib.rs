@@ -2,7 +2,7 @@
 //!
 //! # Why this crate is core, not a Tier-3 extra
 //!
-//! Only **7.5%** of resources on the national catalog are DataStore-queryable (73 of 971
+//! Only **3.7%** of resources on the national catalog are DataStore-queryable (192 of 5,157
 //! sampled). The catalog is dominated by files: XLSX 1,212 · CSV 1,203 · XLS 492 ·
 //! PDF 419. A DataStore-only design therefore reaches under a tenth of the datasets, and
 //! reading these files directly is what turns the family from a demo into something

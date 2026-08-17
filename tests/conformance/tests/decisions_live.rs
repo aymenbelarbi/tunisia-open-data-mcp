@@ -629,49 +629,75 @@ fn year_in(title: &str) -> Option<u32> {
 
 /// The DataStore coverage that justifies the whole tabular crate.
 ///
-/// Recorded at 7.5% in RECON and re-measured at 3.72% during the sweep. The
-/// conclusion — a DataStore-only design reaches a fraction of the catalog — was
-/// understated, not overstated, which is the safe direction. This guards the
-/// *argument*: if coverage ever climbed past a quarter, `read_tabular_resource`
-/// would stop being the flagship path and that is a design decision, not a
-/// statistic.
+/// **Every resource, not a sample.** 192 of 5,157 — **3.72%** — on
+/// `catalog.data.gov.tn`, enumerated 2026-08-17 in 26 requests at `rows=200`.
+///
+/// The figure this replaced was `73 / 971` = 7.5%, from a sample that
+/// over-represented the queryable slice by a factor of two, and it had reached
+/// fourteen documents and tool descriptions before anyone re-ran it.
+///
+/// **The first version of this test was a sample too**, and worse: 200 datasets
+/// off the front of the catalogue gave 1.61%, wrong in the other direction, and
+/// it printed that number while criticising 7.5%. Enumerating costs 26 requests
+/// once a run — the price of the number meaning what it says.
+///
+/// The assertion is one-sided on purpose. The argument for putting file
+/// ingestion in a shared crate needs coverage to be *small*; it does not care
+/// whether the figure is 1.6 or 3.7. What would break the argument is coverage
+/// climbing, and that is a design decision rather than a statistic.
 #[tokio::test]
-#[ignore = "samples resources across catalog.data.gov.tn"]
+#[ignore = "enumerates every resource on catalog.data.gov.tn"]
 async fn a_datastore_only_design_would_still_reach_almost_none_of_the_catalog() {
     let Some(client) = portal("catalog.data.gov.tn").await else {
         return;
     };
-    let query = SearchQuery {
-        rows: 200,
-        ..SearchQuery::default()
-    };
-    let Ok(result) = client.package_search(&query).await else {
-        println!("the national catalog answered nothing; skipping");
-        return;
-    };
 
-    let all: Vec<_> = result.results.iter().flat_map(|p| &p.resources).collect();
-    if all.is_empty() {
-        println!("no resources in the sample; skipping");
+    let mut resources = 0_u64;
+    let mut active = 0_u64;
+    let mut start = 0_u32;
+    loop {
+        let query = SearchQuery {
+            rows: 200,
+            start,
+            ..SearchQuery::default()
+        };
+        let Ok(page) = client.package_search(&query).await else {
+            println!("the catalogue stopped answering at start={start}; skipping");
+            return;
+        };
+        if page.results.is_empty() {
+            break;
+        }
+        for package in &page.results {
+            resources += package.resources.len() as u64;
+            active += package
+                .resources
+                .iter()
+                .filter(|r| r.datastore_active)
+                .count() as u64;
+        }
+        start += 200;
+        if u64::from(start) >= page.count {
+            break;
+        }
+    }
+
+    if resources == 0 {
+        println!("no resources enumerated; skipping");
         return;
     }
-    let active = all.iter().filter(|r| r.datastore_active).count();
     #[allow(
         clippy::cast_precision_loss,
-        reason = "a 200-dataset sample holds a few thousand resources at most"
+        reason = "the catalogue holds a few thousand resources"
     )]
-    let percent = (active as f64 / all.len() as f64) * 100.0;
-    println!(
-        "  {active}/{} resources DataStore-active — {percent:.2}%",
-        all.len()
-    );
+    let percent = (active as f64 / resources as f64) * 100.0;
+    println!("  {active}/{resources} resources DataStore-active — {percent:.2}% (every resource)");
 
     assert!(
         percent < 25.0,
-        "DataStore coverage is now {percent:.2}% of a {}-resource sample. Recorded at \
-         3.72%, and the whole argument for putting file ingestion in a shared crate — \
-         `read_tabular_resource`, the flagship path, RECON § 2.3 — rests on it being \
-         small. At this level that argument needs re-making rather than re-measuring.",
-        all.len()
+        "DataStore coverage is now {percent:.2}% of the whole catalogue ({active}/{resources}). \
+         Measured at 3.72% on 2026-08-17, and the argument for putting file ingestion in a \
+         shared crate — `read_tabular_resource`, the flagship path, RECON § 2.3 — rests on it \
+         being small. At this level that argument needs re-making rather than re-measuring."
     );
 }

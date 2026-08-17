@@ -812,7 +812,7 @@ branches. A name does not identify an indicator; the key does. Always
 
 | Portal | Covers | Size | DataStore coverage | Transport |
 |---|---|---|---|---|
-| [catalog.data.gov.tn](https://catalog.data.gov.tn) | National catalog; harvests the sector portals | 2,897 datasets | **73 of 971 sampled (7.5%)** | HTTPS (pinned intermediate) |
+| [catalog.data.gov.tn](https://catalog.data.gov.tn) | National catalog; harvests the sector portals | 2,898 datasets | **192 of 5,157 — every resource, not a sample (3.7%)** | HTTPS (pinned intermediate) |
 | [catalog.agridata.tn](https://catalog.agridata.tn) | Agriculture, water, fisheries; hourly climate stations | 1,132 datasets | **284 of 455 sampled (62%)** — best in the family | HTTPS |
 | [catalogue-data.transport.tn](https://catalogue-data.transport.tn) | Stops, collective taxi lines, GTFS | 136 datasets | not sampled | HTTPS |
 | [www.openculture.gov.tn](http://www.openculture.gov.tn) | Museums, festivals, heritage, libraries | 328 datasets | not sampled | ⚠️ **plain HTTP only** |
@@ -843,7 +843,7 @@ it.**
 
 | National catalog resources | Count | Queryable? |
 |---|---|---|
-| In the DataStore | 73 of 971 sampled | ✅ yes |
+| In the DataStore | 192 of 5,157 | ✅ yes |
 | XLSX files | 1,212 | ❌ file only |
 | CSV files | 1,203 | ❌ file only |
 | XLS files | 492 | ❌ file only |
@@ -929,7 +929,7 @@ deprecated upstream and deliberately not implemented.
 | Tools appear but every call fails | No network, or a proxy is in the way | Ask "which portals can you reach?" — `list_portals` reports each portal's live status and the reason it failed |
 | One portal is always unavailable | That portal is genuinely down; several are flaky | Use `tn-opendata-mcp`, which can often answer from the national catalog instead |
 | A search returns nothing for an obvious term | Titles are in French and Arabic | Try the French term (`sites archéologiques`, not `archaeological sites`) |
-| `query_tabular_dataset` says the resource isn't queryable | Normal — only ~7.5% of the national catalog is | Use `read_tabular_resource` on the same `resource_id` |
+| `query_tabular_dataset` says the resource isn't queryable | Normal — only 3.7% of the national catalog is | Use `read_tabular_resource` on the same `resource_id` |
 | A PDF resource cannot be read | Not supported in v1 | None yet; 419 national-catalog resources are affected |
 | Statistics server is slow on first call | The INS portal is slow and the dictionary is 2.3 MB | Set `TN_INS_CACHE_DIR` so it is fetched once, not per start |
 | Remote mode refuses to start | `TN_MCP_TOKEN` unset or too short | `export TN_MCP_TOKEN=$(openssl rand -hex 32)` |

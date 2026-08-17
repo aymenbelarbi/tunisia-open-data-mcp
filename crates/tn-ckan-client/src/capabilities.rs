@@ -93,7 +93,7 @@ impl Capabilities {
 
     /// Whether row-level queries are possible at all on this portal.
     ///
-    /// Even when true, coverage is a **per-resource** question: 73 of 971 sampled
+    /// Even when true, coverage is a **per-resource** question: 192 of 5,157
     /// resources on data.gov.tn are `datastore_active` against 284 of 455 on agridata.
     /// Always check the resource, never just the portal.
     #[must_use]

@@ -149,10 +149,12 @@ async fn most_national_catalog_resources_are_files_not_tables() {
 
     assert!(total > 0, "expected resources in the sample");
     let ratio = (active as f64) / (total as f64);
-    // Recon measured 7.5%. Assert the shape of the claim, not the exact figure.
+    // A full enumeration on 2026-08-17 measured 192 of 5,157 — 3.72%. Assert the
+    // shape of the claim, not the exact figure: this is one page, not the catalogue.
     assert!(
         ratio < 0.5,
-        "DataStore coverage was {active}/{total} ({:.1}%) — recon measured ~7.5%; if this \
+        "DataStore coverage was {active}/{total} ({:.1}%) — a full enumeration on 2026-08-17 \
+         measured 3.72%; if this \
          has genuinely risen, the tabular fallback is less critical than documented",
         ratio * 100.0
     );

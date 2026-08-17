@@ -26,7 +26,7 @@ Read-only access to Tunisian government open data across four CKAN portals.
 
 Three things worth knowing before you start:
 
-1. Most resources are files, not queryable tables. Only about 7.5% of the national \
+1. Most resources are files, not queryable tables. Only 3.7% of the national \
 catalog is DataStore-queryable; agridata is the exception at roughly 62%. Call \
 `list_portals` to see measured coverage, and check `datastore_active` on the specific \
 resource rather than assuming.
@@ -715,7 +715,7 @@ impl CkanMcpServer {
         name = "query_tabular_dataset",
         description = "Query rows from a resource loaded into CKAN's DataStore, with exact-match \
             column filters, full-text search, field selection and paging. When the resource has no \
-            DataStore entry — the common case, since only about 7.5% of the national catalog does — \
+            DataStore entry — the common case, since only 3.7% of the national catalog does — \
             this returns a successful result saying so, with the download URL and the name of the \
             tool that can read the file, rather than an error."
     )]
@@ -1342,7 +1342,7 @@ mod tests {
 
         let instructions = info.instructions.expect("instructions");
         // The three facts a model most needs before its first call.
-        assert!(instructions.contains("7.5%"), "coverage reality");
+        assert!(instructions.contains("3.7%"), "coverage reality");
         assert!(instructions.contains("harvests"), "the fallback portal");
         assert!(
             instructions.contains("untrusted"),

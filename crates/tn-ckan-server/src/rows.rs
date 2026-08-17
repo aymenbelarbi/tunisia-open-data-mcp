@@ -2,7 +2,7 @@
 //!
 //! # "Not queryable" is the answer, not the error
 //!
-//! 7.5% of national-catalog resources are DataStore-active. So a caller asking
+//! 3.7% of national-catalog resources are DataStore-active. So a caller asking
 //! for rows from a resource that has none is doing the normal thing, and
 //! answering with an error would make the common case look like a fault.
 //!
@@ -823,7 +823,7 @@ mod tests {
 
     #[test]
     fn a_non_queryable_resource_is_a_success_carrying_a_next_step() {
-        // The heart of #26: 92.5% of the national catalog lands here, so this
+        // The heart of #26: 96.3% of the national catalog lands here, so this
         // must not look like a failure.
         let profile = PortalProfile::of(PortalId::DataGovTn);
         let envelope = not_queryable(&profile, "res-1", &resource(Some("CSV"), false));

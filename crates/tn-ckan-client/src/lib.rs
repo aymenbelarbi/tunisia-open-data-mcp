@@ -22,7 +22,8 @@
 //!
 //! # DataStore coverage is a per-resource question
 //!
-//! Measured: 73 of 971 sampled resources on data.gov.tn are `datastore_active` (7.5%),
+//! Measured 2026-08-17, every resource rather than a sample: 192 of 5,157 on
+//! data.gov.tn are `datastore_active` (3.7%),
 //! against 284 of 455 on agridata (62%). "Not queryable" is the *common* answer on the
 //! national catalog, so callers must check `Resource::datastore_active` and fall back to
 //! reading the file rather than treating it as an error.
