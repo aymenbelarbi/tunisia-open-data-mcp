@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+### Fixed — one retired dataset refused a call the other three could answer (#64)
+
+`get_administrative_divisions` joins four interior-portal datasets. `GovernorateRow` has
+modelled every count as `Option` since it was written — the type says a source can be
+absent — and **none of them could ever be `None`**, because the tool `?`'d on each of the
+four fetches in turn and `assemble` took all four unconditionally. If the ministry renamed
+or withdrew any one of them, a caller got `NotFound` while three quarters of the hierarchy
+was still published. `NotFound` from this tool reads as *"Tunisia has no administrative
+divisions"*.
+
+It now answers from whichever sources respond, and says which those were:
+
+- **`sources` names what was actually read**, not the four it tried. That field's doc has
+  always said *"the datasets this answer was assembled from"*; listing all four
+  unconditionally made it false the moment one failed.
+- **`sources_unavailable` names what did not answer, and why**, sanitised — a
+  `ShapeChanged` carries the portal's own header cells.
+- **`delegations_listed_total`, `delegations_counted_total` and `imadas_total` are now
+  `Option`.** A sum over an absent source is a perfectly well-typed **zero**, and zero
+  delegations is a claim. Absent is not zero.
+- **`disagreements` empty now means *not compared*** when only one delegation dataset
+  answered, and the caveat says so rather than implying the two agree.
+- **The spine falls back** — `nombre-de-delegations-par-gouvernorat`, then the listing
+  dataset, then imadas, then capitals — so 24 governorates come back even from one source
+  alone. Only *no* source at all is fatal, and that refusal names all four.
+- **Provenance cites a page that was read.** It named the delegation-count dataset
+  unconditionally, which would have cited, as the source of an answer, the one dataset that
+  failed to produce it.
+
+`assemble` now takes a `Sources` struct rather than four positional pages: four arguments
+of one type means a swap type-checks, and once they are optional a swap stops producing a
+missing-column error and starts producing a wrong answer.
+
+The seam is covered offline, because no live test can reach it — nothing can make exactly
+one of four published datasets fail on demand. `division_sources` is a function for that
+reason, and dropping each source in turn is a unit test. Proved by restoring the
+all-or-nothing behaviour and watching three named guards fail.
+
+Also fixed here: the failure message this tool emits carried runs of 25 spaces from a
+botched edit.
+
 ### Fixed — an adversarial review of the day's work, and what it found
 
 Five reviewers over the four commits landed today, each finding attacked by two independent

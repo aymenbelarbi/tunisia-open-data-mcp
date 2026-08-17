@@ -90,7 +90,8 @@ pub struct DivisionArgs {
 /// One governorate, as every source that mentions it describes it.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct GovernorateRow {
-    /// The name, as `nombre-de-delegations-par-gouvernorat` spells it.
+    /// The name, as `nombre-de-delegations-par-gouvernorat` spells it — or, if
+    /// that dataset did not answer, as whichever source did.
     pub name: String,
     /// Other spellings the portal uses for the same governorate.
     pub also_spelled: Vec<String>,
@@ -145,15 +146,29 @@ pub struct AdministrativeDivisions {
     /// Governorates in the republic, before any filter.
     pub total_governorates: usize,
     /// Delegations, summed from `delegations-par-gouvernorats-de-la-republique`.
-    pub delegations_listed_total: u32,
+    ///
+    /// Absent, rather than zero, when that dataset did not answer.
+    pub delegations_listed_total: Option<u32>,
     /// Delegations, summed from `nombre-de-delegations-par-gouvernorat`.
-    pub delegations_counted_total: u32,
+    ///
+    /// Absent, rather than zero, when that dataset did not answer.
+    pub delegations_counted_total: Option<u32>,
     /// Imadas, summed from `nombre-de-secteurs-par-gouvernorat`.
-    pub imadas_total: u32,
+    ///
+    /// Absent, rather than zero, when that dataset did not answer.
+    pub imadas_total: Option<u32>,
     /// Every per-governorate figure the two delegation datasets disagree on.
+    ///
+    /// Empty when only one of them answered — which means *not compared*, not
+    /// *no disagreement*, so read it against `sources_unavailable`.
     pub disagreements: Vec<CountDisagreement>,
-    /// The datasets this answer was assembled from.
+    /// The datasets this answer was actually assembled from.
     pub sources: Vec<String>,
+    /// The datasets that did not answer, each with why.
+    ///
+    /// Empty on a complete answer. Non-empty means every figure those datasets
+    /// state is missing from this result rather than zero in it.
+    pub sources_unavailable: Vec<String>,
     /// Levels below the governorate, and the datasets that hold them.
     pub deeper_levels: Vec<DeeperLevel>,
 }
@@ -543,34 +558,6 @@ impl InterieurMcpServer {
         self.detail_in(Locale::French, slug).await
     }
 
-    /// One dataset page, with the caller's own suggestion on failure.
-    ///
-    /// `detail` attaches the shared *"check the slug"* advice, which is right
-    /// when the slug came from the caller and wrong when it did not.
-    async fn detail_or<F, M>(
-        &self,
-        slug: &'static str,
-        suggestion: F,
-    ) -> Result<crate::interieur::DatasetDetail, ToolFailure>
-    where
-        F: Fn(&'static str) -> M,
-        M: Fn(CrawlError) -> ToolFailure,
-    {
-        let key = tn_mcp_common::cache_key(&format!("interieur-fr-{slug}"))?;
-        let client = Arc::clone(&self.client);
-        let wanted = slug.to_owned();
-        let map = suggestion(slug);
-        let cached = self
-            .pages
-            .get_or_refresh(&key, || async move {
-                client.dataset_page(&wanted).await.map_err(&map)
-            })
-            .await?;
-
-        let base = InterieurClient::base().map_err(suggestion(slug))?;
-        parse_detail_in(&cached.value, slug, &base, Locale::French).map_err(suggestion(slug))
-    }
-
     /// One dataset page in one locale, fetched once and parsed.
     async fn detail_in(
         &self,
@@ -710,49 +697,57 @@ impl InterieurMcpServer {
             sector) counts, delegation names, and capital coordinates. The portal publishes two \
             delegation datasets that disagree — 264 against 274 — so both figures are returned \
             with the dataset that states each, and the per-governorate differences are listed. \
-            Do not quote a single delegation total without saying which dataset it came from."
+            Do not quote a single delegation total without saying which dataset it came from. \
+            If one of the four source datasets does not answer, the rest are still returned: \
+            `sources` names what was read, `sources_unavailable` names what was not, and that \
+            dataset's totals are absent rather than zero."
     )]
     pub async fn get_administrative_divisions(
         &self,
         Parameters(args): Parameters<DivisionArgs>,
     ) -> Result<Json<ResultEnvelope<AdministrativeDivisions>>, ToolFailure> {
-        // Four pages, through the same cache `get_interior_dataset` uses. All
-        // four are required — the tool's whole point is the disagreement between
-        // two of them — so any failure is fatal to the call.
+        // Four pages, through the same cache `get_interior_dataset` uses.
         //
-        // **It must not be fatal in the wrong words.** These slugs come from
+        // **None of them is individually required.** Every count on
+        // `GovernorateRow` is an `Option` because a source can be absent — and
+        // until #64 none of them could ever be `None`, because this function
+        // `?`'d on each fetch in turn. One dataset the ministry renames or
+        // withdraws would have refused a call the other three could still
+        // answer, and refused it as `NotFound`, which reads as *"Tunisia has no
+        // administrative divisions"*.
+        //
+        // So the failures are collected rather than propagated, and only the
+        // case where nothing at all answered is fatal.
+        let listed = self.detail(crate::divisions::DELEGATIONS_LISTED).await;
+        let counted = self.detail(crate::divisions::DELEGATIONS_COUNTED).await;
+        let imadas = self.detail(crate::divisions::IMADAS_COUNTED).await;
+        let capitals = self.detail(crate::divisions::CAPITALS).await;
+
+        let mut clean = Sanitiser::new(Budget::default());
+        let (sources, unavailable) =
+            division_sources(&listed, &counted, &imadas, &capitals, &mut clean);
+
+        // **The refusal must not be in the wrong words.** These slugs come from
         // this crate, not from the caller, and the shared failure mapper ends
         // every message with *"Check the slug with `search_interior_datasets`"*.
         // On a soft-404 that told a model to re-check a slug it never supplied,
         // for a dataset the ministry had renamed or withdrawn — advice that
         // cannot be acted on, attached to a failure that is ours.
-        let source = |slug: &'static str| {
-            move |error: CrawlError| {
-                crate::mcp::to_failure(
-                    &error,
-                    &format!(
-                        "This tool reads four fixed datasets and `{slug}` did not answer. The                          slug is built in, not something you passed, so there is nothing to                          correct in the call. `get_interior_dataset` on `{slug}` will show                          what the portal is serving for it."
-                    ),
-                )
-            }
-        };
-        let listed = self
-            .detail_or(crate::divisions::DELEGATIONS_LISTED, source)
-            .await?;
-        let counted = self
-            .detail_or(crate::divisions::DELEGATIONS_COUNTED, source)
-            .await?;
-        let imadas = self
-            .detail_or(crate::divisions::IMADAS_COUNTED, source)
-            .await?;
-        let capitals = self.detail_or(crate::divisions::CAPITALS, source).await?;
-
-        let divisions = crate::divisions::assemble(&listed, &counted, &imadas, &capitals)
-            .map_err(|e| source(crate::divisions::DELEGATIONS_COUNTED)(e))?;
+        let divisions = crate::divisions::assemble(sources).map_err(|error| {
+            crate::mcp::to_failure(
+                &error,
+                &format!(
+                    "This tool joins four fixed datasets and it could not use any of them: \
+                     {}. The slugs are built in, not something you passed, so there is \
+                     nothing to correct in the call. `get_interior_dataset` on any of them \
+                     will show what the portal is serving.",
+                    unavailable.join("; ")
+                ),
+            )
+        })?;
 
         let wanted = args.governorate.as_deref();
         let with_names = args.include_delegation_names.unwrap_or(true);
-        let mut clean = Sanitiser::new(Budget::default());
 
         let governorates: Vec<GovernorateRow> = divisions
             .governorates
@@ -827,10 +822,12 @@ impl InterieurMcpServer {
                         .collect(),
                 })
                 .collect(),
-            sources: crate::divisions::SOURCES
-                .iter()
-                .map(|s| (*s).to_owned())
-                .collect(),
+            // What was read, not what was asked for. This field's doc has always
+            // said "the datasets this answer was assembled from"; listing all
+            // four unconditionally made that false the moment one did not
+            // answer.
+            sources: divisions.read.iter().map(|s| (*s).to_owned()).collect(),
+            sources_unavailable: unavailable.clone(),
             deeper_levels: crate::divisions::Divisions::deeper_levels()
                 .into_iter()
                 .map(|(dataset, holds)| DeeperLevel {
@@ -840,21 +837,49 @@ impl InterieurMcpServer {
                 .collect(),
         };
 
-        let mut caveats = vec![Caveat::PartialCoverage {
-            detail: format!(
-                "the portal's two delegation datasets disagree: \
-                 `{}` sums to {} and `{}` sums to {}, differing in {} of the 24 governorates. \
-                 Neither is corrected here. A third dataset, \
-                 `secteurs-territoriaux-par-gouvernorat-et-delegation`, has one row per \
-                 delegation and has 274 of them — but only on the portal's Arabic page, which \
-                 this server does not read.",
-                crate::divisions::DELEGATIONS_LISTED,
-                answer.delegations_listed_total,
-                crate::divisions::DELEGATIONS_COUNTED,
-                answer.delegations_counted_total,
-                answer.disagreements.len(),
-            ),
-        }];
+        // The disagreement caveat is the tool's headline, and it can only be
+        // written when both datasets answered. With one of them missing there
+        // is nothing to compare, and saying "they disagree in 0 governorates"
+        // would report an absent comparison as an agreement.
+        let mut caveats = Vec::new();
+        match (
+            answer.delegations_listed_total,
+            answer.delegations_counted_total,
+        ) {
+            (Some(listed_total), Some(counted_total)) => caveats.push(Caveat::PartialCoverage {
+                detail: format!(
+                    "the portal's two delegation datasets disagree: \
+                     `{}` sums to {listed_total} and `{}` sums to {counted_total}, differing in \
+                     {} of the 24 governorates. Neither is corrected here. A third dataset, \
+                     `secteurs-territoriaux-par-gouvernorat-et-delegation`, has one row per \
+                     delegation and has 274 of them — but only on the portal's Arabic page, \
+                     which this server does not read.",
+                    crate::divisions::DELEGATIONS_LISTED,
+                    crate::divisions::DELEGATIONS_COUNTED,
+                    answer.disagreements.len(),
+                ),
+            }),
+            _ => caveats.push(Caveat::PartialCoverage {
+                detail: format!(
+                    "only one of the portal's two delegation datasets answered, so the \
+                     delegation figures here are unchecked. The two normally disagree — 264 \
+                     against 274 — and `disagreements` is empty because nothing was compared, \
+                     not because they agree. See `sources_unavailable`: {}.",
+                    unavailable.join("; ")
+                ),
+            }),
+        }
+        if !unavailable.is_empty() {
+            caveats.push(Caveat::PartialCoverage {
+                detail: format!(
+                    "{} of the four datasets this tool joins did not answer: {}. Every figure \
+                     they state is absent from this result rather than zero in it, and the \
+                     governorates below come from the sources that did answer.",
+                    unavailable.len(),
+                    unavailable.join("; ")
+                ),
+            });
+        }
         caveats.push(Caveat::PartialCoverage {
             detail: "this is the governorate level only. Imada names, municipalities and \
                  arrondissements are published in Arabic; `deeper_levels` names the datasets \
@@ -863,14 +888,20 @@ impl InterieurMcpServer {
         });
         caveats.extend(crate::environnement_server::text_caveats(&clean));
 
+        // Provenance names a page that was actually read. Naming
+        // `DELEGATIONS_COUNTED` unconditionally would cite, as the source of an
+        // answer, the one dataset that failed to produce it.
+        let cited = divisions
+            .read
+            .first()
+            .copied()
+            .unwrap_or(crate::divisions::DELEGATIONS_COUNTED);
+
         Ok(Json(
             ResultEnvelope::for_portal(
                 answer,
                 "interieur",
-                format!(
-                    "https://{HOST}/fr/catalog/{}",
-                    crate::divisions::DELEGATIONS_COUNTED
-                ),
+                format!("https://{HOST}/fr/catalog/{cited}"),
                 SystemClock.now_unix(),
             )
             .with_caveats(caveats),
@@ -1078,6 +1109,57 @@ fn to_failure(error: CrawlError) -> ToolFailure {
     crate::mcp::to_failure(&error, "Check the slug with `search_interior_datasets`.")
 }
 
+/// Reduce four fetch outcomes to what [`crate::divisions::assemble`] can read,
+/// and what the caller is told did not answer.
+///
+/// # Why this is a function
+///
+/// It is the only part of the degraded path that can be exercised without a
+/// portal. The fetches themselves need one, and no test can make exactly one of
+/// four live datasets fail on demand — so the branch that decides *"three
+/// answered, name the fourth"* would otherwise ship with nothing checking it,
+/// which is the shape of defect this repository keeps finding in itself.
+///
+/// The failure text is sanitised: a [`CrawlError::ShapeChanged`] carries the
+/// portal's own header cells in its selector, and this string goes to a model.
+fn division_sources<'a>(
+    listed: &'a Result<crate::interieur::DatasetDetail, ToolFailure>,
+    counted: &'a Result<crate::interieur::DatasetDetail, ToolFailure>,
+    imadas: &'a Result<crate::interieur::DatasetDetail, ToolFailure>,
+    capitals: &'a Result<crate::interieur::DatasetDetail, ToolFailure>,
+    clean: &mut Sanitiser,
+) -> (crate::divisions::Sources<'a>, Vec<String>) {
+    let mut unavailable: Vec<String> = Vec::new();
+    let mut keep =
+        |slug: &'static str, outcome: &'a Result<crate::interieur::DatasetDetail, ToolFailure>| {
+            match outcome {
+                Ok(detail) => Some(detail),
+                Err(failure) => {
+                    unavailable.push(format!("`{slug}` ({})", clean.text(failure.message())));
+                    None
+                }
+            }
+        };
+
+    // Named bindings rather than a struct literal, so the order of
+    // `unavailable` is stated here in SOURCES order instead of resting on
+    // field-initialiser evaluation order.
+    let listed = keep(crate::divisions::DELEGATIONS_LISTED, listed);
+    let counted = keep(crate::divisions::DELEGATIONS_COUNTED, counted);
+    let imadas = keep(crate::divisions::IMADAS_COUNTED, imadas);
+    let capitals = keep(crate::divisions::CAPITALS, capitals);
+
+    (
+        crate::divisions::Sources {
+            listed,
+            counted,
+            imadas,
+            capitals,
+        },
+        unavailable,
+    )
+}
+
 /// Distinct values of one field across the catalogue, sorted.
 fn distinct(rows: &[DatasetSummary], of: fn(&DatasetSummary) -> Option<&String>) -> Vec<String> {
     let mut values: Vec<String> = rows.iter().filter_map(of).cloned().collect();
@@ -1161,6 +1243,60 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    const COUNTED_PAGE: &str =
+        include_str!("../fixtures/interieur-delegations-counted-2026-08-17.html");
+    const IMADAS_PAGE: &str = include_str!("../fixtures/interieur-imadas-counted-2026-08-17.html");
+    const CAPITALS_PAGE: &str = include_str!("../fixtures/interieur-capitals-2026-08-17.html");
+
+    /// A dataset that did not answer is named, and the other three still join.
+    ///
+    /// The seam this covers is the one no live test can reach: nothing can make
+    /// exactly one of four published datasets fail on demand. Before #64 the
+    /// tool `?`'d on each fetch in turn, so this case returned `NotFound` — for
+    /// a portal still serving three quarters of the hierarchy.
+    #[test]
+    fn a_dataset_that_did_not_answer_is_named_and_the_other_three_still_join() {
+        let base = InterieurClient::base().expect("the host is a URL");
+        let page = |html: &str, slug: &'static str| {
+            Ok(parse_detail_in(html, slug, &base, Locale::French).expect(slug))
+        };
+
+        let listed = Err(ToolFailure::not_found(
+            "the portal answered its home page for this slug",
+        ));
+        let counted = page(COUNTED_PAGE, crate::divisions::DELEGATIONS_COUNTED);
+        let imadas = page(IMADAS_PAGE, crate::divisions::IMADAS_COUNTED);
+        let capitals = page(CAPITALS_PAGE, crate::divisions::CAPITALS);
+
+        let mut clean = Sanitiser::new(Budget::default());
+        let (sources, unavailable) =
+            division_sources(&listed, &counted, &imadas, &capitals, &mut clean);
+
+        assert_eq!(unavailable.len(), 1, "{unavailable:?}");
+        let named = unavailable.first().expect("one entry");
+        assert!(
+            named.contains(crate::divisions::DELEGATIONS_LISTED),
+            "the caller must learn which dataset is missing: {named}"
+        );
+        assert!(
+            named.contains("home page"),
+            "and why, so a retry is an informed decision: {named}"
+        );
+
+        let divisions = crate::divisions::assemble(sources).expect("three sources still assemble");
+        assert_eq!(divisions.governorates.len(), crate::divisions::GOVERNORATES);
+        assert_eq!(
+            divisions.totals.delegations_listed, None,
+            "the absent dataset's total must be absent, not zero"
+        );
+        assert_eq!(divisions.totals.delegations_counted, Some(274));
+        assert!(
+            !divisions
+                .read
+                .contains(&crate::divisions::DELEGATIONS_LISTED)
+        );
+    }
 
     #[test]
     fn the_tool_catalog_is_sorted_with_output_schemas() {

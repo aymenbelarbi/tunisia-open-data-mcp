@@ -785,7 +785,7 @@ branches. A name does not identify an indicator; the key does. Always
 |---|---|---|
 | `search_interior_datasets` | Searches the 210 datasets the interior ministry publishes, by title, type, category or producing directorate — all in French. Returns every filter value the catalogue actually uses, so you can narrow without guessing. | `query`, `dataset_type`, `category`, `producer`, `limit` (1–200, default 25), `offset` |
 | `get_interior_dataset` | Reads one dataset: its metadata and its data tables, with the column names exactly as the portal publishes them. | **`slug`** (required) |
-| `get_administrative_divisions` | All 24 governorates with their delegation counts, imada counts, delegation names and capital coordinates. The portal publishes **two delegation datasets that disagree — 264 against 274** — so both figures come back with the dataset that states each, and the eight governorates they differ on are listed. | `governorate`, `include_delegation_names` |
+| `get_administrative_divisions` | All 24 governorates with their delegation counts, imada counts, delegation names and capital coordinates. The portal publishes **two delegation datasets that disagree — 264 against 274** — so both figures come back with the dataset that states each, and the eight governorates they differ on are listed. It joins four datasets and **answers from whichever of them respond** — a total whose dataset is missing comes back absent rather than as a zero. | `governorate`, `include_delegation_names` |
 
 > **Note on this portal.** It has **no API at all** — no CKAN, no `/data.json`, and the XML
 > export its own listing advertises is dead. Everything here is parsed from HTML, so a page

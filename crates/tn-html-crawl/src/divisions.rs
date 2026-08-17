@@ -85,12 +85,19 @@ pub const GOVERNORATES: usize = 24;
 /// One governorate, as every dataset that mentions it describes it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Governorate {
-    /// The name as [`DELEGATIONS_COUNTED`] spells it.
+    /// The name as the spine source spells it — [`DELEGATIONS_COUNTED`]
+    /// whenever it answered.
     ///
-    /// One spelling had to be chosen for the key, and this is the dataset that
+    /// One spelling had to be chosen for the key, and that is the dataset that
     /// carries every governorate exactly once. The other spellings are in
     /// [`Self::also_spelled`], because a caller matching on a name needs to
     /// know the portal is not consistent about them.
+    ///
+    /// When `DELEGATIONS_COUNTED` does not answer the spine falls back — see
+    /// [`Sources`] — and the spelling here is then whichever source did. That
+    /// changes presentation, not identity: matching still goes through
+    /// `key_of`, which folds accents, the definite article and the one
+    /// published misspelling alike.
     pub name: String,
     /// Every other spelling the four sources use, deduplicated and sorted.
     ///
@@ -130,20 +137,53 @@ pub struct Disagreement {
 }
 
 /// Totals, each labelled with what produced it.
+///
+/// Every figure is optional because every *source* is optional — see
+/// [`Sources`]. `None` means the dataset that states this figure did not
+/// answer; it is never a zero. A total of 0 delegations and an absent
+/// delegations dataset are the same number to a model and opposite facts, which
+/// is the confusion this crate exists to refuse.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Totals {
     /// Governorates found. 24.
     pub governorates: usize,
     /// Sum of [`DELEGATIONS_LISTED`]'s counts. 264.
-    pub delegations_listed: u32,
+    pub delegations_listed: Option<u32>,
     /// Delegation names actually printed by [`DELEGATIONS_LISTED`]. 264 —
     /// equal to the line above, which is what makes that dataset self-consistent
     /// rather than merely smaller.
-    pub delegation_names: usize,
+    pub delegation_names: Option<usize>,
     /// Sum of [`DELEGATIONS_COUNTED`]'s counts. 274.
-    pub delegations_counted: u32,
+    pub delegations_counted: Option<u32>,
     /// Sum of [`IMADAS_COUNTED`]'s counts. 2,084.
-    pub imadas: u32,
+    pub imadas: Option<u32>,
+}
+
+/// The four pages [`assemble`] joins, each present or not.
+///
+/// # Why a struct, and why optional
+///
+/// **Optional** because [`Governorate`] has modelled every count as
+/// [`Option`] since it was written — the type says a source can be absent —
+/// while `assemble` took all four unconditionally and the server `?`'d on each
+/// fetch. One retired dataset therefore turned three published ones into a
+/// `NotFound`, and the four `Option`s in the row type could never be anything
+/// but `Some`. This is the half of that design that was missing.
+///
+/// **A struct** rather than four positional arguments, because four values of
+/// one type in a row means a swap type-checks. That was already true, and it
+/// gets worse once they are optional: a swap used to surface as a missing
+/// column, and would now quietly attribute one dataset's figures to another.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Sources<'a> {
+    /// [`DELEGATIONS_LISTED`].
+    pub listed: Option<&'a DatasetDetail>,
+    /// [`DELEGATIONS_COUNTED`].
+    pub counted: Option<&'a DatasetDetail>,
+    /// [`IMADAS_COUNTED`].
+    pub imadas: Option<&'a DatasetDetail>,
+    /// [`CAPITALS`].
+    pub capitals: Option<&'a DatasetDetail>,
 }
 
 /// The hierarchy, with its disagreements intact.
@@ -167,12 +207,21 @@ pub struct Totals {
 /// the hierarchy is rather than left to conclude it does not exist.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Divisions {
-    /// The 24 governorates, in [`DELEGATIONS_COUNTED`]'s order.
+    /// The 24 governorates, in the spine source's order.
     pub governorates: Vec<Governorate>,
     /// Totals, per source.
     pub totals: Totals,
     /// Every per-governorate figure two sources disagree on.
+    ///
+    /// Empty when fewer than both delegation datasets answered — an empty list
+    /// then means *"not compared"*, not *"they agree"*, which is why
+    /// [`Self::read`] travels with it.
     pub disagreements: Vec<Disagreement>,
+    /// The slugs that answered, in [`SOURCES`] order.
+    ///
+    /// Anything in [`SOURCES`] and not here contributed nothing, and every
+    /// figure it would have stated is [`None`] above rather than zero.
+    pub read: Vec<&'static str>,
 }
 
 impl Divisions {
@@ -206,34 +255,74 @@ impl Divisions {
     }
 }
 
-/// Join the four datasets into one hierarchy.
-///
-/// Arguments are in [`SOURCES`] order.
+/// Join whichever of the four datasets answered into one hierarchy.
 ///
 /// # Errors
 ///
-/// [`CrawlError::ShapeChanged`] if a dataset has no data table, if a column this
-/// module needs is not in its header, or if a source carries fewer than
-/// [`GOVERNORATES`] rows. Each is a markup change rather than a portal that
-/// deleted its data, and reporting an incomplete hierarchy as complete is the
-/// failure this crate is written to avoid.
-pub fn assemble(
-    listed: &DatasetDetail,
-    counted: &DatasetDetail,
-    imadas: &DatasetDetail,
-    capitals: &DatasetDetail,
-) -> Result<Divisions, CrawlError> {
-    // `counted` is the spine: one row per governorate, nothing elided, and the
-    // only source whose name column is not also carrying prose.
-    let counted_rows = counts(counted, DELEGATIONS_COUNTED, "Gouvernorat", "Nombre")?;
-    let imada_rows = counts(imadas, IMADAS_COUNTED, "Gouvernorat", "Nombre")?;
-    let listed_rows = listed_delegations(listed)?;
-    let capital_rows = capitals_of(capitals)?;
+/// [`CrawlError::ShapeChanged`] if a dataset that *did* answer has no data
+/// table, if a column this module needs is not in its header, or if it carries
+/// fewer than [`GOVERNORATES`] rows. Each is a markup change rather than a
+/// portal that deleted its data, and reporting an incomplete hierarchy as
+/// complete is the failure this crate is written to avoid.
+///
+/// Also [`CrawlError::ShapeChanged`] when **none** of the four answered, which
+/// is the only case with no hierarchy to return. Three of four is an answer
+/// with a hole in it, and the hole is named.
+pub fn assemble(sources: Sources<'_>) -> Result<Divisions, CrawlError> {
+    let counted_rows = sources
+        .counted
+        .map(|d| counts(d, DELEGATIONS_COUNTED, "Gouvernorat", "Nombre"))
+        .transpose()?;
+    let imada_rows = sources
+        .imadas
+        .map(|d| counts(d, IMADAS_COUNTED, "Gouvernorat", "Nombre"))
+        .transpose()?;
+    let listed_rows = sources.listed.map(listed_delegations).transpose()?;
+    let capital_rows = sources.capitals.map(capitals_of).transpose()?;
+
+    // **The spine decides which governorates exist, and in what order.**
+    //
+    // `counted` first because it is one row per governorate, nothing elided,
+    // and the only source whose name column is not also carrying prose. The
+    // rest are fallbacks in descending order of how well they name a
+    // governorate: `listed` names all 24 alongside its prose column, `imadas`
+    // is the same two-column shape as `counted`, and `capitals` is last because
+    // it is the one source with a **known misspelling** — it writes Tataouine
+    // as `Tatouine`, so a hierarchy spined on it carries that spelling in
+    // `name`. The join still finds every governorate either way: `key_of` maps
+    // the typo, and that is exactly why the fallback is acceptable rather than
+    // a reason to refuse.
+    let (spine_slug, spine): (&'static str, Vec<String>) = if let Some(rows) = counted_rows.as_ref()
+    {
+        (
+            DELEGATIONS_COUNTED,
+            rows.iter().map(|(name, _)| name.clone()).collect(),
+        )
+    } else if let Some(rows) = listed_rows.as_ref() {
+        (
+            DELEGATIONS_LISTED,
+            rows.iter().map(|(name, _, _)| name.clone()).collect(),
+        )
+    } else if let Some(rows) = imada_rows.as_ref() {
+        (
+            IMADAS_COUNTED,
+            rows.iter().map(|(name, _)| name.clone()).collect(),
+        )
+    } else if let Some(rows) = capital_rows.as_ref() {
+        (CAPITALS, rows.iter().map(|c| c.name.clone()).collect())
+    } else {
+        return Err(CrawlError::ShapeChanged {
+            describing: "at least one of the four administrative-division datasets",
+            selector: SOURCES.join(", "),
+            found: 0,
+            expected: 1,
+        });
+    };
 
     let mut by_key: BTreeMap<String, Governorate> = BTreeMap::new();
     let mut order: Vec<String> = Vec::with_capacity(GOVERNORATES);
 
-    for (name, count) in &counted_rows {
+    for name in &spine {
         let key = key_of(name);
         // **Two ways the spine can silently collapse, both now refused.**
         //
@@ -256,7 +345,7 @@ pub fn assemble(
         if key.is_empty() {
             return Err(CrawlError::ShapeChanged {
                 describing: "a governorate name this module can key on",
-                selector: format!("{DELEGATIONS_COUNTED} row `{name}`"),
+                selector: format!("{spine_slug} row `{name}`"),
                 found: 0,
                 expected: 1,
             });
@@ -264,9 +353,7 @@ pub fn assemble(
         if by_key.contains_key(&key) {
             return Err(CrawlError::ShapeChanged {
                 describing: "distinct governorate names",
-                selector: format!(
-                    "{DELEGATIONS_COUNTED} row `{name}` keys to `{key}`, already taken"
-                ),
+                selector: format!("{spine_slug} row `{name}` keys to `{key}`, already taken"),
                 found: by_key.len(),
                 expected: order.len() + 1,
             });
@@ -279,7 +366,7 @@ pub fn assemble(
                 also_spelled: Vec::new(),
                 delegation_names: Vec::new(),
                 delegations_listed: None,
-                delegations_counted: Some(*count),
+                delegations_counted: None,
                 imadas: None,
                 capital: None,
             },
@@ -292,20 +379,29 @@ pub fn assemble(
         }
     };
 
-    for (name, count) in &imada_rows {
+    // Every source merges the same way, the spine included — it contributes its
+    // figures here rather than during the rebuild above, so that no branch of
+    // the spine choice has to remember to fill one column in.
+    for (name, count) in counted_rows.iter().flatten() {
+        if let Some(row) = by_key.get_mut(&key_of(name)) {
+            row.delegations_counted = Some(*count);
+            note(row, name);
+        }
+    }
+    for (name, count) in imada_rows.iter().flatten() {
         if let Some(row) = by_key.get_mut(&key_of(name)) {
             row.imadas = Some(*count);
             note(row, name);
         }
     }
-    for (name, count, names) in &listed_rows {
+    for (name, count, names) in listed_rows.iter().flatten() {
         if let Some(row) = by_key.get_mut(&key_of(name)) {
             row.delegations_listed = Some(*count);
             row.delegation_names.clone_from(names);
             note(row, name);
         }
     }
-    for capital in &capital_rows {
+    for capital in capital_rows.iter().flatten() {
         if let Some(row) = by_key.get_mut(&key_of(&capital.name)) {
             row.capital = Some(capital.clone());
             note(row, &capital.name);
@@ -333,24 +429,48 @@ pub fn assemble(
         )
         .collect();
 
+    // A sum over an absent source is `None`, never `0`. The `is_some()` guard
+    // is what keeps those apart: `filter_map(..).sum()` over nothing is a
+    // perfectly well-typed zero, and zero delegations is a claim.
     let totals = Totals {
         governorates: governorates.len(),
-        delegations_listed: governorates
-            .iter()
-            .filter_map(|g| g.delegations_listed)
-            .sum(),
-        delegation_names: governorates.iter().map(|g| g.delegation_names.len()).sum(),
-        delegations_counted: governorates
-            .iter()
-            .filter_map(|g| g.delegations_counted)
-            .sum(),
-        imadas: governorates.iter().filter_map(|g| g.imadas).sum(),
+        delegations_listed: listed_rows.is_some().then(|| {
+            governorates
+                .iter()
+                .filter_map(|g| g.delegations_listed)
+                .sum()
+        }),
+        delegation_names: listed_rows
+            .is_some()
+            .then(|| governorates.iter().map(|g| g.delegation_names.len()).sum()),
+        delegations_counted: counted_rows.is_some().then(|| {
+            governorates
+                .iter()
+                .filter_map(|g| g.delegations_counted)
+                .sum()
+        }),
+        imadas: imada_rows
+            .is_some()
+            .then(|| governorates.iter().filter_map(|g| g.imadas).sum()),
     };
+
+    let present = [
+        listed_rows.is_some(),
+        counted_rows.is_some(),
+        imada_rows.is_some(),
+        capital_rows.is_some(),
+    ];
+    let read = SOURCES
+        .iter()
+        .zip(present)
+        .filter_map(|(slug, answered)| answered.then_some(*slug))
+        .collect();
 
     Ok(Divisions {
         governorates,
         totals,
         disagreements,
+        read,
     })
 }
 
@@ -562,16 +682,30 @@ mod tests {
     const IMADAS: &str = include_str!("../fixtures/interieur-imadas-counted-2026-08-17.html");
     const CAPS: &str = include_str!("../fixtures/interieur-capitals-2026-08-17.html");
 
-    fn built() -> Divisions {
+    fn recorded() -> [DatasetDetail; 4] {
         let base = InterieurClient::base().expect("base");
         let one = |html: &str, slug: &'static str| parse_detail(html, slug, &base).expect(slug);
-        assemble(
-            &one(LISTED, DELEGATIONS_LISTED),
-            &one(COUNTED, DELEGATIONS_COUNTED),
-            &one(IMADAS, IMADAS_COUNTED),
-            &one(CAPS, CAPITALS),
-        )
-        .expect("the four recorded pages assemble")
+        [
+            one(LISTED, DELEGATIONS_LISTED),
+            one(COUNTED, DELEGATIONS_COUNTED),
+            one(IMADAS, IMADAS_COUNTED),
+            one(CAPS, CAPITALS),
+        ]
+    }
+
+    fn all_four(pages: &[DatasetDetail; 4]) -> Sources<'_> {
+        let [listed, counted, imadas, capitals] = pages;
+        Sources {
+            listed: Some(listed),
+            counted: Some(counted),
+            imadas: Some(imadas),
+            capitals: Some(capitals),
+        }
+    }
+
+    fn built() -> Divisions {
+        let pages = recorded();
+        assemble(all_four(&pages)).expect("the four recorded pages assemble")
     }
 
     #[test]
@@ -625,8 +759,8 @@ mod tests {
     #[test]
     fn the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates() {
         let divisions = built();
-        assert_eq!(divisions.totals.delegations_listed, 264);
-        assert_eq!(divisions.totals.delegations_counted, 274);
+        assert_eq!(divisions.totals.delegations_listed, Some(264));
+        assert_eq!(divisions.totals.delegations_counted, Some(274));
         assert_eq!(divisions.disagreements.len(), 8);
 
         let mut spread = 0;
@@ -660,7 +794,8 @@ mod tests {
     fn the_smaller_delegation_dataset_names_exactly_as_many_as_it_counts() {
         let divisions = built();
         assert_eq!(
-            divisions.totals.delegation_names as u32, divisions.totals.delegations_listed,
+            divisions.totals.delegation_names.map(|n| n as u32),
+            divisions.totals.delegations_listed,
             "the prose column and the count column of {DELEGATIONS_LISTED} have diverged"
         );
     }
@@ -683,7 +818,7 @@ mod tests {
 
     #[test]
     fn the_imada_total_is_the_one_the_record_states() {
-        assert_eq!(built().totals.imadas, 2084);
+        assert_eq!(built().totals.imadas, Some(2084));
     }
 
     /// A workaround must not outlive the defect it works around.
@@ -762,13 +897,11 @@ mod tests {
             }
         }
 
-        let one = |html: &str, slug: &'static str| parse_detail(html, slug, &base).expect(slug);
-        let error = assemble(
-            &one(LISTED, DELEGATIONS_LISTED),
-            &detail,
-            &one(IMADAS, IMADAS_COUNTED),
-            &one(CAPS, CAPITALS),
-        )
+        let pages = recorded();
+        let error = assemble(Sources {
+            counted: Some(&detail),
+            ..all_four(&pages)
+        })
         .expect_err("24 unkeyable names must not assemble into 24 clones");
         let text = format!("{error}");
         assert!(text.contains("key on"), "{text}");
@@ -792,13 +925,11 @@ mod tests {
             }
         }
 
-        let one = |html: &str, slug: &'static str| parse_detail(html, slug, &base).expect(slug);
-        let error = assemble(
-            &one(LISTED, DELEGATIONS_LISTED),
-            &detail,
-            &one(IMADAS, IMADAS_COUNTED),
-            &one(CAPS, CAPITALS),
-        )
+        let pages = recorded();
+        let error = assemble(Sources {
+            counted: Some(&detail),
+            ..all_four(&pages)
+        })
         .expect_err("a duplicated governorate must not silently become one row");
         assert!(format!("{error}").contains("already taken"), "{error}");
     }
@@ -847,6 +978,172 @@ mod tests {
         let error = counts(&detail, DELEGATIONS_COUNTED, "Gouvernorat", "Nombre")
             .expect_err("23 governorates is not a national answer");
         assert!(format!("{error}").contains("23"), "{error}");
+    }
+
+    /// Three sources of four is an answer, not a `NotFound`.
+    ///
+    /// Every count on [`Governorate`] has been `Option` since the type was
+    /// written, and none of them could ever be `None`: `assemble` took all four
+    /// pages unconditionally and the tool `?`'d on each fetch, so one retired
+    /// dataset refused a call that three published ones could still answer.
+    ///
+    /// Each source is dropped in turn, including the spine. What must hold in
+    /// every case: 24 governorates, the dropped source's figures `None` rather
+    /// than zero, the other three intact, and `read` naming exactly who spoke.
+    #[test]
+    fn dropping_any_one_source_still_answers_from_the_other_three() {
+        let pages = recorded();
+        let full = all_four(&pages);
+
+        let without: [(&'static str, Sources<'_>); 4] = [
+            (
+                DELEGATIONS_LISTED,
+                Sources {
+                    listed: None,
+                    ..full
+                },
+            ),
+            (
+                DELEGATIONS_COUNTED,
+                Sources {
+                    counted: None,
+                    ..full
+                },
+            ),
+            (
+                IMADAS_COUNTED,
+                Sources {
+                    imadas: None,
+                    ..full
+                },
+            ),
+            (
+                CAPITALS,
+                Sources {
+                    capitals: None,
+                    ..full
+                },
+            ),
+        ];
+
+        for (dropped, sources) in without {
+            let divisions = assemble(sources).unwrap_or_else(|e| panic!("without {dropped}: {e}"));
+
+            assert_eq!(
+                divisions.governorates.len(),
+                GOVERNORATES,
+                "without {dropped}, the republic still has 24 governorates"
+            );
+            assert_eq!(
+                divisions.read.len(),
+                3,
+                "without {dropped}, exactly three sources answered: {:?}",
+                divisions.read
+            );
+            assert!(
+                !divisions.read.contains(&dropped),
+                "{dropped} did not answer and must not be listed as read"
+            );
+
+            // The dropped source's figures are absent, and absent is not zero.
+            let totals = divisions.totals;
+            match dropped {
+                DELEGATIONS_LISTED => {
+                    assert_eq!(totals.delegations_listed, None);
+                    assert_eq!(totals.delegation_names, None);
+                    assert_eq!(totals.delegations_counted, Some(274));
+                    assert!(
+                        divisions.disagreements.is_empty(),
+                        "with one delegation dataset there is nothing to disagree with"
+                    );
+                }
+                DELEGATIONS_COUNTED => {
+                    assert_eq!(totals.delegations_counted, None);
+                    assert_eq!(totals.delegations_listed, Some(264));
+                    assert!(divisions.disagreements.is_empty());
+                }
+                IMADAS_COUNTED => {
+                    assert_eq!(totals.imadas, None);
+                    assert_eq!(totals.delegations_counted, Some(274));
+                    assert_eq!(divisions.disagreements.len(), 8);
+                }
+                CAPITALS => {
+                    assert!(divisions.governorates.iter().all(|g| g.capital.is_none()));
+                    assert_eq!(totals.imadas, Some(2084));
+                    assert_eq!(divisions.disagreements.len(), 8);
+                }
+                other => panic!("unhandled source {other}"),
+            }
+        }
+    }
+
+    /// The spine falls back, and the answer is still 24 governorates.
+    ///
+    /// `CAPITALS` alone is the worst case worth naming: it is the only source
+    /// that misspells a governorate, so a hierarchy spined on it says
+    /// `Tatouine`. It is still 24 rows keyed the same way, which is the point —
+    /// the fallback degrades the spelling, not the identity.
+    #[test]
+    fn one_source_alone_is_still_twenty_four_governorates() {
+        let pages = recorded();
+        let [listed, counted, imadas, capitals] = &pages;
+
+        for (slug, sources) in [
+            (
+                DELEGATIONS_LISTED,
+                Sources {
+                    listed: Some(listed),
+                    ..Sources::default()
+                },
+            ),
+            (
+                DELEGATIONS_COUNTED,
+                Sources {
+                    counted: Some(counted),
+                    ..Sources::default()
+                },
+            ),
+            (
+                IMADAS_COUNTED,
+                Sources {
+                    imadas: Some(imadas),
+                    ..Sources::default()
+                },
+            ),
+            (
+                CAPITALS,
+                Sources {
+                    capitals: Some(capitals),
+                    ..Sources::default()
+                },
+            ),
+        ] {
+            let divisions = assemble(sources).unwrap_or_else(|e| panic!("{slug} alone: {e}"));
+            assert_eq!(
+                divisions.governorates.len(),
+                GOVERNORATES,
+                "{slug} alone should still name all 24"
+            );
+            assert_eq!(divisions.read, vec![slug]);
+            assert!(
+                divisions.disagreements.is_empty(),
+                "{slug} alone has nothing to disagree with"
+            );
+        }
+    }
+
+    /// Nothing at all is the one case with no hierarchy to return.
+    #[test]
+    fn no_source_at_all_is_an_error_rather_than_an_empty_hierarchy() {
+        let error = assemble(Sources::default())
+            .expect_err("zero governorates must never be returned as an answer");
+        let text = format!("{error}");
+        for slug in SOURCES {
+            assert!(
+                text.contains(slug),
+                "the refusal must name every dataset it tried: {text}"
+            );
+        }
     }
 
     #[test]

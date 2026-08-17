@@ -212,9 +212,19 @@ async fn the_administrative_hierarchy_joins_and_still_contradicts_itself() {
         );
     }
 
-    assert_eq!(data.delegations_listed_total, 264);
-    assert_eq!(data.delegations_counted_total, 274);
-    assert_eq!(data.imadas_total, 2084);
+    // All four answered, so every total is present. `Some` rather than a bare
+    // number is the whole of #64's O-1: the tool now serves three sources of
+    // four, and a total that is `None` says *"that dataset did not answer"*
+    // where a zero would have said "it publishes nothing".
+    assert_eq!(
+        data.sources_unavailable,
+        Vec::<String>::new(),
+        "all four division datasets should be answering"
+    );
+    assert_eq!(data.sources.len(), 4, "{:?}", data.sources);
+    assert_eq!(data.delegations_listed_total, Some(264));
+    assert_eq!(data.delegations_counted_total, Some(274));
+    assert_eq!(data.imadas_total, Some(2084));
 
     assert!(
         !data.disagreements.is_empty(),

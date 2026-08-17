@@ -27,7 +27,8 @@ mod mcp;
 
 pub use divisions::{
     CAPITALS, Capital, DELEGATIONS_COUNTED, DELEGATIONS_LISTED, Disagreement, Divisions,
-    GOVERNORATES, Governorate, IMADAS_COUNTED, SOURCES, Totals, assemble, names_governorate,
+    GOVERNORATES, Governorate, IMADAS_COUNTED, SOURCES, Sources, Totals, assemble,
+    names_governorate,
 };
 
 pub use environnement::{EXPECTED_WORKBOOKS, EnvironnementClient, HOST, OPEN_DATA_PAGE, Workbook};
