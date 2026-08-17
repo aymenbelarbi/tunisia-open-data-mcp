@@ -217,11 +217,28 @@ pub struct Divisions {
     /// then means *"not compared"*, not *"they agree"*, which is why
     /// [`Self::read`] travels with it.
     pub disagreements: Vec<Disagreement>,
-    /// The slugs that answered, in [`SOURCES`] order.
+    /// The slugs that answered **and joined**, in [`SOURCES`] order.
     ///
     /// Anything in [`SOURCES`] and not here contributed nothing, and every
-    /// figure it would have stated is [`None`] above rather than zero.
+    /// figure it would have stated is [`None`] above rather than zero. A source
+    /// can be absent from this list for two different reasons — it did not
+    /// answer, or it answered and matched no governorate — which
+    /// [`Self::joined`] tells apart.
     pub read: Vec<&'static str>,
+    /// How many of the governorates each source contributed a figure to.
+    ///
+    /// All four entries are always present, in [`SOURCES`] order, so a zero
+    /// here is a source that answered and joined to nothing — a spelling change
+    /// this module could not follow. That is worth reporting rather than
+    /// summing to zero.
+    pub joined: Vec<(&'static str, usize)>,
+    /// The source the governorate set, their order and their `name` came from.
+    ///
+    /// [`DELEGATIONS_COUNTED`] whenever it answered; see [`Sources`] for the
+    /// fallback order. Provenance should cite this rather than the first
+    /// element of [`Self::read`], which is in [`SOURCES`] order and is
+    /// therefore the *listing* dataset on the ordinary path.
+    pub spine: &'static str,
 }
 
 impl Divisions {
@@ -429,41 +446,63 @@ pub fn assemble(sources: Sources<'_>) -> Result<Divisions, CrawlError> {
         )
         .collect();
 
-    // A sum over an absent source is `None`, never `0`. The `is_some()` guard
-    // is what keeps those apart: `filter_map(..).sum()` over nothing is a
-    // perfectly well-typed zero, and zero delegations is a claim.
+    // **Gated on having contributed, not on having parsed.**
+    //
+    // A sum over an absent source is `None`, never `0` — that much was always
+    // the intent. But gating on `rows.is_some()` gated on the source *parsing*,
+    // and a source can parse 24 rows and join to none of them: `key_of` is how
+    // these datasets are matched, and the portal already spells six rows
+    // differently across the four. Rewriting `nombre-de-secteurs-par-gouvernorat`'s
+    // names to a form that keys differently — `Tunis` to `Gouvernorat de Tunis`
+    // — makes `assemble` return `Ok` with `imadas: Some(0)`, which is the exact
+    // confusion `Totals`'s own doc says it refuses. `enough()` cannot see it
+    // either: it counts source rows, never joins.
+    //
+    // So each total is `Some` only when at least one governorate actually
+    // carries a figure from that source, and [`Divisions::joined`] reports how
+    // many did.
+    let joined_listed = governorates
+        .iter()
+        .filter(|g| g.delegations_listed.is_some())
+        .count();
+    let joined_counted = governorates
+        .iter()
+        .filter(|g| g.delegations_counted.is_some())
+        .count();
+    let joined_imadas = governorates.iter().filter(|g| g.imadas.is_some()).count();
+    let joined_capitals = governorates.iter().filter(|g| g.capital.is_some()).count();
+
     let totals = Totals {
         governorates: governorates.len(),
-        delegations_listed: listed_rows.is_some().then(|| {
+        delegations_listed: (joined_listed > 0).then(|| {
             governorates
                 .iter()
                 .filter_map(|g| g.delegations_listed)
                 .sum()
         }),
-        delegation_names: listed_rows
-            .is_some()
+        delegation_names: (joined_listed > 0)
             .then(|| governorates.iter().map(|g| g.delegation_names.len()).sum()),
-        delegations_counted: counted_rows.is_some().then(|| {
+        delegations_counted: (joined_counted > 0).then(|| {
             governorates
                 .iter()
                 .filter_map(|g| g.delegations_counted)
                 .sum()
         }),
-        imadas: imada_rows
-            .is_some()
-            .then(|| governorates.iter().filter_map(|g| g.imadas).sum()),
+        imadas: (joined_imadas > 0).then(|| governorates.iter().filter_map(|g| g.imadas).sum()),
     };
 
-    let present = [
-        listed_rows.is_some(),
-        counted_rows.is_some(),
-        imada_rows.is_some(),
-        capital_rows.is_some(),
+    let joined: Vec<(&'static str, usize)> = vec![
+        (DELEGATIONS_LISTED, joined_listed),
+        (DELEGATIONS_COUNTED, joined_counted),
+        (IMADAS_COUNTED, joined_imadas),
+        (CAPITALS, joined_capitals),
     ];
-    let read = SOURCES
+    // `read` is what answered **and** contributed. A source that parsed and
+    // joined nothing is not a source of this answer, whatever it returned over
+    // HTTP.
+    let read = joined
         .iter()
-        .zip(present)
-        .filter_map(|(slug, answered)| answered.then_some(*slug))
+        .filter_map(|(slug, n)| (*n > 0).then_some(*slug))
         .collect();
 
     Ok(Divisions {
@@ -471,6 +510,8 @@ pub fn assemble(sources: Sources<'_>) -> Result<Divisions, CrawlError> {
         totals,
         disagreements,
         read,
+        joined,
+        spine: spine_slug,
     })
 }
 
@@ -1233,6 +1274,87 @@ mod tests {
                 "{slug} alone has nothing to disagree with"
             );
         }
+    }
+
+    /// A source that answers and joins to nothing is absent, not zero.
+    ///
+    /// `Totals`'s doc promises *"`None` means the dataset that states this
+    /// figure did not answer; it is never a zero"* — and the first version
+    /// gated each total on the source having **parsed**, never on it having
+    /// **contributed**. A source can do the first without the second: `key_of`
+    /// is how these four are matched, and the portal already spells six rows
+    /// differently across them. One spelling change and `imadas` became
+    /// `Some(0)` — a national imada count of zero, served as fact.
+    #[test]
+    fn a_source_that_joins_to_nothing_is_absent_rather_than_zero() {
+        let base = InterieurClient::base().expect("base");
+        let mut imadas = parse_detail(IMADAS, IMADAS_COUNTED, &base).expect("the recorded page");
+        for row in &mut imadas.tables.first_mut().expect("a table").rows {
+            if let Some(name) = row.first_mut() {
+                // A spelling this module cannot key to any spine row — not
+                // markup damage, just a different way of writing the same name.
+                *name = format!("Gouvernorat de {name} (region)");
+            }
+        }
+
+        let pages = recorded();
+        let divisions = assemble(Sources {
+            imadas: Some(&imadas),
+            ..all_four(&pages)
+        })
+        .expect("three sources still assemble, and the fourth is simply unmatched");
+
+        assert_eq!(
+            divisions.totals.imadas, None,
+            "an imada dataset that matched no governorate must not sum to zero"
+        );
+        assert!(
+            !divisions.read.contains(&IMADAS_COUNTED),
+            "a source that contributed nothing is not a source of this answer: {:?}",
+            divisions.read
+        );
+        assert_eq!(
+            divisions
+                .joined
+                .iter()
+                .find(|(slug, _)| *slug == IMADAS_COUNTED)
+                .map(|(_, n)| *n),
+            Some(0),
+            "`joined` is what tells `did not answer` apart from `answered and matched nothing`"
+        );
+        // The other three are untouched, so this is a hole rather than a
+        // collapse.
+        assert_eq!(divisions.totals.delegations_counted, Some(274));
+        assert_eq!(divisions.governorates.len(), GOVERNORATES);
+    }
+
+    /// Provenance must cite the spine, not the first source in `SOURCES` order.
+    #[test]
+    fn the_spine_is_the_counted_dataset_whenever_it_answers() {
+        let pages = recorded();
+        assert_eq!(
+            assemble(all_four(&pages)).expect("assembles").spine,
+            DELEGATIONS_COUNTED
+        );
+
+        // And `read`'s first element is *not* the spine on that path — which is
+        // exactly why citing `read.first()` put the 264 listing on a result
+        // whose headline is 274.
+        let divisions = assemble(all_four(&pages)).expect("assembles");
+        assert_eq!(divisions.read.first().copied(), Some(DELEGATIONS_LISTED));
+        assert_ne!(divisions.read.first().copied(), Some(divisions.spine));
+
+        let [_, _, _, capitals] = &pages;
+        assert_eq!(
+            assemble(Sources {
+                capitals: Some(capitals),
+                ..Sources::default()
+            })
+            .expect("capitals alone assemble")
+            .spine,
+            CAPITALS,
+            "the spine follows the fallback chain, and provenance follows the spine"
+        );
     }
 
     /// Nothing at all is the one case with no hierarchy to return.

@@ -599,8 +599,8 @@ pub fn parse_detail_in(
     // **Four of the 210 detail pages publish a real data table in a `<table>`
     // that carries no `id` at all**, so the selector above found none and this
     // function reported the page as metadata-only. Two of them are the portal's
-    // best reference data: the 263-row directory of every Tunisian municipality
-    // and the 141-row list of municipal arrondissements. Measured 2026-08-17;
+    // best reference data: the 262-row directory of every Tunisian municipality
+    // and the 140-row list of municipal arrondissements. Measured 2026-08-17;
     // the server was telling a model, with confidence, that data it publishes
     // does not exist.
     //
@@ -941,7 +941,7 @@ mod tests {
 
         let table = detail.tables.first().unwrap_or_else(|| {
             panic!(
-                "no table found on a page that publishes 263 rows of them — this is the \
+                "no table found on a page that publishes 262 rows of them — this is the \
                  defect, and the server reports it to a model as `the portal holds only \
                  its metadata`"
             )
@@ -949,7 +949,7 @@ mod tests {
 
         assert!(
             table.rows.len() > 200,
-            "found a table with {} rows; the municipality directory has 263, so this is \
+            "found a table with {} rows; the municipality directory has 262, so this is \
              probably the two-column metadata strip rather than the data",
             table.rows.len()
         );

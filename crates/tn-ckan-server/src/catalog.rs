@@ -455,7 +455,7 @@ pub const ORPHANED_HOSTS: &[(&str, &str)] = &[
     (
         "agridata.tn",
         "the bare hostname does not answer. The same paths answer under \
-         `catalog.agridata.tn`, which this family reads — 5 of 8 sampled — but substituting \
+         `catalog.agridata.tn`, which this family reads — 24 of all 53, counted in full — but substituting \
          a host the publisher did not write would be inventing provenance, so the URL is \
          left as published (53 resources, measured 2026-08-17)",
     ),

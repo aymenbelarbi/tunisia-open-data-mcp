@@ -74,7 +74,7 @@ pub use id::{DocumentId, DocumentKind};
 pub use identity::ServerIdentity;
 pub use instrument::dispatch;
 pub use portable::portable;
-pub use text::{fold, text_caveats};
+pub use text::{accent_variants, fold, text_caveats};
 pub use window::{Window, documented, next_offset};
 
 /// Shorthand for a tool body that may fail.

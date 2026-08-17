@@ -24,10 +24,15 @@
 //! # Every decision here carries the query that produced it, in full
 //!
 //! That is the point, and it is what was missing. This file's own first live
-//! run made the case better than the argument does: two of the five checks it
-//! then had failed, and **both failures were in the checks, not in the
-//! portals**. (It has seven now — the road-safety archive check and the
-//! full-catalogue coverage check came later.)
+//! run made the case better than the argument does: two of the checks it then
+//! had failed, and **both failures were in the checks, not in the portals**.
+//!
+//! This sentence used to state how many checks there are. It has been wrong
+//! three times — *five*, then *six*, then *seven* — each time because a check
+//! was added and the prose was not. A doc comment cannot count the `#[test]`
+//! attributes below it, so the number is gone rather than corrected a fourth
+//! time. **A figure nothing can check does not belong in a file about figures
+//! nothing can check.**
 //!
 //! - `listagriculturalcooperatives` was reopened on "14 datasets across 13 of
 //!   24 governorates". The prose named the query that *failed* — unaccented
@@ -88,7 +93,7 @@
     clippy::print_stdout
 )]
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use tn_ckan_client::{CkanClient, CkanClientConfig, SearchQuery};
 use tn_html_crawl::{InterieurMcpServer, SearchArgs};
@@ -701,5 +706,176 @@ async fn a_datastore_only_design_would_still_reach_almost_none_of_the_catalog() 
          Measured at 3.72% on 2026-08-17, and the argument for putting file ingestion in a \
          shared crate — `read_tabular_resource`, the flagship path, RECON § 2.3 — rests on it \
          being small. At this level that argument needs re-making rather than re-measuring."
+    );
+}
+
+// -------------------------------------------- the accent trap, made mechanical
+
+/// How many respellings of one query this will probe before it stops.
+///
+/// A cap, not a sample: [`respellings`] enumerates in a fixed order, so the
+/// dropped variants are the tail of a deterministic list rather than a random
+/// subset — and [`the_recorded_queries_are_not_beaten_by_their_own_accents`]
+/// prints how many it dropped. A cap that truncates silently is the defect this
+/// file exists about.
+const MAX_RESPELLINGS: usize = 40;
+
+/// Every single-accent respelling of a query's search terms.
+///
+/// The accent table itself is `tn_mcp_common::accent_variants`, beside `fold`.
+/// It started here and `one_implementation.rs` failed the build for it —
+/// *"these files carry their own accent map"* — which was the right call for a
+/// reason its heuristic could not state: unfolding is one fact about French and
+/// belongs wherever folding is.
+///
+/// What stays here is the CKAN half. Field prefixes (`text:`) and boolean
+/// operators (`AND`, `OR`) are left alone: respelling those produces a query
+/// that fails to parse rather than a query that finds more.
+fn respellings(query: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let words: Vec<&str> = query.split_whitespace().collect();
+
+    for (index, word) in words.iter().enumerate() {
+        if matches!(*word, "AND" | "OR" | "NOT") {
+            continue;
+        }
+        // `text:mutuelle` → prefix `text:`, term `mutuelle`.
+        let (prefix, term) = word.split_once(':').map_or(("", *word), |(field, rest)| {
+            (word.get(..field.len() + 1).unwrap_or_default(), rest)
+        });
+
+        for respelt in tn_mcp_common::accent_variants(term) {
+            let rebuilt: Vec<String> = words
+                .iter()
+                .enumerate()
+                .map(|(at, w)| {
+                    if at == index {
+                        format!("{prefix}{respelt}")
+                    } else {
+                        (*w).to_owned()
+                    }
+                })
+                .collect();
+            out.push(rebuilt.join(" "));
+        }
+    }
+    out
+}
+
+/// **No recorded query is beaten by a respelling of its own terms.**
+///
+/// # The defect this is for
+///
+/// #62's second item — *"fold accents in measurement, not just at runtime"* —
+/// was the last of its four left open, and the note on it said no guard existed
+/// that could fail on the thing it names. That was wrong, and worth saying
+/// plainly: the reasoning was that `fold` only *removes* accents, so folding a
+/// query cannot discover the accented spelling the query missed. True, and
+/// beside the point. **The portal can be asked instead.**
+///
+/// `listagriculturalcooperatives` was refused on *"the portal holds one
+/// cooperative dataset"*. `q=cooperative` returns 1. `q=coopérative` returns 3.
+/// `q=text:mutuelle` returns 14, and the tool exists. The defect is not that the
+/// query had no accents — it is that **a differently-spelt query would have
+/// returned more, and nobody ran it.**
+///
+/// So that is what this runs. For every query above, every single-accent
+/// respelling of every search term, asserting the recorded query is no narrower
+/// than any of them. Under `q=cooperative` this fails, naming `coopérative` and
+/// the 1-versus-3. Under [`COOPERATIVES`] it passes, because `mutuelle` has no
+/// accented respelling the portal indexes.
+///
+/// # Why it does not simply demand accent-free queries
+///
+/// [`PETROLEUM`] is `text:petrole OR text:pétrole OR text:hydrocarbure` — a
+/// query that deliberately carries both spellings. Folding it would *narrow*
+/// it. Any rule of the form "queries must be unaccented" would condemn the one
+/// query in this file that got accents right. The property that actually
+/// matters is breadth, and breadth is measurable.
+#[tokio::test]
+#[ignore = "runs ~80 extra searches across two portals; run deliberately"]
+async fn the_recorded_queries_are_not_beaten_by_their_own_accents() {
+    // **Each query against the portal it was measured on.** The first draft of
+    // this test ran all four against `catalog.data.gov.tn` and passed — while
+    // `COOPERATIVES` belongs to agridata, where `text:mutuelle` returns 14
+    // against the national catalogue's 15. It measured a different portal from
+    // the one the decision rests on, which is the error this whole file exists
+    // to stop, committed inside the check written to stop it. Caught only
+    // because two checks in this file printed different counts for one query.
+    let mut clients: BTreeMap<&str, CkanClient> = BTreeMap::new();
+    for host in ["catalog.agridata.tn", "catalog.data.gov.tn"] {
+        if let Some(client) = portal(host).await {
+            clients.insert(host, client);
+        }
+    }
+
+    let mut beaten: Vec<String> = Vec::new();
+    let mut probed = 0_usize;
+    let mut dropped = 0_usize;
+
+    for (name, query, host) in [
+        ("COOPERATIVES", COOPERATIVES, "catalog.agridata.tn"),
+        ("CONTRACTS", CONTRACTS, "catalog.data.gov.tn"),
+        ("PETROLEUM", PETROLEUM, "catalog.data.gov.tn"),
+        ("ADDRESSES", ADDRESSES, "catalog.data.gov.tn"),
+    ] {
+        let Some(client) = clients.get(host) else {
+            println!("{name}: {host} is not answering; skipping this query");
+            continue;
+        };
+        let Some(recorded) = count(client, query).await else {
+            println!("{name}: the portal did not answer; skipping this query");
+            continue;
+        };
+
+        let variants = respellings(query);
+        let skipped = variants.len().saturating_sub(MAX_RESPELLINGS);
+        let probing: Vec<&String> = variants.iter().take(MAX_RESPELLINGS).collect();
+        dropped += skipped;
+        println!(
+            "{name} on {host}: `{query}` → {recorded} datasets; probing {} respellings{}",
+            probing.len(),
+            if skipped > 0 {
+                format!(", {skipped} past the cap not probed")
+            } else {
+                String::new()
+            }
+        );
+
+        for variant in &probing {
+            let Some(found) = count(client, variant.as_str()).await else {
+                continue;
+            };
+            probed += 1;
+            if found > recorded {
+                println!("  BEATEN  `{variant}` → {found} > {recorded}");
+                beaten.push(format!(
+                    "  {name} on {host}: `{query}` returns {recorded}, but `{variant}` \
+                     returns {found}"
+                ));
+            }
+        }
+    }
+
+    println!("\n  {probed} respellings probed, {dropped} past the cap");
+
+    assert!(
+        beaten.is_empty(),
+        "\nA recorded query is narrower than a respelling of its own terms:\n\n{}\n\n\
+         This is the accent trap that closed `listagriculturalcooperatives` wrongly. \
+         Recorded 2026-08-17: `q=cooperative` returned 1 and `q=coopérative` returned 3, so \
+         a refusal written from the first number described a spelling rather than a subject. \
+         (Both have since drifted — the catalogue is live — which is why the check runs the \
+         queries instead of quoting them.) Widen the query to cover the spellings the portal \
+         indexes — `{PETROLEUM}` is the shape — and re-record the figure it produces, in the \
+         document the decision lives in.\n",
+        beaten.join("\n")
+    );
+
+    assert!(
+        probed > 0,
+        "no respelling was probed at all, so this asserted nothing. Either every query lost \
+         its accent-bearing letters, or no portal answered — check the output above rather \
+         than trusting the green."
     );
 }

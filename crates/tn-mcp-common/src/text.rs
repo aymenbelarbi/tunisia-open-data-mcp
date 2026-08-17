@@ -221,3 +221,108 @@ mod tests {
         );
     }
 }
+
+/// French accents, per plain letter — the fact [`fold`] discards.
+///
+/// Not every accent in the language: the ones that appear in Tunisian
+/// open-data titles, which are French administrative prose. `ç` is here for the
+/// same reason as the acutes — *services* and *française* are everywhere and a
+/// cedilla is the same class of trap.
+const ACCENTS: [(char, &[char]); 6] = [
+    ('e', &['é', 'è', 'ê', 'ë']),
+    ('a', &['à', 'â']),
+    ('u', &['ù', 'û', 'ü']),
+    ('i', &['î', 'ï']),
+    ('o', &['ô']),
+    ('c', &['ç']),
+];
+
+/// Every single-accent respelling of one word — [`fold`] run backwards.
+///
+/// # Why this lives next to `fold` rather than where it is used
+///
+/// It was first written inside `decisions_live.rs`, and
+/// `one_implementation.rs` failed the build for it: *"these files carry their
+/// own accent map"*. That guard exists because three copies of accent
+/// **folding** once disagreed, and the heuristic that catches a copy cannot
+/// tell a copy from an inverse. It was right anyway — the accent table is one
+/// fact about French, and a project that keeps its folding in one place should
+/// keep its unfolding there too.
+///
+/// # One substitution at a time
+///
+/// The full accent neighbourhood of a word is exponential and mostly nonsense.
+/// The defect this exists for — a subject counted under `cooperative` when the
+/// portal indexes `coopérative` — needs exactly one letter, and one letter is
+/// what a French writer actually differs by.
+///
+/// ```
+/// let variants = tn_mcp_common::accent_variants("cooperative");
+/// assert!(variants.contains(&"coopérative".to_owned()));
+/// assert!(variants.contains(&"cooperàtive".to_owned()));
+/// // Never the word itself, and never two accents at once.
+/// assert!(!variants.contains(&"cooperative".to_owned()));
+/// assert!(!variants.contains(&"coopérativé".to_owned()));
+/// // Every variant folds back to what it came from, which is the invariant
+/// // that makes this `fold`'s inverse rather than a second opinion about it.
+/// assert!(variants.iter().all(|v| tn_mcp_common::fold(v) == "cooperative"));
+/// ```
+#[must_use]
+pub fn accent_variants(word: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for (position, letter) in word.char_indices() {
+        let Some((_, accented)) = ACCENTS.iter().find(|(plain, _)| *plain == letter) else {
+            continue;
+        };
+        for variant in *accented {
+            let mut respelt = String::with_capacity(word.len() + 2);
+            respelt.push_str(word.get(..position).unwrap_or_default());
+            respelt.push(*variant);
+            respelt.push_str(word.get(position + letter.len_utf8()..).unwrap_or_default());
+            out.push(respelt);
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod accent_variant_tests {
+    use super::{accent_variants, fold};
+
+    /// The invariant that makes this the inverse of `fold` rather than a second
+    /// opinion about accents.
+    ///
+    /// If a variant folded to something else, the two tables would have drifted
+    /// — which is the failure `one_implementation.rs` was written for, and the
+    /// reason this function sits in this file.
+    #[test]
+    fn every_variant_folds_back_to_the_word_it_came_from() {
+        for word in [
+            "cooperative",
+            "petrole",
+            "energie",
+            "securite",
+            "adresse",
+            "mutuelle",
+            "francaise",
+        ] {
+            let variants = accent_variants(word);
+            assert!(!variants.is_empty(), "`{word}` has accentable letters");
+            for variant in &variants {
+                assert_eq!(
+                    fold(variant),
+                    word,
+                    "`{variant}` does not fold back to `{word}`, so the accent table and \
+                     `fold` disagree"
+                );
+                assert_ne!(variant, word, "a variant that changes nothing");
+            }
+        }
+    }
+
+    #[test]
+    fn a_word_with_no_accentable_letter_has_no_variants() {
+        assert!(accent_variants("").is_empty());
+        assert!(accent_variants("SMSA").is_empty());
+    }
+}

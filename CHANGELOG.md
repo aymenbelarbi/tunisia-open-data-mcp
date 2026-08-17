@@ -2,6 +2,119 @@
 
 ## Unreleased
 
+### Fixed — the fixes for #64 were reviewed the same way, and ten of them were wrong
+
+Five reviewers over the four commits above. **Ten defects, all in code written hours
+earlier to prevent the class of defect they belong to.** The four in `#64 O-1`'s new
+optional-source path are the ones a caller would have seen:
+
+- **A source that answered and joined to nothing summed to `Some(0)`.** Totals were gated on
+  the source having *parsed*, never on it having *contributed* — and `key_of` is how these
+  four datasets are matched, with six rows already spelt differently across them. One
+  spelling change and the tool serves a national imada count of **zero**, which is the exact
+  confusion `Totals`'s own doc says it refuses. Gated on contribution now, with
+  `Divisions::joined` reporting how many governorates each source reached and a caveat when
+  one reaches none.
+- **The headline caveat announced disagreement whenever both datasets answered — including
+  when they agree.** *"The two delegation datasets disagree … differing in 0 of the 24
+  governorates"*, contradicting itself in one sentence, on the day the ministry fixes the
+  thing this tool was built to report.
+- **And announced *"only one answered"* when neither did**, calling unchecked figures that
+  do not exist.
+- **The refusal message was formatted and discarded.** It went through
+  `crate::mcp::to_failure`, which attaches its suggestion **only** on the `SoftNotFound`
+  arm; every error `assemble` returns is a `ShapeChanged`. So a portal that was simply down
+  reached the caller as `UpstreamRejected`, *not retryable*, described as *"the page markup
+  changed and the parser needs updating"* — advice under which a model does not retry a site
+  that is merely having a bad afternoon.
+- **Provenance cited the 264 listing as the source of the 274 headline.** The first fix
+  replaced an unconditional citation of the delegation-count dataset with `read.first()`,
+  and `read` is in `SOURCES` order, whose first element is the listing. One wrong citation
+  swapped for another, on the path that actually runs. It cites the spine now.
+- **Portal text reached the model unsanitised inside error messages.** `ShapeChanged` embeds
+  the page's own header cells; the `Sanitiser` was applied to results and not to refusals,
+  which is the half a hostile page would use. Fixed in `mcp.rs` so every server gets it, and
+  whitespace is collapsed there too — `Budget::sanitize_text` keeps `\n` deliberately,
+  correct for a dataset description and wrong for a one-sentence error.
+
+And four in the liveness rework, three of which were introduced by the fix itself:
+
+- **`max(probe, family)` under-counts a split sample.** The two instruments are asked about
+  the same twelve URLs and can succeed on different ones — a host mixing `http://` and
+  `https://` splits them by construction. Six and six on disjoint halves is a host that
+  served all twelve, reported as six. Counted per URL now.
+- **The "two independent samples" were one sample run twice.** The second sample offset by
+  `len / (take * 2)`, which is **zero for every host under 24 URLs**; two of the recorded
+  hosts hold exactly 20. It takes the unsampled URLs first now, and where a host is too
+  small for that it says plainly that the second pass is a retry in time, not a different
+  selection.
+- **The sampler could never look at the last 1/12 of any host.** `i * len / take` starts each
+  bucket at its left edge, so a 1,200-URL host had its final hundred structurally
+  unreachable. Midpoints now.
+- **The agridata host correction was a literal string replace**, so a URL it failed to match
+  — an uppercase scheme, a port — was fetched unrewritten, refused for being plaintext, and
+  counted against the portal. Parsed now, and anything unrewritable is dropped and reported
+  rather than blamed.
+
+Two of the review's own conclusions were wrong and are recorded because the corrections are
+the interesting part: `tried.max(1)` was already superseded, and the sanitiser does **not**
+strip newlines — it keeps them on purpose. The first guard written for that asserted the
+absence of `\n` written as an escaped backslash inside an ordinary string, so it tested a
+two-character sequence nothing touches and stayed green with the sanitiser removed entirely.
+**A guard written to catch guards that cannot fail could not fail.**
+
+### Fixed — a recoverability claim that was sampling luck, and 263 against 262
+
+**`agridata.tn` is 45% recoverable, not "roughly two thirds".** The finding that those
+resources answer under `catalog.agridata.tn` was recorded from a sample of **eight** — 5 of
+8 — and the guard written for it asserted more than half. Counting **all 53**: 24 answer.
+Fewer than half, so the guard's threshold was one the population never met, and it had been
+passing on which twelve URLs happened to be drawn. Two draws during this work gave 7/12 and
+4/12 around that true 45%. There are only 53 URLs, so the check now fetches every one and
+the sampling question does not arise.
+
+**And `annuaire-des-municipalites` was 263 rows in two files and 262 in two others.** The
+`<tr>`-versus-rows correction landed in `REVERIFY` and `divisions.rs` — including the
+caller-facing `deeper_levels` strings — while `interieur.rs` and the changelog kept the
+header-inclusive figure. So the tool told a model 262 while the parser comment that produced
+the number said 263, and one of those 263s was an assertion message that interpolates
+`rows.len()` and then names a different number as the expectation. Corrected to 262 and 140;
+the only guard on either was `rows.len() > 200`, which both satisfy.
+
+### Added — the accent trap is now mechanical, and the liveness bar is measured (#62, #64)
+
+**Two things were left open with "no good guard exists". Both were wrong.**
+
+**#62 item 2 — fold accents in measurement.** The reasoning against a guard was that `fold`
+only *removes* accents, so folding a query cannot discover the accented spelling the query
+missed. True, and beside the point: **the portal can be asked instead.**
+`the_recorded_queries_are_not_beaten_by_their_own_accents` generates every single-accent
+respelling of every term in every recorded decision query and asserts the recorded query is
+no narrower than any of them. Under `q=cooperative` it fails, naming `coopérative` and the
+count it returns — which is exactly how `listagriculturalcooperatives` was refused wrongly.
+Under `text:mutuelle` it passes. It does not demand accent-free queries, because
+`text:petrole OR text:pétrole OR text:hydrocarbure` is the query in this file that got
+accents *right*, and any such rule would condemn it.
+
+The accent table lives in `tn_mcp_common::accent_variants`, beside `fold`, because
+`one_implementation.rs` failed the build when it did not — *"these files carry their own
+accent map"*. That guard was written for three copies of accent **folding** that disagreed,
+and its heuristic cannot tell a copy from an inverse; it was right anyway. A unit test
+asserts every generated variant folds back to the word it came from, which is what makes the
+two tables one fact rather than two opinions.
+
+Its first version ran all four queries against `catalog.data.gov.tn` while `COOPERATIVES`
+belongs to agridata — measuring a different portal from the one the decision rests on, in
+the check written to stop exactly that. Caught only because two tests in the file printed
+different counts for the same query, 14 against 15.
+
+**#64 O-2 — the serving floor.** The first fix replaced *"at least one body"* with a
+constant, nine of twelve, and the honest note on it was that nine was a judgement with no
+evidence. It is gone. Each host is now held to **the ratio it was itself recorded at**, less
+a one-URL tolerance, and a host that falls short is **re-sampled** before it is condemned —
+which is what lets the tolerance be one URL rather than an invented band. All three serving
+hosts measure 12/12, so the bar is 11, and the run prints it beside what each host did.
+
 ### Changed — a refusal that rested on an assertion now rests on a measurement (#62)
 
 #62 asks for three things alongside the `decisions_live.rs` suite that closed its item 4:
@@ -330,7 +443,7 @@ measurement instead. A second reason none is reachable: every URL on all four is
 and plaintext is permitted only for openculture and INS, so those entries protect access to
 nothing twice over.
 
-**One slice is recoverable and is deliberately not recovered.** 5 of 8 sampled `agridata.tn`
+**One slice is partly recoverable and is deliberately not recovered.** 24 of all 53 `agridata.tn`
 URLs answer under `catalog.agridata.tn` — same path, same UUIDs, only the hostname wrong in
 the catalogue's metadata. Substituting a host the publisher did not write would be inventing
 provenance, so the URL is served as published and the alternative is named in the sentence.
@@ -485,8 +598,8 @@ abbreviated query is not evidence any more than a missing one is. `MCP-08 § 0.1
 `parse_detail` selected `table[id^='datatable']`. Four of the portal's 210 detail pages
 publish a real data table in a `<table>` that carries **no `id` at all**, so the parser saw
 none and `get_interior_dataset` told callers *"this dataset's page publishes neither a table
-nor a file; the portal holds only its metadata"* — for the **263-row directory of every
-Tunisian municipality** and the 141-row list of municipal arrondissements.
+nor a file; the portal holds only its metadata"* — for the **262-row directory of every
+Tunisian municipality** and the 140-row list of municipal arrondissements.
 
 Telling a model, with confidence, that published data does not exist is the failure this
 crate is written to avoid.
@@ -540,7 +653,7 @@ the most complete reference data on the interior portal (#60).
 
 `parse_detail` requires `table[id^='datatable']`. Four of the portal's 210 pages publish a
 real data table in a `<table>` with no `id`, so the server told callers *"the portal holds
-only its metadata"* for the 263-row directory of every Tunisian municipality and the 141-row
+only its metadata"* for the 262-row directory of every Tunisian municipality and the 140-row
 list of municipal arrondissements. Tracked as **#58** — the precise failure this project
 says it exists to prevent.
 

@@ -59,9 +59,16 @@
 //!
 //! # One of them is recoverable, and is deliberately not recovered here
 //!
-//! **5 of 8 sampled `agridata.tn` URLs answer 200 when the host is corrected to
-//! `catalog.agridata.tn`** — same path, same UUIDs. Roughly two thirds of those
-//! 53 are alive behind a hostname the catalogue got wrong.
+//! **24 of the 53 `agridata.tn` URLs answer 200 when the host is corrected to
+//! `catalog.agridata.tn`** — same path, same UUIDs. That is **45%, counted in
+//! full rather than sampled.**
+//!
+//! It was recorded as *"5 of 8 sampled … roughly two thirds"*, and the guard
+//! written for it asserted more than half. Both came from a sample of eight.
+//! Enumerating all 53 gives 24 — fewer than half, so the guard's own threshold
+//! was one the population never met, and it had been passing on the luck of
+//! which twelve were drawn. There are only 53; this now checks every one of
+//! them and the sampling question does not arise.
 //!
 //! This code does not rewrite them. A client that silently substitutes a host
 //! the publisher did not write is inventing provenance, and the whole point of
@@ -84,9 +91,16 @@
 //!    *at least one body*. `catalog.agridata.tn` holds 1,627 resources, a third
 //!    of this catalogue; at one-of-twelve it kept its recorded verdict and
 //!    passed green with roughly 1,500 files unreachable. A host must now clear
-//!    [`SERVING_FLOOR`], and anything between that and zero is
-//!    [`Verdict::Degraded`], which matches no recorded value and therefore
-//!    always fails.
+//!    **the ratio it was itself recorded at** ([`SERVING`]), and anything
+//!    between that and zero is [`Verdict::Degraded`], which matches no recorded
+//!    value and therefore always fails.
+//!
+//!    The first version of this fix used a constant — nine of twelve — and the
+//!    honest note on it was that nine was a **judgement with no evidence
+//!    behind it**. It is gone. The bar is each host's own measurement, the only
+//!    remaining judgement is a one-URL tolerance, and a host short of the bar is
+//!    **re-sampled** before it is condemned: one bad five minutes at a ministry
+//!    website is not data loss, and two independent shortfalls are.
 //! 2. **A host below 20 resources was skipped, recorded or not.** Two of the
 //!    hosts above sit at exactly 20, so one dropped resource stopped them being
 //!    checked while `ORPHANED_HOSTS` went on warning callers about them.
@@ -133,21 +147,13 @@ const WORTH_SAMPLING: usize = 20;
 /// a third less against government websites.
 const SAMPLE: usize = 12;
 
-/// How much of its sample a host must serve to still count as serving.
-///
-/// **Nine of twelve.** Every serving host measured 12/12 on 2026-08-17 through
-/// whichever client can reach it, and 18/20 on the earlier twenty-URL pass, so
-/// this allows three failures — the "a single 403 or timeout is weather"
-/// tolerance the [`Verdict::Serves`] doc claims, made a number instead of a
-/// sentiment. Below it the host is [`Verdict::Degraded`] and the test fails.
-const SERVING_FLOOR: usize = 9;
-
 /// What a host was measured to do on 2026-08-17.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Verdict {
-    /// At least [`SERVING_FLOOR`] of the sample returned a body.
+    /// The host served at least as much of its sample as it was recorded
+    /// serving, less the one-URL tolerance in [`required_of`].
     Serves,
-    /// Some of the sample answered, but fewer than [`SERVING_FLOOR`].
+    /// Some of the sample answered, but materially less than recorded.
     ///
     /// **This variant is the whole of #64 O-2.** `Serves` used to mean *at
     /// least one* body, on the reasoning that the question was "dead or not
@@ -158,52 +164,78 @@ enum Verdict {
     /// asserted them, and a guard that cannot fail reads as coverage.
     ///
     /// Nothing is ever *recorded* as `Degraded`. It exists to match no recorded
-    /// value, so measuring it is always a failure that names the ratio.
+    /// value, so measuring it is always a failure that names both samples.
     Degraded,
-    /// No sampled URL returned a body, from either client.
+    /// No sampled URL returned a body, from either client, in either sample.
     Dead,
 }
 
-/// Classify a host from what the two instruments got back.
+/// Hosts this test expects to serve, **with the ratio each was measured at**.
 ///
-/// The larger of the two counts, not their sum: they sample the same twelve
-/// URLs, so adding them would let six-of-twelve from each read as twelve. Which
-/// instrument answered is a property of the host's scheme and trust chain — see
-/// [`serves`] — not of how alive it is.
-fn verdict_for(probe_live: usize, family_live: usize, tried: usize) -> Verdict {
-    let live = probe_live.max(family_live);
-    if live == 0 {
-        Verdict::Dead
-    } else if live * SAMPLE >= SERVING_FLOOR * tried.max(1) {
-        Verdict::Serves
-    } else {
-        Verdict::Degraded
-    }
-}
-
-/// Hosts this test expects to serve. The dead ones are **not** listed here —
-/// they are read from `tn_ckan_server::ORPHANED_HOSTS`, the list that ships.
+/// The dead ones are not listed here — they are read from
+/// `tn_ckan_server::ORPHANED_HOSTS`, the list that ships. Two hand-typed lists
+/// with nothing binding them is the defect this repository exists to catch, and
+/// the first version of this file had exactly that.
 ///
-/// Two hand-typed lists with nothing binding them is the defect this repository
-/// exists to catch, and the first version of this file had exactly that: a
-/// `RECORDED` here and an `ORPHANED_HOSTS` in `catalog.rs`, each a copy of the
-/// same measurement. Deleting a host from the shipped list would have left this
-/// guard still checking it and still passing, while callers stopped being warned.
-const SERVING: &[&str] = &[
-    "catalog.agridata.tn",
-    "catalog.data.gov.tn",
-    "www.openculture.gov.tn",
+/// # Why a ratio and not a global floor
+///
+/// The first fix for #64 O-2 replaced *"at least one body"* with a constant —
+/// nine of twelve — and the honest note on it was that **nine was a judgement
+/// with no evidence behind it.** Two measurements existed (12/12 today, 18/20
+/// on the earlier twenty-URL pass) and the constant was neither.
+///
+/// So the bar is each host's own measurement, and the only judgement left is
+/// the one-URL tolerance in [`required_of`] — which is small enough to state in
+/// a sentence and defend: *one 403 in twelve is weather*. Everything else about
+/// the threshold is now data.
+const SERVING: &[(&str, usize, usize)] = &[
+    // Reached only by the family's client: TunTrust, which the bare probe
+    // cannot evaluate. See `answers_at_all`.
+    ("catalog.agridata.tn", 12, 12),
+    ("catalog.data.gov.tn", 12, 12),
+    ("www.openculture.gov.tn", 12, 12),
 ];
+
+/// How many of `tried` a host must serve to still count as serving.
+///
+/// Its recorded ratio, scaled to this sample, **less one URL**. That tolerance
+/// is the whole of the judgement: a single 403 or timeout against a ministry
+/// website is weather, and two consecutive samples both short of the bar is
+/// not — see [`serves`], which takes the second sample rather than failing on
+/// the first.
+///
+/// Never zero: a host recorded as serving that answers nothing is `Dead`, and
+/// that transition is reported by the `changed` list rather than tolerated
+/// here.
+fn required_of(recorded_live: usize, recorded_tried: usize, tried: usize) -> usize {
+    if recorded_tried == 0 || tried == 0 {
+        return 0;
+    }
+    // Round up before subtracting, so a recorded 18/20 asks for 11 of 12 rather
+    // than 10: the rounding must not quietly widen the tolerance past one URL.
+    let scaled = (recorded_live * tried).div_ceil(recorded_tried);
+    scaled.saturating_sub(1).max(1)
+}
 
 /// The full classification: the serving hosts above, plus every host the shipped
 /// `ORPHANED_HOSTS` warns about.
 fn recorded() -> BTreeMap<&'static str, Verdict> {
-    let mut all: BTreeMap<&'static str, Verdict> =
-        SERVING.iter().map(|h| (*h, Verdict::Serves)).collect();
+    let mut all: BTreeMap<&'static str, Verdict> = SERVING
+        .iter()
+        .map(|(host, _, _)| (*host, Verdict::Serves))
+        .collect();
     for (host, _) in tn_ckan_server::ORPHANED_HOSTS {
         all.insert(host, Verdict::Dead);
     }
     all
+}
+
+/// The ratio a host was recorded serving, if it was recorded serving at all.
+fn recorded_ratio(host: &str) -> Option<(usize, usize)> {
+    SERVING
+        .iter()
+        .find(|(name, _, _)| *name == host)
+        .map(|(_, live, tried)| (*live, *tried))
 }
 
 #[allow(
@@ -284,13 +316,81 @@ async fn resource_urls_by_host(
 /// wrong in a narrow band: `step_by(len / SAMPLE)` degenerates to a stride of 1
 /// for every length below `SAMPLE * 2`, so a host with 23 URLs was sampled as
 /// its first 12 — the exact bias the function exists to avoid, at exactly the
-/// sizes O-3 makes newly reachable. Picking `i * len / take` is an even spread
-/// at any length, and is the whole list when the list is shorter than `SAMPLE`.
+/// sizes O-3 makes newly reachable. See [`sampled_indices`] for where the
+/// replacement was wrong in turn.
 fn sample(urls: &[String]) -> Vec<&String> {
-    let take = SAMPLE.min(urls.len());
-    (0..take)
-        .filter_map(|i| urls.get(i * urls.len() / take))
+    sampled_indices(urls.len())
+        .filter_map(|i| urls.get(i))
         .collect()
+}
+
+/// The **midpoint** of each of `take` equal buckets.
+///
+/// `i * len / take` — what this was first written as — starts every bucket at
+/// its left edge, so index 0 is always sampled and **the last `len / take` URLs
+/// never are**: for a 1,200-URL host the final hundred were structurally
+/// unreachable, which is a blind spot rather than a spread. `(2i+1) * len /
+/// (2 * take)` lands inside each bucket instead, so the first and last URLs are
+/// as likely to be looked at as any other.
+fn sampled_indices(len: usize) -> impl Iterator<Item = usize> {
+    let take = SAMPLE.min(len);
+    (0..take).map(move |i| (2 * i + 1) * len / (2 * take))
+}
+
+/// A second sample, taking the URLs the first one did not.
+///
+/// Used only when a host falls short of what it was recorded serving. Failing
+/// on one twelve-URL sample would turn a ministry website's bad five minutes
+/// into a red suite; failing twice will not, and a host that really has
+/// degraded fails both. That is what lets [`required_of`]'s tolerance stay at a
+/// single URL instead of an invented band.
+///
+/// # What "independent" is worth here, exactly
+///
+/// The first version shifted the spread by half a stride —
+/// `len / (take * 2)`, which is **zero for every host under 24 URLs**. It
+/// returned the identical twelve URLs, so the two samples the verdict rests on
+/// were one sample run twice, and the doc calling them near-disjoint described
+/// something that only happened on the large hosts. Two of the recorded hosts
+/// hold exactly 20.
+///
+/// So this takes unsampled URLs first, and falls back to sampled ones only when
+/// there are not enough left. When a host holds `SAMPLE` URLs or fewer the two
+/// passes are necessarily the same URLs, and the second is then a **retry in
+/// time** rather than a different selection: still a real test of weather, and
+/// not a test of which URLs were picked. That is the whole of what it claims.
+fn resample(urls: &[String]) -> Vec<&String> {
+    let take = SAMPLE.min(urls.len());
+    if take == 0 {
+        return Vec::new();
+    }
+    let first: std::collections::BTreeSet<usize> = sampled_indices(urls.len()).collect();
+    let unsampled: Vec<usize> = (0..urls.len()).filter(|i| !first.contains(i)).collect();
+
+    let mut chosen: Vec<usize> = Vec::with_capacity(take);
+    if !unsampled.is_empty() {
+        let want = take.min(unsampled.len());
+        for i in 0..want {
+            if let Some(index) = unsampled.get((2 * i + 1) * unsampled.len() / (2 * want)) {
+                chosen.push(*index);
+            }
+        }
+    }
+    chosen.sort_unstable();
+    chosen.dedup();
+
+    // Short lists: top up from the first sample rather than return fewer URLs,
+    // so the two readings share a denominator and `required_of` compares like
+    // with like.
+    for index in sampled_indices(urls.len()) {
+        if chosen.len() >= take {
+            break;
+        }
+        if !chosen.contains(&index) {
+            chosen.push(index);
+        }
+    }
+    chosen.iter().filter_map(|i| urls.get(*i)).collect()
 }
 
 /// The roots this family vendors, so a probe trusts what the family trusts.
@@ -329,8 +429,8 @@ const TUNTRUST: &[u8] = include_bytes!("../../tn-http/assets/tuntrust-services-c
 /// measures the prober.
 ///
 /// The resolution is that neither instrument sees everything and their blind
-/// spots do not overlap — see [`serves`].
-async fn answers_at_all(urls: &[String]) -> (usize, usize) {
+/// spots do not overlap — see [`read_sample`].
+fn probe_client() -> Option<reqwest::Client> {
     let mut builder = reqwest::Client::builder().timeout(std::time::Duration::from_secs(25));
     for pem in [SECTIGO, TUNTRUST] {
         match reqwest::Certificate::from_pem(pem) {
@@ -338,29 +438,43 @@ async fn answers_at_all(urls: &[String]) -> (usize, usize) {
             Err(e) => panic!("a vendored root stopped parsing: {e}"),
         }
     }
-    let Ok(client) = builder.build() else {
-        return (0, 0);
-    };
-    let mut live = 0;
-    let mut tried = 0;
-    for url in sample(urls) {
-        tried += 1;
-        if let Ok(response) = client.get(url).send().await
-            && response.status().is_success()
-        {
-            live += 1;
-        }
-    }
-    (live, tried)
+    builder.build().ok()
 }
 
-/// Ask both clients, and let either one settle it.
+/// One sample of one host, through both instruments.
+#[derive(Debug, Clone, Copy)]
+struct Reading {
+    /// URLs where **either** instrument returned a body.
+    ///
+    /// Counted per URL, not as `max(probe, family)`. The two instruments are
+    /// asked about the same twelve URLs and can succeed on different ones — a
+    /// host publishing a mix of `http://` and `https://` splits them by
+    /// construction, since the family refuses plaintext per host while the probe
+    /// does not. `max` then reports the larger half and calls a host that served
+    /// every URL degraded. A union cannot do that, and is the honest answer to
+    /// "did the host serve this file".
+    live: usize,
+    /// What the bare probe got.
+    probe: usize,
+    /// What this family's client got.
+    family: usize,
+    /// How many URLs were attempted.
+    tried: usize,
+}
+
+impl Reading {
+    fn live(self) -> usize {
+        self.live
+    }
+}
+
+/// Ask both clients, and let either one settle it — twice, if the first is bad.
 ///
 /// Their blind spots are disjoint, which is the only reason this works:
 ///
 /// | | plain `http://` | a TunTrust host | allowlisted, ordinary TLS |
 /// |---|---|---|---|
-/// | the probe | reaches it | **cannot** — see [`answers_at_all`] | reaches it |
+/// | the probe | reaches it | **cannot** — see [`probe_client`] | reaches it |
 /// | this family | refuses: plaintext | reaches it | reaches it |
 ///
 /// So a host counts as dead only when **both** come back empty. Taking whichever
@@ -368,10 +482,129 @@ async fn answers_at_all(urls: &[String]) -> (usize, usize) {
 /// host served one, not which client asked. Both numbers are printed so a reader
 /// can see which instrument answered — and where they disagree is exactly where
 /// an allowlist entry or a TLS rule is doing the refusing rather than the portal.
-async fn serves(host: &str, urls: &[String]) -> (usize, usize, usize, Option<String>) {
-    let (live, tried) = answers_at_all(urls).await;
-    let (ours, _, error) = this_family_would_fetch(host, urls).await;
-    (live, tried, ours, error)
+///
+/// # The second sample
+///
+/// Taken **only** when a host recorded as serving comes back short of
+/// [`required_of`], and only when it came back with something. Two reasons:
+///
+/// - A host that answers nothing on twelve URLs from both instruments is not
+///   having a bad five minutes, and twelve more requests at it is twelve more
+///   timeouts.
+/// - A host that is merely short might be. Failing the suite on one sample
+///   would make a ministry website's bad five minutes look like data loss;
+///   requiring two independent shortfalls is what lets the tolerance in
+///   `required_of` stay at a single URL rather than a made-up band.
+async fn serves(
+    host: &str,
+    urls: &[String],
+    recorded: Option<(usize, usize)>,
+) -> (Reading, Option<Reading>, Option<String>) {
+    let chosen = sample(urls);
+    let (first, error) = read_sample(host, &chosen).await;
+
+    let short_of_record = recorded.is_some_and(|(live, tried)| {
+        first.live() > 0 && first.live() < required_of(live, tried, first.tried)
+    });
+    let second = if short_of_record {
+        Some(read_sample(host, &resample(urls)).await.0)
+    } else {
+        None
+    };
+    (first, second, error)
+}
+
+/// Ask both instruments about **each URL**, and union per URL.
+///
+/// The two used to run as separate loops returning separate totals, combined
+/// afterwards with `max`. That is wrong whenever they succeed on different
+/// members of the same sample — which a host with mixed `http://` and
+/// `https://` URLs produces by construction, because the family refuses
+/// plaintext for a host while the probe does not. Six-and-six on disjoint
+/// halves is a host that served all twelve, and `max` called it six.
+///
+/// One loop, one denominator, and the per-instrument counts kept for the
+/// report: where they disagree is exactly where an allowlist entry or a TLS
+/// rule is doing the refusing rather than the portal.
+async fn read_sample(host: &str, chosen: &[&String]) -> (Reading, Option<String>) {
+    let probe = probe_client();
+    let family = family_client(host);
+    let mut first_error = family
+        .is_none()
+        .then(|| "no client could be built for this host".to_owned());
+
+    let mut reading = Reading {
+        live: 0,
+        probe: 0,
+        family: 0,
+        tried: 0,
+    };
+
+    for url in chosen {
+        let Ok(parsed) = Url::parse(url) else {
+            continue;
+        };
+        reading.tried += 1;
+        let mut answered = false;
+
+        if let Some(client) = probe.as_ref()
+            && let Ok(response) = client.get(parsed.clone()).send().await
+            && response.status().is_success()
+        {
+            reading.probe += 1;
+            answered = true;
+        }
+
+        if let Some(client) = family.as_ref() {
+            match client.get_bytes(&parsed).await {
+                Ok(bytes) if !bytes.is_empty() => {
+                    reading.family += 1;
+                    answered = true;
+                }
+                Ok(_) => {}
+                Err(e) => {
+                    if first_error.is_none() {
+                        first_error = Some(e.to_string());
+                    }
+                }
+            }
+        }
+
+        if answered {
+            reading.live += 1;
+        }
+    }
+
+    (reading, first_error)
+}
+
+/// Classify a host from its readings and what it was recorded doing.
+///
+/// A host with no recorded serving ratio — every host in `ORPHANED_HOSTS`, and
+/// any host new to the catalogue — is [`Verdict::Serves`] the moment it returns
+/// one body. That is deliberate: the only question asked of a dead host is
+/// *has it come back*, and one body answers it. The ratio bar exists to catch a
+/// **serving** host rotting, which is a different question.
+fn verdict_for(
+    first: Reading,
+    second: Option<Reading>,
+    recorded: Option<(usize, usize)>,
+) -> Verdict {
+    let readings: Vec<Reading> = std::iter::once(first).chain(second).collect();
+    if readings.iter().all(|r| r.live() == 0) {
+        return Verdict::Dead;
+    }
+    let Some((recorded_live, recorded_tried)) = recorded else {
+        return Verdict::Serves;
+    };
+    if readings
+        .iter()
+        .any(|r| r.live() >= required_of(recorded_live, recorded_tried, r.tried))
+    {
+        Verdict::Serves
+    } else {
+        Verdict::Degraded
+    }
 }
 
 /// **Would this family fetch these files?** All the policy, deliberately.
@@ -381,38 +614,13 @@ async fn serves(host: &str, urls: &[String]) -> (usize, usize, usize, Option<Str
 /// anyway, because every one of their URLs is `http://` and only openculture
 /// and INS are permitted plaintext. Those allowlist entries protect access to
 /// nothing twice over.
-async fn this_family_would_fetch(host: &str, urls: &[String]) -> (usize, usize, Option<String>) {
-    let Ok(client) = PortalClient::for_host(
+fn family_client(host: &str) -> Option<PortalClient> {
+    PortalClient::for_host(
         host,
         HostAllowlist::portal_family(),
         PortalClientConfig::default(),
-    ) else {
-        return (
-            0,
-            0,
-            Some("no client could be built for this host".to_owned()),
-        );
-    };
-
-    let mut live = 0;
-    let mut tried = 0;
-    let mut first_error = None;
-    for url in sample(urls) {
-        let Ok(parsed) = Url::parse(url) else {
-            continue;
-        };
-        tried += 1;
-        match client.get_bytes(&parsed).await {
-            Ok(bytes) if !bytes.is_empty() => live += 1,
-            Ok(_) => {}
-            Err(e) => {
-                if first_error.is_none() {
-                    first_error = Some(e.to_string());
-                }
-            }
-        }
-    }
-    (live, tried, first_error)
+    )
+    .ok()
 }
 
 /// The classification, re-run.
@@ -450,28 +658,38 @@ async fn every_resource_host_still_does_what_it_was_recorded_doing() {
             continue;
         }
 
-        let (live, tried, ours, error) = serves(host, urls).await;
-        let verdict = verdict_for(live, ours, tried);
+        let bar = recorded_ratio(host);
+        let (first, second, error) = serves(host, urls, bar).await;
+        let verdict = verdict_for(first, second, bar);
         if verdict == Verdict::Dead {
             dead_resources += urls.len();
         }
+
+        // The bar this host had to clear, printed beside what it did — so a
+        // reader can see the threshold rather than infer it, and so a `Serves`
+        // that only just cleared is visible before it becomes a `Degraded`.
+        let expected = bar.map_or_else(
+            || "any".to_owned(),
+            |(live, tried)| format!("{}+", required_of(live, tried, first.tried)),
+        );
         println!(
-            "  probe {live:>2}/{tried:<2} · this family {ours:>2}/{tried:<2}   {:>5} resources   \
-             {host:<28} {verdict:?} {}",
+            "  probe {:>2}/{:<2} · family {:>2}/{:<2} · need {expected:<4} {:>5} resources   \
+             {host:<28} {verdict:?} {}{}",
+            first.probe,
+            first.tried,
+            first.family,
+            first.tried,
             urls.len(),
-            error.as_deref().unwrap_or("")
+            error.as_deref().unwrap_or(""),
+            second.map_or_else(String::new, |r| format!(
+                " [resampled: probe {}/{}, family {}/{}]",
+                r.probe, r.tried, r.family, r.tried
+            )),
         );
 
         match was {
             Some(was) if was != verdict => {
-                changed.push((
-                    host.clone(),
-                    was,
-                    verdict,
-                    urls.len(),
-                    live.max(ours),
-                    tried,
-                ));
+                changed.push((host.clone(), was, verdict, urls.len(), first, second));
             }
             Some(_) => {}
             None => unclassified.push((host.clone(), urls.len(), verdict)),
@@ -504,14 +722,23 @@ async fn every_resource_host_still_does_what_it_was_recorded_doing() {
          this file records. A host that *started* is better news and still needs acting on \
          — issue #59's caveats and the allowlist notes were written for a host that served \
          nothing, and they should come out rather than sit there being wrong.\n\
-         `Degraded` is neither: the host still answers, on less than {SERVING_FLOOR} of \
-         {SAMPLE}. Nothing is recorded as `Degraded`, so measuring it always lands here — \
-         decide whether the host has begun to rot or the sample caught a bad hour, and \
-         re-run before changing anything.\n",
+         `Degraded` is neither: the host still answers, but on less than the ratio `SERVING` \
+         records for it, **on two independent samples**. One short sample is weather and is \
+         not reported here at all. Nothing is ever recorded as `Degraded`, so measuring it \
+         always lands in this list — the figures below are what it served both times.\n",
         changed
             .iter()
-            .map(|(host, was, now, n, live, tried)| format!(
-                "  {host} ({n} resources): recorded {was:?}, measured {now:?} at {live}/{tried}"
+            .map(|(host, was, now, n, first, second)| format!(
+                "  {host} ({n} resources): recorded {was:?}, measured {now:?}\n    \
+                 first  probe {}/{}, family {}/{}{}",
+                first.probe,
+                first.tried,
+                first.family,
+                first.tried,
+                second.map_or_else(String::new, |r| format!(
+                    "\n    second probe {}/{}, family {}/{}",
+                    r.probe, r.tried, r.family, r.tried
+                )),
             ))
             .collect::<Vec<_>>()
             .join("\n")
@@ -574,24 +801,64 @@ async fn the_agridata_apex_resources_still_answer_under_the_catalog_hostname() {
     // client refuses for that host, so it measured 0 of 12 and blamed the
     // portal. `catalog.agridata.tn` serves TLS; that is why this family reads
     // it at all.
+    //
+    // **Parsed, not string-replaced.** A literal `u.replace("http://agridata.tn/", …)`
+    // silently leaves alone any URL it does not match — an uppercase scheme, a
+    // port, a host with a trailing dot — and that URL is then fetched
+    // unrewritten, refused by the family for being plaintext, and counted
+    // against the recovery ratio as though the portal had failed. A URL this
+    // cannot rewrite is not evidence either way, so it is dropped and said out
+    // loud.
+    let mut unrewritable = 0_usize;
     let corrected: Vec<String> = urls
         .iter()
-        .map(|u| {
-            u.replace("http://agridata.tn/", "https://catalog.agridata.tn/")
-                .replace("https://agridata.tn/", "https://catalog.agridata.tn/")
+        .filter_map(|u| {
+            let mut parsed = Url::parse(u).ok()?;
+            if parsed.set_scheme("https").is_err() {
+                unrewritable += 1;
+                return None;
+            }
+            if parsed.set_host(Some("catalog.agridata.tn")).is_err() {
+                unrewritable += 1;
+                return None;
+            }
+            let _ = parsed.set_port(None);
+            Some(parsed.to_string())
         })
         .collect();
-    let (live, tried, _) = this_family_would_fetch("catalog.agridata.tn", &corrected).await;
+    if unrewritable > 0 {
+        println!("  {unrewritable} URLs could not be rewritten and are not counted either way");
+    }
+    if corrected.is_empty() {
+        println!("no `agridata.tn` URL could be rewritten; skipping rather than concluding");
+        return;
+    }
+
+    // **Every one, not a sample.** 53 URLs is a population, and sampling it
+    // was how this check came to assert a threshold the population does not
+    // meet: two draws of twelve gave 7/12 and 4/12 around a true 24/53.
+    let all: Vec<&String> = corrected.iter().collect();
+    let (reading, _) = read_sample("catalog.agridata.tn", &all).await;
+    let (live, tried) = (reading.live, reading.tried);
     println!(
         "  {live}/{tried} of {} answer once the host is corrected",
         urls.len()
     );
 
+    // Recorded 24 of 53. A quarter of that either way is drift worth reading;
+    // anything less is the portal being a portal. **Not "more than half"** —
+    // that was the old bar, it was never met by the population, and it survived
+    // only because twelve URLs were drawn instead of fifty-three.
+    let recorded_live = 24_usize;
+    let recorded_of = 53_usize;
+    let expected = recorded_live * tried / recorded_of.max(1);
+    let allowed = expected / 4 + 2;
     assert!(
-        live * 2 > tried,
-        "only {live} of {tried} `agridata.tn` resources answer under `catalog.agridata.tn`. \
-         Recorded 2026-08-17: 5 of 8. The claim that most of this slice is recoverable is \
-         what justifies naming it in a caveat rather than treating it as lost, so if it no \
-         longer holds the caveat should say something else."
+        live.abs_diff(expected) <= allowed,
+        "{live} of {tried} `agridata.tn` resources answer under `catalog.agridata.tn`; \
+         {expected} ± {allowed} was expected from the recorded 24 of 53 (45%, counted in \
+         full on 2026-08-17). This slice being *partly* recoverable is what justifies \
+         naming it in a caveat rather than treating it as lost — if the share has moved, \
+         the caveat in `catalog.rs` should say what it says now, and this figure with it."
     );
 }

@@ -727,23 +727,44 @@ impl InterieurMcpServer {
         let (sources, unavailable) =
             division_sources(&listed, &counted, &imadas, &capitals, &mut clean);
 
-        // **The refusal must not be in the wrong words.** These slugs come from
-        // this crate, not from the caller, and the shared failure mapper ends
-        // every message with *"Check the slug with `search_interior_datasets`"*.
-        // On a soft-404 that told a model to re-check a slug it never supplied,
-        // for a dataset the ministry had renamed or withdrawn — advice that
-        // cannot be acted on, attached to a failure that is ours.
+        // **The refusal must not be in the wrong words, and it was.**
+        //
+        // This called `crate::mcp::to_failure` with a carefully written second
+        // argument — and that mapper attaches its second argument *only* on the
+        // `SoftNotFound` arm. Every error `assemble` returns is a
+        // `ShapeChanged`, so the whole message naming which datasets failed and
+        // why was formatted and thrown away, and a total portal outage reached
+        // the caller as `UpstreamRejected`, **not retryable**, described as
+        // *"the page markup changed and the parser needs updating"*. A model
+        // told that does not retry a site that is merely down.
+        //
+        // The two cases are told apart here rather than in `CrawlError`,
+        // because the distinction is local knowledge: if every source failed to
+        // *fetch*, nothing was parsed and this is availability. If some source
+        // answered and `assemble` still refused, that is drift, and
+        // `to_failure`'s wording for it is the right one.
         let divisions = crate::divisions::assemble(sources).map_err(|error| {
-            crate::mcp::to_failure(
-                &error,
-                &format!(
-                    "This tool joins four fixed datasets and it could not use any of them: \
-                     {}. The slugs are built in, not something you passed, so there is \
-                     nothing to correct in the call. `get_interior_dataset` on any of them \
-                     will show what the portal is serving.",
-                    unavailable.join("; ")
-                ),
-            )
+            if unavailable.len() == crate::divisions::SOURCES.len() {
+                ToolFailure::new(
+                    ToolErrorKind::PortalUnavailable,
+                    format!(
+                        "none of the four datasets this tool joins could be read: {}",
+                        unavailable.join("; ")
+                    ),
+                )
+                .suggesting(
+                    "The slugs are built into this server, not something you passed, so there \
+                     is nothing to correct in the call. The ministry's site answers \
+                     intermittently — retry shortly, or call `get_interior_dataset` on any of \
+                     those slugs to see what it is serving for them.",
+                )
+            } else {
+                crate::mcp::to_failure(
+                    &error,
+                    "This tool joins four fixed datasets and the slugs are built in, not \
+                     something you passed.",
+                )
+            }
         })?;
 
         let wanted = args.governorate.as_deref();
@@ -837,37 +858,41 @@ impl InterieurMcpServer {
                 .collect(),
         };
 
-        // The disagreement caveat is the tool's headline, and it can only be
-        // written when both datasets answered. With one of them missing there
-        // is nothing to compare, and saying "they disagree in 0 governorates"
-        // would report an absent comparison as an agreement.
-        let mut caveats = Vec::new();
-        match (
-            answer.delegations_listed_total,
-            answer.delegations_counted_total,
-        ) {
-            (Some(listed_total), Some(counted_total)) => caveats.push(Caveat::PartialCoverage {
-                detail: format!(
-                    "the portal's two delegation datasets disagree: \
-                     `{}` sums to {listed_total} and `{}` sums to {counted_total}, differing in \
-                     {} of the 24 governorates. Neither is corrected here. A third dataset, \
-                     `secteurs-territoriaux-par-gouvernorat-et-delegation`, has one row per \
-                     delegation and has 274 of them — but only on the portal's Arabic page, \
-                     which this server does not read.",
-                    crate::divisions::DELEGATIONS_LISTED,
-                    crate::divisions::DELEGATIONS_COUNTED,
-                    answer.disagreements.len(),
-                ),
-            }),
-            _ => caveats.push(Caveat::PartialCoverage {
-                detail: format!(
-                    "only one of the portal's two delegation datasets answered, so the \
-                     delegation figures here are unchecked. The two normally disagree — 264 \
-                     against 274 — and `disagreements` is empty because nothing was compared, \
-                     not because they agree. See `sources_unavailable`: {}.",
-                    unavailable.join("; ")
-                ),
-            }),
+        // The disagreement caveat is the tool's headline, and there are four
+        // states it has to tell apart. Two of them were being described by a
+        // sentence written for a different one:
+        //
+        // - both answered and they differ — the recorded case, and the only one
+        //   the word "disagree" belongs in;
+        // - both answered and they **agree**, which is the ministry fixing the
+        //   thing this tool exists to report. The old text said "disagree …
+        //   differing in 0 of the 24 governorates", contradicting itself in one
+        //   sentence, on the day the good news arrived;
+        // - one answered, so nothing was compared;
+        // - **neither** answered, where the old text still asserted that one
+        //   had, and called figures unchecked that do not exist.
+        let mut caveats = vec![Caveat::PartialCoverage {
+            detail: delegation_caveat(
+                answer.delegations_listed_total,
+                answer.delegations_counted_total,
+                answer.disagreements.len(),
+                &unavailable,
+            ),
+        }];
+
+        // A source that answered and matched no governorate is neither present
+        // nor missing, and it is the one case a caller cannot see from
+        // `sources` and `sources_unavailable` alone.
+        for (slug, joined) in &divisions.joined {
+            if *joined == 0 && !unavailable.iter().any(|u| u.contains(slug)) {
+                caveats.push(Caveat::PartialCoverage {
+                    detail: format!(
+                        "`{slug}` answered but matched none of the 24 governorates, so every \
+                         figure it states is missing from this result. Its names have probably \
+                         changed spelling in a way this join cannot follow."
+                    ),
+                });
+            }
         }
         if !unavailable.is_empty() {
             caveats.push(Caveat::PartialCoverage {
@@ -888,14 +913,17 @@ impl InterieurMcpServer {
         });
         caveats.extend(crate::environnement_server::text_caveats(&clean));
 
-        // Provenance names a page that was actually read. Naming
-        // `DELEGATIONS_COUNTED` unconditionally would cite, as the source of an
-        // answer, the one dataset that failed to produce it.
-        let cited = divisions
-            .read
-            .first()
-            .copied()
-            .unwrap_or(crate::divisions::DELEGATIONS_COUNTED);
+        // Provenance names the **spine** — the dataset the governorate set,
+        // their order and their `name` spelling all come from.
+        //
+        // Naming `DELEGATIONS_COUNTED` unconditionally would have cited, as the
+        // source of an answer, the one dataset that failed to produce it. But
+        // the first fix for that took `read.first()`, and `read` is in `SOURCES`
+        // order — whose first element is the *listing* dataset. On the ordinary
+        // all-four-answered path that cited the 264 listing as the provenance of
+        // a result whose headline is 274. One wrong citation was swapped for
+        // another, on the path that actually runs.
+        let cited = divisions.spine;
 
         Ok(Json(
             ResultEnvelope::for_portal(
@@ -1109,6 +1137,68 @@ fn to_failure(error: CrawlError) -> ToolFailure {
     crate::mcp::to_failure(&error, "Check the slug with `search_interior_datasets`.")
 }
 
+/// The headline caveat, from the four states the two delegation datasets can be
+/// in.
+///
+/// # Why this is a function
+///
+/// It has to tell four states apart and a single sentence was covering three of
+/// them, two of them wrongly:
+///
+/// - **Both answered and differ** — the recorded case, and the only one the
+///   word *disagree* belongs in.
+/// - **Both answered and agree.** That is the ministry fixing the thing this
+///   tool exists to report, and the old text greeted it with *"the two
+///   delegation datasets disagree … differing in 0 of the 24 governorates"* —
+///   contradicting itself in one sentence, on the day the good news arrived.
+/// - **One answered**, so nothing was compared.
+/// - **Neither answered**, where the old text still asserted that one had, and
+///   called *unchecked* figures that do not exist.
+///
+/// Pulled out of the tool because the tool needs a portal and this needs four
+/// arguments, which is the difference between a case nobody tests and four
+/// cases that are.
+fn delegation_caveat(
+    listed_total: Option<u32>,
+    counted_total: Option<u32>,
+    disagreements: usize,
+    unavailable: &[String],
+) -> String {
+    match (listed_total, counted_total) {
+        (Some(listed), Some(counted)) if disagreements > 0 => format!(
+            "the portal's two delegation datasets disagree: `{}` sums to {listed} and `{}` \
+             sums to {counted}, differing in {disagreements} of the 24 governorates. Neither \
+             is corrected here. A third dataset, \
+             `secteurs-territoriaux-par-gouvernorat-et-delegation`, has one row per delegation \
+             and has 274 of them — but only on the portal's Arabic page, which this server \
+             does not read.",
+            crate::divisions::DELEGATIONS_LISTED,
+            crate::divisions::DELEGATIONS_COUNTED,
+        ),
+        (Some(listed), Some(counted)) => format!(
+            "the portal's two delegation datasets now **agree**, at {listed} and {counted}, in \
+             every one of the 24 governorates. They differed by ten when this tool was built, \
+             which is why it returns both figures separately — that shape is now carrying no \
+             weight, and is worth revisiting rather than reading as evidence of care."
+        ),
+        (None, None) => format!(
+            "**neither** of the portal's two delegation datasets answered, so this result \
+             carries no delegation figures at all: `delegations_listed_total` and \
+             `delegations_counted_total` are absent rather than zero, and every governorate \
+             below is missing both. `disagreements` is empty because nothing was compared. \
+             What did not answer: {}.",
+            unavailable.join("; ")
+        ),
+        _ => format!(
+            "only one of the portal's two delegation datasets answered, so the delegation \
+             figures here are unchecked. The two normally disagree — 264 against 274 — and \
+             `disagreements` is empty because nothing was compared, not because they agree. \
+             See `sources_unavailable`: {}.",
+            unavailable.join("; ")
+        ),
+    }
+}
+
 /// Reduce four fetch outcomes to what [`crate::divisions::assemble`] can read,
 /// and what the caller is told did not answer.
 ///
@@ -1295,6 +1385,93 @@ mod tests {
             !divisions
                 .read
                 .contains(&crate::divisions::DELEGATIONS_LISTED)
+        );
+    }
+
+    /// The headline caveat says what happened, in all four states.
+    ///
+    /// Two of these were wrong: agreement was announced as *"disagree …
+    /// differing in 0"*, and a total delegation outage was announced as *"only
+    /// one answered"*. Both are sentences a model would repeat.
+    #[test]
+    fn the_delegation_caveat_never_describes_a_state_that_did_not_happen() {
+        let missing = vec!["`nombre-de-delegations-par-gouvernorat` (404)".to_owned()];
+
+        let differ = delegation_caveat(Some(264), Some(274), 8, &[]);
+        assert!(differ.contains("disagree"), "{differ}");
+        assert!(differ.contains("differing in 8"), "{differ}");
+
+        // The good news. This is the ministry fixing the disagreement the tool
+        // was shaped around, and it must not be reported as the disagreement.
+        let agree = delegation_caveat(Some(264), Some(264), 0, &[]);
+        assert!(
+            !agree.contains("disagree"),
+            "agreement announced as disagreement: {agree}"
+        );
+        assert!(agree.contains("agree"), "{agree}");
+        assert!(
+            agree.contains("revisiting"),
+            "if they agree, the two-figure shape is carrying nothing and the caveat should \
+             say so: {agree}"
+        );
+
+        let neither = delegation_caveat(None, None, 0, &missing);
+        assert!(
+            !neither.contains("only one"),
+            "neither dataset answered, and this claims one did: {neither}"
+        );
+        assert!(neither.contains("neither"), "{neither}");
+        assert!(
+            neither.contains("absent rather than zero"),
+            "the caller has to be told the figures are missing, not zero: {neither}"
+        );
+
+        let one = delegation_caveat(Some(264), None, 0, &missing);
+        assert!(one.contains("only one"), "{one}");
+        assert!(
+            one.contains("not because they agree"),
+            "an empty `disagreements` means *not compared* here: {one}"
+        );
+    }
+
+    /// A total outage is retryable and says so; drift is not.
+    ///
+    /// The first version routed both through `crate::mcp::to_failure`, whose
+    /// second argument is attached **only** on the `SoftNotFound` arm — so the
+    /// whole message naming which datasets failed was formatted and discarded,
+    /// and a site that was merely down reached the caller as
+    /// `UpstreamRejected`, not retryable, described as a page that had been
+    /// redesigned. A model told that does not retry.
+    #[test]
+    fn a_portal_outage_is_not_reported_as_a_redesigned_page() {
+        let nothing_answered = CrawlError::ShapeChanged {
+            describing: "at least one of the four administrative-division datasets",
+            selector: crate::divisions::SOURCES.join(", "),
+            found: 0,
+            expected: 1,
+        };
+
+        // What `to_failure` does with it — the trap, asserted so the next
+        // person to reach for it here sees why it is not used.
+        let through_the_mapper = crate::mcp::to_failure(&nothing_answered, "SHOULD NOT APPEAR");
+        assert!(
+            !format!("{through_the_mapper:?}").contains("SHOULD NOT APPEAR"),
+            "`to_failure` now carries its suggestion on a ShapeChanged; the branch in \
+             `get_administrative_divisions` was written because it did not, and can be \
+             simplified"
+        );
+        assert!(!through_the_mapper.kind().is_retryable());
+
+        // What the tool actually builds when every fetch failed.
+        let outage = ToolFailure::new(
+            ToolErrorKind::PortalUnavailable,
+            "none of the four datasets this tool joins could be read: a; b; c; d".to_owned(),
+        )
+        .suggesting("retry shortly");
+        assert!(
+            outage.kind().is_retryable(),
+            "a ministry site that is down is worth retrying, and the caller decides that from \
+             the kind"
         );
     }
 
