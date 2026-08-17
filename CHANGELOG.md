@@ -2,6 +2,52 @@
 
 ## Unreleased
 
+### Added — `find_agricultural_cooperatives`, over the word the portal actually uses (#61)
+
+The agriculture portal's tables on agricultural cooperatives — SMSA, *Sociétés Mutuelles de
+Services Agricoles* — beside the existing crop and water tools, sharing their design.
+
+**It was refused twice on a one-word search.** `q=cooperative` returns **one** dataset.
+The subject has sixteen; they are titled *mutuelle*. That single number closed the same
+decision twice, and the query behind it was never written down, so nobody could check it.
+
+Measured 2026-08-17:
+
+| Query | Datasets |
+|---|---|
+| `cooperative` | 1 |
+| `coopérative` | 3 |
+| `SMSA` | 5 |
+| `text:mutuelle` | 14 |
+| the tool's union | **16** |
+
+A caller asking about Tunisian agricultural cooperatives types *cooperative*. That gap is
+the tool's whole justification, and `cooperatives_live.rs` asserts it in the direction that
+matters: **if the obvious query ever becomes adequate, the test fails** and says the tool
+should be reconsidered rather than kept.
+
+Like the crop and water tools it returns tables rather than records — 7 distinct schemas
+across 8 queryable resources — and only those keyed by a period and an area, which was 9 of
+14 on the day.
+
+**Coverage is regional and the result says so.** 13 of Tunisia's 24 governorates publish a
+cooperative dataset, each through its own CRDA; the rest publish none. A total summed across
+these tables is a total for those governorates. `Subject` gained an optional caveat for
+this, because the tool's description promised a coverage statement the result did not carry
+— and only the returned tables' six producing organisations were visible, which is fewer
+still.
+
+`GDA` — *Groupements de Développement Agricole* — is deliberately outside the subject:
+adding `text:gda` takes it from 16 datasets to 37, a different question wearing this one's
+name.
+
+Also: the term-shape guard enumerated the two subjects by hand, so a third would have
+escaped it silently. It now iterates `SUBJECTS`. Three stale per-crate tool counts in
+`dependency-matrix.md` were corrected at the same time — `tn-ins-client` written as 4 when
+it serves 6, `tn-html-crawl` as 4 when it hosts two servers serving 4 and 5.
+
+`tn-opendata-mcp` now serves twenty tools.
+
 ### Added — `get_administrative_divisions`, and two defects it uncovered (#60)
 
 Tunisia's administrative hierarchy from the interior ministry's own datasets: all 24

@@ -216,6 +216,14 @@ const ASSEMBLERS: &[Assembler] = &[
         portal_text: true,
     },
     Assembler {
+        tool: "find_agricultural_cooperatives",
+        modules: &[Module {
+            path: "crates/tn-ckan-server/src/agri.rs",
+            source: include_str!("../../../crates/tn-ckan-server/src/agri.rs"),
+        }],
+        portal_text: true,
+    },
+    Assembler {
         tool: "find_crop_production_data",
         modules: &[Module {
             path: "crates/tn-ckan-server/src/agri.rs",

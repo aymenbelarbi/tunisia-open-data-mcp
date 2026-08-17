@@ -8,7 +8,7 @@ own published data — with the source URL attached, so you can check it.
 
 This repository is a family of small programs (**MCP servers**) that connect an AI
 assistant to **seven Tunisian government data portals**: roughly **4,700 datasets** and
-**78 statistical cubes**. Eight programs, **thirty-four tools** between them. Written in
+**78 statistical cubes**. Eight programs, **thirty-five tools** between them. Written in
 Rust, distributed as self-contained binaries, **read-only by design** — they can look,
 they cannot touch.
 
@@ -169,14 +169,14 @@ There are eight programs in this repository. **Most people want `tn-opendata-mcp
 
 | Program | Covers | Tools | Install it if… |
 |---|---|---|---|
-| **`tn-opendata-mcp`** ⭐ | All four CKAN portals: national, agriculture, transport, culture | **19** | …you are not sure. **Start here.** |
+| **`tn-opendata-mcp`** ⭐ | All four CKAN portals: national, agriculture, transport, culture | **20** | …you are not sure. **Start here.** |
 | `tn-ins-mcp` | Statistics (INS): population, GDP, employment, prices | **6** | …you want official statistics over time |
 | `tn-environnement-mcp` | Ministry of Environment agency inventories | **4** | …you want to know what environmental data exists |
 | `tn-interieur-mcp` | Ministry of the Interior: road safety, administrative divisions, municipal figures | **5** | …you want interior-ministry data. Mostly 2013–2015 |
-| `tn-datagovtn-mcp` | National catalog only | 19 | …you are debugging one portal |
-| `tn-agridata-mcp` | Agriculture portal only | 19 | …you are debugging one portal |
-| `tn-transport-mcp` | Transport portal only | 19 | …you are debugging one portal |
-| `tn-openculture-mcp` | Culture portal only | 19 | …you are debugging one portal |
+| `tn-datagovtn-mcp` | National catalog only | 20 | …you are debugging one portal |
+| `tn-agridata-mcp` | Agriculture portal only | 20 | …you are debugging one portal |
+| `tn-transport-mcp` | Transport portal only | 20 | …you are debugging one portal |
+| `tn-openculture-mcp` | Culture portal only | 20 | …you are debugging one portal |
 
 **Why the bundled one is better than the four single-portal ones:** the national catalog
 *harvests* the sector portals, so it usually holds a copy of what they publish. When one
@@ -184,13 +184,13 @@ portal is down, `tn-opendata-mcp` can often answer from a sibling. A single-port
 cannot.
 
 **You can install more than one.** Running `tn-opendata-mcp` *and* `tn-ins-mcp` together
-gives your assistant 25 tools. They are separate processes and do not interfere.
+gives your assistant 26 tools. They are separate processes and do not interfere.
 
 ### Which program reads which portal
 
 ```mermaid
 flowchart LR
-    subgraph BUNDLE ["tn-opendata-mcp — the default, 19 tools"]
+    subgraph BUNDLE ["tn-opendata-mcp — the default, 20 tools"]
         direction TB
         B1["search / metadata / schema<br/>rows / files / themes / portals"]
         B2["find_cultural_sites<br/>find_cultural_events"]
@@ -264,7 +264,7 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
   | tn-opendata-mcp 2>/dev/null | tail -1 | grep -o '"name":"[a-z_]*"' | wc -l
-# expect: 19
+# expect: 20
 ```
 
 There is no `--help`: an MCP server has no command line. Started with no input it
@@ -625,7 +625,7 @@ a prompt.
 
 ### The six you will actually use
 
-There are thirty-four, and you do not need to know them. **You will not call any of these
+There are thirty-five, and you do not need to know them. **You will not call any of these
 yourself** — your assistant picks them from the descriptions. This table is here so you can
 tell whether it picked well, and so you know what to ask for.
 
@@ -641,8 +641,8 @@ tell whether it picked well, and so you know what to ask for.
 The pattern is `search` → `get_dataset_metadata` → `query` or `read`.
 [§6](#6-a-complete-worked-example) walks one question through it end to end.
 
-**Nineteen more are shortcuts.** Several subjects were fiddly enough to be worth
-pre-solving — museums, bus stops, louage lines, weather stations, agriculture tables — so
+**Twenty more are shortcuts.** Several subjects were fiddly enough to be worth
+pre-solving — museums, bus stops, louage lines, weather stations, agriculture tables, cooperatives — so
 there is a tool that goes straight there instead of making you search for the right
 resource and work out its column names. They are in the reference below, each with a note
 on what the survey behind it found.
@@ -680,9 +680,9 @@ These two do not return the envelope described in [§6](#what-every-response-car
 their shape is fixed by the client contract, so provenance moves into each document's
 `metadata` rather than being dropped.
 
-### The full reference — all thirty-four tools
+### The full reference — all thirty-five tools
 
-#### `tn-opendata-mcp` — open data catalogs (19 tools)
+#### `tn-opendata-mcp` — open data catalogs (20 tools)
 
 Every tool below takes an optional `portal` argument
 (`data-gov-tn` · `agridata` · `transport` · `openculture`), defaulting to

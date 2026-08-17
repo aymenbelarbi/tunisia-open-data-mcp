@@ -103,19 +103,81 @@ pub struct Subject {
     pub label: &'static str,
     /// Free-text terms, `text:`-qualified so Solr unions them.
     pub terms: &'static str,
+    /// A property of *this subject* that belongs in every result.
+    ///
+    /// Added for the cooperatives subject, where the honest statement is about
+    /// coverage rather than about schemas: 13 of 24 governorates publish one,
+    /// and a total taken from the tables reads as a national figure unless the
+    /// result says otherwise. The generic caveats below describe the corpus and
+    /// what this call skipped; none of them can say that.
+    pub caveat: Option<&'static str>,
 }
 
 /// Crop, livestock and fisheries output. 403 datasets, measured 2026-08-03.
 pub const CROP_PRODUCTION: Subject = Subject {
     label: "crop production",
     terms: "text:production OR text:peche OR text:recolte OR text:rendement",
+    caveat: None,
 };
 
 /// Water: dams, aquifers, irrigation, supply. 191 datasets, measured 2026-08-03.
 pub const WATER_RESOURCES: Subject = Subject {
     label: "water resources",
     terms: "text:eau OR text:barrage OR text:nappe OR text:irrigation OR text:puits",
+    caveat: None,
 };
+
+/// Agricultural cooperatives — SMSA. 16 datasets, measured 2026-08-17.
+///
+/// # This subject is here because one word cost two wrong decisions
+///
+/// `listagriculturalcooperatives` was refused twice on the grounds that the
+/// portal holds **one** cooperative dataset. It does, under `q=cooperative`.
+/// The subject is titled in a different word entirely: every one of the
+/// fourteen is some variant of *Sociétés **Mutuelles** de Services Agricoles*,
+/// the term Tunisian law uses. Measured 2026-08-17:
+///
+/// | Query | Datasets |
+/// |---|---|
+/// | `cooperative` | 1 |
+/// | `coopérative` | 3 |
+/// | `SMSA` | 5 |
+/// | `text:mutuelle` | **14** |
+/// | the union below | **16** |
+///
+/// A caller — human or model — asking about Tunisian agricultural cooperatives
+/// will type *cooperative*. That is the whole reason this tool exists rather
+/// than leaving the subject to `search_tunisian_open_data`: the obvious query
+/// returns a fourteenth of the data and nothing says so.
+///
+/// `text:smsa` currently adds nothing over `text:mutuelle` — Solr's catch-all
+/// indexes both from the same titles — and is kept anyway, because a future
+/// dataset named only `SMSA` would otherwise be invisible for the same reason
+/// the others were. Recorded rather than pruned.
+///
+/// **`GDA` is deliberately not here.** *Groupements de Développement Agricole*
+/// are a different legal form, and adding `text:gda` takes the subject from 16
+/// datasets to 37 — a different question wearing this one's name. Issue #61.
+pub const COOPERATIVES: Subject = Subject {
+    label: "agricultural cooperatives",
+    terms: "text:mutuelle OR text:smsa OR text:cooperative OR text:coopérative",
+    caveat: Some(
+        "coverage is regional, not national: 13 of Tunisia's 24 governorates publish a \
+         cooperative dataset, each through its own CRDA, and the rest publish none. A total \
+         summed across these tables is a total for those governorates. The tables that reach \
+         you are a further subset — only those keyed by a period and an area are offered, \
+         and the dropped ones are counted in another caveat here.",
+    ),
+};
+
+/// Every subject a tool searches for.
+///
+/// A list rather than three constants named at each call site: the term-shape
+/// guard used to enumerate the subjects itself, so a third subject would have
+/// escaped it silently. That is the inclusion-list failure this repository has
+/// now hit three times, and the fix is the same each time — iterate the source
+/// of truth.
+pub const SUBJECTS: [Subject; 3] = [CROP_PRODUCTION, WATER_RESOURCES, COOPERATIVES];
 
 /// The table window.
 ///
@@ -363,6 +425,15 @@ pub async fn find_tables(
     // Column names, titles and organisation names are all written by whoever
     // published the resource, and this tool exists to hand them to a model.
     result = result.with_caveat(Caveat::PortalSourcedText);
+
+    // What is true of this subject and of no other. The tool description may
+    // not claim a property the result does not carry, and this is where a
+    // subject-specific one is carried.
+    if let Some(detail) = subject.caveat {
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: detail.to_owned(),
+        });
+    }
     if clean.changed() {
         result = result.with_caveat(Caveat::PartialCoverage {
             detail: format!(
@@ -609,7 +680,7 @@ mod tests {
         //
         // A unit test cannot ask the portal, but it can assert the shape that
         // makes the query mean what the doc comment says it means.
-        for subject in [CROP_PRODUCTION, WATER_RESOURCES] {
+        for subject in SUBJECTS {
             assert!(
                 subject.terms.contains(" OR "),
                 "`{}` is a single term; the union syntax is untested by this subject",

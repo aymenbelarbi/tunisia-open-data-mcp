@@ -26,6 +26,7 @@ tn-interieur-mcp get_interior_dataset
 tn-interieur-mcp search
 tn-interieur-mcp search_interior_datasets
 tn-opendata-mcp fetch
+tn-opendata-mcp find_agricultural_cooperatives
 tn-opendata-mcp find_crop_production_data
 tn-opendata-mcp find_cultural_events
 tn-opendata-mcp find_cultural_sites

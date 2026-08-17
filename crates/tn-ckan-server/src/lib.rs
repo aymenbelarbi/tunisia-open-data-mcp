@@ -57,8 +57,8 @@ mod server;
 mod taxi;
 
 pub use agri::{
-    CROP_PRODUCTION, DataArgs, DataTable, DataTables, Subject, WATER_RESOURCES,
-    find_tables as find_agricultural_tables,
+    COOPERATIVES, CROP_PRODUCTION, DataArgs, DataTable, DataTables, SUBJECTS, Subject,
+    WATER_RESOURCES, find_tables as find_agricultural_tables,
 };
 pub use catalog::{DatasetSummary, ResourceSummary, SearchArgs, SearchResults};
 pub use climate::{

@@ -361,6 +361,34 @@ impl CkanMcpServer {
         .map(Json)
     }
 
+    /// Find agridata's cooperative tables.
+    #[tool(
+        name = "find_agricultural_cooperatives",
+        description = "Find the agriculture portal's queryable tables on agricultural \
+            cooperatives — SMSA, Sociétés Mutuelles de Services Agricoles — returning each \
+            table's real columns and row count so you can read the right one with \
+            query_tabular_dataset. Searches the word the portal actually uses: `cooperative` \
+            finds one dataset where the subject has sixteen, because they are titled `mutuelle`. \
+            Coverage is regional rather than national — 13 of Tunisia's 24 governorates publish \
+            one, each through its own CRDA, and the rest publish none — so a total summed across \
+            these tables is a total for those governorates, which the result says in a caveat. \
+            Like the crop and water tools it returns tables rather than figures, because the \
+            subject's queryable resources share no schema."
+    )]
+    pub async fn find_agricultural_cooperatives(
+        &self,
+        Parameters(args): Parameters<crate::agri::DataArgs>,
+    ) -> Result<Json<ResultEnvelope<crate::agri::DataTables>>, ToolFailure> {
+        let client = self.registry.client(PortalId::Agridata)?;
+        crate::agri::find_tables(
+            &std::sync::Arc::new(client.clone()),
+            crate::agri::COOPERATIVES,
+            &args,
+        )
+        .await
+        .map(Json)
+    }
+
     /// Read observations from one climate station.
     #[tool(
         name = "get_climate_observations",

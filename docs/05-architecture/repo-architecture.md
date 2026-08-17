@@ -7,7 +7,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 `tests/conformance/golden/tool-surface.txt` rather than editing by hand.
 
 <!-- derived-stamp:start -->
-Derived from the tree: 11 crates, 8 binaries, 34 tools,
+Derived from the tree: 11 crates, 8 binaries, 35 tools,
 7 scripts, 7 workflows, 17 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
@@ -96,14 +96,14 @@ rest are libraries with no MCP surface of their own; which tools each server pub
 <!-- derived-binaries:start -->
 | Binary | Tools | Depends on |
 |---|---|---|
-| `tn-agridata-mcp` | 19 | `tn-ckan-server` |
-| `tn-datagovtn-mcp` | 19 | `tn-ckan-server` |
+| `tn-agridata-mcp` | 20 | `tn-ckan-server` |
+| `tn-datagovtn-mcp` | 20 | `tn-ckan-server` |
 | `tn-environnement-mcp` | 4 | `tn-html-crawl`, `tn-mcp-remote`, `tn-observability` |
 | `tn-ins-mcp` | 6 | `tn-ins-client`, `tn-mcp-remote`, `tn-observability` |
 | `tn-interieur-mcp` | 5 | `tn-html-crawl`, `tn-mcp-remote`, `tn-observability` |
-| `tn-openculture-mcp` | 19 | `tn-ckan-server` |
-| `tn-opendata-mcp` | 19 | `tn-ckan-server` |
-| `tn-transport-mcp` | 19 | `tn-ckan-server` |
+| `tn-openculture-mcp` | 20 | `tn-ckan-server` |
+| `tn-opendata-mcp` | 20 | `tn-ckan-server` |
+| `tn-transport-mcp` | 20 | `tn-ckan-server` |
 <!-- derived-binaries:end -->
 
 Which portal each binary serves is § 5, together with the reasoning for the split. It is
@@ -150,7 +150,7 @@ which fails CI on any rename, and the counts are asserted against the README.
 | `tn-environnement-mcp` | `fetch`, `list_environment_inventories`, `read_environment_inventory`, `search` |
 | `tn-ins-mcp` | `describe_ins_cube`, `fetch`, `get_ins_observations`, `list_ins_cubes`, `search`, `search_ins_indicators` |
 | `tn-interieur-mcp` | `fetch`, `get_administrative_divisions`, `get_interior_dataset`, `search`, `search_interior_datasets` |
-| `tn-opendata-mcp` | `fetch`, `find_crop_production_data`, `find_cultural_events`, `find_cultural_sites`, `find_taxi_lines`, `find_transport_stops`, `find_water_resource_data`, `get_climate_observations`, `get_dataset_metadata`, `get_resource_schema`, `list_climate_stations`, `list_organizations`, `list_portals`, `list_themes`, `query_tabular_dataset`, `read_pdf_resource`, `read_tabular_resource`, `search`, `search_tunisian_open_data` |
+| `tn-opendata-mcp` | `fetch`, `find_agricultural_cooperatives`, `find_crop_production_data`, `find_cultural_events`, `find_cultural_sites`, `find_taxi_lines`, `find_transport_stops`, `find_water_resource_data`, `get_climate_observations`, `get_dataset_metadata`, `get_resource_schema`, `list_climate_stations`, `list_organizations`, `list_portals`, `list_themes`, `query_tabular_dataset`, `read_pdf_resource`, `read_tabular_resource`, `search`, `search_tunisian_open_data` |
 <!-- derived-tools:end -->
 
 Portal-specific tools stay in their owning crate. The culture, transport and climate

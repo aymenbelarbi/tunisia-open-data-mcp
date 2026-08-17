@@ -9,7 +9,12 @@ cargo metadata --no-deps --format-version 1 \
   | jq -r '.packages[] | "\(.name): \([.dependencies[].name] | map(select(startswith("tn-"))) | sort | join(", "))"'
 ```
 
-Last regenerated: 2026-08-03.
+Last regenerated: 2026-08-17.
+
+The per-crate tool counts below had drifted — `tn-ins-client` was written as 4 when it
+serves 6, and `tn-html-crawl` as 4 when it hosts two servers serving 4 and 5. Both were
+stale before `find_agricultural_cooperatives` moved the third figure, and neither had
+anything checking it until the count guard was widened past the README.
 
 ## Layers
 
@@ -17,9 +22,9 @@ Last regenerated: 2026-08-03.
 flowchart TD
     BIN["servers/tn-*-mcp<br/><i>8 binaries, 26–59 lines each</i>"]
 
-    BIN --> CKS["tn-ckan-server<br/><i>19 tools</i>"]
-    BIN --> INS["tn-ins-client<br/><i>4 tools</i>"]
-    BIN --> HTML["tn-html-crawl<br/><i>4 tools</i>"]
+    BIN --> CKS["tn-ckan-server<br/><i>20 tools</i>"]
+    BIN --> INS["tn-ins-client<br/><i>6 tools</i>"]
+    BIN --> HTML["tn-html-crawl<br/><i>two servers: 4 and 5</i>"]
     BIN --> REM["tn-mcp-remote"]
 
     CKS --> CKC["tn-ckan-client"]
@@ -60,7 +65,7 @@ Edges point from dependant to dependency. Nothing points back up.
 | `tn-ckan-client` | `tn-http`, `tn-mcp-common` *(feature `mcp`)* | CKAN Action API, capability-detected. |
 | `tn-ins-client` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` | Client **and** the four INS tools. |
 | `tn-html-crawl` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Crawler **and** both crawl servers' surfaces: four apiece, environment and interior. |
-| `tn-ckan-server` | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Nineteen tools; four portals share it by profile. |
+| `tn-ckan-server` | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Twenty tools; four portals share it by profile. |
 | `servers/tn-*-mcp` | one server-side crate, plus `tn-mcp-remote` / `tn-observability` where the binary drives them | Binaries only. |
 
 Three crates carry tools — `tn-ckan-server`, `tn-ins-client`, `tn-html-crawl` — and they
