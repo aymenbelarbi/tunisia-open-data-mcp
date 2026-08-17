@@ -16,6 +16,7 @@
 //! had many, that is a parsing warning and a drift signal — the site changed
 //! its markup, the ministry did not delete its data.
 
+mod divisions;
 mod environnement;
 mod environnement_server;
 mod error;
@@ -24,6 +25,11 @@ mod interieur;
 mod interieur_server;
 mod mcp;
 
+pub use divisions::{
+    CAPITALS, Capital, DELEGATIONS_COUNTED, DELEGATIONS_LISTED, Disagreement, Divisions,
+    GOVERNORATES, Governorate, IMADAS_COUNTED, SOURCES, Totals, assemble,
+};
+
 pub use environnement::{EXPECTED_WORKBOOKS, EnvironnementClient, HOST, OPEN_DATA_PAGE, Workbook};
 pub use environnement_server::{
     EnvironnementMcpServer, InventoryTable, ReadArgs, WorkbookList, WorkbookSummary,
@@ -31,11 +37,12 @@ pub use environnement_server::{
 pub use error::CrawlError;
 pub use harvest::{Expectation, Link, harvest_files, harvest_links};
 pub use interieur::{
-    DataFile, DataTable, DatasetDetail, DatasetSummary, EXPECTED_DATASETS, HOST as INTERIEUR_HOST,
-    InterieurClient, LISTING_PAGE, LISTING_PAGES, ROWS_PER_PAGE, is_soft_404, parse_detail,
-    parse_listing, stated_total,
+    DataFile, DataTable, DatasetDetail, DatasetSummary, EXPECTED_DATASETS, FRENCH_PLACEHOLDER,
+    HOST as INTERIEUR_HOST, InterieurClient, LISTING_PAGE, LISTING_PAGES, ROWS_PER_PAGE,
+    is_soft_404, parse_detail, parse_listing, stated_total,
 };
 pub use interieur_server::{
-    DatasetArgs, DatasetSearch, InterieurMcpServer, InteriorDataset, InteriorDatasetDetail,
-    MetadataField, PublishedFile, PublishedTable, SearchArgs,
+    AdministrativeDivisions, CountDisagreement, DatasetArgs, DatasetSearch, DeeperLevel,
+    DivisionArgs, GovernorateRow, InterieurMcpServer, InteriorDataset, InteriorDatasetDetail,
+    MetadataField, PublishedFile, PublishedTable, SearchArgs, StatedFigure,
 };

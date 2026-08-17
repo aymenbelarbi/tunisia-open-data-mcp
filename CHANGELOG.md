@@ -2,6 +2,51 @@
 
 ## Unreleased
 
+### Added — `get_administrative_divisions`, and two defects it uncovered (#60)
+
+Tunisia's administrative hierarchy from the interior ministry's own datasets: all 24
+governorates with their delegation counts, imada counts, delegation names, and capital
+coordinates, joined from four datasets by `crates/tn-html-crawl/src/divisions.rs`.
+
+**It was refused, and the refusal's stated reason was a count nobody could check** — "the
+subset is two datasets, and neither was sampled". Crawling all 21 listing pages found six
+on a strict reading and eight counting the municipality directory and the capital
+coordinates.
+
+Sampling then produced the constraint the tool is shaped by. **The portal's two delegation
+datasets disagree**: `delegations-par-gouvernorats-de-la-republique` sums to 264 and names
+264, `nombre-de-delegations-par-gouvernorat` sums to 274. The difference is eight
+governorates, always in the same direction. A third dataset agrees with 274 but only on its
+Arabic page.
+
+So the tool returns **both** figures with the dataset that states each, and never picks
+one. Answering "264 delegations" would be 4% wrong against the portal's own other dataset,
+silently — which is the failure the original "no sample" worry was gesturing at, reached
+from the opposite direction. Guarded offline against four recorded pages and live against
+the portal, including an assertion that **fails if the disagreement is ever fixed**, since
+the two-figure shape would then be carrying weight it no longer needs.
+
+Two defects surfaced while building it, both the same family as #58 — the server telling a
+caller that published data does not exist:
+
+- **Column names in a `<thead>` were dropped.** The parser selected only `td`, so a page
+  whose header row uses `<th>` published its *first row of data* as the column names and
+  lost that row. `delegations-par-gouvernorats-de-la-republique` was reporting its columns
+  as `["Carthage – La Médina – …", "21", "Tunis"]`, with Tunis missing from the rows.
+  `header_is_uncertain` could not catch it — that flag fires when no rows are left, and 23
+  remained. Measured across all 210 pages: **2 affected**, and both are the
+  administrative-division datasets this tool needs. **0 pages** put a `<th>` inside
+  `<tbody>`, so nothing that parsed correctly gains a cell.
+- **"The portal holds only its metadata" was false for five datasets.** 25 of the 210
+  French pages say *"La version française n'est pas encore disponible. Veuillez consulter
+  la version arabe."* 20 still offer a file, so a caller is served; the other five offer
+  neither table nor file in French while their Arabic page carries a real table — 19, 15,
+  15, 15 and 287 rows. `get_interior_dataset` now distinguishes the two cases and gives the
+  Arabic URL. Fetching it is deliberately not done here: that would change the language of
+  every column name this server returns, which is a decision about the whole surface.
+
+`tn-interieur-mcp` now serves five tools.
+
 ### Added — the counts that closed decisions are re-run instead of quoted (#62)
 
 `tests/conformance/tests/decisions_live.rs` re-measures six figures that justified *not*
@@ -725,11 +770,11 @@ narrow provenance inaccuracy for a broad release failure. That reasoning has not
 only the pin is done, and the issue says so.
 
 
-### Fixed — eight tools advertised arguments some clients cannot read
+### Fixed — the `portal` argument advertised a shape some clients cannot read
 
 Measured across `tn-opendata-mcp`'s tool surface as it stood before this change: **8 `$defs`, 8 `$ref`, 8 `anyOf`, 8
 `oneOf` and 32 `const`** — every one of them the same optional `PortalId` argument, on the
-eight tools that take it. `schemars` renders a Rust enum as a named definition, a pointer to
+eight of its tools that take it. `schemars` renders a Rust enum as a named definition, a pointer to
 it, and a union:
 
 ```json

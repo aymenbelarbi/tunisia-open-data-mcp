@@ -8,7 +8,7 @@ own published data — with the source URL attached, so you can check it.
 
 This repository is a family of small programs (**MCP servers**) that connect an AI
 assistant to **seven Tunisian government data portals**: roughly **4,700 datasets** and
-**78 statistical cubes**. Eight programs, **thirty-three tools** between them. Written in
+**78 statistical cubes**. Eight programs, **thirty-four tools** between them. Written in
 Rust, distributed as self-contained binaries, **read-only by design** — they can look,
 they cannot touch.
 
@@ -172,7 +172,7 @@ There are eight programs in this repository. **Most people want `tn-opendata-mcp
 | **`tn-opendata-mcp`** ⭐ | All four CKAN portals: national, agriculture, transport, culture | **19** | …you are not sure. **Start here.** |
 | `tn-ins-mcp` | Statistics (INS): population, GDP, employment, prices | **6** | …you want official statistics over time |
 | `tn-environnement-mcp` | Ministry of Environment agency inventories | **4** | …you want to know what environmental data exists |
-| `tn-interieur-mcp` | Ministry of the Interior: road safety, administrative divisions, municipal figures | **4** | …you want interior-ministry data. Mostly 2013–2015 |
+| `tn-interieur-mcp` | Ministry of the Interior: road safety, administrative divisions, municipal figures | **5** | …you want interior-ministry data. Mostly 2013–2015 |
 | `tn-datagovtn-mcp` | National catalog only | 19 | …you are debugging one portal |
 | `tn-agridata-mcp` | Agriculture portal only | 19 | …you are debugging one portal |
 | `tn-transport-mcp` | Transport portal only | 19 | …you are debugging one portal |
@@ -201,8 +201,8 @@ flowchart LR
     subgraph ENV ["tn-environnement-mcp — 4 tools"]
         E1["inventories"]
     end
-    subgraph INT ["tn-interieur-mcp — 4 tools"]
-        N1["search / read<br/>interior datasets"]
+    subgraph INT ["tn-interieur-mcp — 5 tools"]
+        N1["search / read<br/>administrative divisions"]
     end
 
     B1 --> P1["catalog.data.gov.tn<br/>2,897 datasets"]
@@ -625,7 +625,7 @@ a prompt.
 
 ### The six you will actually use
 
-There are thirty-three, and you do not need to know them. **You will not call any of these
+There are thirty-four, and you do not need to know them. **You will not call any of these
 yourself** — your assistant picks them from the descriptions. This table is here so you can
 tell whether it picked well, and so you know what to ask for.
 
@@ -680,7 +680,7 @@ These two do not return the envelope described in [§6](#what-every-response-car
 their shape is fixed by the client contract, so provenance moves into each document's
 `metadata` rather than being dropped.
 
-### The full reference — all thirty-three tools
+### The full reference — all thirty-four tools
 
 #### `tn-opendata-mcp` — open data catalogs (19 tools)
 
@@ -779,12 +779,13 @@ branches. A name does not identify an indicator; the key does. Always
 
 **Plus `search` and `fetch`**, described [above](#search-and-fetch--the-generic-pair) — the generic pair every server offers for clients that can call nothing else.
 
-#### `tn-interieur-mcp` — interior ministry (4 tools)
+#### `tn-interieur-mcp` — interior ministry (5 tools)
 
 | Tool | What it does | Arguments |
 |---|---|---|
 | `search_interior_datasets` | Searches the 210 datasets the interior ministry publishes, by title, type, category or producing directorate — all in French. Returns every filter value the catalogue actually uses, so you can narrow without guessing. | `query`, `dataset_type`, `category`, `producer`, `limit` (1–200, default 25), `offset` |
 | `get_interior_dataset` | Reads one dataset: its metadata and its data tables, with the column names exactly as the portal publishes them. | **`slug`** (required) |
+| `get_administrative_divisions` | All 24 governorates with their delegation counts, imada counts, delegation names and capital coordinates. The portal publishes **two delegation datasets that disagree — 264 against 274** — so both figures come back with the dataset that states each, and the eight governorates they differ on are listed. | `governorate`, `include_delegation_names` |
 
 > **Note on this portal.** It has **no API at all** — no CKAN, no `/data.json`, and the XML
 > export its own listing advertises is dead. Everything here is parsed from HTML, so a page

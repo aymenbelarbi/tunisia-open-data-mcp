@@ -21,6 +21,7 @@ tn-ins-mcp list_ins_cubes
 tn-ins-mcp search
 tn-ins-mcp search_ins_indicators
 tn-interieur-mcp fetch
+tn-interieur-mcp get_administrative_divisions
 tn-interieur-mcp get_interior_dataset
 tn-interieur-mcp search
 tn-interieur-mcp search_interior_datasets

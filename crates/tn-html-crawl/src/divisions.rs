@@ -1,0 +1,714 @@
+//! Tunisia's administrative hierarchy, assembled from four interior-portal datasets.
+//!
+//! # Why this is a module and not a `SELECT`
+//!
+//! The portal publishes the same hierarchy four times, and the copies disagree.
+//! Joining them is the whole job, and the join is where the honesty lives:
+//!
+//! | Slug | States |
+//! |---|---|
+//! | [`DELEGATIONS_LISTED`] | each governorate's delegations **by name**, and a count |
+//! | [`DELEGATIONS_COUNTED`] | each governorate's delegation **count** |
+//! | [`IMADAS_COUNTED`] | each governorate's *imada* (sector) count |
+//! | [`CAPITALS`] | each governorate capital's latitude and longitude |
+//!
+//! The two delegation datasets do not agree. Measured 2026-08-17:
+//!
+//! - [`DELEGATIONS_LISTED`] sums to **264**, and is internally consistent — its
+//!   prose column really does name 264 delegations.
+//! - [`DELEGATIONS_COUNTED`] sums to **274**.
+//! - The divergence is not spread thinly. It is **eight governorates**, always
+//!   in the same direction: Gafsa +2, Kairouan +2, Gabès +1, Kébili +1, Kef +1,
+//!   Sidi Bouzid +1, Tataouine +1, Tozeur +1.
+//!
+//! A third dataset breaks the tie and is not used here: the *Arabic* page of
+//! `secteurs-territoriaux-par-gouvernorat-et-delegation` carries one row per
+//! delegation and has **274** of them. Its French page is a placeholder reading
+//! *"La version française n'est pas encore disponible"*, which is why this
+//! module reads four datasets rather than five — see the note on [`Divisions`].
+//!
+//! # So this returns both figures, and never picks one
+//!
+//! A `get_administrative_divisions` that returned "264 delegations" would be
+//! 4% wrong against the portal's own other dataset, silently. Every count here
+//! carries the slug that stated it, and every disagreement is enumerated in
+//! [`Divisions::disagreements`] rather than averaged, resolved or hidden.
+//!
+//! That constraint came from the data. The tool was originally refused on the
+//! grounds that the subset was "two datasets, and neither was sampled"; it is
+//! six to eight, and sampling them is what turned up the disagreement that now
+//! shapes the return type. Issue #60.
+//!
+//! # Columns are found by name, never by position
+//!
+//! Four datasets, four different header tuples, none of them normalised — the
+//! property this crate's [`DataTable`](crate::interieur::DataTable) doc records
+//! for the catalogue as a whole. A header this module cannot find is a
+//! [`CrawlError::ShapeChanged`], not a column read from the wrong index.
+
+use std::collections::BTreeMap;
+
+use crate::error::CrawlError;
+use crate::interieur::{DataTable, DatasetDetail};
+
+/// Delegations per governorate, **by name**, with a per-governorate count.
+///
+/// Sums to 264 and names 264. Type `Cartographies`.
+pub const DELEGATIONS_LISTED: &str = "delegations-par-gouvernorats-de-la-republique";
+
+/// Delegation counts per governorate. Sums to 274.
+pub const DELEGATIONS_COUNTED: &str = "nombre-de-delegations-par-gouvernorat";
+
+/// *Imada* (territorial sector) counts per governorate. Sums to 2,084.
+pub const IMADAS_COUNTED: &str = "nombre-de-secteurs-par-gouvernorat";
+
+/// Governorate capitals with coordinates. 24 rows, `Cartographies`.
+pub const CAPITALS: &str =
+    "coordonnees-des-chefs-lieux-des-gouvernorats-de-la-republique-tunisienne";
+
+/// The four slugs this module reads, in the order [`assemble`] takes them.
+pub const SOURCES: [&str; 4] = [
+    DELEGATIONS_LISTED,
+    DELEGATIONS_COUNTED,
+    IMADAS_COUNTED,
+    CAPITALS,
+];
+
+/// Governorates the republic has, and every source is expected to carry.
+///
+/// A source that carries fewer has lost rows to a markup change, which is the
+/// failure [`CrawlError::ShapeChanged`] exists for — an administrative division
+/// tool that quietly returns 19 governorates is worse than one that errors.
+pub const GOVERNORATES: usize = 24;
+
+/// One governorate, as every dataset that mentions it describes it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Governorate {
+    /// The name as [`DELEGATIONS_COUNTED`] spells it.
+    ///
+    /// One spelling had to be chosen for the key, and this is the dataset that
+    /// carries every governorate exactly once. The other spellings are in
+    /// [`Self::also_spelled`], because a caller matching on a name needs to
+    /// know the portal is not consistent about them.
+    pub name: String,
+    /// Every other spelling the four sources use, deduplicated and sorted.
+    ///
+    /// Non-empty for at least four governorates: `Béja`/`Beja`, `Gabès`/`Gabes`,
+    /// `Kef`/`ElKef`, `Kébili`/`Kebili`.
+    pub also_spelled: Vec<String>,
+    /// Delegations named by [`DELEGATIONS_LISTED`].
+    pub delegation_names: Vec<String>,
+    /// The count [`DELEGATIONS_LISTED`] states for this governorate.
+    pub delegations_listed: Option<u32>,
+    /// The count [`DELEGATIONS_COUNTED`] states for this governorate.
+    pub delegations_counted: Option<u32>,
+    /// The *imada* count [`IMADAS_COUNTED`] states for this governorate.
+    pub imadas: Option<u32>,
+    /// The capital's coordinates, if [`CAPITALS`] carries this governorate.
+    pub capital: Option<Capital>,
+}
+
+/// A governorate capital, as [`CAPITALS`] publishes it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Capital {
+    /// The place name, verbatim.
+    pub name: String,
+    /// Degrees north, as published.
+    pub latitude: f64,
+    /// Degrees east, as published.
+    pub longitude: f64,
+}
+
+/// Two sources stating different figures for the same thing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Disagreement {
+    /// What is being counted, and where.
+    pub subject: String,
+    /// Each figure with the slug that states it, in [`SOURCES`] order.
+    pub figures: Vec<(&'static str, u32)>,
+}
+
+/// Totals, each labelled with what produced it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Totals {
+    /// Governorates found. 24.
+    pub governorates: usize,
+    /// Sum of [`DELEGATIONS_LISTED`]'s counts. 264.
+    pub delegations_listed: u32,
+    /// Delegation names actually printed by [`DELEGATIONS_LISTED`]. 264 —
+    /// equal to the line above, which is what makes that dataset self-consistent
+    /// rather than merely smaller.
+    pub delegation_names: usize,
+    /// Sum of [`DELEGATIONS_COUNTED`]'s counts. 274.
+    pub delegations_counted: u32,
+    /// Sum of [`IMADAS_COUNTED`]'s counts. 2,084.
+    pub imadas: u32,
+}
+
+/// The hierarchy, with its disagreements intact.
+///
+/// # What this does not contain, and why
+///
+/// **Imadas by name.** They exist — `secteurs-territoriaux-par-gouvernorat-et-delegation`
+/// lists 2,085 of them across 274 delegation rows — but only on the portal's
+/// **Arabic** page. The French page of that slug is a placeholder reading *"La
+/// version française n'est pas encore disponible. Veuillez consulter la version
+/// arabe."*, and this server reads the French catalogue.
+///
+/// **Municipalities.** `annuaire-des-municipalites` (262 rows) and
+/// `liste-des-arrondissements-municipaux-octobre-2014` (140 rows) are likewise
+/// Arabic-only in content, though their French pages do carry the tables.
+///
+/// Both are reachable through `get_interior_dataset` on those slugs, and
+/// [`Divisions::deeper_levels`] names them so a caller is told where the rest of
+/// the hierarchy is rather than left to conclude it does not exist.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Divisions {
+    /// The 24 governorates, in [`DELEGATIONS_COUNTED`]'s order.
+    pub governorates: Vec<Governorate>,
+    /// Totals, per source.
+    pub totals: Totals,
+    /// Every per-governorate figure two sources disagree on.
+    pub disagreements: Vec<Disagreement>,
+}
+
+impl Divisions {
+    /// Slugs holding the levels below the governorate, and what each holds.
+    ///
+    /// Returned to callers so "this tool did not give me imada names" is
+    /// answered by the tool rather than by a guess.
+    #[must_use]
+    pub fn deeper_levels() -> Vec<(&'static str, &'static str)> {
+        vec![
+            (
+                "secteurs-territoriaux-par-gouvernorat-et-delegation",
+                "imadas by delegation — 2,085 names across 274 delegations, on the portal's \
+                 Arabic page only; the French page is a placeholder",
+            ),
+            (
+                "annuaire-des-municipalites",
+                "every municipality with address, telephone and fax — 262 rows, in Arabic",
+            ),
+            (
+                "liste-des-arrondissements-municipaux-octobre-2014",
+                "municipal arrondissements — 140 rows, in Arabic, October 2014",
+            ),
+            (
+                "evolution-du-nombre-de-communes",
+                "communes and circonscriptions per year, 2008-2012 — note its 264 counts \
+                 communes, not delegations",
+            ),
+        ]
+    }
+}
+
+/// Join the four datasets into one hierarchy.
+///
+/// Arguments are in [`SOURCES`] order.
+///
+/// # Errors
+///
+/// [`CrawlError::ShapeChanged`] if a dataset has no data table, if a column this
+/// module needs is not in its header, or if a source carries fewer than
+/// [`GOVERNORATES`] rows. Each is a markup change rather than a portal that
+/// deleted its data, and reporting an incomplete hierarchy as complete is the
+/// failure this crate is written to avoid.
+pub fn assemble(
+    listed: &DatasetDetail,
+    counted: &DatasetDetail,
+    imadas: &DatasetDetail,
+    capitals: &DatasetDetail,
+) -> Result<Divisions, CrawlError> {
+    // `counted` is the spine: one row per governorate, nothing elided, and the
+    // only source whose name column is not also carrying prose.
+    let counted_rows = counts(counted, DELEGATIONS_COUNTED, "Gouvernorat", "Nombre")?;
+    let imada_rows = counts(imadas, IMADAS_COUNTED, "Gouvernorat", "Nombre")?;
+    let listed_rows = listed_delegations(listed)?;
+    let capital_rows = capitals_of(capitals)?;
+
+    let mut by_key: BTreeMap<String, Governorate> = BTreeMap::new();
+    let mut order: Vec<String> = Vec::with_capacity(GOVERNORATES);
+
+    for (name, count) in &counted_rows {
+        let key = key_of(name);
+        order.push(key.clone());
+        by_key.insert(
+            key,
+            Governorate {
+                name: name.clone(),
+                also_spelled: Vec::new(),
+                delegation_names: Vec::new(),
+                delegations_listed: None,
+                delegations_counted: Some(*count),
+                imadas: None,
+                capital: None,
+            },
+        );
+    }
+
+    let note = |target: &mut Governorate, spelling: &str| {
+        if spelling != target.name && !target.also_spelled.iter().any(|s| s == spelling) {
+            target.also_spelled.push(spelling.to_owned());
+        }
+    };
+
+    for (name, count) in &imada_rows {
+        if let Some(row) = by_key.get_mut(&key_of(name)) {
+            row.imadas = Some(*count);
+            note(row, name);
+        }
+    }
+    for (name, count, names) in &listed_rows {
+        if let Some(row) = by_key.get_mut(&key_of(name)) {
+            row.delegations_listed = Some(*count);
+            row.delegation_names.clone_from(names);
+            note(row, name);
+        }
+    }
+    for capital in &capital_rows {
+        if let Some(row) = by_key.get_mut(&key_of(&capital.name)) {
+            row.capital = Some(capital.clone());
+            note(row, &capital.name);
+        }
+    }
+
+    let mut governorates: Vec<Governorate> = order
+        .iter()
+        .filter_map(|key| by_key.get(key).cloned())
+        .collect();
+    for row in &mut governorates {
+        row.also_spelled.sort_unstable();
+    }
+
+    let disagreements = governorates
+        .iter()
+        .filter_map(
+            |row| match (row.delegations_listed, row.delegations_counted) {
+                (Some(a), Some(b)) if a != b => Some(Disagreement {
+                    subject: format!("delegations in {}", row.name),
+                    figures: vec![(DELEGATIONS_LISTED, a), (DELEGATIONS_COUNTED, b)],
+                }),
+                _ => None,
+            },
+        )
+        .collect();
+
+    let totals = Totals {
+        governorates: governorates.len(),
+        delegations_listed: governorates
+            .iter()
+            .filter_map(|g| g.delegations_listed)
+            .sum(),
+        delegation_names: governorates.iter().map(|g| g.delegation_names.len()).sum(),
+        delegations_counted: governorates
+            .iter()
+            .filter_map(|g| g.delegations_counted)
+            .sum(),
+        imadas: governorates.iter().filter_map(|g| g.imadas).sum(),
+    };
+
+    Ok(Divisions {
+        governorates,
+        totals,
+        disagreements,
+    })
+}
+
+/// Misspellings the portal publishes, mapped to the key they should have.
+///
+/// **One entry, and it is a typo rather than a variant.** [`CAPITALS`] spells
+/// Tataouine `Tatouine`, missing a letter — the other three datasets spell it
+/// correctly. Folding cannot reach that, and no fuzzy match should: an
+/// edit-distance join would also happily merge two governorates that genuinely
+/// differ by a letter.
+///
+/// So it is written down instead, one line, checked by
+/// `every_worked_around_misspelling_is_still_one_the_portal_publishes` — which
+/// fails if the portal fixes it, so the workaround cannot quietly outlive the
+/// defect it exists for.
+const MISSPELLINGS: [(&str, &str); 1] = [("tatouine", "tataouine")];
+
+/// A governorate name reduced to something two datasets can be joined on.
+///
+/// Accents differ (`Béja`/`Beja`, `Kébili`/`Kebili`) and the definite article
+/// comes and goes in two languages (`Kef`, `ElKef`, `Le kef` — all three, in
+/// three different datasets). Folding both is what makes the join find 24 of 24
+/// rather than 20, and
+/// `a_governorate_is_found_under_every_spelling_the_portal_uses` fails if it
+/// ever stops doing so: a silent miss here drops a governorate from a national
+/// answer, which is worse than an error.
+fn key_of(name: &str) -> String {
+    let folded = tn_mcp_common::fold(name);
+    let bare: String = folded.chars().filter(char::is_ascii_alphanumeric).collect();
+    // An article only where something remains after it, so a governorate
+    // genuinely named `El...` and nothing more keeps a key.
+    let mut key = bare.as_str();
+    for article in ["el", "al", "le"] {
+        if let Some(rest) = bare.strip_prefix(article)
+            && rest.len() >= 3
+        {
+            key = rest;
+            break;
+        }
+    }
+    for (published, meant) in MISSPELLINGS {
+        if key == published {
+            return meant.to_owned();
+        }
+    }
+    key.to_owned()
+}
+
+/// The one data table a division dataset publishes.
+fn table<'a>(detail: &'a DatasetDetail, slug: &'static str) -> Result<&'a DataTable, CrawlError> {
+    detail.tables.first().ok_or(CrawlError::ShapeChanged {
+        describing: "an administrative-division dataset's data table",
+        selector: slug.to_owned(),
+        found: 0,
+        expected: 1,
+    })
+}
+
+/// The index of the first header cell containing `needle`, case-insensitively.
+fn column(
+    table: &DataTable,
+    slug: &'static str,
+    needle: &str,
+    describing: &'static str,
+) -> Result<usize, CrawlError> {
+    let folded = tn_mcp_common::fold(needle);
+    table
+        .header
+        .iter()
+        .position(|cell| tn_mcp_common::fold(cell).contains(&folded))
+        .ok_or_else(|| CrawlError::ShapeChanged {
+            describing,
+            selector: format!("{slug} header `{needle}` in {:?}", table.header),
+            found: 0,
+            expected: 1,
+        })
+}
+
+/// Rows of `(governorate, count)` from a two-column count table.
+fn counts(
+    detail: &DatasetDetail,
+    slug: &'static str,
+    name_column: &str,
+    count_column: &str,
+) -> Result<Vec<(String, u32)>, CrawlError> {
+    let table = table(detail, slug)?;
+    let name_at = column(table, slug, name_column, "a governorate-name column")?;
+    let count_at = column(table, slug, count_column, "a count column")?;
+
+    let rows: Vec<(String, u32)> = table
+        .rows
+        .iter()
+        .filter_map(|row| {
+            let name = row.get(name_at)?.trim();
+            let count = row.get(count_at)?.trim().parse().ok()?;
+            (!name.is_empty()).then(|| (name.to_owned(), count))
+        })
+        .collect();
+
+    enough(rows, slug)
+}
+
+/// Rows of `(governorate, stated count, delegation names)`.
+fn listed_delegations(
+    detail: &DatasetDetail,
+) -> Result<Vec<(String, u32, Vec<String>)>, CrawlError> {
+    let slug = DELEGATIONS_LISTED;
+    let table = table(detail, slug)?;
+    let name_at = column(table, slug, "Gouvernorat", "a governorate-name column")?;
+    let count_at = column(table, slug, "Nbre", "a count column")?;
+    let list_at = column(table, slug, "Délégations", "a delegation-name column")?;
+
+    let rows: Vec<(String, u32, Vec<String>)> = table
+        .rows
+        .iter()
+        .filter_map(|row| {
+            let name = row.get(name_at)?.trim();
+            let count = row.get(count_at)?.trim().parse().ok()?;
+            let names = split_delegations(row.get(list_at)?);
+            (!name.is_empty()).then(|| (name.to_owned(), count, names))
+        })
+        .collect();
+
+    enough(rows, slug)
+}
+
+/// Split the prose delegation column into names.
+///
+/// The portal writes them as `A – B – C.` using an en dash, with a full stop at
+/// the end. Both hyphen forms are accepted because five of the 24 rows use the
+/// ASCII one, and a split that missed those would report a governorate as having
+/// one very long delegation.
+fn split_delegations(cell: &str) -> Vec<String> {
+    cell.split(['–', '—', '-'])
+        .map(|part| part.trim().trim_end_matches('.').trim())
+        .filter(|part| !part.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Capital rows, with coordinates.
+fn capitals_of(detail: &DatasetDetail) -> Result<Vec<Capital>, CrawlError> {
+    let slug = CAPITALS;
+    let table = table(detail, slug)?;
+    let name_at = column(table, slug, "Chef-lieu", "a capital-name column")?;
+    let lat_at = column(table, slug, "Latitude", "a latitude column")?;
+    let lon_at = column(table, slug, "Longitude", "a longitude column")?;
+
+    let rows: Vec<Capital> = table
+        .rows
+        .iter()
+        .filter_map(|row| {
+            let name = row.get(name_at)?.trim();
+            Some(Capital {
+                name: (!name.is_empty()).then_some(name)?.to_owned(),
+                latitude: row.get(lat_at)?.trim().replace(',', ".").parse().ok()?,
+                longitude: row.get(lon_at)?.trim().replace(',', ".").parse().ok()?,
+            })
+        })
+        .collect();
+
+    enough(rows, slug)
+}
+
+/// Refuse a source that has lost governorates.
+fn enough<T>(rows: Vec<T>, slug: &'static str) -> Result<Vec<T>, CrawlError> {
+    if rows.len() < GOVERNORATES {
+        return Err(CrawlError::ShapeChanged {
+            describing: "governorate rows in an administrative-division dataset",
+            selector: slug.to_owned(),
+            found: rows.len(),
+            expected: GOVERNORATES,
+        });
+    }
+    Ok(rows)
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+    use crate::interieur::{InterieurClient, parse_detail};
+
+    const LISTED: &str = include_str!("../fixtures/interieur-delegations-listed-2026-08-17.html");
+    const COUNTED: &str = include_str!("../fixtures/interieur-delegations-counted-2026-08-17.html");
+    const IMADAS: &str = include_str!("../fixtures/interieur-imadas-counted-2026-08-17.html");
+    const CAPS: &str = include_str!("../fixtures/interieur-capitals-2026-08-17.html");
+
+    fn built() -> Divisions {
+        let base = InterieurClient::base().expect("base");
+        let one = |html: &str, slug: &'static str| parse_detail(html, slug, &base).expect(slug);
+        assemble(
+            &one(LISTED, DELEGATIONS_LISTED),
+            &one(COUNTED, DELEGATIONS_COUNTED),
+            &one(IMADAS, IMADAS_COUNTED),
+            &one(CAPS, CAPITALS),
+        )
+        .expect("the four recorded pages assemble")
+    }
+
+    #[test]
+    fn the_hierarchy_has_every_governorate_the_republic_has() {
+        let divisions = built();
+        assert_eq!(divisions.totals.governorates, GOVERNORATES);
+        assert_eq!(divisions.governorates.len(), GOVERNORATES);
+    }
+
+    /// The join is the whole module, and accents are how it fails.
+    ///
+    /// Four governorates are spelled differently by different datasets —
+    /// `Béja`/`Beja`, `Gabès`/`Gabes`, `Kébili`/`Kebili`, `Kef`/`ElKef`. A join
+    /// on the raw string finds 20 of 24 and reports the other four as having no
+    /// imada count and no capital, which is a national answer with four holes
+    /// in it and nothing saying so.
+    #[test]
+    fn a_governorate_is_found_under_every_spelling_the_portal_uses() {
+        let divisions = built();
+        for row in &divisions.governorates {
+            assert!(
+                row.imadas.is_some(),
+                "{} has no imada count, so its name did not join across the two datasets",
+                row.name
+            );
+            assert!(
+                row.capital.is_some(),
+                "{} has no capital, so its name did not join against the coordinates",
+                row.name
+            );
+            assert!(
+                row.delegations_listed.is_some(),
+                "{} has no listed delegation count",
+                row.name
+            );
+        }
+        let renamed: Vec<&str> = divisions
+            .governorates
+            .iter()
+            .filter(|g| !g.also_spelled.is_empty())
+            .map(|g| g.name.as_str())
+            .collect();
+        assert!(
+            renamed.len() >= 4,
+            "only {renamed:?} are spelled more than one way; the portal spells at least four \
+             differently, so the join has stopped noticing"
+        );
+    }
+
+    /// The disagreement that shapes the return type.
+    #[test]
+    fn the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates() {
+        let divisions = built();
+        assert_eq!(divisions.totals.delegations_listed, 264);
+        assert_eq!(divisions.totals.delegations_counted, 274);
+        assert_eq!(divisions.disagreements.len(), 8);
+
+        let mut spread = 0;
+        for disagreement in &divisions.disagreements {
+            let [(smaller_slug, smaller), (larger_slug, larger)] = disagreement.figures.as_slice()
+            else {
+                panic!("{} states other than two figures", disagreement.subject);
+            };
+            assert_eq!(*smaller_slug, DELEGATIONS_LISTED);
+            assert_eq!(*larger_slug, DELEGATIONS_COUNTED);
+            assert!(
+                larger > smaller,
+                "{}: the count dataset is the larger one in every measured case, and a \
+                 reversal means the two have swapped roles rather than drifted",
+                disagreement.subject
+            );
+            spread += larger - smaller;
+        }
+        assert_eq!(
+            spread, 10,
+            "the per-governorate gaps must account for 274 - 264"
+        );
+    }
+
+    /// The listing dataset is internally consistent, which is why it is kept.
+    ///
+    /// It states 264 and names 264. A source that undercounts *and* miscounts
+    /// itself would be worth dropping; one that is smaller but coherent is a
+    /// second opinion, and the reason both figures are returned.
+    #[test]
+    fn the_smaller_delegation_dataset_names_exactly_as_many_as_it_counts() {
+        let divisions = built();
+        assert_eq!(
+            divisions.totals.delegation_names as u32, divisions.totals.delegations_listed,
+            "the prose column and the count column of {DELEGATIONS_LISTED} have diverged"
+        );
+    }
+
+    #[test]
+    fn every_governorate_capital_lands_inside_tunisia() {
+        for row in built().governorates {
+            let capital = row.capital.expect("a capital");
+            assert!(
+                (30.0..38.0).contains(&capital.latitude)
+                    && (7.0..12.0).contains(&capital.longitude),
+                "{} is at {}, {} — outside Tunisia, so the columns are being read in the \
+                 wrong order",
+                capital.name,
+                capital.latitude,
+                capital.longitude
+            );
+        }
+    }
+
+    #[test]
+    fn the_imada_total_is_the_one_the_record_states() {
+        assert_eq!(built().totals.imadas, 2084);
+    }
+
+    /// A workaround must not outlive the defect it works around.
+    ///
+    /// Every entry in [`MISSPELLINGS`] has to still be a misspelling the portal
+    /// actually publishes, and still be one folding cannot reach. If the
+    /// ministry fixes `Tatouine`, this fails and the line comes out — rather
+    /// than sitting there for years mapping a string nothing emits.
+    #[test]
+    fn every_worked_around_misspelling_is_still_one_the_portal_publishes() {
+        let base = InterieurClient::base().expect("base");
+        let capitals = parse_detail(CAPS, CAPITALS, &base).expect("the recorded page");
+        let published: Vec<String> = capitals_of(&capitals)
+            .expect("capitals")
+            .iter()
+            .map(|c| tn_mcp_common::fold(&c.name).replace(' ', ""))
+            .collect();
+
+        for (misspelling, meant) in MISSPELLINGS {
+            assert_ne!(misspelling, meant, "an alias that changes nothing");
+            assert!(
+                published.iter().any(|name| name.contains(misspelling)),
+                "no source publishes `{misspelling}` any more — delete this entry rather \
+                 than carrying a workaround for a defect the portal has fixed"
+            );
+        }
+    }
+
+    /// Names are split on both dash forms, because the portal uses both.
+    #[test]
+    fn a_delegation_list_written_with_ascii_hyphens_is_still_split() {
+        assert_eq!(
+            split_delegations("Ariana Ville - Soukra - Raouède."),
+            vec!["Ariana Ville", "Soukra", "Raouède"]
+        );
+        assert_eq!(
+            split_delegations("Kébili Sud – Kébili Nord – Douz nord."),
+            vec!["Kébili Sud", "Kébili Nord", "Douz nord"]
+        );
+    }
+
+    /// A page whose header changed is an error, not a column read by position.
+    #[test]
+    fn a_renamed_column_is_refused_rather_than_guessed_at() {
+        let base = InterieurClient::base().expect("base");
+        let mut detail =
+            parse_detail(COUNTED, DELEGATIONS_COUNTED, &base).expect("the recorded page");
+        let table = detail.tables.first_mut().expect("a data table");
+        *table.header.first_mut().expect("a first column") = "Région".to_owned();
+
+        let error = counts(&detail, DELEGATIONS_COUNTED, "Gouvernorat", "Nombre")
+            .expect_err("a header without the column must not fall back to position 0");
+        assert!(
+            format!("{error}").contains("Gouvernorat"),
+            "the error must name the column it could not find: {error}"
+        );
+    }
+
+    /// A source that has lost rows is refused rather than returned short.
+    #[test]
+    fn a_source_missing_governorates_is_refused_rather_than_returned_short() {
+        let base = InterieurClient::base().expect("base");
+        let mut detail =
+            parse_detail(COUNTED, DELEGATIONS_COUNTED, &base).expect("the recorded page");
+        detail
+            .tables
+            .first_mut()
+            .expect("a data table")
+            .rows
+            .truncate(GOVERNORATES - 1);
+
+        let error = counts(&detail, DELEGATIONS_COUNTED, "Gouvernorat", "Nombre")
+            .expect_err("23 governorates is not a national answer");
+        assert!(format!("{error}").contains("23"), "{error}");
+    }
+
+    #[test]
+    fn the_deeper_levels_are_named_rather_than_left_to_be_inferred() {
+        let deeper = Divisions::deeper_levels();
+        assert!(
+            deeper
+                .iter()
+                .any(|(slug, _)| *slug == "secteurs-territoriaux-par-gouvernorat-et-delegation"),
+            "the imada dataset must be named — it is the level this tool cannot return"
+        );
+        for (_, what) in deeper {
+            assert!(!what.is_empty());
+        }
+    }
+}

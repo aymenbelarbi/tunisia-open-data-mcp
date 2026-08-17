@@ -108,6 +108,12 @@ pub const ROWS_PER_PAGE: usize = 10;
 /// Listing pages at [`ROWS_PER_PAGE`], measured: page 22 returns 404.
 pub const LISTING_PAGES: usize = 21;
 
+/// What a French page says when only the Arabic one has been filled in.
+///
+/// Matched on the accented sentence the portal actually emits. 25 of the 210
+/// detail pages carry it, measured 2026-08-17 by fetching every one.
+pub const FRENCH_PLACEHOLDER: &str = "La version française n'est pas encore disponible";
+
 /// Does this response answer a route the portal did not recognise?
 ///
 /// # Why a content predicate and not a status code
@@ -456,6 +462,18 @@ pub struct DatasetDetail {
     pub tables: Vec<DataTable>,
     /// Downloadable files.
     pub files: Vec<DataFile>,
+    /// The French page says the French version does not exist yet.
+    ///
+    /// 25 of the 210 detail pages carry *"La version française n'est pas encore
+    /// disponible. Veuillez consulter la version arabe."* in place of their
+    /// data. 20 of those still offer a file, so a caller is served; **five
+    /// offer neither a table nor a file in French while the Arabic page carries
+    /// a real table** — 19, 15, 15, 15 and 287 rows. Measured 2026-08-17.
+    ///
+    /// Flagged rather than resolved. Fetching `/ar/catalog/` instead would
+    /// change the language of every column name this server returns, which is a
+    /// decision about the whole surface rather than a repair to one page.
+    pub french_only_placeholder: bool,
 }
 
 /// Parse a dataset's detail page.
@@ -538,11 +556,26 @@ pub fn parse_detail(html: &str, slug: &str, base: &Url) -> Result<DatasetDetail,
         by_id
     };
 
+    // `td, th` rather than `td`. Some of these tables put their column names in
+    // a `<thead>` of `<th>` cells; selecting only `td` skipped that row
+    // entirely, so the **first row of data became the column names** and one
+    // row went missing. `delegations-par-gouvernorats-de-la-republique` was
+    // reporting its columns as
+    // `["Carthage – La Médina – …", "21", "Tunis"]` instead of
+    // `["Délégations", "Nbre", "Gouvernorat"]`, with Tunis dropped from the
+    // rows. `header_is_uncertain` did not catch it: that flag fires when no
+    // rows are left, and here 23 remained.
+    //
+    // No sampled page puts a `<th>` inside `<tbody>`, so nothing that parsed
+    // correctly before gains a cell — measured across the catalogue, 2026-08-17.
     let mut tables = Vec::new();
     for (index, element) in found.into_iter().enumerate() {
         let mut grid: Vec<Vec<String>> = Vec::new();
         for row in element.select(&selector("tr")?) {
-            let cells: Vec<String> = row.select(&selector("td")?).map(|c| text_of(&c)).collect();
+            let cells: Vec<String> = row
+                .select(&selector("td, th")?)
+                .map(|c| text_of(&c))
+                .collect();
             if !cells.is_empty() {
                 grid.push(cells);
             }
@@ -590,6 +623,7 @@ pub fn parse_detail(html: &str, slug: &str, base: &Url) -> Result<DatasetDetail,
         fields,
         tables,
         files,
+        french_only_placeholder: html.contains(FRENCH_PLACEHOLDER),
     })
 }
 
@@ -696,6 +730,17 @@ mod tests {
     /// third of the portal's pages look like this, and they are why the
     /// `div.datas` fallback must not become the primary selector.
     const TOTALS: &str = include_str!("../fixtures/interieur-totals-table-2026-08-17.html");
+    /// A detail page whose column names live in a `<thead>` of `<th>` cells.
+    ///
+    /// `delegations-par-gouvernorats-de-la-republique`, recorded 2026-08-17.
+    const THEAD: &str = include_str!("../fixtures/interieur-delegations-listed-2026-08-17.html");
+    /// A detail page whose French version has not been written yet.
+    ///
+    /// `secteurs-territoriaux-par-gouvernorat-et-delegation`, recorded
+    /// 2026-08-17. Its Arabic page carries 287 rows; this one carries a
+    /// sentence saying so.
+    const PLACEHOLDER: &str =
+        include_str!("../fixtures/interieur-french-placeholder-2026-08-17.html");
 
     fn base() -> Url {
         Url::parse("https://opendata.interieur.gov.tn/").unwrap()
@@ -883,6 +928,87 @@ mod tests {
         // empty here rather than becoming `column_3`.
         assert!(table.rectangular, "the recorded table is rectangular");
         assert!(!table.header_is_uncertain);
+    }
+
+    /// Column names in a `<thead>` are column names, not the first row of data.
+    ///
+    /// Selecting only `td` skipped the `<th>` header row, so this page reported
+    /// its columns as `["Carthage – La Médina – …", "21", "Tunis"]` — a whole
+    /// delegation list published as a column name — and lost Tunis from the
+    /// rows. `header_is_uncertain` cannot catch it: that flag fires when no
+    /// rows are left, and 23 remained.
+    #[test]
+    fn column_names_in_a_thead_are_read_as_column_names() {
+        let detail = parse_detail(THEAD, "recorded", &base()).expect("parses");
+        let table = detail.tables.first().expect("a data table");
+
+        assert_eq!(
+            table.header,
+            vec!["Délégations", "Nbre", "Gouvernorat"],
+            "the `<thead>` row is the header"
+        );
+        assert_eq!(
+            table.rows.len(),
+            24,
+            "all 24 governorates are rows, including the one that used to be eaten as a header"
+        );
+        assert_eq!(
+            table
+                .rows
+                .first()
+                .and_then(|r| r.get(2))
+                .map(String::as_str),
+            Some("Tunis")
+        );
+    }
+
+    /// "No data" and "no French data" are different answers.
+    ///
+    /// Five of the 210 pages publish neither a table nor a file in French while
+    /// their Arabic page carries a real table. Reporting those as a dataset the
+    /// ministry holds no data for is the same failure as the missing-`id`
+    /// tables, one layer up.
+    #[test]
+    fn a_page_that_says_its_french_version_is_missing_is_not_a_page_without_data() {
+        let placeholder = parse_detail(PLACEHOLDER, "recorded", &base()).expect("parses");
+        assert!(placeholder.tables.is_empty() && placeholder.files.is_empty());
+        assert!(
+            placeholder.french_only_placeholder,
+            "the page says its French version is not available yet, and that has to reach \
+             the caller — otherwise it is indistinguishable from a dataset with no data"
+        );
+
+        for (name, html) in [("detail", DETAIL), ("untagged", UNTAGGED), ("thead", THEAD)] {
+            assert!(
+                !parse_detail(html, "recorded", &base())
+                    .expect("parses")
+                    .french_only_placeholder,
+                "{name} carries real French data and must not be flagged"
+            );
+        }
+    }
+
+    /// The `<th>` fix must not add a cell to a page that already parsed.
+    ///
+    /// No sampled page puts a `<th>` inside `<tbody>`, so this is what that
+    /// measurement is worth in the tree: the three pages recorded before the
+    /// fix still parse to the same widths.
+    #[test]
+    fn including_th_cells_changes_nothing_on_a_page_that_uses_only_td() {
+        for (name, html) in [
+            ("detail", DETAIL),
+            ("untagged", UNTAGGED),
+            ("totals", TOTALS),
+        ] {
+            let detail = parse_detail(html, "recorded", &base()).expect("parses");
+            for table in &detail.tables {
+                assert!(
+                    table.rows.iter().all(|r| r.len() <= table.header.len()),
+                    "{name}: a row grew wider than its header, so a `<th>` was picked up \
+                     inside the body"
+                );
+            }
+        }
     }
 
     #[test]

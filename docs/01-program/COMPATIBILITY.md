@@ -332,7 +332,7 @@ division lookup, road-safety lookup.
 | Prescribed | Outcome |
 |---|---|
 | minimal discovery | ships as **`search_interior_datasets`** + **`get_interior_dataset`** |
-| administrative division lookup | **Refusal withdrawn 2026-08-17 — both stated reasons were false.** The subset is **six** on a strict reading and **eight** including the municipality directory and governorate-capital coordinates, not two; and it has now been read. It is the most complete reference data on the portal: 24 governorates → delegations → ~2,074 imadas → municipalities, with coordinates. One real hazard the sampling exposed — the two primary datasets disagree, 264 delegations against 274 — which prescribes the tool's shape rather than blocking it. Reopened as #60 |
+| administrative division lookup | **Built 2026-08-17 as `get_administrative_divisions`, after a refusal whose two stated reasons were both false.** The subset is **six** on a strict reading and **eight** including the municipality directory and governorate-capital coordinates, not two; and it has now been read. It is the most complete reference data on the portal: 24 governorates → delegations → imadas → municipalities, with coordinates for every governorate capital. The hazard the sampling exposed shaped the tool rather than blocking it: **the two primary datasets disagree, 264 delegations against 274**, differing in eight governorates and always in the same direction, so the tool returns both figures with the dataset that states each and never picks one. Was #60 |
 | road-safety lookup | **not built.** The subset is 39 datasets whose coverage ends in **2013** for thirteen of them. A tool called `get_road_safety_statistics` promises a national, current lookup and would deliver a decade-old fragment — the `listagriculturalcooperatives` mistake with a different subject |
 
 This spec was recorded as **blocked** until 2026-08-15, on the grounds that the portal did
@@ -342,10 +342,28 @@ the same Sectigo CA as the `data.gov.tn` hosts, with the same missing intermedia
 refused. The intermediate had been vendored since M1. Nothing had ever asked this host for
 anything, so the profile table was never contradicted.
 
-The two tools that were built return what the portal has: a searchable index of its 210
-datasets, and one dataset at a time with its tables carrying the portal's own column names.
-Nothing is normalised across datasets, because 31 sampled datasets produced **30 distinct
-sets of column names**.
+What is built returns what the portal has: a searchable index of its 210 datasets, one
+dataset at a time with its tables carrying the portal's own column names, and the
+administrative hierarchy joined from the four datasets that publish it. Nothing is
+normalised across datasets, because 31 sampled datasets produced **30 distinct sets of
+column names**.
+
+**Two defects found while building the hierarchy tool**, both of the same family as #58 —
+the server telling a caller that published data does not exist:
+
+- **Column names in a `<thead>` were being dropped.** The parser selected only `td`, so on a
+  page whose header row uses `<th>` the *first row of data* was published as the column
+  names and that row vanished. `delegations-par-gouvernorats-de-la-republique` reported its
+  columns as `["Carthage – La Médina – …", "21", "Tunis"]`. Measured across all 210 pages:
+  **2 affected**, and both are administrative-division datasets. No page anywhere puts a
+  `<th>` inside `<tbody>`, so including them changes nothing else.
+- **"The portal holds only its metadata" was false for five datasets.** 25 of the 210 French
+  pages carry *"La version française n'est pas encore disponible. Veuillez consulter la
+  version arabe."* 20 of those still offer a file, so a caller is served; the other five
+  offer neither a table nor a file in French while their **Arabic** page carries a real
+  table — 19, 15, 15, 15 and 287 rows. `get_interior_dataset` now says which case it is and
+  gives the Arabic URL. Fetching it is a separate decision: it would change the language of
+  every column name this server returns.
 
 ### Tools that exist and no spec asked for
 

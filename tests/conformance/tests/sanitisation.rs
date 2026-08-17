@@ -321,6 +321,20 @@ const ASSEMBLERS: &[Assembler] = &[
         portal_text: true,
     },
     Assembler {
+        tool: "get_administrative_divisions",
+        modules: &[
+            Module {
+                path: "crates/tn-html-crawl/src/interieur_server.rs",
+                source: include_str!("../../../crates/tn-html-crawl/src/interieur_server.rs"),
+            },
+            Module {
+                path: "crates/tn-html-crawl/src/environnement_server.rs",
+                source: include_str!("../../../crates/tn-html-crawl/src/environnement_server.rs"),
+            },
+        ],
+        portal_text: true,
+    },
+    Assembler {
         tool: "get_interior_dataset",
         modules: &[
             Module {

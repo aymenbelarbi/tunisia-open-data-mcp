@@ -16,6 +16,34 @@
 |---|---|---|
 | Dataset discovery | `search_interior_datasets` | By title, type, category or producing directorate. Returns every filter value the catalogue actually uses. |
 | Dataset detail | `get_interior_dataset` | Metadata plus data tables, column names verbatim. |
+| Administrative division reference data | `get_administrative_divisions` | Added 2026-08-17. All 24 governorates with delegation counts, imada counts, delegation names and capital coordinates, joined from four datasets. |
+| Road accident or safety statistics | **not built** | 39 datasets whose coverage ends in 2013 for thirteen of them. A nationally-named, present-tense tool would answer from a decade-old fragment. |
+
+**The division tool was refused for two days on a count that was wrong.** The refusal read
+*"the subset is two datasets, and neither was sampled"*. Crawling all 21 listing pages on
+2026-08-17 found **six** on a strict structural reading and **eight** counting the
+municipality directory and the governorate-capital coordinates. Neither figure had a query
+or a method beside it, which is why nobody could check it — the argument of #62.
+
+Sampling then produced the constraint the tool is shaped by. Measured, with the query in
+each case being *"read the page and sum the count column"*:
+
+| Slug | States | Sums to |
+|---|---|---|
+| `delegations-par-gouvernorats-de-la-republique` | delegations by name, per governorate | **264**, and it names 264 |
+| `nombre-de-delegations-par-gouvernorat` | delegation counts | **274** |
+| `nombre-de-secteurs-par-gouvernorat` | imada counts | **2,084** |
+| `coordonnees-des-chefs-lieux-…` | 24 capitals with coordinates | — |
+
+The two delegation datasets differ in **eight governorates**, always in the same direction:
+Gafsa +2, Kairouan +2, Gabès +1, Kébili +1, Kef +1, Sidi Bouzid +1, Tataouine +1, Tozeur +1.
+A third source agrees with 274 — `secteurs-territoriaux-par-gouvernorat-et-delegation` has
+one row per delegation and 274 of them — but only on its **Arabic** page.
+
+So the tool returns both figures with the dataset that states each, and never picks one. A
+`get_administrative_divisions` answering "264 delegations" would be 4% wrong against the
+portal's own other dataset, silently, which is the failure the original "no sample" worry
+was gesturing at, reached from the opposite direction.
 
 **The two-week gap between spec and server was our fault, not the portal's.** This block
 previously read *"transport failure after five attempts"* and cited `RECON-2026-08.md`

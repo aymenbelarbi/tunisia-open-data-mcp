@@ -1,18 +1,26 @@
-//! The interior-ministry MCP server: two tools, both of them measured.
+//! The interior-ministry MCP server: find a dataset, read it, or read the
+//! administrative hierarchy.
 //!
-//! # Why only two
+//! # What is built and what is not
 //!
-//! MCP-06 § 5 prescribes domain tools — road safety, administrative divisions.
-//! Neither is built, and the reason is in the data rather than in the effort:
-//! the road-safety subset is 39 datasets whose coverage ends in 2013 for
-//! thirteen of them, and the administrative-division subset is two datasets.
-//! A tool called `get_road_safety_statistics` would promise a national, current
-//! lookup over a decade-old fragment. That is the mistake this project already
-//! recorded under `listagriculturalcooperatives`, and the accounting for both
-//! prescribed names lives in `COMPATIBILITY.md`.
+//! MCP-06 § 5 prescribes two domain tools — road safety and administrative
+//! divisions. **One is built and one is not, and both decisions come from
+//! counting the datasets rather than from the effort.**
 //!
-//! What the data does support is what a caller actually needs: find a dataset,
-//! then read it.
+//! `get_road_safety_statistics` stays unbuilt: the subset is 39 datasets whose
+//! coverage ends in 2013 for thirteen of them, so a nationally-named, present-
+//! tense tool would answer from a decade-old fragment.
+//!
+//! `get_administrative_divisions` **is** built, and was refused until
+//! 2026-08-17 on the same reasoning applied to a wrong number — "the subset is
+//! two datasets, and neither was sampled". Crawling all 21 listing pages found
+//! six on a strict reading and eight counting the municipality directory and
+//! the capital coordinates. Sampling them then produced the constraint the tool
+//! is shaped by: **the portal's two delegation datasets disagree, 264 against
+//! 274**, so the tool returns both figures with the dataset that states each.
+//! Issue #60; the joining logic and its evidence are in [`crate::divisions`].
+//!
+//! The accounting for both prescribed names lives in `COMPATIBILITY.md`.
 //!
 //! # The catalogue is crawled once and cached
 //!
@@ -66,6 +74,89 @@ than an empty dataset you cannot.";
 /// to ~98 KB, under a tenth of the response budget, so the cap is about giving
 /// a caller a reason to filter rather than about bytes.
 const SEARCH_ROWS: Window = Window::new(25, 200);
+
+/// Arguments to `get_administrative_divisions`.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct DivisionArgs {
+    /// One governorate, matched without accents or the definite article. Omit
+    /// for all 24.
+    pub governorate: Option<String>,
+    /// Include each governorate's delegation names. Defaults to true.
+    ///
+    /// 264 names in total, so a caller who wants only the counts can say so.
+    pub include_delegation_names: Option<bool>,
+}
+
+/// One governorate, as every source that mentions it describes it.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct GovernorateRow {
+    /// The name, as `nombre-de-delegations-par-gouvernorat` spells it.
+    pub name: String,
+    /// Other spellings the portal uses for the same governorate.
+    pub also_spelled: Vec<String>,
+    /// Delegations named by `delegations-par-gouvernorats-de-la-republique`.
+    pub delegation_names: Vec<String>,
+    /// The delegation count `delegations-par-gouvernorats-de-la-republique` states.
+    pub delegations_listed: Option<u32>,
+    /// The delegation count `nombre-de-delegations-par-gouvernorat` states.
+    pub delegations_counted: Option<u32>,
+    /// The *imada* count `nombre-de-secteurs-par-gouvernorat` states.
+    pub imadas: Option<u32>,
+    /// The capital's name, as the coordinates dataset spells it.
+    pub capital: Option<String>,
+    /// Degrees north.
+    pub latitude: Option<f64>,
+    /// Degrees east.
+    pub longitude: Option<f64>,
+}
+
+/// Two datasets stating different figures for the same governorate.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct CountDisagreement {
+    /// What is counted, and where.
+    pub subject: String,
+    /// The slug and the figure it states, one entry per source.
+    pub figures: Vec<StatedFigure>,
+}
+
+/// One source's figure.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct StatedFigure {
+    /// The dataset that states it.
+    pub dataset: String,
+    /// What it states.
+    pub value: u32,
+}
+
+/// A level of the hierarchy this tool does not return, and where it lives.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct DeeperLevel {
+    /// The slug to pass to `get_interior_dataset`.
+    pub dataset: String,
+    /// What it holds, and in which language.
+    pub holds: String,
+}
+
+/// Tunisia's administrative hierarchy, with its contradictions intact.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct AdministrativeDivisions {
+    /// The governorates, filtered if the caller asked for one.
+    pub governorates: Vec<GovernorateRow>,
+    /// Governorates in the republic, before any filter.
+    pub total_governorates: usize,
+    /// Delegations, summed from `delegations-par-gouvernorats-de-la-republique`.
+    pub delegations_listed_total: u32,
+    /// Delegations, summed from `nombre-de-delegations-par-gouvernorat`.
+    pub delegations_counted_total: u32,
+    /// Imadas, summed from `nombre-de-secteurs-par-gouvernorat`.
+    pub imadas_total: u32,
+    /// Every per-governorate figure the two delegation datasets disagree on.
+    pub disagreements: Vec<CountDisagreement>,
+    /// The datasets this answer was assembled from.
+    pub sources: Vec<String>,
+    /// Levels below the governorate, and the datasets that hold them.
+    pub deeper_levels: Vec<DeeperLevel>,
+}
 
 /// Arguments to `search_interior_datasets`.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
@@ -437,6 +528,26 @@ impl InterieurMcpServer {
         Ok(cached.value)
     }
 
+    /// One dataset page, fetched once and parsed.
+    ///
+    /// Shared by `get_interior_dataset` and `get_administrative_divisions`,
+    /// which reads four pages through it — so a caller who reads one of those
+    /// four afterwards pays for no second request.
+    async fn detail(&self, slug: &str) -> Result<crate::interieur::DatasetDetail, ToolFailure> {
+        let key = tn_mcp_common::cache_key(&format!("interieur-{slug}"))?;
+        let client = Arc::clone(&self.client);
+        let wanted = slug.to_owned();
+        let cached = self
+            .pages
+            .get_or_refresh(&key, || async move {
+                client.dataset_page(&wanted).await.map_err(to_failure)
+            })
+            .await?;
+
+        let base = InterieurClient::base().map_err(to_failure)?;
+        parse_detail(&cached.value, slug, &base).map_err(to_failure)
+    }
+
     // ------------------------------------------------------------------ the tools
 
     /// Search the catalogue.
@@ -542,6 +653,153 @@ impl InterieurMcpServer {
         Ok(Json(envelope))
     }
 
+    /// The administrative hierarchy, with the portal's own contradictions.
+    #[tool(
+        name = "get_administrative_divisions",
+        description = "Tunisia's administrative hierarchy from the interior ministry's own \
+            datasets: all 24 governorates with their delegation counts, imada (territorial \
+            sector) counts, delegation names, and capital coordinates. The portal publishes two \
+            delegation datasets that disagree — 264 against 274 — so both figures are returned \
+            with the dataset that states each, and the per-governorate differences are listed. \
+            Do not quote a single delegation total without saying which dataset it came from."
+    )]
+    pub async fn get_administrative_divisions(
+        &self,
+        Parameters(args): Parameters<DivisionArgs>,
+    ) -> Result<Json<ResultEnvelope<AdministrativeDivisions>>, ToolFailure> {
+        // Four pages, through the same cache `get_interior_dataset` uses.
+        let listed = self.detail(crate::divisions::DELEGATIONS_LISTED).await?;
+        let counted = self.detail(crate::divisions::DELEGATIONS_COUNTED).await?;
+        let imadas = self.detail(crate::divisions::IMADAS_COUNTED).await?;
+        let capitals = self.detail(crate::divisions::CAPITALS).await?;
+
+        let divisions = crate::divisions::assemble(&listed, &counted, &imadas, &capitals)
+            .map_err(to_failure)?;
+
+        let wanted = args.governorate.as_deref().map(fold);
+        let with_names = args.include_delegation_names.unwrap_or(true);
+        let mut clean = Sanitiser::new(Budget::default());
+
+        let governorates: Vec<GovernorateRow> = divisions
+            .governorates
+            .iter()
+            .filter(|row| {
+                wanted.as_ref().is_none_or(|needle| {
+                    fold(&row.name).contains(needle)
+                        || row.also_spelled.iter().any(|s| fold(s).contains(needle))
+                })
+            })
+            .map(|row| GovernorateRow {
+                name: clean.text(&row.name),
+                also_spelled: row.also_spelled.iter().map(|s| clean.text(s)).collect(),
+                delegation_names: if with_names {
+                    row.delegation_names.iter().map(|s| clean.text(s)).collect()
+                } else {
+                    Vec::new()
+                },
+                delegations_listed: row.delegations_listed,
+                delegations_counted: row.delegations_counted,
+                imadas: row.imadas,
+                capital: row.capital.as_ref().map(|c| clean.text(&c.name)),
+                latitude: row.capital.as_ref().map(|c| c.latitude),
+                longitude: row.capital.as_ref().map(|c| c.longitude),
+            })
+            .collect();
+
+        // A governorate name that matches nothing is a caller error worth
+        // naming: the portal spells four of them more than one way, so "no
+        // results" would look like the governorate has no data.
+        if governorates.is_empty() {
+            let known: Vec<&str> = divisions
+                .governorates
+                .iter()
+                .map(|g| g.name.as_str())
+                .collect();
+            return Err(ToolFailure::new(
+                ToolErrorKind::InvalidArguments,
+                format!(
+                    "no governorate matches `{}`",
+                    args.governorate.unwrap_or_default()
+                ),
+            )
+            .suggesting(format!(
+                "The republic has 24: {}. Accents and the definite article are ignored, so \
+                 `kef` finds `ElKef`.",
+                known.join(", ")
+            )));
+        }
+
+        let answer = AdministrativeDivisions {
+            governorates,
+            total_governorates: divisions.totals.governorates,
+            delegations_listed_total: divisions.totals.delegations_listed,
+            delegations_counted_total: divisions.totals.delegations_counted,
+            imadas_total: divisions.totals.imadas,
+            disagreements: divisions
+                .disagreements
+                .iter()
+                .map(|d| CountDisagreement {
+                    subject: d.subject.clone(),
+                    figures: d
+                        .figures
+                        .iter()
+                        .map(|(dataset, value)| StatedFigure {
+                            dataset: (*dataset).to_owned(),
+                            value: *value,
+                        })
+                        .collect(),
+                })
+                .collect(),
+            sources: crate::divisions::SOURCES
+                .iter()
+                .map(|s| (*s).to_owned())
+                .collect(),
+            deeper_levels: crate::divisions::Divisions::deeper_levels()
+                .into_iter()
+                .map(|(dataset, holds)| DeeperLevel {
+                    dataset: dataset.to_owned(),
+                    holds: holds.to_owned(),
+                })
+                .collect(),
+        };
+
+        let mut caveats = vec![Caveat::PartialCoverage {
+            detail: format!(
+                "the portal's two delegation datasets disagree: \
+                 `{}` sums to {} and `{}` sums to {}, differing in {} of the 24 governorates. \
+                 Neither is corrected here. A third dataset, \
+                 `secteurs-territoriaux-par-gouvernorat-et-delegation`, has one row per \
+                 delegation and has 274 of them — but only on the portal's Arabic page, which \
+                 this server does not read.",
+                crate::divisions::DELEGATIONS_LISTED,
+                answer.delegations_listed_total,
+                crate::divisions::DELEGATIONS_COUNTED,
+                answer.delegations_counted_total,
+                answer.disagreements.len(),
+            ),
+        }];
+        caveats.push(Caveat::PartialCoverage {
+            detail: "this is the governorate level only. Imada names, municipalities and \
+                 arrondissements are published in Arabic; `deeper_levels` names the datasets \
+                 that hold them."
+                .to_owned(),
+        });
+        caveats.extend(crate::environnement_server::text_caveats(&clean));
+
+        Ok(Json(
+            ResultEnvelope::for_portal(
+                answer,
+                "interieur",
+                format!(
+                    "https://{HOST}/fr/catalog/{}",
+                    crate::divisions::DELEGATIONS_COUNTED
+                ),
+                SystemClock.now_unix(),
+            )
+            .with_caveats(caveats),
+        ))
+    }
+
     /// Read one dataset.
     #[tool(
         name = "get_interior_dataset",
@@ -573,18 +831,7 @@ impl InterieurMcpServer {
             .suggesting("Get a slug from `search_interior_datasets`."));
         }
 
-        let key = tn_mcp_common::cache_key(&format!("interieur-{slug}"))?;
-        let client = Arc::clone(&self.client);
-        let wanted = slug.to_owned();
-        let cached = self
-            .pages
-            .get_or_refresh(&key, || async move {
-                client.dataset_page(&wanted).await.map_err(to_failure)
-            })
-            .await?;
-
-        let base = InterieurClient::base().map_err(to_failure)?;
-        let parsed = parse_detail(&cached.value, slug, &base).map_err(to_failure)?;
+        let parsed = self.detail(slug).await?;
 
         let mut clean = Sanitiser::new(Budget::default());
         let mut caveats = Vec::new();
@@ -651,10 +898,32 @@ impl InterieurMcpServer {
         };
 
         if detail.tables.is_empty() && detail.files.is_empty() {
-            caveats.push(Caveat::PartialCoverage {
-                detail: "this dataset's page publishes neither a table nor a file; the portal \
-                       holds only its metadata"
-                    .to_owned(),
+            // "The portal holds only its metadata" is true of ten of these
+            // pages and **false of five**. Those five say so themselves, in
+            // French, on the page: *"La version française n'est pas encore
+            // disponible. Veuillez consulter la version arabe."* Their tables
+            // exist — 19, 15, 15, 15 and 287 rows — under `/ar/catalog/`.
+            //
+            // Measured across all 210 detail pages, 2026-08-17: 25 carry that
+            // sentence, 20 of them still offer a file in French, and the
+            // remaining 5 were being reported as data the ministry does not
+            // publish. Telling a model that is the failure this crate exists to
+            // avoid, so the two cases are now distinguished.
+            caveats.push(if parsed.french_only_placeholder {
+                Caveat::PartialCoverage {
+                    detail: format!(
+                        "the portal's French page for this dataset is a placeholder — it says \
+                       the French version is not yet available. The data is published in \
+                       Arabic at https://{HOST}/ar/catalog/{slug}, which this server does not \
+                       read. This is not a dataset without data."
+                    ),
+                }
+            } else {
+                Caveat::PartialCoverage {
+                    detail: "this dataset's page publishes neither a table nor a file; the \
+                       portal holds only its metadata"
+                        .to_owned(),
+                }
             });
         }
         caveats.extend(crate::environnement_server::text_caveats(&clean));
@@ -778,8 +1047,8 @@ mod tests {
         let tools = server.tool_router_surface();
         assert_eq!(
             tools.len(),
-            4,
-            "the pair this portal was measured for, plus the generic `search`/`fetch` \
+            5,
+            "the three this portal was measured for, plus the generic `search`/`fetch` \
              a deep-research client requires"
         );
         let names: Vec<&str> = tools.iter().map(|t| t.name.as_ref()).collect();

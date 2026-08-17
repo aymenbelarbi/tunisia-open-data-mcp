@@ -13,7 +13,7 @@
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
 use rmcp::handler::server::wrapper::Parameters;
-use tn_html_crawl::{DatasetArgs, InterieurMcpServer, SearchArgs};
+use tn_html_crawl::{DatasetArgs, DivisionArgs, InterieurMcpServer, SearchArgs};
 use tn_mcp_common::ToolErrorKind;
 
 /// The whole catalogue, crawled and searched.
@@ -163,4 +163,120 @@ async fn a_slug_the_portal_does_not_know_is_refused_rather_than_returned_empty()
         panic!("the portal's home page must not be returned as a dataset");
     };
     assert_eq!(failure.kind(), ToolErrorKind::NotFound);
+}
+
+// -------------------------------------------------- the administrative hierarchy
+
+/// The hierarchy, joined live, with the disagreement still there.
+///
+/// The offline tests in `src/divisions.rs` prove the join against four recorded
+/// pages. This proves the four pages are still the ones the portal serves — and
+/// in particular that the **disagreement has not been quietly fixed**, because
+/// if it were, the tool's whole two-figure shape would be over-engineering that
+/// should be reconsidered rather than kept.
+#[tokio::test]
+#[ignore = "reads four pages on opendata.interieur.gov.tn; run deliberately"]
+async fn the_administrative_hierarchy_joins_and_still_contradicts_itself() {
+    let server = InterieurMcpServer::new().expect("server builds");
+    let result = server
+        .get_administrative_divisions(Parameters(DivisionArgs {
+            governorate: None,
+            include_delegation_names: None,
+        }))
+        .await
+        .expect("the four division datasets should read");
+    let data = &result.0.data;
+
+    assert_eq!(
+        data.total_governorates, 24,
+        "the republic has 24 governorates"
+    );
+    assert_eq!(data.governorates.len(), 24);
+
+    // Every governorate joined across all four sources. A name that fails to
+    // join comes back with holes rather than an error, so this is what catches
+    // it.
+    for row in &data.governorates {
+        assert!(row.delegations_counted.is_some(), "{}: no count", row.name);
+        assert!(row.delegations_listed.is_some(), "{}: no listing", row.name);
+        assert!(row.imadas.is_some(), "{}: no imada count", row.name);
+        assert!(row.latitude.is_some(), "{}: no capital", row.name);
+        assert!(
+            !row.delegation_names.is_empty(),
+            "{}: no delegation names",
+            row.name
+        );
+    }
+
+    assert_eq!(data.delegations_listed_total, 264);
+    assert_eq!(data.delegations_counted_total, 274);
+    assert_eq!(data.imadas_total, 2084);
+
+    assert!(
+        !data.disagreements.is_empty(),
+        "the two delegation datasets agree now. That is good news for the portal and a \
+         reason to re-read this tool: it returns two figures because they did not, and if \
+         they do, the shape is carrying weight it no longer needs."
+    );
+    for disagreement in &data.disagreements {
+        assert_eq!(
+            disagreement.figures.len(),
+            2,
+            "{}: a disagreement names every source that states a figure",
+            disagreement.subject
+        );
+    }
+
+    // The caveat is the part a model reads. A caller who quotes one delegation
+    // total without saying which dataset it came from is the failure this tool
+    // exists to prevent, so the envelope has to say so.
+    let caveats = format!("{:?}", result.0.caveats);
+    assert!(
+        caveats.contains("264") && caveats.contains("274"),
+        "both figures belong in the caveat, not only in the payload: {caveats}"
+    );
+}
+
+/// One governorate, found under a spelling no dataset uses verbatim.
+#[tokio::test]
+#[ignore = "reads four pages on opendata.interieur.gov.tn; run deliberately"]
+async fn a_governorate_is_found_without_its_accents_or_its_article() {
+    let server = InterieurMcpServer::new().expect("server builds");
+    for typed in ["kef", "kebili", "beja"] {
+        let result = server
+            .get_administrative_divisions(Parameters(DivisionArgs {
+                governorate: Some(typed.to_owned()),
+                include_delegation_names: Some(false),
+            }))
+            .await
+            .unwrap_or_else(|e| panic!("`{typed}` should find a governorate: {e}"));
+        let [only] = result.0.data.governorates.as_slice() else {
+            panic!(
+                "`{typed}` should name exactly one governorate, got {}",
+                result.0.data.governorates.len()
+            );
+        };
+        assert!(
+            only.delegation_names.is_empty(),
+            "`include_delegation_names: false` must be honoured"
+        );
+    }
+}
+
+/// A governorate that does not exist is an error naming the 24 that do.
+#[tokio::test]
+#[ignore = "reads four pages on opendata.interieur.gov.tn; run deliberately"]
+async fn an_unknown_governorate_is_refused_rather_than_answered_with_nothing() {
+    let server = InterieurMcpServer::new().expect("server builds");
+    let outcome = server
+        .get_administrative_divisions(Parameters(DivisionArgs {
+            governorate: Some("Lombardy".to_owned()),
+            include_delegation_names: None,
+        }))
+        .await;
+
+    let Err(failure) = outcome else {
+        panic!("an empty governorate list would read as a governorate with no data");
+    };
+    assert_eq!(failure.kind(), ToolErrorKind::InvalidArguments);
 }
