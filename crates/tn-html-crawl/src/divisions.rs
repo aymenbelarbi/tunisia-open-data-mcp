@@ -482,11 +482,17 @@ pub fn assemble(sources: Sources<'_>) -> Result<Divisions, CrawlError> {
 /// edit-distance join would also happily merge two governorates that genuinely
 /// differ by a letter.
 ///
-/// So it is written down instead, one line, checked by
-/// `every_worked_around_misspelling_is_still_one_the_portal_publishes` — which
-/// fails if the portal fixes it, so the workaround cannot quietly outlive the
-/// defect it exists for.
-const MISSPELLINGS: [(&str, &str); 1] = [("tatouine", "tataouine")];
+/// So it is written down instead, one line.
+///
+/// # Public because a fixture cannot retire it
+///
+/// The check that used to be claimed for this — *"fails if the portal fixes it,
+/// so the workaround cannot quietly outlive the defect"* — read a **recorded**
+/// page, which will contain `Tatouine` for as long as the file exists. It could
+/// not fail on what it named. `interieur_live.rs`'s
+/// `every_worked_around_misspelling_is_still_one_the_portal_publishes` asks the
+/// portal instead, and needs this list to do it.
+pub const MISSPELLINGS: [(&str, &str); 1] = [("tatouine", "tataouine")];
 
 /// A governorate name reduced to something two datasets can be joined on.
 ///
@@ -717,11 +723,27 @@ mod tests {
 
     /// The join is the whole module, and accents are how it fails.
     ///
-    /// Four governorates are spelled differently by different datasets —
-    /// `Béja`/`Beja`, `Gabès`/`Gabes`, `Kébili`/`Kebili`, `Kef`/`ElKef`. A join
-    /// on the raw string finds 20 of 24 and reports the other four as having no
-    /// imada count and no capital, which is a national answer with four holes
-    /// in it and nothing saying so.
+    /// # The counterfactual, measured rather than asserted
+    ///
+    /// This doc used to read: *"four governorates are spelled differently by
+    /// different datasets — `Béja`/`Beja`, `Gabès`/`Gabes`, `Kébili`/`Kebili`,
+    /// `Kef`/`ElKef`. A join on the raw string finds 20 of 24 and reports the
+    /// other four as having no imada count and no capital."* Most of that is
+    /// wrong, and it was wrong in the direction that matters — it named the
+    /// wrong datasets, so a reader checking the claim would have looked in the
+    /// wrong place:
+    ///
+    /// | Source | Rows a verbatim join would miss |
+    /// |---|---|
+    /// | [`IMADAS_COUNTED`] | **none** — it spells every governorate exactly as the spine does |
+    /// | [`CAPITALS`] | 2 — `Le kef` and `Tatouine` |
+    /// | [`DELEGATIONS_LISTED`] | 4 — `Béja`, `Kef`, `Gabès`, `Kébili` |
+    ///
+    /// Six misses across two sources, not four across two, and the imada count
+    /// — the one the old text put first — is the one source that needs no
+    /// folding at all. The counterfactual is now computed here from the same
+    /// recorded pages, so the claim fails with the real numbers rather than
+    /// being believed.
     #[test]
     fn a_governorate_is_found_under_every_spelling_the_portal_uses() {
         let divisions = built();
@@ -752,6 +774,68 @@ mod tests {
             renamed.len() >= 4,
             "only {renamed:?} are spelled more than one way; the portal spells at least four \
              differently, so the join has stopped noticing"
+        );
+
+        // What a verbatim join would actually miss, per source. Without this
+        // the paragraph above is a story about a join nobody runs.
+        let pages = recorded();
+        let [listed_page, counted_page, imadas_page, capitals_page] = &pages;
+        let spine: std::collections::BTreeSet<String> =
+            counts(counted_page, DELEGATIONS_COUNTED, "Gouvernorat", "Nombre")
+                .expect("the spine parses")
+                .into_iter()
+                .map(|(name, _)| name)
+                .collect();
+
+        let missed = |names: Vec<String>| -> Vec<String> {
+            names
+                .into_iter()
+                .filter(|name| !spine.contains(name))
+                .collect()
+        };
+
+        let imada_names = missed(
+            counts(imadas_page, IMADAS_COUNTED, "Gouvernorat", "Nombre")
+                .expect("imadas parse")
+                .into_iter()
+                .map(|(name, _)| name)
+                .collect(),
+        );
+        let capital_names = missed(
+            capitals_of(capitals_page)
+                .expect("capitals parse")
+                .into_iter()
+                .map(|c| c.name)
+                .collect(),
+        );
+        let listed_names = missed(
+            listed_delegations(listed_page)
+                .expect("the listing parses")
+                .into_iter()
+                .map(|(name, _, _)| name)
+                .collect(),
+        );
+
+        assert!(
+            imada_names.is_empty(),
+            "the imada dataset was measured to spell every governorate as the spine does, so \
+             folding buys nothing there; it now misses {imada_names:?}"
+        );
+        assert_eq!(
+            capital_names,
+            vec!["Le kef".to_owned(), "Tatouine".to_owned()],
+            "the coordinates dataset's two odd spellings are what `key_of`'s article rule and \
+             MISSPELLINGS entry exist for"
+        );
+        assert_eq!(
+            listed_names,
+            vec![
+                "Béja".to_owned(),
+                "Kef".to_owned(),
+                "Gabès".to_owned(),
+                "Kébili".to_owned()
+            ],
+            "the listing dataset's four accented spellings are what folding exists for"
         );
     }
 
@@ -821,14 +905,26 @@ mod tests {
         assert_eq!(built().totals.imadas, Some(2084));
     }
 
-    /// A workaround must not outlive the defect it works around.
+    /// Every [`MISSPELLINGS`] entry does something, and the recorded page
+    /// agrees with it.
     ///
-    /// Every entry in [`MISSPELLINGS`] has to still be a misspelling the portal
-    /// actually publishes, and still be one folding cannot reach. If the
-    /// ministry fixes `Tatouine`, this fails and the line comes out — rather
-    /// than sitting there for years mapping a string nothing emits.
+    /// # What this cannot check, and what does
+    ///
+    /// This test used to claim it *"fails if the ministry fixes `Tatouine`, so
+    /// the workaround cannot quietly outlive the defect"*. It reads a recorded
+    /// fixture. That file will contain `Tatouine` for as long as it exists, and
+    /// no change at the portal can make this fail — a guard that cannot fail on
+    /// the thing it names reads as coverage and is not.
+    ///
+    /// What it can check is real and worth keeping: that an entry is not a
+    /// no-op, that `key_of` actually routes through it, and that the fixture
+    /// the offline join is built on still contains the spelling the workaround
+    /// is for. The portal question — *is this still a misspelling anyone
+    /// publishes?* — is asked live, by
+    /// `every_worked_around_misspelling_is_still_one_the_portal_publishes` in
+    /// `tests/interieur_live.rs`, which is where it belongs.
     #[test]
-    fn every_worked_around_misspelling_is_still_one_the_portal_publishes() {
+    fn every_worked_around_misspelling_does_something_and_matches_the_fixture() {
         let base = InterieurClient::base().expect("base");
         let capitals = parse_detail(CAPS, CAPITALS, &base).expect("the recorded page");
         let published: Vec<String> = capitals_of(&capitals)
@@ -839,10 +935,17 @@ mod tests {
 
         for (misspelling, meant) in MISSPELLINGS {
             assert_ne!(misspelling, meant, "an alias that changes nothing");
+            assert_eq!(
+                key_of(misspelling),
+                meant,
+                "`{misspelling}` does not route through `key_of` to `{meant}`, so this entry \
+                 is decoration"
+            );
             assert!(
                 published.iter().any(|name| name.contains(misspelling)),
-                "no source publishes `{misspelling}` any more — delete this entry rather \
-                 than carrying a workaround for a defect the portal has fixed"
+                "the recorded capitals page no longer contains `{misspelling}`, so the \
+                 fixture and the workaround have drifted apart. This says nothing about what \
+                 the portal serves today — the live test does."
             );
         }
     }

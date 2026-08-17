@@ -77,6 +77,25 @@
 //! would mean the fallback #59 is about has come back, and the caveats written
 //! for it should come out.
 //!
+//! Three things it did not assert until #64, each a way for it to pass while
+//! the thing it names had changed:
+//!
+//! 1. **A serving host had only to serve one URL in twelve.** `Serves` meant
+//!    *at least one body*. `catalog.agridata.tn` holds 1,627 resources, a third
+//!    of this catalogue; at one-of-twelve it kept its recorded verdict and
+//!    passed green with roughly 1,500 files unreachable. A host must now clear
+//!    [`SERVING_FLOOR`], and anything between that and zero is
+//!    [`Verdict::Degraded`], which matches no recorded value and therefore
+//!    always fails.
+//! 2. **A host below 20 resources was skipped, recorded or not.** Two of the
+//!    hosts above sit at exactly 20, so one dropped resource stopped them being
+//!    checked while `ORPHANED_HOSTS` went on warning callers about them.
+//!    `WORTH_SAMPLING` now gates only hosts nobody has classified.
+//! 3. **A host that left the catalogue could not be reported.** The loop walks
+//!    the hosts the catalogue names, so a recorded host with nothing left is
+//!    never iterated — the one flip this file promised to catch that it
+//!    structurally could not see.
+//!
 //! # Skipping is not passing
 //!
 //! The catalogue enumeration skips green if the portal does not answer, per
@@ -99,8 +118,14 @@ use url::Url;
 
 mod common;
 
-/// Hosts small enough that a sample says nothing. 20 is the smallest host in
-/// the recorded table above.
+/// How many resources an **unrecorded** host needs before it has to be
+/// classified. 20 is the smallest host in the recorded table above.
+///
+/// It gates new hosts only. Applying it to a host already in [`recorded`] is
+/// the defect #64 O-3 names: a host shrinking from 20 resources to 19 stopped
+/// being sampled entirely, while `ORPHANED_HOSTS` went on telling every caller
+/// its files are not retrievable, with nothing left to notice if that stopped
+/// being true. Two of the recorded hosts sit at exactly 20.
 const WORTH_SAMPLING: usize = 20;
 
 /// URLs probed per host. Twelve rather than twenty: the recorded run used 20
@@ -108,19 +133,52 @@ const WORTH_SAMPLING: usize = 20;
 /// a third less against government websites.
 const SAMPLE: usize = 12;
 
+/// How much of its sample a host must serve to still count as serving.
+///
+/// **Nine of twelve.** Every serving host measured 12/12 on 2026-08-17 through
+/// whichever client can reach it, and 18/20 on the earlier twenty-URL pass, so
+/// this allows three failures — the "a single 403 or timeout is weather"
+/// tolerance the [`Verdict::Serves`] doc claims, made a number instead of a
+/// sentiment. Below it the host is [`Verdict::Degraded`] and the test fails.
+const SERVING_FLOOR: usize = 9;
+
 /// What a host was measured to do on 2026-08-17.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Verdict {
-    /// **At least one** sampled URL returned a body.
-    ///
-    /// Not "every": these are ministry websites and a single 403 or timeout in
-    /// a sample of twelve is weather. The classification this file makes is
-    /// *dead or not dead*, and one body is enough to answer it. A host degrading
-    /// from twelve-of-twelve to one-of-twelve is real drift that this does not
-    /// catch, and the printed counts are there so a reader can see it.
+    /// At least [`SERVING_FLOOR`] of the sample returned a body.
     Serves,
+    /// Some of the sample answered, but fewer than [`SERVING_FLOOR`].
+    ///
+    /// **This variant is the whole of #64 O-2.** `Serves` used to mean *at
+    /// least one* body, on the reasoning that the question was "dead or not
+    /// dead". `catalog.agridata.tn` carries **1,627** resources — a third of
+    /// this catalogue — and at one-of-twelve it would have kept a `Serves`
+    /// verdict and passed green while roughly 1,500 files had become
+    /// unreachable. The counts were printed for a reader to notice; nothing
+    /// asserted them, and a guard that cannot fail reads as coverage.
+    ///
+    /// Nothing is ever *recorded* as `Degraded`. It exists to match no recorded
+    /// value, so measuring it is always a failure that names the ratio.
+    Degraded,
     /// No sampled URL returned a body, from either client.
     Dead,
+}
+
+/// Classify a host from what the two instruments got back.
+///
+/// The larger of the two counts, not their sum: they sample the same twelve
+/// URLs, so adding them would let six-of-twelve from each read as twelve. Which
+/// instrument answered is a property of the host's scheme and trust chain — see
+/// [`serves`] — not of how alive it is.
+fn verdict_for(probe_live: usize, family_live: usize, tried: usize) -> Verdict {
+    let live = probe_live.max(family_live);
+    if live == 0 {
+        Verdict::Dead
+    } else if live * SAMPLE >= SERVING_FLOOR * tried.max(1) {
+        Verdict::Serves
+    } else {
+        Verdict::Degraded
+    }
 }
 
 /// Hosts this test expects to serve. The dead ones are **not** listed here —
@@ -216,16 +274,23 @@ async fn resource_urls_by_host(
     Some(by_host)
 }
 
-/// A sample of a host's URLs. Every N-th rather than the first N: the catalogue
-/// is ordered by dataset, so a prefix samples one publisher. The first pass of
-/// this measurement took a prefix and had to be re-run.
+/// A sample spread across a host's URLs, never a prefix of them.
+///
+/// The catalogue is ordered by dataset, so the first N URLs of a host are one
+/// publisher's. The first pass of this measurement took a prefix and had to be
+/// re-run.
+///
+/// **Spread by index rather than by stride**, which the previous version got
+/// wrong in a narrow band: `step_by(len / SAMPLE)` degenerates to a stride of 1
+/// for every length below `SAMPLE * 2`, so a host with 23 URLs was sampled as
+/// its first 12 — the exact bias the function exists to avoid, at exactly the
+/// sizes O-3 makes newly reachable. Picking `i * len / take` is an even spread
+/// at any length, and is the whole list when the list is shorter than `SAMPLE`.
 fn sample(urls: &[String]) -> Vec<&String> {
-    // Below `SAMPLE * 2` the stride is 1 and this *is* a prefix — but it is then
-    // a prefix of a list short enough that it is also most of it: 20 URLs give
-    // 12 of 20. The bias the comment above is about needs a long list, and the
-    // shortest host here has 20.
-    let stride = (urls.len() / SAMPLE).max(1);
-    urls.iter().step_by(stride).take(SAMPLE).collect()
+    let take = SAMPLE.min(urls.len());
+    (0..take)
+        .filter_map(|i| urls.get(i * urls.len() / take))
+        .collect()
 }
 
 /// The roots this family vendors, so a probe trusts what the family trusts.
@@ -369,35 +434,68 @@ async fn every_resource_host_still_does_what_it_was_recorded_doing() {
     let mut changed = Vec::new();
     let mut unclassified = Vec::new();
     let mut dead_resources = 0;
+    let mut small_and_unrecorded = 0_usize;
 
     for (host, urls) in &by_host {
-        if urls.len() < WORTH_SAMPLING {
+        let was = recorded.get(host.as_str()).copied();
+
+        // `WORTH_SAMPLING` gates hosts nobody has classified, and only those.
+        // It exists so a *new* host has to be large enough to be worth a
+        // decision. Applied to a recorded host — as it was until #64 O-3 — a
+        // host dropping below 20 resources silently stopped being checked,
+        // while `ORPHANED_HOSTS` went on telling callers its files are gone.
+        // Two recorded hosts sit at exactly 20.
+        if was.is_none() && urls.len() < WORTH_SAMPLING {
+            small_and_unrecorded += 1;
             continue;
         }
+
         let (live, tried, ours, error) = serves(host, urls).await;
-        let verdict = if live > 0 || ours > 0 {
-            Verdict::Serves
-        } else {
-            Verdict::Dead
-        };
+        let verdict = verdict_for(live, ours, tried);
         if verdict == Verdict::Dead {
             dead_resources += urls.len();
         }
         println!(
             "  probe {live:>2}/{tried:<2} · this family {ours:>2}/{tried:<2}   {:>5} resources   \
-             {host:<28} {}",
+             {host:<28} {verdict:?} {}",
             urls.len(),
             error.as_deref().unwrap_or("")
         );
 
-        match recorded.get(host.as_str()) {
-            Some(was) if *was != verdict => changed.push((host.clone(), *was, verdict, urls.len())),
+        match was {
+            Some(was) if was != verdict => {
+                changed.push((
+                    host.clone(),
+                    was,
+                    verdict,
+                    urls.len(),
+                    live.max(ours),
+                    tried,
+                ));
+            }
             Some(_) => {}
             None => unclassified.push((host.clone(), urls.len(), verdict)),
         }
     }
 
+    // **Hosts that left the catalogue entirely.** The loop above walks
+    // `by_host`, so a recorded host with no resources left is not iterated and
+    // could never be reported — while this file's own module note promises to
+    // fail "if any of these classifications flips, in either direction". A
+    // recorded host that has gone is exactly such a flip: `ORPHANED_HOSTS`
+    // still makes `access_hint` warn about a host the catalogue no longer
+    // publishes anything for.
+    let departed: Vec<(&str, Verdict)> = recorded
+        .iter()
+        .filter(|(host, _)| !by_host.contains_key(**host))
+        .map(|(host, verdict)| (*host, *verdict))
+        .collect();
+
     println!("\n  {dead_resources} of {total} resource URLs are on hosts serving nothing");
+    println!(
+        "  {small_and_unrecorded} hosts hold fewer than {WORTH_SAMPLING} resources and are not \
+         classified"
+    );
 
     assert!(
         changed.is_empty(),
@@ -405,12 +503,31 @@ async fn every_resource_host_still_does_what_it_was_recorded_doing() {
          A host that stopped serving means more of the catalogue is now unreachable than \
          this file records. A host that *started* is better news and still needs acting on \
          — issue #59's caveats and the allowlist notes were written for a host that served \
-         nothing, and they should come out rather than sit there being wrong.\n",
+         nothing, and they should come out rather than sit there being wrong.\n\
+         `Degraded` is neither: the host still answers, on less than {SERVING_FLOOR} of \
+         {SAMPLE}. Nothing is recorded as `Degraded`, so measuring it always lands here — \
+         decide whether the host has begun to rot or the sample caught a bad hour, and \
+         re-run before changing anything.\n",
         changed
             .iter()
-            .map(|(host, was, now, n)| format!(
-                "  {host} ({n} resources): recorded {was:?}, measured {now:?}"
+            .map(|(host, was, now, n, live, tried)| format!(
+                "  {host} ({n} resources): recorded {was:?}, measured {now:?} at {live}/{tried}"
             ))
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+
+    assert!(
+        departed.is_empty(),
+        "\nA recorded host publishes no resources in this catalogue any more:\n\n{}\n\n\
+         Nothing above can see this — the loop walks the hosts the catalogue names, so a \
+         host that leaves it is never sampled and never reported. If it was recorded dead, \
+         `ORPHANED_HOSTS` is still making `access_hint` warn about URLs that no longer \
+         exist, and the entry should come out. If it was recorded as serving, `SERVING` is \
+         stale.\n",
+        departed
+            .iter()
+            .map(|(host, was)| format!("  {host} — recorded {was:?}, now absent"))
             .collect::<Vec<_>>()
             .join("\n")
     );

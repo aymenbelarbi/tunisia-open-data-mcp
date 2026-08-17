@@ -2,6 +2,53 @@
 
 ## Unreleased
 
+### Fixed — four guards that could not fail on what they named (#64)
+
+A guard that cannot fail reads as coverage. Four of them:
+
+**The resource-liveness classification passed on one file in twelve.** `Verdict::Serves`
+meant *at least one sampled URL returned a body*, on the reasoning that the question was
+"dead or not dead". `catalog.agridata.tn` carries **1,627 resources — a third of the
+national catalogue** — and at one-of-twelve it would have kept its recorded verdict and
+passed green with roughly 1,500 files unreachable. The counts were printed for a reader to
+notice; nothing asserted them. A serving host must now answer **9 of 12**, and anything
+between that and zero is `Degraded`, which matches no recorded value and therefore always
+fails with the ratio. Every serving host measured 12/12 on 2026-08-17.
+
+**A recorded host below 20 resources stopped being checked at all.** `WORTH_SAMPLING`
+exists so a *new* host has to be big enough to be worth classifying; it was applied to
+recorded hosts too, and two of them sit at exactly 20. One dropped resource and
+`ORPHANED_HOSTS` would have gone on telling callers their files are not retrievable with
+nothing left to notice if that changed. It now gates unrecorded hosts only.
+
+**A host that left the catalogue could never be reported.** The loop walks the hosts the
+catalogue names, so a recorded host with nothing left is never iterated — the one flip this
+file promised to catch in "either direction" that it structurally could not see.
+
+**And the sampler took a prefix in a narrow band.** `step_by(len / SAMPLE)` degenerates to
+a stride of 1 below `SAMPLE * 2`, so a host with 23 URLs was sampled as its first 12 —
+exactly the publisher bias the function exists to avoid, at exactly the sizes the fix above
+makes newly reachable. It now spreads by index at any length.
+
+**`every_worked_around_misspelling_is_still_one_the_portal_publishes` read a fixture.**
+It claimed to fail *"if the ministry fixes `Tatouine`, so the workaround cannot quietly
+outlive the defect"*, and it read a recorded page that will contain `Tatouine` for as long
+as the file exists. The offline test now states what it does check — that the entry is not
+a no-op, that `key_of` routes through it, and that the fixture and the workaround still
+agree — and a live test of the same name asks the portal.
+
+**And one guard's prose named the wrong datasets.** `a_governorate_is_found_under_every_spelling_the_portal_uses`
+said a verbatim join *"finds 20 of 24 and reports the other four as having no imada count
+and no capital"*. Measured: the imada dataset misses **none** — it spells every governorate
+exactly as the spine does — the coordinates dataset misses **2** (`Le kef`, `Tatouine`) and
+the listing dataset misses **4** (`Béja`, `Kef`, `Gabès`, `Kébili`). Six across two sources,
+and the one the old text put first needs no folding at all. The counterfactual is now
+computed in the test rather than told in the doc.
+
+Each proved by reproducing what it forbids: a floor of 13 of 12, a sampling gate of 1,000,
+a recorded host that is not in the catalogue, the old prose asserted as a number, and a
+`MISSPELLINGS` entry for a spelling nobody publishes.
+
 ### Fixed — one retired dataset refused a call the other three could answer (#64)
 
 `get_administrative_divisions` joins four interior-portal datasets. `GovernorateRow` has
@@ -263,7 +310,10 @@ provenance, so the URL is served as published and the alternative is named in th
 
 `crates/tn-ckan-server/tests/resource_liveness_live.rs` re-runs all of it and fails if any
 classification flips **in either direction** — a host coming back is better news and equally
-needs the caveats withdrawn.
+needs the caveats withdrawn. (As first written it could not keep that promise in three
+ways — a serving host had only to serve one URL in twelve, a host below 20 resources was
+skipped, and a host that left the catalogue was never iterated. See *four guards that could
+not fail on what they named*, above.)
 
 **Its first version measured the wrong thing.** It probed through `PortalClient` and
 reported eight dead hosts, when four of those results were `plaintext HTTP is not permitted`

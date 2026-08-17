@@ -15,8 +15,8 @@
 use rmcp::handler::server::wrapper::Parameters;
 use tn_html_crawl::{
     DatasetArgs, DivisionArgs, EXPECTED_DATASETS, FRENCH_PLACEHOLDER, InterieurClient,
-    InterieurMcpServer, LISTING_PAGES, Locale, SearchArgs, parse_detail, parse_detail_in,
-    parse_listing,
+    InterieurMcpServer, LISTING_PAGES, Locale, MISSPELLINGS, SearchArgs, parse_detail,
+    parse_detail_in, parse_listing,
 };
 use tn_mcp_common::ToolErrorKind;
 
@@ -249,6 +249,60 @@ async fn the_administrative_hierarchy_joins_and_still_contradicts_itself() {
         caveats.contains("264") && caveats.contains("274"),
         "both figures belong in the caveat, not only in the payload: {caveats}"
     );
+}
+
+/// A workaround must not outlive the defect it works around.
+///
+/// `divisions::MISSPELLINGS` maps `Tatouine` — the coordinates dataset's
+/// spelling of Tataouine, one letter short — onto the key the other three
+/// datasets produce. Folding cannot reach it and no fuzzy match should, so it
+/// is written down; and a written-down workaround needs something that notices
+/// when it stops being needed.
+///
+/// **The check that claimed to be that lived offline and read a recorded
+/// fixture.** That file contains `Tatouine` and always will, so nothing the
+/// ministry does could ever have failed it. The offline test now says what it
+/// actually checks; this one asks the portal.
+///
+/// If this fails, the ministry has fixed the spelling: delete the
+/// `MISSPELLINGS` entry rather than relaxing the test.
+#[tokio::test]
+#[ignore = "reads four pages on opendata.interieur.gov.tn; run deliberately"]
+async fn every_worked_around_misspelling_is_still_one_the_portal_publishes() {
+    let server = InterieurMcpServer::new().expect("server builds");
+    let result = server
+        .get_administrative_divisions(Parameters(DivisionArgs {
+            governorate: None,
+            include_delegation_names: Some(false),
+        }))
+        .await
+        .expect("the four division datasets should read");
+
+    // Every spelling the join saw, folded the way the workaround is written:
+    // `also_spelled` is exactly the set of names that differ from the one the
+    // spine chose, which is where a misspelling in another source lands.
+    let spellings: Vec<String> = result
+        .0
+        .data
+        .governorates
+        .iter()
+        .flat_map(|g| {
+            std::iter::once(g.name.clone())
+                .chain(g.also_spelled.iter().cloned())
+                .chain(g.capital.clone())
+        })
+        .map(|s| tn_mcp_common::fold(&s).replace(' ', ""))
+        .collect();
+
+    for (misspelling, meant) in MISSPELLINGS {
+        assert_ne!(misspelling, meant, "an alias that changes nothing");
+        assert!(
+            spellings.iter().any(|name| name.contains(misspelling)),
+            "no interior dataset publishes `{misspelling}` any more. Delete that \
+             `MISSPELLINGS` entry — the portal has fixed the spelling and the workaround is \
+             now mapping a string nothing emits. Spellings seen: {spellings:?}"
+        );
+    }
 }
 
 /// One governorate, found under a spelling no dataset uses verbatim.
