@@ -45,8 +45,8 @@ use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::error::CrawlError;
 use crate::interieur::{
-    DatasetSummary, EXPECTED_DATASETS, HOST, InterieurClient, LISTING_PAGE, LISTING_PAGES,
-    parse_detail, parse_listing, stated_total,
+    DatasetSummary, EXPECTED_DATASETS, HOST, InterieurClient, LISTING_PAGE, LISTING_PAGES, Locale,
+    parse_detail_in, parse_listing, stated_total,
 };
 
 const INSTRUCTIONS: &str = "\
@@ -533,19 +533,40 @@ impl InterieurMcpServer {
     /// Shared by `get_interior_dataset` and `get_administrative_divisions`,
     /// which reads four pages through it — so a caller who reads one of those
     /// four afterwards pays for no second request.
+    ///
+    /// **French only.** The Arabic fallback is deliberately not here: the four
+    /// division datasets all publish in French, and putting a conditional second
+    /// fetch behind every internal read would spend requests on a case that
+    /// affects five of 210 pages. `get_interior_dataset` applies it where a
+    /// caller can actually see the difference.
     async fn detail(&self, slug: &str) -> Result<crate::interieur::DatasetDetail, ToolFailure> {
-        let key = tn_mcp_common::cache_key(&format!("interieur-{slug}"))?;
+        self.detail_in(Locale::French, slug).await
+    }
+
+    /// One dataset page in one locale, fetched once and parsed.
+    async fn detail_in(
+        &self,
+        locale: Locale,
+        slug: &str,
+    ) -> Result<crate::interieur::DatasetDetail, ToolFailure> {
+        // The locale is in the cache key. Without it the Arabic page would
+        // overwrite the French one for the same slug, and the next caller would
+        // be served Arabic columns with no caveat saying so.
+        let key = tn_mcp_common::cache_key(&format!("interieur-{}-{slug}", locale.path()))?;
         let client = Arc::clone(&self.client);
         let wanted = slug.to_owned();
         let cached = self
             .pages
             .get_or_refresh(&key, || async move {
-                client.dataset_page(&wanted).await.map_err(to_failure)
+                client
+                    .dataset_page_in(locale, &wanted)
+                    .await
+                    .map_err(to_failure)
             })
             .await?;
 
         let base = InterieurClient::base().map_err(to_failure)?;
-        parse_detail(&cached.value, slug, &base).map_err(to_failure)
+        parse_detail_in(&cached.value, slug, &base, locale).map_err(to_failure)
     }
 
     // ------------------------------------------------------------------ the tools
@@ -831,7 +852,35 @@ impl InterieurMcpServer {
             .suggesting("Get a slug from `search_interior_datasets`."));
         }
 
-        let parsed = self.detail(slug).await?;
+        let french = self.detail(slug).await?;
+
+        // Five of the 210 datasets say, on their own French page, that the
+        // French version is not written yet — and carry neither a table nor a
+        // file, while their Arabic page carries a real one: 19, 15, 15, 15 and
+        // 287 rows. Measured across all 210 pages, 2026-08-17.
+        //
+        // Fetching Arabic *only* on that signal is the whole design. It is
+        // detected rather than hardcoded, so a dataset the ministry translates
+        // stops costing a second request the day it does; and a dataset that
+        // starts publishing Arabic-only is picked up without anyone editing a
+        // list. Issue #63.
+        let mut parsed = french;
+        if parsed.french_only_placeholder && parsed.tables.is_empty() && parsed.files.is_empty() {
+            match self.detail_in(Locale::Arabic, slug).await {
+                // Only if it actually carries something. An Arabic page that is
+                // also empty leaves the French reading in place, so the caveat
+                // below stays the accurate one.
+                Ok(arabic) if !arabic.tables.is_empty() || !arabic.files.is_empty() => {
+                    parsed = arabic;
+                }
+                Ok(_) => {}
+                // A portal that will not serve the Arabic page is not a reason
+                // to fail the call: the French metadata is real and the caveat
+                // still names where the data lives.
+                Err(_) => {}
+            }
+        }
+        let parsed = parsed;
 
         let mut clean = Sanitiser::new(Budget::default());
         let mut caveats = Vec::new();
@@ -894,7 +943,7 @@ impl InterieurMcpServer {
                     format: f.extension.clone(),
                 })
                 .collect(),
-            source_page: format!("https://{HOST}/fr/catalog/{slug}"),
+            source_page: format!("https://{HOST}/{}/catalog/{slug}", parsed.locale.path()),
         };
 
         if detail.tables.is_empty() && detail.files.is_empty() {
@@ -912,10 +961,9 @@ impl InterieurMcpServer {
             caveats.push(if parsed.french_only_placeholder {
                 Caveat::PartialCoverage {
                     detail: format!(
-                        "the portal's French page for this dataset is a placeholder — it says \
-                       the French version is not yet available. The data is published in \
-                       Arabic at https://{HOST}/ar/catalog/{slug}, which this server does not \
-                       read. This is not a dataset without data."
+                        "the portal's French page for this dataset is a placeholder, and its \
+                       Arabic page at https://{HOST}/ar/catalog/{slug} carries nothing either. \
+                       Both were read."
                     ),
                 }
             } else {
@@ -926,13 +974,29 @@ impl InterieurMcpServer {
                 }
             });
         }
+        // Read in Arabic because the French page said it was not written yet.
+        // The column names below are the portal's own and are therefore Arabic;
+        // saying so is not optional, because a caller that has only ever seen
+        // French columns from this server would otherwise meet `الولاية` with
+        // no explanation.
+        if parsed.locale == Locale::Arabic {
+            caveats.push(Caveat::PartialCoverage {
+                detail: format!(
+                    "this dataset's French page is a placeholder saying the French version is \
+                     not yet available, so it was read from the portal's **Arabic** page \
+                     instead. The column names and cell values below are Arabic, exactly as \
+                     published — nothing here is translated. Five of the portal's 210 datasets \
+                     are in this state, measured 2026-08-17. Source: https://{HOST}/ar/catalog/{slug}"
+                ),
+            });
+        }
         caveats.extend(crate::environnement_server::text_caveats(&clean));
 
         Ok(Json(
             ResultEnvelope::for_portal(
                 detail,
                 "interieur",
-                format!("https://{HOST}/fr/catalog/{slug}"),
+                format!("https://{HOST}/{}/catalog/{slug}", parsed.locale.path()),
                 SystemClock.now_unix(),
             )
             .with_caveats(caveats),

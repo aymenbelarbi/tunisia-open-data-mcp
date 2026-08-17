@@ -280,3 +280,91 @@ async fn an_unknown_governorate_is_refused_rather_than_answered_with_nothing() {
     };
     assert_eq!(failure.kind(), ToolErrorKind::InvalidArguments);
 }
+
+// ------------------------------------------------------- the Arabic fallback
+
+/// A dataset whose French page is a placeholder comes back with its data.
+///
+/// Before #63 this returned no table, no file, and the sentence *"the portal
+/// holds only its metadata"* — for a dataset carrying 274 delegation rows one
+/// locale away. The measurement behind it: 25 of the 210 French pages say the
+/// French version is not written yet, 20 of those still offer a file, and five
+/// offer neither while their Arabic page carries a real table.
+#[tokio::test]
+#[ignore = "reads both locales of one dataset on opendata.interieur.gov.tn"]
+async fn a_dataset_with_no_french_version_is_read_in_arabic_rather_than_reported_empty() {
+    let server = InterieurMcpServer::new().expect("server builds");
+    let result = server
+        .get_interior_dataset(Parameters(DatasetArgs {
+            slug: "secteurs-territoriaux-par-gouvernorat-et-delegation".to_owned(),
+        }))
+        .await
+        .expect("the dataset should read");
+    let data = &result.0.data;
+
+    let table = data.tables.first().unwrap_or_else(|| {
+        panic!(
+            "no table. This dataset's French page is a placeholder and its Arabic page carries \
+             274 delegation rows; an empty result here means the fallback stopped working and \
+             the server is back to reporting published data as absent."
+        )
+    });
+    println!("  {} rows, columns {:?}", table.rows.len(), table.columns);
+    assert!(
+        table.rows.len() > 200,
+        "the imada table has one row per delegation — 274 on 2026-08-17, got {}",
+        table.rows.len()
+    );
+
+    // The result must say the columns are Arabic. Handing a model `الولاية`
+    // with no explanation, from a server whose every other answer is French, is
+    // the failure this caveat exists for.
+    let caveats: Vec<String> = result
+        .0
+        .caveats
+        .iter()
+        .map(tn_mcp_common::Caveat::describe)
+        .collect();
+    assert!(
+        caveats.iter().any(|c| c.contains("Arabic")),
+        "the locale switch must be stated: {caveats:?}"
+    );
+    assert!(
+        data.source_page.contains("/ar/catalog/"),
+        "provenance must name the page actually read, not the one asked for: {}",
+        data.source_page
+    );
+}
+
+/// The fallback fires only where it is needed.
+///
+/// An ordinary French dataset must not pay a second request or come back with a
+/// locale caveat. Five of 210 pages are affected; the other 205 must be
+/// untouched by this change.
+#[tokio::test]
+#[ignore = "reads one ordinary dataset on opendata.interieur.gov.tn"]
+async fn an_ordinary_dataset_is_still_read_in_french_and_says_nothing_about_locale() {
+    let server = InterieurMcpServer::new().expect("server builds");
+    let result = server
+        .get_interior_dataset(Parameters(DatasetArgs {
+            slug: "nombre-de-delegations-par-gouvernorat".to_owned(),
+        }))
+        .await
+        .expect("the dataset should read");
+
+    assert!(
+        result.0.data.source_page.contains("/fr/catalog/"),
+        "an ordinary dataset is read in French: {}",
+        result.0.data.source_page
+    );
+    let caveats: Vec<String> = result
+        .0
+        .caveats
+        .iter()
+        .map(tn_mcp_common::Caveat::describe)
+        .collect();
+    assert!(
+        !caveats.iter().any(|c| c.contains("Arabic")),
+        "no locale caveat belongs on a dataset that has a French version: {caveats:?}"
+    );
+}

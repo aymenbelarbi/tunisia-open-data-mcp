@@ -21,11 +21,12 @@
 //!   in the same direction: Gafsa +2, Kairouan +2, Gabès +1, Kébili +1, Kef +1,
 //!   Sidi Bouzid +1, Tataouine +1, Tozeur +1.
 //!
-//! A third dataset breaks the tie and is not used here: the *Arabic* page of
-//! `secteurs-territoriaux-par-gouvernorat-et-delegation` carries one row per
-//! delegation and has **274** of them. Its French page is a placeholder reading
-//! *"La version française n'est pas encore disponible"*, which is why this
-//! module reads four datasets rather than five — see the note on [`Divisions`].
+//! A third dataset breaks the tie and is not joined in here: the *Arabic* page
+//! of `secteurs-territoriaux-par-gouvernorat-et-delegation` carries one row per
+//! delegation and has **274** of them. Its French page is a placeholder, so its
+//! columns are Arabic — `get_interior_dataset` reads it and labels it (#63), and
+//! this module stays four datasets in one language. See the note on
+//! [`Divisions`].
 //!
 //! # So this returns both figures, and never picks one
 //!
@@ -151,9 +152,11 @@ pub struct Totals {
 ///
 /// **Imadas by name.** They exist — `secteurs-territoriaux-par-gouvernorat-et-delegation`
 /// lists 2,085 of them across 274 delegation rows — but only on the portal's
-/// **Arabic** page. The French page of that slug is a placeholder reading *"La
-/// version française n'est pas encore disponible. Veuillez consulter la version
-/// arabe."*, and this server reads the French catalogue.
+/// **Arabic** page, whose column names are Arabic. `get_interior_dataset` reads
+/// that page and labels it (#63); this tool does not fold it in, because a
+/// governorate row whose delegation names are French and whose imada names are
+/// Arabic would be one result in two languages with nothing saying which is
+/// which.
 ///
 /// **Municipalities.** `annuaire-des-municipalites` (262 rows) and
 /// `liste-des-arrondissements-municipaux-octobre-2014` (140 rows) are likewise
@@ -182,8 +185,9 @@ impl Divisions {
         vec![
             (
                 "secteurs-territoriaux-par-gouvernorat-et-delegation",
-                "imadas by delegation — 2,085 names across 274 delegations, on the portal's \
-                 Arabic page only; the French page is a placeholder",
+                "imadas by delegation — 2,085 names across 274 delegation rows. Published only \
+                 in Arabic; `get_interior_dataset` reads it and says so, and its column names \
+                 come back in Arabic",
             ),
             (
                 "annuaire-des-municipalites",

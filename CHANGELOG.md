@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+### Fixed — five datasets were reported as empty because their data is in Arabic (#63)
+
+`get_interior_dataset` now reads the portal's Arabic page when the French one says the
+French version does not exist yet, and says so in a caveat.
+
+Measured across all 210 interior detail pages, 2026-08-17: **25 carry the sentence** *"La
+version française n'est pas encore disponible. Veuillez consulter la version arabe."* Twenty
+of those still offer a downloadable file, so a caller was served. The other **five offer
+neither a table nor a file in French while their Arabic page carries a real table** — 19,
+15, 15, 15 and **287 rows**. For those, the server said *"the portal holds only its
+metadata"*, which was false.
+
+The largest is `secteurs-territoriaux-par-gouvernorat-et-delegation`: **274 delegation rows
+naming 2,085 imadas** — the level `get_administrative_divisions` (#60) explicitly cannot
+return, sitting one locale away and being reported as absent.
+
+**The fallback is detected, not hardcoded.** It fires on the placeholder sentence plus an
+empty French page, so a dataset the ministry translates stops costing a second request the
+day it does, and one that starts publishing Arabic-only is picked up without anyone editing
+a list. A dataset whose Arabic page is *also* empty keeps the French reading, so the
+"nothing on either side" caveat stays accurate. An Arabic page that will not load is not
+fatal: the French metadata is real and the caveat still names where the data lives.
+
+**What a caller receives changes, so the result says so.** Column names and values come back
+in Arabic, exactly as published — nothing is translated, per this crate's standing rule that
+the portal's own spelling is the answer. The caveat states the locale switch, and
+`source.url` and `source_page` name the page actually read (`/ar/catalog/…`) rather than the
+one asked for. The other 205 datasets are untouched: no second request, no locale caveat,
+asserted by a live test.
+
+`Locale` is now a type, and the page cache is keyed by it — without that the Arabic page
+would overwrite the French one for the same slug and the next caller would get Arabic
+columns with no caveat at all.
+
 ### Fixed — 32% of the national catalog's resource URLs lead nowhere, and now say so (#59)
 
 Issue #59 recorded 1,194 dead resources on the openbaladiati host family and asked whether

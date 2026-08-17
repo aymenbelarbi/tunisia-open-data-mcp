@@ -108,6 +108,43 @@ pub const ROWS_PER_PAGE: usize = 10;
 /// Listing pages at [`ROWS_PER_PAGE`], measured: page 22 returns 404.
 pub const LISTING_PAGES: usize = 21;
 
+/// Which of the portal's two locales a page was read in.
+///
+/// The catalogue is indexed in French and that is what
+/// `search_interior_datasets` searches. This exists because **five of the 210
+/// datasets publish their table only in Arabic** — their French page is a
+/// [`FRENCH_PLACEHOLDER`] carrying neither a table nor a file — and reporting
+/// those as datasets with no data is the failure this crate exists to avoid.
+///
+/// Measured 2026-08-17 across all 210 detail pages. Issue #63.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Locale {
+    /// `/fr/`. The catalogue's indexed language and this server's default.
+    French,
+    /// `/ar/`. Read only when the French page says it is not written yet.
+    Arabic,
+}
+
+impl Locale {
+    /// The path segment the portal routes on.
+    #[must_use]
+    pub fn path(self) -> &'static str {
+        match self {
+            Self::French => "fr",
+            Self::Arabic => "ar",
+        }
+    }
+
+    /// The BCP-47 tag, for a caller deciding how to render what comes back.
+    #[must_use]
+    pub fn tag(self) -> &'static str {
+        match self {
+            Self::French => "fr",
+            Self::Arabic => "ar",
+        }
+    }
+}
+
 /// What a French page says when only the Arabic one has been filled in.
 ///
 /// Matched on the accented sentence the portal actually emits. 25 of the 210
@@ -462,6 +499,13 @@ pub struct DatasetDetail {
     pub tables: Vec<DataTable>,
     /// Downloadable files.
     pub files: Vec<DataFile>,
+    /// Which locale this page was read in.
+    ///
+    /// [`Locale::Arabic`] only for the five datasets whose French page is a
+    /// placeholder, and it changes what the caller receives: the column names
+    /// in [`Self::tables`] are then Arabic, because they are the portal's own
+    /// and nothing here renames them.
+    pub locale: Locale,
     /// The French page says the French version does not exist yet.
     ///
     /// 25 of the 210 detail pages carry *"La version française n'est pas encore
@@ -484,6 +528,26 @@ pub struct DatasetDetail {
 ///   is what a nonexistent slug produces — with HTTP 200.
 /// - [`CrawlError::BadSelector`] if a selector stops parsing.
 pub fn parse_detail(html: &str, slug: &str, base: &Url) -> Result<DatasetDetail, CrawlError> {
+    parse_detail_in(html, slug, base, Locale::French)
+}
+
+/// Parse a dataset's detail page, recording which locale it came from.
+///
+/// The parsing is locale-agnostic — the portal serves the same markup in both,
+/// and [`is_soft_404`]'s `/pages/` marker is absent from the Arabic pages just
+/// as it is from the French ones. What differs is the *content*: an Arabic page
+/// returns Arabic column names, which is why the locale travels with the result
+/// instead of being forgotten at the call site.
+///
+/// # Errors
+///
+/// As [`parse_detail`].
+pub fn parse_detail_in(
+    html: &str,
+    slug: &str,
+    base: &Url,
+    locale: Locale,
+) -> Result<DatasetDetail, CrawlError> {
     if is_soft_404(html) {
         return Err(CrawlError::SoftNotFound {
             describing: "a dataset page",
@@ -623,6 +687,7 @@ pub fn parse_detail(html: &str, slug: &str, base: &Url) -> Result<DatasetDetail,
         fields,
         tables,
         files,
+        locale,
         french_only_placeholder: html.contains(FRENCH_PLACEHOLDER),
     })
 }
@@ -685,7 +750,20 @@ impl InterieurClient {
     /// As [`listing_page`](Self::listing_page). A slug the portal does not know
     /// yields [`CrawlError::SoftNotFound`] rather than a 404.
     pub async fn dataset_page(&self, slug: &str) -> Result<String, CrawlError> {
-        let url = Url::parse(&format!("https://{HOST}/fr/catalog/{slug}"))?;
+        self.dataset_page_in(Locale::French, slug).await
+    }
+
+    /// Fetch one dataset's page in a chosen locale.
+    ///
+    /// Only reached for the datasets whose French page is a
+    /// [`FRENCH_PLACEHOLDER`]; the catalogue this server indexes is the French
+    /// one and that is not changed by this method existing.
+    ///
+    /// # Errors
+    ///
+    /// As [`dataset_page`](Self::dataset_page).
+    pub async fn dataset_page_in(&self, locale: Locale, slug: &str) -> Result<String, CrawlError> {
+        let url = Url::parse(&format!("https://{HOST}/{}/catalog/{slug}", locale.path()))?;
         self.text(&url).await
     }
 
@@ -741,6 +819,8 @@ mod tests {
     /// sentence saying so.
     const PLACEHOLDER: &str =
         include_str!("../fixtures/interieur-french-placeholder-2026-08-17.html");
+    /// The Arabic page of the same dataset, which does carry the data.
+    const ARABIC: &str = include_str!("../fixtures/interieur-arabic-imadas-2026-08-17.html");
 
     fn base() -> Url {
         Url::parse("https://opendata.interieur.gov.tn/").unwrap()
@@ -986,6 +1066,45 @@ mod tests {
                 "{name} carries real French data and must not be flagged"
             );
         }
+    }
+
+    /// The Arabic page of a French placeholder carries the data.
+    ///
+    /// This is the pair the whole locale fallback exists for: the French page
+    /// says the translation is not written, and the Arabic one holds 274
+    /// delegation rows. If the Arabic page ever stopped parsing, the fallback
+    /// would silently return the French emptiness again.
+    #[test]
+    fn the_arabic_page_of_a_placeholder_dataset_carries_the_table() {
+        let arabic = parse_detail_in(ARABIC, "recorded", &base(), Locale::Arabic).expect("parses");
+
+        assert_eq!(arabic.locale, Locale::Arabic);
+        let table = arabic
+            .tables
+            .first()
+            .expect("the Arabic page publishes a data table");
+        assert_eq!(
+            table.rows.len(),
+            274,
+            "one row per delegation — the figure that corroborates 274 over 264"
+        );
+        assert!(
+            table.header.iter().any(|c| c.chars().any(is_arabic_letter)),
+            "the column names are the portal's own and are Arabic: {:?}",
+            table.header
+        );
+
+        // Read in Arabic, so it must not also be flagged as a placeholder —
+        // that flag is about the *French* page and would produce two
+        // contradictory caveats on one result.
+        assert!(
+            !arabic.french_only_placeholder,
+            "the Arabic page carries no French-placeholder sentence"
+        );
+    }
+
+    fn is_arabic_letter(c: char) -> bool {
+        ('\u{600}'..='\u{6FF}').contains(&c)
     }
 
     /// The `<th>` fix must not add a cell to a page that already parsed.
