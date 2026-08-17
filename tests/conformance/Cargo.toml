@@ -38,6 +38,10 @@ rmcp = { workspace = true, features = [
     "transport-async-rw",
 ] }
 serde_json.workspace = true
+# `decisions_live.rs` re-runs the counts that closed decisions, which means
+# talking to the portals directly rather than through a server: the figures were
+# taken with `package_search`, so that is what has to be re-asked.
+tn-ckan-client.workspace = true
 tn-ckan-server.workspace = true
 tn-html-crawl.workspace = true
 # For the oversize-result server in `instrumentation.rs`, which drives

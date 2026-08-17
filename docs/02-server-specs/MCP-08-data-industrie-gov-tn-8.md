@@ -20,19 +20,35 @@ dead (`http=000` on every probe, Drupal 7 with a failed database). The question 
 section answers is the one that matters: its data is harvested into the national catalog,
 so could § 5's four tools be built against *that* instead?
 
-**Measured on `catalog.data.gov.tn`, 2026-08-03:**
+**Measured on `catalog.data.gov.tn`, re-run 2026-08-17. Each row states the whole
+query**, so any figure here can be checked without asking its author what they typed:
 
-| § 5 asked for | Datasets | DataStore-active resources | What the resources actually are |
-|---|---|---|---|
-| `searchpetroleumcontracts` | 64 | **0** | PDF 174 · XLS 23 · CSV 23 |
-| `getenergybalance` | 278 | 4 | PDF 180 · XLS 152 · CSV 69 |
-| `getminingproduction` | 276 | 4 | PDF 342 · XLS 155 · CSV 72 |
-| `getusefuladdresses` | 53 | 26 | XLS 36 · XLSX 16 · CSV 12 |
+| § 5 asked for | `q=` | Datasets | Resources | DataStore-active | Formats |
+|---|---|---|---|---|---|
+| `searchpetroleumcontracts` | `text:concession AND text:hydrocarbures` | 12 | 15 | **0** | PDF 14 · XLS 1 |
+| — the wider subject | `text:petrole OR text:pétrole OR text:hydrocarbure` | 32 | 92 | 2 | XLS 34 · CSV 33 · PDF 24 · XLSX 1 |
+| `getenergybalance` | `text:energie` | 275 | 860 | 5 | PDF 486 · XLS 214 · CSV 109 · XLSX 37 |
+| `getminingproduction` | `text:mine` | 274 | 859 | 5 | PDF 486 · XLS 214 · CSV 109 · XLSX 36 |
+| `getusefuladdresses` | `text:adresse OR text:adresses` | 49 | 62 | 26 | XLS 36 · XLSX 13 · CSV 11 |
 
-The subjects are well represented. **They are almost entirely files, not rows** —
-consistent with the national catalog's measured 7.5% DataStore coverage. Petroleum
-contracts are 174 PDFs and *zero* queryable resources, so a `searchpetroleumcontracts`
-returning rows has nothing to return.
+The subjects are well represented. **They are almost entirely files, not rows.** The
+contracts themselves — the concession instruments `searchpetroleumcontracts` names — are
+15 resources, 14 of them PDF, with *zero* queryable, so a tool returning rows has nothing
+to return.
+
+Two of these rows carry a caveat, and both are the same caveat:
+
+- **The energy and mining figures measure a group title, not a subject.** `text:energie`
+  and `text:mine` both match the CKAN group *"Industrie, Mines et Energie"* through Solr's
+  catch-all field. Their near-identical resource counts and format mixes are that artifact,
+  not a coincidence — one group counted twice.
+- **The wider petroleum subject has two queryable resources**, a barrel-price series and a
+  filling-station list. Neither is a contract, so the refusal stands; but it is not the
+  zero the earlier table implied.
+
+**These figures are re-run rather than trusted.**
+`tests/conformance/tests/decisions_live.rs` asserts every one of them and prints the `curl`
+that reproduces it on failure. That guard exists because of what the row below records.
 
 **So these four stay unbuilt, and the generic tools cover them:**
 `search_tunisian_open_data` finds the datasets, `read_tabular_resource` reads the XLS and
@@ -44,8 +60,19 @@ spec; it exists because the 419-PDF gap was measured rather than accepted.
 queries and reported 0 and 1 datasets, nearly closing this as "no data". CKAN's bare `q`
 searches a narrow default field with AND-ish minimum-should-match, so `A OR B` is
 **narrower** than `A` alone — `production OR peche` matched 50 on agridata where
-`production` alone matched 387. Only `text:`-qualified terms union. The table above uses
-`text:petrole OR text:hydrocarbure OR …`.
+`production` alone matched 387. Only `text:`-qualified terms union.
+
+**And a second correction, on the correction.** The 2026-08-03 version of the table above
+recorded 64 datasets and 0 DataStore-active for petroleum, citing its query as
+`text:petrole OR text:hydrocarbure OR …`. **That elision is not recoverable.** No
+disjunction reconstructed on 2026-08-17 returns 64: the three-term union returns 32, adding
+`gaz` gives 50, adding `concession` gives 88. So the figure was unfalsifiable rather than
+merely stale — nobody could confirm or refute it, including its author two weeks later.
+
+That is the whole argument of #62 in one row. Abbreviating a query is the same defect as
+omitting it: the number stops being evidence and becomes an assertion. Every query in the
+re-run table is therefore written out in full, however long, and lives in
+`decisions_live.rs` as a `const` rather than in prose.
 
 ## 1. Domain and use cases
 The industry portal publishes energy, mining, petroleum, industrial infrastructure, and useful-address data.

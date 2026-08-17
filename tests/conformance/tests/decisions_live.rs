@@ -1,0 +1,560 @@
+//! The numbers that closed decisions, re-run against the portals.
+//!
+//! ```sh
+//! cargo test -p tn-conformance --features live-tests --test decisions_live -- --ignored --nocapture
+//! ```
+//!
+//! # The asymmetry this exists to close
+//!
+//! This repository guards what it *built* to the point of pedantry. The tool
+//! surface is pinned by a golden file that fails the build on a rename;
+//! `documented_counts.rs` walks every document and fails on a tool count that
+//! does not match the tree; `derived_docs.rs` refuses a hand-edited inventory;
+//! `resource_host_survey_live.rs` fails on a new resource host.
+//!
+//! **What it did not build had nothing.** A count that justified *not* building
+//! a tool was written once, in prose, and never re-run. Nothing in
+//! `cargo test --workspace` would have noticed it stopped being true.
+//!
+//! A 2026-08-17 sweep tested 50 such claims: **13 refuted, 18 partly wrong**.
+//! Two refusals had to be withdrawn outright. See
+//! `docs/07-reference/REVERIFY-2026-08-17.md`, and issue #62 for this argument
+//! at length.
+//!
+//! # Every decision here carries the query that produced it, in full
+//!
+//! That is the point, and it is what was missing. This file's own first live
+//! run made the case better than the argument does: two of its five checks
+//! failed, and **both failures were in the checks, not in the portals**.
+//!
+//! - `listagriculturalcooperatives` was reopened on "14 datasets across 13 of
+//!   24 governorates". The prose named the query that *failed* — unaccented
+//!   `cooperative`, which returns 1 — and never named the one that produced 14.
+//!   Written a day later, this file guessed `SMSA`. `SMSA` returns 5. The
+//!   figure comes from [`COOPERATIVES`], and nothing said so.
+//! - `searchpetroleumcontracts` was refused on "64 datasets, 0 DataStore-active
+//!   resources, 174 PDFs". `MCP-08 § 0` records the query as
+//!   `text:petrole OR text:hydrocarbure OR …`. **The `…` is not recoverable.**
+//!   No disjunction reconstructed here returns 64, and the nearest honest one
+//!   returns 32 datasets with *two* active resources, not zero.
+//!
+//! So every query below is a complete, literal CKAN `q`, and [`Decision::check`]
+//! prints the `curl` that reproduces it. A number with no query is not evidence;
+//! a number with an abbreviated query is not evidence either.
+//!
+//! # Why these are `text:`-qualified rather than folded spellings
+//!
+//! CKAN's bare `q` searches a narrow default field with AND-ish
+//! minimum-should-match, so `a OR b` is *narrower* than `a` alone. Only
+//! `text:`-qualified terms union — `MCP-08 § 0` records this, having nearly
+//! closed that server as "no data" on the strength of it.
+//!
+//! An earlier draft of this file worked around the missing queries by asking
+//! each spelling separately and taking the largest count. That is a lower bound
+//! on the union, and it undercounts exactly like the accent bug it was written
+//! to fix: max(`petrole`, `pétrole`, `hydrocarbure`) is 18, the union is 32.
+//!
+//! # Tolerances, and why some of them are exact
+//!
+//! These are live portals with changing content, so a count that moves by one
+//! is weather rather than a finding. Each decision states what movement matters:
+//!
+//! - [`Tolerance::Within`] — a ratio. Catalogue growth is normal.
+//! - [`Tolerance::Exact`] — any movement is a finding. Reserved for figures that
+//!   are *revisit triggers* rather than measurements: a subject with no
+//!   queryable resources going non-zero is precisely the event that reopens the
+//!   decision not to build a tool over it.
+//!
+//! # Skipping is not passing
+//!
+//! A portal that does not answer skips, green, with the reason on stdout — the
+//! convention `crates/tn-ckan-server/tests/common/mod.rs` sets out. **A skipped
+//! run is not evidence the decisions still hold.**
+//!
+//! # What this does not cover
+//!
+//! `registre.data.gov.tn` and `openbaladiati.tn` are parked and have no client
+//! in this workspace, so their triggers stay shell snippets in
+//! `REVERIFY-2026-08-17.md` § 7. Stated rather than quietly omitted: this suite
+//! is not the whole of the re-check.
+
+#![cfg(feature = "live-tests")]
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::print_stdout
+)]
+
+use std::collections::BTreeSet;
+
+use tn_ckan_client::{CkanClient, CkanClientConfig, SearchQuery};
+
+/// The query that returns the 14 cooperative datasets, recorded because it was
+/// not: `SMSA` returns 5 and unaccented `cooperative` returns 1.
+///
+/// It works because every one of the 14 is titled some variant of *Sociétés
+/// **Mutuelles** de Services Agricoles*, which is the term Tunisian law uses.
+const COOPERATIVES: &str = "text:mutuelle";
+
+/// The petroleum *contracts* — the subject `searchpetroleumcontracts` names.
+///
+/// Narrower than the wider petroleum subject on purpose. The refusal is about
+/// contracts, and these are the concession instruments themselves.
+const CONTRACTS: &str = "text:concession AND text:hydrocarbures";
+
+/// The wider petroleum subject, as an explicit union.
+const PETROLEUM: &str = "text:petrole OR text:pétrole OR text:hydrocarbure";
+
+/// Useful addresses, as an explicit union.
+const ADDRESSES: &str = "text:adresse OR text:adresses";
+
+/// What movement in a recorded figure is a finding.
+#[derive(Debug, Clone, Copy)]
+enum Tolerance {
+    /// Any change at all. For revisit triggers — see the module note.
+    Exact,
+    /// A proportion of the recorded value, either direction.
+    Within(f64),
+}
+
+/// One number that closed a decision.
+struct Decision {
+    /// The decision this figure supports, in the words the doc uses.
+    closed: &'static str,
+    /// Where it is recorded, so a failure names the file to edit.
+    recorded_in: &'static str,
+    /// The portal host, so the failure can print a runnable command.
+    portal: &'static str,
+    /// **The query, complete.** Without it the number cannot be checked.
+    query: &'static str,
+    /// What is being counted — datasets, or resources of some kind.
+    unit: &'static str,
+    /// What was measured, and when.
+    was: u64,
+    /// What movement matters.
+    tolerance: Tolerance,
+}
+
+impl Decision {
+    /// Compare `now` against the record, and explain rather than merely fail.
+    fn check(&self, now: u64) {
+        let ok = match self.tolerance {
+            Tolerance::Exact => now == self.was,
+            Tolerance::Within(ratio) => {
+                #[allow(
+                    clippy::cast_precision_loss,
+                    reason = "catalogue counts are in the thousands at most"
+                )]
+                let (was, now) = (self.was as f64, now as f64);
+                let allowed = (was * ratio).max(2.0);
+                (now - was).abs() <= allowed
+            }
+        };
+
+        println!(
+            "  {}  {} — was {}, now {}   [{}]",
+            if ok { "ok   " } else { "MOVED" },
+            self.unit,
+            self.was,
+            now,
+            self.query
+        );
+
+        assert!(
+            ok,
+            "\n\
+             A figure that closed a decision has moved.\n\n\
+             \x20 decision : {}\n\
+             \x20 recorded : {} — says {} {}\n\
+             \x20 measured : {} {}\n\n\
+             Reproduce it:\n\n\
+             \x20 {}\n\n\
+             This is not a test failure to silence by editing the number. The number \
+             is the *evidence* for a decision, so the decision is what needs \
+             revisiting — and then the document, with today's date and this query \
+             beside it.\n",
+            self.closed,
+            self.recorded_in,
+            self.was,
+            self.unit,
+            now,
+            self.unit,
+            self.curl()
+        );
+    }
+
+    /// The command a reader can paste to check the figure themselves.
+    fn curl(&self) -> String {
+        format!(
+            "curl -sS --get 'https://{}/api/3/action/package_search' \\\n\
+             \x20   --data-urlencode 'q={}' --data 'rows=0'",
+            self.portal, self.query
+        )
+    }
+}
+
+/// Connect, or report why not and let the caller skip.
+async fn portal(which: &str) -> Option<CkanClient> {
+    let built = match which {
+        "catalog.agridata.tn" => CkanClientConfig::agridata(),
+        _ => CkanClientConfig::data_gov_tn(),
+    };
+    let config = match built {
+        Ok(c) => c,
+        Err(e) => {
+            println!("{which}: cannot configure a client ({e}); skipping");
+            return None;
+        }
+    };
+    match CkanClient::connect(config).await {
+        Ok(client) => Some(client),
+        Err(e) => {
+            println!("{which} is not answering ({e}); skipping rather than failing");
+            None
+        }
+    }
+}
+
+/// Datasets matching `q`, or `None` if the portal did not answer.
+async fn count(client: &CkanClient, q: &str) -> Option<u64> {
+    let query = SearchQuery {
+        q: Some(q.to_owned()),
+        rows: 0,
+        ..SearchQuery::default()
+    };
+    match client.package_search(&query).await {
+        Ok(result) => Some(result.count),
+        Err(e) => {
+            println!("  query `{q}` failed ({e})");
+            None
+        }
+    }
+}
+
+/// Every resource under `q`, as `(total, DataStore-active)`.
+///
+/// The subsets guarded here are tens of datasets, so one page holds them and
+/// the count is over the whole subject rather than a sample. A query widened
+/// past `rows` would silently start measuring a prefix, so each caller asserts
+/// the dataset count first, through a [`Decision`].
+async fn resources(client: &CkanClient, q: &str, rows: u32) -> Option<(usize, u64)> {
+    let query = SearchQuery {
+        q: Some(q.to_owned()),
+        rows,
+        ..SearchQuery::default()
+    };
+    let result = match client.package_search(&query).await {
+        Ok(result) => result,
+        Err(e) => {
+            println!("  resource sweep for `{q}` failed ({e})");
+            return None;
+        }
+    };
+    let all: Vec<_> = result.results.iter().flat_map(|p| &p.resources).collect();
+    let active = all.iter().filter(|r| r.datastore_active).count() as u64;
+    Some((all.len(), active))
+}
+
+// ------------------------------------------------------------------ MCP-02
+
+/// The cooperative count, which was wrong and reopened the tool.
+///
+/// Recorded as one dataset. Re-measured 2026-08-17 as 14 across 13 of 24
+/// governorates under [`COOPERATIVES`].
+///
+/// The spread is asserted as well as the count, because the spread is what the
+/// decision turns on: a tool called `list_agricultural_cooperatives` covering
+/// one governorate is the thing the original refusal was right about.
+#[tokio::test]
+#[ignore = "counts datasets on catalog.agridata.tn"]
+async fn the_agricultural_cooperative_subset_is_the_size_the_record_claims() {
+    let host = "catalog.agridata.tn";
+    let Some(client) = portal(host).await else {
+        return;
+    };
+    let decision = Decision {
+        closed: "listagriculturalcooperatives was refused, then reopened as #61",
+        recorded_in: "docs/01-program/COMPATIBILITY.md § MCP-02",
+        portal: host,
+        query: COOPERATIVES,
+        unit: "datasets",
+        was: 14,
+        tolerance: Tolerance::Within(0.4),
+    };
+    let Some(now) = count(&client, COOPERATIVES).await else {
+        return;
+    };
+    decision.check(now);
+
+    let query = SearchQuery {
+        q: Some(COOPERATIVES.to_owned()),
+        rows: 100,
+        ..SearchQuery::default()
+    };
+    let Ok(result) = client.package_search(&query).await else {
+        println!("  the title sweep failed; skipping the governorate spread");
+        return;
+    };
+    let governorates: BTreeSet<String> = result
+        .results
+        .iter()
+        .filter_map(|p| governorate_in(&p.title))
+        .collect();
+    println!(
+        "  {} governorates named: {}",
+        governorates.len(),
+        governorates
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+
+    assert!(
+        governorates.len() >= 8,
+        "The cooperative datasets now name {} of Tunisia's 24 governorates, down from \
+         13. The refusal that #61 withdrew was that this subject covers one governorate \
+         and a national tool would promise more than it delivers. Below a national \
+         spread that refusal starts being right again, so #61 needs re-arguing rather \
+         than this floor lowering.",
+        governorates.len()
+    );
+}
+
+/// The governorate a dataset title names, if it names one.
+///
+/// Titles are inconsistent — `-Gouvernorat de Sfax`, `Gouvernorat Kébili`,
+/// `gouvernorat de Tunis` — so this takes the first word after the marker and
+/// tolerates a missing article. It feeds a floor assertion, never an exact
+/// count, because the parse is heuristic and the portal's titles are prose.
+fn governorate_in(title: &str) -> Option<String> {
+    let lower = title.to_lowercase();
+    let at = lower.find("gouvernorat")?;
+    lower
+        .get(at + "gouvernorat".len()..)?
+        .split_whitespace()
+        .find(|word| !matches!(*word, "de" | "du" | "des" | "d'" | "-" | "|"))
+        .map(|word| word.trim_matches(['-', ',', '(', ')', '«', '»']).to_owned())
+        .filter(|word| !word.is_empty())
+}
+
+// ------------------------------------------------------------------ MCP-08
+
+/// Petroleum **contracts** have no queryable resource, which is the refusal.
+///
+/// `Exact` on the queryable count. Zero is a **revisit trigger**, not a
+/// measurement — the moment the portal loads one of these concessions into the
+/// DataStore, `searchpetroleumcontracts` becomes worth reconsidering.
+///
+/// Measured 2026-08-17: 12 datasets, 15 resources, 14 of them PDF, 0 active.
+#[tokio::test]
+#[ignore = "counts datasets and resources on catalog.data.gov.tn"]
+async fn petroleum_contracts_still_have_no_queryable_resource() {
+    let host = "catalog.data.gov.tn";
+    let Some(client) = portal(host).await else {
+        return;
+    };
+
+    let Some(now) = count(&client, CONTRACTS).await else {
+        return;
+    };
+    Decision {
+        closed: "searchpetroleumcontracts not built — the contracts are PDFs, not rows",
+        recorded_in: "docs/02-server-specs/MCP-08-data-industrie-gov-tn-8.md § 0",
+        portal: host,
+        query: CONTRACTS,
+        unit: "datasets",
+        was: 12,
+        tolerance: Tolerance::Within(0.5),
+    }
+    .check(now);
+
+    let Some((total, active)) = resources(&client, CONTRACTS, 100).await else {
+        return;
+    };
+    println!("  {active} of {total} contract resources are DataStore-active");
+    Decision {
+        closed: "searchpetroleumcontracts not built — a tool returning rows would have none",
+        recorded_in: "docs/02-server-specs/MCP-08-data-industrie-gov-tn-8.md § 0",
+        portal: host,
+        query: CONTRACTS,
+        unit: "DataStore-active resources",
+        was: 0,
+        tolerance: Tolerance::Exact,
+    }
+    .check(active);
+}
+
+/// The wider petroleum subject: two queryable resources, and neither is a contract.
+///
+/// Recorded on 2026-08-03 as 64 datasets and 0 active, under a query written
+/// `text:petrole OR text:hydrocarbure OR …`. The elision cannot be recovered and
+/// no reconstruction returns 64, so this re-anchors on a union stated in full.
+///
+/// The two active resources are a barrel-price series and a filling-station
+/// list. They are why the refusal is now recorded against [`CONTRACTS`]: the
+/// wider subject was never entirely file-only, and saying it was overstated a
+/// case that did not need overstating.
+#[tokio::test]
+#[ignore = "counts datasets and resources on catalog.data.gov.tn"]
+async fn the_wider_petroleum_subject_is_still_almost_entirely_files() {
+    let host = "catalog.data.gov.tn";
+    let Some(client) = portal(host).await else {
+        return;
+    };
+
+    let Some(now) = count(&client, PETROLEUM).await else {
+        return;
+    };
+    Decision {
+        closed: "the MCP-08 petroleum row — a subject well represented but barely queryable",
+        recorded_in: "docs/02-server-specs/MCP-08-data-industrie-gov-tn-8.md § 0",
+        portal: host,
+        query: PETROLEUM,
+        unit: "datasets",
+        was: 32,
+        tolerance: Tolerance::Within(0.4),
+    }
+    .check(now);
+
+    let Some((total, active)) = resources(&client, PETROLEUM, 100).await else {
+        return;
+    };
+    println!("  {active} of {total} petroleum resources are DataStore-active");
+    Decision {
+        closed: "the MCP-08 petroleum row — read with read_tabular_resource and read_pdf_resource",
+        recorded_in: "docs/02-server-specs/MCP-08-data-industrie-gov-tn-8.md § 0",
+        portal: host,
+        query: PETROLEUM,
+        unit: "DataStore-active resources",
+        was: 2,
+        tolerance: Tolerance::Exact,
+    }
+    .check(active);
+}
+
+/// The energy and mining figures measure a **group title**, not a subject.
+///
+/// `text:energie` and `text:mine` both match the CKAN group
+/// *"Industrie, Mines et Energie"* through Solr's catch-all field, which is why
+/// both land on the same number. Recorded as 278 and 276 as though they were
+/// two subject counts; they are one group.
+///
+/// This asserts the *artifact*, because that is what the record now says. If
+/// the two ever diverge, the group has been renamed or split and the figures in
+/// `COMPATIBILITY.md` mean something different again.
+#[tokio::test]
+#[ignore = "counts datasets on catalog.data.gov.tn"]
+async fn the_energy_and_mining_counts_are_still_the_same_group_seen_twice() {
+    let Some(client) = portal("catalog.data.gov.tn").await else {
+        return;
+    };
+    let (Some(energy), Some(mining)) = (
+        count(&client, "text:energie").await,
+        count(&client, "text:mine").await,
+    ) else {
+        return;
+    };
+
+    println!("  text:energie={energy}  text:mine={mining}");
+    let spread = energy.abs_diff(mining);
+    assert!(
+        spread <= 5,
+        "`text:energie` returns {energy} and `text:mine` returns {mining}. Recorded, these \
+         two converge because both match the group title \"Industrie, Mines et Energie\" \
+         through Solr's catch-all `text` field — they are one group counted twice, not \
+         two subjects. A spread of {spread} means that is no longer what they measure, \
+         and COMPATIBILITY.md § MCP-08 needs re-deriving rather than re-numbering."
+    );
+}
+
+/// Useful addresses: the row whose figures reproduced.
+///
+/// 49 datasets and 26 DataStore-active resources, against 53 and 26 recorded on
+/// 2026-08-03. The active count is the one the decision rests on — this subject
+/// is queryable, and `read_tabular_resource` is what reaches it.
+#[tokio::test]
+#[ignore = "counts datasets and resources on catalog.data.gov.tn"]
+async fn the_useful_addresses_subset_is_still_queryable_through_the_generic_tools() {
+    let host = "catalog.data.gov.tn";
+    let Some(client) = portal(host).await else {
+        return;
+    };
+    let Some(now) = count(&client, ADDRESSES).await else {
+        return;
+    };
+    Decision {
+        closed: "getusefuladdresses not built — served by search + read_tabular_resource",
+        recorded_in: "docs/01-program/COMPATIBILITY.md § MCP-08",
+        portal: host,
+        query: ADDRESSES,
+        unit: "datasets",
+        was: 49,
+        tolerance: Tolerance::Within(0.3),
+    }
+    .check(now);
+
+    let Some((total, active)) = resources(&client, ADDRESSES, 100).await else {
+        return;
+    };
+    println!("  {active} of {total} address resources are DataStore-active");
+    assert!(
+        active > 0,
+        "No address resource is DataStore-active. `getusefuladdresses` was refused \
+         because the generic pair already reaches this subject — `search_tunisian_open_data` \
+         to find it and `read_tabular_resource` to read it. At zero that is no longer \
+         true and the refusal needs re-arguing."
+    );
+}
+
+// ------------------------------------------------------------------ MCP-01
+
+/// The DataStore coverage that justifies the whole tabular crate.
+///
+/// Recorded at 7.5% in RECON and re-measured at 3.72% during the sweep. The
+/// conclusion — a DataStore-only design reaches a fraction of the catalog — was
+/// understated, not overstated, which is the safe direction. This guards the
+/// *argument*: if coverage ever climbed past a quarter, `read_tabular_resource`
+/// would stop being the flagship path and that is a design decision, not a
+/// statistic.
+#[tokio::test]
+#[ignore = "samples resources across catalog.data.gov.tn"]
+async fn a_datastore_only_design_would_still_reach_almost_none_of_the_catalog() {
+    let Some(client) = portal("catalog.data.gov.tn").await else {
+        return;
+    };
+    let query = SearchQuery {
+        rows: 200,
+        ..SearchQuery::default()
+    };
+    let Ok(result) = client.package_search(&query).await else {
+        println!("the national catalog answered nothing; skipping");
+        return;
+    };
+
+    let all: Vec<_> = result.results.iter().flat_map(|p| &p.resources).collect();
+    if all.is_empty() {
+        println!("no resources in the sample; skipping");
+        return;
+    }
+    let active = all.iter().filter(|r| r.datastore_active).count();
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "a 200-dataset sample holds a few thousand resources at most"
+    )]
+    let percent = (active as f64 / all.len() as f64) * 100.0;
+    println!(
+        "  {active}/{} resources DataStore-active — {percent:.2}%",
+        all.len()
+    );
+
+    assert!(
+        percent < 25.0,
+        "DataStore coverage is now {percent:.2}% of a {}-resource sample. Recorded at \
+         3.72%, and the whole argument for putting file ingestion in a shared crate — \
+         `read_tabular_resource`, the flagship path, RECON § 2.3 — rests on it being \
+         small. At this level that argument needs re-making rather than re-measuring.",
+        all.len()
+    );
+}

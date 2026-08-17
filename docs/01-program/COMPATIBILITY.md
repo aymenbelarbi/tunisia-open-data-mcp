@@ -260,7 +260,7 @@ that every name below appears here, so a name cannot quietly stop being accounte
 | `getclimateobservations` | ships as **`list_climate_stations`** + **`get_climate_observations`**, split because station ids are 60-character slugs no caller can guess |
 | `getcropproduction` | ships as **`find_crop_production_data`**, returning *tables rather than records*: 309 distinct schemas across 360 resources, so a normalised record would need 309 mappings |
 | `getwaterresources` | ships as **`find_water_resource_data`**, same reasoning |
-| `listagriculturalcooperatives` | **Refusal withdrawn 2026-08-17 — the count was wrong.** Recorded as "one dataset, 1 governorate of 24"; re-measured, it is **14 datasets across 13 of 24 governorates**. "One" reproduces only under unaccented `q=cooperative` — not `coopérative`, not `SMSA`, the term the portal and Tunisian law use. CKAN search is accent-sensitive and `tn_mcp_common::fold()` exists for exactly this. Reopened as #61 |
+| `listagriculturalcooperatives` | **Refusal withdrawn 2026-08-17 — the count was wrong.** Recorded as "one dataset, 1 governorate of 24"; under `q=text:mutuelle` on `catalog.agridata.tn` it is **14 datasets across 13 of 24 governorates** (re-run 2026-08-17). "One" reproduces only under unaccented `q=cooperative`; `coopérative` returns 3 and `SMSA` returns 5. Every one of the 14 is titled some variant of *Sociétés **Mutuelles** de Services Agricoles*, the term Tunisian law uses, which is why that single word finds them all. Reopened as #61. Guarded by `decisions_live.rs` |
 
 ### MCP-03 — statistics (INS)
 
@@ -300,10 +300,10 @@ that every name below appears here, so a name cannot quietly stop being accounte
 
 | Prescribed | Outcome |
 |---|---|
-| `searchpetroleumcontracts` | **not built.** 64 datasets on the national catalog, **0 DataStore-active resources** — 174 PDFs. Read with `read_pdf_resource` |
+| `searchpetroleumcontracts` | **not built. The decision holds; its stated evidence did not reproduce.** Recorded as "64 datasets, 0 DataStore-active, 174 PDFs" from a query written `text:petrole OR text:hydrocarbure OR …` — and the `…` is unrecoverable, so the figure cannot be checked by anyone. Re-anchored 2026-08-17 on queries stated in full: the contracts themselves, `q=text:concession AND text:hydrocarbures`, are **12 datasets, 15 resources, 14 of them PDF, 0 queryable** — so a tool returning rows still has none. The wider subject, `q=text:petrole OR text:pétrole OR text:hydrocarbure`, is 32 datasets with **2** queryable resources, not zero: a barrel-price series and a filling-station list, neither of them a contract. Read with `read_pdf_resource`. Guarded by `decisions_live.rs` |
 | `getenergybalance` | **not built.** The decision stands; **the number behind it does not.** `text:energie` matches the CKAN *group title* "Industrie, Mines et Energie" through Solr's catch-all field, so 278 measures a group name rather than a subject. Almost all files, almost no rows — that part re-measured true |
 | `getminingproduction` | **not built.** Same decision, same artifact: `text:mine` lands on the same group, and both counts converge on 274 with an identical intersection |
-| `getusefuladdresses` | **not built.** 53 datasets, 26 queryable resources — the best of the four, and still served by `search_tunisian_open_data` + `read_tabular_resource` without a dedicated tool |
+| `getusefuladdresses` | **not built.** Under `q=text:adresse OR text:adresses`, 49 datasets and **26 of 62 resources queryable** (re-run 2026-08-17; recorded 53 and 26 on 2026-08-03) — the best of the four, and still served by `search_tunisian_open_data` + `read_tabular_resource` without a dedicated tool. Guarded by `decisions_live.rs` |
 
 ### MCP-09 — register · not built, on content rather than reachability
 

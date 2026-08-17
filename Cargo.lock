@@ -2474,6 +2474,7 @@ version = "0.4.0"
 dependencies = [
  "rmcp",
  "serde_json",
+ "tn-ckan-client",
  "tn-ckan-server",
  "tn-conformance",
  "tn-html-crawl",

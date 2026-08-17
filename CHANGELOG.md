@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+### Added — the counts that closed decisions are re-run instead of quoted (#62)
+
+`tests/conformance/tests/decisions_live.rs` re-measures six figures that justified *not*
+building a tool — the agricultural-cooperative subset, petroleum contracts and the wider
+petroleum subject, the energy/mining group artifact, useful addresses, and the DataStore
+coverage the whole tabular pipeline rests on — and fails with the `curl` that reproduces
+each. Live-gated and `#[ignore]`d, like every other live test here.
+
+The tool surface has a golden file, a count guard and a derived-inventory generator. Its
+*absences* had nothing: a number that closed a decision was written once, in prose, and
+never re-run.
+
+**Its first run failed twice, and both failures were in the records, not the portals.**
+
+- The cooperatives figure — 14 datasets, which reopened `list_agricultural_cooperatives` —
+  is produced by `q=text:mutuelle`, and that was never written down. The sweep's prose named
+  the queries that *failed*. Reconstructed from it a day later, the guard guessed `SMSA`,
+  which returns 5.
+- The petroleum refusal cited "64 datasets, 0 DataStore-active" from a query recorded as
+  `text:petrole OR text:hydrocarbure OR …`. The elision is unrecoverable — three terms
+  return 32, adding `gaz` gives 50, adding `concession` gives 88 — so the figure could not
+  be checked by anyone, including its author two weeks later.
+
+Both refusals still stand, now on stated queries: the contracts themselves
+(`text:concession AND text:hydrocarbures`) are 12 datasets and 15 resources, 14 of them PDF,
+with **zero** queryable. The wider petroleum subject has **two** queryable resources, a
+barrel-price series and a filling-station list — not the zero previously recorded, which
+overstated a case that did not need overstating.
+
+Every query is now a full literal in the test rather than prose in a document, because an
+abbreviated query is not evidence any more than a missing one is. `MCP-08 § 0.1`,
+`COMPATIBILITY.md`, and `REVERIFY-2026-08-17.md § 8` are corrected accordingly.
+
 ### Fixed — tn-interieur-mcp reported four datasets as empty when their tables were present (#58)
 
 `parse_detail` selected `table[id^='datatable']`. Four of the portal's 210 detail pages
