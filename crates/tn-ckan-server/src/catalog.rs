@@ -417,6 +417,79 @@ pub struct ResourceSummary {
     pub access: String,
 }
 
+/// Hosts whose resource URLs returned nothing when last sampled, and why.
+///
+/// # Why this is here rather than left to a 404
+///
+/// **1,667 of the national catalog's 5,131 resource URLs — 32% — are on hosts
+/// that serve nothing.** Measured 2026-08-17 by enumerating every resource URL
+/// and sampling 20 per host; `tests/resource_liveness_live.rs` re-runs it and
+/// fails if any of these classifications flips, in either direction.
+///
+/// The catalogue's metadata for these datasets is complete and inviting: a
+/// title, a format, often a size. A model reading it has every reason to tell a
+/// user the data exists and then to call for it. A 404 arriving one download at
+/// a time is an honest answer to the wrong question — the caller had already
+/// been told the file was there.
+///
+/// So the sentence that decides the next call says it up front, per host, with
+/// what that host actually answers. Issue #59.
+const ORPHANED_HOSTS: &[(&str, &str)] = &[
+    (
+        "openbaladiati.tn",
+        "the municipal open-data portal this was harvested from; the domain now serves an \
+         unrelated blog and every sampled download returned HTTP 404 (900 resources, \
+         measured 2026-08-17)",
+    ),
+    (
+        "app.openbaladiati.tn",
+        "NXDOMAIN from its own authoritative nameservers — the host no longer exists (294 \
+         resources, measured 2026-08-17)",
+    ),
+    (
+        "data.transport.tn",
+        "answers at its root but returns HTTP 404 for every sampled download; the transport \
+         data itself is on `catalogue-data.transport.tn`, which this family reads (276 \
+         resources, measured 2026-08-17)",
+    ),
+    (
+        "agridata.tn",
+        "the bare hostname does not answer. The same paths answer under \
+         `catalog.agridata.tn`, which this family reads — 5 of 8 sampled — but substituting \
+         a host the publisher did not write would be inventing provenance, so the URL is \
+         left as published (53 resources, measured 2026-08-17)",
+    ),
+    (
+        "www.marchespublics.gov.tn",
+        "returns HTTP 404; these URLs are query-string web pages rather than files (43 \
+         resources, measured 2026-08-17)",
+    ),
+    (
+        "catalog.industrie.gov.tn",
+        "redirects each URL to itself, which hangs a client that follows redirects (20 \
+         resources, measured 2026-08-17)",
+    ),
+    (
+        "41.231.38.254",
+        "answers HTTP 503 on every path, and is a bare IP address that cannot be verified by \
+         hostname (61 resources, measured 2026-08-17)",
+    ),
+    (
+        "c-jemmel.tn",
+        "returns HTTP 404; these URLs are municipal CMS pages rather than files (20 \
+         resources, measured 2026-08-17)",
+    ),
+];
+
+/// The note for a URL's host, if that host was measured to serve nothing.
+fn orphaned_host(url: &str) -> Option<(&'static str, &'static str)> {
+    let host = url::Url::parse(url).ok()?.host_str()?.to_lowercase();
+    ORPHANED_HOSTS
+        .iter()
+        .find(|(known, _)| *known == host)
+        .copied()
+}
+
 /// Describe how a resource can be read.
 ///
 /// This is the sentence that decides the model's next call, so it names a tool
@@ -426,6 +499,17 @@ fn access_hint(resource: &Resource) -> String {
         return "Rows are queryable directly: use `query_tabular_dataset` with this \
                 resource_id."
             .to_owned();
+    }
+
+    // Checked before the format, because the format is irrelevant once the file
+    // is not there: telling a caller to run `read_tabular_resource` on a CSV
+    // whose host answers 404 sends them to fetch nothing.
+    if let Some((host, why)) = orphaned_host(&resource.url) {
+        return format!(
+            "**This file is not retrievable.** Its host `{host}` {why}. The dataset's \
+             metadata is real; the download is not. Look for another resource on the same \
+             dataset, or search for the same subject on a portal this family reads."
+        );
     }
     // Empty-string formats occur upstream and must fall to the `None` arm:
     // a hint reading "Format `` is neither…" tells the caller nothing.
@@ -670,6 +754,69 @@ mod tests {
         // and "Format `` is neither…" tells the caller nothing.
         resource.format = Some("   ".into());
         assert!(access_hint(&resource).contains("no format"));
+    }
+
+    /// A file on a host that serves nothing must not be advertised as readable.
+    ///
+    /// 1,667 of the national catalog's 5,137 resource URLs are on such hosts.
+    /// Their metadata is complete — title, format, often a size — so a model
+    /// reading it has every reason to tell a user the data is there and then
+    /// call for it. `read_tabular_resource` on a CSV whose host answers 404 is
+    /// the failure this sentence exists to prevent.
+    #[test]
+    fn a_file_on_a_host_that_serves_nothing_is_not_advertised_as_readable() {
+        let mut resource = Resource {
+            id: "id".into(),
+            package_id: None,
+            name: None,
+            name_ar: None,
+            description: None,
+            // A perfectly ordinary CSV, which is the point: nothing in the
+            // metadata distinguishes it from one that works.
+            format: Some("CSV".into()),
+            url: "http://openbaladiati.tn/dataset/x/resource/y/download/pharmacies.csv".into(),
+            datastore_active: false,
+            mimetype: None,
+            size: None,
+            last_modified: None,
+            created: None,
+            extra: Default::default(),
+        };
+        let hint = access_hint(&resource);
+        assert!(hint.contains("not retrievable"), "{hint}");
+        assert!(
+            !hint.contains("read_tabular_resource"),
+            "the hint must not send a caller to download a file that is not there: {hint}"
+        );
+        assert!(hint.contains("openbaladiati.tn"), "{hint}");
+
+        // The same path on a host that works keeps the ordinary hint.
+        resource.url = "https://catalog.agridata.tn/dataset/x/resource/y/download/a.csv".into();
+        assert!(access_hint(&resource).contains("read_tabular_resource"));
+
+        // DataStore-active wins: the rows come from the portal's own API, not
+        // from the file host, so a dead download host does not affect them.
+        resource.url = "http://openbaladiati.tn/dataset/x/resource/y/download/a.csv".into();
+        resource.datastore_active = true;
+        assert!(access_hint(&resource).contains("query_tabular_dataset"));
+    }
+
+    /// Every orphaned host carries a reason, and the reason names what it answers.
+    #[test]
+    fn every_orphaned_host_states_what_it_answers_and_when_that_was_measured() {
+        assert!(!ORPHANED_HOSTS.is_empty());
+        for (host, why) in ORPHANED_HOSTS {
+            assert!(!host.contains('/'), "{host} is a host, not a URL");
+            assert!(
+                why.contains("measured"),
+                "`{host}` gives no date: a claim that a host is dead is exactly the kind \
+                 that has to carry when it was checked"
+            );
+            assert!(
+                why.contains("resources"),
+                "`{host}` does not say how many resources this affects"
+            );
+        }
     }
 
     #[test]

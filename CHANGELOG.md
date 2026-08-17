@@ -2,6 +2,68 @@
 
 ## Unreleased
 
+### Fixed — 32% of the national catalog's resource URLs lead nowhere, and now say so (#59)
+
+Issue #59 recorded 1,194 dead resources on the openbaladiati host family and asked whether
+the orphaning was general. **It is.** Every resource URL on `catalog.data.gov.tn` was
+enumerated — 5,137 across 47 hosts, not a sample — and 20 sampled per host:
+
+| Host | Resources | Live | Answers |
+|---|---|---|---|
+| `catalog.agridata.tn` | 1,627 | 18/20 | one 403, one timeout — weather |
+| `catalog.data.gov.tn` | 1,073 | 20/20 | |
+| `www.openculture.gov.tn` | 710 | 20/20 | |
+| **`openbaladiati.tn`** | 900 | **0/20** | 404 |
+| **`app.openbaladiati.tn`** | 294 | **0/20** | NXDOMAIN |
+| **`data.transport.tn`** | 276 | **0/20** | 404, though its root answers 200 |
+| **`41.231.38.254`** | 61 | **0/20** | 503 |
+| **`agridata.tn`** | 53 | **0/20** | the host does not answer |
+| **`www.marchespublics.gov.tn`** | 43 | **0/20** | 404 |
+| **`catalog.industrie.gov.tn`** | 20 | **0/20** | 301 to the identical URL |
+| **`c-jemmel.tn`** | 20 | **0/20** | 404 |
+
+**1,667 of 5,137 — eight hosts, not one family.** `data.transport.tn` at 276 is the largest
+newly-found one, and it is allowlisted. The distribution recorded in `allowlist.rs` was
+taken from a sample and undercounts by three to six times: openbaladiati 143 against 900,
+`app.openbaladiati.tn` 61 against 294, `data.transport.tn` 65 against 276.
+
+**Three kinds of dead, kept apart.** The host is gone (openbaladiati, `agridata.tn`,
+`41.231.38.254`); the host is up and the paths are not (`data.transport.tn`,
+`catalog.industrie.gov.tn`); or they were never files at all — `www.marchespublics.gov.tn`'s
+43 are `.php?…` query-string pages and `c-jemmel.tn`'s 20 are CMS pages, so counting those
+63 as orphaned data would be counting web pages as datasets.
+
+**What changed for a caller.** `get_dataset_metadata`'s per-resource `access` sentence is
+the thing that decides a model's next call, and for these it said *"use
+`read_tabular_resource` to download and parse it"* — a perfectly ordinary CSV whose host
+answers 404. It now leads with **"This file is not retrievable"**, names the host, says what
+that host answers and when that was measured.
+
+**The allowlist entries stay, and that is a decision.** Removing `openbaladiati.tn`,
+`app.openbaladiati.tn`, `data.transport.tn` and `www.marchespublics.gov.tn` would turn a 404
+into `HostNotAllowed` — which reads as *this server refuses to fetch that* when the truth is
+*the ministry's host no longer has it*. Only the second is true. They are annotated with the
+measurement instead. A second reason none is reachable: every URL on all four is `http://`,
+and plaintext is permitted only for openculture and INS, so those entries protect access to
+nothing twice over.
+
+**One slice is recoverable and is deliberately not recovered.** 5 of 8 sampled `agridata.tn`
+URLs answer under `catalog.agridata.tn` — same path, same UUIDs, only the hostname wrong in
+the catalogue's metadata. Substituting a host the publisher did not write would be inventing
+provenance, so the URL is served as published and the alternative is named in the sentence.
+
+`crates/tn-ckan-server/tests/resource_liveness_live.rs` re-runs all of it and fails if any
+classification flips **in either direction** — a host coming back is better news and equally
+needs the caveats withdrawn.
+
+**Its first version measured the wrong thing.** It probed through `PortalClient` and
+reported eight dead hosts, when four of those results were `plaintext HTTP is not permitted`
+and three were `not in the portal allowlist`: the client had refused before sending a
+request. That is the same error as the `curl` sweep that once declared four live portals
+unreachable for want of the vendored roots. The suite now asks both questions separately —
+does the host serve this, and would this family fetch it — because the gap between them is
+itself the finding.
+
 ### Added — `find_agricultural_cooperatives`, over the word the portal actually uses (#61)
 
 The agriculture portal's tables on agricultural cooperatives — SMSA, *Sociétés Mutuelles de

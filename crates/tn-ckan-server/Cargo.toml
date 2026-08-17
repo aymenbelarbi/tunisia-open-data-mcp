@@ -35,6 +35,13 @@ tracing-subscriber.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+# `resource_liveness_live.rs` has to ask two different questions of the same
+# URL: "would this family fetch it" — `PortalClient`, with the allowlist, the
+# TLS profile and the plaintext rule — and "does the host serve it at all",
+# which needs a client carrying none of that policy. Conflating them is how the
+# first version of that suite reported eight dead hosts when what it had
+# measured was its own refusal to try.
+reqwest = { workspace = true }
 
 [features]
 # Live portal tests. Excluded from required CI: several portals are measurably

@@ -20,6 +20,35 @@
 //! So the allowlist must span the family while still refusing everything outside it.
 //! Adding a host is a deliberate act that should cite evidence in
 //! `docs/07-reference/RECON-2026-08.md`.
+//!
+//! # Four of these hosts serve nothing, and they stay
+//!
+//! Re-measured 2026-08-17 by enumerating **every** resource URL on the national
+//! catalog — 5,137, not a sample — and probing 20 per host. The distribution above was
+//! taken from a sample and undercounts by three to six times: `openbaladiati.tn` is 900
+//! rather than 143, `data.transport.tn` 276 rather than 65, `app.openbaladiati.tn` 294
+//! rather than 61.
+//!
+//! | Allowlisted host | Resources | Answers |
+//! |---|---|---|
+//! | `openbaladiati.tn` | 900 | HTTP 404, every one |
+//! | `app.openbaladiati.tn` | 294 | nothing — NXDOMAIN from its own nameservers |
+//! | `data.transport.tn` | 276 | HTTP 404, though its root answers 200 |
+//! | `www.marchespublics.gov.tn` | 43 | HTTP 404; these are `.php?…` pages, not files |
+//!
+//! **They are kept, and that is a decision rather than an oversight.** Removing them
+//! would turn a 404 into `HostNotAllowed`, which reads as *this server refuses to fetch
+//! that* when the truth is *the ministry's host no longer has it*. The first is a
+//! statement about us and the second about the portal, and only the second is true.
+//! Keeping them costs one wasted request per attempt and preserves a record of what was
+//! once reachable; `tn_ckan_server::catalog` names the condition in the per-resource
+//! `access` sentence so a caller is told before downloading rather than after.
+//!
+//! There is a second reason none of the four is reachable anyway: every URL on all four
+//! is `http://`, and [`crate::tls`] permits plaintext only for openculture and INS. So
+//! these entries protect access to nothing twice over — which is a fact about the entries,
+//! not a reason to delete the record. Issue #59;
+//! `crates/tn-ckan-server/tests/resource_liveness_live.rs` re-runs the measurement.
 
 use std::collections::BTreeSet;
 
