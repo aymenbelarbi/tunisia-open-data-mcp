@@ -239,9 +239,12 @@ the tool's whole justification, and `cooperatives_live.rs` asserts it in the dir
 matters: **if the obvious query ever becomes adequate, the test fails** and says the tool
 should be reconsidered rather than kept.
 
-Like the crop and water tools it returns tables rather than records — 7 distinct schemas
-across 8 queryable resources — and only those keyed by a period and an area, which was 9 of
-14 on the day.
+Like the crop and water tools it returns tables rather than records: **7 distinct schemas
+across the 8 queryable resources of the `text:mutuelle` core**. The tool searches the wider
+four-term union, whose 16 datasets carry **14** queryable resources, and offers only those
+keyed by a period and an area — **9 of those 14** on the day. Two different subsets, stated
+apart because an earlier version of this paragraph put 8 and 14 in one sentence as though
+they measured the same thing.
 
 **Coverage is regional and the result says so.** 13 of Tunisia's 24 governorates publish a
 cooperative dataset, each through its own CRDA; the rest publish none. A total summed across

@@ -24,8 +24,10 @@
 //! # Every decision here carries the query that produced it, in full
 //!
 //! That is the point, and it is what was missing. This file's own first live
-//! run made the case better than the argument does: two of its five checks
-//! failed, and **both failures were in the checks, not in the portals**.
+//! run made the case better than the argument does: two of the five checks it
+//! then had failed, and **both failures were in the checks, not in the
+//! portals**. (It has seven now — the road-safety archive check and the
+//! full-catalogue coverage check came later.)
 //!
 //! - `listagriculturalcooperatives` was reopened on "14 datasets across 13 of
 //!   24 governorates". The prose named the query that *failed* — unaccented
