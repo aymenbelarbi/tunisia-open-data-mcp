@@ -309,10 +309,10 @@ that every name below appears here, so a name cannot quietly stop being accounte
 
 | Prescribed | Outcome |
 |---|---|
-| `listpublicdatasets` | **not built.** The register holds **6 entries, 3 of them test records** (`jeu de données de test`, `jeu de données numéro 4`, `jeu de données n°2`). Three real datasets is not a catalogue |
+| `listpublicdatasets` | **not built.** Under `GET https://registre.data.gov.tn/fr/inventaire/jeux-de-donnees` (re-run 2026-08-17; the host answers about one time in five, so retry), the register holds **6 entries, 3 of them test records** (`jeu de données de test`, `jeu de données numéro 4`, `jeu de données n°2`). Three real datasets is not a catalogue |
 | `getdatasetinventorydetails` | **not built.** Same three records |
 | `searchinventorybytheme` | **not built.** Search over three records is a list |
-| `listopeninventories` | **not built, and it could only ever return nothing.** `?status=open` returns **zero** results and every detail page reads `Donnée non ouverte`. This is an inventory of data that has *not* been opened, with a request workflow — not a data catalogue |
+| `listopeninventories` | **not built, and it could only ever return nothing.** Under `GET .../fr/inventaire/jeux-de-donnees?status=open` (re-run 2026-08-17), the page returns **`0 Jeux de données trouvé(s)`** and every detail page reads `Donnée non ouverte`. This is an inventory of data that has *not* been opened, with a request workflow — not a data catalogue |
 
 **The reason changed on 2026-08-15, and the distinction matters.** These were recorded as
 *blocked* — unreachable, `http=000` on six probes — which implies the tools would exist if
@@ -333,7 +333,7 @@ division lookup, road-safety lookup.
 |---|---|
 | minimal discovery | ships as **`search_interior_datasets`** + **`get_interior_dataset`** |
 | administrative division lookup | **Built 2026-08-17 as `get_administrative_divisions`, after a refusal whose two stated reasons were both false.** The subset is **six** on a strict reading and **eight** including the municipality directory and governorate-capital coordinates, not two; and it has now been read. It is the most complete reference data on the portal: 24 governorates → delegations → imadas → municipalities, with coordinates for every governorate capital. The hazard the sampling exposed shaped the tool rather than blocking it: **the two primary datasets disagree, 264 delegations against 274**, differing in eight governorates and always in the same direction, so the tool returns both figures with the dataset that states each and never picks one. Was #60 |
-| road-safety lookup | **not built.** The subset is 39 datasets whose coverage ends in **2013** for thirteen of them. A tool called `get_road_safety_statistics` promises a national, current lookup and would deliver a decade-old fragment — the `listagriculturalcooperatives` mistake with a different subject |
+| road-safety lookup | **not built.** Re-measured 2026-08-17 across all 210 catalogue titles, matching `{accident, securite routiere, police/garde de la circulation, infractions routieres, accidents routiers}` accent-folded: **41 datasets, 29 of them naming 2013 or earlier, and 2015 is the newest year any title names.** A tool called `get_road_safety_statistics` promises a national, current lookup and would deliver a decade-old fragment — the `listagriculturalcooperatives` mistake with a different subject. **Re-check trigger:** the newest year moving past 2016 means the ministry resumed publishing and this should be rebuilt. Guarded by `decisions_live.rs` |
 
 This spec was recorded as **blocked** until 2026-08-15, on the grounds that the portal did
 not answer. It answered the whole time. `TlsProfile::for_host` mapped

@@ -89,6 +89,7 @@
 use std::collections::BTreeSet;
 
 use tn_ckan_client::{CkanClient, CkanClientConfig, SearchQuery};
+use tn_html_crawl::{InterieurMcpServer, SearchArgs};
 
 /// The query that returns the 14 cooperative datasets, recorded because it was
 /// not: `SMSA` returns 5 and unaccented `cooperative` returns 1.
@@ -506,6 +507,122 @@ async fn the_useful_addresses_subset_is_still_queryable_through_the_generic_tool
          to find it and `read_tabular_resource` to read it. At zero that is no longer \
          true and the refusal needs re-arguing."
     );
+}
+
+// ------------------------------------------------------------------ MCP-06
+
+/// The terms that find the interior portal's road-safety subset.
+///
+/// Written out for the reason this whole file exists. The refusal said "39
+/// datasets whose coverage ends in 2013 for thirteen of them" and named no way
+/// to find them, so it was unfalsifiable — the same defect that cost two wrong
+/// decisions elsewhere in this file.
+///
+/// Deliberately narrower than it could be: a bare `route` also matches
+/// *"Transactions cadre pour l'équipement des communes … entretien des routes"*,
+/// which is municipal procurement rather than road safety. Folding is applied,
+/// so the unaccented forms here match the portal's accented titles.
+const ROAD_SAFETY: [&str; 6] = [
+    "accident",
+    "securite routiere",
+    "police de la circulation",
+    "garde de la circulation",
+    "infractions routieres",
+    "accidents routiers",
+];
+
+/// The road-safety subset is still an archive, not a feed.
+///
+/// `get_road_safety_statistics` is refused because a nationally-named,
+/// present-tense tool would answer from a decade-old fragment. **That refusal
+/// rests entirely on the dates**, so the dates are what this checks — and it
+/// checks the direction that would reopen the decision: if the ministry
+/// resumed publishing, the newest year would move and the tool would be worth
+/// building.
+///
+/// Measured 2026-08-17 across all 210 catalogue titles: 41 datasets, 29 of them
+/// naming 2013 or earlier, and **2015 is the newest year any title names**.
+#[tokio::test]
+#[ignore = "crawls the 21 listing pages of opendata.interieur.gov.tn"]
+async fn the_road_safety_subset_is_still_an_archive_rather_than_a_feed() {
+    let Ok(server) = InterieurMcpServer::new() else {
+        println!("the interior server could not be built; skipping");
+        return;
+    };
+    let Ok(result) = server
+        .search_interior_datasets(rmcp::handler::server::wrapper::Parameters(SearchArgs {
+            limit: Some(200),
+            ..SearchArgs::default()
+        }))
+        .await
+    else {
+        println!("opendata.interieur.gov.tn is not answering; skipping rather than failing");
+        return;
+    };
+
+    let titles: Vec<&str> = result
+        .0
+        .data
+        .datasets
+        .iter()
+        .map(|d| d.title.as_str())
+        .collect();
+    let matching: Vec<&&str> = titles
+        .iter()
+        .filter(|title| {
+            let folded = tn_mcp_common::fold(title);
+            ROAD_SAFETY.iter().any(|term| folded.contains(term))
+        })
+        .collect();
+
+    let newest = matching
+        .iter()
+        .filter_map(|title| year_in(title))
+        .max()
+        .unwrap_or(0);
+    println!(
+        "  {} road-safety datasets of {} crawled; newest year named in a title: {newest}",
+        matching.len(),
+        titles.len()
+    );
+
+    Decision {
+        closed: "get_road_safety_statistics not built — a decade-old fragment under a \
+                 present-tense name",
+        recorded_in: "docs/01-program/COMPATIBILITY.md § MCP-06",
+        portal: "opendata.interieur.gov.tn",
+        query: "titles matching {accident, securite routiere, police/garde de la circulation, \
+                infractions routieres, accidents routiers}, accent-folded",
+        unit: "datasets",
+        was: 41,
+        tolerance: Tolerance::Within(0.3),
+    }
+    .check(matching.len() as u64);
+
+    assert!(
+        newest > 0 && newest <= 2016,
+        "the newest road-safety dataset now names {newest}. The refusal is that this subject \
+         is an archive — 2015 was the newest title on 2026-08-17, and thirteen years of \
+         nothing is what makes a present-tense tool name misleading. If the ministry has \
+         resumed publishing, `get_road_safety_statistics` is worth building and \
+         COMPATIBILITY.md § MCP-06 needs re-arguing rather than this bound moving."
+    );
+}
+
+/// The last four-digit year a title names, if it names one.
+fn year_in(title: &str) -> Option<u32> {
+    let bytes: Vec<char> = title.chars().collect();
+    let mut newest = None;
+    for window in bytes.windows(4) {
+        let text: String = window.iter().collect();
+        if text.chars().all(|c| c.is_ascii_digit())
+            && let Ok(year) = text.parse::<u32>()
+            && (1900..=2100).contains(&year)
+        {
+            newest = Some(newest.map_or(year, |n: u32| n.max(year)));
+        }
+    }
+    newest
 }
 
 // ------------------------------------------------------------------ MCP-01

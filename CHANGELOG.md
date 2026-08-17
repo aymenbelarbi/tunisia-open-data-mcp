@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+### Changed — the road-safety refusal now carries its query and a re-check trigger (#62)
+
+The last live refusal resting on a count nobody could reproduce. It read *"39 datasets whose
+coverage ends in 2013 for thirteen of them"* and named no way to find them — the same shape
+as the cooperatives figure that cost two wrong decisions.
+
+Re-measured 2026-08-17 across all 210 interior catalogue titles, matching
+`{accident, securite routiere, police/garde de la circulation, infractions routieres,
+accidents routiers}` accent-folded: **41 datasets, 29 naming 2013 or earlier, and 2015 is
+the newest year any title names.** The refusal holds, and on a slightly stronger footing
+than recorded.
+
+`decisions_live.rs` now guards it, and guards **the direction that would reopen it**: if the
+newest year ever moves past 2016, the ministry has resumed publishing and
+`get_road_safety_statistics` becomes worth building. A refusal whose evidence is a set of
+dates should fail loudly when the dates move.
+
+The term list is deliberately narrower than the obvious one: a bare `route` also matches
+*"Transactions cadre pour l'équipement des communes … entretien des routes"*, which is
+municipal procurement.
+
+Two register rows in `COMPATIBILITY.md` gained the URL that produces their figures, with the
+note that the host answers about one time in five so a single failed probe is not evidence.
+
 ### Fixed — five datasets were reported as empty because their data is in Arabic (#63)
 
 `get_interior_dataset` now reads the portal's Arabic page when the French one says the
