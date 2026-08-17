@@ -14,6 +14,7 @@
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
+use rmcp::ServerHandler as _;
 use std::collections::BTreeSet;
 
 use tn_conformance::surfaces;
@@ -631,5 +632,115 @@ fn every_prescribed_tool_has_a_recorded_outcome() {
         missing.len(),
         PRESCRIBED.len(),
         missing.join(", ")
+    );
+}
+
+// ------------------------------------------- the coverage figure, in one place
+
+/// The one figure this project repeats most, checked against the tree.
+///
+/// # Why this test exists
+///
+/// **DataStore coverage on the national catalog lived in fourteen places and was
+/// wrong in all of them.** `73 / 971` — 7.5% — came from a sample that
+/// over-represented the queryable slice by a factor of two; a full enumeration
+/// on 2026-08-17 found **192 of 5,157**, 3.72%.
+///
+/// The sweep in `REVERIFY-2026-08-17.md` recorded that correction a day before
+/// the fourteen copies were fixed, and **the correction did not propagate**.
+/// Finding a fact wrong once is not the same as fixing it when it lives in
+/// fourteen places, which is exactly the argument of #56 applied to a number
+/// rather than to a tool count.
+///
+/// So the number now has a source of truth — `PortalProfile`'s
+/// `datastore_coverage` — and this fails when prose disagrees with it.
+///
+/// # What it checks, and what it deliberately does not
+///
+/// It checks the two places a **model** is told the figure: the server
+/// instructions every client receives on connect, and the tool description that
+/// explains why a resource is not queryable. Those are the copies that reach a
+/// user, and they are the ones that were wrong.
+///
+/// It does not walk all prose looking for percentages. Too many percentages in
+/// this repository measure something else — Solr field sparsity, PDF text-layer
+/// coverage, portal availability — and a guard that cannot tell them apart would
+/// be exempted into uselessness within a month. The narrow check that cannot be
+/// argued with beats the broad one that gets muted.
+#[tokio::test]
+async fn the_coverage_figure_a_model_is_told_matches_the_tree() {
+    let coverage =
+        tn_ckan_server::PortalProfile::of(tn_ckan_server::PortalId::DataGovTn).datastore_coverage;
+    let share = coverage
+        .share_percent()
+        .expect("the national catalog's coverage is measured");
+    let stated = format!("{share:.1}%");
+
+    // No portal is contacted: `connect(&[])` builds a registry with no clients,
+    // and `get_info` reads static text.
+    let server = tn_ckan_server::CkanMcpServer::new(
+        "tn-opendata-mcp",
+        std::sync::Arc::new(tn_ckan_server::PortalRegistry::connect(&[]).await),
+    );
+    let instructions = server
+        .get_info()
+        .instructions
+        .expect("the server ships instructions");
+    assert!(
+        instructions.contains(&stated),
+        "the server instructions do not state `{stated}`, the figure `PortalProfile` holds. \
+         Every client is told this on connect, and it was `7.5%` — twice the real value — \
+         for a fortnight after a full enumeration had refuted it.\n\ninstructions:\n{instructions}"
+    );
+
+    let described = coverage.describe();
+    assert!(
+        described.contains(&stated),
+        "`DatastoreCoverage::describe` renders `{described}`, which does not contain \
+         `{stated}`. It used to round to whole percent, which turned 3.72% into `4%`."
+    );
+}
+
+/// The superseded figure must not come back.
+///
+/// A narrow, high-signal ban: the exact string that was wrong. Documents that
+/// legitimately *record* the correction are listed, and the list is short enough
+/// to read — if it grows, that is the signal that this ban has outlived its
+/// usefulness rather than that another exemption is needed.
+#[test]
+fn the_superseded_coverage_figure_appears_only_where_its_correction_is_recorded() {
+    // These record history and must keep the old figure to make sense of it.
+    const RECORDS_THE_CORRECTION: &[&str] = &[
+        "CHANGELOG.md",
+        "REVERIFY-2026-08-17.md",
+        "RECON-2026-08.md",
+        "KNOWN-LIMITATIONS.md",
+        "limitation-log.md",
+        "profile.rs",
+        "decisions_live.rs",
+        "documented_counts.rs",
+    ];
+
+    let mut offenders = Vec::new();
+    for (path, text) in published_prose() {
+        // `path` may carry a section suffix — `CHANGELOG.md (## Unreleased)` —
+        // so the file name is matched inside it rather than at the end.
+        if RECORDS_THE_CORRECTION
+            .iter()
+            .any(|name| path.contains(name))
+        {
+            continue;
+        }
+        if text.contains("7.5%") || text.contains("73 of 971") {
+            offenders.push(path);
+        }
+    }
+
+    assert!(
+        offenders.is_empty(),
+        "`7.5%` or `73 of 971` is back in {offenders:?}. DataStore coverage on the national \
+         catalog is 192 of 5,157 — 3.72% — measured by enumerating every resource on \
+         2026-08-17. The 7.5% was a 971-resource sample of a 5,157-resource catalogue and it \
+         reached fourteen places, including what every client is told on connect."
     );
 }

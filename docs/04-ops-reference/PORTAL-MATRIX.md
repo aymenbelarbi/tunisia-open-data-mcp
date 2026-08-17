@@ -8,7 +8,7 @@ Quick comparison of every portal in the family. Reflects measured state as of 20
 
 | MCP | Source type | Reachable | Datasets | DataStore | Stateful cache | Main risk | Default stance |
 |---|---|---|---|---|---|---|---|
-| MCP-01 data.gov.tn | CKAN 2.9.7 | Yes, TLS pin needed | 2,897 | 7.5% | Low | broken cert chain; file-heavy catalog | **Core server** |
+| MCP-01 data.gov.tn | CKAN 2.9.7 | Yes, TLS pin needed | 2,898 | 3.7% | Low | broken cert chain; file-heavy catalog | **Core server** |
 | MCP-02 agridata | CKAN 2.10.4 | Yes | 1,132 | 62% | Medium | resource-map drift | Reuse CKAN core |
 | MCP-03 INS | Prognoz POX/XML | Yes, **HTTP only** | 78 cubes | n/a | Medium | XML parsing; an unrecognised dimension id returns the whole 29 MB cube as `Success` | Separate adapter |
 | MCP-04 transport | CKAN (host corrected) | Yes | 136 | partial | Medium | malformed upstream tables | CKAN + local index |
@@ -35,7 +35,7 @@ detection at runtime is required; version assumptions are not safe.
 280 industrie, 232 openculture, 148 transport and 43 agridata datasets. This is what makes
 MCP-08 and MCP-10 parkable without losing their content.
 
-**DataStore coverage varies by an order of magnitude** — 7.5% on the national catalog
+**DataStore coverage varies by an order of magnitude** — 3.7% on the national catalog
 versus 62% on agridata. Tools must check per resource, not per portal, and degrade to file
 reading or a download link.
 

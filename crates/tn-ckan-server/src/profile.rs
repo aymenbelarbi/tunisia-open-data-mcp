@@ -152,8 +152,8 @@ impl DatastoreCoverage {
                 sampled,
                 measured,
             } => format!(
-                "{active} of {sampled} resources sampled in {measured} were DataStore-queryable \
-                 ({:.0}%). Coverage is per-resource: always check `datastore_active` on the \
+                "{active} of {sampled} resources measured in {measured} were DataStore-queryable \
+                 ({:.1}%). Coverage is per-resource: always check `datastore_active` on the \
                  resource itself rather than assuming from this figure.",
                 self.share_percent().unwrap_or(0.0)
             ),

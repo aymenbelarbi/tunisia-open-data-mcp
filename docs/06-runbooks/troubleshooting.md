@@ -189,7 +189,7 @@ If code is calling it, that code is wrong — use `datastore_search` filters.
 
 ## "Resource is not queryable"
 
-**This is the majority case, not a bug.** Only 7.5% of national-catalog resources are
+**This is the majority case, not a bug.** Only 3.7% of national-catalog resources are
 `datastore_active` (agridata is 62%). The correct behaviour is to return the download link
 and point at `readtabularresource`.
 

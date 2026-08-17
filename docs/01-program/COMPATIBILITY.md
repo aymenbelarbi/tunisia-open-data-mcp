@@ -371,6 +371,6 @@ the server telling a caller that published data does not exist:
 
 | Shipped | Why |
 |---|---|
-| `read_tabular_resource` | Only 7.5% of national-catalog resources are row-queryable. Without this the other 92.5% are unreachable |
+| `read_tabular_resource` | Only **192 of 5,157** national-catalog resources are row-queryable — **3.7%**, every resource enumerated 2026-08-17. Without this the other 96.3% are unreachable. Guarded by `decisions_live.rs` |
 | `read_pdf_resource` | 419 PDF resources were recorded as a permanent gap. Measuring found **96% carry a text layer** |
 | `list_portals` | Three of the six portals are measurably flaky. A caller needs to know which are answering before believing an empty result |

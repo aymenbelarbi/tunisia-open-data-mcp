@@ -163,7 +163,7 @@ No layout or table reconstruction is attempted. A PDF table is a visual arrangem
 structure; inferring one would produce rows nobody can check against the source.
 
 ### Most of the national catalog is not row-queryable
-Only **73 of 971 sampled resources (7.5%)** on data.gov.tn are `datastore_active`. The
+Only **192 of 5,157 resources (3.7%)** on data.gov.tn are `datastore_active` — every resource, enumerated 2026-08-17, superseding a 971-resource sample that read 7.5%. The
 catalog is dominated by files: XLSX 1,212 · CSV 1,203 · XLS 492 · PDF 419. Agridata is far
 better at 62%. Tools must check per resource and degrade to file reading or a download
 link. PDFs are read by `read_pdf_resource` — see above for the 4% that cannot be.

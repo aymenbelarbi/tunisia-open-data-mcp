@@ -148,7 +148,7 @@ and the prose is what a model actually reads.
 
 ## Tabular file models
 
-Because only 7.5% of national-catalog resources are DataStore-queryable and the rest are
+Because only 3.7% of national-catalog resources are DataStore-queryable and the rest are
 XLSX/CSV/XLS, the shared `tabular` crate contributes its own core types:
 
 - `TabularTable` — column names, inferred types, rows, total row count

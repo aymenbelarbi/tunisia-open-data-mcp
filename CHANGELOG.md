@@ -7,6 +7,11 @@
 **DataStore coverage on the national catalog is 3.72%, not 7.5%.** Every resource
 enumerated on 2026-08-17 — 26 requests at `rows=200`, not a sample: **192 of 5,157**.
 
+**It was in twenty-two places, not fourteen.** The first pass corrected fourteen, found by
+`grep`; the guard written afterwards found eight more, in documents the `grep` output had
+truncated away. Which is the whole argument in one line: a person checking a repeated fact
+by eye stops at the bottom of the screen.
+
 The 7.5% came from `73 / 971`, a sample that over-represented the queryable slice by a
 factor of two, and it had reached **fourteen** places before anything re-ran it — including
 `tn-opendata-mcp`'s server instructions and `query_tabular_dataset`'s tool description,
@@ -26,6 +31,20 @@ run is the price of a number that means what it says.
 The assertion stays one-sided on purpose: the argument for a shared file-ingestion crate
 needs coverage to be *small*, and does not care whether it is 1.6 or 3.7. What would break it
 is coverage climbing, which is a design decision rather than a statistic.
+
+**Two new guards make the tree the source of truth for this figure**, which is #56's argument
+applied to a number rather than to a tool count:
+
+- `the_coverage_figure_a_model_is_told_matches_the_tree` — the server instructions every
+  client receives on connect must state what `PortalProfile` holds. That copy is the one that
+  reached users, and it was wrong.
+- `the_superseded_coverage_figure_appears_only_where_its_correction_is_recorded` — a narrow
+  ban on the exact superseded strings outside the documents that record the correction. It is
+  deliberately not a general percentage checker: too many percentages here measure something
+  else, and a guard that cannot tell them apart gets exempted into uselessness.
+
+`DatastoreCoverage::describe` also rounded to whole percent, rendering 3.72% as `4%`, and now
+gives one decimal.
 
 ### Changed — the road-safety refusal now carries its query and a re-check trigger (#62)
 

@@ -28,7 +28,7 @@ edges is in [`repo-architecture.md`](../05-architecture/repo-architecture.md).
 Four changes from the original list, each driven by something measured:
 
 - **`tn-file-ingest` is now `tn-tabular`.** The name reflects what it does and its promotion
-  from a Tier-3 concern to a core dependency: only 7.5% of the national catalog is
+  from a Tier-3 concern to a core dependency: only 3.7% of the national catalog is
   DataStore-queryable, so reading XLSX and CSV resources is the primary row-access path,
   not a fallback.
 - **`tn-http` is new.** The family needs one place that owns the pinned Sectigo

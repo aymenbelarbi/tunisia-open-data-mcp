@@ -11,7 +11,7 @@
 |---|---|---|
 | 2026-08-01 | `*.data.gov.tn` ships the wrong TLS intermediate; chain will not build without a pin | Open — workaround in place; report upstream |
 | 2026-08-01 | `datastore_search_sql` returns HTTP 500 with an HTML body on data.gov.tn | Open — endpoint not implemented |
-| 2026-08-01 | Only 7.5% of national-catalog resources are DataStore-queryable | Open — mitigated by `tabular` file reading |
+| 2026-08-01 | Only 3.7% of national-catalog resources are DataStore-queryable (192 of 5,157; re-measured 2026-08-17 by full enumeration, superseding a 7.5% sample) | Open — mitigated by `tabular` file reading |
 | 2026-08-01 | `www.openculture.gov.tn` and `dataportal.ins.tn` serve no HTTPS | Open — plaintext declared explicitly |
 | 2026-08-01 | `www.agridata.tn` returns HTTP 200 HTML for every path | Open — host excluded from allowlist |
 | 2026-08-01 | `national_theme` polluted with UUIDs and `ntheme_test` (151 datasets) | Open — use `group_list` |

@@ -23,7 +23,7 @@ returns.
 | `searchdatasets` | `search_tunisian_open_data` | Free text over French and Arabic, plus theme, format, spatial and temporal filters |
 | `getdatasetdetails` | `get_dataset_metadata` | Each resource carries an `access` sentence naming the tool to use next |
 | `getresourceschema` | `get_resource_schema` | Reports "no schema" as a normal outcome, not an error |
-| `queryresourcerows` | `query_tabular_dataset` | DataStore; reaches ~7.5% of resources |
+| `queryresourcerows` | `query_tabular_dataset` | DataStore; reaches 3.7% of resources |
 | `readtabularresource` | `read_tabular_resource` | XLSX/XLS/CSV; reaches most of the rest |
 | `listthemes` | `list_themes` | Backed by `group_list`, never `national_theme` |
 | — | `list_portals` | Not in the spec. Added because a model needs to know which portals answered before it chooses one. |
@@ -173,7 +173,7 @@ Use `q` for free text and `fq` for organization/theme/format facets.
 
 ### DataStore access
 - Use `datastore_search` for row retrieval.
-- **Coverage is sparse: only 73 of 971 sampled resources (7.5%) are `datastore_active`.**
+- **Coverage is sparse: 192 of 5,157 resources (3.7%) are `datastore_active`** — every resource on the portal, enumerated 2026-08-17, not a sample.
   Tools must check per resource and degrade to a download link when a resource is not
   queryable — this is the common path, not an edge case.
 
@@ -188,7 +188,7 @@ resource under a host allowlist, size caps and a format allowlist.
 - `searchdatasets` — free text plus organization, group, format, spatial and temporal filters
 - `getdatasetdetails`
 - `getresourceschema`
-- `queryresourcerows` — DataStore; reaches ~7.5% of resources
+- `queryresourcerows` — DataStore; reaches 3.7% of resources
 - `readtabularresource` — downloads and parses XLSX/XLS/CSV; reaches the rest
 - `listorganizations` (220 organizations)
 - `listthemes` — backed by `group_list`, **never** `national_theme`
