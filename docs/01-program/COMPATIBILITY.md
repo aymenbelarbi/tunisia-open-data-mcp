@@ -361,7 +361,11 @@ the server telling a caller that published data does not exist:
   pages carry *"La version française n'est pas encore disponible. Veuillez consulter la
   version arabe."* 20 of those still offer a file, so a caller is served; the other five
   offer neither a table nor a file in French while their **Arabic** page carries a real
-  table — 19, 15, 15, 15 and 287 rows. **`get_interior_dataset` now reads the Arabic page
+  table — **6, 1, 1, 1 and 274 data rows**, three of them a single wide month-total line.
+  (First published as *19, 15, 15, 15 and 287*, which were `<tr>` counts including each
+  page's 12-row metadata strip and header row; all five are now re-derived from the portal
+  by `the_documented_interior_census_and_its_arabic_row_counts_still_hold`.)
+  **`get_interior_dataset` now reads the Arabic page
   for those five** and states the locale switch in a caveat, with `source.url` naming
   `/ar/catalog/…` rather than the page asked for. Their column names come back in Arabic,
   because they are the portal's own and nothing here translates them. The other 205 are

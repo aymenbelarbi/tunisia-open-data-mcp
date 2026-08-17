@@ -512,7 +512,9 @@ pub struct DatasetDetail {
     /// disponible. Veuillez consulter la version arabe."* in place of their
     /// data. 20 of those still offer a file, so a caller is served; **five
     /// offer neither a table nor a file in French while the Arabic page carries
-    /// a real table** — 19, 15, 15, 15 and 287 rows. Measured 2026-08-17.
+    /// a real table** — **6, 1, 1, 1 and 274 data rows**. Re-measured
+    /// 2026-08-17 by
+    /// `the_documented_interior_census_and_its_arabic_row_counts_still_hold`.
     ///
     /// Flagged rather than resolved. Fetching `/ar/catalog/` instead would
     /// change the language of every column name this server returns, which is a
@@ -815,8 +817,8 @@ mod tests {
     /// A detail page whose French version has not been written yet.
     ///
     /// `secteurs-territoriaux-par-gouvernorat-et-delegation`, recorded
-    /// 2026-08-17. Its Arabic page carries 287 rows; this one carries a
-    /// sentence saying so.
+    /// 2026-08-17. Its Arabic page carries 274 rows, one per delegation; this
+    /// one carries a sentence saying the translation is not written yet.
     const PLACEHOLDER: &str =
         include_str!("../fixtures/interieur-french-placeholder-2026-08-17.html");
     /// The Arabic page of the same dataset, which does carry the data.

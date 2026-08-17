@@ -13,7 +13,11 @@
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
 use rmcp::handler::server::wrapper::Parameters;
-use tn_html_crawl::{DatasetArgs, DivisionArgs, InterieurMcpServer, SearchArgs};
+use tn_html_crawl::{
+    DatasetArgs, DivisionArgs, EXPECTED_DATASETS, FRENCH_PLACEHOLDER, InterieurClient,
+    InterieurMcpServer, LISTING_PAGES, Locale, SearchArgs, parse_detail, parse_detail_in,
+    parse_listing,
+};
 use tn_mcp_common::ToolErrorKind;
 
 /// The whole catalogue, crawled and searched.
@@ -370,4 +374,196 @@ async fn an_ordinary_dataset_is_still_read_in_french_and_says_nothing_about_loca
         !caveats.iter().any(|c| c.contains("Arabic")),
         "no locale caveat belongs on a dataset that has a French version: {caveats:?}"
     );
+}
+
+// ------------------------------------------------- the census behind the prose
+
+/// Pages carrying *"La version française n'est pas encore disponible"*.
+const CARRYING_THE_SENTENCE: usize = 25;
+
+/// The five whose French page carries the sentence **and** nothing else, with
+/// the number of **data rows** their Arabic page publishes.
+///
+/// # Rows, not `<tr>`s
+///
+/// The first version of this measurement reported **19, 15, 15, 15 and 287**
+/// rows, and every one of those five numbers was wrong. They were counts of
+/// `<tr>` elements over the whole page. Each of these pages opens with a
+/// 12-row metadata strip; every table spends a row on its column names; and
+/// three of the five carry a stray one-row table besides. Counting markup
+/// rather than data overstated the four small tables by more than tenfold
+/// — 6, 1, 1 and 1 became 19, 15, 15, 15 — and it put **287** on the imada
+/// table in four files while a fifth said 274.
+///
+/// The 274 is not a detail. It is one row per delegation, and it is the third
+/// source that says 274 rather than 264 — the disagreement
+/// `get_administrative_divisions` reports and refuses to resolve. A tie-breaker
+/// quoted as 287 is not a tie-breaker.
+///
+/// Three of the five hold a **single** row: one wide month-total line, 12, 7
+/// and 8 columns across. That is still data the server used to report as
+/// absent, and it is worth stating plainly rather than leaving a reader to
+/// infer four substantial tables from "15, 15, 15".
+const ARABIC_ONLY: [(&str, usize); 5] = [
+    (
+        "activite-des-unites-de-la-garde-nationale-en-matiere-de-securite-publique-et-la-lutte-\
+         contre-la-contrebande-et-le-passage-illicite-des-frontieres-durant-le-mois-d-octobre-2013",
+        6,
+    ),
+    (
+        "interventions-des-unites-de-la-protection-civile-pendant-le-mois-de-septembre-2013",
+        1,
+    ),
+    (
+        "formation-aux-unites-de-la-protection-civile-pendant-le-mois-de-septembre-2013",
+        1,
+    ),
+    (
+        "activites-preventives-des-unites-de-la-protection-civile-pendant-le-mois-de-septembre-2013",
+        1,
+    ),
+    ("secteurs-territoriaux-par-gouvernorat-et-delegation", 274),
+];
+
+/// What the 210 French detail pages publish: table, file, or neither.
+///
+/// `REVERIFY-2026-08-17.md` § 3.1 states this census and
+/// `get_interior_dataset` quotes the last figure at a caller.
+const PUBLISH_A_TABLE: usize = 176;
+const PUBLISH_A_FILE_AND_NO_TABLE: usize = 21;
+const PUBLISH_NEITHER: usize = 13;
+
+/// Every figure in the placeholder story, re-derived from the portal.
+///
+/// Four files tell a caller *"25 of the 210 French pages say the translation is
+/// not written, 20 of those still offer a file, five offer neither while their
+/// Arabic page carries a real table"*, and a fifth states the census those sit
+/// inside. Until now nothing could notice when any of those numbers stopped
+/// being true — they were measured once and copied. This is #62's rule applied
+/// to #63's own table: a figure that is quoted rather than re-run is an
+/// assertion, not evidence.
+///
+/// It costs 210 detail fetches plus 21 listing pages plus five Arabic pages,
+/// about 90 seconds at this portal's 5 rps. That is why it is `#[ignore]`d
+/// along with everything else here, and why it reads the pages directly rather
+/// than through the server, whose cache would hide a change for an hour.
+#[tokio::test]
+#[ignore = "reads every one of the 210 interior detail pages; run deliberately"]
+async fn the_documented_interior_census_and_its_arabic_row_counts_still_hold() {
+    let client = InterieurClient::new().expect("client builds");
+    let base = InterieurClient::base().expect("the host is a URL");
+
+    let mut slugs: Vec<String> = Vec::new();
+    for page in 1..=LISTING_PAGES {
+        let html = client.listing_page(page).await.expect("a listing page");
+        for row in parse_listing(&html).expect("the listing parses") {
+            if !slugs.contains(&row.slug) {
+                slugs.push(row.slug);
+            }
+        }
+    }
+    assert_eq!(
+        slugs.len(),
+        EXPECTED_DATASETS,
+        "the catalogue moved; every proportion below is against 210"
+    );
+
+    let mut carrying = 0_usize;
+    let mut empty_in_french: Vec<String> = Vec::new();
+    let (mut with_table, mut file_only, mut neither) = (0_usize, 0_usize, 0_usize);
+    for slug in &slugs {
+        let html = client.dataset_page(slug).await.expect("a detail page");
+        let detail = parse_detail(&html, slug, &base).expect("the detail page parses");
+
+        if detail.tables.is_empty() {
+            if detail.files.is_empty() {
+                neither += 1;
+            } else {
+                file_only += 1;
+            }
+        } else {
+            with_table += 1;
+        }
+
+        if !html.contains(FRENCH_PLACEHOLDER) {
+            continue;
+        }
+        carrying += 1;
+        if detail.tables.is_empty() && detail.files.is_empty() {
+            empty_in_french.push(slug.clone());
+        }
+    }
+
+    println!("  {with_table} publish a table, {file_only} a file and no table, {neither} neither");
+    println!(
+        "  {carrying} of {} carry the placeholder sentence",
+        slugs.len()
+    );
+    println!(
+        "  {} of those offer a file anyway, {} offer neither",
+        carrying - empty_in_french.len(),
+        empty_in_french.len()
+    );
+
+    assert_eq!(
+        (with_table, file_only, neither),
+        (
+            PUBLISH_A_TABLE,
+            PUBLISH_A_FILE_AND_NO_TABLE,
+            PUBLISH_NEITHER
+        ),
+        "the census in REVERIFY-2026-08-17.md § 3.1 moved"
+    );
+    assert_eq!(
+        carrying, CARRYING_THE_SENTENCE,
+        "the number of untranslated pages moved; four files state it as 25"
+    );
+    // The caveat `get_interior_dataset` emits says metadata-only is true of
+    // eight pages. It is the 13 that publish nothing, less the five that
+    // publish in Arabic — so it is derived here rather than stored, and cannot
+    // drift away from the two figures it is made of.
+    assert_eq!(
+        neither - empty_in_french.len(),
+        8,
+        "`interieur_server.rs` tells a reader eight pages really are metadata-only"
+    );
+
+    // Set equality, not a subset: a sixth dataset going Arabic-only is served
+    // automatically — the fallback is detected rather than listed — but it
+    // makes the documented five wrong, which is a docs change nobody would
+    // otherwise be prompted to make.
+    let recorded: std::collections::BTreeSet<&str> =
+        ARABIC_ONLY.iter().map(|(slug, _)| *slug).collect();
+    let found: std::collections::BTreeSet<&str> =
+        empty_in_french.iter().map(String::as_str).collect();
+    assert_eq!(
+        found, recorded,
+        "the set of French-placeholder datasets with no French data moved"
+    );
+
+    for (slug, rows) in ARABIC_ONLY {
+        let html = client
+            .dataset_page_in(Locale::Arabic, slug)
+            .await
+            .expect("an Arabic detail page");
+        let detail =
+            parse_detail_in(&html, slug, &base, Locale::Arabic).expect("the Arabic page parses");
+        let table = detail
+            .tables
+            .first()
+            .unwrap_or_else(|| panic!("{slug} publishes no table in Arabic either"));
+        println!(
+            "  {rows:>3} rows expected, {:>3} found, {} columns — {slug}",
+            table.rows.len(),
+            table.header.len()
+        );
+        assert_eq!(
+            table.rows.len(),
+            rows,
+            "{slug}: data rows, not `<tr>`s. This page holds {} `<tr>` elements in total \
+             across its metadata strip, its header and its tables; if the number you were \
+             expecting is one of those, you are counting the markup",
+            html.matches("<tr").count()
+        );
+    }
 }

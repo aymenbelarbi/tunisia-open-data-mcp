@@ -127,13 +127,30 @@ French version does not exist yet, and says so in a caveat.
 Measured across all 210 interior detail pages, 2026-08-17: **25 carry the sentence** *"La
 version française n'est pas encore disponible. Veuillez consulter la version arabe."* Twenty
 of those still offer a downloadable file, so a caller was served. The other **five offer
-neither a table nor a file in French while their Arabic page carries a real table** — 19,
-15, 15, 15 and **287 rows**. For those, the server said *"the portal holds only its
+neither a table nor a file in French while their Arabic page carries a real table** — **6,
+1, 1, 1 and 274 data rows**. For those, the server said *"the portal holds only its
 metadata"*, which was false.
+
+> **Corrected.** Those five figures were first published as *19, 15, 15, 15 and 287*, which
+> were `<tr>` counts over the whole page rather than row counts: each of these pages opens
+> with a 12-row metadata strip, every table spends a row on its column names, and three of
+> the five carry a stray one-row table besides. Three of the five hold a **single** wide
+> month-total row — 12, 7 and 8 columns — which "15, 15, 15" hid entirely. Every figure is
+> now re-derived from the portal by
+> `the_documented_interior_census_and_its_arabic_row_counts_still_hold`, which also re-counts
+> the 25 and the 20.
 
 The largest is `secteurs-territoriaux-par-gouvernorat-et-delegation`: **274 delegation rows
 naming 2,085 imadas** — the level `get_administrative_divisions` (#60) explicitly cannot
-return, sitting one locale away and being reported as absent.
+return, sitting one locale away and being reported as absent. That 274 matters twice: it is
+the deepest level the portal publishes, and it is a **third source saying 274 rather than
+264**, which is the disagreement `get_administrative_divisions` reports and declines to
+resolve. Stated as 287 it was no use as a tie-breaker at all.
+
+The imada table is also internally consistent, which the two delegation datasets are not:
+every row's stated count equals the number of names it lists, with one exception —
+سيدي مخلوف in مدنين leaves its count cell empty while naming 11. 2,074 stated plus those 11
+is the 2,085.
 
 **The fallback is detected, not hardcoded.** It fires on the placeholder sentence plus an
 empty French page, so a dataset the ministry translates stops costing a second request the
@@ -302,8 +319,11 @@ caller that published data does not exist:
 - **"The portal holds only its metadata" was false for five datasets.** 25 of the 210
   French pages say *"La version française n'est pas encore disponible. Veuillez consulter
   la version arabe."* 20 still offer a file, so a caller is served; the other five offer
-  neither table nor file in French while their Arabic page carries a real table — 19, 15,
-  15, 15 and 287 rows. `get_interior_dataset` now distinguishes the two cases and gives the
+  neither table nor file in French while their Arabic page carries a real table — **6, 1, 1,
+  1 and 274 data rows** (this entry first said *19, 15, 15, 15 and 287*; those were `<tr>`
+  counts including each page's 12-row metadata strip and header — corrected under
+  *Unreleased*, and now re-derived from the portal by a live guard).
+  `get_interior_dataset` now distinguishes the two cases and gives the
   Arabic URL. Fetching it is deliberately not done here: that would change the language of
   every column name this server returns, which is a decision about the whole surface.
 

@@ -912,8 +912,9 @@ impl InterieurMcpServer {
 
         // Five of the 210 datasets say, on their own French page, that the
         // French version is not written yet — and carry neither a table nor a
-        // file, while their Arabic page carries a real one: 19, 15, 15, 15 and
-        // 287 rows. Measured across all 210 pages, 2026-08-17.
+        // file, while their Arabic page carries a real one: 6, 1, 1, 1 and 274
+        // data rows. Measured across all 210 pages and re-derived by
+        // `the_documented_interior_census_and_its_arabic_row_counts_still_hold`.
         //
         // Fetching Arabic *only* on that signal is the whole design. It is
         // detected rather than hardcoded, so a dataset the ministry translates
@@ -1003,11 +1004,11 @@ impl InterieurMcpServer {
         };
 
         if detail.tables.is_empty() && detail.files.is_empty() {
-            // "The portal holds only its metadata" is true of ten of these
+            // "The portal holds only its metadata" is true of eight of these
             // pages and **false of five**. Those five say so themselves, in
             // French, on the page: *"La version française n'est pas encore
             // disponible. Veuillez consulter la version arabe."* Their tables
-            // exist — 19, 15, 15, 15 and 287 rows — under `/ar/catalog/`.
+            // exist — 6, 1, 1, 1 and 274 data rows — under `/ar/catalog/`.
             //
             // Measured across all 210 detail pages, 2026-08-17: 25 carry that
             // sentence, 20 of them still offer a file in French, and the
