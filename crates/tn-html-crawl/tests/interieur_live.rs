@@ -278,6 +278,21 @@ async fn every_worked_around_misspelling_is_still_one_the_portal_publishes() {
         .await
         .expect("the four division datasets should read");
 
+    // Since #64 O-1 this tool answers from three sources of four, so an absent
+    // spelling has two possible causes and this test must tell them apart: the
+    // ministry fixed the typo, or the dataset carrying it did not answer. The
+    // known misspelling lives in the coordinates dataset — if that source is
+    // missing, failing here would prescribe deleting a workaround that is
+    // still needed, on evidence about availability rather than spelling.
+    if !result.0.data.sources_unavailable.is_empty() {
+        println!(
+            "not all four division datasets answered ({:?}); a missing spelling would say \
+             nothing about the portal's spelling, so skipping rather than concluding",
+            result.0.data.sources_unavailable
+        );
+        return;
+    }
+
     // Every spelling the join saw, folded the way the workaround is written:
     // `also_spelled` is exactly the set of names that differ from the one the
     // spine chose, which is where a misspelling in another source lands.
@@ -294,8 +309,10 @@ async fn every_worked_around_misspelling_is_still_one_the_portal_publishes() {
         .map(|s| tn_mcp_common::fold(&s).replace(' ', ""))
         .collect();
 
-    for (misspelling, meant) in MISSPELLINGS {
-        assert_ne!(misspelling, meant, "an alias that changes nothing");
+    // The no-op check (`misspelling != meant`, and that `key_of` routes through
+    // the entry) is compile-time knowledge and lives in the offline test in
+    // `divisions.rs`, not behind a network fetch.
+    for (misspelling, _) in MISSPELLINGS {
         assert!(
             spellings.iter().any(|name| name.contains(misspelling)),
             "no interior dataset publishes `{misspelling}` any more. Delete that \
@@ -508,7 +525,8 @@ const PUBLISH_NEITHER: usize = 13;
 /// assertion, not evidence.
 ///
 /// It costs 210 detail fetches plus 21 listing pages plus five Arabic pages,
-/// about 90 seconds at this portal's 5 rps. That is why it is `#[ignore]`d
+/// about 90 seconds **measured** — the 5 rps budget alone accounts for ~47 of
+/// them and round-trip latency for the rest. That is why it is `#[ignore]`d
 /// along with everything else here, and why it reads the pages directly rather
 /// than through the server, whose cache would hide a change for an hour.
 #[tokio::test]
@@ -582,14 +600,14 @@ async fn the_documented_interior_census_and_its_arabic_row_counts_still_hold() {
         carrying, CARRYING_THE_SENTENCE,
         "the number of untranslated pages moved; four files state it as 25"
     );
-    // The caveat `get_interior_dataset` emits says metadata-only is true of
-    // eight pages. It is the 13 that publish nothing, less the five that
-    // publish in Arabic — so it is derived here rather than stored, and cannot
-    // drift away from the two figures it is made of.
-    assert_eq!(
-        neither - empty_in_french.len(),
-        8,
-        "`interieur_server.rs` tells a reader eight pages really are metadata-only"
+    // The caveat comment in `interieur_server.rs` says metadata-only is true of
+    // eight pages: the 13 publishing nothing, less the 5 publishing in Arabic.
+    // Printed, not asserted — given the two assertions above, `13 - 5 == 8` is
+    // arithmetic, and an assertion that cannot fail independently of its
+    // premises reads as a third check when it is a restatement of two.
+    println!(
+        "  so {} pages really are metadata-only — the figure the server's comment states",
+        neither - empty_in_french.len()
     );
 
     // Set equality, not a subset: a sixth dataset going Arabic-only is served

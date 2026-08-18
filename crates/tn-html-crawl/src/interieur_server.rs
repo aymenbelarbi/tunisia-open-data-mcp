@@ -1381,6 +1381,9 @@ mod tests {
             "the absent dataset's total must be absent, not zero"
         );
         assert_eq!(divisions.totals.delegations_counted, Some(274));
+        // Correlated with the `None` above — both follow from the same joined
+        // count — but `read` and `totals` are built at different sites, so
+        // asserting both catches either construction regressing alone.
         assert!(
             !divisions
                 .read

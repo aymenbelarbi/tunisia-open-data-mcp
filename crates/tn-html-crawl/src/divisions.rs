@@ -1269,10 +1269,27 @@ mod tests {
                 "{slug} alone should still name all 24"
             );
             assert_eq!(divisions.read, vec![slug]);
+            assert_eq!(divisions.spine, slug, "one source alone is its own spine");
             assert!(
                 divisions.disagreements.is_empty(),
                 "{slug} alone has nothing to disagree with"
             );
+
+            // The doc on [`Sources`] claims the capitals-only worst case
+            // degrades the *spelling*, not the identity: a hierarchy spined on
+            // the one source with a published typo says `Tatouine`. Assert it,
+            // so the claim is a property rather than a story.
+            if slug == CAPITALS {
+                assert!(
+                    divisions.governorates.iter().any(|g| g.name == "Tatouine"),
+                    "the capitals-only spine should carry the portal's own misspelling: {:?}",
+                    divisions
+                        .governorates
+                        .iter()
+                        .map(|g| g.name.as_str())
+                        .collect::<Vec<_>>()
+                );
+            }
         }
     }
 

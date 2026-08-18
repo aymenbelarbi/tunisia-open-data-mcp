@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### Fixed — the review's untriaged tail: eight more, mostly in the newest guards
+
+The adversarial review produced 26 findings and verified only the top two per dimension;
+the other fourteen were never triaged. Sweeping them:
+
+- **The `Last-Modified` guard could conclude from one workbook** — or from seven error
+  pages, whose headers are a TYPO3 error document's, not a workbook's. It now requires a
+  success status, treats a *missing* header as its own finding rather than a "(none)" group
+  with one key, and skips below five of seven answering.
+- **The live misspelling guard could not tell "the ministry fixed `Tatouine`" from "the
+  coordinates dataset did not answer"** — under O-1's partial answers, a missing source
+  would have failed the test and prescribed deleting a workaround still needed. It skips
+  unless all four sources answered.
+- **Two Unreleased entries disagreed about the serving floor** — one said 9 of 12 in the
+  present tense, the next said the constant was gone. The earlier now says it was
+  superseded the same day.
+- **REVERIFY contradicted itself twice and overclaimed once**: "every one of its 274 rows
+  states a count" three lines after describing the blank cell (it is 273 of 274);
+  `text:energie`/`text:mine` "both land on 274" against 275/274 recorded elsewhere for the
+  same date; and "every figure in this section is now re-derived" where the guard asserts
+  row counts, the set of five, the 25 and the 20 — not column widths or `<tr>` counts,
+  which are now named as unasserted. The old-selector census column is likewise marked as
+  a dated one-off rather than something any guard re-runs.
+- The census guard's `13 − 5 == 8` assertion was arithmetic given its own premises and is
+  now a print; the compile-time no-op check left the network test for the offline one; the
+  capitals-only spine now asserts the `Tatouine` spelling its doc claims; and the census
+  cost note attributes ~90 seconds to measurement rather than to 5 rps arithmetic that
+  gives 47.
+
 ### Fixed — the fixes for #64 were reviewed the same way, and ten of them were wrong
 
 Five reviewers over the four commits above. **Ten defects, all in code written hours
@@ -151,9 +180,11 @@ meant *at least one sampled URL returned a body*, on the reasoning that the ques
 "dead or not dead". `catalog.agridata.tn` carries **1,627 resources — a third of the
 national catalogue** — and at one-of-twelve it would have kept its recorded verdict and
 passed green with roughly 1,500 files unreachable. The counts were printed for a reader to
-notice; nothing asserted them. A serving host must now answer **9 of 12**, and anything
-between that and zero is `Degraded`, which matches no recorded value and therefore always
-fails with the ratio. Every serving host measured 12/12 on 2026-08-17.
+notice; nothing asserted them. The first fix set a flat floor of **9 of 12**; the entry
+below (*the accent trap is now mechanical…*) supersedes it the same day — each host is held
+to the ratio it was itself recorded at, less one URL, so the bar is 11 of 12 today. Either
+way, anything between the bar and zero is `Degraded`, which matches no recorded value and
+therefore always fails with the ratio. Every serving host measured 12/12 on 2026-08-17.
 
 **A recorded host below 20 resources stopped being checked at all.** `WORTH_SAMPLING`
 exists so a *new* host has to be big enough to be worth classifying; it was applied to

@@ -85,31 +85,79 @@ async fn the_ministry_publishes_no_per_file_revision_date() {
         Err(e) => panic!("a client should build: {e}"),
     };
 
+    // Three outcomes are told apart, because the first version conflated them
+    // and could reach its conclusion from almost nothing:
+    //
+    // - a **success response with the header** contributes a stamp;
+    // - a success response **without** the header is its own finding — the
+    //   premise is "one shared deploy stamp", and a file with no stamp at all
+    //   is a different premise, not a member of a "(none)" group that happens
+    //   to have one key;
+    // - an error status or no answer contributes nothing, and TYPO3 error
+    //   pages carry their own `Last-Modified`, which must not be read as a
+    //   workbook's.
     let mut stamps: std::collections::BTreeMap<String, Vec<String>> =
         std::collections::BTreeMap::new();
+    let mut unstamped: Vec<String> = Vec::new();
     for workbook in &listed.data.workbooks {
         let Ok(response) = client.get(&workbook.url).send().await else {
             println!("  {} did not answer; skipping it", workbook.agency);
             continue;
         };
+        if !response.status().is_success() {
+            println!(
+                "  {} answered {}; an error page's headers are not a workbook's",
+                workbook.agency,
+                response.status()
+            );
+            continue;
+        }
         let modified = response
             .headers()
             .get(reqwest::header::LAST_MODIFIED)
             .and_then(|v| v.to_str().ok())
-            .unwrap_or("(none)")
-            .to_owned();
+            .map(str::to_owned);
         let length = response.content_length().unwrap_or_default();
-        println!("  {:<6} {length:>6} bytes   {modified}", workbook.agency);
-        stamps
-            .entry(modified)
-            .or_default()
-            .push(workbook.agency.clone());
+        match modified {
+            Some(stamp) => {
+                println!("  {:<6} {length:>6} bytes   {stamp}", workbook.agency);
+                stamps
+                    .entry(stamp)
+                    .or_default()
+                    .push(workbook.agency.clone());
+            }
+            None => {
+                println!(
+                    "  {:<6} {length:>6} bytes   (no Last-Modified)",
+                    workbook.agency
+                );
+                unstamped.push(workbook.agency.clone());
+            }
+        }
     }
 
-    if stamps.is_empty() {
-        println!("no workbook answered; skipping rather than concluding");
+    // A conclusion needs most of the population behind it. The first version
+    // concluded from `stamps.len() == 1`, which one answering workbook — or
+    // seven error pages and one file — satisfies. Six of seven going dark is
+    // itself worth a failure in the sibling test; here it is a skip, because
+    // this test's subject is the header, not the availability.
+    let answered = stamps.values().map(Vec::len).sum::<usize>() + unstamped.len();
+    if answered < 5 {
+        println!(
+            "only {answered} of {} workbooks answered with a success status; skipping rather \
+             than concluding about the ministry's headers from a remnant",
+            listed.data.workbooks.len()
+        );
         return;
     }
+
+    assert!(
+        unstamped.is_empty(),
+        "these workbooks now answer without any `Last-Modified` at all: {unstamped:?}. The \
+         refusal of `getfilemetadata` rests on the premise that the header exists and is one \
+         shared deploy stamp — a header that has disappeared is a different premise, and the \
+         accounting in COMPATIBILITY.md should say which one now holds."
+    );
     assert_eq!(
         stamps.len(),
         1,
