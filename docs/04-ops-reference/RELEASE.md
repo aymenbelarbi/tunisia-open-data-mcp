@@ -58,8 +58,16 @@ in settings. Treat it as a deliberate guardrail on agent-created tags rather tha
 and do not route around it.
 
 Five versions have now been prepared without publishing: `v0.1.0`, `v0.2.0`, `v0.3.0`,
-`v0.4.0` and `v0.5.0`. `v0.2.0` was never tagged even locally; the others exist as local
-tags and the remote has none.
+`v0.4.0` and `v0.5.0`. **The remote has no tags at all.**
+
+Only `v0.5.0` is still tagged locally. The four before it were deleted on 2026-08-20: they
+named commits whose release notes no longer describe the tree, they were on no remote, and
+their only remaining effect was to make `check-release-tag.sh` refuse those versions under
+its "tags are not moved" rule. Nothing was lost — every commit they pointed at is an
+ancestor of `main`, which is what was checked before deleting them.
+
+If one of those versions ever needs to ship, tag it again from the commit rather than
+treating the deleted local tag as a record.
 
 `.github/workflows/tag.yml` exists for that case: dispatch it with the version (no leading
 `v`) and it creates and pushes the tag with `GITHUB_TOKEN`, which the refusing path is not
