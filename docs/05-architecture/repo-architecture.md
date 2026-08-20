@@ -230,11 +230,9 @@ fixtures/
 ├── csv/      2 files
 ├── html/     2 files
 ├── ins/      15 files
-├── json/     1 file
 ├── portals/  3 files
 ├── tls/      1 file
-├── xlsx/     2 files
-└── xml/      1 file
+└── xlsx/     2 files
 ```
 <!-- derived-fixtures:end -->
 

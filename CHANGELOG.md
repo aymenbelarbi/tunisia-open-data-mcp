@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+### Fixed — nine live suites nobody ran, and two fixture directories claiming a corpus (#65)
+
+**`portal-drift.yml` was written to end the state where a guard exists and never runs**, and
+then thirteen `*_live.rs` suites accumulated while it named four. The nine it missed
+included `interieur_live` (11 tests, 44 assertions) and `decisions_live`, which re-runs the
+counts that closed six decisions — the newest guards, and the most expensive to get right.
+
+All thirteen are scheduled now, per crate because `--test` names a target.
+`timeout-minutes` goes 25 → 50: `interieur_live` alone reads all 210 interior detail pages
+and `resource_liveness_live` fetches every one of agridata's 53. The workflow's header also
+still said `resource_map_live` *"has existed and never run"*; it has run twice, both green.
+
+`every_live_suite_is_named_in_the_drift_workflow` refuses a suite that is written and never
+listed. **Two drafts of it were wrong in opposite directions.** The first asked whether the
+workflow text contained the name anywhere — dropping `interieur_live` from the run list left
+it green, because the header comment still mentioned it. The second read line by line and
+missed every suite sitting at the end of a backslash-continued list, since that line ends
+`; do` rather than `\`. It strips comments, joins continuations, and looks only at commands
+naming a test target. All three shapes now fail it, including the one that defeated draft
+one.
+
+**And two fixture directories held nothing.** `crate-boundaries.md` states the rule —
+*"A fixture directory with no fixtures is a claim that something was tested"* — and nothing
+enforced it. `fixtures/json/` and `fixtures/xml/` held a `.gitkeep` and nothing else. Both
+formats *are* recorded, JSON under `fixtures/ckan/` and XML under `fixtures/ins/`, so the
+empty pair asserted a second corpus that was never gathered. Removed, with
+`scripts/.gitkeep` and `tests/conformance/.gitkeep`, which held open directories containing
+seven scripts and seventeen suites. `no_fixture_directory_is_empty` enforces the rule the
+document had been stating on its own.
+
 ### Changed — three things the tree asserted that are no longer true (#65)
 
 **The tag-ref 403 is gone.** `RELEASE.md` recorded, as a 2026-08-16 measurement, that

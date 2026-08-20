@@ -19,8 +19,13 @@ name: Portal drift
 # still pass, and `find_cultural_sites` returns fewer places than it should
 # with nothing to say why.
 #
-# `resource_map_live` detects exactly that. It has existed and never run.
-# Tracked on #44.
+# `resource_map_live` detects exactly that. It had existed and never run when
+# this workflow was written (#44); it has run twice since, both times green.
+#
+# Every `*_live.rs` suite in the tree is now named below, and
+# `documented_counts.rs` fails the build if one is added and not scheduled. Nine
+# of the thirteen were on no schedule at all, including the guards written most
+# recently and at the most cost.
 
 on:
   schedule:
@@ -41,8 +46,11 @@ jobs:
   drift:
     name: Pinned resources still exist
     runs-on: ubuntu-latest
-    # A hung portal must not hold a runner for six hours.
-    timeout-minutes: 25
+    # A hung portal must not hold a runner for six hours. Raised from 25 when
+    # the suite list went from four to thirteen: `interieur_live` alone reads
+    # all 210 interior detail pages, and `resource_liveness_live` fetches every
+    # one of agridata's 53.
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
 
@@ -59,16 +67,39 @@ jobs:
           cargo test -p tn-ckan-server --features live-tests \
             --test resource_map_live -- --ignored --nocapture 2>&1 | tee drift.log
 
+      # Thirteen `*_live.rs` suites exist and this workflow ran four of them.
+      # The other nine were on no schedule at all — including the guards written
+      # most recently and at the most cost: `interieur_live` (11 tests, 44
+      # assertions), `decisions_live`, which re-runs the counts that closed six
+      # decisions, and `resource_liveness_live`. A guard nothing ever runs is a
+      # guard in the state `resource_map_live` was in when this file was written
+      # to end it.
+      #
+      # Per crate, because `--test` names a target and the targets live in
+      # different packages. `continue-on-error` and `|| true` for the same
+      # reason as above: the job's output is a verdict, not a gate.
       - name: Exercise the tools the maps feed
         id: tools
         continue-on-error: true
         run: |
           set -o pipefail
-          for suite in culture_live transport_live climate_live; do
-            echo "::group::$suite"
-            cargo test -p tn-ckan-server --features live-tests \
-              --test "$suite" -- --ignored --nocapture 2>&1 | tee -a drift.log || true
+          run_suite() {  # <package> <suite>
+            echo "::group::$2"
+            cargo test -p "$1" --features live-tests \
+              --test "$2" -- --ignored --nocapture 2>&1 | tee -a drift.log || true
             echo "::endgroup::"
+          }
+          for suite in culture_live transport_live climate_live cooperatives_live \
+                       transport_caveat_live resource_liveness_live \
+                       resource_host_survey_live; do
+            run_suite tn-ckan-server "$suite"
+          done
+          for suite in environnement_live interieur_live; do
+            run_suite tn-html-crawl "$suite"
+          done
+          run_suite tn-ins-client observations_live
+          for suite in decisions_live deep_research_live; do
+            run_suite tn-conformance "$suite"
           done
 
       - name: Keep the log

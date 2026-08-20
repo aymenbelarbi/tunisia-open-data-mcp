@@ -1069,3 +1069,164 @@ fn every_workspace_dependency_is_used_by_a_member() {
          that was meant to use it."
     );
 }
+
+/// A fixture directory must hold a fixture.
+///
+/// `crate-boundaries.md` states the rule and nothing enforced it:
+///
+/// > One directory per upstream format actually recorded. **A fixture
+/// > directory with no fixtures is a claim that something was tested.**
+///
+/// `fixtures/json/` and `fixtures/xml/` held a `.gitkeep` and nothing else,
+/// for as long as they had existed. Both formats *are* recorded — JSON under
+/// `fixtures/ckan/`, XML under `fixtures/ins/` — so the empty pair asserted a
+/// second, separate corpus that was never gathered. Removed, along with
+/// `scripts/.gitkeep` and `tests/conformance/.gitkeep`, which held open
+/// directories with seven scripts and seventeen suites in them.
+#[test]
+fn no_fixture_directory_is_empty() {
+    let root = tn_conformance::root();
+    let fixtures = root.join("fixtures");
+
+    let mut empty = Vec::new();
+    let mut checked = 0_usize;
+    for entry in std::fs::read_dir(&fixtures)
+        .expect("fixtures/ exists")
+        .filter_map(Result::ok)
+    {
+        let path = entry.path();
+        if !path.is_dir() {
+            continue;
+        }
+        checked += 1;
+        // Recursive: `fixtures/ckan` keeps its per-portal subdirectories, and a
+        // corpus one level down is still a corpus.
+        fn holds_a_file(dir: &std::path::Path) -> bool {
+            let Ok(entries) = std::fs::read_dir(dir) else {
+                return false;
+            };
+            entries.filter_map(Result::ok).any(|e| {
+                let p = e.path();
+                if p.is_dir() {
+                    holds_a_file(&p)
+                } else {
+                    p.file_name().is_some_and(|n| n != ".gitkeep")
+                }
+            })
+        }
+        if !holds_a_file(&path) {
+            empty.push(
+                path.strip_prefix(&root)
+                    .unwrap_or(&path)
+                    .display()
+                    .to_string(),
+            );
+        }
+    }
+
+    assert!(
+        checked > 3,
+        "only {checked} fixture directories found — the walk is broken"
+    );
+    assert!(
+        empty.is_empty(),
+        "these fixture directories hold no fixture: {empty:?}\n\n\
+         `crate-boundaries.md`: \"A fixture directory with no fixtures is a claim that \
+         something was tested.\" Record the corpus, or remove the directory."
+    );
+}
+
+/// Every live suite in the tree is scheduled to run.
+///
+/// A guard nothing runs is not a guard. `portal-drift.yml` was written to end
+/// exactly that state for `resource_map_live` — and then thirteen `*_live.rs`
+/// suites accumulated while it named four. The nine it missed included
+/// `interieur_live` (11 tests, 44 assertions) and `decisions_live`, which
+/// re-runs the counts that closed six decisions: the newest guards, and the
+/// most expensive to get right.
+///
+/// Checks membership, not the schedule's shape. The workflow decides how often
+/// and in what order; this only refuses a suite that is written and never
+/// listed.
+#[test]
+fn every_live_suite_is_named_in_the_drift_workflow() {
+    let root = tn_conformance::root();
+    let workflow = std::fs::read_to_string(root.join(".github/workflows/portal-drift.yml"))
+        .expect("portal-drift.yml exists");
+
+    fn live_suites(dir: &std::path::Path, out: &mut Vec<String>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.filter_map(Result::ok) {
+            let path = entry.path();
+            if path.is_dir() {
+                if path
+                    .file_name()
+                    .is_some_and(|n| n == "target" || n == ".git")
+                {
+                    continue;
+                }
+                live_suites(&path, out);
+            } else if let Some(stem) = path
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .filter(|stem| stem.ends_with("_live"))
+                .filter(|_| path.parent().is_some_and(|p| p.ends_with("tests")))
+            {
+                out.push(stem.to_owned());
+            }
+        }
+    }
+
+    let mut suites = Vec::new();
+    live_suites(&root, &mut suites);
+    suites.sort();
+    suites.dedup();
+    assert!(
+        suites.len() > 5,
+        "only {} live suites found — the walk is broken and this guard checks nothing",
+        suites.len()
+    );
+
+    // Only the commands that *invoke* a suite count.
+    //
+    // Two drafts got this wrong, in opposite directions. The first asked
+    // whether the workflow text contained the name anywhere, and dropping
+    // `interieur_live` from the run list left it green — the header comment
+    // still mentioned it. The second read line by line, and missed every suite
+    // that happened to sit at the end of a backslash-continued list, because
+    // that line ends `; do` rather than `\`.
+    //
+    // So: strip comments, join continuations, then look only at the joined
+    // commands that name a test target.
+    let joined = workflow
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.starts_with('#'))
+        .collect::<Vec<_>>()
+        .join("\n")
+        .replace("\\\n", " ");
+
+    let scheduled: std::collections::BTreeSet<&str> = joined
+        .lines()
+        .filter(|line| {
+            line.contains("--test ") || line.contains("for suite in") || line.contains("run_suite ")
+        })
+        .flat_map(str::split_whitespace)
+        .filter(|token| token.trim_end_matches(&[';', '"'][..]).ends_with("_live"))
+        .map(|token| token.trim_end_matches(&[';', '"'][..]))
+        .collect();
+
+    let unscheduled: Vec<&String> = suites
+        .iter()
+        .filter(|s| !scheduled.contains(s.as_str()))
+        .collect();
+    assert!(
+        unscheduled.is_empty(),
+        "these live suites are written and never run: {unscheduled:?}\n\n\
+         Name them in `.github/workflows/portal-drift.yml`, or say in that file why one \
+         is deliberately excluded — `portal_characterisation` is, and it says so in its \
+         own workflow."
+    );
+}
