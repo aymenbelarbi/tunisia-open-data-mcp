@@ -544,21 +544,24 @@ the **whole job** — including the accounting step whose entire purpose is to r
 much was actually verified. So "the suites took too long" produced no log, no artifact and
 no verdict, from the workflow built to end silence about drift.
 
-**Measured 2026-08-20, the first time all of them were run and timed** (seconds):
+**Timed 2026-08-20, the first time all of them were run and measured — and the first thing
+to say about the numbers is that they vary by two to three times between runs.**
+`transport_live` measured 97s and 265s on two runs an hour apart; `resource_liveness_live`
+measured 610s and 1347s. They characterise the portals' variance, not the suites' cost, and
+a table of single-run figures would read as a precision that is not there.
 
-| Suite | | Suite | |
-|---|---|---|---|
-| `resource_liveness_live` | **1347** | `resource_host_survey_live` | 132 |
-| `interieur_live` | 143 | `transport_live` | 97 |
-| `climate_live` | 83 | `environnement_live` | 25 |
-| `transport_caveat_live` | 22 | `observations_live` | 21 |
-| `cooperatives_live` | 5 | `culture_live` | 4 |
-| `resource_map_live` | 3 | | |
+What is stable across runs:
 
-One suite is **72% of the total on its own** — it fetches every one of agridata's 53
-resources — so this was not hypothetical slack. An earlier lone run of it took 610s, so
-the true figure is somewhere in that range and depends on the portal rather than the
-runner.
+| Suite | Seconds, order of magnitude |
+|---|---|
+| `resource_liveness_live` | **600–1400** — the whole budget, on its own |
+| `transport_live`, `interieur_live`, `resource_host_survey_live` | 100–300 |
+| `climate_live` | ~100 |
+| everything else | under 30 |
+
+One suite is in a different class from all the rest — it fetches every one of agridata's 53
+resources — so this was not hypothetical slack. The 20-minute per-suite cap covers both
+measurements of it.
 
 Each suite gets its own 20-minute `timeout` now, and the exit code is written into the log
 where the accounting step reads it: a suite that runs long costs itself and **says which

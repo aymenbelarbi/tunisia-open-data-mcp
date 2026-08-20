@@ -50,23 +50,26 @@ jobs:
     #
     # # 50 was a guess, and one suite is most of the budget
     #
-    # Measured 2026-08-20, the first time all fourteen were run and timed
-    # (seconds, from a proxied sandbox with other work competing for CPU):
+    # Timed on 2026-08-20, the first time all of them were run and measured.
+    # **These numbers vary by two to three times between runs**, which is the
+    # first thing to say about them — the same suite measured 97s and 265s on
+    # two runs an hour apart, and `resource_liveness_live` measured 610s and
+    # 1347s. They characterise the portals' variance, not the suites' cost, and
+    # a table of single-run figures would read as precision that is not there.
     #
-    #   resource_liveness_live  1347   resource_host_survey_live  132
-    #   interieur_live           143   transport_live              97
-    #   climate_live              83   environnement_live          25
-    #   transport_caveat_live     22   observations_live           21
-    #   cooperatives_live          5   culture_live                 4
-    #   resource_map_live          3
+    # What is stable across runs (seconds, order of magnitude):
     #
-    # `resource_liveness_live` is **72% of the total on its own** — it fetches
-    # every one of agridata's 53 resources — and a lone earlier run of it took
-    # 610s, so the true figure is somewhere in that range and depends on the
-    # portal rather than the runner.
+    #   resource_liveness_live   600-1400   the whole budget, on its own
+    #   transport_live, interieur_live, resource_host_survey_live   100-300
+    #   climate_live                        ~100
+    #   everything else                     under 30
     #
-    # The number is raised to 75 because 50 was never derived from anything.
-    # The number is not the fix, though: see `run_suite` below.
+    # `resource_liveness_live` fetches every one of agridata's 53 resources and
+    # is the only suite whose cost is in a different class from the rest.
+    #
+    # 75 minutes, because 50 was never derived from anything and the slow tail
+    # is real. The number is not the fix, though: see `run_suite` below. The
+    # 20-minute per-suite cap covers both measurements of the slowest suite.
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
