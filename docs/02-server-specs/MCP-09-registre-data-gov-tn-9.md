@@ -117,6 +117,14 @@ Inventory entries should be normalized into a local model and cross-linked to po
 - HTML shape changes should surface as parsing warnings.
 
 ## 8. Rust crate architecture
+
+> **None of this was built, and the names below exist nowhere in the tree.** No
+> `tn-registre-mcp`, no `inventorycrawl.rs`, no `cataloguecache.rs`. The decision not to
+> build is recorded in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md) § MCP-09 with
+> its reopening condition — *revisit when `?status=open` returns a non-zero count, or the
+> inventory passes roughly fifty non-test entries* — and both are one request to check.
+> Kept because the plan is part of the record; it describes nothing that exists.
+
 - `tn-registre-mcp`
 - `inventorycrawl.rs`
 - `cataloguecache.rs`

@@ -197,6 +197,13 @@ Reuse CKAN shared types.
 - Do not fabricate counts or schemas.
 
 ## 8. Rust crate architecture
+
+> **None of this was built, and the names below exist nowhere in the tree.** No
+> `tn-industrie-mcp` crate, no `backenddetect.rs`. This section is the M0 plan for a server
+> that was parked once the portal turned out to be dead — kept because the plan is part of
+> the record, but it describes nothing that exists. `servers/` holds eight binaries and
+> this is not one of them.
+
 - `tn-industrie-mcp`
 - `backenddetect.rs`
 - `resourcemap.rs`

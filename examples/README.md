@@ -4,14 +4,19 @@ Working client configuration and a prompt set for the flagship path.
 
 ## Five-minute quickstart
 
-**1. Get a binary** — from [Releases](https://github.com/aymenbelarbi/tn-gov-data-mcp/releases),
-or build one:
+**1. Get a binary.** Building from source is the route that works today:
 
 ```sh
 cargo build --release --bin tn-opendata-mcp
 ```
 
-**2. Verify what you downloaded** (skip if you built it yourself):
+[Releases](https://github.com/aymenbelarbi/tn-gov-data-mcp/releases) is the other route
+**once there is one to download** — at the time of writing the page is empty, because no
+release has been published. If you are reading this file inside an unpacked archive, you
+took that route and already have the binary beside it.
+
+**2. Verify what you downloaded** — only if you downloaded it. Skip this if you built from
+source, or if you are already inside an unpacked archive that you verified on the way in:
 
 ```sh
 sha256sum -c tn-gov-data-mcp-<version>-<target>.tar.gz.sha256

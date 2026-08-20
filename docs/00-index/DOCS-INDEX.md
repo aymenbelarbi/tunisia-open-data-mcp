@@ -64,8 +64,6 @@ names, and what did not.
 - CLAUDE-CODE-TASK-SPEC.md
 - CLAUDE-CODE-CHECKLIST.md
 - CLAUDE-CODE-REVIEW-RUBRIC.md
-- IMPLEMENTATION-WALKTHROUGH.md
-- PORTAL-BY-PORTAL-IMPLEMENTATION.md
 - RUST-SHARED-CRATES.md — the eleven library crates and what each owns
 - RESOURCE-MAP-WORKFLOW.md — pinning upstream resources, and revalidating when they drift
 

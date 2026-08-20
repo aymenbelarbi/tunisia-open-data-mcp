@@ -84,7 +84,12 @@ watching: a CKAN or DKAN instance appearing at a `data.` or `catalog.` subdomain
 ## 6. Known limitations
 
 - No API; no bulk export; no stable resource identifiers of its own.
-- `app.openbaladiati.tn` reachability is UNKNOWN — it failed to connect during
-  reconnaissance and was not retried across a longer window.
-- The ~204 figure is from a sample of the national catalog, not a full census of this
-  portal's holdings.
+- ~~`app.openbaladiati.tn` reachability is UNKNOWN~~ — **resolved 2026-08-17.** It is
+  **NXDOMAIN from the zone's own authoritative nameservers**, so it can never be reached
+  and no longer window would have helped. See
+  [`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md).
+- ~~The ~204 figure is from a sample~~ — **superseded 2026-08-17** by a full census of
+  every resource URL on the national catalog: **1,194 resources** across the two
+  openbaladiati hosts (900 on `openbaladiati.tn`, 294 on `app.openbaladiati.tn`). The
+  sample undercounted by three to six times. Every sampled download on the reachable host
+  returned HTTP 404.

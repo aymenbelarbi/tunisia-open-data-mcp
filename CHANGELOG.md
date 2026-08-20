@@ -2,6 +2,52 @@
 
 ## Unreleased
 
+### Changed — two superseded drafts archived, and four specs that named things that do not exist
+
+`Claude.md` has always said *"superseded drafts go in `docs/09-archive/`, which is created
+when first needed"*, and `check-docs.sh` names that directory in its own error message as
+the remedy. It had never been needed. It is now.
+
+**`IMPLEMENTATION-WALKTHROUGH.md` and `PORTAL-BY-PORTAL-IMPLEMENTATION.md`** were the M0
+build order, written before any of it existed, and they had been prescribing the opposite
+of what happened for months: *"Implement MCP-07 and MCP-09"* (MCP-09 was decided not to be
+built — six records, three of them test data), *"Implement MCP-06 and MCP-08 only after
+backend verification"* (MCP-06 shipped; MCP-08 is parked, 503 on every path). Archived with
+a note saying what superseded each claim, and de-indexed. Kept rather than deleted, because
+a plan and what became of it are both part of the record.
+
+**Four specs named crates, modules and states that are not in the tree:**
+
+- **MCP-08 § 8** lists a `tn-industrie-mcp` crate and a `backenddetect.rs`; neither exists.
+- **MCP-09 § 8** lists `tn-registre-mcp`, `inventorycrawl.rs`, `cataloguecache.rs`; none exist.
+- **MCP-10** still called `app.openbaladiati.tn` reachability **UNKNOWN** — resolved
+  2026-08-17 as NXDOMAIN from the zone's own nameservers, so no longer window would have
+  helped — and still described its resource count as *"from a sample"*, superseded by a
+  full census of 1,194 resources across the two hosts.
+- **`limitation-log.md`** carried *"Interior portal detail-page URL pattern undetermined —
+  Open"* while `tn-html-crawl` crawls all 210 of those pages and a live suite re-checks the
+  census.
+
+Each is marked with what is actually true rather than rewritten, because the parked
+decisions themselves are unchanged and their reasoning is still the record.
+
+### Fixed — the examples quickstart failed both of its first two steps from a clone
+
+`examples/README.md` opened *"**1. Get a binary** — from [Releases](…), or build one"*,
+followed by a `sha256sum -c` of an archive the reader does not have. There is no published
+release, so the Releases page is empty: **step one and step two both failed for anyone
+starting from a clone, which is everyone.**
+
+It is the one file that has to be true in two places with opposite premises.
+`package-release.sh` copies `examples/` into every archive with `cp -r`, and
+`readme-for-archive.sh` rewrites only `README.md` — so the marker substitution that keeps
+the repository README honest never reached this file, and the guards protecting the archive
+README never looked at it.
+
+Rewritten so building from source leads, the Releases link carries the caveat, and the
+verification step says who it is for. `the_examples_readme_is_true_from_a_clone_as_well_as_from_an_archive`
+holds it there; reverting the wording and removing the build command each fail it.
+
 ### Added — a per-host retry budget, closing the last open item on #62
 
 `retry.rs` recorded a contradiction against itself and the obstacle to fixing it: the

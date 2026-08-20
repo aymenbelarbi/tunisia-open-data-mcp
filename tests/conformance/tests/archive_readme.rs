@@ -195,3 +195,56 @@ fn the_archive_readme_counts_what_the_tree_actually_holds() {
         "the generated block states a portal count, which has no source in the tree:\n{block}"
     );
 }
+
+/// `examples/README.md` ships unmodified, so it must be true in both places.
+///
+/// `package-release.sh` copies `examples/` into every archive with `cp -r`, and
+/// `readme-for-archive.sh` rewrites only `README.md`. So this one file is read
+/// in two contexts with opposite premises: in the repository, where no release
+/// exists and the Releases page is empty, and inside an unpacked archive, where
+/// the reader has already downloaded one.
+///
+/// It used to open *"**1. Get a binary** — from [Releases](…), or build one"*,
+/// followed by a `sha256sum -c` of an archive the repository reader does not
+/// have. Step one and step two both failed for anyone starting from a clone —
+/// which is everyone, because there is no release. The guards above cover the
+/// archive copy of the *repository* README and never reached this file.
+///
+/// The rule: the route that works from a clone must be named, and pointing at
+/// Releases must carry the caveat the repository README carries in its
+/// substituted region.
+#[test]
+fn the_examples_readme_is_true_from_a_clone_as_well_as_from_an_archive() {
+    let readme = std::fs::read_to_string(root().join("examples/README.md"))
+        .expect("examples/README.md exists");
+
+    assert!(
+        readme.contains("cargo build --release"),
+        "examples/README.md never names the route that works from a clone. There is no \
+         published release, so building from source is the only way to get a binary."
+    );
+
+    if readme.contains("/releases") {
+        let hedged = [
+            "no release has been published",
+            "the page is empty",
+            "once there is",
+        ];
+        assert!(
+            hedged.iter().any(|h| readme.contains(h)),
+            "examples/README.md sends the reader to the Releases page without saying it \
+             is empty. It ships inside the archive unmodified, so it has to read \
+             correctly for someone who has a release *and* someone who does not."
+        );
+    }
+
+    // And the verification step must not read as unconditional: a reader who
+    // built from source has no `.tar.gz` to check.
+    if readme.contains("sha256sum -c") {
+        assert!(
+            readme.contains("only if you downloaded it") || readme.contains("skip"),
+            "examples/README.md tells every reader to verify a checksum of an archive \
+             that a source build never produces"
+        );
+    }
+}
