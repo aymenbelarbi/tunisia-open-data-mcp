@@ -116,6 +116,15 @@ impl PortalClient {
     ) -> Result<Self, HttpError> {
         let tls_profile = TlsProfile::for_host(host);
         let config = crate::rate::RateProfile::for_host(host).apply(config);
+        // Retry is per-host too, and separately from rate: the rate profile answers
+        // "how fast may this portal be addressed", the retry policy answers "how long
+        // should we keep trying when it is not answering at all". One host's measured
+        // failure mode does not fit the default, and folding that into `RateProfile`
+        // would have put two unrelated decisions behind one name.
+        let config = PortalClientConfig {
+            retry: RetryPolicy::for_host(host),
+            ..config
+        };
         Self::with_profile(tls_profile, allowlist, config)
     }
 

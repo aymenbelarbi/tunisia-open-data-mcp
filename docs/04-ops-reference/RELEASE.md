@@ -49,13 +49,30 @@ how firmly the tag were protected.
 Do not use `--dry-run` to test whether a ref may be pushed here. It answers a different
 question.
 
-The rest of the 2026-08-16 measurement stands: pushing a commit to an existing branch
-succeeds, creating a new branch succeeds, creating a tag returns **HTTP 403**, and deleting
-any ref returns 403 too. A host- or network-level rule could not tell those apart — same
-endpoint, same method — so something reads the refspec inside the POST body. That points at
-a repository tag-protection rule or a GitHub App `contents` permission, both visible only
-in settings. Treat it as a deliberate guardrail on agent-created tags rather than a fault,
-and do not route around it.
+**The ref-delete case was re-measured too, on 2026-08-20**, by deleting a branch that was
+provably safe to lose — `tmp-ref-probe`, a leftover probe branch whose only commit is an
+ancestor of `main`:
+
+```
+$ git push origin --delete tmp-ref-probe
+error: RPC failed; HTTP 403 curl 22 The requested URL returned error: 403
+```
+
+So the whole 2026-08-16 measurement now stands re-confirmed, and the four cases together
+are what makes the inference:
+
+| Operation | Result |
+|---|---|
+| push a commit to an existing branch | **succeeds** |
+| create a new branch | **succeeds** |
+| create a tag | **403** |
+| delete a ref | **403** |
+
+A host- or network-level rule could not tell those apart — same endpoint, same method, same
+credentials — so something reads the refspec inside the POST body and allows branch updates
+while refusing tag creates and ref deletes. That points at a repository tag-protection rule
+or a GitHub App `contents` permission, both visible only in settings. Treat it as a
+deliberate guardrail on agent-created refs rather than a fault, and do not route around it.
 
 Five versions have now been prepared without publishing: `v0.1.0`, `v0.2.0`, `v0.3.0`,
 `v0.4.0` and `v0.5.0`. **The remote has no tags at all.**

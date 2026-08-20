@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+### Added — a per-host retry budget, closing the last open item on #62
+
+`retry.rs` recorded a contradiction against itself and the obstacle to fixing it: the
+module note says registre needed roughly ten attempts and a 2026-08-17 re-measurement put
+it at **~17% availability in correlated bursts**, while the default gives five — *"raising
+it is not a one-line change because the ceiling is shared with every other portal."*
+
+`RetryPolicy::for_host` unshares the ceiling, so the objection is gone. The default stays
+five and is now the right number for the hosts that answer rather than a compromise
+between them and the one that does not.
+
+**Correlation is the part that matters, and the reason the obvious fix is the wrong one.**
+When failures cluster, more attempts inside a single burst buy nothing; a longer *window*
+buys everything. So registre gets eight attempts **and** a 20-second ceiling — roughly a
+32-second window against the default's eight. `the_named_host_gets_both_more_attempts_and_a_longer_window`
+asserts both, and fails on exactly the tempting half-fix of raising the count alone.
+
+Bounded on purpose: this host holds six records, three of them test data, and an assistant
+is waiting on the call. **Unvalidated against the live host** — nothing in this workspace
+fetches `registre.data.gov.tn`; it is an API host with no client, and the number follows
+from the recorded failure shape rather than from a run that got through. Said plainly
+rather than left for a reader to discover.
+
+Guarded like its neighbour `a_host_excused_from_rate_evidence_is_never_a_ladder_target`:
+`a_host_with_its_own_retry_budget_is_one_this_family_contacts` refuses an entry for a host
+the allowlist does not carry, so a rename cannot leave a budget silently applying to
+nothing. All three proved by reproducing what they forbid.
+
+### Fixed — a retry budget written down as a fact about a government portal
+
+`portal-matrix.md` said registre was **"Unreachable since 2026-08-03"**. Its sibling
+`PORTAL-MATRIX.md` said *"transport failure after 5 attempts"* — which is the same event
+described honestly, and names the budget. `retry.rs` had predicted the divergence in so
+many words: *"a description of this budget being exhausted, not of the host being absent."*
+
+One document stating our own configuration as a property of someone else's server, while
+the document next to it gets it right, is this project's signature defect with an
+unusually clear victim: a reader deciding whether to build against that portal.
+
 ## v0.5.0 — 2026-08-20
 
 Everything below was previously under `## Unreleased`, which had grown to 1,471 lines

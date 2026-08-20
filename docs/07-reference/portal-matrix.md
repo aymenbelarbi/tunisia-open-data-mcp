@@ -17,5 +17,5 @@
 | 06 interieur | No API — CakePHP, 210 datasets. **Unreachable since 2026-08-03** (RECON § 6.2) |
 | 07 environnement | Live — 7 xlsx files at corrected path |
 | 08 industrie | **Dead** — HTTP 503 everywhere; cause not observable since 2026-08-17 |
-| 09 registre | Near-empty — 6 entries, 3 test, 0 open. **Unreachable since 2026-08-03** (RECON § 6.2) |
+| 09 registre | Near-empty — 6 entries, 3 test, 0 open. **Not reached within the retry budget** since 2026-08-03 — ~17% availability in correlated bursts (re-measured 2026-08-17), not an absent host (RECON § 6.2) |
 | 10 openbaladiati | No API — WordPress; reached via MCP-01 |

@@ -30,13 +30,13 @@ pub struct RetryPolicy {
 impl Default for RetryPolicy {
     /// Five with backoff, without pinning a worker for minutes.
     ///
-    /// **The observation above and this number disagree, and the observation is right.**
-    /// The module note records registre needing roughly ten attempts; five is half that,
-    /// and a 2026-08-17 re-measurement put the host at **~17% availability in bursts**, so
-    /// five attempts fail about half the time. That is the mechanism behind
-    /// `portal-matrix.md` recording it as "unreachable" — a description of this budget
-    /// being exhausted, not of the host being absent. Raising it is tracked in #62; it is
-    /// not a one-line change because the ceiling is shared with every other portal.
+    /// Right for every host that answers. Five attempts spread over roughly eight seconds
+    /// absorbs the transient DNS failure and the connection reset recorded above, and a
+    /// tool an assistant is waiting on should not spend minutes before saying so.
+    ///
+    /// It is **not** right for a host that fails in long correlated bursts, and one such
+    /// host is on the allowlist. That is what [`Self::for_host`] is for; this default no
+    /// longer has to be a compromise between the two.
     fn default() -> Self {
         Self {
             max_attempts: 5,
@@ -47,7 +47,63 @@ impl Default for RetryPolicy {
     }
 }
 
+/// Hosts whose measured failure mode the default does not fit, and the evidence.
+///
+/// One entry. A second should be added only with a dated measurement, because a retry
+/// budget chosen by guessing is a knob tuned by guessing — the objection this project
+/// records against offering per-portal `_RPS` and `_CACHE_TTL_SECS` settings.
+///
+/// `PER_HOST` is checked against the allowlist by
+/// `a_host_with_its_own_retry_budget_is_one_this_family_contacts`, so an entry for a host
+/// nothing may contact fails the build rather than sitting here unread.
+const PER_HOST: &[(&str, u32, Duration)] = &[(
+    // Measured 502 on ~10 consecutive attempts during reconnaissance, and re-measured
+    // 2026-08-17 at ~17% availability **in correlated bursts**. Correlation is the part
+    // that matters: when failures cluster, more attempts inside one burst buy nothing and
+    // a longer window buys everything. So this raises `max_backoff` as well as the count,
+    // which is the change that actually spans a burst.
+    //
+    // Eight attempts with a 20s ceiling sleeps for at most ~32s before the last try, and
+    // full jitter halves that in expectation. Bounded deliberately: this host holds six
+    // records, three of them test data, so it is not worth minutes of an assistant's time.
+    //
+    // **Unvalidated against the live host.** Nothing in this workspace fetches
+    // `registre.data.gov.tn` — it is an API host with no client, and the number below
+    // follows from the recorded failure shape rather than from a run that got through.
+    "registre.data.gov.tn",
+    8,
+    Duration::from_secs(20),
+)];
+
 impl RetryPolicy {
+    /// The policy for `host`.
+    ///
+    /// [`Self::default`] for everything except the hosts in [`PER_HOST`].
+    ///
+    /// This exists because #62 recorded a contradiction and the obstacle to fixing it:
+    /// the module note says registre needed roughly ten attempts, the default gives five,
+    /// and *"raising it is not a one-line change because the ceiling is shared with every
+    /// other portal."* The ceiling is no longer shared, so the objection is gone. The
+    /// default is now the right number for the hosts that answer rather than a compromise
+    /// between them and the one that does not.
+    #[must_use]
+    pub fn for_host(host: &str) -> Self {
+        let base = Self::default();
+        PER_HOST.iter().find(|(name, _, _)| *name == host).map_or(
+            base.clone(),
+            |(_, max_attempts, max_backoff)| Self {
+                max_attempts: *max_attempts,
+                max_backoff: *max_backoff,
+                ..base
+            },
+        )
+    }
+
+    /// The hosts carrying a budget of their own, for the guard that checks them.
+    pub fn hosts_with_their_own_budget() -> impl Iterator<Item = &'static str> {
+        PER_HOST.iter().map(|(host, _, _)| *host)
+    }
+
     /// A policy that never retries, for callers that want to fail fast.
     #[must_use]
     pub fn none() -> Self {
@@ -145,5 +201,87 @@ mod tests {
     fn huge_attempt_counts_do_not_overflow() {
         let p = RetryPolicy::default();
         assert!(p.backoff_for(u32::MAX) <= p.max_backoff);
+    }
+
+    /// A budget for a host nothing may contact is a budget nobody reads.
+    ///
+    /// The same shape as `a_host_excused_from_rate_evidence_is_never_a_ladder_target`
+    /// next door: two lists about the same hosts, and a check that keeps them from
+    /// drifting. Without it, renaming a host in the allowlist leaves an entry here
+    /// silently applying to nothing.
+    #[test]
+    fn a_host_with_its_own_retry_budget_is_one_this_family_contacts() {
+        for host in RetryPolicy::hosts_with_their_own_budget() {
+            assert!(
+                crate::allowlist::API_HOSTS.contains(&host)
+                    || crate::allowlist::RESOURCE_HOSTS.contains(&host),
+                "`{host}` carries a retry budget of its own and is on neither host list, \
+                 so nothing can ever reach it and the budget is unread. Remove the entry \
+                 or add the host."
+            );
+        }
+    }
+
+    /// Every host that is *not* named falls back to the shared default.
+    #[test]
+    fn an_unnamed_host_gets_the_default_budget() {
+        let default = RetryPolicy::default();
+        for host in [
+            "catalog.data.gov.tn",
+            "catalog.agridata.tn",
+            "example.invalid",
+        ] {
+            let policy = RetryPolicy::for_host(host);
+            assert_eq!(
+                policy.max_attempts, default.max_attempts,
+                "{host} should be on the default budget"
+            );
+            assert_eq!(policy.max_backoff, default.max_backoff, "{host}");
+        }
+    }
+
+    /// And the named one gets a window that actually spans a burst.
+    ///
+    /// The count alone would not: failures on this host cluster, so extra attempts inside
+    /// one burst buy nothing. The ceiling is what widens the window, and asserting both
+    /// is what stops a future edit from raising the count and calling it fixed.
+    #[test]
+    fn the_named_host_gets_both_more_attempts_and_a_longer_window() {
+        let default = RetryPolicy::default();
+        let policy = RetryPolicy::for_host("registre.data.gov.tn");
+
+        assert!(
+            policy.max_attempts > default.max_attempts,
+            "the whole point is more attempts than the default's {}",
+            default.max_attempts
+        );
+        assert!(
+            policy.max_backoff > default.max_backoff,
+            "more attempts at the default {:?} ceiling stays inside one burst; the window \
+             has to widen too",
+            default.max_backoff
+        );
+
+        // The window it actually buys, asserted rather than described: the sum of the
+        // un-jittered delays before the final attempt.
+        let window: Duration = (1..policy.max_attempts)
+            .map(|attempt| {
+                let exponent = attempt.saturating_sub(1).min(16);
+                policy
+                    .initial_backoff
+                    .saturating_mul(1_u32.checked_shl(exponent).unwrap_or(u32::MAX))
+                    .min(policy.max_backoff)
+            })
+            .sum();
+        assert!(
+            window >= Duration::from_secs(30),
+            "the retry window is {window:?}; a host failing in bursts needs a window \
+             longer than a burst, and under 30s is not that"
+        );
+        assert!(
+            window <= Duration::from_secs(60),
+            "the retry window is {window:?}, and an assistant is waiting on this call. \
+             Bounded on purpose — this host holds six records, three of them test data."
+        );
     }
 }

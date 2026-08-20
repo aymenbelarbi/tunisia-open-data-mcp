@@ -47,6 +47,14 @@ interieur resets TCP connections and rejects HEAD, and INS returned a transient 
 failure. Retry with backoff is a baseline requirement, and live tests must stay out of
 required CI.
 
+**The registre row above says "transport failure after 5 attempts", and that phrasing is
+deliberate.** Five was the shared default, and a host failing in correlated bursts needs a
+longer *window* rather than more attempts crammed into one. `RetryPolicy::for_host` gives
+it eight attempts with a 20-second ceiling — roughly a 32-second window against the
+default's eight — so the budget is no longer a compromise with the portals that answer.
+Unvalidated against the live host: nothing in this workspace fetches registre. See
+`crates/tn-http/src/retry.rs`.
+
 ## Interpretation
 
 - Stateless CKAN servers are the easiest to support and carry the most data.
