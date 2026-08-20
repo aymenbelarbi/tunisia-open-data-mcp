@@ -92,8 +92,22 @@ changelog_section() {
 }
 
 SECTION="$(changelog_section)"
-HEADING="$(printf '%s\n' "$SECTION" | head -n 1)"
-BODY="$(printf '%s\n' "$SECTION" | tail -n +2)"
+# Split on the first newline with parameter expansion rather than `| head -n 1`
+# and `| tail -n +2`.
+#
+# Not a style preference. Under `set -euo pipefail`, `printf "$SECTION" | head
+# -n 1` dies of SIGPIPE once the section is large enough that `head` exits
+# before `printf` has finished writing: the pipeline reports 141, `set -e`
+# aborts, and the script prints **nothing at all**. It was found cutting v0.5.0,
+# whose section is roughly 1,500 lines; every release before it was small enough
+# to get away with. A guard that stands between a typo and a permanent tag, and
+# fails silently on a big release, is worse than no guard.
+HEADING="${SECTION%%$'\n'*}"
+if [ "$HEADING" = "$SECTION" ]; then
+  BODY=""
+else
+  BODY="${SECTION#*$'\n'}"
+fi
 
 # A version with no changelog section is a release whose page says nothing. The
 # workflow's first draft only warned about this; failing is right, because the

@@ -577,3 +577,55 @@ fn the_publishing_jobs_take_the_version_from_the_one_place_it_is_resolved() {
         );
     }
 }
+
+// -------------------------------------------- a release big enough to break it
+
+/// A large changelog section must not kill the script.
+///
+/// `check-release-tag.sh` extracted its heading and body with
+/// `printf '%s\n' "$SECTION" | head -n 1` and `| tail -n +2`. Under
+/// `set -euo pipefail` that dies of **SIGPIPE** once the section is large
+/// enough that `head` exits before `printf` has finished writing: the pipeline
+/// reports 141, `set -e` aborts, and the script prints **nothing at all** —
+/// no message on stdout, none on stderr.
+///
+/// Found cutting v0.5.0, whose section is roughly 1,500 lines. Every release
+/// before it was small enough to get away with, which is the shape of the
+/// problem: the guard standing between a typo and a permanent tag worked on
+/// small releases and failed silently on the first big one. With a runner, the
+/// `verify` job would have failed with an empty error.
+///
+/// Sized well past the pipe buffer so the race is not a race.
+#[test]
+fn a_changelog_section_larger_than_a_pipe_buffer_is_still_read() {
+    let body: String = (0..40_000)
+        .map(|n| format!("- entry {n}, long enough to matter for the byte count\n"))
+        .collect();
+    let changelog = format!("# Changelog\n\n## v2.0.0 — 2026-08-20\n\n{body}\n## v1.9.0\n\nOld.\n");
+    let fixture = Fixture::new("2.0.0", &changelog);
+
+    let (ok, stdout, stderr) = fixture.check("2.0.0");
+    assert!(
+        ok,
+        "a {} KiB changelog section defeats the script. stdout: {stdout:?}, stderr: {stderr:?}",
+        changelog.len() / 1024
+    );
+    assert!(
+        stdout.contains("v2.0.0"),
+        "the tag message should be the heading; got {stdout:?}"
+    );
+
+    // And `--notes` must return the whole body, not the prefix that fitted.
+    let (notes_ok, notes, _) = fixture.check_with("2.0.0", &["--notes"]);
+    assert!(notes_ok, "--notes failed on a large section");
+    assert!(
+        notes.contains("- entry 0,") && notes.contains("- entry 39999,"),
+        "--notes truncated the section: {} bytes back from {} bytes of body",
+        notes.len(),
+        body.len()
+    );
+    assert!(
+        !notes.contains("## v1.9.0"),
+        "--notes ran past the section boundary into the previous release"
+    );
+}

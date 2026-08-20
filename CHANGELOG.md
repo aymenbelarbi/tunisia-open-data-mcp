@@ -2,6 +2,49 @@
 
 ## Unreleased
 
+## v0.5.0 — 2026-08-20
+
+Everything below was previously under `## Unreleased`, which had grown to 1,471 lines
+across 53 sections on top of a v0.4.0 that was never published. The theme, if there is
+one, is the project turning its own recurring defect on itself: **a claim outrunning its
+check**. Roughly half of what follows is guards that could not fail, figures that
+disagreed with each other, and reasons that had stopped being true — found by sweeping for
+the shape rather than by tripping over an instance.
+
+### Fixed — three defects in this changelog, and one in the script that reads it
+
+Cutting the version turned up four things, three of them in the notes themselves.
+
+**One paragraph described one commit with three different numbers.** It read *"Ten
+defects"*, then *"The four in `#64 O-1`'s new optional-source path"*, over **six** bullets
+— while `fbf9d26`'s own subject says **twelve**. The commit body reconciles it (ten found
+by reviewers, two more found while verifying, and the changelog split those two into their
+own section without saying so), and nothing said that here.
+
+**The `#58` interior-table fix had two near-identical `###` sections**, the second a
+shorter earlier draft. This release page would have reported one fix twice.
+
+**A heading said "eight more" over a body saying "the other fourteen … Sweeping them"**,
+with nothing indicating which number the section delivers.
+
+**And `check-release-tag.sh` could not read a large release section.** It extracted the
+heading and body with `printf '%s\n' "$SECTION" | head -n 1` and `| tail -n +2`. Under
+`set -euo pipefail` that dies of **SIGPIPE** once the section is big enough that `head`
+exits before `printf` finishes: the pipeline reports 141, `set -e` aborts, and the script
+prints **nothing at all** — no message on stdout, none on stderr.
+
+Every release before this one was small enough to get away with it; this section is
+roughly 1,500 lines and is the first that was not. So the guard standing between a typo
+and a permanent tag worked on small releases and failed silently on the first big one, in
+the file whose own header argues that *logic which only executes inside a CI run is logic
+whose first execution is also its first test*. With a runner, `release.yml`'s `verify` job
+would have failed with an empty error.
+
+Split with parameter expansion now, no subprocess and no pipe.
+`a_changelog_section_larger_than_a_pipe_buffer_is_still_read` drives a 2 MiB section
+through the script and checks that `--notes` returns the whole body and stops at the next
+heading; restoring the pipes fails it with exactly the empty output above.
+
 ### Fixed — nine live suites nobody ran, and two fixture directories claiming a corpus (#65)
 
 **`portal-drift.yml` was written to end the state where a guard exists and never runs**, and
@@ -327,7 +370,10 @@ is that the guards hold and the document parses; a real run is not.
 ### Fixed — the review's untriaged tail: eight more, mostly in the newest guards
 
 The adversarial review produced 26 findings and verified only the top two per dimension;
-the other fourteen were never triaged. Sweeping them:
+the other fourteen were never triaged. **Eight of those fourteen were real** and are fixed
+below; the rest did not survive being checked. *(The heading and this paragraph disagreed
+until 2026-08-20 — "eight more" over "the other fourteen … Sweeping them", with nothing
+saying which number the section delivers.)*
 
 - **The `Last-Modified` guard could conclude from one workbook** — or from seven error
   pages, whose headers are a TYPO3 error document's, not a workbook's. It now requires a
@@ -356,8 +402,16 @@ the other fourteen were never triaged. Sweeping them:
 ### Fixed — the fixes for #64 were reviewed the same way, and ten of them were wrong
 
 Five reviewers over the four commits above. **Ten defects, all in code written hours
-earlier to prevent the class of defect they belong to.** The four in `#64 O-1`'s new
-optional-source path are the ones a caller would have seen:
+earlier to prevent the class of defect they belong to.** Six of them are in `#64 O-1`'s new
+optional-source path, and those are the ones a caller would have seen:
+
+*Three numbers described this one commit and no two agreed. This paragraph said "Ten
+defects" and then "The four in `#64 O-1`'s new optional-source path" over six bullets;
+`fbf9d26`'s subject says **twelve**, which its body reconciles as ten found by the
+reviewers plus two more found while verifying the fixes. Those two are the section below,
+**a recoverability claim that was sampling luck, and 263 against 262** — so ten is right
+for this section and twelve for the commit. Corrected 2026-08-20, and it is the count
+guards' own failure mode arriving in the changelog that documents them.*
 
 - **A source that answered and joined to nothing summed to `Some(0)`.** Totals were gated on
   the source having *parsed*, never on it having *contributed* — and `key_of` is how these
@@ -1001,14 +1055,6 @@ cooperative dataset" — that figure reproduces only under an unaccented `q=coop
 real count is 14 across 13 of 24 governorates (#61). The administrative-division tool was
 refused over "two datasets, neither sampled" — it is six to eight, and reading them found
 the most complete reference data on the interior portal (#60).
-
-### Fixed — tn-interieur-mcp reported four datasets as empty when their tables were present
-
-`parse_detail` requires `table[id^='datatable']`. Four of the portal's 210 pages publish a
-real data table in a `<table>` with no `id`, so the server told callers *"the portal holds
-only its metadata"* for the 262-row directory of every Tunisian municipality and the 140-row
-list of municipal arrondissements. Tracked as **#58** — the precise failure this project
-says it exists to prevent.
 
 ### Fixed — the SBOM described one binary and was attested against eight (#52)
 
