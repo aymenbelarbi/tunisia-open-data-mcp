@@ -25,9 +25,14 @@ impl From<HttpError> for ToolFailure {
             }
             HttpError::UpstreamClientError { .. } => ToolErrorKind::UpstreamRejected,
 
-            HttpError::HostNotAllowed { .. } | HttpError::PlaintextNotPermitted { .. } => {
-                ToolErrorKind::HostNotAllowed
-            }
+            // A redirect off the allowlist sits with `HostNotAllowed` because it is the
+            // same refusal reached one hop later: this family declined to contact a host,
+            // and the reason is the allowlist rather than anything about the portal's
+            // health. Explicitly **not** `PortalUnavailable` — that kind's suggestion
+            // tells the model to retry, and a retry refuses again for the same reason.
+            HttpError::HostNotAllowed { .. }
+            | HttpError::RedirectedOffAllowlist { .. }
+            | HttpError::PlaintextNotPermitted { .. } => ToolErrorKind::HostNotAllowed,
 
             HttpError::ResponseTooLarge { .. } => ToolErrorKind::BudgetExceeded,
 
@@ -63,6 +68,15 @@ impl From<HttpError> for ToolFailure {
                  this client will refuse it again. Use the national catalog at \
                  catalog.data.gov.tn, which harvests the sector portals.",
             ),
+            // Worth a suggestion of its own, because the bare message reads like the
+            // portal misbehaved and the useful reading is narrower: the *resource URL*
+            // points somewhere this family does not go. That is a property of one
+            // record, so a sibling resource on the same portal will usually work.
+            HttpError::RedirectedOffAllowlist { .. } => failure.suggesting(
+                "This resource redirects to a host outside the Tunisian open-data family, \
+                 so it was not fetched. Retrying will not help. Try another resource on \
+                 the same dataset, or read the dataset's metadata for a direct link.",
+            ),
             _ => failure,
         }
     }
@@ -73,6 +87,40 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    /// A redirect refused by the allowlist is our decision, and must read as one.
+    ///
+    /// Classified with `HostNotAllowed` rather than `PortalUnavailable` on purpose:
+    /// the portal is up and answering, and telling the model to retry would be advice
+    /// to do the one thing guaranteed to fail the same way.
+    #[test]
+    fn a_refused_redirect_is_not_reported_as_the_portal_being_down() {
+        let failure: ToolFailure = HttpError::RedirectedOffAllowlist {
+            from: "catalog.data.gov.tn".to_owned(),
+            to: "169.254.169.254".to_owned(),
+        }
+        .into();
+
+        assert_eq!(
+            failure.kind(),
+            ToolErrorKind::HostNotAllowed,
+            "a redirect off the allowlist is the allowlist refusing, not the portal failing"
+        );
+        assert!(
+            failure.message().contains("169.254.169.254"),
+            "the message should name where the portal tried to send us: {}",
+            failure.message()
+        );
+        assert!(
+            !failure.kind().is_retryable(),
+            "a refused redirect must not be advertised as retryable"
+        );
+        let rendered = format!("{failure:?}");
+        assert!(
+            rendered.contains("Retrying will not help"),
+            "the caller needs to be told a retry is pointless; got {rendered}"
+        );
+    }
 
     #[test]
     fn flaky_portals_become_readable_retryable_tool_errors() {

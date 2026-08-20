@@ -304,6 +304,11 @@ pub(crate) fn tuntrust_anchor() -> Result<rustls_pki_types::TrustAnchor<'static>
     })
 }
 
+/// How many redirects to follow before giving up, unchanged from `Policy::limited(5)`.
+///
+/// The count was never the weak part; see [`build_client`].
+const MAX_REDIRECTS: usize = 5;
+
 /// A rustls config trusting the TunTrust anchor and nothing else.
 fn tuntrust_client_config() -> Result<rustls::ClientConfig, HttpError> {
     let roots = rustls::RootCertStore {
@@ -411,13 +416,49 @@ pub(crate) fn build_client(
     connect_timeout: Duration,
     request_timeout: Duration,
     user_agent: &str,
+    allowlist: &crate::HostAllowlist,
 ) -> Result<reqwest::Client, HttpError> {
+    // Every hop is checked, not just the first.
+    //
+    // This used to be `Policy::limited(5)` under a comment reading *"Portal metadata is
+    // untrusted and redirects could leave the allowlisted host"* — which names the threat
+    // exactly and then caps the hop *count* and nothing else. The allowlist was consulted
+    // once, on the URL a caller supplied; the redirect chain is chosen by the portal, and
+    // portal responses are the untrusted input this whole crate is built around.
+    //
+    // What that allowed: any portal able to answer with a 302 — and one of them,
+    // `catalog.industrie.gov.tn`, is *recorded in this repository* as redirecting every
+    // URL — could send the client to loopback, to a private range, or to a cloud
+    // metadata endpoint, and the body came back to the model as portal data. The reach
+    // was the resource-download path, where the URL comes from portal metadata to begin
+    // with.
+    //
+    // Refusing inside the policy rather than checking the final URL afterwards is the
+    // point: by the time a response exists the request has already been sent, and for
+    // SSRF the request *is* the damage.
+    let redirect_allowlist = allowlist.clone();
+    let redirect = reqwest::redirect::Policy::custom(move |attempt| {
+        if attempt.previous().len() >= MAX_REDIRECTS {
+            return attempt.stop();
+        }
+        if redirect_allowlist.check(attempt.url()).is_ok() {
+            return attempt.follow();
+        }
+        // Read both hosts out before consuming `attempt`.
+        let from = attempt
+            .previous()
+            .last()
+            .and_then(|u| u.host_str().map(str::to_owned))
+            .unwrap_or_else(|| "the request".to_owned());
+        let to = attempt.url().host_str().unwrap_or("<no host>").to_owned();
+        attempt.error(HttpError::RedirectedOffAllowlist { from, to })
+    });
+
     let builder = reqwest::Client::builder()
         .user_agent(user_agent)
         .connect_timeout(connect_timeout)
         .timeout(request_timeout)
-        // Portal metadata is untrusted and redirects could leave the allowlisted host.
-        .redirect(reqwest::redirect::Policy::limited(5));
+        .redirect(redirect);
 
     let builder = match profile {
         TlsProfile::Pinned => {
@@ -729,6 +770,7 @@ mod tests {
             Duration::from_secs(5),
             Duration::from_secs(5),
             "test",
+            &crate::HostAllowlist::portal_family(),
         )
         .expect("the TunTrust client must build");
     }

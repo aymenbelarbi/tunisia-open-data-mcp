@@ -24,7 +24,7 @@ it and — the part usually left out — what it does **not** cover.
 |---|---|---|
 | **Prompt injection** | Portal free text is capped and stripped of control characters and bidi overrides (`tn_mcp_security::Sanitiser`, over `Budget::sanitize_text`) and labelled `portal_sourced_text` on the result. Enforced per tool by `tests/conformance/tests/sanitisation.rs`. Server instructions tell the model to treat it as content. | **Detection is deliberately not attempted.** A filter that can be evaded gives false confidence; this bounds and labels, it does not claim the text is safe. Identifiers — UUIDs, dataset slugs, URLs — are deliberately **not** cleaned: a mangled one is a broken call, not safer text. |
 | **Tool poisoning** | The tool surface is pinned by `tests/conformance/golden/tool-surface.txt` and fails CI on any rename or addition. Descriptions are checked for length and shape. | A malicious *commit* that updates the golden file too. This catches drift and accident, not a hostile maintainer. |
-| **Resource poisoning** | Every download goes through `tn_http::HostAllowlist::portal_family`, built for the URL's own host. Formats are allowlisted; XLSX is size- and ratio-capped against zip bombs (`tn_tabular::IngestLimits`). | Content that is well-formed and wrong. A portal publishing false numbers is indistinguishable from one publishing true ones. |
+| **Resource poisoning** | Every download goes through `tn_http::HostAllowlist::portal_family`, built for the URL's own host, and **every redirect hop is checked against the same list** — see below; until 2026-08-20 only the first request was. Formats are allowlisted; XLSX is size- and ratio-capped against zip bombs (`tn_tabular::IngestLimits`). | Content that is well-formed and wrong. A portal publishing false numbers is indistinguishable from one publishing true ones. |
 | **Hidden state abuse** | No per-connection business state: the registry is built once at startup and read-only after, which the 2026-07-28 stateless core requires. Remote mode runs with `legacy_session_mode` off. | Nothing, at present — there is no session to abuse. SEP-2322 multi-round-trip would reintroduce this and its `requestState` must be treated as untrusted when it lands. |
 | **Path traversal** | Cache keys become filenames, so they are a `SafeKey` or they do not exist: `tn_mcp_security::validate::cache_key` rejects separators, `..`, absolute paths, NUL and control characters. Traversal is a type error, not a review comment. | Nothing known. The newtype is the boundary; a path built any other way would not compile against the cache API. |
 | **File-parser abuse** | Size caps before parsing, decompression ratio caps, and format sniffing before dispatch (`%PDF`, zip magic) so a mislabelled resource costs no parse. | Parser bugs in `calamine`, `lopdf` or `csv` themselves. Mitigated by caps, not eliminated; `unsafe_code = "forbid"` means a memory-safety bug there is not a memory-safety bug here. |
@@ -137,6 +137,39 @@ The same reasoning applies to the host allowlist: downloads go through
 `PortalClient::for_host` built for the *URL's own* host, because a harvested resource
 legitimately lives elsewhere in the family. Two controls, one lesson — the portal a
 resource is listed on tells you nothing about where its bytes come from.
+
+### The allowlist governed only the first request in the chain
+
+Found 2026-08-20 and fixed the same day. `build_client` set
+`reqwest::redirect::Policy::limited(5)` under a comment reading *"Portal metadata is
+untrusted and redirects could leave the allowlisted host"* — which names the threat
+exactly, and then caps the hop **count** and nothing else. `HostAllowlist::check` ran once,
+on the URL a caller supplied, and the final URL was never re-checked.
+
+**A redirect chain is chosen by the portal, and portal responses are the untrusted input
+this whole crate exists for.** Any portal able to answer `302` could send the client to
+loopback, into a private range, or to a cloud metadata endpoint, and the body came back to
+the model as portal data — under a TLS profile selected for a different host entirely. The
+reach was `read_tabular_resource` and `read_pdf_resource`, whose URLs come from portal
+metadata to begin with, and redirect-answering portals are not hypothetical here:
+`catalog.industrie.gov.tn` is recorded in this repository as redirecting every URL.
+
+The policy now checks **every hop** against the same allowlist and refuses off-family
+targets with `HttpError::RedirectedOffAllowlist`, before the next request is sent — which
+is the only point at which refusing means anything, because for this class the request
+*is* the damage. It is classified with `HostNotAllowed` rather than `PortalUnavailable`:
+the portal is up, this family declined to follow it, and telling the model to retry would
+be advice to do the one thing that cannot work.
+
+`crates/tn-http/tests/redirect_allowlist.rs` drives a real client at a loopback listener
+that answers `302 Location: http://169.254.169.254/…`, and asserts both that the call is
+refused **and that the server was never asked for the target**. Restoring
+`Policy::limited(5)` fails it. A same-host redirect is still followed, so the fix is not
+"refuse all redirects" — which would break the portal that redirects every URL to itself.
+
+**The lesson is the one this file keeps relearning:** a control that runs once, at the
+edge, does not survive a protocol that lets the other side choose what happens next. The
+comment proved the risk was understood; the enforcement was never written.
 
 ## Portal file parsing guidance
 Where portals expose XLSX, HTML, or similar files, parse them in small, isolated modules and reject malformed or oversized input early.

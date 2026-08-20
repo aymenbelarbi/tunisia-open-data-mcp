@@ -2,6 +2,49 @@
 
 ## Unreleased
 
+### Fixed — P0: the host allowlist governed only the first request in a redirect chain
+
+`build_client` set `reqwest::redirect::Policy::limited(5)` under a comment reading
+*"Portal metadata is untrusted and redirects could leave the allowlisted host."* The
+comment names the threat exactly. `limited(5)` caps the hop **count** and nothing else,
+`HostAllowlist::check` ran once — on the URL a caller supplied — and the final URL was
+never re-checked. There was no test.
+
+**A redirect chain is chosen by the portal, and portal responses are the untrusted input
+this crate exists for.** Any portal able to answer `302` could send the client to
+loopback, into a private range, or to a cloud metadata endpoint, and the body came back to
+the model as portal data — under a TLS profile selected for a different host. The reach
+was `read_tabular_resource` and `read_pdf_resource`, whose URLs come from portal metadata
+to begin with. Not hypothetical: `catalog.industrie.gov.tn` is recorded in this repository
+as redirecting every URL it is given.
+
+Every hop is checked now, and an off-family target is refused with
+`HttpError::RedirectedOffAllowlist` **before the next request is sent** — the only point at
+which refusing means anything, because for this class the request *is* the damage.
+Classified with `HostNotAllowed` rather than `PortalUnavailable`: the portal is up, this
+family declined to follow it, and the retry a `PortalUnavailable` suggestion invites would
+refuse again for the same reason. It carries its own suggestion, because the useful reading
+is narrower than "this portal misbehaved" — one *resource record* points off-family, so a
+sibling resource usually works.
+
+**Proved against a real socket, because the policy cannot be unit-tested.**
+`reqwest::redirect::Attempt` cannot be constructed outside `reqwest`, so
+`redirect_allowlist.rs` drives a real client at a loopback listener answering
+`302 Location: http://169.254.169.254/latest/meta-data`, and asserts both that the call is
+refused **and that the server was never asked for the target** — a refusal after the fact
+would not be a fix. Restoring `Policy::limited(5)` fails it. A second test holds the other
+edge: a same-host redirect is still followed, so this is not "refuse all redirects", which
+would break the portal that redirects every URL to itself.
+
+`HostAllowlist::from_hosts` was one of the items #56 recorded as an unused `pub` — offered
+API with no in-tree consumer, documented *"for tests"* with no test calling it. It is what
+these tests are built on.
+
+**The lesson is the one the security model keeps relearning**, and it is recorded there: a
+control that runs once, at the edge, does not survive a protocol that lets the other side
+choose what happens next. The comment proved the risk was understood; the enforcement was
+never written.
+
 ### Changed — two superseded drafts archived, and four specs that named things that do not exist
 
 `Claude.md` has always said *"superseded drafts go in `docs/09-archive/`, which is created
@@ -33,7 +76,8 @@ decisions themselves are unchanged and their reasoning is still the record.
 
 ### Fixed — the examples quickstart failed both of its first two steps from a clone
 
-`examples/README.md` opened *"**1. Get a binary** — from [Releases](…), or build one"*,
+`examples/README.md` opened *"**1. Get a binary** — from Releases, or build one"* (with
+`Releases` linked to a page that has nothing on it),
 followed by a `sha256sum -c` of an archive the reader does not have. There is no published
 release, so the Releases page is empty: **step one and step two both failed for anyone
 starting from a clone, which is everyone.**

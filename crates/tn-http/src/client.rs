@@ -143,6 +143,7 @@ impl PortalClient {
             config.connect_timeout,
             config.request_timeout,
             &config.user_agent,
+            &allowlist,
         )?;
 
         let rps = NonZeroU32::new(config.requests_per_second).unwrap_or(NonZeroU32::MIN);
@@ -330,6 +331,17 @@ impl PortalClient {
         };
 
         let response = request.send().await.map_err(|source| {
+            // A redirect refused by the allowlist policy is our decision, not the
+            // portal's failure. Reported as itself so a caller can tell "this portal
+            // tried to send us somewhere we do not go" from "this portal is down" —
+            // and so it is not retried, because retrying will refuse it again.
+            if let Some(refusal) = source
+                .is_redirect()
+                .then(|| redirect_refusal(&source))
+                .flatten()
+            {
+                return refusal;
+            }
             // A rejected certificate is separated out here, before the failure
             // is called transport. It is not retried and it does not describe
             // the portal — see `HttpError::CertificateRejected`.
@@ -432,4 +444,27 @@ impl PortalClient {
         }
         Ok(out)
     }
+}
+
+/// Recover the allowlist refusal a redirect policy raised, if that is what happened.
+///
+/// `reqwest` wraps whatever the policy returned, so the variant is one level down the
+/// error chain. Downcast rather than match on the formatted text, for the reason
+/// `HttpError::certificate_rejection` gives at length: a string match stops working the
+/// day the wrapper is reworded, and starts matching the day a portal serves a body that
+/// happens to contain the word.
+fn redirect_refusal(source: &reqwest::Error) -> Option<HttpError> {
+    let mut next: Option<&(dyn std::error::Error + 'static)> = std::error::Error::source(source);
+    while let Some(err) = next {
+        if let Some(HttpError::RedirectedOffAllowlist { from, to }) =
+            err.downcast_ref::<HttpError>()
+        {
+            return Some(HttpError::RedirectedOffAllowlist {
+                from: from.clone(),
+                to: to.clone(),
+            });
+        }
+        next = std::error::Error::source(err);
+    }
+    None
 }

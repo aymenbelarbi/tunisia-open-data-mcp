@@ -21,6 +21,24 @@ pub enum HttpError {
         host: String,
     },
 
+    /// A portal answered with a redirect leaving the allowlist.
+    ///
+    /// The allowlist is checked on the URL a caller supplies, and that check is worth
+    /// nothing on its own: a redirect chain is chosen by the *portal*, and portal
+    /// responses are untrusted. Without this, a 302 was followed anywhere — including
+    /// loopback and cloud-metadata addresses — under a TLS profile selected for a
+    /// different host entirely.
+    ///
+    /// Refused before the second request is sent, which is the only point at which
+    /// refusing means anything.
+    #[error("{from} redirected to `{to}`, which is not in the portal allowlist")]
+    RedirectedOffAllowlist {
+        /// The allowlisted host that answered with the redirect.
+        from: String,
+        /// The host it pointed at.
+        to: String,
+    },
+
     /// A URL that cannot be checked against the allowlist at all.
     #[error("url has no host and cannot be checked against the allowlist: {url}")]
     UrlMissingHost {

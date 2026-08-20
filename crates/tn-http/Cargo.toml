@@ -24,7 +24,9 @@ url.workspace = true
 webpki-roots.workspace = true
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }
+# `net` for the loopback server in `redirect_allowlist.rs`, which proves a redirect
+# off the allowlist is refused before the second request is sent.
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time", "net", "io-util"] }
 
 [features]
 # Live portal tests. Excluded from required CI: three portals in this family are
