@@ -60,6 +60,16 @@ pub struct MappedResource {
     /// called `Non_ de _ festivals`"*, which is the direction a reviewer
     /// checks it in.
     pub columns: BTreeMap<String, String>,
+    /// The map file this resource was loaded from, e.g. `transport.toml`.
+    ///
+    /// Not in the TOML — stamped at load, because a resource cannot state which file it
+    /// is in. It exists so [`Validation::describe`] can name the file an operator has to
+    /// edit: that sentence said `resources/openculture.toml` unconditionally, and
+    /// `find_transport_stops` validates five transport resources through the same
+    /// function. A pinned transport resource vanishing told the operator to go and edit
+    /// the culture portal's map, which does not mention it.
+    #[serde(skip)]
+    pub map_file: String,
 }
 
 impl MappedResource {
@@ -129,11 +139,12 @@ impl ResourceMap {
     /// build does not know. Both are build-time mistakes that a test catches
     /// before a release, which is why they are errors rather than warnings.
     pub fn openculture() -> Result<Self, MapError> {
-        let map: Self = toml::from_str(OPENCULTURE_TOML).map_err(|e| MapError::Malformed {
+        let mut map: Self = toml::from_str(OPENCULTURE_TOML).map_err(|e| MapError::Malformed {
             portal: "openculture",
             detail: e.to_string(),
         })?;
         map.check_fields("openculture")?;
+        map.stamp_source("openculture.toml");
         Ok(map)
     }
 
@@ -143,12 +154,24 @@ impl ResourceMap {
     ///
     /// As [`Self::openculture`].
     pub fn transport() -> Result<Self, MapError> {
-        let map: Self = toml::from_str(TRANSPORT_TOML).map_err(|e| MapError::Malformed {
+        let mut map: Self = toml::from_str(TRANSPORT_TOML).map_err(|e| MapError::Malformed {
             portal: "transport",
             detail: e.to_string(),
         })?;
         map.check_fields("transport")?;
+        map.stamp_source("transport.toml");
         Ok(map)
+    }
+
+    /// Record which file every resource came from.
+    ///
+    /// One line at each of the two load sites rather than a field in the TOML: the file
+    /// name is a property of *where the map is*, and asking each entry to repeat it would
+    /// be the two-copies-of-one-fact shape this repository keeps removing.
+    fn stamp_source(&mut self, file: &'static str) {
+        for resource in &mut self.resources {
+            resource.map_file = file.to_owned();
+        }
     }
 
     /// Refuse a mapping that names a field the code cannot use.
@@ -239,6 +262,8 @@ pub struct Validation {
     pub resource_id: String,
     /// Its dataset slug, for the message.
     pub dataset: String,
+    /// The map file it came from, so the remedy names the file to edit.
+    pub map_file: String,
     /// What is wrong, if anything.
     pub health: ResourceHealth,
 }
@@ -251,8 +276,8 @@ impl Validation {
             ResourceHealth::Intact => format!("{} is intact", self.dataset),
             ResourceHealth::Missing => format!(
                 "{} ({}) no longer exists on the portal; \
-                 remove it from resources/openculture.toml or repoint it",
-                self.dataset, self.resource_id
+                 remove it from resources/{} or repoint it",
+                self.dataset, self.resource_id, self.map_file
             ),
             ResourceHealth::Drifted {
                 field,
@@ -261,9 +286,10 @@ impl Validation {
             } => match likely_now {
                 Some(now) => format!(
                     "{}: the `{}` column was `{expected}` and is now `{now}`; \
-                     update resources/openculture.toml",
+                     update resources/{}",
                     self.dataset,
-                    field.as_str()
+                    field.as_str(),
+                    self.map_file
                 ),
                 None => format!(
                     "{}: the `{}` column `{expected}` is gone and nothing obvious replaced it; \
@@ -308,6 +334,7 @@ pub fn validate(resource: &MappedResource, live: Option<&[String]>) -> Validatio
     Validation {
         resource_id: resource.resource_id.clone(),
         dataset: resource.dataset.clone(),
+        map_file: resource.map_file.clone(),
         health,
     }
 }
@@ -622,5 +649,41 @@ mod tests {
             })
             .unwrap_err();
         assert!(err.to_string().contains("openculture"), "{err}");
+    }
+
+    /// The remedy must name the file the operator has to open.
+    ///
+    /// `describe()` said `resources/openculture.toml` unconditionally, and
+    /// `find_transport_stops` validates five *transport* resources through the same
+    /// function. So a pinned transport resource disappearing told the operator to go and
+    /// edit a file that does not mention it — the one sentence in this module whose whole
+    /// job is to be actionable.
+    #[test]
+    fn a_vanished_resource_names_its_own_map_file() {
+        for (map, expected) in [
+            (ResourceMap::openculture(), "openculture.toml"),
+            (ResourceMap::transport(), "transport.toml"),
+        ] {
+            let map = map.expect("the map parses");
+            let resource = map.resources.first().expect("the map has resources");
+            assert_eq!(resource.map_file, expected);
+
+            let gone = validate(resource, None).describe();
+            assert!(
+                gone.contains(&format!("resources/{expected}")),
+                "a vanished {expected} resource pointed at the wrong file: {gone}"
+            );
+
+            // And the drift arm, which carried the same hardcoded name.
+            let drifted = validate(
+                resource,
+                Some(&["not_a_column_this_map_expects".to_owned()]),
+            )
+            .describe();
+            assert!(
+                drifted.contains(&format!("resources/{expected}")) || drifted.contains("re-survey"),
+                "a drifted {expected} resource pointed at the wrong file: {drifted}"
+            );
+        }
     }
 }

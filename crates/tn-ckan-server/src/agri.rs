@@ -59,12 +59,34 @@ use tn_mcp_security::{Budget, Sanitiser};
 use crate::columns::{Field, fold, resolve};
 use crate::profile::PortalId;
 
-/// Datasets to pull from the catalogue before filtering.
+/// Datasets to pull per request from the catalogue before filtering.
 ///
-/// Generous, because the filter below discards most of them: matching 200
-/// datasets is one request, and the cost that matters is the per-resource
-/// schema fetch, which [`INSPECT_LIMIT`] bounds.
+/// Generous, because the filter below discards most of them: the cost that matters is the
+/// per-resource schema fetch, which [`INSPECT_LIMIT`] bounds.
+///
+/// # This used to be the whole read, and the subjects are larger than it
+///
+/// One request of 200, and `datasets_matched` reported `found.count` — the true Solr
+/// total, which for crop production is **403**. So the answer stated 403 and the tool had
+/// looked at 200 of them, and the caveat offered as the remedy said *"narrow with `query`
+/// to reach them"*.
+///
+/// `query` cannot reach them. It is not sent to Solr: it is applied by `matches()` to the
+/// titles of the datasets that already came back, so narrowing filters the same 200. The
+/// datasets past that row were unreachable through any argument the tool accepts, while
+/// the result named their existence.
 const SEARCH_ROWS: u32 = 200;
+
+/// The most datasets pulled from the catalogue across all pages.
+///
+/// Sized so every subject this tool serves is read whole today — the largest is 403 — with
+/// room to grow, and a hard stop so a subject that becomes enormous costs a bounded number
+/// of requests. At [`SEARCH_ROWS`] that is at most five, and only the first is paid when a
+/// subject is small.
+///
+/// Reaching it is not silent: the caller is told how many matched and how many were
+/// considered.
+const MAX_SEARCH_ROWS: u32 = 1_000;
 
 /// Resources whose schema is fetched in one call.
 ///
@@ -241,6 +263,14 @@ pub struct DataTables {
     pub tables: Vec<DataTable>,
     /// How many datasets the subject search matched.
     pub datasets_matched: u64,
+    /// How many of those this call actually retrieved and looked at.
+    ///
+    /// Equal to [`Self::datasets_matched`] in the ordinary case. Lower when the subject
+    /// is bigger than the read ceiling — and that difference is the fact the answer used
+    /// to omit: `datasets_matched` was reported from Solr's count while one page of 200
+    /// was read, so the result named 403 datasets and had seen 200 of them, with nothing
+    /// distinguishing the two numbers because only one of them was there.
+    pub datasets_considered: usize,
     /// How many resources had their schema read.
     pub inspected: usize,
     /// How many of those were queryable and are returned here.
@@ -312,13 +342,35 @@ pub async fn find_tables(
     // a model the most free text and the least structure.
     let mut clean = Sanitiser::new(Budget::default());
 
-    let found = client
+    // Paged to the subject's real size. See `SEARCH_ROWS`.
+    let mut found = client
         .package_search(&SearchQuery {
             q: Some(subject.terms.to_owned()),
             rows: SEARCH_ROWS,
             ..SearchQuery::default()
         })
         .await?;
+    let matched_in_catalogue = found.count;
+    while (found.results.len() as u64) < matched_in_catalogue
+        && found.results.len() < MAX_SEARCH_ROWS as usize
+    {
+        let start = u32::try_from(found.results.len()).unwrap_or(u32::MAX);
+        let page = client
+            .package_search(&SearchQuery {
+                q: Some(subject.terms.to_owned()),
+                rows: SEARCH_ROWS,
+                start,
+                ..SearchQuery::default()
+            })
+            .await?;
+        if page.results.is_empty() {
+            // A portal that reports a count it will not paginate to. Stopping here beats
+            // looping: the shortfall is reported below either way.
+            break;
+        }
+        found.results.extend(page.results);
+    }
+    let considered = found.results.len();
 
     // Candidates before any schema is fetched: the title filter is free and
     // the schema fetch is not.
@@ -417,7 +469,8 @@ pub async fn find_tables(
 
     let mut result = envelope(DataTables {
         tables,
-        datasets_matched: found.count,
+        datasets_matched: matched_in_catalogue,
+        datasets_considered: considered,
         inspected,
         returned,
         next_step: "Pass a resource_id to query_tabular_dataset, using the column spellings \
@@ -466,6 +519,22 @@ pub async fn find_tables(
             detail: format!(
                 "{unread} further DataStore resources matched `{}` and were not inspected; \
                  narrow with `query` to reach them",
+                subject.label
+            ),
+        });
+    }
+    // Datasets the *catalogue* holds that this call never pulled — distinct from `unread`,
+    // which counts resources inside what was pulled. `query` is the remedy for `unread`
+    // and is no remedy at all for this: it filters the datasets already in hand, so it
+    // cannot reach a dataset the search never returned. Saying which is which is the
+    // whole point.
+    if (considered as u64) < matched_in_catalogue {
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "{matched_in_catalogue} datasets match `{}` on this portal and this call \
+                 read {considered} of them, up to its {MAX_SEARCH_ROWS}-dataset ceiling. \
+                 The rest were never retrieved, so no argument to this tool narrows to \
+                 them; `search_tunisian_open_data` will find them by name",
                 subject.label
             ),
         });

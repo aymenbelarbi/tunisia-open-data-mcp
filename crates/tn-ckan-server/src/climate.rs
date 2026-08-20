@@ -765,10 +765,28 @@ pub async fn observations(
     // The upstream row cap is not the same as the caller's limit, and hitting
     // it means older observations exist that this call never saw.
     if page.records.len() as u32 >= ROWS_PER_STATION {
+        // # Half of the old advice could not work
+        //
+        // This said *"narrow with `measurement` or `from`/`to` to reach older
+        // observations"*. `measurement` is sent to the portal as a DataStore filter, so it
+        // does reach older rows — the cap then applies to a smaller set. `from` and `to`
+        // are **not**: they are applied by `within()` to the rows that already arrived, so
+        // narrowing by year filters the same recent window and can only ever return fewer
+        // of the rows this call had. A caller told to reach older data that way tries it,
+        // gets less, and has no way to tell why.
+        //
+        // They cannot be pushed down: CKAN's `datastore_search` filters are exact-match
+        // only, a date *range* is not expressible, and the comparison that would express it
+        // needs `datastore_search_sql`, which this family declines to open. So the honest
+        // sentence names the one argument that works and says plainly that the other two do
+        // not, rather than offering three remedies of which one is real.
         result = result.with_caveat(Caveat::PartialCoverage {
             detail: format!(
-                "only the most recent {ROWS_PER_STATION} rows were read from this station; \
-                 narrow with `measurement` or `from`/`to` to reach older observations"
+                "only the most recent {ROWS_PER_STATION} rows were read from this station, \
+                 newest first. `measurement` narrows the read at the portal and does reach \
+                 older observations; `from` and `to` filter the rows already read and \
+                 cannot — this portal's DataStore has no range comparison, so a window is \
+                 applied here rather than there"
             ),
         });
     }

@@ -61,6 +61,19 @@ const RESULTS: Window = Window::new(10, 50);
 /// `crates/tn-ckan-client/tests/solr_fields.rs` against `catalog.data.gov.tn`
 /// in 2026-08. Used to warn rather than to gate: the filters work, they are
 /// just narrow.
+///
+/// # Measured on one portal, and it used to be quoted at all four
+///
+/// `search_tunisian_open_data` takes a `portal` argument. These figures were taken on the
+/// **national catalog**, whose 2,897 datasets are not agridata's 1,132 or transport's 136
+/// — and the caveat rendered them regardless, so filtering `spatial_geoName` on transport
+/// produced the sentence *"restricts the search to the 53 of 2,897 datasets that declare
+/// it (1.8% of the catalog)"* about a catalog with 136 datasets in it. A statistic
+/// attached to the wrong population, stated to a model as a measurement.
+///
+/// The remedy is not to guess the other three. It is to say which portal the number is
+/// about, and — when the search was somewhere else — to say plainly that the coverage
+/// there is unmeasured, which is the true statement and the more useful one.
 const SPARSE_COVERAGE: &[(&str, u32, u32)] = &[
     ("spatial_geoName", 53, 2_897),
     ("spatial_geoLevel", 209, 2_897),
@@ -201,22 +214,36 @@ fn build_filters(args: &SearchArgs) -> Result<(Vec<String>, Vec<Caveat>), ToolFa
     // The sparse three. Values here are portal content — Arabic place names,
     // for instance — so they are quoted rather than character-validated, and
     // any embedded quote is dropped so the filter cannot be broken open.
+    let searching = portal_or_default(args.portal);
     let mut sparse = |field: &str, value: &Option<String>, filters: &mut Vec<String>| {
         if let Some(value) = value {
             let cleaned = value.replace(['"', '\\'], "");
             filters.push(format!("{field}:\"{cleaned}\""));
-            if let Some((_, carrying, total)) =
+            let Some((_, carrying, total)) =
                 SPARSE_COVERAGE.iter().find(|(name, _, _)| *name == field)
-            {
-                caveats.push(Caveat::PartialCoverage {
-                    detail: format!(
-                        "filtering on `{field}` restricts the search to the {carrying} of \
-                         {total} datasets that declare it ({:.1}% of the catalog); datasets \
-                         that simply omit the field are excluded, not absent",
-                        f64::from(*carrying) * 100.0 / f64::from(*total)
-                    ),
-                });
-            }
+            else {
+                return;
+            };
+            // The measurement, or the fact that there is none — never the measurement
+            // relabelled. See `SPARSE_COVERAGE`.
+            let detail = if searching == PortalId::DataGovTn {
+                format!(
+                    "filtering on `{field}` restricts the search to the {carrying} of \
+                     {total} datasets that declare it ({:.1}% of the national catalog); \
+                     datasets that simply omit the field are excluded, not absent",
+                    f64::from(*carrying) * 100.0 / f64::from(*total)
+                )
+            } else {
+                format!(
+                    "filtering on `{field}` excludes every dataset that simply omits the \
+                     field, which is not the same as having no value for it. How sparse \
+                     `{field}` is on this portal has not been measured — the figure this \
+                     project holds ({carrying} of {total}) is the national catalog's, and \
+                     is not a claim about {}",
+                    searching.as_str()
+                )
+            };
+            caveats.push(Caveat::PartialCoverage { detail });
         }
     };
     sparse("spatial_geoName", &args.spatial_name, &mut filters);

@@ -638,6 +638,55 @@ it green. The needle is `freshness.stale_age()` now, receiver included.
 wanted: its rule is a closed list of constructors rather than a pattern, so `from_cache` had
 to be named. A *fifth* way to build an envelope still fails there.
 
+### Fixed — four caveats that described something other than what happened
+
+A caveat is advice a model acts on. These four were not merely vague.
+
+**`get_climate_observations` advised the one argument that cannot work.** The row-cap
+caveat said *"narrow with `measurement` or `from`/`to` to reach older observations"*.
+`measurement` is sent to the portal as a DataStore filter, so it does. `from` and `to` are
+**not**: they are applied by `within()` to the rows that already arrived, so narrowing by
+year filters the same recent window and can only return fewer of the rows the call already
+had. A caller following that advice tries it, gets less, and has no way to see why.
+
+They cannot be pushed down — CKAN's `datastore_search` filters are exact-match, a date
+range is not expressible, and the comparison that would express it needs
+`datastore_search_sql`, which this family declines to open. So the sentence now names the
+argument that works and says plainly that the other two do not, rather than offering three
+remedies of which one is real.
+
+**`find_agricultural_tables` reported 403 datasets and had looked at 200.** One request of
+`rows=200`, with `datasets_matched` taken from Solr's true count. The remedy offered was
+*"narrow with `query` to reach them"* — and `query` never reaches Solr: it is applied by
+`matches()` to the titles already in hand, so it filters the same 200. **The datasets past
+row 200 were unreachable through any argument the tool accepts, while the result named
+their existence.**
+
+The search pages to the subject's real size now, up to a 1,000-dataset ceiling — five
+requests at most, one for a small subject. `datasets_considered` is a new field beside
+`datasets_matched`, because the difference between them is the fact the answer used to
+omit: only one of the two numbers was there, so nothing distinguished 403-matched from
+403-read. When the ceiling is reached the caveat says so and does **not** offer `query`,
+which cannot reach a dataset the search never returned.
+
+**A vanished transport resource told the operator to edit the culture portal's map.**
+`Validation::describe` hardcoded `resources/openculture.toml` in both of its arms, and
+`find_transport_stops` validates five *transport* resources through the same function. Each
+resource carries the file it was loaded from now, stamped at load — the file name is a
+property of where the map is, not something each entry should repeat.
+
+**The sparse-filter caveat quoted the national catalog's numbers at every portal.**
+`SPARSE_COVERAGE` was measured on `catalog.data.gov.tn` and its 2,897 datasets;
+`search_tunisian_open_data` takes a `portal` argument. So filtering `spatial_geoName` on
+transport produced *"restricts the search to the 53 of 2,897 datasets that declare it (1.8%
+of the catalog)"* — about a catalog holding 136. A statistic attached to the wrong
+population, given to a model as a measurement.
+
+The remedy is not to guess the other three. Searching the national catalog gets the
+measurement, named as the national catalog's; searching anywhere else gets the true and
+more useful statement — that the field's sparseness **there** has not been measured, and
+that the figure this project holds is not a claim about that portal.
+
 ### Changed — two superseded drafts archived, and four specs that named things that do not exist
 
 `Claude.md` has always said *"superseded drafts go in `docs/09-archive/`, which is created

@@ -124,3 +124,68 @@ async fn an_unheld_format_names_the_ones_the_portal_has() {
          them: {advice}"
     );
 }
+
+/// A subject larger than one page must be read whole, not reported whole.
+///
+/// `find_agricultural_tables` pulled 200 datasets in one request and reported
+/// `datasets_matched` from Solr's true count — **403** for crop production. So the answer
+/// stated 403 and the tool had looked at 200, and the caveat offered *"narrow with `query`
+/// to reach them"* as the remedy. `query` is applied by `matches()` to the titles already
+/// in hand and never reaches Solr, so the datasets past row 200 could not be reached by any
+/// argument the tool accepts, while the result named their existence.
+///
+/// Asserted as a relationship rather than against 403: the portal's contents change, but
+/// "a subject is read to its stated count, or the shortfall is named" holds whatever it
+/// holds.
+#[tokio::test]
+#[ignore = "reaches catalog.agridata.tn; run deliberately"]
+async fn a_subject_larger_than_one_page_is_read_past_the_first_page() {
+    let Some(client) = common::client(PortalId::Agridata).await else {
+        return;
+    };
+
+    let envelope = tn_ckan_server::find_agricultural_tables(
+        &client,
+        tn_ckan_server::CROP_PRODUCTION,
+        &tn_ckan_server::DataArgs::default(),
+    )
+    .await
+    .expect("the crop-production subject answers");
+
+    let matched = envelope.data.datasets_matched;
+    println!(
+        "{matched} datasets matched; {} resources inspected",
+        envelope.data.inspected
+    );
+    assert!(
+        matched > 200,
+        "this subject no longer exceeds one page ({matched}), so the test cannot show the \
+         defect it exists for"
+    );
+
+    // The answer must say how many of those it actually retrieved. That is the number the
+    // old result did not carry: `datasets_matched` came from Solr and one page of 200 was
+    // read, and no field distinguished them.
+    let considered = envelope.data.datasets_considered as u64;
+    println!("{considered} of {matched} datasets were retrieved");
+    assert!(
+        considered >= matched,
+        "{considered} of {matched} datasets were read, and the shortfall is what `query` \
+         cannot reach — it filters what was pulled. Caveats: {:?}",
+        envelope.caveats
+    );
+
+    // And the remedy offered must not be the one that cannot work. `query` filters what
+    // was pulled; it is only ever the remedy for resources inside that.
+    for caveat in &envelope.caveats {
+        if let tn_mcp_common::Caveat::PartialCoverage { detail } = caveat
+            && detail.contains("never retrieved")
+        {
+            assert!(
+                !detail.contains("narrow with `query`"),
+                "the ceiling caveat offered `query`, which filters the datasets already \
+                 read and cannot reach one the search never returned: {detail}"
+            );
+        }
+    }
+}
