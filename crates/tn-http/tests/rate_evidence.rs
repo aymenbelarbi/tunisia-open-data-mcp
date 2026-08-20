@@ -165,6 +165,18 @@ fn tolerated(measurement: &serde_json::Value) -> BTreeMap<String, u64> {
         .unwrap_or_default()
 }
 
+/// The rule `no_configured_rate_exceeds_what_any_portal_was_observed_to_tolerate`
+/// applies, as a function.
+///
+/// It is a function so that the negative control below can *drive* it rather
+/// than retype it. That test used to assert `20 > 3` and `3 <= 3` after
+/// asserting the 3 two lines above — three constants folded at compile time,
+/// with the real comparison written out a second time in the test that claimed
+/// to be checking it. Inverting the real one left it green.
+fn rate_is_within_evidence(requests_per_second: u32, tolerated: u64) -> bool {
+    u64::from(requests_per_second) <= tolerated
+}
+
 #[test]
 fn no_configured_rate_exceeds_what_any_portal_was_observed_to_tolerate() {
     let measurements = measurements();
@@ -182,7 +194,7 @@ fn no_configured_rate_exceeds_what_any_portal_was_observed_to_tolerate() {
             };
             let profile = RateProfile::for_host(host);
             assert!(
-                u64::from(profile.requests_per_second) <= concurrency,
+                rate_is_within_evidence(profile.requests_per_second, concurrency),
                 "{host} is configured at {} rps, but the {surveyed} run ({}) recorded it as \
                  comfortable only up to concurrency {concurrency}. A limiter belongs below a \
                  portal's capacity, not above it — and a measurement contradicted by the \
@@ -291,27 +303,57 @@ fn every_fixture_is_named_after_the_date_it_records() {
     }
 }
 
+/// Unmeasured means slow — checked over hosts that actually are unmeasured.
+///
+/// This test used to open with `if !measurements().is_empty() { return; }` and
+/// then assert that every host says `Unmeasured`. Two characterisation fixtures
+/// are committed, so the early return fired every time — and it will fire
+/// forever, because measurements are only ever added. The body had never run
+/// and could not.
+///
+/// The property is still worth holding, so it is asserted where it is live: on
+/// the `_ =>` arm of `RateProfile::for_host`, which is what every host outside
+/// the table gets. That arm matters more than the original ever did — the
+/// national catalog harvests the sector portals, so a resource URL can name a
+/// host no profile knows, and the unknown host must not inherit a fast path
+/// measured against a different portal.
 #[test]
-fn with_no_measurement_recorded_every_host_says_so() {
-    if !measurements().is_empty() {
-        // A measurement has landed. The tests above are the live ones now.
-        return;
-    }
-
-    for (_, host) in HOSTS {
+fn a_host_with_no_measurement_is_held_at_the_conservative_rate() {
+    // Hosts no profile arm names. Real shapes rather than nonsense, because
+    // these are what a harvested resource URL looks like.
+    for host in [
+        "example.gov.tn",
+        "s3-data.transport.tn",
+        "www.commune-metouia.gov.tn",
+        "",
+    ] {
         let profile = RateProfile::for_host(host);
         assert_eq!(
             profile.evidence,
             RateEvidence::Unmeasured,
-            "{host} claims measured evidence, but `fixtures/portals` holds no \
-             characterisation to support it"
+            "`{host}` matched a profile arm claiming evidence. Nothing has measured it, \
+             and a rate is only as good as the run behind it"
         );
         assert!(
             profile.requests_per_second <= CONSERVATIVE_RPS,
-            "{host} is configured at {} rps with nothing measured. Run the \
-             portal-characterisation workflow first.",
-            profile.requests_per_second
+            "`{host}` is unmeasured and configured at {} rps, above the conservative {}",
+            profile.requests_per_second,
+            CONSERVATIVE_RPS
         );
+    }
+
+    // And the same rule over the six hosts that *are* in the table: any of them
+    // still carrying `Unmeasured` must not have been sped up.
+    for (portal, host) in HOSTS {
+        let profile = RateProfile::for_host(host);
+        if profile.evidence == RateEvidence::Unmeasured {
+            assert!(
+                profile.requests_per_second <= CONSERVATIVE_RPS,
+                "{host} ({portal}) is configured at {} rps with nothing measured. Run the \
+                 portal-characterisation workflow first.",
+                profile.requests_per_second
+            );
+        }
     }
 }
 
@@ -331,8 +373,15 @@ fn the_fixture_directory_exists_so_a_measurement_has_somewhere_to_land() {
 #[test]
 fn the_guard_would_notice_a_rate_above_its_evidence() {
     // The tests above pass against the committed fixtures, which is also what
-    // they would look like if the comparison had stopped working. Drive it
-    // directly over a known-bad pair.
+    // they would look like if the comparison had stopped working. Drive it over
+    // known-bad and known-good pairs instead.
+    //
+    // **Through `rate_is_within_evidence`, which is the point.** This test used
+    // to assert `20_u64 > observed` and `3_u64 <= observed` after asserting
+    // `observed == 3` — constants folded at compile time, against a comparison
+    // written out here rather than the one the guard makes. It could not fail:
+    // inverting the real `<=` left it green, which is the opposite of what a
+    // test named "would notice" is for.
     let measurement: serde_json::Value =
         serde_json::from_str(r#"{"portals":[{"portal":"agridata","highest_good_concurrency":3}]}"#)
             .expect("test fixture parses");
@@ -342,50 +391,92 @@ fn the_guard_would_notice_a_rate_above_its_evidence() {
         .get("agridata")
         .copied()
         .expect("the synthetic measurement names agridata");
-    assert_eq!(observed, 3);
+    assert_eq!(observed, 3, "the fixture parser dropped the concurrency");
 
-    // 20 rps against a portal comfortable at 3 is the thing that must fail,
-    // and 3 against 3 is the thing that must not.
     assert!(
-        20_u64 > observed,
-        "the comparison the guard makes is the wrong way round"
+        !rate_is_within_evidence(20, observed),
+        "20 rps against a portal comfortable at concurrency {observed} is the case this          guard exists for, and the rule accepts it. The comparison is the wrong way round."
     );
-    assert!(3_u64 <= observed);
+    assert!(
+        rate_is_within_evidence(3, observed),
+        "a rate equal to the measured ceiling must be allowed; the rule is `<=`, and a          strict `<` here would fail every host configured at exactly what it tolerated"
+    );
+    assert!(
+        rate_is_within_evidence(1, observed),
+        "a rate below the ceiling must be allowed"
+    );
 }
 
+/// The defect `measurements()` was rewritten for: a partial re-run must not
+/// erase the runs before it.
+///
+/// **The first version of this test could not fail.** It built
+/// `measured_somewhere` as the union of every run's keys and then asserted that
+/// each run's keys were in it — true by construction, for any input whatsoever.
+/// Its second assertion, that the union is at least as large as the largest
+/// member, is set theory. Under a latest-only lookup it would simply have
+/// iterated a smaller map and passed, which is precisely the regression it was
+/// the sole guard against.
+///
+/// So it now compares the lookup's output against things it did not produce:
+/// the number of fixture files on disk, and the contents of the newest run.
 #[test]
 fn a_partial_re_run_does_not_erase_the_runs_before_it() {
-    // The defect the lookup was rewritten for, stated as a property over the
-    // real fixtures: every portal ever measured is still findable, whatever
-    // landed after it. Under latest-only, a run that measured three portals
-    // made the other three uncitable overnight.
-    let measurements = measurements();
-    if measurements.len() < 2 {
+    // Counted from the directory, not from `measurements()`. A latest-only
+    // lookup returns one entry however many files there are, and this is where
+    // that shows up.
+    let on_disk = std::fs::read_dir(fixture_dir())
+        .expect("fixtures/portals exists")
+        .filter_map(Result::ok)
+        .filter(|e| {
+            e.file_name()
+                .to_str()
+                .is_some_and(|n| n.starts_with("characterisation-") && n.ends_with(".json"))
+        })
+        .count();
+    if on_disk < 2 {
         return; // Nothing to erase yet.
     }
-    let measured_somewhere: std::collections::BTreeSet<&String> = measurements
-        .values()
-        .flat_map(|m| m.tolerated.keys())
-        .collect();
 
-    for (surveyed, measurement) in &measurements {
-        for portal in measurement.tolerated.keys() {
-            assert!(
-                measured_somewhere.contains(portal),
-                "`{portal}` was measured on {surveyed} and is no longer reachable through \
-                 this lookup"
-            );
-        }
-    }
-    // And the union is genuinely larger than any single run, which is the fact
-    // that makes reading them all necessary rather than tidy.
-    let largest = measurements
-        .values()
-        .map(|m| m.tolerated.len())
-        .max()
-        .unwrap_or(0);
-    assert!(
-        measured_somewhere.len() >= largest,
-        "the union of all runs is smaller than the largest single run"
+    let measurements = measurements();
+    assert_eq!(
+        measurements.len(),
+        on_disk,
+        "`fixtures/portals` holds {on_disk} characterisations and the lookup returns {}. \
+         Evidence arrives unevenly here — one run measured four portals, the next measured \
+         the two it had missed — so reading only the newest makes older citations \
+         unresolvable overnight.",
+        measurements.len()
     );
+
+    let (newest_date, newest) = measurements
+        .last_key_value()
+        .expect("at least two measurements");
+    let union: std::collections::BTreeSet<&str> = measurements
+        .values()
+        .flat_map(|m| m.tolerated.keys().map(String::as_str))
+        .collect();
+    let in_newest: std::collections::BTreeSet<&str> =
+        newest.tolerated.keys().map(String::as_str).collect();
+
+    // The portals a latest-only lookup would lose. Derived from the fixtures
+    // rather than named here, so recording a new run changes the expectation
+    // without changing this test.
+    let only_in_older: Vec<&str> = union.difference(&in_newest).copied().collect();
+    assert!(
+        !only_in_older.is_empty(),
+        "every measured portal appears in the newest run ({newest_date}), so this test \
+         cannot tell a full lookup from a latest-only one. It stops meaning anything until \
+         a partial run lands again — say so rather than leaving it green."
+    );
+
+    for portal in &only_in_older {
+        assert!(
+            measurements
+                .values()
+                .any(|m| m.tolerated.contains_key(*portal)),
+            "`{portal}` was measured by a run older than {newest_date} and is no longer \
+             reachable through this lookup"
+        );
+    }
 }

@@ -2,6 +2,65 @@
 
 ## Unreleased
 
+### Fixed — eight guards that could not fail, found by sweeping for the shape (#65)
+
+A tree-wide sweep for the defect this project keeps producing — *a claim outrunning its
+check* — found eight more, and they share one form: **negative controls that re-implement
+the rule inline over a string literal instead of driving the guard.** The lesson took in
+the code and not in the tests written to protect it.
+
+**`rate_evidence.rs`, three of them, in the file that keeps configured rates below measured
+capacity:**
+
+- `a_partial_re_run_does_not_erase_the_runs_before_it` built a set from every run's keys
+  and then asserted each run's keys were in it — true by construction, for any input. Its
+  second assertion, that a union is at least as large as its largest member, is set theory.
+  Under the latest-only lookup it is the **sole guard against**, it would have iterated a
+  smaller map and passed. It now counts the fixture files on disk itself and compares the
+  lookup against that, then against the newest run's contents.
+- `the_guard_would_notice_a_rate_above_its_evidence` asserted `20 > observed` and
+  `3 <= observed` two lines after asserting `observed == 3` — constants folded at compile
+  time, against a comparison retyped here rather than the one the guard makes. The rule is
+  now a function both call.
+- `with_no_measurement_recorded_every_host_says_so` opened with an early return that fires
+  every time and always will, because measurements are only ever added. Its body had never
+  run. The property is now asserted where it is live: on the `_ =>` arm every host outside
+  the profile table gets — which matters more, since the national catalog harvests the
+  sector portals and a resource URL can name a host no profile knows.
+
+**`read_only.rs`** had the comment exemption written out **three** times: inline in the
+write guard, inline in the TLS guard, and retyped as a local closure inside the test that
+exists to pin it *"exactly this wide and no wider"*. One function now, and the control
+drives it over every documentation shape in the tree and both code shapes. Narrowing and
+widening the rule each fail it.
+
+**`provenance.rs`** and **`sanitisation.rs`** drove `.contains` over literals; they drive
+the real predicates and the real `any_module_contains` now.
+
+**Two deleted rather than repaired.** `tool_surface.rs`'s `tool_names_fit_the_specs_shape`
+checked five invented names declared in the same file — `protocol.rs` runs that predicate
+over every shipped name. `tuntrust_chain.rs`'s `the_hostname_is_not_what_the_constraint_rejects`
+asserted that `"catalog.agridata.tn"` ends with `".tn"`; three other tests already prove
+the claim by varying the constraint set with the hostname held fixed. Both leave a note
+saying what proves the thing instead.
+
+**And two reconnaissance scripts wearing `#[test]`.** `openculture_survey.rs` carried
+recorded counts under a comment reading *"a term that now returns far fewer is itself a
+finding"* and only ever printed them; it asserts them now, distinguishing a portal that did
+not answer from one that answered with less. Run live: all four still hold exactly — 52,
+45, 30, 18 — with 95 queryable resources. `reachability.rs` had **zero assertions**, every
+failure path a `println!`.
+
+**The reachability fix was wrong the first time, and the check caught it.** It asserted
+that `PortalClient::for_host` builds, on the stated grounds that this fails for a host
+outside the allowlist. Probing a host outside the allowlist proved otherwise — the client
+builds fine, because enforcement is in `check` at request time. Allowlist membership is now
+its own assertion, and it fails in 0.10s without touching the network.
+
+Every fix proved by reproducing what it forbids. Two of the fixes broke other guards while
+being written — a synthetic fixture that looked like a real module, and then the comment
+explaining that, which quoted the pattern being scanned for.
+
 ### Fixed — a shipped tool no reader of the README could find (#65)
 
 `README.md` § 7 is headed *"all thirty-five tools"* over `#### tn-opendata-mcp (20 tools)`.

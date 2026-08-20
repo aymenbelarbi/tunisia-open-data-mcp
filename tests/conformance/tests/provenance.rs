@@ -97,6 +97,41 @@ const MODULES: &[Module] = &[
 /// The sanitisation ledger, so the two lists can be compared.
 const SANITISATION_SUITE: &str = include_str!("sanitisation.rs");
 
+// The three rules the tests below enforce, as functions rather than closures
+// over `MODULES`.
+//
+// `the_guard_would_notice_a_module_that_built_provenance_by_hand` used to
+// declare two string literals and `.contains` them directly — a negative
+// control that re-implemented the rules instead of driving them, and therefore
+// one that could not notice a rule being deleted. It drives these now.
+
+/// Builds a `Provenance` itself, so the URL can be forgotten.
+fn builds_provenance_by_hand(source: &str) -> bool {
+    source.contains("Provenance::new")
+}
+
+/// Reaches past the named constructors to the one that takes a ready-made
+/// `Provenance`.
+fn bypasses_the_named_constructors(source: &str) -> bool {
+    source.contains("ResultEnvelope::new")
+}
+
+/// Builds envelopes through one of the three named constructors.
+///
+/// The positive half: without it, a module that stopped returning results at
+/// all would satisfy both rules above by doing nothing.
+fn uses_a_named_constructor(source: &str) -> bool {
+    source.contains("ResultEnvelope::for_portal")
+        || source.contains("ResultEnvelope::for_server")
+        // `PortalId::envelope` is the third named constructor and the only one
+        // that may be reached from a server. It delegates to `for_portal` and
+        // cannot omit the URL, which is what these tests defend. Named here
+        // rather than widening the rule: an envelope built some *fourth* way
+        // must still fail, and these tests are the only thing that would
+        // notice.
+        || source.contains(".envelope(")
+}
+
 #[test]
 fn no_server_builds_its_own_provenance() {
     // `Provenance::new` leaves `url` as `None` and `from_url` is the optional
@@ -104,7 +139,7 @@ fn no_server_builds_its_own_provenance() {
     // a place the URL can be forgotten, and eight of them had forgotten it.
     let offenders: Vec<&str> = MODULES
         .iter()
-        .filter(|m| m.source.contains("Provenance::new"))
+        .filter(|m| builds_provenance_by_hand(m.source))
         .map(|m| m.path)
         .collect();
 
@@ -125,7 +160,7 @@ fn no_server_bypasses_the_two_named_constructors() {
     // own tests; nothing in a server should reach for it.
     let offenders: Vec<&str> = MODULES
         .iter()
-        .filter(|m| m.source.contains("ResultEnvelope::new"))
+        .filter(|m| bypasses_the_named_constructors(m.source))
         .map(|m| m.path)
         .collect();
 
@@ -145,21 +180,7 @@ fn every_module_that_builds_a_result_uses_a_named_constructor() {
     // would a module that found a third way to build an envelope.
     let silent: Vec<&str> = MODULES
         .iter()
-        .filter(|m| {
-            !m.source.contains("ResultEnvelope::for_portal")
-                && !m.source.contains("ResultEnvelope::for_server")
-                // `PortalId::envelope` is the third named constructor and the
-                // only one that may be reached from a server. It exists because
-                // `climate.rs`, `agri.rs` and `taxi.rs` each had a private
-                // `fn envelope<T>` that passed the same four arguments to
-                // `for_portal`; it delegates to `for_portal` and cannot omit
-                // the URL, which is what these tests are defending.
-                //
-                // Naming it here rather than widening the rule: an envelope
-                // built some *fourth* way must still fail, and this test is the
-                // only thing that would notice.
-                && !m.source.contains(".envelope(")
-        })
+        .filter(|m| !uses_a_named_constructor(m.source))
         .map(|m| m.path)
         .collect();
 
@@ -241,18 +262,46 @@ fn the_two_ledgers_cover_the_same_modules() {
 
 #[test]
 fn the_guard_would_notice_a_module_that_built_provenance_by_hand() {
-    // The check passes when nothing is wrong, which is also what a check that
-    // has stopped working looks like. Drive the same rules over module-shaped
-    // strings whose verdict is known.
-    let by_hand = "ResultEnvelope::new(data, Provenance::new(\"agridata\", now))";
-    assert!(by_hand.contains("Provenance::new"), "would be caught");
+    // The checks above pass when nothing is wrong, which is also what checks
+    // that have stopped working look like. Drive the same three rules — the
+    // functions those tests call, not copies of them — over module-shaped
+    // sources whose verdict is known.
+    let by_hand = r#"ResultEnvelope::new(data, Provenance::new("agridata", now))"#;
     assert!(
-        by_hand.contains("ResultEnvelope::new"),
-        "and by the second rule"
+        builds_provenance_by_hand(by_hand),
+        "a module building its own `Provenance` is the case rule one exists for, and it \
+         is not recognised. Every result could ship without a source URL and nothing \
+         would say so."
+    );
+    assert!(
+        bypasses_the_named_constructors(by_hand),
+        "and rule two must catch the same line by the constructor it reaches for"
+    );
+    assert!(
+        !uses_a_named_constructor(by_hand),
+        "the positive rule must not count a hand-built envelope as a named constructor"
     );
 
-    let correct = "ResultEnvelope::for_portal(data, \"agridata\", url, now)";
-    assert!(!correct.contains("Provenance::new"));
-    assert!(!correct.contains("ResultEnvelope::new"));
-    assert!(correct.contains("ResultEnvelope::for_portal"));
+    // Each named constructor, and the delegating third one.
+    for correct in [
+        r#"ResultEnvelope::for_portal(data, "agridata", url, now)"#,
+        r#"ResultEnvelope::for_server(data, now)"#,
+        r#"portal.envelope(data, url, now)"#,
+    ] {
+        assert!(
+            !builds_provenance_by_hand(correct),
+            "`{correct}` is the prescribed form and rule one rejects it — the rule has been \
+             widened into something that fails correct code, which is how a guard gets \
+             deleted rather than fixed"
+        );
+        assert!(
+            !bypasses_the_named_constructors(correct),
+            "`{correct}` is the prescribed form and rule two rejects it"
+        );
+        assert!(
+            uses_a_named_constructor(correct),
+            "`{correct}` is a named constructor and the positive rule does not recognise \
+             it, so a module using it would be reported as building envelopes some third way"
+        );
+    }
 }

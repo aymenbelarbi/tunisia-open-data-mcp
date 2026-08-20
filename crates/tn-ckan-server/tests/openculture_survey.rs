@@ -12,6 +12,19 @@
 //! expectations. Twice in this project a spec's field names turned out to be
 //! wrong, and once a header row had been consumed into a column name.
 //!
+//! # These were reconnaissance scripts wearing `#[test]`
+//!
+//! Both functions printed everything and asserted nothing: every failure path
+//! was a `println!`, so they passed whether the portal answered or not, and a
+//! green tick certified that a program had run rather than that anything held.
+//! `TERMS` even carried recorded counts under a comment saying *"a term that
+//! now returns far fewer is itself a finding"* — and `expected` was only ever
+//! interpolated into an output line.
+//!
+//! They still print, because reading the output is what they are for. They now
+//! also assert the findings they name, and distinguish a portal that did not
+//! answer (skip) from a portal that answered with less than it used to (fail).
+//!
 //! ```sh
 //! cargo test -p tn-ckan-server --features live-tests --test openculture_survey -- --ignored --nocapture
 //! ```
@@ -23,7 +36,8 @@ use tn_ckan_client::SearchQuery;
 use tn_ckan_server::PortalId;
 
 /// The terms reconnaissance confirmed return results, with the counts it saw.
-/// A term that now returns far fewer is itself a finding.
+/// A term that now returns far fewer is itself a finding — asserted below
+/// rather than only printed.
 const TERMS: &[(&str, usize)] = &[
     ("festival", 52),
     ("patrimoine", 45),
@@ -40,6 +54,7 @@ async fn survey_the_portal() {
         return;
     };
 
+    let mut answered: Vec<(&str, usize, u64)> = Vec::new();
     for (term, expected) in TERMS {
         let result = client
             .package_search(&SearchQuery {
@@ -51,6 +66,7 @@ async fn survey_the_portal() {
 
         match result {
             Ok(found) => {
+                answered.push((term, *expected, found.count));
                 println!(
                     "\n=== q={term}  {} results (recon saw {expected}) ===",
                     found.count
@@ -83,6 +99,36 @@ async fn survey_the_portal() {
             Err(e) => println!("\n=== q={term}  FAILED {e}"),
         }
     }
+
+    // A portal that did not answer is not a portal that returned less. Only the
+    // terms that came back are judged; if none did, there is nothing to judge.
+    if answered.is_empty() {
+        println!(
+            "\nthe culture portal answered none of the {} terms; nothing checked",
+            TERMS.len()
+        );
+        return;
+    }
+
+    // `FLOOR` rather than an exact match because a catalogue grows and shrinks
+    // by a dataset or two without anything being wrong. Half is the point at
+    // which "far fewer" stops being noise — the recon counts are 18 to 52, so
+    // this fires on a drop of nine or more on the smallest term.
+    const FLOOR: f64 = 0.5;
+    let collapsed: Vec<String> = answered
+        .iter()
+        .filter(|(_, expected, found)| (*found as f64) < (*expected as f64) * FLOOR)
+        .map(|(term, expected, found)| format!("  {term}: {found}, recon saw {expected}"))
+        .collect();
+
+    assert!(
+        collapsed.is_empty(),
+        "these terms return less than half what reconnaissance recorded:\n{}\n\n\
+         `resources.toml` was written from these searches. A collapse here means the \
+         mapping was derived from a catalogue that no longer exists, and the pinned \
+         resources need revalidating before anything else is trusted.",
+        collapsed.join("\n")
+    );
 }
 
 #[tokio::test]
@@ -96,6 +142,7 @@ async fn print_real_column_names_of_every_queryable_resource() {
     };
 
     let mut seen = 0_usize;
+    let mut answered = false;
     for (term, _) in TERMS {
         let Ok(found) = client
             .package_search(&SearchQuery {
@@ -107,6 +154,7 @@ async fn print_real_column_names_of_every_queryable_resource() {
         else {
             continue;
         };
+        answered = true;
 
         for package in &found.results {
             for resource in &package.resources {
@@ -135,10 +183,17 @@ async fn print_real_column_names_of_every_queryable_resource() {
     }
 
     println!("\n{seen} queryable resources surveyed");
-    if seen == 0 {
-        println!(
-            "None. A domain tool over this portal would have to read files rather than \
-             query rows — which is a design input, not a failure."
-        );
-    }
+
+    // Zero is not a failure of this portal — a catalogue of files rather than
+    // tables is a design input, and this one has been both. It *is* a failure
+    // of the nine resource ids `openculture.toml` pins, every one of which is
+    // a DataStore resource on this portal: if none is queryable any more, the
+    // culture tools return nothing and `resource_map_live` is the next thing
+    // to run.
+    assert!(
+        seen > 0 || !answered,
+        "the portal answered and holds no queryable resource at all, while \
+         `openculture.toml` pins nine. Run `resource_map_live` — the map is the thing \
+         that has drifted, and `find_cultural_sites` is returning less than it says."
+    );
 }

@@ -120,20 +120,17 @@ fn merging_two_routers_in_either_order_yields_the_same_catalog() {
     assert_eq!(names(&a_then_b), names(&b_then_a));
 }
 
-#[test]
-fn tool_names_fit_the_specs_shape() {
-    // rmcp's `tool_name_validation` module implements the SEP: 1–128
-    // characters from [A-Za-z0-9_.-]. This family additionally sticks to
-    // lowercase snake_case, so the catalog reads consistently.
-    for name in REGISTRATION_ORDER {
-        assert!(!name.is_empty() && name.len() <= 128, "{name}");
-        assert!(
-            name.chars()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'),
-            "{name} is not lowercase snake_case"
-        );
-    }
-}
+// `tool_names_fit_the_specs_shape` was here and has been deleted rather than
+// repaired. It walked `REGISTRATION_ORDER` — five names invented in this file,
+// above, chosen to be nothing like sorted order for the tests that need that —
+// and checked them against a snake_case predicate. No shipped tool name was
+// examined, no `ToolRouter` was built, and rmcp's own validation was never
+// called, so it certified that a constant in a test file was spelled the way
+// the test file spelled it.
+//
+// The real check is `every_tool_name_is_lowercase_snake_case` in
+// `tests/conformance/tests/protocol.rs`, which runs the same predicate over
+// `surfaces()` — every name all four servers actually publish.
 
 #[test]
 fn an_envelope_serializes_into_the_shape_a_tool_returns() {

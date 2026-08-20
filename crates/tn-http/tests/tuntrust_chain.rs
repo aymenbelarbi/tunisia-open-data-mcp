@@ -271,23 +271,24 @@ fn the_vendored_constraints_are_the_certificates_own_minus_one_subtree() {
     );
 }
 
-#[test]
-fn the_hostname_is_not_what_the_constraint_rejects() {
-    // Worth stating separately, because "name constraint" reads like "wrong
-    // name" and it is not. The intermediate permits `DNS:tn`, which under
-    // RFC 5280 §4.2.1.10 covers every name ending in `.tn` — so the leaf's
-    // `*.agridata.tn` is squarely inside the permitted DNS subtree. What the
-    // verifier will not evaluate is the `directoryName` subtree alongside it.
-    //
-    // The practical consequence: renaming the host, re-issuing the leaf, or
-    // waiting for the certificate to roll would change nothing. Only the
-    // intermediate or the verifier can.
-    let name = ServerName::try_from("catalog.agridata.tn").expect("a valid DNS name");
-    let ServerName::DnsName(dns) = &name else {
-        panic!("expected a DNS name");
-    };
-    assert!(
-        dns.as_ref().ends_with(".tn"),
-        "the permitted DNS subtree is `tn`, and this name is inside it"
-    );
-}
+// `the_hostname_is_not_what_the_constraint_rejects` was here and has been
+// deleted rather than repaired. Its only assertion was that the string literal
+// `"catalog.agridata.tn"` ends with `".tn"` — no certificate, no verifier and
+// no constraint set took part, so it argued its claim in a comment and checked
+// arithmetic on a literal.
+//
+// The claim is worth making and is already proved, twice over, by tests that
+// vary the constraint set while holding the hostname fixed:
+//
+//   - `the_verifier_refuses_the_portals_real_chain_with_no_network_involved`
+//     rejects `catalog.agridata.tn` with `NameConstraintViolation`, not
+//     `NotValidForName`;
+//   - `the_vendored_anchor_reaches_the_portal_the_default_one_cannot` accepts
+//     the *same host and the same chain* once the `directoryName` subtree is
+//     gone;
+//   - and `the_anchor_cannot_vouch_for_a_name_outside_tn` shows the permitted
+//     DNS subtree is still enforced.
+//
+// Same host, opposite outcomes, one variable. The practical consequence stands:
+// renaming the host, re-issuing the leaf or waiting for the certificate to roll
+// would change nothing. Only the intermediate or the verifier can.

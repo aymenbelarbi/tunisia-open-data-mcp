@@ -593,14 +593,53 @@ fn the_guard_would_notice_a_module_that_stopped_cleaning() {
     // over a module-shaped string that does not clean, and asserts it is
     // caught — so the guard is known to bite without anyone having to break the
     // tree to find out.
-    let pretend_module = "fn build() -> Place { Place { name: row.name.clone() } }";
+    // Driven through `any_module_contains` — the method the real checks call —
+    // over a synthetic assembler, rather than `.contains`ed here over a literal.
+    // The literal form was the whole weakness: it re-implemented the rule, so
+    // deleting or misspelling the real one left this green.
+    // The path deliberately does not name a directory in the tree.
+    // `the_two_ledgers_cover_the_same_modules` in `provenance.rs` reads this
+    // file as text and requires every module path it finds to be one that suite
+    // also audits. A synthetic fixture is not a module and must not look like
+    // one — it failed exactly that way when first written, and then a second
+    // time when the comment explaining it quoted the pattern being scanned for.
+    let pretend = Assembler {
+        tool: "find_pretend_things",
+        modules: &[Module {
+            path: "(synthetic fixture, not a module in the tree)",
+            source: "fn build() -> Place { Place { name: row.name.clone() } }",
+        }],
+        portal_text: true,
+    };
     assert!(
-        !pretend_module.contains("Sanitiser"),
+        !pretend.any_module_contains("Sanitiser"),
         "a module that forwards portal text raw must not satisfy the rule"
     );
     assert!(
-        !pretend_module.contains("Caveat::PortalSourcedText"),
+        !pretend.any_module_contains("Caveat::PortalSourcedText"),
         "nor the labelling rule"
+    );
+
+    // And the same method says yes when the module does clean, so a rule that
+    // answered `false` for everything would not pass by refusing the negative
+    // case alone.
+    let cleans = Assembler {
+        tool: "find_pretend_things",
+        modules: &[Module {
+            path: "(synthetic fixture, not a module in the tree)",
+            source: "let clean = Sanitiser::new(budget).text(&row.name); \
+                     caveats.push(Caveat::PortalSourcedText);",
+        }],
+        portal_text: true,
+    };
+    assert!(
+        cleans.any_module_contains("Sanitiser"),
+        "a module that does clean must satisfy the rule; if this fails the needle is a \
+         typo and every check using it is vacuously true"
+    );
+    assert!(
+        cleans.any_module_contains("Caveat::PortalSourcedText"),
+        "and the labelling rule"
     );
 
     // And the real modules do satisfy it, so the strings being searched for are

@@ -103,6 +103,18 @@ const FORBIDDEN: &[Forbidden] = &[
     },
 ];
 
+/// Whether a line is documentation rather than code.
+///
+/// One function because there were three copies: inline in the write guard,
+/// inline in the TLS guard, and retyped as a local closure inside the test that
+/// exists to pin the exemption *"exactly this wide and no wider"*. That last
+/// one meant narrowing or widening the real rule left the test holding it
+/// green — it compared two string literals against a rule nothing else used.
+fn is_documentation(line: &str) -> bool {
+    let code = line.trim_start();
+    code.starts_with("//") || code.starts_with("* ")
+}
+
 #[test]
 fn no_code_in_this_family_can_write_to_a_portal() {
     let root = root();
@@ -137,8 +149,7 @@ fn no_code_in_this_family_can_write_to_a_portal() {
             // documentation in `tn-html-crawl` names the endpoint precisely so
             // the next person knows why it must never be requested, and that
             // documentation tripped this guard the first time it ran.
-            let code = line.trim_start();
-            if code.starts_with("//") || code.starts_with("* ") {
+            if is_documentation(line) {
                 continue;
             }
             for forbidden in FORBIDDEN {
@@ -174,21 +185,38 @@ fn documenting_a_banned_endpoint_is_allowed_but_calling_it_is_not() {
         .find(|f| f.needle == "ajax_rating")
         .expect("the interior ministry's rating endpoint is on the list");
 
-    let documented = "    //! `$.get('…/fr/datas/ajax_rating', { id: 1 })` records a rating.";
-    let called = r#"    let url = Url::parse("https://host/fr/datas/ajax_rating")?;"#;
+    // Every shape documentation actually takes in this tree, and the two shapes
+    // code does — driven through `is_documentation`, which is the function both
+    // guards above call.
+    let documented = [
+        "    //! `$.get('…/fr/datas/ajax_rating', { id: 1 })` records a rating.",
+        "/// Never request `ajax_rating`: it is a write.",
+        "// ajax_rating records a rating",
+        "     * ajax_rating, in a block comment",
+    ];
+    let called = [
+        r#"    let url = Url::parse("https://host/fr/datas/ajax_rating")?;"#,
+        r#"const RATING: &str = "/fr/datas/ajax_rating";"#,
+    ];
 
-    let is_comment = |line: &str| {
-        let code = line.trim_start();
-        code.starts_with("//") || code.starts_with("* ")
-    };
-    assert!(
-        documented.contains(banned.needle) && is_comment(documented),
-        "documentation naming the endpoint must be exempt"
-    );
-    assert!(
-        called.contains(banned.needle) && !is_comment(called),
-        "code naming the endpoint must not be"
-    );
+    for line in documented {
+        assert!(line.contains(banned.needle), "test line lost the needle");
+        assert!(
+            is_documentation(line),
+            "documentation naming the endpoint must be exempt, and `{line}` is not \
+             recognised as documentation. The exemption has been narrowed, so the module \
+             docs explaining why the endpoint must never be requested now fail the build \
+             — which is what happened the first time this guard ran."
+        );
+    }
+    for line in called {
+        assert!(line.contains(banned.needle), "test line lost the needle");
+        assert!(
+            !is_documentation(line),
+            "code naming the endpoint must not be exempt, and `{line}` is being treated as \
+             documentation. The exemption has been widened into a loophole."
+        );
+    }
 }
 
 /// Ways to stop verifying a TLS certificate, and why each is banned.
@@ -251,8 +279,7 @@ fn no_code_in_this_family_bypasses_tls_verification() {
             continue;
         };
         for (number, line) in text.lines().enumerate() {
-            let code = line.trim_start();
-            if code.starts_with("//") || code.starts_with("* ") {
+            if is_documentation(line) {
                 continue;
             }
             for bypass in TLS_BYPASSES {
