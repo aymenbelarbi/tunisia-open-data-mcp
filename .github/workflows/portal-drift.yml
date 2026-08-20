@@ -46,11 +46,28 @@ jobs:
   drift:
     name: Pinned resources still exist
     runs-on: ubuntu-latest
-    # A hung portal must not hold a runner for six hours. Raised from 25 when
-    # the suite list went from four to thirteen: `interieur_live` alone reads
-    # all 210 interior detail pages, and `resource_liveness_live` fetches every
-    # one of agridata's 53.
-    timeout-minutes: 50
+    # A hung portal must not hold a runner for six hours.
+    #
+    # # 50 was a guess, and one suite is most of the budget
+    #
+    # Measured 2026-08-20, the first time all fourteen were run and timed
+    # (seconds, from a proxied sandbox with other work competing for CPU):
+    #
+    #   resource_liveness_live  1347   resource_host_survey_live  132
+    #   interieur_live           143   transport_live              97
+    #   climate_live              83   environnement_live          25
+    #   transport_caveat_live     22   observations_live           21
+    #   cooperatives_live          5   culture_live                 4
+    #   resource_map_live          3
+    #
+    # `resource_liveness_live` is **72% of the total on its own** — it fetches
+    # every one of agridata's 53 resources — and a lone earlier run of it took
+    # 610s, so the true figure is somewhere in that range and depends on the
+    # portal rather than the runner.
+    #
+    # The number is raised to 75 because 50 was never derived from anything.
+    # The number is not the fix, though: see `run_suite` below.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
 
@@ -83,10 +100,39 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
+          # # A per-suite timeout, because the job timeout is not a budget
+          #
+          # Every suite ran under one `timeout-minutes`, and a GitHub job timeout
+          # kills the **whole job** — including the accounting step below, whose
+          # entire purpose is to report how much was actually verified. So the
+          # failure mode of "the suites took too long" was a run that produced no
+          # log, no artifact and no verdict: silence, from the workflow built to
+          # end silence about drift.
+          #
+          # One suite is 72% of the measured total, so this was not hypothetical
+          # slack. `timeout` bounds each suite instead, and the exit code is
+          # written into the log where the accounting step can see it: a suite
+          # that runs long now costs itself and says so, rather than costing the
+          # eleven after it and saying nothing.
           run_suite() {  # <package> <suite>
             echo "::group::$2"
-            cargo test -p "$1" --features live-tests \
-              --test "$2" -- --ignored --nocapture 2>&1 | tee -a drift.log || true
+            local started=$SECONDS
+            # `set +e` around the pipeline rather than the `|| true` this replaces:
+            # GitHub runs the step under `bash -e`, so a failing suite would abort the
+            # loop and the eleven after it would not run — but `|| true` also resets
+            # `PIPESTATUS`, and the exit code is the thing being read. Turned off for
+            # exactly the one command whose failure is expected and recorded.
+            set +e
+            timeout --signal=INT --kill-after=60s 20m \
+              cargo test -p "$1" --features live-tests \
+              --test "$2" -- --ignored --nocapture 2>&1 | tee -a drift.log
+            local status=${PIPESTATUS[0]}
+            set -e
+            if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+              echo "SUITE TIMED OUT after 20m: $2" | tee -a drift.log
+            fi
+            echo "suite $2 finished in $((SECONDS - started))s (exit $status)" \
+              | tee -a drift.log
             echo "::endgroup::"
           }
           for suite in culture_live transport_live climate_live cooperatives_live \
@@ -140,6 +186,32 @@ jobs:
             echo "Every portal answered."
             echo "unreachable=" >> "$GITHUB_OUTPUT"
           fi
+
+          # A suite killed by its own timeout verified some unknown fraction of what it
+          # covers, and the rest of the run carries on without it. That is the whole
+          # reason the per-suite timeout exists rather than one job-wide budget — but it
+          # is only an improvement if the report says which suite was cut short, so a
+          # green run is never read as a complete one.
+          TIMED_OUT=$(grep -oE 'SUITE TIMED OUT after [0-9]+m: [a-z_]+' drift.log \
+            | awk '{print $NF}' | sort -u || true)
+          if [ -n "$TIMED_OUT" ]; then
+            echo "Suites cut short by their own timeout:"
+            echo "$TIMED_OUT" | sed 's/^/  /'
+            {
+              echo "timed_out<<EOF"
+              echo "$TIMED_OUT"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "Every suite ran to completion."
+            echo "timed_out=" >> "$GITHUB_OUTPUT"
+          fi
+
+          # Per-suite wall clock, so the budget above stays derived from measurement
+          # rather than from the last time someone guessed.
+          echo "Suite durations:"
+          grep -oE 'suite [a-z_]+ finished in [0-9]+s \(exit [0-9]+\)' drift.log \
+            | sed 's/^/  /' || echo "  (none recorded)"
 
       # A portal that cannot be reached is not a portal that has been checked.
       #

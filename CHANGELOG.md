@@ -519,6 +519,62 @@ that will not parse. The selector takes the anchor now, and trailing separators 
 stripped as well, so a portal that moves the divider inside the anchor does not
 reintroduce it.
 
+### Fixed — P1: every download built a new client, and with it a new rate limiter
+
+`rows.rs` called `PortalClient::for_host` on **every download**. The per-host token bucket
+lives inside the client, so each call got a fresh bucket with its full burst available —
+which means the rates this family measured, argued about and recorded in `rate.rs` never
+applied to the one path that fetches whole files. `read_pdf_resource` and
+`read_tabular_resource` could be called in a loop and the limiter would agree every time,
+against the requests that cost a portal the most.
+
+The limiter is not the only cost: a new client is a new connection pool and a new TLS
+configuration, so every download also paid a fresh handshake to a host it had just spoken
+to.
+
+One client per host now, held for the process, because a rate limit that resets is not a
+rate limit. Checked by pointer identity rather than by timing requests — a timing test
+would be a slow test of `governor`, and what broke here was not the limiter but whether
+anything kept it.
+
+### Fixed — P1: the drift workflow's failure mode was silence
+
+All thirteen live suites ran under one `timeout-minutes`, and a GitHub job timeout kills
+the **whole job** — including the accounting step whose entire purpose is to report how
+much was actually verified. So "the suites took too long" produced no log, no artifact and
+no verdict, from the workflow built to end silence about drift.
+
+**Measured 2026-08-20, the first time all of them were run and timed** (seconds):
+
+| Suite | | Suite | |
+|---|---|---|---|
+| `resource_liveness_live` | **1347** | `resource_host_survey_live` | 132 |
+| `interieur_live` | 143 | `transport_live` | 97 |
+| `climate_live` | 83 | `environnement_live` | 25 |
+| `transport_caveat_live` | 22 | `observations_live` | 21 |
+| `cooperatives_live` | 5 | `culture_live` | 4 |
+| `resource_map_live` | 3 | | |
+
+One suite is **72% of the total on its own** — it fetches every one of agridata's 53
+resources — so this was not hypothetical slack. An earlier lone run of it took 610s, so
+the true figure is somewhere in that range and depends on the portal rather than the
+runner.
+
+Each suite gets its own 20-minute `timeout` now, and the exit code is written into the log
+where the accounting step reads it: a suite that runs long costs itself and **says which
+one it was**, rather than costing the eleven after it and saying nothing. The job budget
+is raised to 75 minutes, because 50 was never derived from anything — but the number is
+not the fix.
+
+`set +e` around that one pipeline rather than the `|| true` it replaces: the step runs
+under `bash -e`, so a failing suite would abort the loop, and `|| true` also resets
+`PIPESTATUS`, which is the exit code being read. The whole function was exercised directly
+against a failing suite and a timed-out one before being committed, because a workflow
+that cannot be run here is otherwise only checked by parsing.
+
+The report also prints per-suite wall clock, so the budget above stays derived from
+measurement rather than from the last time someone guessed.
+
 ### Changed — two superseded drafts archived, and four specs that named things that do not exist
 
 `Claude.md` has always said *"superseded drafts go in `docs/09-archive/`, which is created

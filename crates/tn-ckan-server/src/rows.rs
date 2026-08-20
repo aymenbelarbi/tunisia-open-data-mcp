@@ -21,7 +21,8 @@
 //! the known family, and through `tn-tabular`'s format allowlist, size caps and
 //! zip-bomb checks.
 
-use std::sync::Arc;
+use std::collections::BTreeMap;
+use std::sync::{Arc, LazyLock, Mutex};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -661,12 +662,49 @@ async fn download(url: &Url) -> Result<Vec<u8>, ToolFailure> {
         ));
     }
 
-    let client = PortalClient::for_host(
+    Ok(download_client(host)?.get_bytes(url).await?)
+}
+
+/// One [`PortalClient`] per host, for the lifetime of the process.
+///
+/// # A fresh client is a fresh rate limiter
+///
+/// This used to call `PortalClient::for_host` on **every download**. The per-host token
+/// bucket lives inside the client, so each call got a new bucket with its full burst
+/// available — which means the rate limit this family measured, argued about and recorded
+/// in `rate.rs` never applied to the one path that fetches whole files. `read_pdf_resource`
+/// and `read_tabular_resource` could be called in a loop and the limiter would agree every
+/// time.
+///
+/// The tool is not the only cost: a new client is a new connection pool and a new TLS
+/// configuration, so every download also paid a fresh handshake to a host it had just
+/// spoken to.
+///
+/// Keyed by host because that is what the limiter is keyed by, and held for the process
+/// because a rate limit that resets is not a rate limit.
+static DOWNLOAD_CLIENTS: LazyLock<Mutex<BTreeMap<String, Arc<PortalClient>>>> =
+    LazyLock::new(|| Mutex::new(BTreeMap::new()));
+
+/// The shared client for a host, building it on first use.
+fn download_client(host: &str) -> Result<Arc<PortalClient>, ToolFailure> {
+    // Poisoning is recovered rather than propagated: the map holds clients and nothing
+    // else, so a panic elsewhere cannot have left it inconsistent, and refusing every
+    // subsequent download over it would turn one unrelated panic into a dead server.
+    let mut clients = DOWNLOAD_CLIENTS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+    if let Some(existing) = clients.get(host) {
+        return Ok(Arc::clone(existing));
+    }
+
+    let client = Arc::new(PortalClient::for_host(
         host,
         HostAllowlist::portal_family(),
         PortalClientConfig::default(),
-    )?;
-    Ok(client.get_bytes(url).await?)
+    )?);
+    clients.insert(host.to_owned(), Arc::clone(&client));
+    Ok(client)
 }
 
 /// Convert a parsed cell to JSON, sanitising the one arm that needs it.
@@ -1099,6 +1137,32 @@ mod tests {
             "a {}-row ceiling exceeds the {} row budget",
             ROWS.max_size(),
             budget.max_rows
+        );
+    }
+
+    /// The same host must get the same client, or the rate limit is not one.
+    ///
+    /// `PortalClient` holds the per-host token bucket. Building one per download handed
+    /// every call a fresh bucket with its full burst, so the rates measured and argued
+    /// about in `rate.rs` never applied to the path that fetches whole files — the one
+    /// path where a request is expensive for the portal.
+    ///
+    /// Checked by pointer identity rather than by driving the limiter: a test that timed
+    /// requests would be a slow test of `governor`, and what broke here was not the
+    /// limiter but whether anything kept it.
+    #[test]
+    fn one_download_client_is_shared_per_host() {
+        let first = download_client("catalog.data.gov.tn").expect("a family host");
+        let again = download_client("catalog.data.gov.tn").expect("a family host");
+        assert!(
+            Arc::ptr_eq(&first, &again),
+            "a second download built a second client, and with it a second token bucket"
+        );
+
+        let other = download_client("catalog.agridata.tn").expect("a family host");
+        assert!(
+            !Arc::ptr_eq(&first, &other),
+            "two hosts shared one client, so they share a rate limit that is per-host"
         );
     }
 }
