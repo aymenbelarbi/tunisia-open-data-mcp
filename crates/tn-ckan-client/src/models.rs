@@ -74,6 +74,29 @@ pub struct PackageSearchResult {
     pub search_facets: Map<String, Value>,
 }
 
+impl PackageSearchResult {
+    /// The distinct values the portal holds for one faceted field, as **it** spells them.
+    ///
+    /// CKAN nests these two levels deep — `search_facets.<field>.items[].name` — and
+    /// returns nothing at all when the field was not requested or the portal has no
+    /// `facet` support, which is why this yields an empty iterator rather than an error:
+    /// a caller that cannot learn the spellings has to fall back, not fail.
+    pub fn facet_values(&self, field: &str) -> Vec<String> {
+        self.search_facets
+            .get(field)
+            .and_then(|f| f.get("items"))
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(|i| i.get("name").and_then(Value::as_str))
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+}
+
 /// A CKAN dataset.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 pub struct Package {

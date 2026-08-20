@@ -356,8 +356,8 @@ names all of them and says to vary one at a time.
 
 ### Fixed — P0: the sanitisation audit had never looked at the failure path
 
-The 2026-08-04 audit that put a `Sanitiser` in twenty-two tools looked at **result
-assemblers** — what a tool returns when it succeeds — and the conformance suite it left
+The 2026-08-04 audit that put a `Sanitiser` into every tool returning portal text looked
+at **result assemblers** — what a tool returns when it succeeds — and the conformance suite it left
 behind has held that line since. A tool *failure* is also a string the model reads, and
 nothing checked those at all.
 
@@ -409,6 +409,54 @@ All three carry portal text past a `Sanitiser` that is already in the function.
   result carried no `portal_sourced_text` label either. Every sibling outcome in that
   module cleans and labels. This is the *common* case: roughly 96% of the national
   catalog's resources are not in the DataStore.
+
+### Fixed — P1: `format` was uppercased, and `res_format` is matched byte for byte
+
+`search_tunisian_open_data(format: …)` sent `res_format:"{}"` with `to_ascii_uppercase()`,
+on the reasonable-looking theory that formats are written in capitals. Solr's `res_format`
+is a **string** field, matched exactly, and its contents are whatever the person who
+uploaded the resource typed.
+
+**Measured on `catalog.agridata.tn`, 2026-08-20:**
+
+| Query | Datasets |
+|---|---|
+| `res_format:"word"` — as the portal stores it | **7** |
+| `res_format:"WORD"` — as the tool sent it | **0** |
+| `res_format:"XLSX"` | 776 |
+| `res_format:"xlsx"` | **0** |
+
+That portal declares thirteen formats and **four are not upper case**: `word`, `GeoJSON`,
+`ODS`, `JPEG`. Nine of thirteen worked by luck; the other four returned "nothing here"
+about resources the portal was holding, and `GeoJSON` is the one a caller is most likely
+to want.
+
+The spellings cannot be guessed, so they are asked for: one `rows=0` facet query over
+`res_format` before the search. The caller's string is matched case-insensitively against
+what the portal reports, and the filter is built from **the portal's own spelling** — or
+from all of them when a portal stores both `CSV` and `csv`, with a caveat saying so.
+
+When nothing matches, the call is **refused with the list of formats the portal does
+have**, spelled as it spells them. An empty result for a format a portal never uses is
+indistinguishable from an empty result for one it uses and this call spelled wrongly, and
+the caller cannot tell which without the list.
+
+`SearchQuery::faceting` and `PackageSearchResult::facet_values` are new in `tn-ckan-client`
+to make that request. `search` is now `pub` so the live suite can drive it, and
+`format_case_live` is scheduled in `portal-drift.yml` like every other live suite.
+
+The unit test that covered this asserted `res_format:"CSV"` from `format: "csv"` — it
+asserted the uppercasing, so it *encoded* the defect. Rewritten to check what
+`build_filters` still decides, plus that it does not guess a format filter at all.
+
+### Added — `ToolFailure::suggestion()`
+
+`kind()` and `message()` had accessors; the suggestion did not. So every `.suggesting(…)`
+in the workspace was **unverifiable from outside the crate that wrote it**, and the
+suggestion is the half of a failure that decides what the model does next: a test could
+assert a call was refused and not that the refusal was useful. Found while writing the
+test above, which needed to check that a refusal costing a facet request spent it on
+advice.
 
 ### Changed — two superseded drafts archived, and four specs that named things that do not exist
 

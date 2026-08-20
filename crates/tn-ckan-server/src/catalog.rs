@@ -195,19 +195,8 @@ fn build_filters(args: &SearchArgs) -> Result<(Vec<String>, Vec<Caveat>), ToolFa
         filters.push(format!("groups:\"{theme}\""));
     }
 
-    if let Some(format) = &args.format {
-        let format = format.trim();
-        if !format
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-')
-        {
-            return Err(ToolFailure::new(
-                ToolErrorKind::InvalidArguments,
-                format!("format `{format}` is not a plausible format name"),
-            ));
-        }
-        filters.push(format!("res_format:\"{}\"", format.to_ascii_uppercase()));
-    }
+    // The format filter is added by the caller of `build_filters`, which has the client
+    // needed to ask the portal how it spells the format. See `resolve_format`.
 
     // The sparse three. Values here are portal content — Arabic place names,
     // for instance — so they are quoted rather than character-validated, and
@@ -235,6 +224,123 @@ fn build_filters(args: &SearchArgs) -> Result<(Vec<String>, Vec<Caveat>), ToolFa
     sparse("temporal_frequency", &args.temporal_frequency, &mut filters);
 
     Ok((filters, caveats))
+}
+
+/// Turn a caller's format into a filter the portal will actually match.
+///
+/// # `res_format` is case-sensitive, and the portal chooses the case
+///
+/// This used to be `res_format:"{}"` with `to_ascii_uppercase()`, on the reasonable-looking
+/// theory that formats are written in capitals. Solr's `res_format` is a **string** field,
+/// matched byte for byte, and its contents are whatever the person who uploaded the
+/// resource typed.
+///
+/// Measured on `catalog.agridata.tn`, 2026-08-20:
+///
+/// | Query | Datasets |
+/// |---|---|
+/// | `res_format:"word"` — as the portal stores it | **7** |
+/// | `res_format:"WORD"` — as the tool sent it | **0** |
+/// | `res_format:"XLSX"` | 776 |
+/// | `res_format:"xlsx"` | **0** |
+///
+/// So `format: "word"` reported that the portal held nothing, and `format: "xlsx"` did
+/// too. Uppercasing was right for four of the portal's six formats by luck, and a silent
+/// empty result for the others.
+///
+/// # One extra request, and it buys more than the fix
+///
+/// The spellings cannot be guessed, so they are asked for: a `rows=0` facet query over
+/// `res_format`. Every value the portal holds comes back, the caller's string is matched
+/// against them case-insensitively, and the filter is built from the portal's own
+/// spelling — or from all of them, when a portal stores both `CSV` and `csv`.
+///
+/// When nothing matches, the failure **names what the portal does have** instead of
+/// returning an empty result set. An empty result for a format the portal never uses is
+/// indistinguishable from an empty result for a format it uses and this call spelled
+/// wrongly, and the caller cannot tell which without the list.
+async fn resolve_format(
+    client: &CkanClient,
+    requested: &str,
+) -> Result<(String, Option<Caveat>), ToolFailure> {
+    if !requested
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '-')
+    {
+        return Err(ToolFailure::new(
+            ToolErrorKind::InvalidArguments,
+            format!("format `{requested}` is not a plausible format name"),
+        ));
+    }
+
+    // 1,000 is far past any portal's format count — the largest in this family declares
+    // six — so this is "all of them" without asserting a number.
+    let probe = SearchQuery::default().rows(0).faceting("res_format", 1_000);
+    let facets = client.package_search(&probe).await?;
+    let known = facets.facet_values("res_format");
+
+    if known.is_empty() {
+        // No facet support, or a portal that answered without them. Fall back to the
+        // caller's own spelling rather than to a guess about case: it is at least what
+        // they asked for, and the caveat says the check did not happen.
+        return Ok((
+            format!("res_format:\"{requested}\""),
+            Some(Caveat::PartialCoverage {
+                detail: format!(
+                    "this portal did not report which resource formats it holds, so \
+                     `{requested}` was sent as written. `res_format` is matched exactly, \
+                     so a different capitalisation on the portal will return nothing \
+                     rather than an error."
+                ),
+            }),
+        ));
+    }
+
+    let matching: Vec<&String> = known
+        .iter()
+        .filter(|k| k.eq_ignore_ascii_case(requested))
+        .collect();
+
+    if matching.is_empty() {
+        let mut have: Vec<&str> = known.iter().map(String::as_str).collect();
+        have.sort_unstable();
+        return Err(ToolFailure::new(
+            ToolErrorKind::NotFound,
+            format!("this portal holds no resources in format `{requested}`"),
+        )
+        .suggesting(format!(
+            "It declares these formats, spelled as shown: {}. `res_format` is matched \
+             exactly, so use one of those.",
+            have.join(", ")
+        )));
+    }
+
+    // A portal storing both `CSV` and `csv` is two spellings of one format, and a caller
+    // asking for `csv` means both.
+    let filter = if let [only] = matching.as_slice() {
+        format!("res_format:\"{only}\"")
+    } else {
+        matching
+            .iter()
+            .map(|m| format!("res_format:\"{m}\""))
+            .collect::<Vec<_>>()
+            .join(" OR ")
+    };
+
+    let caveat = (matching.len() > 1).then(|| Caveat::PartialCoverage {
+        detail: format!(
+            "this portal spells that format {} different ways ({}); all of them were \
+             searched",
+            matching.len(),
+            matching
+                .iter()
+                .map(|m| format!("`{m}`"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    });
+
+    Ok((filter, caveat))
 }
 
 /// Summarise a package for a search result.
@@ -279,7 +385,13 @@ fn summarise(package: &Package, clean: &mut Sanitiser) -> DatasetSummary {
 }
 
 /// Run a search against one portal.
-pub(crate) async fn search(
+/// Search a portal's datasets.
+///
+/// # Errors
+///
+/// [`ToolFailure`] when an argument is not usable — a theme slug that is not a slug, or a
+/// `format` the portal does not hold, which is refused with the list of the ones it does.
+pub async fn search(
     client: &CkanClient,
     profile: &PortalProfile,
     args: &SearchArgs,
@@ -287,7 +399,20 @@ pub(crate) async fn search(
     let limit = RESULTS.resolve(args.limit);
     let offset = args.offset.unwrap_or(0);
 
-    let (filters, mut caveats) = build_filters(args)?;
+    let (mut filters, mut caveats) = build_filters(args)?;
+
+    if let Some(requested) = args
+        .format
+        .as_deref()
+        .map(str::trim)
+        .filter(|f| !f.is_empty())
+    {
+        let (filter, caveat) = resolve_format(client, requested).await?;
+        filters.push(filter);
+        if let Some(caveat) = caveat {
+            caveats.push(caveat);
+        }
+    }
 
     // `SearchQuery::text` is a constructor rather than a setter, so the free-text
     // case builds a different starting value than the filter-only case.
@@ -674,6 +799,13 @@ mod tests {
     fn dense_filters_do_not_cry_wolf() {
         // groups covers 42% and res_format 41%; warning on those would train
         // the model to ignore the warning that matters.
+        //
+        // This used to assert `res_format:"CSV"` here, from `format: "csv"` — which is
+        // to say it asserted the uppercasing, and so encoded the defect that made
+        // `format: "word"` return nothing on a portal holding seven. `res_format` is
+        // matched byte for byte and the portal chooses the spelling, so the filter is
+        // built in `resolve_format` against what the portal reports it holds. What
+        // belongs here is what `build_filters` still decides.
         let args = SearchArgs {
             theme: Some("agriculture-ressources-hydrauliques-et-peche-maritime".to_owned()),
             format: Some("csv".to_owned()),
@@ -682,10 +814,11 @@ mod tests {
         let (filters, caveats) = build_filters(&args).unwrap();
         assert_eq!(
             filters,
-            [
-                "groups:\"agriculture-ressources-hydrauliques-et-peche-maritime\"",
-                "res_format:\"CSV\"",
-            ]
+            ["groups:\"agriculture-ressources-hydrauliques-et-peche-maritime\""]
+        );
+        assert!(
+            !filters.iter().any(|f| f.contains("res_format")),
+            "the format filter must not be guessed here: {filters:?}"
         );
         assert!(caveats.is_empty());
     }

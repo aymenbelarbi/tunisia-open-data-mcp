@@ -61,7 +61,9 @@ pub use agri::{
     WATER_RESOURCES, find_tables as find_agricultural_tables,
 };
 pub use catalog::ORPHANED_HOSTS;
-pub use catalog::{DatasetSummary, ResourceSummary, SearchArgs, SearchResults};
+pub use catalog::{
+    DatasetSummary, ResourceSummary, SearchArgs, SearchResults, search as search_datasets,
+};
 pub use climate::{
     Measurement, Observation, ObservationArgs, Observations, Station, StationArgs, Stations,
     list_stations as list_climate_stations, observations as climate_observations,

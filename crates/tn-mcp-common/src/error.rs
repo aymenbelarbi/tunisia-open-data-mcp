@@ -135,6 +135,17 @@ impl ToolFailure {
         &self.message
     }
 
+    /// The next step offered to the model, when there is one.
+    ///
+    /// `kind` and `message` had accessors and this did not, so a `.suggesting(…)` was
+    /// **unverifiable from outside the crate that wrote it** — and the suggestion is the
+    /// half of a failure that decides what the model does next. A test could assert that a
+    /// call was refused and not that the refusal was useful.
+    #[must_use]
+    pub fn suggestion(&self) -> Option<&str> {
+        self.suggestion.as_deref()
+    }
+
     /// Arguments failed validation.
     pub fn invalid_arguments(message: impl Into<String>) -> Self {
         Self::new(ToolErrorKind::InvalidArguments, message)

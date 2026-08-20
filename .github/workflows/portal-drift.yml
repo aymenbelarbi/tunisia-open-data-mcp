@@ -91,7 +91,7 @@ jobs:
           }
           for suite in culture_live transport_live climate_live cooperatives_live \
                        transport_caveat_live resource_liveness_live \
-                       resource_host_survey_live; do
+                       resource_host_survey_live format_case_live; do
             run_suite tn-ckan-server "$suite"
           done
           for suite in environnement_live interieur_live; do

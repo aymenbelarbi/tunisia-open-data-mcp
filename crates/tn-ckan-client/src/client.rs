@@ -579,6 +579,10 @@ pub struct SearchQuery {
     pub start: u32,
     /// Sort expression.
     pub sort: Option<String>,
+    /// Facet fields to count, with the cap on how many values of each to return.
+    ///
+    /// Empty by default: facets cost the portal work and most searches do not read them.
+    pub facets: (Vec<String>, u32),
 }
 
 impl Default for SearchQuery {
@@ -588,6 +592,7 @@ impl Default for SearchQuery {
             filters: Vec::new(),
             rows: 20,
             start: 0,
+            facets: (Vec::new(), 0),
             sort: None,
         }
     }
@@ -621,6 +626,19 @@ impl SearchQuery {
     #[must_use]
     pub fn start(mut self, start: u32) -> Self {
         self.start = start;
+        self
+    }
+
+    /// Ask the portal to count the distinct values of a field.
+    ///
+    /// The point is not statistics. It is that several CKAN fields are **case-sensitive
+    /// string fields whose contents are chosen by whoever uploaded the resource**, so the
+    /// only way to filter on one correctly is to ask the portal how it spells them. See
+    /// `res_format` in `tn-ckan-server`'s `catalog.rs`.
+    #[must_use]
+    pub fn faceting(mut self, field: impl Into<String>, limit: u32) -> Self {
+        self.facets.0.push(field.into());
+        self.facets.1 = self.facets.1.max(limit);
         self
     }
 
@@ -663,6 +681,21 @@ impl SearchQuery {
         }
         if let Some(sort) = &self.sort {
             params.push(("sort", sort.clone()));
+        }
+        if !self.facets.0.is_empty() {
+            // A JSON array, which is how CKAN's action API takes a repeated field —
+            // and the reason `fq` cannot be sent the same way is that `fq` is not
+            // declared as a list, so CKAN interpolates it. See `fq` above.
+            let fields = self
+                .facets
+                .0
+                .iter()
+                .map(|f| format!("\"{f}\""))
+                .collect::<Vec<_>>()
+                .join(",");
+            params.push(("facet", "true".to_owned()));
+            params.push(("facet.field", format!("[{fields}]")));
+            params.push(("facet.limit", self.facets.1.to_string()));
         }
         params
     }
