@@ -30,6 +30,25 @@ impl Freshness {
         matches!(self, Self::Stale { .. })
     }
 
+    /// The age, when this value is stale; `None` when it is fresh.
+    ///
+    /// The shape a caller actually needs. [`Self::age`] returns `Duration::ZERO` for a
+    /// fresh value, so `if age > ZERO` is the sort of test that reads as a guard and is
+    /// a coin flip on a clock — and [`Self::is_stale`] answers the question without
+    /// carrying the number the answer needs. Both existed; five of the seven
+    /// `get_or_refresh` callers used neither, and returned the value alone.
+    ///
+    /// Feeds `tn_mcp_common::ResultEnvelope::from_cache`, which is the other half: this
+    /// says how old, that one says it out loud and stops the provenance claiming a fetch
+    /// that did not happen.
+    #[must_use]
+    pub const fn stale_age(&self) -> Option<Duration> {
+        match self {
+            Self::Fresh => None,
+            Self::Stale { age } => Some(*age),
+        }
+    }
+
     /// Age of the value, zero when fresh.
     #[must_use]
     pub const fn age(&self) -> Duration {

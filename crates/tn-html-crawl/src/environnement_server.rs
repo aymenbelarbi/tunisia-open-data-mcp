@@ -204,7 +204,7 @@ impl EnvironnementMcpServer {
     pub async fn list_environment_inventories(
         &self,
     ) -> Result<Json<ResultEnvelope<WorkbookList>>, ToolFailure> {
-        let workbooks = self.workbooks().await?;
+        let (workbooks, stale_age) = self.workbooks().await?;
 
         // Agency names, file names and link labels are scraped out of a
         // ministry web page. Everything a crawler reads off a page is text
@@ -224,11 +224,14 @@ impl EnvironnementMcpServer {
             .collect();
 
         let mut envelope = self
-            .envelope(WorkbookList {
-                count: summaries.len(),
-                workbooks: summaries,
-                source_page: OPEN_DATA_PAGE.to_owned(),
-            })
+            .envelope(
+                WorkbookList {
+                    count: summaries.len(),
+                    workbooks: summaries,
+                    source_page: OPEN_DATA_PAGE.to_owned(),
+                },
+                stale_age,
+            )
             .with_caveats(text_caveats(&clean));
 
         // More than expected is not an error — an eighth agency would be good
@@ -256,7 +259,7 @@ impl EnvironnementMcpServer {
         &self,
         Parameters(args): Parameters<ReadArgs>,
     ) -> Result<Json<ResultEnvelope<InventoryTable>>, ToolFailure> {
-        let workbooks = self.workbooks().await?;
+        let (workbooks, discovery_age) = self.workbooks().await?;
         let wanted = args.agency.trim();
         let workbook = workbooks
             .iter()
@@ -295,12 +298,19 @@ impl EnvironnementMcpServer {
             })
             .await?;
 
+        // Handed to `envelope` rather than pushed here. This site has attached
+        // `Caveat::Stale` since it was written — it is one of the two that got it right —
+        // but the caveat was only ever half of it: `retrieved_at` was still stamped with
+        // *now*, so the answer carried a warning that it was old next to a timestamp
+        // saying it was new. `from_cache` does both from the one fact.
+        // The **oldest** of the two: this answer rests on the discovery that found the
+        // workbook and on the parse of the workbook itself, and a fresh table read out of
+        // a day-old inventory is a day-old answer about what the ministry publishes.
+        let stale_age = [discovery_age, table.freshness.stale_age()]
+            .into_iter()
+            .flatten()
+            .max();
         let mut caveats = Vec::new();
-        if let tn_cache::Freshness::Stale { age } = table.freshness {
-            caveats.push(Caveat::Stale {
-                age_seconds: age.as_secs(),
-            });
-        }
         let table = table.value;
 
         // These two used to be written here, and both were worse than the
@@ -336,22 +346,25 @@ impl EnvironnementMcpServer {
         caveats.extend(text_caveats(&clean));
 
         Ok(Json(
-            self.envelope(InventoryTable {
-                agency,
-                sheet,
-                columns,
-                // Not cleaned: these are this crate's own inferred-type names,
-                // not anything the spreadsheet said.
-                column_types: table
-                    .columns
-                    .iter()
-                    .map(|c| format!("{:?}", c.inferred_type).to_lowercase())
-                    .collect(),
-                rows,
-                returned,
-                total_rows: total,
-                next_offset: tn_mcp_common::next_offset(offset, returned, total),
-            })
+            self.envelope(
+                InventoryTable {
+                    agency,
+                    sheet,
+                    columns,
+                    // Not cleaned: these are this crate's own inferred-type names,
+                    // not anything the spreadsheet said.
+                    column_types: table
+                        .columns
+                        .iter()
+                        .map(|c| format!("{:?}", c.inferred_type).to_lowercase())
+                        .collect(),
+                    rows,
+                    returned,
+                    total_rows: total,
+                    next_offset: tn_mcp_common::next_offset(offset, returned, total),
+                },
+                stale_age,
+            )
             .with_caveats(caveats),
         ))
     }
@@ -371,7 +384,10 @@ impl EnvironnementMcpServer {
         Parameters(args): Parameters<DeepSearchArgs>,
     ) -> Result<Json<tn_mcp_common::SearchHits>, ToolFailure> {
         let needle = tn_mcp_common::fold(&args.query);
-        let workbooks = self.workbooks().await?;
+        // `SearchHits` is `{ results }` by contract, with no place for a caveat — the
+        // same gap the other two servers' `search` tools have, recorded the same way.
+        // `fetch` and `list_environment_inventories` both report it.
+        let (workbooks, _cannot_report_staleness) = self.workbooks().await?;
         let mut clean = Sanitiser::new(Budget::preview());
 
         let results = workbooks
@@ -455,8 +471,14 @@ impl EnvironnementMcpServer {
         }))
     }
 
-    /// The discovered workbooks, cached.
-    async fn workbooks(&self) -> Result<Vec<Workbook>, ToolFailure> {
+    /// The discovered workbooks, cached, with the age when the discovery is stale.
+    ///
+    /// The sibling `table` cache next door has surfaced its staleness since it was
+    /// written; this one dropped it. Discovery is the *inventory* — which workbooks the
+    /// ministry publishes — so a stale one means the answer lists the workbooks that
+    /// existed when the page last loaded, which is exactly the fact a caller asking what
+    /// is published needs to know.
+    async fn workbooks(&self) -> Result<(Vec<Workbook>, Option<std::time::Duration>), ToolFailure> {
         let key = tn_mcp_common::cache_key("env-workbooks")?;
         let client = Arc::clone(&self.client);
         let hit = self
@@ -487,15 +509,17 @@ impl EnvironnementMcpServer {
                 }
                 to_failure(e)
             })?;
-        Ok(hit.value)
+        let age = hit.freshness.stale_age();
+        Ok((hit.value, age))
     }
 
-    fn envelope<T>(&self, data: T) -> ResultEnvelope<T> {
-        ResultEnvelope::for_portal(
+    fn envelope<T>(&self, data: T, stale_age: Option<std::time::Duration>) -> ResultEnvelope<T> {
+        ResultEnvelope::from_cache(
             data,
             "environnement",
             OPEN_DATA_PAGE,
             SystemClock.now_unix(),
+            stale_age,
         )
     }
 }

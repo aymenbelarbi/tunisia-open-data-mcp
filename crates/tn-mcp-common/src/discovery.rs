@@ -133,6 +133,37 @@ impl DocumentMetadata {
             caveats: caveats.iter().map(crate::Caveat::describe).collect(),
         }
     }
+
+    /// Provenance for a value that may have come from a cache whose refresh failed.
+    ///
+    /// The `search`/`fetch` counterpart of
+    /// [`ResultEnvelope::from_cache`](crate::ResultEnvelope::from_cache), and it exists
+    /// for the same reason: this type carries a `retrieved_at` documenting itself as
+    /// *"When it was fetched"*, and the code that builds it has only *now* to hand. A
+    /// stale hit therefore stated a fetch time at which nothing was fetched.
+    ///
+    /// `stale_age` is `None` for a value fetched now, which makes this exactly
+    /// [`new`](Self::new).
+    #[must_use]
+    pub fn from_cache(
+        portal: &str,
+        unix_seconds: u64,
+        caveats: &[crate::Caveat],
+        stale_age: Option<std::time::Duration>,
+    ) -> Self {
+        let Some(age) = stale_age else {
+            return Self::new(portal, unix_seconds, caveats);
+        };
+        let mut with_stale = caveats.to_vec();
+        with_stale.push(crate::Caveat::Stale {
+            age_seconds: age.as_secs(),
+        });
+        Self::new(
+            portal,
+            unix_seconds.saturating_sub(age.as_secs()),
+            &with_stale,
+        )
+    }
 }
 
 /// The sentence every `search` description ends with.

@@ -578,6 +578,66 @@ that cannot be run here is otherwise only checked by parsing.
 The report also prints per-suite wall clock, so the budget above stays derived from
 measurement rather than from the last time someone guessed.
 
+### Fixed — P1: five of seven caches served stale data dated *now*
+
+`tn_cache::Cache::get_or_refresh` serves the last complete value when a refresh fails.
+That is deliberate and right — a ministry website being briefly down should not turn a
+working answer into an error — and it logs a warning saying so. It returns `Cached<T>`: a
+value **and** its freshness.
+
+**Five of the seven call sites took `.value` and dropped `.freshness` on the floor.** Two
+consequences from one discarded field:
+
+- no `Caveat::Stale`, so the model was not told the portal had not answered;
+- **`retrieved_at` stamped with *now***, because that is what the surrounding code had to
+  hand — so the answer stated a fetch time at which nothing was fetched.
+
+The second is the worse one. A missing caveat is an omission; a timestamp naming a moment
+when nothing happened is an assertion, and `retrieved_at` documents itself as *"When it was
+fetched"*. A caller checking freshness the way that field invites was told the data was
+current. The whole interior catalogue — a 21-page crawl — could be a day old and the answer
+said it had just been read.
+
+**The reasoning was already written down, at one of the two sites that got it right.**
+`rows.rs` carries a paragraph explaining that serving a cached value while claiming the
+portal was asked *"said something untrue to the model"*. It is correct and thorough, and it
+is in one of the two files that did not need it. That is this repository's recurring shape
+one level down from the one #56 names: not a fact copied and left to diverge, but **a rule
+decided per call site**, where the sites are indistinguishable and nothing enumerates them.
+
+`ResultEnvelope::from_cache` and `DocumentMetadata::from_cache` do both halves from the one
+fact: subtract the age from `retrieved_at`, attach `Caveat::Stale`. They take a `Duration`
+rather than a `Freshness` because `tn-mcp-common` does not depend on `tn-cache` and should
+not start — the envelope is the MCP vocabulary and the cache is one of several things that
+can produce a value for it. `tn_cache::Freshness::stale_age()` is the other half.
+
+Two sites now combine **two** ages with `max()`, because an answer is only as fresh as its
+oldest part: `get_ins_observations` rests on the cube catalogue *and* the dimension
+elements that supply every figure's attribution, and `read_environment_inventory` rests on
+the workbook discovery *and* the parsed workbook. Citing the newer half would be the same
+misdating in a subtler place.
+
+**Three `search` tools cannot report it, and that is on the record rather than silent.**
+`SearchHits` is `{ results }` and nothing else, by contract — a deep-research client reads
+that array by position and there is nowhere to put a caveat. Each of the three binds the
+age to `_cannot_report_staleness` with the reason beside it, so the gap is a decision and
+not an oversight repeated. `fetch` carries `metadata` and does report it.
+
+`tests/conformance/tests/cache_freshness.rs` is the ledger, in the shape that has worked
+several times here: `CACHE_SITES` records what each file caches and the needle proving it
+reads the freshness, and `every_get_or_refresh_is_in_the_ledger` scans the crates and fails
+on a call site nobody has classified. Absent from the ledger is exactly what all five
+defects looked like.
+
+**The first version of that guard did not work, and breaking it is how that was found.**
+Its needle was `stale_age` alone — which also matches the *parameter* of every `from_cache`
+call and the local variable holding the result, so deleting the read and passing `None` left
+it green. The needle is `freshness.stale_age()` now, receiver included.
+
+`provenance.rs` failed the moment the first server switched, which is the behaviour that was
+wanted: its rule is a closed list of constructors rather than a pattern, so `from_cache` had
+to be named. A *fifth* way to build an envelope still fails there.
+
 ### Changed — two superseded drafts archived, and four specs that named things that do not exist
 
 `Claude.md` has always said *"superseded drafts go in `docs/09-archive/`, which is created

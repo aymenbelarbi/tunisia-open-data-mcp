@@ -400,7 +400,18 @@ impl InterieurMcpServer {
         Parameters(args): Parameters<DeepSearchArgs>,
     ) -> Result<Json<tn_mcp_common::SearchHits>, ToolFailure> {
         let needle = tn_mcp_common::fold(&args.query);
-        let rows = self.catalogue().await?;
+        // `SearchHits` is `{ results }` and nothing else, on purpose: a deep-research
+        // client reads that array by position, and the contract has no place to put a
+        // caveat. So this is the one path in this server that cannot say the catalogue it
+        // searched came from a cache the portal would not refresh — `fetch` can, and does,
+        // because `FetchedDocument` carries `metadata`. Named rather than silently
+        // dropped, so that the gap is a decision on the record and not an oversight
+        // repeated.
+        let (rows, _cannot_report_staleness) = {
+            let cached = self.catalogue().await?;
+            let age = cached.freshness.stale_age();
+            (cached.value, age)
+        };
         let mut clean = Sanitiser::new(Budget::preview());
 
         let results = rows
@@ -502,16 +513,32 @@ impl InterieurMcpServer {
             title: detail.data.title.clone(),
             text,
             url: Some(detail.data.source_page.clone()),
-            metadata: Some(tn_mcp_common::DocumentMetadata::new(
-                PORTAL,
-                tn_cache::Clock::now_unix(&tn_cache::SystemClock),
-                &detail.caveats,
-            )),
+            // Inherited from the envelope rather than stamped again. `get_interior_dataset`
+            // has already dated this answer correctly — including subtracting the age when
+            // the page came from a cache the portal would not refresh — and re-reading the
+            // clock here would put a second, disagreeing timestamp on the same data. That
+            // is the drift `DocumentMetadata::new`'s own doc warns about, in the one place
+            // that had the right answer already in hand.
+            metadata: Some(tn_mcp_common::DocumentMetadata {
+                portal: PORTAL.to_owned(),
+                retrieved_at: detail.source.retrieved_at.clone(),
+                caveats: detail
+                    .caveats
+                    .iter()
+                    .map(tn_mcp_common::Caveat::describe)
+                    .collect(),
+            }),
         }))
     }
 
     /// Crawl every listing page once, and keep it.
-    async fn catalogue(&self) -> Result<Vec<DatasetSummary>, ToolFailure> {
+    ///
+    /// Returns the `Cached` rather than the value: `get_or_refresh` serves the last
+    /// complete crawl when a refresh fails, and dropping `.freshness` here is what made
+    /// every tool downstream of it stamp `retrieved_at` with *now* and attach no
+    /// `Caveat::Stale`. The whole interior catalogue can be a day old and the answer said
+    /// it had just been read.
+    async fn catalogue(&self) -> Result<tn_cache::Cached<Vec<DatasetSummary>>, ToolFailure> {
         let key = tn_mcp_common::cache_key("interieur-index")?;
         let client = Arc::clone(&self.client);
 
@@ -543,7 +570,7 @@ impl InterieurMcpServer {
                 Ok::<_, ToolFailure>(all)
             })
             .await?;
-        Ok(cached.value)
+        Ok(cached)
     }
 
     /// One dataset page, fetched once and parsed.
@@ -557,16 +584,23 @@ impl InterieurMcpServer {
     /// fetch behind every internal read would spend requests on a case that
     /// affects five of 210 pages. `get_interior_dataset` applies it where a
     /// caller can actually see the difference.
-    async fn detail(&self, slug: &str) -> Result<crate::interieur::DatasetDetail, ToolFailure> {
+    async fn detail(
+        &self,
+        slug: &str,
+    ) -> Result<(crate::interieur::DatasetDetail, Option<std::time::Duration>), ToolFailure> {
         self.detail_in(Locale::French, slug).await
     }
 
     /// One dataset page in one locale, fetched once and parsed.
+    ///
+    /// Returns the age alongside the parse, for the same reason `catalogue` returns the
+    /// `Cached`: the page may be the last one that arrived before the portal stopped
+    /// answering, and the caller is the only place that can say so.
     async fn detail_in(
         &self,
         locale: Locale,
         slug: &str,
-    ) -> Result<crate::interieur::DatasetDetail, ToolFailure> {
+    ) -> Result<(crate::interieur::DatasetDetail, Option<std::time::Duration>), ToolFailure> {
         // The locale is in the cache key. Without it the Arabic page would
         // overwrite the French one for the same slug, and the next caller would
         // be served Arabic columns with no caveat saying so.
@@ -584,7 +618,8 @@ impl InterieurMcpServer {
             .await?;
 
         let base = InterieurClient::base().map_err(to_failure)?;
-        parse_detail_in(&cached.value, slug, &base, locale).map_err(to_failure)
+        let parsed = parse_detail_in(&cached.value, slug, &base, locale).map_err(to_failure)?;
+        Ok((parsed, cached.freshness.stale_age()))
     }
 
     // ------------------------------------------------------------------ the tools
@@ -620,7 +655,9 @@ impl InterieurMcpServer {
             ));
         }
 
-        let rows = self.catalogue().await?;
+        let cached = self.catalogue().await?;
+        let stale_age = cached.freshness.stale_age();
+        let rows = cached.value;
         let total_in_catalogue = rows.len();
 
         let matches: Vec<&DatasetSummary> = rows
@@ -663,7 +700,7 @@ impl InterieurMcpServer {
         let returned = datasets.len();
         let next_offset = tn_mcp_common::next_offset(offset, returned, matched);
 
-        let mut envelope = ResultEnvelope::for_portal(
+        let mut envelope = ResultEnvelope::from_cache(
             DatasetSearch {
                 total_in_catalogue,
                 matched,
@@ -684,6 +721,7 @@ impl InterieurMcpServer {
             "interieur",
             LISTING_PAGE,
             SystemClock.now_unix(),
+            stale_age,
         );
 
         envelope = envelope.with_caveats(crate::environnement_server::text_caveats(&clean));
@@ -731,6 +769,18 @@ impl InterieurMcpServer {
         let counted = self.detail(crate::divisions::DELEGATIONS_COUNTED).await;
         let imadas = self.detail(crate::divisions::IMADAS_COUNTED).await;
         let capitals = self.detail(crate::divisions::CAPITALS).await;
+
+        // Four pages, four ages. The answer is only as fresh as its **oldest** part: a
+        // figure reconciled across four sources cannot be dated from the newest one.
+        let stale_age = [&listed, &counted, &imadas, &capitals]
+            .into_iter()
+            .filter_map(|r| r.as_ref().ok().and_then(|(_, age)| *age))
+            .max();
+
+        let listed = listed.map(|(detail, _)| detail);
+        let counted = counted.map(|(detail, _)| detail);
+        let imadas = imadas.map(|(detail, _)| detail);
+        let capitals = capitals.map(|(detail, _)| detail);
 
         let mut clean = Sanitiser::new(Budget::default());
         let (sources, unavailable) =
@@ -935,11 +985,12 @@ impl InterieurMcpServer {
         let cited = divisions.spine;
 
         Ok(Json(
-            ResultEnvelope::for_portal(
+            ResultEnvelope::from_cache(
                 answer,
                 "interieur",
                 format!("https://{HOST}/fr/catalog/{cited}"),
                 SystemClock.now_unix(),
+                stale_age,
             )
             .with_caveats(caveats),
         ))
@@ -976,7 +1027,7 @@ impl InterieurMcpServer {
             .suggesting("Get a slug from `search_interior_datasets`."));
         }
 
-        let french = self.detail(slug).await?;
+        let (french, french_age) = self.detail(slug).await?;
 
         // Five of the 210 datasets say, on their own French page, that the
         // French version is not written yet — and carry neither a table nor a
@@ -990,13 +1041,19 @@ impl InterieurMcpServer {
         // starts publishing Arabic-only is picked up without anyone editing a
         // list. Issue #63.
         let mut parsed = french;
+        // The age travels with the page that is actually returned: if the Arabic page
+        // replaces the French one, its staleness is the one the answer must state.
+        let mut stale_age = french_age;
         if parsed.french_only_placeholder && parsed.tables.is_empty() && parsed.files.is_empty() {
             match self.detail_in(Locale::Arabic, slug).await {
                 // Only if it actually carries something. An Arabic page that is
                 // also empty leaves the French reading in place, so the caveat
                 // below stays the accurate one.
-                Ok(arabic) if !arabic.tables.is_empty() || !arabic.files.is_empty() => {
+                Ok((arabic, arabic_age))
+                    if !arabic.tables.is_empty() || !arabic.files.is_empty() =>
+                {
                     parsed = arabic;
+                    stale_age = arabic_age;
                 }
                 Ok(_) => {}
                 // A portal that will not serve the Arabic page is not a reason
@@ -1118,11 +1175,12 @@ impl InterieurMcpServer {
         caveats.extend(crate::environnement_server::text_caveats(&clean));
 
         Ok(Json(
-            ResultEnvelope::for_portal(
+            ResultEnvelope::from_cache(
                 detail,
                 "interieur",
                 format!("https://{HOST}/{}/catalog/{slug}", parsed.locale.path()),
                 SystemClock.now_unix(),
+                stale_age,
             )
             .with_caveats(caveats),
         ))

@@ -116,13 +116,23 @@ fn bypasses_the_named_constructors(source: &str) -> bool {
     source.contains("ResultEnvelope::new")
 }
 
-/// Builds envelopes through one of the three named constructors.
+/// Builds envelopes through one of the four named constructors.
 ///
 /// The positive half: without it, a module that stopped returning results at
 /// all would satisfy both rules above by doing nothing.
 fn uses_a_named_constructor(source: &str) -> bool {
     source.contains("ResultEnvelope::for_portal")
         || source.contains("ResultEnvelope::for_server")
+        // `from_cache` is the fourth, added 2026-08-20 for values served out of a cache
+        // whose refresh failed. It delegates to `for_portal` and cannot omit the URL —
+        // what it adds is subtracting the cached value's age from `retrieved_at` and
+        // attaching `Caveat::Stale`, so an answer cannot claim a fetch that did not
+        // happen.
+        //
+        // This test is what noticed it, by failing the moment `interieur_server.rs`
+        // switched: the rule is a closed list of constructors, not a pattern, so a
+        // *fifth* way still fails here. Which is the behaviour that was wanted.
+        || source.contains("ResultEnvelope::from_cache")
         // `PortalId::envelope` is the third named constructor and the only one
         // that may be reached from a server. It delegates to `for_portal` and
         // cannot omit the URL, which is what these tests defend. Named here

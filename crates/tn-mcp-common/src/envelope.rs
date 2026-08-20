@@ -263,6 +263,50 @@ impl<T> ResultEnvelope<T> {
         Self::new(data, Provenance::new(portal, unix_seconds).from_url(url))
     }
 
+    /// An answer that may have come from a cache whose refresh failed.
+    ///
+    /// # Two things go wrong on a stale hit, and they go wrong together
+    ///
+    /// `tn_cache::Cache::get_or_refresh` deliberately serves the last complete value when
+    /// a refresh fails — that is the right behaviour, and it logs a warning. But the
+    /// caller receives `Cached<T>`, and **five of the seven call sites in this workspace
+    /// took `.value` and dropped `.freshness` on the floor**. Two consequences, from one
+    /// discarded field:
+    ///
+    /// - no [`Caveat::Stale`], so the model is not told the portal did not answer;
+    /// - `retrieved_at` stamped with *now*, because that is what the surrounding code had
+    ///   to hand — so the answer states a fetch time at which nothing was fetched. The
+    ///   field documents itself as *"When it was fetched"*.
+    ///
+    /// The second is the worse one. A missing caveat is an omission; a timestamp that
+    /// names a moment nothing happened is an assertion, and a caller checking freshness
+    /// by reading `retrieved_at` — which is what it is for — is told the data is current.
+    ///
+    /// `stale_age` comes from `tn_cache::Freshness::stale_age`. `None` means fetched now,
+    /// and this is then exactly [`for_portal`](Self::for_portal).
+    ///
+    /// Takes a `Duration` rather than a `Freshness` because `tn-mcp-common` does not
+    /// depend on `tn-cache` and should not start: the envelope is the MCP vocabulary and
+    /// the cache is one of several things that can produce a value for it.
+    pub fn from_cache(
+        data: T,
+        portal: impl Into<String>,
+        url: impl Into<String>,
+        unix_seconds: u64,
+        stale_age: Option<std::time::Duration>,
+    ) -> Self {
+        let Some(age) = stale_age else {
+            return Self::for_portal(data, portal, url, unix_seconds);
+        };
+        // Saturating: a clock that moved backwards must not underflow into a
+        // retrieval date in the far future, which is a worse lie than the one
+        // being fixed.
+        let fetched_at = unix_seconds.saturating_sub(age.as_secs());
+        Self::for_portal(data, portal, url, fetched_at).with_caveat(Caveat::Stale {
+            age_seconds: age.as_secs(),
+        })
+    }
+
     /// An answer about this server rather than from a portal.
     ///
     /// The deliberate exception to [`for_portal`](Self::for_portal), and named
@@ -455,5 +499,54 @@ mod tests {
         )
         .unwrap();
         assert!(with_url.get("url").is_some());
+    }
+
+    /// A stale value must not claim it was fetched just now.
+    ///
+    /// `retrieved_at` documents itself as *"When it was fetched"*, and on a stale hit the
+    /// surrounding code has only *now* to hand — so five of this workspace's seven cache
+    /// callers produced an answer stating a fetch time at which nothing was fetched. A
+    /// caller checking freshness by reading that field, which is what it is for, was told
+    /// the data was current.
+    #[test]
+    fn a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer() {
+        const NOW: u64 = 1_700_000_000;
+        let age = std::time::Duration::from_secs(3_600);
+
+        let stale =
+            ResultEnvelope::from_cache((), "agridata", "https://example.tn/", NOW, Some(age));
+        assert_eq!(
+            stale.source.retrieved_at,
+            rfc3339_utc(NOW - 3_600),
+            "the answer dated itself from when it was assembled, not when the data arrived"
+        );
+        assert!(
+            stale
+                .caveats
+                .iter()
+                .any(|c| matches!(c, Caveat::Stale { age_seconds } if *age_seconds == 3_600)),
+            "a stale value reached the caller with no Caveat::Stale: {:?}",
+            stale.caveats
+        );
+
+        // And a fresh value is exactly what it always was — this must not become a second
+        // way of building an ordinary envelope that drifts from the first.
+        let fresh = ResultEnvelope::from_cache((), "agridata", "https://example.tn/", NOW, None);
+        let direct = ResultEnvelope::for_portal((), "agridata", "https://example.tn/", NOW);
+        assert_eq!(fresh.source.retrieved_at, direct.source.retrieved_at);
+        assert!(fresh.caveats.is_empty());
+    }
+
+    /// A clock that moved backwards must not date the fetch in the future.
+    #[test]
+    fn an_age_larger_than_the_clock_saturates_rather_than_wrapping() {
+        let envelope = ResultEnvelope::from_cache(
+            (),
+            "agridata",
+            "https://example.tn/",
+            10,
+            Some(std::time::Duration::from_secs(9_999)),
+        );
+        assert_eq!(envelope.source.retrieved_at, rfc3339_utc(0));
     }
 }

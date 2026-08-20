@@ -409,7 +409,7 @@ impl InsMcpServer {
             cube's dimensions and search_ins_indicators to find a specific indicator's key."
     )]
     pub async fn list_ins_cubes(&self) -> Result<Json<ResultEnvelope<CubeList>>, ToolFailure> {
-        let catalogue = self.catalogue().await?;
+        let (catalogue, stale_age) = self.catalogue().await?;
 
         // Cube names and descriptions are free text from the portal's
         // `GetStructure` XML. Ids are not cleaned: they are arguments the
@@ -428,10 +428,13 @@ impl InsMcpServer {
             .collect();
 
         Ok(Json(note_cleaning(
-            self.envelope(CubeList {
-                count: cubes.len(),
-                cubes,
-            }),
+            self.envelope(
+                CubeList {
+                    count: cubes.len(),
+                    cubes,
+                },
+                stale_age,
+            ),
             &clean,
         )))
     }
@@ -447,7 +450,7 @@ impl InsMcpServer {
         &self,
         Parameters(args): Parameters<CubeArgs>,
     ) -> Result<Json<ResultEnvelope<CubeDetail>>, ToolFailure> {
-        let catalogue = self.catalogue().await?;
+        let (catalogue, stale_age) = self.catalogue().await?;
         let cube = catalogue.resolve_cube(&args.cube).map_err(to_failure)?;
 
         let mut clean = Sanitiser::new(Budget::default());
@@ -471,7 +474,10 @@ impl InsMcpServer {
                 .to_owned(),
         };
 
-        Ok(Json(note_cleaning(self.envelope(detail), &clean)))
+        Ok(Json(note_cleaning(
+            self.envelope(detail, stale_age),
+            &clean,
+        )))
     }
 
     /// Search a dimension for an indicator.
@@ -487,7 +493,7 @@ impl InsMcpServer {
         Parameters(args): Parameters<SearchArgs>,
     ) -> Result<Json<ResultEnvelope<IndicatorSearch>>, ToolFailure> {
         let cube_id = args.cube.as_deref().unwrap_or("C_NSO");
-        let catalogue = self.catalogue().await?;
+        let (catalogue, stale_age) = self.catalogue().await?;
         let cube = catalogue.resolve_cube(cube_id).map_err(to_failure)?;
 
         let dimension_id = match args.dimension.as_deref() {
@@ -511,7 +517,7 @@ impl InsMcpServer {
                 })?,
         };
 
-        let elements = self.dimension(&cube.id, &dimension_id).await?;
+        let (elements, elements_age) = self.dimension(&cube.id, &dimension_id).await?;
         let limit = SEARCH_HITS.resolve_usize(args.limit);
         // Indicator names, their paths through the tree and the attribution
         // line are all free text out of the portal's dimension XML.
@@ -522,13 +528,19 @@ impl InsMcpServer {
             .map(|m| IndicatorMatch::from_match(m, &mut clean))
             .collect();
 
+        // Oldest of the two, as in `get_ins_observations`: this answer rests on the
+        // catalogue for the cube and on the dimension for every match in it.
+        let stale_age = [stale_age, elements_age].into_iter().flatten().max();
         let mut envelope = note_cleaning(
-            self.envelope(IndicatorSearch {
-                cube: cube.id.clone(),
-                dimension: dimension_id,
-                dimension_size: elements.len(),
-                matches,
-            }),
+            self.envelope(
+                IndicatorSearch {
+                    cube: cube.id.clone(),
+                    dimension: dimension_id,
+                    dimension_size: elements.len(),
+                    matches,
+                },
+                stale_age,
+            ),
             &clean,
         );
 
@@ -558,7 +570,7 @@ impl InsMcpServer {
         &self,
         Parameters(args): Parameters<ObservationArgs>,
     ) -> Result<Json<ResultEnvelope<ObservationResult>>, ToolFailure> {
-        let catalogue = self.catalogue().await?;
+        let (catalogue, stale_age) = self.catalogue().await?;
         let cube_id = args.cube.as_deref().unwrap_or("C_NSO");
         let cube = catalogue
             .cubes
@@ -728,7 +740,7 @@ impl InsMcpServer {
         // Attribution, from the dimension elements rather than from the
         // observation response — `GetData` carries none. This is cached, and
         // the caller already fetched it to get the indicator keys.
-        let elements = self.dimension(&cube.id, &indicator_dimension).await?;
+        let (elements, elements_age) = self.dimension(&cube.id, &indicator_dimension).await?;
         let mut attributions = std::collections::BTreeMap::new();
         for key in &args.indicators {
             let element = elements.by_key(key).ok_or_else(|| {
@@ -792,7 +804,12 @@ impl InsMcpServer {
             observations: attributed,
         };
 
-        let mut envelope = note_cleaning(self.envelope(result), &clean);
+        // The **oldest** of the two things this answer rests on. The catalogue gives the
+        // cube's shape and the dimension elements give the attribution printed beside every
+        // figure; an answer built from a fresh catalogue and a day-old dimension is a
+        // day-old answer, and citing the newer half would be the same misdating this fixes.
+        let stale_age = [stale_age, elements_age].into_iter().flatten().max();
+        let mut envelope = note_cleaning(self.envelope(result, stale_age), &clean);
         match &outcome {
             crate::observations::Outcome::Data => {}
             crate::observations::Outcome::OutsideRange {
@@ -856,7 +873,12 @@ impl InsMcpServer {
         Parameters(args): Parameters<DeepSearchArgs>,
     ) -> Result<Json<tn_mcp_common::SearchHits>, ToolFailure> {
         let needle = tn_mcp_common::fold(&args.query);
-        let catalogue = self.catalogue().await?;
+        // `SearchHits` is `{ results }` and nothing else, by contract — a deep-research
+        // client reads that array by position and there is no place for a caveat. So this
+        // is the one INS path that cannot say its catalogue came from a cache the portal
+        // would not refresh. `fetch` can, and does. Named rather than dropped, so the gap
+        // is on the record.
+        let (catalogue, _cannot_report_staleness) = self.catalogue().await?;
         let mut clean = Sanitiser::new(Budget::preview());
 
         let results = catalogue
@@ -947,8 +969,13 @@ impl InsMcpServer {
         }))
     }
 
-    /// The catalogue, fetched once and cached.
-    async fn catalogue(&self) -> Result<Catalogue, ToolFailure> {
+    /// The catalogue, fetched once and cached, with its age when it is stale.
+    ///
+    /// The age is returned rather than dropped because `get_or_refresh` serves the last
+    /// complete structure when the portal will not answer — and this portal is the
+    /// slowest and least reliable in the family, so that path is not rare. Without it
+    /// every INS answer stamped itself with *now* and said nothing.
+    async fn catalogue(&self) -> Result<(Catalogue, Option<std::time::Duration>), ToolFailure> {
         let key = tn_mcp_common::cache_key("ins-catalogue")?;
         let client = Arc::clone(&self.client);
         let hit = self
@@ -956,7 +983,7 @@ impl InsMcpServer {
             .get_or_refresh(&key, || async move { client.structure().await })
             .await
             .map_err(to_failure)?;
-        Ok(hit.value)
+        Ok((hit.value, hit.freshness.stale_age()))
     }
 
     /// One dimension's elements, fetched once and cached.
@@ -964,7 +991,7 @@ impl InsMcpServer {
         &self,
         cube_id: &str,
         dimension_id: &str,
-    ) -> Result<DimensionElements, ToolFailure> {
+    ) -> Result<(DimensionElements, Option<std::time::Duration>), ToolFailure> {
         // Ids come from the catalogue, but they become a cache filename, so
         // they are validated rather than trusted.
         let key = tn_mcp_common::cache_key(&format!("ins-dim-{cube_id}-{dimension_id}"))?;
@@ -993,7 +1020,8 @@ impl InsMcpServer {
             )
             .suggesting("Call `describe_ins_cube` for this cube's real dimension ids."));
         }
-        Ok(hit.value)
+        let age = hit.freshness.stale_age();
+        Ok((hit.value, age))
     }
 
     /// Wrap a result with provenance and the caveats every INS answer carries.
@@ -1001,8 +1029,8 @@ impl InsMcpServer {
     /// Both are unconditional. The portal serves no HTTPS at all, and every one
     /// of these four tools returns cube names, indicator names or attribution
     /// lines — free text out of the portal's XML in all three cases.
-    fn envelope<T>(&self, data: T) -> ResultEnvelope<T> {
-        ResultEnvelope::for_portal(data, "ins", BASE_URL, SystemClock.now_unix())
+    fn envelope<T>(&self, data: T, stale_age: Option<std::time::Duration>) -> ResultEnvelope<T> {
+        ResultEnvelope::from_cache(data, "ins", BASE_URL, SystemClock.now_unix(), stale_age)
             .with_caveat(Caveat::PlaintextTransport {
                 host: "dataportal.ins.tn".to_owned(),
             })
