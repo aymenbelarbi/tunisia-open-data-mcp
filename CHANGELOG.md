@@ -14,11 +14,16 @@ the shape rather than by tripping over an instance.
 **Not published.** `v0.5.0` was tagged locally and its push was refused with HTTP 403, the
 same block that has held `v0.1.0` through `v0.4.0`. See *the tag-ref 403* below.
 
-The four earlier local tags were deleted at the same time. They named commits whose release
-notes no longer describe the tree, they were on no remote, and their only remaining effect
-was to make `check-release-tag.sh` refuse those versions under its *tags are not moved*
-rule. Every commit they pointed at is an ancestor of `main` — checked before deleting —
-so nothing is unreachable.
+**Three** earlier local tags were deleted at the same time — `v0.1.0`, `v0.3.0` and
+`v0.4.0`. `v0.2.0` was prepared but never tagged even locally, so there was nothing to
+delete; `281d451`'s subject says *"four stale local tags"* and overstates by one, which is
+this project's own recurring defect landing in a commit subject that cannot be amended once
+pushed.
+
+They named commits whose release notes no longer describe the tree, they were on no remote,
+and their only remaining effect was to make `check-release-tag.sh` refuse those versions
+under its *tags are not moved* rule. Every commit they pointed at is an ancestor of `main`
+— checked before deleting — so nothing is unreachable.
 
 ### Fixed — three defects in this changelog, and one in the script that reads it
 
