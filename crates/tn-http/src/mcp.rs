@@ -32,6 +32,7 @@ impl From<HttpError> for ToolFailure {
             // tells the model to retry, and a retry refuses again for the same reason.
             HttpError::HostNotAllowed { .. }
             | HttpError::RedirectedOffAllowlist { .. }
+            | HttpError::RedirectDowngradedToPlaintext { .. }
             | HttpError::PlaintextNotPermitted { .. } => ToolErrorKind::HostNotAllowed,
 
             HttpError::ResponseTooLarge { .. } => ToolErrorKind::BudgetExceeded,
@@ -72,6 +73,11 @@ impl From<HttpError> for ToolFailure {
             // portal misbehaved and the useful reading is narrower: the *resource URL*
             // points somewhere this family does not go. That is a property of one
             // record, so a sibling resource on the same portal will usually work.
+            HttpError::RedirectDowngradedToPlaintext { .. } => failure.suggesting(
+                "This resource redirects from HTTPS into plaintext HTTP, so it was not \
+                 fetched. Retrying will not help. Try another resource on the same \
+                 dataset, or read the dataset's metadata for a direct link.",
+            ),
             HttpError::RedirectedOffAllowlist { .. } => failure.suggesting(
                 "This resource redirects to a host outside the Tunisian open-data family, \
                  so it was not fetched. Retrying will not help. Try another resource on \

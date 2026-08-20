@@ -169,3 +169,48 @@ async fn a_redirect_that_stays_on_the_allowlist_is_still_followed() {
         "the same-host redirect was not followed; the server only ever saw: {seen}"
     );
 }
+
+// The redirect *downgrade* rule is unit-tested in `src/tls.rs`
+// (`a_redirect_into_plaintext_is_a_downgrade_for_every_tls_host`) rather than here.
+//
+// Not for convenience: the hosts it governs are the ones the family knows, and none of
+// them can be served from a loopback listener — which has no certificate, so an
+// `https://127.0.0.1` start is impossible, and an `http://` start with a TLS-profile
+// client is refused by the gate before any redirect happens. What can be driven over a
+// socket is driven over a socket; what cannot is checked against the real host table and
+// says so.
+
+/// The plaintext gate must ask the URL's host, not the client's profile.
+///
+/// `PortalClient::for_host("dataportal.ins.tn", HostAllowlist::portal_family(), …)` — the
+/// construction `tn-ins-client` actually uses — yields a `PlaintextHttp` client carrying
+/// an allowlist that spans the whole family. The gate asked `self.tls_profile`, so that
+/// client was permitted to fetch **any** family host in the clear, including the one
+/// behind a pinned certificate. `TlsProfile::for_host` is the single table that decides
+/// which hosts serve no TLS; this makes the gate agree with it.
+#[tokio::test]
+async fn a_plaintext_client_may_not_fetch_a_tls_host_in_the_clear() {
+    let ins = PortalClient::for_host(
+        "dataportal.ins.tn",
+        HostAllowlist::portal_family(),
+        PortalClientConfig::default(),
+    )
+    .expect("the INS client builds");
+
+    // No request is made: the refusal happens before anything leaves the process.
+    let target = Url::parse("http://catalog.data.gov.tn/api/3/action/status_show").expect("url");
+    match ins.get_bytes(&target).await {
+        Err(HttpError::PlaintextNotPermitted { host }) => {
+            assert_eq!(host, "catalog.data.gov.tn");
+        }
+        other => panic!(
+            "a plaintext-profile client fetched a TLS-only host over http: {other:?}. The \
+             gate is reading the client's profile instead of the URL's host."
+        ),
+    }
+
+    // The converse — that the two hosts serving no TLS stay reachable over `http` — is
+    // asserted in `src/tls.rs`, against the host table itself. It cannot be asserted here
+    // without actually contacting `dataportal.ins.tn`, and an offline suite that reaches a
+    // portal is a live test wearing the wrong gate.
+}

@@ -40,10 +40,69 @@ would break the portal that redirects every URL to itself.
 API with no in-tree consumer, documented *"for tests"* with no test calling it. It is what
 these tests are built on.
 
+**The first version of this fix checked the host and not the scheme, and that gap is
+closed in the same Unreleased section rather than quietly.** A portal answering
+`https://catalog.data.gov.tn/…` with `Location: http://catalog.data.gov.tn/…` stays inside
+the allowlist by every test above and still moves the exchange onto the wire in the clear —
+and the `PlaintextNotPermitted` gate cannot catch it, because that check runs once, on the
+URL a caller supplied, before any hop. Which is the same failure this entry is about,
+reappearing one layer down in its own remedy. `HttpError::RedirectDowngradedToPlaintext`
+now refuses it, distinctly from the off-allowlist case because the host may be perfectly
+legitimate and only the transport changed.
+
+
 **The lesson is the one the security model keeps relearning**, and it is recorded there: a
 control that runs once, at the edge, does not survive a protocol that lets the other side
 choose what happens next. The comment proved the risk was understood; the enforcement was
 never written.
+
+### Fixed — four defects in `tn-http` that a read of the shipped code found
+
+None of these were found by a test failing. They came from reading the crate against what
+its own doc comments claim, which is the only way to find a defect whose shape is *the code
+and its description disagree* — and all four are that shape.
+
+**The 4xx excerpt was documented as redacted and was not.** `body_excerpt`'s doc comment
+has said *"a short, redacted excerpt"* since it was written; the code took the first 200
+characters verbatim, `Display` rendered them into the error message, and `mcp.rs` handed
+that to the model. So the one prompt-injection control this project has was bypassed by any
+portal able to answer 4xx — and the sanitisation conformance suite could not see it, because
+that suite checks *result assemblers* and this is the error path. `redact_excerpt` now
+strips control and bidirectional-override characters, collapses whitespace, and **then**
+truncates. That order is the point: cutting first and cleaning after lets a stripped prefix
+pull unseen bytes into view, which is its own test. It redacts formatting and does not
+pretend to detect intent — `SECURITY-MODEL.md` is explicit about not attempting that, and
+the test asserts the words survive.
+
+**`Retry-After` read one of the two forms RFC 9110 permits.** An HTTP-date —
+`Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`, exactly as legal as `3600` — failed
+`parse::<u64>()` and fell through to a one-second default. Both halves of that were wrong:
+the client hammered a service that had asked for an hour, and the error told the model the
+portal had asked for one second. Worse, `max_retry_after` exists precisely to refuse a wait
+that is too long, and it could never fire on that form, because the value had already been
+rewritten to one second before it was compared. Both forms are read now, a date already
+past is a zero wait rather than an underflow, and a value that is neither is reported as
+unreadable rather than invented.
+
+**`read_capped` built its transport errors with a literal `attempts: 1`.** A connection
+reset mid-body — the documented reason `opendata.interieur.gov.tn` has retries at all —
+reported *"after 1 attempt(s)"* however many had actually been made, with the true count
+sitting in a variable one stack frame up. The same defect shape this crate already fixed
+once for `CertificateRejected`.
+
+**The plaintext gate asked the client's profile instead of the URL's host.** A client is
+built with a profile chosen for one host, but the allowlist it carries spans the whole
+family — so `PortalClient::for_host("dataportal.ins.tn", HostAllowlist::portal_family(), …)`,
+which is how `tn-ins-client` builds, was a `PlaintextHttp` client permitted to fetch **any**
+family host in the clear, the pinned one included. `TlsProfile::for_host` is the table that
+decides which two hosts serve no TLS, and it was never consulted. Proved by a test that
+watches that exact client reach `http://catalog.data.gov.tn` before the fix.
+
+That last one and the redirect-downgrade rule above are the same question — *does this move
+the exchange into the clear* — so they are **one function**, `tls::would_downgrade`, called
+from both sides rather than two copies to keep in step. This crate has been bitten once
+already by a fact kept in two places that stopped agreeing; the caller's URL and a hop the
+portal chose get the identical rule, and a redirect gets no more latitude than a caller.
 
 ### Changed — two superseded drafts archived, and four specs that named things that do not exist
 

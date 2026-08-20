@@ -304,6 +304,37 @@ pub(crate) fn tuntrust_anchor() -> Result<rustls_pki_types::TrustAnchor<'static>
     })
 }
 
+/// Whether reaching this URL would move the exchange into the clear.
+///
+/// **The one place that decides**, called from both sides: the plaintext gate in
+/// `client.rs`, on the URL a caller supplied, and the redirect policy below, on a hop the
+/// portal chose. Those are the same question, and a redirect gets no more latitude than a
+/// caller — so they are not two rules that must be kept in step, they are one function.
+///
+/// For a host the family knows, the per-host table decides; for anything else the profile
+/// this client was built with does. That fallback is not a loophole: production
+/// allowlists are built from those same lists, so it is unreachable with any of them, and
+/// reaching it means a caller deliberately supplied a narrower allowlist of their own —
+/// which is what [`crate::HostAllowlist::from_hosts`] is for, and what the loopback tests
+/// in `tests/redirect_allowlist.rs` use.
+///
+/// A free function rather than a closure body because `reqwest::redirect::Attempt` cannot
+/// be constructed outside `reqwest` — so the policy cannot be called from a test, and the
+/// decision inside it would otherwise be reachable only by serving TLS on loopback. This
+/// is the part worth checking against the real host table, and it is checked below.
+pub(crate) fn would_downgrade(scheme: &str, host: &str, client_profile: TlsProfile) -> bool {
+    if scheme != "http" {
+        return false;
+    }
+    let known = crate::allowlist::api_hosts().contains(&host)
+        || crate::allowlist::resource_hosts().contains(&host);
+    if known {
+        !TlsProfile::for_host(host).is_plaintext()
+    } else {
+        !client_profile.is_plaintext()
+    }
+}
+
 /// How many redirects to follow before giving up, unchanged from `Policy::limited(5)`.
 ///
 /// The count was never the weak part; see [`build_client`].
@@ -437,11 +468,24 @@ pub(crate) fn build_client(
     // point: by the time a response exists the request has already been sent, and for
     // SSRF the request *is* the damage.
     let redirect_allowlist = allowlist.clone();
+    let redirect_profile = profile;
     let redirect = reqwest::redirect::Policy::custom(move |attempt| {
         if attempt.previous().len() >= MAX_REDIRECTS {
             return attempt.stop();
         }
-        if redirect_allowlist.check(attempt.url()).is_ok() {
+        // Two questions, because the host is only half of it. A redirect from
+        // `https://catalog.data.gov.tn/…` to `http://catalog.data.gov.tn/…` stays on the
+        // allowlist and still moves the exchange into the clear — and the
+        // `PlaintextNotPermitted` gate in `client.rs` sees only the URL the caller
+        // supplied, so it never runs on a hop. The first version of this policy checked
+        // the host alone and let that through.
+        let permitted = redirect_allowlist.check(attempt.url()).is_ok();
+        let downgraded = would_downgrade(
+            attempt.url().scheme(),
+            attempt.url().host_str().unwrap_or_default(),
+            redirect_profile,
+        );
+        if permitted && !downgraded {
             return attempt.follow();
         }
         // Read both hosts out before consuming `attempt`.
@@ -451,6 +495,9 @@ pub(crate) fn build_client(
             .and_then(|u| u.host_str().map(str::to_owned))
             .unwrap_or_else(|| "the request".to_owned());
         let to = attempt.url().host_str().unwrap_or("<no host>").to_owned();
+        if downgraded {
+            return attempt.error(HttpError::RedirectDowngradedToPlaintext { from, to });
+        }
         attempt.error(HttpError::RedirectedOffAllowlist { from, to })
     });
 
@@ -758,6 +805,46 @@ mod tests {
             "the anchor's key must be the vendored certificate's, unmodified"
         );
         assert_eq!(anchor.subject, straight_from_the_certificate.subject);
+    }
+
+    /// The redirect downgrade rule, against the real host table.
+    ///
+    /// Checked here rather than over a socket because the hosts that matter are the ones
+    /// the family knows, and none of them can be served from a loopback listener. The
+    /// allowlist half of the same policy *is* driven end to end, in
+    /// `tests/redirect_allowlist.rs`.
+    #[test]
+    fn a_redirect_into_plaintext_is_a_downgrade_for_every_tls_host() {
+        // The three profiles that mean "this host serves TLS", one host each.
+        for host in [
+            "catalog.data.gov.tn",      // Pinned
+            "catalog.agridata.tn",      // TunTrust
+            "www.environnement.gov.tn", // Standard
+        ] {
+            assert!(
+                would_downgrade("http", host, TlsProfile::Standard),
+                "{host} serves TLS; a redirect to http:// is a downgrade"
+            );
+            // And the client's own profile must not be able to excuse it — this is the
+            // exact confusion the plaintext gate had, where a PlaintextHttp client was
+            // permitted to reach every family host in the clear.
+            assert!(
+                would_downgrade("http", host, TlsProfile::PlaintextHttp),
+                "{host} serves TLS, and a plaintext client must not make that acceptable"
+            );
+            assert!(
+                !would_downgrade("https", host, TlsProfile::Standard),
+                "{host} over https is not a downgrade"
+            );
+        }
+
+        // The two hosts that genuinely serve no TLS must stay reachable.
+        for host in ["www.openculture.gov.tn", "dataportal.ins.tn"] {
+            assert!(
+                !would_downgrade("http", host, TlsProfile::Standard),
+                "{host} serves no TLS at all; refusing it takes the portal offline"
+            );
+        }
     }
 
     #[test]

@@ -39,6 +39,25 @@ pub enum HttpError {
         to: String,
     },
 
+    /// A portal answered with a redirect from HTTPS into the clear.
+    ///
+    /// Distinct from [`Self::RedirectedOffAllowlist`] because the host may be perfectly
+    /// legitimate — the *transport* is what changed. A portal that answers
+    /// `https://…` with `Location: http://…` on its own hostname stays inside the
+    /// allowlist and moves the exchange onto the wire unencrypted, and the
+    /// [`Self::PlaintextNotPermitted`] gate never sees it: that check runs on the URL a
+    /// caller supplied, once, before any hop.
+    ///
+    /// Only the two hosts that serve no TLS at all may be reached over `http`, and they
+    /// are decided by [`crate::TlsProfile::for_host`] rather than named here.
+    #[error("{from} redirected to `{to}` over plaintext HTTP, downgrading the transport")]
+    RedirectDowngradedToPlaintext {
+        /// The host that answered with the redirect.
+        from: String,
+        /// The host it pointed at, over `http`.
+        to: String,
+    },
+
     /// A URL that cannot be checked against the allowlist at all.
     #[error("url has no host and cannot be checked against the allowlist: {url}")]
     UrlMissingHost {

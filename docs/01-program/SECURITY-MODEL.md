@@ -171,6 +171,34 @@ refused **and that the server was never asked for the target**. Restoring
 edge, does not survive a protocol that lets the other side choose what happens next. The
 comment proved the risk was understood; the enforcement was never written.
 
+#### And the first fix checked the host but not the scheme
+
+Same day, one layer down, and worth recording because of where it was found: not by a test,
+but by reading the new code against what it claimed.
+
+A portal answering `https://catalog.data.gov.tn/…` with
+`Location: http://catalog.data.gov.tn/…` passes every assertion in the paragraph above. The
+host never leaves the allowlist. What leaves is the encryption — and the
+`PlaintextNotPermitted` gate cannot catch it, because that gate runs once, on the URL a
+caller supplied, before any hop. Which is precisely the failure this whole section is
+about, reappearing inside its own remedy.
+
+`HttpError::RedirectDowngradedToPlaintext` refuses it, kept distinct from the off-allowlist
+case because the host may be entirely legitimate and only the transport changed.
+
+**The rule is one function, not two copies.** `tls::would_downgrade` is called by the
+redirect policy and by the caller-URL gate alike, because they ask the same question and a
+hop the portal chose deserves no more latitude than a URL a caller supplied. Writing it
+twice is how the two would drift, and this repository has a standing habit of finding facts
+kept in two places that have stopped agreeing.
+
+Fixing that seam surfaced a third defect of the same family: the caller-URL gate had been
+asking `self.tls_profile` rather than the URL's host, so a `PlaintextHttp` client carrying
+the family-wide allowlist — which is how `tn-ins-client` is built — was permitted to fetch
+**every** family host in the clear, the pinned one included. One table,
+`TlsProfile::for_host`, decides which hosts serve no TLS; now both callers ask it.
+
+
 ## Portal file parsing guidance
 Where portals expose XLSX, HTML, or similar files, parse them in small, isolated modules and reject malformed or oversized input early.
 
