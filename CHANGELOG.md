@@ -11,6 +11,9 @@ check**. Roughly half of what follows is guards that could not fail, figures tha
 disagreed with each other, and reasons that had stopped being true — found by sweeping for
 the shape rather than by tripping over an instance.
 
+**Not published.** `v0.5.0` was tagged locally and its push was refused with HTTP 403, the
+same block that has held `v0.1.0` through `v0.4.0`. See *the tag-ref 403* below.
+
 ### Fixed — three defects in this changelog, and one in the script that reads it
 
 Cutting the version turned up four things, three of them in the notes themselves.
@@ -77,24 +80,31 @@ document had been stating on its own.
 
 ### Changed — three things the tree asserted that are no longer true (#65)
 
-**The tag-ref 403 is gone.** `RELEASE.md` recorded, as a 2026-08-16 measurement, that
-creating a tag returns HTTP 403 — and asked the reader to treat it as a deliberate
-guardrail and **not route around it**. `tag.yml`'s header gave the same rationale for its
-own existence. Re-measured 2026-08-20, `git push --dry-run --porcelain origin
-refs/tags/v0.4.0` completes the `git-receive-pack` handshake and reports `[new tag]`,
-exit 0.
+**The tag-ref 403 is not gone, and a `--dry-run` saying so is the trap.**
 
-Stated precisely, because that is the value of the measurement: the handshake is exactly
-where the 403 landed, at the transport layer, before ref negotiation, so its completing is
-real evidence. What a dry run cannot show is whether a server-side tag-protection rule
-would reject the actual update — those run on the real receive. The *delete* case
-`RELEASE.md` also recorded was not re-measured, because deleting a ref is destructive.
-**The symptom is gone, the cause was never confirmed, and nothing explains why it lifted.**
+This entry originally claimed the block had lifted, on the strength of `git push --dry-run
+--porcelain origin refs/tags/v0.4.0` completing and reporting `[new tag]`, exit 0. **That
+was wrong**, and pushing `v0.5.0` for real a few hours later refused with `HTTP 403` and
+landed nothing.
 
-`tag.yml` is kept — the 403 could return, and a maintainer without tag rights still needs a
-route — but its header now says it is the *more* blocked of the two paths: it needs an
-Actions runner, and none has been allocated since 2026-08-06, so it has never once
-executed.
+The mechanism, traced with `GIT_TRACE_CURL`:
+
+| | Requests | Result |
+|---|---|---|
+| `--dry-run` | `GET /info/refs?service=git-receive-pack` | **200 OK**, prints `[new tag]`, exits 0 |
+| real push | the same `GET`, then `POST /git-receive-pack` | GET **200**, POST **403 Forbidden** |
+
+A dry run performs the ref advertisement and computes locally what *would* happen. It
+**never sends the POST carrying the ref update**, which is the request that is refused — so
+it reports success on a push that cannot happen, and would do so however firmly the tag
+were protected. It was never evidence about this at all; it exercises a request that was
+never blocked.
+
+The 2026-08-16 measurement stands unchanged, and `RELEASE.md` and `tag.yml` say so again,
+now with the reason a dry run cannot test it. `tag.yml`'s rationale is valid — it is the
+route around a refusal `GITHUB_TOKEN` is not subject to — but it has still never executed,
+because it needs a runner and none has been allocated since 2026-08-06. **Both routes to a
+published tag are shut**: the direct push by the 403, the workflow by the runner shortage.
 
 **`tls.rs` said "Both HTTPS profiles use the platform verifier". There are three, and the
 one it omitted does the opposite.** `TlsProfile::TunTrust` supplies a hand-built

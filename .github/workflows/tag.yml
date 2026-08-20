@@ -1,21 +1,22 @@
 name: Tag a release
 
 # Cutting a tag is normally `git push origin v1.2.3` from a maintainer's
-# machine. This was written because the environment this project is developed
-# from could not do that: tag refs returned HTTP 403 while branch pushes were
-# accepted, so a workflow using GITHUB_TOKEN could push what that path would
-# not.
+# machine. This exists because the environment this project is developed from
+# cannot do that: its git proxy returns HTTP 403 on tag refs, while accepting
+# branch pushes. A workflow using GITHUB_TOKEN can push what that path will not.
 #
-# THAT RATIONALE NO LONGER HOLDS. Re-measured 2026-08-20, `git push --dry-run
-# origin refs/tags/v0.4.0` completes the receive-pack handshake and reports
-# `[new tag]`. See `docs/04-ops-reference/RELEASE.md` for what that does and
-# does not prove.
+# Confirmed again 2026-08-20 by pushing `v0.5.0` for real: the `POST
+# /git-receive-pack` is refused with 403 and nothing lands.
 #
-# Kept rather than deleted, for two reasons. The 403 could return — nothing
-# here explains why it lifted — and a maintainer without push rights on tags
-# still needs a route. But it is now the *more* blocked of the two: it needs an
-# Actions runner, and none has been allocated to this repository since
-# 2026-08-06, so it has never once executed. Push the tag directly first.
+# A note for whoever checks this next: `git push --dry-run` reports success on
+# that same ref, and it is not evidence. A dry run issues only the `GET
+# /info/refs?service=git-receive-pack` advertisement — 200 OK — and then works
+# out locally what would happen. It never sends the POST that carries the ref
+# update, which is the request that 403s. Earlier on 2026-08-20 this header
+# briefly claimed the block had lifted, on exactly that mistake.
+#
+# This workflow has still never executed: it needs an Actions runner, and none
+# has been allocated since 2026-08-06. Both routes to a published tag are shut.
 #
 # It creates the tag and stops. `release.yml` takes over from the tag push and
 # does the building, signing and publishing.

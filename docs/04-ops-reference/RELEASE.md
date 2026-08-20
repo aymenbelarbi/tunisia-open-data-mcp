@@ -20,38 +20,55 @@ git tag -a v0.4.0 -m "v0.4.0" && git push origin v0.4.0
 
 Everything after the tag push is automatic.
 
-### The tag-ref 403, and its state today
+### The tag-ref 403 — still there, and why a dry run says otherwise
 
-**Re-measured 2026-08-20: the transport-level block is gone.**
+**Measured 2026-08-20, by actually trying it.** Pushing `v0.5.0` was refused:
 
 ```
-$ git push --dry-run --porcelain origin refs/tags/v0.4.0
-*	refs/tags/v0.4.0:refs/tags/v0.4.0	[new tag]        # exit 0
+$ git push origin refs/tags/v0.5.0
+error: RPC failed; HTTP 403 curl 22 The requested URL returned error: 403
+fatal: the remote end hung up unexpectedly
 ```
 
-Stated precisely, because the precision is the whole value of the measurement.
-A dry run completes the `git-receive-pack` handshake and reports what the
-server said it would do with the ref. That handshake is **exactly where the 403
-used to land** — at the transport layer, before any ref negotiation — so its
-completing is real evidence that the block has lifted. What a dry run cannot
-tell you is whether a server-side tag-protection rule would reject the actual
-update, because those run on the real receive. And the *delete* case recorded
-below was not re-measured, because deleting a ref is destructive.
+Nothing landed — `git ls-remote --tags origin` is still empty. Branch pushes to `main`
+continue to succeed.
 
-What was measured on **2026-08-16**, and is kept because it is what three
-prepared versions were held back by: pushing a commit to an existing branch
-succeeded, creating a new branch succeeded, creating a tag returned **HTTP
-403**, and deleting any ref returned 403 too. A host- or network-level rule
-could not tell those apart — same request, same endpoint — so something read
-the refspec.
+**`git push --dry-run` is not evidence about this, and reporting it as such was a mistake
+made earlier the same day.** The two paths issue different requests:
 
-Four versions were prepared without publishing: `v0.1.0`, `v0.2.0`, `v0.3.0`
-and `v0.4.0`. `v0.2.0` was never tagged even locally.
+| | Requests | Result |
+|---|---|---|
+| `git push --dry-run origin refs/tags/v0.5.0` | `GET /info/refs?service=git-receive-pack` | **200 OK**, prints `[new tag]`, exits 0 |
+| `git push origin refs/tags/v0.5.0` | the same `GET`, then `POST /git-receive-pack` | GET **200**, POST **403 Forbidden** |
 
-`.github/workflows/tag.yml` was written for that case, and it is now the *more*
-blocked of the two routes: it needs an Actions runner, and none has been
-allocated to this repository since 2026-08-06. Pushing the tag directly is
-worth trying first. Dispatch it with the version
+A dry run performs the ref advertisement and then computes locally what *would* happen. It
+**never sends the POST that carries the ref update** — which is the request that is
+refused. So it reports success on a push that cannot happen, and it would do so no matter
+how firmly the tag were protected.
+
+Do not use `--dry-run` to test whether a ref may be pushed here. It answers a different
+question.
+
+The rest of the 2026-08-16 measurement stands: pushing a commit to an existing branch
+succeeds, creating a new branch succeeds, creating a tag returns **HTTP 403**, and deleting
+any ref returns 403 too. A host- or network-level rule could not tell those apart — same
+endpoint, same method — so something reads the refspec inside the POST body. That points at
+a repository tag-protection rule or a GitHub App `contents` permission, both visible only
+in settings. Treat it as a deliberate guardrail on agent-created tags rather than a fault,
+and do not route around it.
+
+Five versions have now been prepared without publishing: `v0.1.0`, `v0.2.0`, `v0.3.0`,
+`v0.4.0` and `v0.5.0`. `v0.2.0` was never tagged even locally; the others exist as local
+tags and the remote has none.
+
+`.github/workflows/tag.yml` exists for that case: dispatch it with the version (no leading
+`v`) and it creates and pushes the tag with `GITHUB_TOKEN`, which the refusing path is not
+in front of.
+
+**But it is currently blocked too**, and by the other problem: it needs an Actions runner,
+and none has been allocated to this repository since 2026-08-06, so it has never once
+executed. Both routes to a published tag are shut — the direct push by the 403, the
+workflow by the runner shortage. Dispatch it with the version
 (no leading `v`) and it creates and pushes the tag with `GITHUB_TOKEN`, which
 the proxy is not in the path of. It refuses two things, both because a tag is
 permanent the moment it exists:
