@@ -77,7 +77,7 @@ impl CachePolicy {
 
 /// The TTL table from `docs/06-runbooks/cache-refresh.md`.
 ///
-/// These are the runbook's defaults, kept in one place so nine servers cannot
+/// These are the runbook's defaults, kept in one place so eight servers cannot
 /// drift apart on them. They are **not** portal business rules — a server that
 /// knows better is free to build its own [`CachePolicy`] — but leaving them
 /// unwritten would guarantee nine slightly different answers to "how long is a

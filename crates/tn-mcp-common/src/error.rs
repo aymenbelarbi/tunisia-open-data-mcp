@@ -409,7 +409,7 @@ mod tests {
     ///
     /// Table-driven on purpose: a new variant added without a decision here
     /// fails to compile the match in `as_str`, and a variant classified wrongly
-    /// fails this test rather than degrading nine servers silently.
+    /// fails this test rather than degrading eight servers silently.
     const EXPECTED: &[(ToolErrorKind, bool)] = &[
         (ToolErrorKind::InvalidArguments, true),
         (ToolErrorKind::UnknownTool, true),

@@ -744,3 +744,111 @@ fn the_superseded_coverage_figure_appears_only_where_its_correction_is_recorded(
          reached fourteen places, including what every client is told on connect."
     );
 }
+
+/// Every tool the family serves must be findable in the README.
+///
+/// The count guards above check the *numbers* and passed while this was wrong.
+/// `README.md` § 7 is headed "all thirty-five tools" over
+/// `#### tn-opendata-mcp (20 tools)`, and both numerals are correct — the golden
+/// surface holds exactly 35, split 20/6/5/4. What they cannot see is that the
+/// table underneath held seventeen rows plus a note about `search` and `fetch`,
+/// and **`find_agricultural_cooperatives` appeared nowhere in the file at all**.
+/// A shipped tool that no reader of the README can discover, behind two
+/// perfectly accurate headings.
+///
+/// So this asks the question the numerals cannot: is each name *there*. Matched
+/// backticked, because that is how the README writes a tool name, and matching
+/// bare would let the prose word "search" satisfy the check for the tool.
+///
+/// It carries no weight for `search` and `fetch` themselves — they are
+/// documented once collectively rather than per server, and their names are
+/// common enough that the assertion is nearly free. That is stated rather than
+/// worked around: the twenty-seven distinctive names are what this defends.
+#[tokio::test]
+async fn every_tool_the_family_serves_appears_in_the_readme() {
+    let surfaces = surfaces().await;
+    let readme = include_str!("../../../README.md");
+
+    let mut missing = Vec::new();
+    for surface in &surfaces {
+        for tool in &surface.tools {
+            let name = &tool.name;
+            if !readme.contains(&format!("`{name}`")) {
+                missing.push(format!("{} {name}", surface.server));
+            }
+        }
+    }
+
+    assert!(
+        missing.is_empty(),
+        "these tools ship and the README never names them:\n{}\n\n\
+         § 7 is the reference a reader is pointed at. A tool absent from it is a \
+         tool nobody outside this repository knows exists.",
+        missing.join("\n")
+    );
+}
+
+/// No source comment may claim more servers than `servers/` holds.
+///
+/// The prose guards above walk markdown only, so five Rust doc comments put the
+/// figure at **one more than the tree holds** — in `tn-cache`, `tn-http` and
+/// three `tn-mcp-common` modules, including the rationale for the instructions
+/// text every client is sent — for as long as there have been eight.
+///
+/// Only counts *larger* than the real one are refused, which is the same
+/// asymmetry the noun guard above uses and for the same reason: "four servers"
+/// is a true statement about a subset and flagging it would make this a guard
+/// people delete. Ordinals are untouched, so `archive_readme.rs`'s "a ninth
+/// server would have shipped an archive holding nine binaries" — a
+/// counterfactual, and the reason that guard exists — still reads as written.
+#[test]
+fn no_source_comment_claims_more_servers_than_the_tree_holds() {
+    let root = tn_conformance::root();
+    let real = std::fs::read_dir(root.join("servers"))
+        .expect("servers/ exists")
+        .filter_map(Result::ok)
+        .filter(|e| e.path().is_dir())
+        .count();
+    assert!(
+        real > 1,
+        "found {real} server directories — the walk is broken"
+    );
+
+    let mut files = Vec::new();
+    tn_conformance::rust_sources(&root, &mut files);
+    assert!(
+        files.len() > 50,
+        "only {} Rust files found — the walk is broken",
+        files.len()
+    );
+
+    let mut offenders = Vec::new();
+    for file in &files {
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        for (number, line) in text.lines().enumerate() {
+            let lower = line.to_lowercase();
+            for wrong in (real + 1)..=24_usize {
+                for phrase in [
+                    format!("{wrong} servers"),
+                    format!("{} servers", spelled(wrong)),
+                ] {
+                    if lower.contains(&phrase) {
+                        offenders.push(format!(
+                            "{}:{}: `{phrase}`",
+                            file.strip_prefix(&root).unwrap_or(file).display(),
+                            number + 1
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
+    assert!(
+        offenders.is_empty(),
+        "these comments claim more servers than exist — `servers/` holds {real}:\n{}",
+        offenders.join("\n")
+    );
+}

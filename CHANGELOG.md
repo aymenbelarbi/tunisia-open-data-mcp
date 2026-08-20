@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Fixed — a shipped tool no reader of the README could find (#65)
+
+`README.md` § 7 is headed *"all thirty-five tools"* over `#### tn-opendata-mcp (20 tools)`.
+**Both numerals are correct** — the golden surface holds exactly 35, split 20/6/5/4. The
+table underneath held seventeen rows plus a note about `search` and `fetch`, and
+**`find_agricultural_cooperatives` appeared nowhere in the file at all.** A shipped tool
+that nobody outside this repository could discover, sitting behind two perfectly accurate
+headings.
+
+The count guards could not see it. `documented_counts.rs` asserts the README *contains*
+the strings `(20 tools)` and `thirty-five tools`, and never looks at what is underneath —
+so the number and the list were free to disagree. `every_tool_the_family_serves_appears_in_the_readme`
+now asks the question the numerals cannot: is each name there. Backticked, because that is
+how the README writes a tool name and matching bare would let the prose word "search"
+satisfy the check for the tool.
+
+**And the same gap in the other direction.** Those guards walk markdown only, so five Rust
+doc comments put the server count at one more than `servers/` holds — `tn-cache`,
+`tn-http`, and three `tn-mcp-common` modules including the rationale for the instructions
+text every client is sent. `no_source_comment_claims_more_servers_than_the_tree_holds`
+walks the Rust sources and refuses counts larger than the real one. Only larger: "four
+servers" is a true statement about a subset, and ordinals are untouched, so
+`archive_readme.rs`'s *"a ninth server would have shipped an archive holding nine
+binaries"* — a counterfactual, and the reason that guard exists — still reads as written.
+
+Both proved by reproducing what they forbid: deleting the README row, restoring a "nine
+servers" comment, and breaking each walk fail the named test and only that test.
+
 ### Fixed — a ban justified by a defect that was fixed three days later (#65)
 
 `datastore_search_sql` was recorded on 2026-08-01 as returning HTTP 500 with a 39 KB HTML

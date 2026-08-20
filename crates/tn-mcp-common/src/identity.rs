@@ -55,7 +55,7 @@ impl ServerIdentity {
 
     /// Guidance shown to the model before it calls anything.
     ///
-    /// Worth spending words on. Nine servers in this family are read-only over
+    /// Worth spending words on. Eight servers in this family are read-only over
     /// portals of very uneven quality, and a model that knows that up front
     /// asks better questions than one that discovers it through failures.
     #[must_use]
