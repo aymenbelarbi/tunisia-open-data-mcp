@@ -4,6 +4,7 @@
 //! mapping lives in the client crate rather than in `tn-mcp-common`.
 
 use tn_mcp_common::{ToolErrorKind, ToolFailure};
+use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::error::CkanError;
 
@@ -20,7 +21,17 @@ impl From<CkanError> for ToolFailure {
             return http.into();
         }
 
-        let message = error.to_string();
+        // Cleaned, because `CkanError::Api`'s `Display` is
+        // `"{portal} rejected {action}: {message}"` and `message` is the portal's own
+        // string. It goes into a `ToolFailure`, which `mcp.rs` hands to the model — so a
+        // portal able to control its own error text could put control characters and
+        // instructions into a string the model reads, on any call it chose to reject.
+        //
+        // The sanitisation conformance suite could not see this: that suite checks result
+        // *assemblers*, and this is the error path. `tn-http` had the identical gap in its
+        // 4xx `body_excerpt`, found the same day. The sibling crate `tn-ckan-server`
+        // sanitises exactly this class of string on every success path.
+        let message = Sanitiser::new(Budget::default()).text(&error.to_string());
         let kind = match &error {
             CkanError::Api { error_type, .. } => {
                 let is_missing = error_type

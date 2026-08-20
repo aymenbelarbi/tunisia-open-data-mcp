@@ -670,9 +670,15 @@ impl InterieurMcpServer {
                 returned,
                 next_offset,
                 datasets,
-                available_types: distinct(&rows, |r| r.dataset_type.as_ref()),
-                available_categories: distinct(&rows, |r| r.category.as_ref()),
-                available_producers: distinct(&rows, |r| r.producer.as_ref()),
+                // Cleaned, like the identical strings six lines above. These three are
+                // whole-catalogue facet lists built from the same `dataset_type`,
+                // `category` and `producer` fields that `datasets` runs through
+                // `clean.optional` — so one response carried the same portal text both
+                // sanitised and raw, and the raw copy is the one a caller reads to decide
+                // what to filter on.
+                available_types: distinct(&rows, |r| r.dataset_type.as_ref(), &mut clean),
+                available_categories: distinct(&rows, |r| r.category.as_ref(), &mut clean),
+                available_producers: distinct(&rows, |r| r.producer.as_ref(), &mut clean),
                 source_page: LISTING_PAGE.to_owned(),
             },
             "interieur",
@@ -1254,8 +1260,15 @@ fn division_sources<'a>(
 }
 
 /// Distinct values of one field across the catalogue, sorted.
-fn distinct(rows: &[DatasetSummary], of: fn(&DatasetSummary) -> Option<&String>) -> Vec<String> {
-    let mut values: Vec<String> = rows.iter().filter_map(of).cloned().collect();
+fn distinct(
+    rows: &[DatasetSummary],
+    of: fn(&DatasetSummary) -> Option<&String>,
+    clean: &mut Sanitiser,
+) -> Vec<String> {
+    // Deduplicated **after** cleaning: two values differing only in a stripped control
+    // character are one value to a caller, and leaving the duplicate in would offer a
+    // filter option that matches nothing.
+    let mut values: Vec<String> = rows.iter().filter_map(of).map(|v| clean.text(v)).collect();
     values.sort_unstable();
     values.dedup();
     values

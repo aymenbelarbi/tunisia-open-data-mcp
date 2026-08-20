@@ -28,6 +28,7 @@
 //! at the call sites, which is where the cache is.
 
 use tn_mcp_common::{Caveat, ToolErrorKind, ToolFailure};
+use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::error::TabularError;
 use crate::limits::IngestLimits;
@@ -35,7 +36,11 @@ use crate::table::{Cell, HeaderConfidence, TabularTable};
 
 impl From<TabularError> for ToolFailure {
     fn from(error: TabularError) -> Self {
-        let message = error.to_string();
+        // Cleaned, because `TabularError::Malformed`'s `detail` is whatever the parser
+        // said, and the parsers quote the file: `calamine` names the missing zip entry,
+        // and a workbook chooses its own entry names. `NoSuchSheet` echoes sheet names
+        // for the same reason. This message goes into a `ToolFailure` the model reads.
+        let message = Sanitiser::new(Budget::default()).text(&error.to_string());
 
         // Every variant here is a property of the *file*, so all of them reach
         // the model rather than becoming opaque protocol errors. None is

@@ -354,6 +354,62 @@ region or a `filters` key. Sending a model to re-check the one component known t
 is worse than saying nothing. When the selection has more than one part, the caveat now
 names all of them and says to vary one at a time.
 
+### Fixed — P0: the sanitisation audit had never looked at the failure path
+
+The 2026-08-04 audit that put a `Sanitiser` in twenty-two tools looked at **result
+assemblers** — what a tool returns when it succeeds — and the conformance suite it left
+behind has held that line since. A tool *failure* is also a string the model reads, and
+nothing checked those at all.
+
+Of the four `impl From<E> for ToolFailure` conversions in the workspace, **three passed
+portal-authored text straight through**:
+
+- **`tn-http`** put the first 200 bytes of any 4xx response body into the message, under a
+  doc comment calling it *"a short, redacted excerpt"*. Fixed earlier the same day; it is
+  what started this.
+- **`tn-ckan-client`** rendered `CkanError::Api` as `"{portal} rejected {action}:
+  {message}"`, where `message` is CKAN's own string — reachable on any call a portal chose
+  to reject, on all four portals.
+- **`tn-tabular`** rendered parser messages, and parsers quote the file: `calamine` names
+  the zip entry it could not find, and a workbook names its own entries.
+
+Each was written by someone who knew the rule. The suite could not see any of them,
+because the rule was written about the success path and the failure path is a different
+function in a different file.
+
+**`ERROR_PATHS`** is now a ledger beside `ASSEMBLERS`, recording for each conversion
+whether its `Display` can carry portal text, where that text is cleaned, and the field
+that makes it necessary. Cleaning need not happen in the conversion —`tn-http` redacts at
+construction, in `client.rs`, which is *earlier* and therefore better, because the raw
+bytes never enter the error value at all — so the ledger names a file and a needle rather
+than assuming one place.
+
+The half that makes it durable is `every_conversion_is_in_the_ledger`, which scans the
+crates for `impl From<…> for ToolFailure` and fails on one nobody has classified. Absent
+from the ledger is exactly what all three defects looked like. It matches the impl header
+only, never a doc comment discussing one — `tn-mcp-common`'s `error.rs` explains at length
+why a blanket impl was rejected, and counting that sentence is the mistake the live-suite
+scheduling guard made twice.
+
+### Fixed — P1: three more places where the same string was cleaned and not cleaned
+
+All three carry portal text past a `Sanitiser` that is already in the function.
+
+- **`interieur_server.rs`** ran `dataset_type`, `category` and `producer` through
+  `clean.optional` for the `datasets` list, and the **same fields** raw through `distinct`
+  into `available_types`, `available_categories` and `available_producers` — six lines
+  apart in one struct literal. The raw copy is the one a caller reads to decide what to
+  filter on. Now deduplicated *after* cleaning, so two values differing only by a stripped
+  control character do not appear as two filter options, one of which matches nothing.
+- **`catalog.rs::access_hint`** interpolated the portal's `format` into *"Format `{other}`
+  is neither DataStore-queryable nor…"*, eight lines above `summarise_resource` cleaning
+  that identical field into `format`.
+- **`rows.rs::not_queryable`**, the degradation path, put `format` into the answer raw,
+  interpolated it raw into `next_step`, and handed `finish` an empty caveat list — so the
+  result carried no `portal_sourced_text` label either. Every sibling outcome in that
+  module cleans and labels. This is the *common* case: roughly 96% of the national
+  catalog's resources are not in the DataStore.
+
 ### Changed — two superseded drafts archived, and four specs that named things that do not exist
 
 `Claude.md` has always said *"superseded drafts go in `docs/09-archive/`, which is created

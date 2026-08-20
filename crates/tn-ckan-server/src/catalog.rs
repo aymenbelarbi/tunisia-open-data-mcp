@@ -503,7 +503,7 @@ fn orphaned_host(url: &str) -> Option<(&'static str, &'static str)> {
 ///
 /// This is the sentence that decides the model's next call, so it names a tool
 /// rather than describing a situation.
-fn access_hint(resource: &Resource) -> String {
+fn access_hint(resource: &Resource, clean: &mut Sanitiser) -> String {
     if resource.datastore_active {
         return "Rows are queryable directly: use `query_tabular_dataset` with this \
                 resource_id."
@@ -538,9 +538,14 @@ fn access_hint(resource: &Resource) -> String {
         Some("PDF") => "PDF, which this server does not parse. There is no way to read \
                         rows from it here; look for another resource on the same dataset."
             .to_owned(),
+        // Cleaned, because `other` is the portal's string and this sentence is read by
+        // a model. `summarise_resource` sanitises the very same field eight lines below,
+        // into `format`; interpolating it raw here meant one struct carrying the same
+        // portal text both cleaned and not.
         Some(other) => format!(
-            "Format `{other}` is neither DataStore-queryable nor a supported tabular file, \
-             so rows cannot be read here. The download URL is provided as-is."
+            "Format `{}` is neither DataStore-queryable nor a supported tabular file, \
+             so rows cannot be read here. The download URL is provided as-is.",
+            clean.text(other)
         ),
         None => "The portal declares no format for this resource, so it cannot be parsed \
                  without downloading it blind. Treat the URL as a plain download."
@@ -565,7 +570,7 @@ pub(crate) fn summarise_resource(resource: &Resource, clean: &mut Sanitiser) -> 
         datastore_active: resource.datastore_active,
         size_bytes: resource.size_bytes(),
         url: resource.url.clone(),
-        access: access_hint(resource),
+        access: access_hint(resource, clean),
     }
 }
 
@@ -743,26 +748,36 @@ mod tests {
             created: None,
             extra: Default::default(),
         };
-        assert!(access_hint(&resource).contains("query_tabular_dataset"));
+        assert!(
+            access_hint(&resource, &mut Sanitiser::new(Budget::default()))
+                .contains("query_tabular_dataset")
+        );
 
         resource.datastore_active = false;
-        assert!(access_hint(&resource).contains("read_tabular_resource"));
+        assert!(
+            access_hint(&resource, &mut Sanitiser::new(Budget::default()))
+                .contains("read_tabular_resource")
+        );
 
         // PDF is 419 resources on the national catalog and readable by nothing
         // here, so the hint must not imply a retry will help.
         resource.format = Some("PDF".into());
-        let pdf = access_hint(&resource);
+        let pdf = access_hint(&resource, &mut Sanitiser::new(Budget::default()));
         assert!(pdf.contains("does not parse"), "{pdf}");
         assert!(!pdf.contains("read_tabular_resource"), "{pdf}");
 
         resource.format = None;
-        assert!(access_hint(&resource).contains("no format"));
+        assert!(
+            access_hint(&resource, &mut Sanitiser::new(Budget::default())).contains("no format")
+        );
 
         // A blank format string reaches the same arm as a missing one: the
         // national catalog really does publish resources with `format: ""`,
         // and "Format `` is neither…" tells the caller nothing.
         resource.format = Some("   ".into());
-        assert!(access_hint(&resource).contains("no format"));
+        assert!(
+            access_hint(&resource, &mut Sanitiser::new(Budget::default())).contains("no format")
+        );
     }
 
     /// A file on a host that serves nothing must not be advertised as readable.
@@ -791,7 +806,7 @@ mod tests {
             created: None,
             extra: Default::default(),
         };
-        let hint = access_hint(&resource);
+        let hint = access_hint(&resource, &mut Sanitiser::new(Budget::default()));
         assert!(hint.contains("not retrievable"), "{hint}");
         assert!(
             !hint.contains("read_tabular_resource"),
@@ -801,13 +816,19 @@ mod tests {
 
         // The same path on a host that works keeps the ordinary hint.
         resource.url = "https://catalog.agridata.tn/dataset/x/resource/y/download/a.csv".into();
-        assert!(access_hint(&resource).contains("read_tabular_resource"));
+        assert!(
+            access_hint(&resource, &mut Sanitiser::new(Budget::default()))
+                .contains("read_tabular_resource")
+        );
 
         // DataStore-active wins: the rows come from the portal's own API, not
         // from the file host, so a dead download host does not affect them.
         resource.url = "http://openbaladiati.tn/dataset/x/resource/y/download/a.csv".into();
         resource.datastore_active = true;
-        assert!(access_hint(&resource).contains("query_tabular_dataset"));
+        assert!(
+            access_hint(&resource, &mut Sanitiser::new(Budget::default()))
+                .contains("query_tabular_dataset")
+        );
     }
 
     /// Every orphaned host carries a reason, and the reason names what it answers.

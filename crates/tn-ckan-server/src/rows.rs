@@ -297,12 +297,18 @@ fn not_queryable(
     resource_id: &str,
     resource: &Resource,
 ) -> ResultEnvelope<QueryResult> {
+    // The degradation path serves portal-authored text like every other path, and was
+    // the one that did not say so: `format` went into the answer raw, was interpolated
+    // raw into `next_step`, and `finish` was handed an empty caveat list. Every sibling
+    // outcome in this module cleans and labels; this one is the common case, reached by
+    // roughly 96% of the national catalog's resources.
+    let mut clean = Sanitiser::new(Budget::default());
     let format = resource
         .format
         .as_deref()
         .map(str::trim)
         .filter(|f| !f.is_empty())
-        .map(str::to_ascii_uppercase);
+        .map(|f| clean.text(f).to_ascii_uppercase());
 
     let next_step = match format.as_deref() {
         Some("CSV" | "TSV" | "XLSX" | "XLS") => format!(
@@ -335,7 +341,13 @@ fn not_queryable(
         },
     };
 
-    finish(result, profile, None, Vec::new())
+    let mut caveats = vec![Caveat::PortalSourcedText];
+    if clean.changed() {
+        caveats.push(Caveat::PartialCoverage {
+            detail: Sanitiser::REMOVED.to_owned(),
+        });
+    }
+    finish(result, profile, None, caveats)
 }
 
 /// Download and parse a resource file.

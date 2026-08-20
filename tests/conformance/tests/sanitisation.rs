@@ -651,3 +651,187 @@ fn the_guard_would_notice_a_module_that_stopped_cleaning() {
     assert!(real.any_module_contains("Sanitiser"));
     assert!(real.any_module_contains("Caveat::PortalSourcedText"));
 }
+
+// ==================================================================== error paths
+//
+// # The blind spot this closes
+//
+// Everything above audits **result assemblers**: the code that builds what a tool returns
+// when it succeeds. That is where the twenty-two-tool audit of 2026-08-04 looked, and the
+// rule it enforces has held there since.
+//
+// A tool failure is also a string the model reads, and nothing checked those at all. On
+// 2026-08-20, of the four `impl From<E> for ToolFailure` conversions in the workspace,
+// **three passed portal-authored text straight through**:
+//
+// - `tn-http` put the first 200 bytes of any 4xx response body into the message. Its own
+//   doc comment called the field *"a short, redacted excerpt"*; nothing redacted it, so
+//   any portal able to answer 4xx could put control characters and instructions into a
+//   string the model reads.
+// - `tn-ckan-client` rendered `CkanError::Api` as `"{portal} rejected {action}:
+//   {message}"`, where `message` is CKAN's own — reachable on any call a portal chose to
+//   reject.
+// - `tn-tabular` rendered parser messages, and the parsers quote the file: `calamine`
+//   names the zip entry it could not find, and a workbook names its own entries.
+//
+// Each was written by someone who knew the rule. The suite above could not see any of
+// them, because the rule was written about the success path and the failure path is a
+// different function in a different file.
+//
+// # The shape
+//
+// The same one that has worked three times here: an explicit ledger, and a rule about it
+// that fails by naming what broke, plus a check that the ledger cannot fall behind the
+// tree. `every_conversion_is_in_the_ledger` scans for `impl From<…> for ToolFailure` and
+// fails on one nobody has classified — which is the half that makes the rest durable.
+
+/// One `impl From<E> for ToolFailure`.
+struct ErrorPath {
+    /// The error type converted.
+    error: &'static str,
+    /// The module holding the conversion.
+    conversion: &'static str,
+    /// Whether any variant's `Display` can carry text a portal wrote.
+    portal_text: bool,
+    /// Where that text is cleaned, and the needle proving it — file, needle.
+    ///
+    /// A list because cleaning does not have to happen in the conversion. `tn-http`
+    /// redacts at construction instead, in `client.rs`, which is *earlier* and therefore
+    /// better: the raw bytes never enter the error value at all.
+    cleaned_in: &'static [(&'static str, &'static str)],
+    /// The portal-authored field that makes it necessary, or why there is none.
+    because: &'static str,
+}
+
+const ERROR_PATHS: &[ErrorPath] = &[
+    ErrorPath {
+        error: "HttpError",
+        conversion: "crates/tn-http/src/mcp.rs",
+        portal_text: true,
+        cleaned_in: &[("crates/tn-http/src/client.rs", "fn redact_excerpt")],
+        because: "UpstreamClientError.body_excerpt is the portal's own 4xx response body",
+    },
+    ErrorPath {
+        error: "CkanError",
+        conversion: "crates/tn-ckan-client/src/mcp.rs",
+        portal_text: true,
+        cleaned_in: &[("crates/tn-ckan-client/src/mcp.rs", "Sanitiser::new")],
+        because: "CkanError::Api renders CKAN's own `message` field",
+    },
+    ErrorPath {
+        error: "TabularError",
+        conversion: "crates/tn-tabular/src/mcp.rs",
+        portal_text: true,
+        cleaned_in: &[("crates/tn-tabular/src/mcp.rs", "Sanitiser::new")],
+        because: "Malformed.detail is the parser's message, and parsers quote the file",
+    },
+];
+
+/// Every conversion that can carry portal text must clean it somewhere.
+#[test]
+fn every_error_path_that_reaches_the_model_cleans_portal_text() {
+    for path in ERROR_PATHS {
+        if !path.portal_text {
+            continue;
+        }
+        assert!(
+            !path.cleaned_in.is_empty(),
+            "{}: carries portal text ({}) and names nowhere that cleans it",
+            path.error,
+            path.because
+        );
+        for (file, needle) in path.cleaned_in {
+            let source = std::fs::read_to_string(repo_path(file))
+                .unwrap_or_else(|e| panic!("{}: cannot read {file}: {e}", path.error));
+            assert!(
+                source.contains(needle),
+                "{}: {file} no longer contains `{needle}`, so the portal text it is \
+                 responsible for cleaning ({}) now reaches the model raw",
+                path.error,
+                path.because
+            );
+        }
+    }
+}
+
+/// The ledger cannot fall behind the tree.
+///
+/// Without this, a fourth conversion added tomorrow is simply absent — and absent is what
+/// every one of the three defects above looked like.
+#[test]
+fn every_conversion_is_in_the_ledger() {
+    let mut found: BTreeSet<String> = BTreeSet::new();
+    for entry in walk(&repo_path("crates")) {
+        let Ok(source) = std::fs::read_to_string(&entry) else {
+            continue;
+        };
+        for line in source.lines() {
+            let line = line.trim();
+            // Only the impl header, never a doc comment discussing one — `error.rs` in
+            // `tn-mcp-common` explains at length why a blanket impl was rejected, and
+            // counting that sentence as a conversion is exactly the mistake the live-suite
+            // scheduling guard made twice.
+            if line.starts_with("impl From<") && line.contains("> for ToolFailure") {
+                let relative = entry
+                    .strip_prefix(repo_path(""))
+                    .unwrap_or(&entry)
+                    .to_string_lossy()
+                    .into_owned();
+                found.insert(relative);
+            }
+        }
+    }
+
+    assert!(
+        found.len() >= 3,
+        "only {} conversions found; the scan is broken, not the tree: {found:?}",
+        found.len()
+    );
+
+    let listed: BTreeSet<&str> = ERROR_PATHS.iter().map(|p| p.conversion).collect();
+    for file in &found {
+        assert!(
+            listed.contains(file.as_str()),
+            "{file} converts an error into a ToolFailure and is not in ERROR_PATHS. \
+             Add it, and say whether its Display can carry text a portal wrote — a \
+             message a model reads is as much an injection surface as a result field."
+        );
+    }
+    for path in ERROR_PATHS {
+        assert!(
+            found.contains(path.conversion),
+            "ERROR_PATHS names {}, which no longer holds a conversion",
+            path.conversion
+        );
+    }
+}
+
+/// Repo-relative path.
+fn repo_path(relative: &str) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(relative)
+}
+
+/// Every `.rs` file under a directory.
+fn walk(root: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                if path.file_name().is_some_and(|n| n == "target") {
+                    continue;
+                }
+                stack.push(path);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                out.push(path);
+            }
+        }
+    }
+    out
+}
