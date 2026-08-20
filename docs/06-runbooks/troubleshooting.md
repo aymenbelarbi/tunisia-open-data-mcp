@@ -196,7 +196,7 @@ today is a portal problem worth reporting, not the documented state.
 
 **This is the majority case, not a bug.** Only 3.7% of national-catalog resources are
 `datastore_active` (agridata is 62%). The correct behaviour is to return the download link
-and point at `readtabularresource`.
+and point at `read_tabular_resource`.
 
 If the tool returns an *error* instead of that structured response, the degradation path
 has regressed.
@@ -244,8 +244,15 @@ The code is reading `national_theme`, which is polluted with raw UUIDs and test 
 
 ---
 
-## industrie portal returns HTTP 500 on everything
+## industrie portal returns HTTP 503 on everything
 
-**Expected and permanent as of 2026-08-01.** Drupal 7 with a failed database; Apache is
-healthy but the application is not. The portal is parked — its 280 datasets are served
-through MCP-01. See `docs/02-server-specs/MCP-08-data-industrie-gov-tn-8.md`.
+**Expected as of 2026-08-17**, when it was last re-measured: 503 on every path, eleven
+consecutive times, with a 798-byte generic maintenance page. The portal is parked — the
+datasets are reachable through MCP-01, where `ministere-industrie` holds 221. See
+`docs/02-server-specs/MCP-08-data-industrie-gov-tn-8.md`.
+
+**A 500 here is now a change worth recording, not the documented state.** This section said
+*"HTTP 500 on everything … Drupal 7 with a failed database; Apache is healthy but the
+application is not"*, recorded 2026-08-01. Both halves were refuted on 2026-08-17: it is
+503, and `/robots.txt` returns 503 too, so nothing supports the "only the database"
+diagnosis. The cause is not observable from outside.

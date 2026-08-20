@@ -26,7 +26,7 @@ Locale prefixes (`/fr/api/3/action/`) work on all four but are unnecessary. **`/
 | `http://www.agridata.tn/api/3/action/` | Marketing CMS. Returns **HTTP 200 HTML for every path**, including nonexistent ones — worse than a 404 |
 | `http://data.transport.tn/api/3/action/` | Portal front-end. Returns 404; the API is on `catalogue-data.transport.tn` |
 | `http://www.openculture.gov.tn/apiaction/` | Does not exist (404). A typo for `/api/3/action/` |
-| `http://data.industrie.gov.tn/*` | Drupal 7 with a dead database. HTTP 500 on every path |
+| `http://data.industrie.gov.tn/*` | HTTP 503 on every path as of 2026-08-17; cause not observable from outside. The Drupal-with-a-dead-database reading was refuted |
 | `http://catalog.industrie.gov.tn` | Resolves (`193.95.63.137`); 301s each of its 20 resource URLs to itself — verified 2026-08-17 |
 
 ## CKAN Action API endpoints used
@@ -129,7 +129,7 @@ The three CKAN calls the client makes but no tool depends on — `organization_s
 
 Filters are **equality and full text only**. There are no comparisons — date ranges are
 filtered in this process, not upstream, because the SQL endpoint that would provide them
-is the one that returns HTTP 500.
+is the one this family refuses to open.
 
 ## DCAT export (data.gov.tn, agridata, openculture — **not** transport)
 

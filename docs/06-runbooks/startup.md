@@ -43,7 +43,7 @@ Per-portal binaries have no such fallback and should exit non-zero with the diag
 | HTTP 200 but non-JSON body from agridata | Pointed at `www.agridata.tn` instead of `catalog.agridata.tn` | Fix the base URL |
 | 404 from a CKAN action | Wrong prefix, or an `/en/` locale (only `fr`/`ar` exist) | Use `/api/3/action/` |
 | Connection reset on 443 | openculture and INS serve **HTTP only** | Expected; confirm the config declares plaintext deliberately |
-| HTTP 500, 276-byte body, industrie | Portal's database is dead | Expected. Portal is parked; use MCP-01 |
+| HTTP 503, 798-byte maintenance page, industrie | Portal is down; cause not observable from outside | Expected as of 2026-08-17. Portal is parked; use MCP-01 |
 | 502 from registre | Known flakiness — recovered after ~10 attempts during recon | Retry with backoff |
 
 ## Environment variables

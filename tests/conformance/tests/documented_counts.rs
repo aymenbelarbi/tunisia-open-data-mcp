@@ -852,3 +852,114 @@ fn no_source_comment_claims_more_servers_than_the_tree_holds() {
         offenders.join("\n")
     );
 }
+
+/// Figures superseded on 2026-08-20 must appear only where their correction is.
+///
+/// Same shape as `the_superseded_coverage_figure_appears_only_where_its_correction_is_recorded`
+/// above, and for the same reason: a narrow, high-signal ban on the exact strings
+/// that were wrong. Three of them, each a number that had been re-measured and
+/// whose old value survived somewhere nobody looked:
+///
+/// - **`39 datasets`** for the road-safety subset. Re-measured 2026-08-17 as
+///   **41**, recorded in `COMPATIBILITY.md` and in `decisions_live.rs`'s
+///   `was: 41` — and still `39` in the MCP-06 spec, in
+///   `interieur_server.rs`'s own module documentation, and in the
+///   re-verification document *dated the day the 41 was taken*, under a heading
+///   listing what that re-verification confirmed.
+/// - **`2,898`** for the national catalogue, against `2,897` in seventeen
+///   places including a unit-test assertion. Both `2,898`s were introduced
+///   inside the two commits titled *"corrected in all fourteen places"* — an
+///   unrelated digit changed while rewriting the cell beside it.
+/// - **`24 governorates`** for the collective-taxi dataset, which is Tunisia's
+///   governorate count and not this dataset's coverage. It contradicted its own
+///   module header two functions above it.
+///
+/// Walks Rust as well as markdown, because two of the three lived in source.
+/// `CHANGELOG.md` and the correction notes are reached the same way the guard
+/// above reaches them: by naming the files whose job is to record history.
+#[test]
+fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
+    /// Files whose purpose is to hold what a figure used to be.
+    const RECORDS_THE_CORRECTION: &[&str] = &[
+        "CHANGELOG.md",
+        "REVERIFY-2026-08-17.md",
+        "documented_counts.rs",
+    ];
+    /// The exact superseded string, and what replaced it.
+    const SUPERSEDED: &[(&str, &str)] = &[
+        (
+            "39 datasets",
+            "the road-safety subset is 41, re-measured 2026-08-17 across all 210 titles",
+        ),
+        (
+            "2,898",
+            "the national catalogue holds 2,897 datasets, as seventeen other places say",
+        ),
+        (
+            "1,251 lines across 24 governorates",
+            "the collective-taxi dataset covers 19 governorates; 24 is Tunisia's total",
+        ),
+    ];
+
+    fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.filter_map(Result::ok) {
+            let path = entry.path();
+            if path.is_dir() {
+                if path
+                    .file_name()
+                    .is_some_and(|n| n == "target" || n == ".git")
+                {
+                    continue;
+                }
+                walk(&path, out);
+            } else if path.extension().is_some_and(|e| e == "md" || e == "rs") {
+                out.push(path);
+            }
+        }
+    }
+
+    let root = tn_conformance::root();
+    let mut files = Vec::new();
+    walk(&root, &mut files);
+    assert!(
+        files.len() > 100,
+        "only {} files walked — the walk is broken and this guard checks nothing",
+        files.len()
+    );
+
+    let mut offenders = Vec::new();
+    for file in &files {
+        let name = file
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default();
+        if RECORDS_THE_CORRECTION.contains(&name) {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        for (number, line) in text.lines().enumerate() {
+            for (stale, correction) in SUPERSEDED {
+                if line.contains(stale) {
+                    offenders.push(format!(
+                        "{}:{}: `{stale}` — {correction}",
+                        file.strip_prefix(&root).unwrap_or(file).display(),
+                        number + 1
+                    ));
+                }
+            }
+        }
+    }
+
+    assert!(
+        offenders.is_empty(),
+        "superseded figures are back:\n{}\n\n\
+         Each was re-measured and corrected; a copy surviving somewhere is how the first \
+         one lasted three days inside a document written to record that it had changed.",
+        offenders.join("\n")
+    );
+}

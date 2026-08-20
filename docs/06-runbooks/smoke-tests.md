@@ -86,7 +86,7 @@ For each stdio binary, via the MCP inspector or an `examples/` client config:
 1. `tools/list` returns a deterministic, non-empty list.
 2. One discovery call succeeds against the live portal.
 3. **One call against a resource with `datastore_active: false`** returns the documented
-   graceful degradation — a download link and a pointer to `readtabularresource` — not an
+   graceful degradation — a download link and a pointer to `read_tabular_resource` — not an
    error. This is the majority path on the national catalog and the easiest thing to
    regress.
 

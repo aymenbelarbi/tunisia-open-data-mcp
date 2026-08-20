@@ -66,7 +66,7 @@ const ROWS_PER_RESOURCE: u32 = 500;
 
 /// The line window.
 ///
-/// The whole dataset is 1,251 lines across 24 governorates, so 200 is roughly
+/// The whole dataset is 1,251 lines across 19 governorates, so 200 is roughly
 /// "one governorate's worth" — the granularity a caller asking about taxi
 /// routes actually works at.
 const LINES: Window = Window::new(50, 200);
@@ -299,9 +299,11 @@ pub async fn find_lines(
     // names — they are data that lost its row — and a caller comparing these
     // against a well-formed table needs to know that.
     result = result.with_caveat(Caveat::UncertainHeader {
-        detail: "every resource in `taxis-collectifs` consumed its header row into its \
-                 column name, so there are no origin, destination or line-id fields. Each \
-                 line is one free-text description, returned verbatim and never split"
+        detail: "every queryable resource in `taxis-collectifs` consumed its header row \
+                 into its column name, so there are no origin, destination or line-id \
+                 fields. Each line is one free-text description, returned verbatim and \
+                 never split. Measured over the 20 that are DataStore-active; the 21st \
+                 is not, and was never examined"
             .to_owned(),
     });
     result = result.with_caveat(Caveat::PortalSourcedText);

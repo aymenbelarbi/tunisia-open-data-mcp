@@ -73,7 +73,7 @@ Use MCP-01 (`tn-datagovtn-mcp`). The harvested copies in `catalog.data.gov.tn` c
 normal CKAN metadata; only the resource download URLs point back at
 `openbaladiati.tn`. This matters for the **host allowlist**: the shared HTTP client must
 permit `openbaladiati.tn` and `app.openbaladiati.tn` as resource-download hosts, or
-`readtabularresource` will refuse a large slice of legitimate municipal data.
+`read_tabular_resource` will refuse a large slice of legitimate municipal data.
 
 ## 5. Re-check trigger
 

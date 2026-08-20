@@ -2,6 +2,68 @@
 
 ## Unreleased
 
+### Fixed — ten figures that disagreed with each other, and a ban so three cannot come back (#65)
+
+A sweep cross-checked every duplicated number in the tree. The larger half of the result is
+that the tree is consistent — `5,137`, `1,667`, `210` in 48 places, `274`/`264` in 23,
+`3.72%` / `192 of 5,157` in 17, and every piece of arithmetic checked sums. These are what
+it found that did not.
+
+**Road safety: 39 against 41.** Re-measured 2026-08-17 across all 210 catalogue titles as
+**41 datasets, 29 naming 2013 or earlier**. The superseded 39 survived in the MCP-06 spec,
+in `interieur_server.rs`'s own module documentation — *shipped code, on the very server
+that refuses the tool* — and, worst, in `REVERIFY-2026-08-17.md` as *"exactly 39 datasets"*,
+in the document dated the day the 41 was taken, under a heading listing what that
+re-verification had confirmed.
+
+**The national catalogue: 2,898 against 2,897.** `2,898` appeared exactly twice, against
+seventeen agreeing places including a unit-test assertion. Both were introduced *inside the
+two commits titled "DataStore coverage is 3.72%, not 7.5% — corrected in all fourteen
+places"* — an unrelated digit altered while rewriting the cell beside it.
+
+**industrie: HTTP 500 against 503.** `REVERIFY` refuted both halves of the recorded
+diagnosis on 2026-08-17 — it is 503 on every path, eleven consecutive times, and
+`/robots.txt` returns 503 too, so *"Apache is healthy and only the database is broken"* has
+nothing behind it. The refuted version was still in six living documents with no correction
+note: `KNOWN-LIMITATIONS.md`, `troubleshooting.md`, `startup.md`, `ENDPOINT-REFERENCE.md`,
+`PORTAL-MATRIX.md` and `endpoint-catalog.md`. The MCP-08 spec had its correction *below*
+the stale text, so a reader met the wrong version first; there is a forward pointer now.
+**And its re-check trigger had already fired** — *"if it ever returns anything other than
+the database error page"*, eight lines under a note saying the database error page is gone.
+
+**`taxi.rs` said 24 governorates**, contradicting its own module header two functions above
+(21 resources, 20 active) and `README.md` (19). 24 is Tunisia's governorate count, not this
+dataset's coverage.
+
+**MCP-02 still refused a tool that ships.** *"`listagriculturalcooperatives` is not built,
+and the number is why — the portal holds one cooperative dataset."* It holds 14 across 13
+governorates, and 16 under the tool's union; `cooperative` finds one because the portal
+titles them `mutuelle`. Sound reasoning applied to a count produced by asking the wrong
+word, which is what `decisions_live.rs` now exists to prevent.
+
+**Three unhedged "every one" claims**, all derived from a 20-URL-per-host probe. One is a
+caveat a model receives at runtime — `taxi.rs` told callers *"every resource in
+`taxis-collectifs`"* when the 21st is not DataStore-active and was never examined.
+`catalog.rs` had the correct phrasing all along.
+
+Plus `README.md` giving the industrie count two ways in one file (280 is a full-text hit
+count, 221 the organisation), its *"every figure above is a measurement"* claim narrowed to
+what it can carry, and `read_tabular_resource` written without underscores in three
+runbooks. The MCP-01 spec keeps `readtabularresource` — that is the prescribed name, and
+line 27 is the table mapping it to the shipped one.
+
+**A ban, in the style the tree already uses**, so the three most-copied of these cannot
+return: the exact superseded strings, walked over Rust as well as markdown because two of
+them lived in source. Proved by putting each back — every one fails the named test and
+names its file and line.
+
+**One correction to the plan this came from.** It said `decisions_live.rs`'s
+`Tolerance::Within(0.3)` "lets the stale figure pass" and should be narrowed. That
+conflates two things: the tolerance governs re-measurement of the *live* count, where ±30%
+on a ministry crawl is deliberate, and 39 is within 5% of 41 so no plausible tolerance
+would have caught it. A document disagreeing with a recorded decision is a documentation
+defect, and the ban above is what catches it. The tolerance is unchanged.
+
 ### Fixed — eight guards that could not fail, found by sweeping for the shape (#65)
 
 A tree-wide sweep for the defect this project keeps producing — *a claim outrunning its

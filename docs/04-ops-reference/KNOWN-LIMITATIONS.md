@@ -176,10 +176,18 @@ CKAN 2.5.3 is from 2016 and lacks much of the modern Action API surface.
 ## Portals that are unavailable
 
 ### MCP-08 industrie — dead
-Drupal 7 with a failed database; identical HTTP 500 on every path. Apache itself is
-healthy (`/robots.txt` returns a normal 403), so only the application is broken. The
-sibling `industrie.gov.tn` returns 503. **Parked.** Its 280 datasets are served through
-the national catalog.
+**HTTP 503 on every path**, with a 798-byte generic maintenance page: no `<title>`, no
+*Erreur de la base de données*, no Drupal fingerprint. Eleven consecutive 503s; no scheme,
+port, method, user-agent or `Host` header reaches anything else. **Parked.** The datasets
+are served through the national catalog — `text:industrie` matches 280, and the
+organisation `ministere-industrie` holds **221**.
+
+> **Corrected 2026-08-17.** This read *"Drupal 7 with a failed database; identical HTTP 500
+> on every path. Apache itself is healthy (`/robots.txt` returns a normal 403), so only the
+> application is broken."* **Both halves are refuted.** It is 503 everywhere, and
+> `/robots.txt` and `/sitemap.xml` return the same 503 — so nothing supports the claim that
+> the web server is up and only the database is down. The cause is no longer observable
+> from outside. See [`REVERIFY-2026-08-17.md`](../07-reference/REVERIFY-2026-08-17.md) § 1.4.
 
 ### MCP-10 openbaladiati — the domain no longer publishes municipal data
 Recorded as "WordPress, no machine-readable interface". **Both halves were wrong**, and the

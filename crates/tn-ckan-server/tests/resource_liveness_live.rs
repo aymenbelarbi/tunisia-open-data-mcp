@@ -49,7 +49,8 @@
 //!    `41.231.38.254` answers 503 on everything. Data that was published and is
 //!    now unreachable.
 //! 2. **The host is up and the paths are not.** `data.transport.tn` returns 200
-//!    at its root and 404 on all 276 of its download URLs — RECON already
+//!    at its root and 404 on every one of its download URLs sampled — 20 of
+//!    276, the per-host probe size — RECON already
 //!    recorded it as "a front-end that 404s every API path", and it 404s the
 //!    files too. `catalog.industrie.gov.tn` redirects each URL to itself.
 //! 3. **They were never files.** `www.marchespublics.gov.tn`'s 43 are

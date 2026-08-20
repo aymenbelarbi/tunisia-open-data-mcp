@@ -8,14 +8,14 @@ Quick comparison of every portal in the family. Reflects measured state as of 20
 
 | MCP | Source type | Reachable | Datasets | DataStore | Stateful cache | Main risk | Default stance |
 |---|---|---|---|---|---|---|---|
-| MCP-01 data.gov.tn | CKAN 2.9.7 | Yes, TLS pin needed | 2,898 | 3.7% | Low | broken cert chain; file-heavy catalog | **Core server** |
+| MCP-01 data.gov.tn | CKAN 2.9.7 | Yes, TLS pin needed | 2,897 | 3.7% | Low | broken cert chain; file-heavy catalog | **Core server** |
 | MCP-02 agridata | CKAN 2.10.4 | Yes | 1,132 | 62% | Medium | resource-map drift | Reuse CKAN core |
 | MCP-03 INS | Prognoz POX/XML | Yes, **HTTP only** | 78 cubes | n/a | Medium | XML parsing; an unrecognised dimension id returns the whole 29 MB cube as `Success` | Separate adapter |
 | MCP-04 transport | CKAN (host corrected) | Yes | 136 | partial | Medium | malformed upstream tables | CKAN + local index |
 | MCP-05 openculture | CKAN 2.5.3 | Yes, **HTTP only** | 328 | partial | Medium | 2016-era API surface; no TLS | CKAN core + capability gates |
 | MCP-06 interieur | Custom CakePHP | **Yes** — the 2026-08-15 failure was our own TLS profile, not the portal | 210 | none | Medium | TCP resets; HTML drift; a GET path records state | **`tn-interieur-mcp`** — built in M5 (#33) |
 | MCP-07 environnement | TYPO3 static files | Yes | 7 files | n/a | Low | parser/file safety | Shared `tabular` crate |
-| MCP-08 industrie | Drupal 7, dead DB | **No — HTTP 500** | 0 | n/a | n/a | portal offline | **Parked** |
+| MCP-08 industrie | down; cause not observable | **No — HTTP 503** | 0 | n/a | n/a | portal offline | **Parked** |
 | MCP-09 registre | Django | **No — transport failure after 5 attempts** (§ 6.2) | **6 (3 test, 0 open)** | none | Low | 502s; near-zero content | **No server built** — issue #34 |
 | MCP-10 openbaladiati | WordPress | Yes, no API | ~204 resources | n/a | n/a | no machine interface | **Parked** — via MCP-01 |
 

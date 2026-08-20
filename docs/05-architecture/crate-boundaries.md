@@ -153,7 +153,7 @@ Sample client configs, prompts, and local usage examples.
 
 This section used to propose a layout. The layout now exists, and where the two disagreed
 the proposal was wrong — nine crate names that were renamed, three binaries never built,
-a `fixtures/sql/` for an endpoint that returns HTTP 500, and a `validate-doc-tree.sh`
+a `fixtures/sql/` for an endpoint this family refuses to open, and a `validate-doc-tree.sh`
 whose real name is `check-docs.sh`.
 
 **The inventory lives in one place: [`repo-architecture.md`](./repo-architecture.md),

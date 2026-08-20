@@ -110,7 +110,12 @@ The industry portal publishes energy, mining, petroleum, industrial infrastructu
 ## 2. Base URLs and endpoints
 ### Status: dead
 
-`http://data.industrie.gov.tn` resolves to 193.95.68.142 and returns **HTTP 500 on every
+> **Read the 2026-08-17 correction below before this section.** The failure mode changed:
+> it is **HTTP 503** on every path now, with a generic maintenance page and no Drupal
+> signature. What follows is the 2026-08-01 measurement, kept because it is what the
+> parking decision was made on, and it can no longer be re-derived.
+
+`http://data.industrie.gov.tn` resolves to 193.95.68.142 and returned **HTTP 500 on every
 path** — `/`, `/index.php`, `/fr`, `/dataset`, `/user/login`, `/core/CHANGELOG.txt`, and
 all three CKAN prefixes — with an identical 276-byte body:
 
@@ -149,9 +154,15 @@ The sibling `http://www.industrie.gov.tn/` returns **503**, suggesting wider tro
 
 ### Re-check trigger
 
-If `http://data.industrie.gov.tn/` ever returns anything other than the database error
-page, re-run reconnaissance and decide deliberately whether a dedicated server is
-warranted, given that MCP-01 already serves this portal's content.
+If `http://data.industrie.gov.tn/` ever returns **anything other than a 503**, re-run
+reconnaissance and decide deliberately whether a dedicated server is warranted, given that
+MCP-01 already serves this portal's content.
+
+*This used to read "anything other than the database error page" — a condition that had
+already fired by the time it was read again: the database error page is gone, replaced by
+a generic 503, and the correction recording that sits eight lines above. A trigger whose
+condition has quietly been met is worse than no trigger, because it reads as still
+waiting.*
 
 ## 3. Data model
 ### If CKAN is confirmed

@@ -7,9 +7,12 @@
 //! divisions. **One is built and one is not, and both decisions come from
 //! counting the datasets rather than from the effort.**
 //!
-//! `get_road_safety_statistics` stays unbuilt: the subset is 39 datasets whose
-//! coverage ends in 2013 for thirteen of them, so a nationally-named, present-
-//! tense tool would answer from a decade-old fragment.
+//! `get_road_safety_statistics` stays unbuilt: the subset is **41 datasets, 29
+//! of them naming 2013 or earlier, and 2015 is the newest year any title
+//! names** — so a nationally-named, present-tense tool would answer from a
+//! decade-old fragment. Re-measured 2026-08-17 across all 210 catalogue titles;
+//! the 39 this said before was the first, unreproducible count.
+//! `decisions_live.rs` re-runs it rather than quoting it.
 //!
 //! `get_administrative_divisions` **is** built, and was refused until
 //! 2026-08-17 on the same reasoning applied to a wrong number — "the subset is

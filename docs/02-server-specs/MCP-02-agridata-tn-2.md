@@ -89,11 +89,26 @@ resource map is pinned, because the top fifteen resources cover barely half the 
 keyword classification is unreliable — `la-production-des-cereales` lands in "water" on a
 naive title match, since its columns mention irrigation.
 
-**`listagriculturalcooperatives` is not built, and the number is why.** The portal holds
-**one** cooperative dataset — *Sociétés Coopératives de Services Agricoles, Gouvernorat de
-Jendouba* — covering one governorate of 24. A nationally-named tool over a single
-governorate is the same defect as the climate constant: a confident answer from one sample.
-Its rows remain reachable through `query_tabular_dataset`.
+**`listagriculturalcooperatives` ships, under the name `find_agricultural_cooperatives`,
+and the number that refused it was a search artefact.**
+
+The refusal recorded here read: *the portal holds one cooperative dataset — Sociétés
+Coopératives de Services Agricoles, Gouvernorat de Jendouba — covering one governorate of
+24, and a nationally-named tool over a single governorate is a confident answer from one
+sample.* The premise was wrong. `cooperative` finds one dataset because the portal titles
+them **`mutuelle`**: SMSA, *Sociétés Mutuelles de Services Agricoles*. Re-measured
+2026-08-17, the subject is **14 datasets across 13 of 24 governorates, and 16 under the
+tool's four-term union**.
+
+The reasoning was sound and applied to a count produced by asking the wrong word — which
+is why `decisions_live.rs` now re-runs the counts that close decisions instead of quoting
+them. See #61 and `docs/01-program/COMPATIBILITY.md § MCP-02`.
+
+**Coverage is still regional rather than national, and the tool says so** in a caveat on
+every result, naming the producing organisation on each table. `GDA` — *Groupements de
+Développement Agricole* — is deliberately excluded: a different legal form, and adding it
+takes the subject from 16 datasets to 37, which is a different question wearing this
+one's name.
 
 Evidence: `fixtures/ckan/agridata_datastore_schemas.json` (the climate corpus) and
 `fixtures/ckan/agridata_domain_schemas.json` (crop and water), regenerable with

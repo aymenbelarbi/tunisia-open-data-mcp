@@ -813,7 +813,7 @@ branches. A name does not identify an indicator; the key does. Always
 
 | Portal | Covers | Size | DataStore coverage | Transport |
 |---|---|---|---|---|
-| [catalog.data.gov.tn](https://catalog.data.gov.tn) | National catalog; harvests the sector portals | 2,898 datasets | **192 of 5,157 — every resource, not a sample (3.7%)** | HTTPS (pinned intermediate) |
+| [catalog.data.gov.tn](https://catalog.data.gov.tn) | National catalog; harvests the sector portals | 2,897 datasets | **192 of 5,157 — every resource, not a sample (3.7%)** | HTTPS (pinned intermediate) |
 | [catalog.agridata.tn](https://catalog.agridata.tn) | Agriculture, water, fisheries; hourly climate stations | 1,132 datasets | **284 of 455 sampled (62%)** — best in the family | HTTPS |
 | [catalogue-data.transport.tn](https://catalogue-data.transport.tn) | Stops, collective taxi lines, GTFS | 136 datasets | not sampled | HTTPS |
 | [www.openculture.gov.tn](http://www.openculture.gov.tn) | Museums, festivals, heritage, libraries | 328 datasets | not sampled | ⚠️ **plain HTTP only** |
@@ -821,8 +821,11 @@ branches. A name does not identify an indicator; the key does. Always
 | [environnement.gov.tn](https://www.environnement.gov.tn/open-data) | Agency data inventories | 7 workbooks | n/a (plain website) | HTTPS |
 | [opendata.interieur.gov.tn](https://opendata.interieur.gov.tn) | Road safety, administrative divisions, municipal figures | 210 datasets | n/a (CakePHP, not CKAN) | HTTPS (pinned intermediate) |
 
-Every figure above is a measurement with a date, not an estimate — see
-[`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md).
+Every figure above is a measurement with a date rather than an estimate, and where a
+column says **not sampled** that is the honest answer rather than a gap — see
+[`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) and
+[`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md), which re-ran them
+and records what changed.
 
 The interior ministry is the newest row, and it spent a fortnight recorded here as
 unreachable on the strength of a failure that turned out to be this client's own TLS
@@ -832,7 +835,9 @@ profile rather than the portal's — see `KNOWN-LIMITATIONS.md`. It is served by
 **Not covered:** `registre.data.gov.tn`, which holds 6 records of which 3 are test data.
 `data.industrie.gov.tn` is down entirely (Drupal 7 with a failed database) and
 `catalog.industrie.gov.tn` answers HTTP 301 to its own URL, an infinite redirect loop
-measured 2026-08-16; its 280 datasets are reachable through the national catalog.
+measured 2026-08-16. Its datasets are reachable through the national catalog: the
+organisation `ministere-industrie` holds **221**, and a `text:industrie` full-text search
+matches 280 — a hit count, not a provenance count, and the two are not interchangeable.
 
 ---
 

@@ -31,7 +31,7 @@
 //!
 //! | Allowlisted host | Resources | Answers |
 //! |---|---|---|
-//! | `openbaladiati.tn` | 900 | HTTP 404, every one |
+//! | `openbaladiati.tn` | 900 | HTTP 404 on every one of the 20 probed |
 //! | `app.openbaladiati.tn` | 294 | nothing — NXDOMAIN from its own nameservers |
 //! | `data.transport.tn` | 276 | HTTP 404, though its root answers 200 |
 //! | `www.marchespublics.gov.tn` | 43 | HTTP 404; these are `.php?…` pages, not files |

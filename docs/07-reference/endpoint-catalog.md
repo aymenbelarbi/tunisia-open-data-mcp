@@ -20,7 +20,7 @@
 | environnement | `https://www.environnement.gov.tn/fileadmin/Contenu/inventaire_donnees/` |
 | interieur | `https://opendata.interieur.gov.tn/fr/datas/index` |
 | registre | `https://registre.data.gov.tn/fr/inventaire/jeux-de-donnees` |
-| industrie | *dead — HTTP 500 on every path* |
+| industrie | *down — HTTP 503 on every path, re-measured 2026-08-17* |
 
 <!-- refuted-endpoint-documented: this file references endpoints that live probing
      proved wrong, and explains why. See docs/07-reference/RECON-2026-08.md. -->
