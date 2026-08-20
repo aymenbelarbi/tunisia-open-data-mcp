@@ -623,6 +623,14 @@ that array by position and there is nowhere to put a caveat. Each of the three b
 age to `_cannot_report_staleness` with the reason beside it, so the gap is a decision and
 not an oversight repeated. `fetch` carries `metadata` and does report it.
 
+**The sixth site was half-fixed, and fixing the other five is what exposed it.**
+`read_tabular_resource` has attached `Caveat::Stale` since it was written — one of the two
+that read the freshness at all — and that was only half: the caveat said the file was hours
+old while `retrieved_at`, two fields away, said it had just been fetched. Correcting the
+five that said nothing left this the only place in the tree contradicting itself **inside a
+single answer**, which is a worse state than either half alone. It goes through
+`from_cache` now, so the caveat and the timestamp come from one fact and cannot disagree.
+
 `tests/conformance/tests/cache_freshness.rs` is the ledger, in the shape that has worked
 several times here: `CACHE_SITES` records what each file caches and the needle proving it
 reads the freshness, and `every_get_or_refresh_is_in_the_ledger` scans the crates and fails

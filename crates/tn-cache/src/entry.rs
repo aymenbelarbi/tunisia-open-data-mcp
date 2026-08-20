@@ -78,6 +78,13 @@ impl<T> Cached<T> {
     ///
     /// Named to be conspicuous in review: dropping the freshness is exactly how
     /// a stale answer gets presented as a current one.
+    ///
+    /// It happened anyway, five times, without this — `cached.value` is an ordinary field
+    /// access and needs no conspicuous name. `tests/conformance/tests/cache_freshness.rs`
+    /// is what catches it now: every `get_or_refresh` caller is in a ledger, and each must
+    /// contain the read. A caller reaching for this instead would be listed there and
+    /// would carry no acceptable needle, so it fails — which is the intended outcome, and
+    /// the reason this stays rather than being deleted for having no in-tree consumer.
     #[must_use]
     pub fn into_value_ignoring_freshness(self) -> T {
         self.value

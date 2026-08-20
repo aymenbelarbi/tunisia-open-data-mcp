@@ -289,7 +289,9 @@ pub(crate) async fn query_rows(
         },
     };
 
-    Ok(finish(result, profile, None, caveats))
+    // `None`: this path queries the DataStore directly and caches nothing, so there is
+    // no age to report and stating one would be its own invention.
+    Ok(finish(result, profile, None, caveats, None))
 }
 
 /// The degradation path: a structured answer, not a failure.
@@ -348,7 +350,7 @@ fn not_queryable(
             detail: Sanitiser::REMOVED.to_owned(),
         });
     }
-    finish(result, profile, None, caveats)
+    finish(result, profile, None, caveats, None)
 }
 
 /// Download and parse a resource file.
@@ -419,12 +421,10 @@ pub async fn read_tabular(
         })
         .await?;
 
+    // Handed to `finish` rather than pushed here, so the caveat and the timestamp come
+    // from the one fact and cannot disagree.
+    let stale_age = table.freshness.stale_age();
     let mut caveats = Vec::new();
-    if let tn_cache::Freshness::Stale { age } = table.freshness {
-        caveats.push(Caveat::Stale {
-            age_seconds: age.as_secs(),
-        });
-    }
     let table = table.value;
 
     // Truncation and header confidence are properties of the table, so the
@@ -478,7 +478,7 @@ pub async fn read_tabular(
     // `Some(&url)`: this is the URL the bytes actually came from, which on a
     // harvested resource is a different host — and sometimes a different
     // scheme — from the portal that named it.
-    Ok(finish(result, profile, Some(&url), caveats))
+    Ok(finish(result, profile, Some(&url), caveats, stale_age))
 }
 
 /// A PDF resource's text.
@@ -594,7 +594,8 @@ pub async fn read_pdf(
         source_url: redact_url(&url),
     };
 
-    Ok(finish(result, profile, Some(&url), caveats))
+    // The PDF path downloads on every call and caches nothing, so there is no age.
+    Ok(finish(result, profile, Some(&url), caveats, None))
 }
 
 /// File extensions that are not top-level domains, for [`host_is_really_a_filename`].
@@ -737,6 +738,7 @@ fn finish<T>(
     profile: &PortalProfile,
     fetched: Option<&Url>,
     mut caveats: Vec<Caveat>,
+    stale_age: Option<std::time::Duration>,
 ) -> ResultEnvelope<T> {
     if profile.is_plaintext() {
         note_plaintext(&mut caveats, profile.host());
@@ -752,8 +754,22 @@ fn finish<T>(
         || catalog::action_url(profile, "datastore_search"),
         redact_url,
     );
-    ResultEnvelope::for_portal(data, profile.id.as_str(), source, SystemClock.now_unix())
-        .with_caveats(caveats)
+    // `from_cache` rather than `for_portal`, and this was the **last** site to get it.
+    //
+    // `read_tabular_resource` has attached `Caveat::Stale` since it was written — it is
+    // one of the two that read the freshness at all — and that was still only half of it:
+    // the caveat said the file was hours old while `retrieved_at`, two fields away, said
+    // it had just been fetched. Fixing the five sites that said nothing left this one as
+    // the only place in the tree contradicting itself inside a single answer, which is a
+    // worse state than either half alone.
+    ResultEnvelope::from_cache(
+        data,
+        profile.id.as_str(),
+        source,
+        SystemClock.now_unix(),
+        stale_age,
+    )
+    .with_caveats(caveats)
 }
 
 /// Record that `host` was reached over plain HTTP, once per host.
@@ -941,6 +957,7 @@ mod tests {
             &PortalProfile::of(PortalId::DataGovTn),
             Some(&url),
             Vec::new(),
+            None,
         );
 
         assert!(
@@ -970,6 +987,7 @@ mod tests {
             &PortalProfile::of(PortalId::DataGovTn),
             Some(&url),
             Vec::new(),
+            None,
         );
         assert!(envelope.caveats.is_empty(), "{:?}", envelope.caveats);
     }
@@ -986,6 +1004,7 @@ mod tests {
             &PortalProfile::of(PortalId::Openculture),
             Some(&url),
             Vec::new(),
+            None,
         );
 
         let plaintext = envelope
@@ -1163,6 +1182,60 @@ mod tests {
         assert!(
             !Arc::ptr_eq(&first, &other),
             "two hosts shared one client, so they share a rate limit that is per-host"
+        );
+    }
+
+    /// A stale table must not be dated from the answer.
+    ///
+    /// This module has attached `Caveat::Stale` since it was written — one of only two
+    /// that read the freshness at all — and that was half of it: the caveat said the file
+    /// was hours old while `retrieved_at`, two fields away, said it had just been
+    /// fetched. Fixing the five modules that said nothing left this the only place in the
+    /// tree contradicting itself inside one answer, which is worse than either half.
+    #[test]
+    fn a_stale_table_is_dated_from_the_fetch_and_carries_the_caveat() {
+        let url = Url::parse("https://catalog.data.gov.tn/dataset/x/download/y.csv").expect("url");
+        let age = std::time::Duration::from_secs(7_200);
+
+        let stale = finish(
+            (),
+            &PortalProfile::of(PortalId::DataGovTn),
+            Some(&url),
+            Vec::new(),
+            Some(age),
+        );
+        let fresh = finish(
+            (),
+            &PortalProfile::of(PortalId::DataGovTn),
+            Some(&url),
+            Vec::new(),
+            None,
+        );
+
+        assert!(
+            stale
+                .caveats
+                .iter()
+                .any(|c| matches!(c, Caveat::Stale { age_seconds } if *age_seconds == 7_200)),
+            "no Caveat::Stale: {:?}",
+            stale.caveats
+        );
+        assert_ne!(
+            stale.source.retrieved_at, fresh.source.retrieved_at,
+            "a two-hour-old table dated itself the same as one fetched now"
+        );
+        assert!(
+            stale.source.retrieved_at < fresh.source.retrieved_at,
+            "the stale answer dated itself later than the fresh one: {} vs {}",
+            stale.source.retrieved_at,
+            fresh.source.retrieved_at
+        );
+        assert!(
+            !fresh
+                .caveats
+                .iter()
+                .any(|c| matches!(c, Caveat::Stale { .. })),
+            "a freshly fetched table claimed to be stale"
         );
     }
 }

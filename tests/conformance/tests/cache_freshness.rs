@@ -49,9 +49,10 @@ struct CacheSite {
     caches: &'static str,
     /// The needle proving this file **reads** the freshness off the `Cached`.
     ///
-    /// `freshness.stale_age()` for the sites that hand it to `from_cache`, or
-    /// `Freshness::Stale` for the one that matches on it directly. Both are acceptable;
-    /// discarding it is not.
+    /// `freshness.stale_age()` at every site. There were two forms while `rows.rs` still
+    /// matched on `Freshness::Stale` directly — which was the shape that attached the
+    /// caveat and left `retrieved_at` alone, so once that was fixed the second form had
+    /// no remaining use. One needle, because there is now one way to do it.
     ///
     /// The receiver is part of the needle on purpose. The first version of this looked
     /// for `stale_age` alone — which also matches the *parameter* of every
@@ -67,8 +68,11 @@ const CACHE_SITES: &[CacheSite] = &[
     CacheSite {
         file: "crates/tn-ckan-server/src/rows.rs",
         caches: "parsed tabular files",
-        surfaces: "Freshness::Stale",
-        reaches_the_caller: "Caveat::Stale on the read_tabular_resource envelope",
+        surfaces: "freshness.stale_age()",
+        reaches_the_caller: "ResultEnvelope::from_cache via rows::finish. This site \
+                             attached Caveat::Stale from the day it was written and still \
+                             dated the answer `now`, so the caveat and the timestamp \
+                             contradicted each other two fields apart",
     },
     CacheSite {
         file: "crates/tn-html-crawl/src/environnement_server.rs",
