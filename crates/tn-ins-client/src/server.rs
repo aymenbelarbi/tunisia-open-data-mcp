@@ -197,10 +197,33 @@ pub struct ObservationArgs {
     /// Keys, not names: names repeat across branches of a seven-level tree, so
     /// a name does not identify an indicator.
     pub indicators: Vec<String>,
-    /// Region element key, from `search_ins_indicators` on the region
-    /// dimension. Omit for the national total.
+    /// Region element key, from `search_ins_indicators` on the region dimension.
+    ///
+    /// **Omitting this does not reliably mean "the national total".** It sends no region
+    /// constraint, and what the portal does with that is per-cube. Measured 2026-08-20:
+    /// on `C_NSO` the answer comes back with `RDS_DICT_REGIONS_NSO: "0"` — Tunisie, the
+    /// national total, exactly as the old wording here promised. On `OBJ6943049` the same
+    /// omission returns **all 31 regions**. This said "Omit for the national total"
+    /// flatly, and for the second cube that was a wrong instruction, not an imprecise
+    /// one.
+    ///
+    /// When a region expands, it appears in `stratified_by` and the result carries a
+    /// caveat. Name a key here to be certain.
     #[serde(default)]
     pub region: Option<String>,
+    /// Any other dimension of the cube, as `dimension id` to `element key`.
+    ///
+    /// Call `describe_ins_cube` for the ids and what each is for, then
+    /// `search_ins_indicators` with that `dimension` for its element keys.
+    ///
+    /// **Omitting one does not mean "the total".** The portal answers with every
+    /// combination of the elements you did not constrain, so a cube stratified by sex and
+    /// age band returns one figure per (sex, age) pair per period rather than one figure
+    /// per period. Measured on `OBJ6943049`, *Projection de la population*: one indicator,
+    /// no other filters, **9,774 observations across 31 years — 54 per year**. The result
+    /// says so in a caveat when it happens, and this is how to stop it happening.
+    #[serde(default)]
+    pub filters: Option<std::collections::BTreeMap<String, String>>,
     /// First year, as `yyyy`. Both bounds or neither.
     #[serde(default)]
     pub from_year: Option<String>,
@@ -227,11 +250,31 @@ pub struct ObservationResult {
     pub declared_period: Option<crate::catalogue::DeclaredPeriod>,
     /// How many observations the portal returned, before any truncation.
     pub count: usize,
+    /// Dimensions that varied across the result and were not constrained.
+    ///
+    /// Empty in the ordinary case. When it is not, the observations are a **cross
+    /// product**, not a time series: several figures share each period and differ only in
+    /// their `coordinates`. Reading the first value for a year as *the* value for that
+    /// year would then be wrong, which is why this is a field and a caveat rather than
+    /// something a caller has to notice.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub stratified_by: Vec<StratifyingDimension>,
     /// The values, each carrying its own attribution.
     ///
     /// The type makes that structural: `AttributedSeries` has no constructor
     /// that skips attribution, so a tool cannot emit a bare number.
     pub observations: crate::observations::AttributedSeries,
+}
+
+/// A dimension the answer is split across.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct StratifyingDimension {
+    /// Dimension id, to pass back in `filters`.
+    pub id: String,
+    /// What it is, from the cube — `Genre`, `Tranche d'âge`.
+    pub name: String,
+    /// How many distinct elements of it appear in this result.
+    pub distinct_elements: usize,
 }
 
 /// This portal's token in a document id.
@@ -540,7 +583,26 @@ impl InsMcpServer {
                 )
             })?;
 
+        // An empty list is not "no filter", it is *every* indicator. The argument has
+        // always been documented "At least one" and nothing enforced it, so `indicators:
+        // []` sailed through every guard below — `validate_against` has no dimension to
+        // object to — and asked for the whole cube: 251,141 observations and 29 MB on
+        // `C_NSO`, which is the exact response `validate_against` exists to prevent.
+        if args.indicators.iter().all(|i| i.trim().is_empty()) {
+            return Err(ToolFailure::new(
+                ToolErrorKind::InvalidArguments,
+                "`indicators` must name at least one indicator key",
+            )
+            .suggesting(
+                "Call `search_ins_indicators` for keys. An empty list is not a request for \
+                 the default; it is a request for the entire cube, which this portal will \
+                 answer with tens of megabytes.",
+            ));
+        }
+
         let mut selection = crate::observations::Selection::new(&cube.id);
+        let mut constrained: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+        constrained.insert(indicator_dimension.clone());
         for indicator in &args.indicators {
             selection = selection.with(&indicator_dimension, indicator);
         }
@@ -556,7 +618,18 @@ impl InsMcpServer {
                         format!("cube `{cube_id}` has no region dimension to filter on"),
                     )
                 })?;
+            constrained.insert(region_dimension.clone());
             selection = selection.with(region_dimension, region);
+        }
+
+        // Any other dimension the caller named. Validated below against the cube's own
+        // list, by the same check that catches a mistyped region dimension.
+        for (dimension, element) in args.filters.iter().flatten() {
+            if element.trim().is_empty() {
+                continue;
+            }
+            constrained.insert(dimension.clone());
+            selection = selection.with(dimension.clone(), element.clone());
         }
 
         // Belt and braces: the dimensions above came from the cube, so this
@@ -598,6 +671,45 @@ impl InsMcpServer {
             .data(&selection, period)
             .await
             .map_err(to_failure)?;
+
+        // # Which dimensions the answer is actually split across
+        //
+        // Every dimension left unconstrained is expanded by the portal, and the response
+        // is the cross product. Measured on `OBJ6943049`, *Projection de la population*
+        // (dimensions: Régions, indicator, **Genre**, **Tranche d\'âge**): one indicator
+        // key, no other filters, **9,774 observations over 31 years — 54 per year**, all
+        // flattened into one series whose only distinguishing marks are opaque numeric
+        // coordinates. A model reading the first figure for 2014 as *the* population in
+        // 2014 gets an age band.
+        //
+        // Detected from what came back rather than from the cube's shape: a dimension
+        // that is declared but happens to hold one element does not split anything, and
+        // saying it did would be a caveat that cries wolf on 71 of the 78 cubes.
+        let stratified_by: Vec<StratifyingDimension> = {
+            let mut seen: std::collections::BTreeMap<&str, std::collections::BTreeSet<&str>> =
+                std::collections::BTreeMap::new();
+            for observation in &series.observations {
+                for (dimension, element) in &observation.coordinates {
+                    seen.entry(dimension.as_str())
+                        .or_default()
+                        .insert(element.as_str());
+                }
+            }
+            seen.into_iter()
+                .filter(|(id, elements)| {
+                    elements.len() > 1 && !constrained.contains(<&str>::clone(id))
+                })
+                .map(|(id, elements)| StratifyingDimension {
+                    id: id.to_owned(),
+                    name: cube
+                        .dimensions
+                        .iter()
+                        .find(|d| d.id == id)
+                        .map_or_else(|| id.to_owned(), |d| d.name.clone()),
+                    distinct_elements: elements.len(),
+                })
+                .collect()
+        };
 
         // One extra request, and only when there is nothing to report. It buys
         // the difference between "widen your window" and "that indicator does
@@ -651,12 +763,32 @@ impl InsMcpServer {
         let budget = Budget::default();
         let (attributed, truncated) = attributed.truncate_to(budget.max_rows);
 
+        // Rendered before `result` takes ownership: the caveat is about the same fact,
+        // and the field is the machine-readable half of it.
+        let stratification_caveat = (!stratified_by.is_empty()).then(|| {
+            let named = stratified_by
+                .iter()
+                .map(|d| format!("`{}` ({}, {} values)", d.id, d.name, d.distinct_elements))
+                .collect::<Vec<_>>()
+                .join(", ");
+            Caveat::PartialCoverage {
+                detail: format!(
+                    "these observations are split across {named}, which were not \
+                     constrained — so several figures share each period and differ only in \
+                     their coordinates. Reading one figure as the value for its period \
+                     would be wrong. Pass `filters` with an element key for each of those \
+                     dimensions to get a single series."
+                ),
+            }
+        });
+
         let result = ObservationResult {
             cube: cube.id.clone(),
             indicator_dimension,
             outcome: outcome.clone(),
             declared_period: cube.declared_period,
             count,
+            stratified_by,
             observations: attributed,
         };
 
@@ -675,12 +807,28 @@ impl InsMcpServer {
                 });
             }
             crate::observations::Outcome::NoSuchSelection => {
+                // Names the whole selection, not the indicator. The old wording blamed
+                // the indicator key alone — including on a call whose indicator had just
+                // been resolved successfully out of the dimension elements a few lines
+                // above, and whose region or `filters` key was the empty one. Sending a
+                // model to re-check the one part that is known good is worse than saying
+                // nothing.
+                let named = if args.region.is_some() || args.filters.is_some() {
+                    "this combination of indicator, region and filters has no data at any \
+                     period. Any one of them can be the empty part: a key that is a \
+                     grouping node rather than a measurable leaf returns nothing, and so \
+                     does a real key with no data for the others. Vary one at a time."
+                } else {
+                    "this indicator has no data at any period; the key may be a grouping \
+                     node rather than a measurable leaf"
+                };
                 envelope = envelope.with_caveat(Caveat::PartialCoverage {
-                    detail: "this selection has no data at any period; the indicator key may \
-                           be a grouping node rather than a measurable leaf"
-                        .to_owned(),
+                    detail: named.to_owned(),
                 });
             }
+        }
+        if let Some(caveat) = stratification_caveat {
+            envelope = envelope.with_caveat(caveat);
         }
         if let Some(caveat) = truncated {
             envelope = envelope.with_caveat(caveat);

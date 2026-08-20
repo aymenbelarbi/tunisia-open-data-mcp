@@ -290,6 +290,70 @@ somebody else's trimming was one line away and that dependency was nowhere writt
 Recorded as a latent edge removed, not a bug fixed. Investigating it is what turned up the
 `,,` defect above, which is real.
 
+### Fixed — P0: INS observations were a cross product presented as a series
+
+`get_ins_observations` constrained the indicator dimension, and the region dimension when
+one was given. **Every other dimension of the cube was left unconstrained**, and this
+portal answers an unconstrained dimension by expanding it — so the response is the cross
+product, flattened into one list.
+
+**Measured 2026-08-20 on `OBJ6943049`, *Projection de la population*** — dimensions
+`Régions`, indicator, `Genre`, `Tranche d'âge`. One indicator key, three years, no other
+filters: **1,782 observations**, 54 sharing each year, distinguished only by opaque
+numeric coordinates like `OBJ6943089: 27968549`. A model reading the first figure for 2014
+as *the* projected population gets one age band of one sex in one region, with nothing in
+the answer marking it as such. This is not an edge case: **71 of the portal's 78 cubes**
+carry Custom dimensions.
+
+Three changes, and the order matters — the last is what makes the first two reachable:
+
+- **`filters`**, a new argument mapping dimension id to element key, so a caller can
+  constrain the rest. Validated by the same `validate_against` that catches a mistyped
+  region dimension, for the same reason: an unrecognised id is not rejected by the portal,
+  it drops the filter and returns the whole cube.
+- **`stratified_by`** on the result, naming each dimension the answer is actually split
+  across, with the cube's own label — `Genre`, `Tranche d'âge` — and how many elements of
+  it appear. Detected from the response rather than the cube's declared shape: a dimension
+  that exists but holds one element splits nothing, and reporting it would cry wolf on 71
+  cubes.
+- **A caveat** saying the figures share periods, that reading one as the value for its
+  period would be wrong, and which dimensions to pass in `filters` to get a single series.
+  Constraining them then collapses the split, which the live test checks — a caveat that
+  gives advice has to have that advice work.
+
+### Fixed — P1: `indicators: []` asked for the entire cube
+
+The argument has been documented *"At least one"* since it was written and nothing enforced
+it. `Selection::validate_against` cannot catch it either — that check refuses dimension ids
+the cube does not declare, and an empty list produces **no dimensions at all**, so there is
+nothing for it to object to. The request went out unconstrained: the 251,141-observation,
+29 MB response that `validate_against`'s own doc comment cites as the reason it exists,
+reached through the one input it cannot see.
+
+Refused now, before anything is sent, and the message says why an empty list is not a
+request for the default.
+
+### Fixed — P1: "Omit for the national total" was a wrong instruction, not a vague one
+
+`region`'s documentation said flatly *"Omit for the national total"*. Measured on two
+cubes: on `C_NSO` the answer does come back with `RDS_DICT_REGIONS_NSO: "0"` — Tunisie —
+exactly as promised, which is presumably why it was written. On `OBJ6943049` the same
+omission returns **all 31 regions**.
+
+It sends no region constraint; what the portal does with that is per-cube. The wording now
+says so and names both measurements. When a region does expand it appears in
+`stratified_by` with its caveat, so the case the old wording got wrong is now the case the
+answer describes.
+
+### Fixed — P2: the no-data caveat blamed the indicator, including when it was fine
+
+`Outcome::NoSuchSelection` always said *"the indicator key may be a grouping node rather
+than a measurable leaf"* — including on a call whose indicator had just been resolved
+successfully out of the dimension elements a few lines above, and whose empty part was the
+region or a `filters` key. Sending a model to re-check the one component known to be good
+is worse than saying nothing. When the selection has more than one part, the caveat now
+names all of them and says to vary one at a time.
+
 ### Changed — two superseded drafts archived, and four specs that named things that do not exist
 
 `Claude.md` has always said *"superseded drafts go in `docs/09-archive/`, which is created

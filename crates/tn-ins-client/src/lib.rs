@@ -94,5 +94,6 @@ pub use observations::{
 };
 pub use server::{
     CubeDetail, CubeList, CubeSummary, IndicatorMatch, IndicatorSearch, InsMcpServer,
+    ObservationArgs, ObservationResult, StratifyingDimension,
 };
 pub use xml::tidy;

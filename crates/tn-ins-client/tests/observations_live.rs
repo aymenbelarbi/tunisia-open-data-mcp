@@ -13,7 +13,12 @@
 //! ```
 
 #![cfg(feature = "live-tests")]
-#![allow(clippy::expect_used, clippy::unwrap_used, clippy::print_stdout)]
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::print_stdout,
+    clippy::panic
+)]
 
 use tn_ins_client::{Frequency, InsClient, Outcome, Selection};
 
@@ -131,4 +136,137 @@ async fn observations_still_arrive() {
     assert!(err.to_string().contains("RDS_DICT_NOPE"));
 
     println!("\nall live assertions passed");
+}
+
+// ------------------------------------------ dimensions nobody constrained
+
+/// The cube whose figures are split by sex and age band.
+///
+/// `C_NSO`, which every other test here uses, has one Custom dimension (`UNITS`) that
+/// holds a single element — so it cannot show this. Seventy-one of the portal's
+/// seventy-eight cubes have Custom dimensions, and this is what they do.
+const STRATIFIED_CUBE: &str = "OBJ6943049"; // Projection de la population
+const STRATIFIED_INDICATOR: &str = "27968509"; // Projection de la population 2014-2044
+const DIM_GENRE: &str = "OBJ6943079";
+const DIM_AGE: &str = "OBJ6943089";
+
+fn stratified_args(
+    filters: Option<std::collections::BTreeMap<String, String>>,
+) -> tn_ins_client::ObservationArgs {
+    tn_ins_client::ObservationArgs {
+        cube: Some(STRATIFIED_CUBE.to_owned()),
+        indicators: vec![STRATIFIED_INDICATOR.to_owned()],
+        region: None,
+        filters,
+        from_year: Some("2014".to_owned()),
+        to_year: Some("2016".to_owned()),
+    }
+}
+
+/// An unconstrained dimension makes the answer a cross product, and it must say so.
+///
+/// Measured 2026-08-20: one indicator on this cube, three years, no other filters —
+/// **1,782 observations**, split across `Genre` (3 elements), `Tranche d'âge` (18) and
+/// `Régions` (31). Fifty-four figures share each year and differ only in coordinates that
+/// are opaque numeric keys. A model reading the first figure for 2014 as *the* projected
+/// population gets one age band of one sex in one region, with nothing marking it as such.
+///
+/// Asserted as relationships rather than against `1782`, because the portal's projections
+/// are revised: what must hold is that the dimensions are named, that the caveat is
+/// present, and that constraining them collapses the split.
+#[tokio::test]
+#[ignore = "reaches dataportal.ins.tn; run deliberately"]
+async fn unconstrained_dimensions_are_named_rather_than_flattened_in_silence() {
+    use rmcp::handler::server::wrapper::Parameters;
+
+    let server = tn_ins_client::InsMcpServer::new().expect("the server builds");
+
+    let loose = server
+        .get_ins_observations(Parameters(stratified_args(None)))
+        .await
+        .expect("observations")
+        .0;
+
+    let named: Vec<&str> = loose
+        .data
+        .stratified_by
+        .iter()
+        .map(|d| d.id.as_str())
+        .collect();
+    assert!(
+        named.contains(&DIM_GENRE) && named.contains(&DIM_AGE),
+        "the sex and age dimensions were not reported as splitting the answer: {named:?}"
+    );
+    assert!(
+        loose
+            .data
+            .stratified_by
+            .iter()
+            .all(|d| !d.name.is_empty() && d.name != d.id),
+        "the dimensions were named by id alone, which a model cannot act on: {:?}",
+        loose.data.stratified_by
+    );
+    assert!(
+        loose.caveats.iter().any(|c| matches!(
+            c,
+            tn_mcp_common::Caveat::PartialCoverage { detail } if detail.contains("filters")
+        )),
+        "no caveat told the caller the figures share periods: {:?}",
+        loose.caveats
+    );
+
+    // Constraining both collapses the split — which is what the caveat tells the caller
+    // to do, so it has to work.
+    let mut filters = std::collections::BTreeMap::new();
+    filters.insert(DIM_GENRE.to_owned(), "27968519".to_owned());
+    filters.insert(DIM_AGE.to_owned(), "27968549".to_owned());
+    let tight = server
+        .get_ins_observations(Parameters(stratified_args(Some(filters))))
+        .await
+        .expect("observations")
+        .0;
+
+    assert!(
+        tight.data.count < loose.data.count,
+        "constraining two dimensions did not narrow the result: {} vs {}",
+        tight.data.count,
+        loose.data.count
+    );
+    let still: Vec<&str> = tight
+        .data
+        .stratified_by
+        .iter()
+        .map(|d| d.id.as_str())
+        .collect();
+    assert!(
+        !still.contains(&DIM_GENRE) && !still.contains(&DIM_AGE),
+        "`filters` did not reach the request: {still:?}"
+    );
+}
+
+/// An empty indicator list is a request for the whole cube, and must be refused.
+///
+/// The argument has been documented *"At least one"* since it was written and nothing
+/// enforced it. `validate_against` cannot catch it — there is no bad dimension id to
+/// object to, there are no dimensions at all — so the request went out unconstrained.
+/// This is the 29 MB response that check exists to prevent, reached by the one input it
+/// cannot see.
+///
+/// No network: the guard runs before anything is sent, which is the point.
+#[tokio::test]
+#[ignore = "reaches dataportal.ins.tn for the catalogue; run deliberately"]
+async fn an_empty_indicator_list_is_refused_rather_than_fetching_the_whole_cube() {
+    use rmcp::handler::server::wrapper::Parameters;
+
+    let server = tn_ins_client::InsMcpServer::new().expect("the server builds");
+    let mut args = stratified_args(None);
+    args.indicators = Vec::new();
+
+    let Err(refused) = server.get_ins_observations(Parameters(args)).await else {
+        panic!("an empty indicator list was sent to the portal");
+    };
+    assert!(
+        refused.to_string().contains("at least one"),
+        "refused for the wrong reason: {refused}"
+    );
 }
