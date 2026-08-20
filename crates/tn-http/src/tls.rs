@@ -350,11 +350,17 @@ pub fn pinned_certificate_expiring_soon() -> bool {
 
 /// Build a `reqwest` client for the given profile.
 ///
-/// # Both HTTPS profiles use the platform verifier
+/// # Two of the three HTTPS profiles use the platform verifier
 ///
-/// Worth stating precisely, because it is easy to assume otherwise and an earlier version
-/// of this comment did. Reading reqwest 0.13.4's `ClientBuilder::build`, the verifier is
-/// chosen by `tls_certs_only`, **not** by `tls_backend_rustls`:
+/// Worth stating precisely, because it is easy to assume otherwise and two earlier
+/// versions of this comment did. The first got the mechanism wrong; the second was
+/// headed *"Both HTTPS profiles"* and stayed that way after [`TlsProfile::TunTrust`] was
+/// added, so it undercounted the profiles **and** described the one it had left out as
+/// doing the opposite of what it does.
+///
+/// [`TlsProfile::Pinned`] and [`TlsProfile::Standard`] go through reqwest. Reading
+/// reqwest 0.13.4's `ClientBuilder::build`, the verifier there is chosen by
+/// `tls_certs_only`, **not** by `tls_backend_rustls`:
 ///
 /// - no extra roots → `rustls_platform_verifier::Verifier::new`;
 /// - extra roots via `tls_certs_merge` → `Verifier::new_with_extra_roots` — still the
@@ -364,6 +370,36 @@ pub fn pinned_certificate_expiring_soon() -> bool {
 /// So [`TlsProfile::Pinned`] does not bypass the system trust store; it augments it with
 /// the one intermediate `*.data.gov.tn` fails to send. `tls_backend_rustls()` is still
 /// required, because merging roots is unsupported on the default backend.
+///
+/// [`TlsProfile::TunTrust`] does **not** use the platform verifier. It supplies a
+/// hand-built [`rustls::ClientConfig`] whose root store holds one anchor, verified by
+/// rustls' ordinary webpki verifier — narrower than the platform store, not wider, and
+/// the reason is in [`tuntrust_client_config`].
+///
+/// # The cryptographic provider differs by profile, and both ship
+///
+/// Not a defect, and not obvious from anywhere else, so it is written down here.
+///
+/// The workspace asks for `rustls` with the `ring` feature, and `reqwest`'s `rustls`
+/// feature resolves to `__rustls-aws-lc-rs`. Both providers are therefore in the
+/// dependency graph of every binary — `cargo tree` shows `ring` and `aws-lc-rs` side by
+/// side — and which one verifies a handshake depends on the profile:
+///
+/// | Profile | Provider | Why |
+/// |---|---|---|
+/// | [`TlsProfile::TunTrust`] | **ring** | [`tuntrust_client_config`] names it explicitly in `builder_with_provider` |
+/// | [`TlsProfile::Pinned`], [`TlsProfile::Standard`] | **aws-lc-rs** | reqwest's rustls backend, via its own feature resolution |
+///
+/// The explicit `ring` is not decorative. With both rustls provider features enabled,
+/// `ClientConfig::builder()` has no unambiguous default and panics unless a process-wide
+/// provider has been installed; `builder_with_provider` sidesteps that question rather
+/// than depending on link order or on whichever crate installs one first.
+///
+/// The practical consequences, in the order they would bite: a CVE in either provider
+/// affects these binaries, so neither can be dismissed as unused when reading an
+/// advisory; a cipher-suite or protocol difference between them would show up on
+/// agridata and transport but not on data.gov.tn, or the reverse; and the SBOM lists
+/// both, correctly.
 ///
 /// Switching to `tls_certs_only` was considered and rejected: it would make trust identical
 /// across platforms, but at the cost of OS trust policy and revocation, and it would break

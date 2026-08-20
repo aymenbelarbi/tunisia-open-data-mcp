@@ -2,6 +2,68 @@
 
 ## Unreleased
 
+### Changed — three things the tree asserted that are no longer true (#65)
+
+**The tag-ref 403 is gone.** `RELEASE.md` recorded, as a 2026-08-16 measurement, that
+creating a tag returns HTTP 403 — and asked the reader to treat it as a deliberate
+guardrail and **not route around it**. `tag.yml`'s header gave the same rationale for its
+own existence. Re-measured 2026-08-20, `git push --dry-run --porcelain origin
+refs/tags/v0.4.0` completes the `git-receive-pack` handshake and reports `[new tag]`,
+exit 0.
+
+Stated precisely, because that is the value of the measurement: the handshake is exactly
+where the 403 landed, at the transport layer, before ref negotiation, so its completing is
+real evidence. What a dry run cannot show is whether a server-side tag-protection rule
+would reject the actual update — those run on the real receive. The *delete* case
+`RELEASE.md` also recorded was not re-measured, because deleting a ref is destructive.
+**The symptom is gone, the cause was never confirmed, and nothing explains why it lifted.**
+
+`tag.yml` is kept — the 403 could return, and a maintainer without tag rights still needs a
+route — but its header now says it is the *more* blocked of the two paths: it needs an
+Actions runner, and none has been allocated since 2026-08-06, so it has never once
+executed.
+
+**`tls.rs` said "Both HTTPS profiles use the platform verifier". There are three, and the
+one it omitted does the opposite.** `TlsProfile::TunTrust` supplies a hand-built
+`ClientConfig` whose root store holds a single anchor — narrower than the platform store,
+not wider. The heading was written when there were two profiles and stayed after the third
+arrived, in a doc block that exists *because an earlier version of it got this wrong*.
+
+**And the cryptographic provider differs by profile, which nothing recorded anywhere.** The
+workspace asks for `rustls` with `ring`; `reqwest`'s `rustls` feature resolves to
+`__rustls-aws-lc-rs`. Both are in every binary's graph. `TunTrust` verifies under **ring**,
+named explicitly in `builder_with_provider`; `Pinned` and `Standard` verify under
+**aws-lc-rs**, through reqwest. The explicit `ring` is not decorative — with both provider
+features enabled, `ClientConfig::builder()` has no unambiguous default and panics unless a
+process-wide provider is installed. Written down in `tls.rs` with what it means in
+practice: a CVE in either affects these binaries, and a suite difference would show on
+agridata and transport but not on data.gov.tn.
+
+### Removed — two workspace dependencies nothing used, and a guard so it cannot recur
+
+`async-trait` and `wiremock` sat in `[workspace.dependencies]` referenced by no member
+manifest and no line of Rust — `wiremock` under a `# --- dev ---` heading, which reads as
+*the test doubles this workspace uses* and named a crate nothing had ever imported. Neither
+reached `Cargo.lock`, so nothing was compiled or audited; what they cost was a reader's
+belief that this workspace mocks HTTP.
+
+`every_workspace_dependency_is_used_by_a_member` walks the member manifests and refuses an
+entry with no consumer. Its first draft read every indented continuation line of a
+multi-line dependency as a dependency of its own and reported `"json",` as unused; it keys
+on column zero now. Proved by putting `wiremock` back, by breaking the manifest split, and
+by breaking the member walk.
+
+### Fixed — issue hygiene, with the evidence attached
+
+#56 **closed** — its only open item was the tag-403, and the measurement above clears it.
+#49 retitled: the tag half has cleared, the runner half has not, and it gains the
+consequence nobody had written down — **76 pushes to `main` with no CI verdict**. #55
+corrected: *"the Windows leg has never run either"* is false (run `30831245975`, 2026-08-03,
+25 minutes, success), and its NASM question is answered — `prebuilt-nasm` is enabled on
+both `aws-lc-rs` and `aws-lc-sys`, so NASM is not required. #39 given the six operational
+documents that had never received its correction. #62 reconciled against what actually
+landed, including the `retry.rs` contradiction it named that is **still outstanding**.
+
 ### Fixed — ten figures that disagreed with each other, and a ban so three cannot come back (#65)
 
 A sweep cross-checked every duplicated number in the tree. The larger half of the result is

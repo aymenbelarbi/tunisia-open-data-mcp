@@ -963,3 +963,109 @@ fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
         offenders.join("\n")
     );
 }
+
+/// Every `[workspace.dependencies]` entry is used by at least one member.
+///
+/// `async-trait` and `wiremock` sat there referenced by no member manifest and
+/// no line of Rust — `wiremock` under a `# --- dev ---` heading, which reads as
+/// "the test doubles this workspace uses" and named a crate nothing had ever
+/// imported. Neither reached `Cargo.lock`, so nothing was being compiled or
+/// audited; what they cost was a reader's belief that the workspace mocks HTTP.
+///
+/// A version claim with no consumer is the same shape as every other defect
+/// this file guards: a fact written down that nothing can contradict.
+#[test]
+fn every_workspace_dependency_is_used_by_a_member() {
+    let root = tn_conformance::root();
+    let manifest =
+        std::fs::read_to_string(root.join("Cargo.toml")).expect("the workspace manifest");
+
+    let block = manifest
+        .split("[workspace.dependencies]")
+        .nth(1)
+        .expect("the workspace declares shared dependencies")
+        // Ends at the next top-level table.
+        .split("\n[")
+        .next()
+        .expect("a section has a first part");
+
+    // Only lines that *start* a declaration. A multi-line entry —
+    // `reqwest = { version = "0.13", features = [\n    "json",\n] }` — puts its
+    // features on indented continuation lines, and the first draft of this read
+    // each of those as a dependency named `"json",`. Column zero is what
+    // separates the two, and every entry in this manifest sits there.
+    let declared: Vec<&str> = block
+        .lines()
+        .filter(|line| !line.starts_with([' ', '\t', '#']) && !line.trim().is_empty())
+        .filter_map(|line| line.split(['=', '.']).next())
+        .map(str::trim)
+        .filter(|name| {
+            !name.is_empty()
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        })
+        .collect();
+    assert!(
+        declared.len() > 10,
+        "only {} workspace dependencies parsed — the split is broken and this guard \
+         checks nothing",
+        declared.len()
+    );
+
+    // Every member manifest, concatenated. Which member uses a crate does not
+    // matter; that none does is the finding.
+    fn manifests(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.filter_map(Result::ok) {
+            let path = entry.path();
+            if path.is_dir() {
+                if path
+                    .file_name()
+                    .is_some_and(|n| n == "target" || n == ".git")
+                {
+                    continue;
+                }
+                manifests(&path, out);
+            } else if path.file_name().is_some_and(|n| n == "Cargo.toml") {
+                out.push(path);
+            }
+        }
+    }
+    let mut found = Vec::new();
+    manifests(&root, &mut found);
+    let members: Vec<&std::path::PathBuf> = found
+        .iter()
+        .filter(|p| p.parent() != Some(root.as_path()))
+        .collect();
+    assert!(
+        members.len() > 10,
+        "only {} member manifests found — the walk is broken",
+        members.len()
+    );
+    let all: String = members
+        .iter()
+        .filter_map(|p| std::fs::read_to_string(p).ok())
+        .collect::<Vec<_>>()
+        .join("\n");
+
+    let unused: Vec<&&str> = declared
+        .iter()
+        .filter(|name| {
+            // Both spellings a member may use: `name.workspace = true` and
+            // `name = { workspace = true, features = [...] }`.
+            !all.contains(&format!("{name}.workspace"))
+                && !all.contains(&format!("{name} = {{ workspace"))
+        })
+        .collect();
+
+    assert!(
+        unused.is_empty(),
+        "these `[workspace.dependencies]` entries are used by no member: {unused:?}\n\n\
+         An entry with no consumer pins a version nothing resolves and tells a reader \
+         the workspace depends on something it does not. Remove it, or add the member \
+         that was meant to use it."
+    );
+}
