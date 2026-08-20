@@ -324,12 +324,19 @@ fn no_script_in_this_repository_disables_certificate_verification() {
     );
 }
 
-/// `datastore_search_sql` is unusable upstream, so calling it is a bug.
+/// `datastore_search_sql` is refused by design, so calling it is a bug.
 ///
-/// It returns HTTP 500 with an HTML body on `data.gov.tn`. Matched with the
-/// quotes an action name carries in code, so `COMPATIBILITY.md` and the crate
-/// docs stay free to explain at length why it is absent — which they do, and
-/// which is the reason nobody re-adds it.
+/// Arbitrary SQL composed by a model is an injection surface, and nothing in
+/// this family opens one. Matched with the quotes an action name carries in
+/// code, so `COMPATIBILITY.md` and the crate docs stay free to explain at
+/// length why it is absent — which they do, and which is the reason nobody
+/// re-adds it.
+///
+/// **This doc comment used to say the endpoint was "unusable upstream", and
+/// that is no longer true.** Recorded 2026-08-01 as HTTP 500 with an HTML body;
+/// re-tested 2026-08-17, it answers HTTP 200 with `"success": true`. The ban is
+/// unaffected — it never rested on the endpoint being broken — but a guard
+/// whose stated reason has evaporated is a guard someone deletes.
 ///
 /// Like the TLS ban, this ran only in `ci.yml` until now.
 #[test]
@@ -365,8 +372,9 @@ fn no_code_in_this_family_calls_datastore_search_sql() {
     assert!(
         violations.is_empty(),
         "`datastore_search_sql` is called at:\n{}\n\n\
-         It answers HTTP 500 with an HTML body on data.gov.tn. Use `datastore_search` \
-         filters instead.",
+         Arbitrary SQL composed by a model is an injection surface, and nothing in this \
+         family opens one. Use `datastore_search` filters instead. (The endpoint works, \
+         as of 2026-08-17 — that is not the reason.)",
         violations.join("\n")
     );
 }
@@ -784,5 +792,145 @@ fn no_workflow_installs_an_unpinned_tool() {
     assert!(
         !pinned.is_empty(),
         "no `cargo install` was found at all, so this guard is watching nothing"
+    );
+}
+
+/// A ban must not be justified by a defect that has since been fixed.
+///
+/// `datastore_search_sql` was recorded on 2026-08-01 as returning HTTP 500 with
+/// a 39 KB HTML error page. Re-tested 2026-08-17, it answers **HTTP 200** with
+/// `"success": true` and a real result set.
+///
+/// That superseded reason had spread: a CI error message, this file's own doc
+/// comment and assertion text, two crate docs, a smoke check whose documented
+/// expectation was the old status code, and the server specs and reference
+/// documents.
+///
+/// The ban is unaffected and always was: arbitrary SQL composed by a model is an
+/// injection surface whether or not the portal serves it. But a refusal recorded
+/// as somebody else's defect is a refusal that gets reversed the day the defect
+/// is fixed — and that day has passed.
+///
+/// So: anything writing the old reason near the endpoint's name must write the
+/// correction beside it. That is required to be *present*, rather than the file
+/// being on a list of blessed names — a list lets a document keep the claim by
+/// being on it.
+///
+/// Anchored on the stale claim, not on the endpoint's name. The first draft of
+/// this guard asked whether the correction appeared anywhere within 25 lines of
+/// `datastore_search_sql`, and it **passed with the old paragraph restored**: an
+/// unrelated `2026-08-17` further down the same document laundered it. Widening
+/// or narrowing the window only moved which reintroduction slipped through. The
+/// question that actually discriminates is whether the correction sits beside
+/// *the stale sentence*.
+///
+/// Two exclusions, both narrow. `CHANGELOG.md`, because released sections are
+/// history and must keep what they said. And this function's own body, because
+/// it necessarily writes every needle it searches for — the ban's doc comment
+/// and assertion message, twenty lines above, stay in scope and are where the
+/// last stale copy was actually found.
+#[test]
+fn the_reason_datastore_search_sql_is_banned_is_not_a_defect_that_was_fixed() {
+    /// How close a stale sentence must be to the endpoint's name to be about it.
+    const NEAR: usize = 8;
+    /// How close the correction must then sit to that sentence.
+    const BESIDE: usize = 3;
+    const STALE: &[&str] = &[
+        "HTTP 500",
+        "unusable",
+        "must still 500",
+        "500 with an HTML",
+        "500, HTML",
+    ];
+    /// Any of these beside the claim marks it as recorded history rather than
+    /// current fact. The date is the plain form; `HTTP 200` covers a line that
+    /// quotes the old claim and refutes it in the same breath, which is how
+    /// `REVERIFY-2026-08-17.md` is written.
+    const FIXED: &[&str] = &["2026-08-17", "HTTP 200", "Corrected", "Re-tested"];
+    /// This guard's own body, which writes every needle above.
+    const SELF: &str =
+        "fn the_reason_datastore_search_sql_is_banned_is_not_a_defect_that_was_fixed";
+
+    fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.filter_map(Result::ok) {
+            let path = entry.path();
+            if path.is_dir() {
+                if path
+                    .file_name()
+                    .is_some_and(|n| n == "target" || n == ".git")
+                {
+                    continue;
+                }
+                walk(&path, out);
+            } else if path
+                .extension()
+                .is_some_and(|e| e == "md" || e == "rs" || e == "yml")
+                && path.file_name().is_some_and(|n| n != "CHANGELOG.md")
+            {
+                out.push(path);
+            }
+        }
+    }
+
+    let root = root();
+    let mut files = Vec::new();
+    walk(&root, &mut files);
+    assert!(
+        files.len() > 100,
+        "only {} files walked — the walk is broken and this guard is checking nothing",
+        files.len()
+    );
+
+    let mut offenders = Vec::new();
+    for file in &files {
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        let lines: Vec<&str> = text.lines().collect();
+        // Where this guard's own body starts, if it is in this file. Everything
+        // from there on is the needle table and cannot be judged by it.
+        let own_body = lines
+            .iter()
+            .position(|l| l.contains(SELF))
+            .unwrap_or(usize::MAX);
+        let named: Vec<usize> = lines
+            .iter()
+            .enumerate()
+            .filter(|(_, l)| l.contains("datastore_search_sql"))
+            .map(|(i, _)| i)
+            .collect();
+
+        for (number, line) in lines.iter().enumerate() {
+            if number >= own_body || !STALE.iter().any(|s| line.contains(s)) {
+                continue;
+            }
+            // A stale sentence somewhere else in a long document is not this
+            // endpoint's problem.
+            if !named.iter().any(|i| number.abs_diff(*i) <= NEAR) {
+                continue;
+            }
+            let lo = number.saturating_sub(BESIDE);
+            let hi = lines.len().min(number + BESIDE + 1);
+            let beside = lines.get(lo..hi).unwrap_or_default().join("\n");
+            if !FIXED.iter().any(|f| beside.contains(f)) {
+                offenders.push(format!(
+                    "{}:{}",
+                    file.strip_prefix(&root).unwrap_or(file).display(),
+                    number + 1
+                ));
+            }
+        }
+    }
+
+    assert!(
+        offenders.is_empty(),
+        "`datastore_search_sql` is described as broken, with nothing beside it saying it \
+         was re-tested on 2026-08-17 and works, at:\n{}\n\n\
+         Say why it is actually refused — arbitrary SQL from a model is an injection \
+         surface — or record the correction beside the old claim.",
+        offenders.join("\n")
     );
 }

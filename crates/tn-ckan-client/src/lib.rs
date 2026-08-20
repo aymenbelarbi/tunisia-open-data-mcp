@@ -15,10 +15,17 @@
 //!
 //! # `datastore_search_sql` is deliberately absent
 //!
-//! On data.gov.tn it returns HTTP 500 with a 39 KB HTML error page rather than a JSON
-//! error. There is no SQL surface, so there is no SQL guard; row access is via
-//! `datastore_search` filters, which is also the safer design. CI fails the build if the
-//! string literal reappears.
+//! Arbitrary SQL composed by a model is an injection surface, and a crate offering it
+//! would need a guard for it. There is no SQL surface here, so there is no SQL guard; row
+//! access is via `datastore_search` filters, which is also the safer design.
+//! `read_only.rs` fails the build if the string literal reappears.
+//!
+//! **The reason used to be that it did not work, and that is no longer true.** Recorded
+//! 2026-08-01 as returning HTTP 500 with a 39 KB HTML error page; re-tested 2026-08-17,
+//! `?sql=SELECT 1` answers HTTP 200 with `"success": true` and a real result set. The
+//! decision is unchanged — it was always the weaker of the two reasons — but stating a
+//! design refusal as an upstream defect invites someone to re-add the method the day the
+//! portal is fixed, which has now happened.
 //!
 //! # DataStore coverage is a per-resource question
 //!

@@ -87,13 +87,17 @@ jobs:
           fi
           echo "No write operations found."
 
-      # Returns HTTP 500 with an HTML body on data.gov.tn, so calling it is a
-      # bug. Matched as a string literal to leave the crate docs free to explain
-      # why it is absent.
+      # Refused by design: arbitrary SQL from a model is an injection surface.
+      # Matched as a string literal to leave the crate docs free to explain why
+      # it is absent.
+      #
+      # This said "returns HTTP 500 upstream" until 2026-08-17, when the
+      # endpoint was re-tested and found to work. The ban is unchanged; the
+      # reason was always the design one.
       - name: No datastore_search_sql
         run: |
           if grep -rInE --include='*.rs' -e '"datastore_search_sql"' . ; then
-            echo "::error::datastore_search_sql is unusable upstream (HTTP 500, HTML body). Use datastore_search filters."
+            echo "::error::datastore_search_sql is refused by design — arbitrary SQL from a model is an injection surface. Use datastore_search filters."
             exit 1
           fi
           echo "No datastore_search_sql usage found."

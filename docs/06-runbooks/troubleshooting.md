@@ -180,10 +180,15 @@ as if they were live.
 
 ---
 
-## `datastore_search_sql` returns HTML / 500
+## `datastore_search_sql` is not available in any tool
 
-**Expected.** The endpoint is unusable on data.gov.tn and is deliberately not implemented.
-If code is calling it, that code is wrong — use `datastore_search` filters.
+**Expected, and deliberate.** Arbitrary SQL composed by a model is an injection surface;
+nothing in this family exposes one. Use `datastore_search` filters. If code is calling the
+endpoint, that code is wrong and `read_only.rs` fails the build for it.
+
+**If you are here because you found a 500:** that was true on 2026-08-01 and is not any
+more. Re-tested 2026-08-17, the endpoint answers HTTP 200 with `"success": true`. A 500
+today is a portal problem worth reporting, not the documented state.
 
 ---
 

@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+### Fixed — a ban justified by a defect that was fixed three days later (#65)
+
+`datastore_search_sql` was recorded on 2026-08-01 as returning HTTP 500 with a 39 KB HTML
+error page. **Re-tested 2026-08-17 it answers HTTP 200 with `"success": true`** and a real
+result set, three times running. `KNOWN-LIMITATIONS.md` and `REVERIFY-2026-08-17.md`
+recorded that correctly and nothing else did.
+
+**The ban is unchanged, and never depended on the endpoint being broken.** Arbitrary SQL
+composed by a model is an injection surface whether or not the portal serves it, and
+nothing in this family opens one. What changed is that this stopped being a limitation of
+the portal and became a decision of ours — and a refusal recorded as somebody else's
+defect is a refusal that gets reversed the day the defect is fixed.
+
+The superseded reason had reached fourteen files, three of which were not documentation:
+
+- **`ci.yml`'s error message** — what a contributor sees when the build fails on them.
+- **`read_only.rs`'s own doc comment and assertion text.** The guard that enforces the ban
+  explained it with the reason that had evaporated.
+- **`smoke-tests.md`** carried it under *"Negative checks — these must keep failing"*, and
+  that check now fails in the wrong direction. It is removed rather than inverted: there
+  is nothing left upstream to smoke-test, because the reason is a property of this project
+  and `read_only.rs` checks it offline on every `cargo test`.
+
+Plus `README.md` — which was already correct — two `tn-ckan-client` doc blocks,
+`COMPATIBILITY.md`, `ENDPOINT-REFERENCE.md`, `MCP-01`, `MCP-05`, `limitation-log.md`,
+`troubleshooting.md`, `repo-architecture.md`, `RUST-SHARED-CRATES.md`, and a dated
+correction block in `RECON-2026-08.md`, which keeps its original measurement because it is
+the evidence base.
+
+**And a guard, whose first version could not catch the thing it was written for.** It
+asked whether the correction appeared anywhere within 25 lines of `datastore_search_sql`,
+and it **passed with the old paragraph restored** — an unrelated `2026-08-17` further down
+the same document laundered the claim. Widening or narrowing the window only changed which
+reintroduction slipped through. It now anchors on the stale sentence and asks whether the
+correction sits beside *it*, which is the question that discriminates. Proved against four
+shapes: the reverted document paragraph, the reverted assertion message, the smoke check
+coming back, and a broken tree walk. Each fails the named test and names its file and line.
+
+The rewrite also found a copy the first pass had missed — the assertion message inside the
+ban itself, which is the one a developer reads at the moment they are deciding whether the
+rule still applies.
+
 ### Fixed — a tag pushed today could never have been published (#65)
 
 `release.yml`'s `publish` and `image` jobs were gated on `github.ref_type == 'tag'` and

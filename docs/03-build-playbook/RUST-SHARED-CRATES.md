@@ -47,8 +47,9 @@ Four changes from the original list, each driven by something measured:
 `tn-mcp-security`, where it is next to the redaction and budget code that shares its
 threat model. A separate crate would have split one concern across two.
 
-There is deliberately **no `sqlguard` crate**: `datastore_search_sql` returns HTTP 500 on
-data.gov.tn, so there is no SQL surface to guard.
+There is deliberately **no `sqlguard` crate**: `datastore_search_sql` is never called, so
+there is no SQL surface to guard. The endpoint itself works — re-tested 2026-08-17 — and
+that is the point: not opening a surface is a stronger position than guarding one.
 
 ## Design rules
 - Shared crates must not contain portal-specific business rules.

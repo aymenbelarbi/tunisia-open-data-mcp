@@ -104,7 +104,7 @@ interoperability, not to reduce request count:
   `FORBIDDEN` in [`tests/conformance/tests/read_only.rs`](../../tests/conformance/tests/read_only.rs),
   which is executable; this section listed seven of the nine and the two it omitted are
   both supported by this portal.
-- `datastore_search_sql` — HTTP 500 with an HTML body. See
+- `datastore_search_sql` — refused by design, not excluded for being broken. See
   [`ENDPOINT-REFERENCE.md`](../04-ops-reference/ENDPOINT-REFERENCE.md).
 
 ### Endpoint notes
@@ -113,10 +113,16 @@ interoperability, not to reduce request count:
 - Use `resource_show` for resource-level metadata.
 - Use `datastore_search` for safe table queries.
 
-### `datastore_search_sql` is unusable — do not implement
-Live probing returns **HTTP 500 with a 39 KB HTML error page**, not a JSON error. The
-endpoint is not available on this portal. Row access is via `datastore_search` filters
-only, which is also the safer design.
+### `datastore_search_sql` is refused — do not implement
+Arbitrary SQL composed by a model is an injection surface, and this family opens none.
+Row access is via `datastore_search` filters only.
+
+**Corrected 2026-08-17.** This section used to say the endpoint was *unusable*: live
+probing on 2026-08-01 returned HTTP 500 with a 39 KB HTML error page rather than a JSON
+error. Re-tested 2026-08-17, `?sql=SELECT 1` answers **HTTP 200 with `"success": true`**
+and a real result set, three times running. The decision does not change — it never
+rested on the endpoint being broken — but the reason recorded here did, and a refusal
+justified by a defect that has since been fixed is a refusal someone reverses.
 
 ## 3. Data model
 ### Shared CKAN types
@@ -227,8 +233,8 @@ Each tool must expose JSON Schema input/output definitions, stable names, and de
 - `client`
 - `tools/*`
 
-There is no `sqlguard` crate: `datastore_search_sql` is unusable on this portal, so there
-is no SQL surface to guard.
+There is no `sqlguard` crate: `datastore_search_sql` is never called, so there is no SQL
+surface to guard. (Not because it is broken — see § 2. It works.)
 
 ### Environment variables
 - `TNDATAGOVTN_BASE_URL`

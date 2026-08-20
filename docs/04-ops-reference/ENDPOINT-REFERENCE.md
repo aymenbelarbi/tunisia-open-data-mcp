@@ -38,8 +38,13 @@ group_list       group_show        tag_list
 datastore_search
 ```
 
-**`datastore_search_sql` is excluded.** On data.gov.tn it returns HTTP 500 with an HTML
-error page, not JSON. Do not implement it, and do not build a SQL guard for it.
+**`datastore_search_sql` is excluded**, because arbitrary SQL from a model is an
+injection surface. Do not implement it, and do not build a SQL guard for it — the way to
+not need a guard is to not open the surface.
+
+It was *also* broken when that was decided: HTTP 500 with an HTML error page on
+2026-08-01. **Re-tested 2026-08-17 it works** (HTTP 200, `"success": true`), which changes
+nothing about the exclusion and everything about how it should be described.
 
 **Write operations are excluded family-wide**: every CKAN write action, any authenticated
 write, and `ajax_rating` — a plain GET on `opendata.interieur.gov.tn` that records a

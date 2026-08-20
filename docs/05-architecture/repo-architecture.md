@@ -245,8 +245,8 @@ including the malformed ones; `portals/` is the concurrency-ladder measurements
 `rate_evidence.rs` checks the configured rates against; `tls/` is the recorded certificate
 chain `tuntrust_chain.rs` replays with no network.
 
-There is no `fixtures/sql/` — `datastore_search_sql` returns HTTP 500 upstream and is
-never called, so there is nothing to record.
+There is no `fixtures/sql/` — `datastore_search_sql` is never called, by design, so there
+is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 
 ## 10. Scripts
 

@@ -275,8 +275,9 @@ impl CkanClient {
     ///
     /// Callers should check [`crate::models::Resource::datastore_active`] first: most
     /// resources on the national catalog are files, not tables, and this call will fail
-    /// for them. There is deliberately **no** `datastore_search_sql` method — that
-    /// endpoint returns HTTP 500 with an HTML body.
+    /// for them. There is deliberately **no** `datastore_search_sql` method: arbitrary
+    /// SQL from a model is an injection surface. See this crate's module documentation
+    /// for why that is the reason rather than the endpoint being broken.
     ///
     /// # Errors
     ///
@@ -311,9 +312,10 @@ impl CkanClient {
     ///
     /// The richer counterpart to [`Self::datastore_search`]. Everything CKAN's
     /// filter API can express is here; everything it cannot — comparisons,
-    /// joins, aggregation — would have needed `datastore_search_sql`, which
-    /// returns HTTP 500 with an HTML body on data.gov.tn and is therefore
-    /// deliberately absent from this crate.
+    /// joins, aggregation — would have needed `datastore_search_sql`, which is
+    /// deliberately absent from this crate. Not because it is broken: it works,
+    /// as of 2026-08-17. Because arbitrary SQL from a model is an injection
+    /// surface, and this crate declines to open one.
     ///
     /// # Errors
     ///

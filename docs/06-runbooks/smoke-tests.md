@@ -63,11 +63,14 @@ curl -sS --cacert /tmp/bundle-fixed.pem \
 If any of these starts succeeding, a documented limitation has changed and the specs need
 revisiting. That is a finding, not a fix.
 
-```sh
-# datastore_search_sql must still 500 (we do not implement it)
-curl -sS -o /dev/null -w '%{http_code}\n' --cacert /tmp/bundle-fixed.pem \
-  "https://catalog.data.gov.tn/api/3/action/datastore_search_sql?sql=SELECT%201"
+`datastore_search_sql` **used to be the first check here**, asserting a 500. It was
+removed on 2026-08-17 because it started passing in the wrong direction: the endpoint
+answers HTTP 200 with `"success": true` now. There is nothing left to smoke-test — the
+reason it is not implemented is that arbitrary SQL from a model is an injection surface,
+which is a property of this project and not of the portal, and `read_only.rs` checks it
+offline on every `cargo test`.
 
+```sh
 # www.agridata.tn must still be a CMS, not an API (returns 200 HTML, not JSON)
 curl -sS "http://www.agridata.tn/api/3/action/status_show" | head -c 40
 
