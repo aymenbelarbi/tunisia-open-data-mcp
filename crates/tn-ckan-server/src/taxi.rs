@@ -136,15 +136,47 @@ pub struct TaxiLines {
 /// than a guess.
 #[must_use]
 pub(crate) fn governorate_of(title: &str) -> Option<String> {
-    let lowered = fold(title);
-    let at = lowered.find("gouvernorat")? + "gouvernorat".len();
+    // # The offset has to come from the string it indexes
+    //
+    // This used to `fold(title)`, find `gouvernorat` in the folded copy, and slice the
+    // **original** at that index. `fold` shifts byte offsets in three separate ways: it
+    // trims leading whitespace, it lowercases (which can change a character's length),
+    // and it maps two-byte accented characters onto one-byte ASCII. Any accent or leading
+    // space before the word moves the original's offset away from the folded one.
+    //
+    // What that produces is not an error. `title.get(at..)` lands inside the word — so a
+    // title reading `Réseau — Gouvernorat de Béja` yields a governorate of `at de Béja`,
+    // or `None` when the shifted index is not a character boundary, and the line is
+    // reported as having no governorate at all.
+    //
+    // Searched here in the original, case-insensitively. `gouvernorat` is pure ASCII, so
+    // accent folding has nothing to do with *finding* it, and `i + NEEDLE.len()` is a
+    // character boundary by construction.
+    const NEEDLE: &str = "gouvernorat";
+    let at = title
+        .char_indices()
+        .map(|(i, _)| i)
+        .find(|i| {
+            title
+                .as_bytes()
+                .get(*i..i.saturating_add(NEEDLE.len()))
+                .is_some_and(|window| window.eq_ignore_ascii_case(NEEDLE.as_bytes()))
+        })
+        .map(|i| i.saturating_add(NEEDLE.len()))?;
     let rest = title.get(at..)?.trim_start();
-    let rest = rest
-        .strip_prefix("de ")
-        .or_else(|| rest.strip_prefix("De "))
-        .or_else(|| rest.strip_prefix("d'"))
-        .or_else(|| rest.strip_prefix("d’"))
-        .or_else(|| rest.strip_prefix("D'"))
+    // Case-insensitively, rather than by listing spellings. The list held `de `, `De `,
+    // `d'`, `d’` and `D'` — five of the eight it would need — so `GOUVERNORAT DE SFAX`
+    // came back as `DE SFAX`, a governorate name no filter will ever match. Enumerating
+    // capitalisations is the same mistake as uppercasing `res_format`: the portal chooses
+    // the case and there is no list that stays complete.
+    let rest = ["de ", "d'", "d’"]
+        .iter()
+        .find_map(|prefix| {
+            let head = rest.get(..prefix.len())?;
+            head.eq_ignore_ascii_case(prefix)
+                .then(|| rest.get(prefix.len()..))
+                .flatten()
+        })
         .unwrap_or(rest)
         .trim();
     (!rest.is_empty()).then(|| rest.to_owned())
@@ -488,5 +520,46 @@ mod tests {
         // 19 of 21 titles name a governorate. The two that do not are left
         // unattributed rather than assigned to a neighbour.
         assert_eq!(parsed, 19);
+    }
+
+    /// A byte offset taken from a folded copy does not index the original.
+    ///
+    /// `fold` trims, lowercases and maps two-byte accented characters onto one-byte
+    /// ASCII. Each of those moves every offset after it, and the index was used to slice
+    /// the *unfolded* title — so an accent or a leading space anywhere before
+    /// `Gouvernorat` cut the name in the wrong place. Real transport titles carry both.
+    ///
+    /// The failures are not loud: a wrong slice reads as a governorate named `at de Béja`,
+    /// and an index that is not a character boundary makes `get` return `None`, so the
+    /// line comes back with no governorate rather than a wrong one.
+    #[test]
+    fn an_accent_before_the_word_does_not_shift_the_name() {
+        // Two bytes of `é` before the word, so a folded offset is one byte short.
+        assert_eq!(
+            governorate_of("Réseau — Gouvernorat de Béja").as_deref(),
+            Some("Béja")
+        );
+        // Two accents, two bytes lost.
+        assert_eq!(
+            governorate_of("Réseau régional — Gouvernorat de Sfax").as_deref(),
+            Some("Sfax")
+        );
+        // `fold` also trims, so leading whitespace shifts by itself.
+        assert_eq!(
+            governorate_of("   Gouvernorat de Sfax").as_deref(),
+            Some("Sfax")
+        );
+        // And the plain case still works.
+        assert_eq!(
+            governorate_of("Lignes du Gouvernorat de Sfax").as_deref(),
+            Some("Sfax")
+        );
+        // Case-insensitively, which is what the fold was there for.
+        assert_eq!(
+            governorate_of("LIGNES DU GOUVERNORAT DE SFAX").as_deref(),
+            Some("SFAX")
+        );
+        // A title without the word yields nothing rather than a slice of itself.
+        assert_eq!(governorate_of("Taxis collectifs — Béja"), None);
     }
 }

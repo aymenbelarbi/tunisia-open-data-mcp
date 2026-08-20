@@ -324,10 +324,107 @@ impl CkanClient {
             });
         }
 
+        // # A column name containing a comma cannot go in `fields`
+        //
+        // CKAN's `fields` is a comma-delimited string with **no escape**, so it re-splits
+        // whatever it is given. Measured live 2026-08-20 on openculture resource
+        // `815055b3-d334-467e-b51d-c08f0d4a905c`, whose columns really are
+        // `["_id", "gov_name_f", "gov_id", "musees,sites et monuments", "Visites"]`:
+        //
+        // ```text
+        // fields=gov_name_f,musees,sites et monuments
+        //   -> HTTP 409  {"fields": ["invalid value \"sites et monuments\""]}
+        // ```
+        //
+        // The whole query fails, and the model is told a column it never named is
+        // invalid — advice it cannot act on, about a name it did not write. Three of the
+        // 6,529 column ids recorded in `fixtures/ckan/*_schemas.json` contain a comma,
+        // across two portals; `models.rs` already says of these ids *"Do not reconstruct
+        // or normalise these"*, and `filters_json` protects the **filter** path by
+        // serialising to JSON. The projection path was left on a delimiter join.
+        //
+        // So the projection is done here instead: the portal is asked for whole rows and
+        // the columns are selected locally. The caller gets exactly the columns it named,
+        // which is what it asked for; the only thing that changed is where the selecting
+        // happened, and that is not a property of the answer.
+        if query.fields.iter().any(|f| f.contains(',')) {
+            return self.locally_projected(resource_id, query).await;
+        }
+
         let owned = query.params(resource_id);
         let params: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
 
         self.call("datastore_search", &params).await
+    }
+
+    /// `datastore_search` for a projection CKAN's `fields` parameter cannot express.
+    ///
+    /// See [`Self::datastore_query`]. `distinct` is refused rather than emulated: CKAN
+    /// applies it across the whole table and this sees one page, so a local version would
+    /// answer a narrower question under the same name — and `distinct`'s own
+    /// documentation is about the count it makes `total` report.
+    async fn locally_projected(
+        &self,
+        resource_id: &str,
+        query: &DatastoreQuery,
+    ) -> Result<DatastoreSearchResult, CkanError> {
+        let offending: Vec<&str> = query
+            .fields
+            .iter()
+            .filter(|f| f.contains(','))
+            .map(String::as_str)
+            .collect();
+
+        if query.distinct {
+            return Err(CkanError::Unsupported {
+                portal: self.portal.clone(),
+                capability: "`distinct` over a column whose name contains a comma — CKAN                              cannot be asked to project it, and doing it here would be                              distinct over one page rather than the table",
+            });
+        }
+
+        let mut whole_rows = query.clone();
+        whole_rows.fields.clear();
+        let owned = whole_rows.params(resource_id);
+        let params: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        let mut page: DatastoreSearchResult = self.call("datastore_search", &params).await?;
+
+        // A name the resource does not have is the caller's error, and saying so here is
+        // the same answer CKAN would have given for a name it could express.
+        let held: std::collections::BTreeSet<&str> =
+            page.fields.iter().map(|f| f.id.as_str()).collect();
+        if let Some(missing) = query.fields.iter().find(|f| !held.contains(f.as_str())) {
+            // Reported as CKAN reports it, down to the `error_type`, so a caller cannot
+            // tell a locally-projected refusal from a portal-side one. That is the whole
+            // requirement here: this path exists because CKAN *cannot be asked*, not
+            // because it is being bypassed.
+            return Err(CkanError::Api {
+                portal: self.portal.clone(),
+                action: "datastore_search".to_owned(),
+                message: format!(
+                    "invalid value \"{missing}\"; this resource has: {}",
+                    page.fields
+                        .iter()
+                        .map(|f| f.id.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+                error_type: Some("Validation Error".to_owned()),
+            });
+        }
+
+        let wanted: std::collections::BTreeSet<&str> =
+            query.fields.iter().map(String::as_str).collect();
+        page.fields.retain(|f| wanted.contains(f.id.as_str()));
+        for record in &mut page.records {
+            record.retain(|key, _| wanted.contains(key.as_str()));
+        }
+
+        tracing::debug!(
+            resource = %resource_id,
+            columns = ?offending,
+            "projected locally: CKAN's `fields` cannot express these column names"
+        );
+        Ok(page)
     }
 
     /// Fetch one page of the catalog as DCAT JSON.

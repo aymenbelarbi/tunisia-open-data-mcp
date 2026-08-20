@@ -255,3 +255,84 @@ async fn two_filters_narrow_the_search_instead_of_failing_it() {
          prevent"
     );
 }
+
+/// A column whose name contains a comma must still be projectable.
+///
+/// CKAN's `fields` is a comma-delimited string with no escape, so it re-splits whatever it
+/// is handed. Measured 2026-08-20 on openculture resource
+/// `815055b3-d334-467e-b51d-c08f0d4a905c`, whose columns really are
+/// `["_id", "gov_name_f", "gov_id", "musees,sites et monuments", "Visites"]`:
+///
+/// ```text
+/// fields=gov_name_f,musees,sites et monuments
+///   -> HTTP 409  {"fields": ["invalid value \"sites et monuments\""]}
+/// ```
+///
+/// The whole query failed and the model was told a column it never named was invalid.
+/// Three of the 6,529 column ids recorded under `fixtures/ckan/` contain a comma, on two
+/// portals.
+///
+/// The resource id is pinned because the defect is a property of *that* column name.
+/// `resource_map_live` is what notices a pinned resource disappearing; if this one goes,
+/// the assertion below says so rather than passing quietly.
+#[tokio::test]
+#[ignore = "reaches www.openculture.gov.tn over plaintext; run deliberately"]
+async fn a_column_name_containing_a_comma_is_still_projectable() {
+    const RESOURCE: &str = "815055b3-d334-467e-b51d-c08f0d4a905c";
+    const AWKWARD: &str = "musees,sites et monuments";
+
+    let client = CkanClient::connect(CkanClientConfig::openculture().unwrap())
+        .await
+        .expect("openculture should connect");
+
+    let schema = client
+        .datastore_search(RESOURCE, 1, 0)
+        .await
+        .expect("the pinned resource answers");
+    let held: Vec<&str> = schema.fields.iter().map(|f| f.id.as_str()).collect();
+    assert!(
+        held.contains(&AWKWARD),
+        "the pinned resource no longer has the comma column, so this test proves \
+         nothing: {held:?}"
+    );
+
+    let page = client
+        .datastore_query(
+            RESOURCE,
+            &tn_ckan_client::DatastoreQuery::new(5)
+                .fields(["gov_name_f".to_owned(), AWKWARD.to_owned()]),
+        )
+        .await
+        .expect("a projection naming the comma column must not be refused");
+
+    let projected: Vec<&str> = page.fields.iter().map(|f| f.id.as_str()).collect();
+    assert_eq!(
+        projected,
+        ["gov_name_f", AWKWARD],
+        "the projection did not return exactly the columns asked for"
+    );
+    assert!(!page.records.is_empty(), "no rows came back");
+    for record in &page.records {
+        let keys: Vec<&str> = record.keys().map(String::as_str).collect();
+        assert_eq!(
+            keys,
+            ["gov_name_f", AWKWARD],
+            "a row carried columns the caller did not ask for"
+        );
+    }
+
+    // And a column the resource does not have is still refused, with the same shape CKAN
+    // itself would use — the local path must not be a way to get a different answer.
+    let refused = client
+        .datastore_query(
+            RESOURCE,
+            &tn_ckan_client::DatastoreQuery::new(5)
+                .fields(["no_such_column".to_owned(), AWKWARD.to_owned()]),
+        )
+        .await
+        .expect_err("a column that does not exist must still be refused");
+    assert!(
+        matches!(refused, CkanError::Api { .. }),
+        "a locally-projected refusal must look like a portal-side one: {refused:?}"
+    );
+}

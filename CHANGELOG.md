@@ -458,6 +458,67 @@ assert a call was refused and not that the refusal was useful. Found while writi
 test above, which needed to check that a refusal costing a facet request spent it on
 advice.
 
+### Fixed — P1: a column whose name contains a comma broke the whole query
+
+CKAN's `fields` parameter is a comma-delimited string with **no escape**, so it re-splits
+whatever it is handed. Measured live 2026-08-20 on openculture resource
+`815055b3-d334-467e-b51d-c08f0d4a905c`, whose columns really are
+`["_id", "gov_name_f", "gov_id", "musees,sites et monuments", "Visites"]`:
+
+```text
+fields=gov_name_f,musees,sites et monuments
+  -> HTTP 409  {"fields": ["invalid value \"sites et monuments\""]}
+```
+
+The whole query failed — including the column that was fine — and the model was told a
+column **it never named** was invalid, which is advice it cannot act on about a string it
+did not write. Three of the 6,529 column ids recorded under `fixtures/ckan/` contain a
+comma, across two portals. `models.rs` already says of these ids *"Do not reconstruct or
+normalise these"*, and `filters_json` protects the **filter** path by serialising to JSON;
+the projection path was left on a delimiter join.
+
+The projection is done in the client now for exactly those cases: whole rows are fetched
+and the columns selected locally, so the caller gets precisely the columns it named. The
+only thing that changed is where the selecting happened, which is not a property of the
+answer. `distinct` is refused rather than emulated — CKAN applies it across the table and
+this sees one page, so a local version would answer a narrower question under the same
+name. A column the resource does not have is still refused, as `CkanError::Api` with
+`error_type: "Validation Error"`, which is what CKAN itself sends: the local path must not
+be a way to get a different answer.
+
+### Fixed — P1: a byte offset from a folded string, used on the unfolded one
+
+`governorate_of` did `fold(title)`, found `gouvernorat` in the folded copy, and sliced the
+**original** at that index. `fold` shifts byte offsets three separate ways: it trims
+leading whitespace, it lowercases, and it maps two-byte accented characters onto one-byte
+ASCII.
+
+So `Réseau — Gouvernorat de Béja` yielded a governorate of **`t de Béja`** — reproduced
+exactly by restoring the old line. And when the shifted index is not a character boundary,
+`get` returns `None` and the line comes back with no governorate at all. Both failures are
+quiet: one is a name no filter will match, the other is a line that vanishes from a
+governorate search.
+
+Searched in the original now, case-insensitively. `gouvernorat` is pure ASCII, so accent
+folding has nothing to do with *finding* it.
+
+The prefix strip had the same shape and is fixed with it: the list held `de `, `De `,
+`d'`, `d’` and `D'` — five of the eight spellings it would need — so `GOUVERNORAT DE SFAX`
+came back as `DE SFAX`. Compared case-insensitively now. Enumerating capitalisations is
+the same mistake as uppercasing `res_format`: the portal chooses the case, and no list
+stays complete.
+
+### Fixed — P2: the published date carried the breadcrumb's separator
+
+Each interior breadcrumb item is
+`<li><a>2022/08/19</a> <span class="divider">|</span></li>`, and the selector took the
+`<li>` — so `published` came back as `2022/08/19 |` on every dataset the portal lists,
+from a field whose own documentation says `YYYY/MM/DD`. Nothing parses it in this tree, so
+the pipe travelled all the way to the caller, where it is not a parse failure but a date
+that will not parse. The selector takes the anchor now, and trailing separators are
+stripped as well, so a portal that moves the divider inside the anchor does not
+reintroduce it.
+
 ### Changed — two superseded drafts archived, and four specs that named things that do not exist
 
 `Claude.md` has always said *"superseded drafts go in `docs/09-archive/`, which is created

@@ -332,7 +332,12 @@ pub fn parse_listing(html: &str) -> Result<Vec<DatasetSummary>, CrawlError> {
     let row = selector("table.table tr")?;
     let title_link = selector("td p a[href^='/fr/catalog/'], td p a[href^='/ar/catalog/']")?;
     let paragraph = selector("td > p")?;
-    let breadcrumb_item = selector("ul.breadcrumb li")?;
+    // The **anchor**, not the `<li>`. Each item is
+    // `<li><a>2022/08/19</a> <span class="divider">|</span></li>`, so taking the item's
+    // text collected the divider too and `published` came back as `2022/08/19 |` — from a
+    // field whose own documentation says `YYYY/MM/DD`. A trailing pipe is not a parse
+    // failure anywhere; it is a date that silently will not parse for whoever receives it.
+    let breadcrumb_item = selector("ul.breadcrumb li a")?;
     let icon = selector("i")?;
 
     let mut out = Vec::new();
@@ -415,7 +420,12 @@ pub fn parse_listing(html: &str) -> Result<Vec<DatasetSummary>, CrawlError> {
         // first is trustworthy: the modified date moves on read and the view
         // counter ticks on every fetch, including this crawler's own.
         if let Some(first) = element.select(&breadcrumb_item).next() {
-            let value = text_of(&first);
+            // Trailing separators stripped as well, so a portal that moves the divider
+            // inside the anchor does not reintroduce the same defect.
+            let value = text_of(&first)
+                .trim_end_matches(['|', ' '])
+                .trim()
+                .to_owned();
             summary.published = (!value.is_empty()).then_some(value);
         }
 
@@ -1176,5 +1186,33 @@ mod tests {
         let err = parse_listing("<html><body><table class='table'></table></body></html>")
             .expect_err("no rows must not be success");
         assert!(matches!(err, CrawlError::ShapeChanged { .. }), "{err:?}");
+    }
+
+    /// The published date must be a date, not a date and a separator.
+    ///
+    /// Each breadcrumb item is
+    /// `<li><a>2022/08/19</a> <span class="divider">|</span></li>`, and the selector took
+    /// the `<li>` — so `published` carried a trailing `|` on every dataset the portal
+    /// lists. `DatasetSummary::published` documents itself as `YYYY/MM/DD` and nothing
+    /// parses it here, so the pipe travelled all the way to the caller, where it is not a
+    /// parse failure but a date that will not parse.
+    #[test]
+    fn the_published_date_does_not_carry_the_breadcrumb_separator() {
+        let rows = parse_listing(LISTING).expect("the listing parses");
+        let dated: Vec<&str> = rows.iter().filter_map(|r| r.published.as_deref()).collect();
+        assert!(!dated.is_empty(), "no dataset carried a published date");
+
+        for published in &dated {
+            assert!(
+                !published.contains('|'),
+                "`published` carried the breadcrumb divider: {published:?}"
+            );
+            assert!(
+                published
+                    .chars()
+                    .all(|c| c.is_ascii_digit() || c == '/' || c == '-'),
+                "`published` is documented as YYYY/MM/DD and holds {published:?}"
+            );
+        }
     }
 }
