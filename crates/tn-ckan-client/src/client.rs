@@ -205,18 +205,8 @@ impl CkanClient {
         &self,
         query: &SearchQuery,
     ) -> Result<PackageSearchResult, CkanError> {
-        let rows = query.rows.to_string();
-        let start = query.start.to_string();
-        let mut params: Vec<(&str, &str)> = vec![("rows", &rows), ("start", &start)];
-        if let Some(q) = &query.q {
-            params.push(("q", q));
-        }
-        for fq in &query.filters {
-            params.push(("fq", fq));
-        }
-        if let Some(sort) = &query.sort {
-            params.push(("sort", sort));
-        }
+        let owned = query.params();
+        let params: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
         self.call("package_search", &params).await
     }
 
@@ -632,5 +622,139 @@ impl SearchQuery {
     pub fn start(mut self, start: u32) -> Self {
         self.start = start;
         self
+    }
+
+    /// The query as CKAN wants it on the wire.
+    ///
+    /// # `fq` is **one** parameter, whatever the filter count
+    ///
+    /// Sending `fq` twice looks like the obvious way to express two filters, and Solr
+    /// itself would accept it — but CKAN's action API is in between, and it does not
+    /// forward the parameters, it interpolates them. Two `fq` values arrive as a Python
+    /// list and go into the Solr query as a list *literal*:
+    ///
+    /// ```text
+    /// +capacity:public ["organization:\"sonede\"", "res_format:\"PDF\""] -dataset_type:harvest
+    /// ```
+    ///
+    /// Solr reads `[… ]` as a range query, fails to parse it, and answers `400`. CKAN
+    /// turns that into `HTTP 409` with `"__type": "Search Error"`. **Measured against
+    /// `catalog.agridata.tn` and `catalogue-data.transport.tn` on 2026-08-20** — both
+    /// refuse, so every `search_datasets` call carrying two or more filters was failing
+    /// outright, not returning a wider result set.
+    ///
+    /// Joined with an explicit ` AND ` and each clause parenthesised, rather than the
+    /// bare space CKAN's own web UI emits. A space means AND only while Solr's `q.op` is
+    /// `AND`; on a portal configured the other way the same string becomes an OR and the
+    /// answer is silently too wide, which is worse than the error this replaces. Verified
+    /// on both portals: `(res_format:"CSV") AND (res_format:"JSON")` returns 0 where
+    /// either alone returns 116 and 20.
+    #[must_use]
+    pub fn params(&self) -> Vec<(&'static str, String)> {
+        let mut params: Vec<(&'static str, String)> = vec![
+            ("rows", self.rows.to_string()),
+            ("start", self.start.to_string()),
+        ];
+        if let Some(q) = &self.q {
+            params.push(("q", q.clone()));
+        }
+        if let Some(fq) = self.fq() {
+            params.push(("fq", fq));
+        }
+        if let Some(sort) = &self.sort {
+            params.push(("sort", sort.clone()));
+        }
+        params
+    }
+
+    /// The `filters` list as the single `fq` string CKAN can actually pass to Solr.
+    fn fq(&self) -> Option<String> {
+        match self.filters.len() {
+            0 => None,
+            // One filter needs no parentheses and no operator, and leaving it verbatim
+            // keeps the common case identical to what every recorded fixture was captured
+            // against.
+            1 => self.filters.first().cloned(),
+            _ => Some(
+                self.filters
+                    .iter()
+                    .map(|f| format!("({f})"))
+                    .collect::<Vec<_>>()
+                    .join(" AND "),
+            ),
+        }
+    }
+}
+
+#[cfg(test)]
+mod search_query_tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used)]
+
+    use super::SearchQuery;
+
+    fn fq_of(query: &SearchQuery) -> Option<String> {
+        query
+            .params()
+            .into_iter()
+            .find(|(k, _)| *k == "fq")
+            .map(|(_, v)| v)
+    }
+
+    #[test]
+    fn two_filters_go_out_as_one_fq_parameter() {
+        // Two `fq` parameters are not a wider query, they are a `409` — CKAN
+        // interpolates the list into Solr, Solr reads `[…]` as a range and refuses.
+        // Measured on agridata and transport, 2026-08-20.
+        let query = SearchQuery::default()
+            .filter("groups:\"agriculture\"")
+            .filter("res_format:\"CSV\"");
+
+        let sent: Vec<&str> = query
+            .params()
+            .iter()
+            .map(|(k, _)| *k)
+            .filter(|k| *k == "fq")
+            .collect();
+        assert_eq!(sent.len(), 1, "`fq` must be sent once, not once per filter");
+        assert_eq!(
+            fq_of(&query).as_deref(),
+            Some("(groups:\"agriculture\") AND (res_format:\"CSV\")")
+        );
+    }
+
+    #[test]
+    fn one_filter_is_sent_exactly_as_given() {
+        // Unparenthesised, so the overwhelmingly common single-filter call produces
+        // byte-for-byte what every recorded fixture was captured against.
+        let query = SearchQuery::default().filter("organization:\"sonede\"");
+        assert_eq!(fq_of(&query).as_deref(), Some("organization:\"sonede\""));
+    }
+
+    #[test]
+    fn no_filters_sends_no_fq() {
+        assert_eq!(fq_of(&SearchQuery::default()), None);
+        // And the parameters a bare search does send are only the ones it needs.
+        let keys: Vec<&str> = SearchQuery::default()
+            .params()
+            .iter()
+            .map(|(k, _)| *k)
+            .collect();
+        assert_eq!(keys, ["rows", "start"]);
+    }
+
+    #[test]
+    fn six_filters_are_all_present_and_all_joined() {
+        // `catalog.rs::build_filters` can emit six: groups, res_format and four sparse
+        // scheming fields. That call has been returning a `Search Error` since the
+        // sparse filters were added.
+        let query = (1..=6).fold(SearchQuery::default(), |q, i| q.filter(format!("f{i}:v")));
+        let fq = fq_of(&query).expect("six filters produce an fq");
+        for i in 1..=6 {
+            assert!(
+                fq.contains(&format!("(f{i}:v)")),
+                "filter {i} missing: {fq}"
+            );
+        }
+        assert_eq!(fq.matches(" AND ").count(), 5);
     }
 }

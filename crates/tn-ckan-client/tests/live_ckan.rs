@@ -203,3 +203,55 @@ async fn group_list_returns_clean_slugs() {
         "group_list should return readable slugs, not UUIDs"
     );
 }
+
+/// Two filters must reach Solr as one `fq`, and the portal must answer.
+///
+/// The unit tests in `client.rs` prove the *string*; only a portal proves the string is
+/// one CKAN can use. Until 2026-08-20 the filters went out as repeated `fq` parameters,
+/// CKAN interpolated them into Solr as a list literal, Solr read `[…]` as a range query,
+/// and the portal answered `409 Search Error`. So every `search_datasets` call with two
+/// or more filters failed — `catalog.rs::build_filters` can emit six — and nothing in the
+/// tree noticed, because no test had ever sent more than one.
+///
+/// Asserted as a *relationship between counts* rather than against a recorded number:
+/// the portal's contents change, but "narrowing by a second filter cannot widen the
+/// result" is true whatever it holds. The `format` half of the pair is chosen so the
+/// intersection is genuinely empty — a resource is not two formats at once — which is
+/// what distinguishes AND from a silent OR.
+#[tokio::test]
+#[ignore = "reaches catalog.agridata.tn; run deliberately"]
+async fn two_filters_narrow_the_search_instead_of_failing_it() {
+    let client = CkanClient::connect(CkanClientConfig::agridata().unwrap())
+        .await
+        .expect("agridata should connect");
+
+    let count = async |query: SearchQuery| -> u64 {
+        client
+            .package_search(&query.rows(0))
+            .await
+            .expect("a multi-filter search must not be refused")
+            .count
+    };
+
+    let xlsx = count(SearchQuery::default().filter("res_format:\"XLSX\"")).await;
+    let pdf = count(SearchQuery::default().filter("res_format:\"PDF\"")).await;
+    assert!(
+        xlsx > 0 && pdf > 0,
+        "neither format is present: {xlsx}/{pdf}"
+    );
+
+    // The pair that used to return `409`.
+    let both = count(
+        SearchQuery::default()
+            .filter("res_format:\"XLSX\"")
+            .filter("res_format:\"PDF\""),
+    )
+    .await;
+
+    assert!(
+        both <= xlsx && both <= pdf,
+        "two filters widened the result ({both} vs {xlsx}/{pdf}) — the join became an OR, \
+         which is what parenthesising each clause and using an explicit AND exists to \
+         prevent"
+    );
+}

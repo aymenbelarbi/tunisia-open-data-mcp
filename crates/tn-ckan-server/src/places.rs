@@ -48,12 +48,63 @@ use tn_mcp_security::{Budget, Sanitiser};
 use crate::columns::Field;
 use crate::resource_map::{MappedResource, ResourceMap, validate};
 
-/// How many rows to pull from each pinned resource.
+/// How many rows to pull per request from a pinned resource.
 ///
-/// The largest pinned resource has 929 rows and the whole map is 1,519, so this
-/// reads everything rather than paging. Fetching the lot once and filtering
-/// locally is fewer requests to a portal that 503s than paging would be.
-const ROWS_PER_RESOURCE: u32 = 1_000;
+/// # This was the whole read, and for one portal it still would be
+///
+/// The comment here used to say *"the largest pinned resource has 929 rows and
+/// the whole map is 1,519, so this reads everything rather than paging"*. That
+/// was true of `openculture.toml`, and it is still true of it — its largest
+/// resource is 929 rows and every one of its nine fits in a single page.
+///
+/// Then `find_transport_stops` was added to this same function, against
+/// `transport.toml`, whose `Référentiel national d'arrêts` alone holds **8,148**
+/// rows. Nothing revisited the constant, and nothing had to: one page still
+/// came back, the rows in it were real, and the answer looked complete. Of the
+/// 10,902 stops the tool's own description advertises, it read **2,137** —
+/// 1,000 + 1,000 + 91 + 14 + 32 — and said nothing about the other 8,765.
+///
+/// That is the worst failure this file can have. "Which bus stops are near
+/// Sfax" answered from the first 1,000 rows of a national reference is not a
+/// short answer, it is a **wrong** one, delivered with the same confidence as a
+/// right one, because `matched` counts what arrived rather than what exists.
+///
+/// So this is a page size now, [`MAX_ROWS_PER_RESOURCE`] is the ceiling, and a
+/// resource that is not read to the end says so in a caveat.
+const ROWS_PER_PAGE: u32 = 1_000;
+
+/// The most rows read from any one pinned resource, across all its pages.
+///
+/// Sized so that today every pinned resource on both portals is read whole —
+/// the largest is 8,148 — with room for a portal that grows, and a hard stop so
+/// a resource that becomes enormous costs a bounded number of requests instead
+/// of an unbounded one. At [`ROWS_PER_PAGE`] that is at most 20 requests per
+/// resource, against portals measured tolerating concurrency 24.
+///
+/// Reaching it is not silent: the caller gets a `PartialCoverage` caveat naming
+/// the dataset and both numbers.
+const MAX_ROWS_PER_RESOURCE: u32 = 20_000;
+
+/// The two constants above have to agree, and the compiler is the right place to say so.
+///
+/// The read stops on a *short* page, so a resource whose row count is an exact multiple of
+/// the page size costs one extra request that comes back empty. That is correct, and
+/// cheaper than trusting `total` — a field two of this family's four portals leave out. But
+/// it only holds while the ceiling is a whole number of pages: a ceiling that stops
+/// mid-page would make the caveat name a row count no request ever asked for.
+///
+/// A `const` block rather than a test, because both values are compile-time constants and
+/// a test asserting a constant is a test that cannot fail at a useful moment.
+const _: () = {
+    assert!(
+        MAX_ROWS_PER_RESOURCE.is_multiple_of(ROWS_PER_PAGE),
+        "the ceiling must be a whole number of pages"
+    );
+    assert!(
+        MAX_ROWS_PER_RESOURCE > ROWS_PER_PAGE,
+        "a ceiling of one page is the single-page read this replaced"
+    );
+};
 
 /// The result window shared by both tools.
 ///
@@ -358,58 +409,112 @@ pub async fn find_in(
     let mut read = Vec::new();
     let mut unavailable = Vec::new();
 
-    for resource in map.collection(collection) {
-        let page = match client
-            .datastore_search(&resource.resource_id, ROWS_PER_RESOURCE, 0)
-            .await
-        {
-            Ok(page) => page,
-            Err(e) => {
-                // Reported, not absorbed. The caller needs to know their answer
-                // is short by however many rows this resource holds.
-                tracing::warn!(
-                    resource = %resource.resource_id,
-                    dataset = %resource.dataset,
-                    error = %e,
-                    "a pinned resource did not answer"
-                );
-                unavailable.push(validate(resource, None).describe());
-                continue;
-            }
-        };
+    let mut short = Vec::new();
 
-        // The columns the map expects, checked against what arrived. A resource
-        // that answers with a different schema is drift, and returning zero
-        // rows from it would look like "there are none".
-        let live: Vec<String> = page.fields.iter().map(|f| f.id.clone()).collect();
-        let verdict = validate(resource, Some(&live));
-        if !verdict.health.is_usable() {
-            tracing::warn!(dataset = %resource.dataset, "{}", verdict.describe());
-            unavailable.push(verdict.describe());
-            continue;
-        }
+    'resources: for resource in map.collection(collection) {
+        let mut offset: u32 = 0;
+        let mut validated = false;
 
-        read.push(resource.dataset.clone());
-        for row in &page.records {
-            let Some(mut place) = place_from_row(row, resource, &mut clean) else {
-                continue;
+        loop {
+            let page = match client
+                .datastore_search(&resource.resource_id, ROWS_PER_PAGE, offset)
+                .await
+            {
+                Ok(page) => page,
+                Err(e) => {
+                    // Reported, not absorbed. The caller needs to know their answer
+                    // is short by however many rows this resource holds.
+                    tracing::warn!(
+                        resource = %resource.resource_id,
+                        dataset = %resource.dataset,
+                        offset,
+                        error = %e,
+                        "a pinned resource did not answer"
+                    );
+                    if offset == 0 {
+                        // Nothing arrived at all: the resource is unavailable.
+                        unavailable.push(validate(resource, None).describe());
+                    } else {
+                        // Some pages did arrive, and those rows are good. Keeping
+                        // them and saying how far the read got beats discarding a
+                        // usable partial answer — but it is a *partial* answer and
+                        // must never be presented as anything else.
+                        short.push(format!(
+                            "`{}` stopped answering after {offset} rows; the rest of it is \
+                             missing from this result",
+                            resource.dataset
+                        ));
+                    }
+                    continue 'resources;
+                }
             };
 
-            if let Some(needle) = &needle
-                && !fold(&place.name).contains(needle)
-            {
-                continue;
+            // The columns the map expects, checked against what arrived. A resource
+            // that answers with a different schema is drift, and returning zero
+            // rows from it would look like "there are none".
+            //
+            // First page only: the schema is a property of the resource, and
+            // re-deriving it per page would let a mid-read drift pass unnoticed on
+            // page one and abort the read on page two with rows already banked.
+            if !validated {
+                let live: Vec<String> = page.fields.iter().map(|f| f.id.clone()).collect();
+                let verdict = validate(resource, Some(&live));
+                if !verdict.health.is_usable() {
+                    tracing::warn!(dataset = %resource.dataset, "{}", verdict.describe());
+                    unavailable.push(verdict.describe());
+                    continue 'resources;
+                }
+                read.push(resource.dataset.clone());
+                validated = true;
             }
 
-            if let Some(origin) = near {
-                let distance = distance_km(origin, (place.latitude, place.longitude));
-                if distance > within_km {
+            let returned = u32::try_from(page.records.len()).unwrap_or(u32::MAX);
+            for row in &page.records {
+                let Some(mut place) = place_from_row(row, resource, &mut clean) else {
+                    continue;
+                };
+
+                if let Some(needle) = &needle
+                    && !fold(&place.name).contains(needle)
+                {
                     continue;
                 }
-                place.distance_km = Some((distance * 100.0).round() / 100.0);
+
+                if let Some(origin) = near {
+                    let distance = distance_km(origin, (place.latitude, place.longitude));
+                    if distance > within_km {
+                        continue;
+                    }
+                    place.distance_km = Some((distance * 100.0).round() / 100.0);
+                }
+
+                places.push(place);
             }
 
-            places.push(place);
+            offset = offset.saturating_add(returned);
+
+            // A short page is the end of the resource. Checked before `total`,
+            // because `total` is optional and a portal that omits it would
+            // otherwise page forever against a `None`.
+            if returned < ROWS_PER_PAGE {
+                break;
+            }
+            if let Some(total) = page.total
+                && u64::from(offset) >= total
+            {
+                break;
+            }
+            if offset >= MAX_ROWS_PER_RESOURCE {
+                let of = page
+                    .total
+                    .map_or_else(|| "an unstated number of".to_owned(), |t| t.to_string());
+                short.push(format!(
+                    "`{}` was read to the {MAX_ROWS_PER_RESOURCE}-row ceiling, of {of} \
+                     rows; the remainder is not in this result",
+                    resource.dataset
+                ));
+                break;
+            }
         }
     }
 
@@ -462,6 +567,14 @@ pub async fn find_in(
         envelope = envelope.with_caveat(Caveat::PartialCoverage {
             detail: Sanitiser::REMOVED.to_owned(),
         });
+    }
+
+    // A resource that answered but not to the end. Distinct from `unavailable`:
+    // those rows are missing because nothing came back, these are missing
+    // because the read stopped, and a caller filtering by name or distance
+    // cannot tell the difference from the result alone.
+    for reason in short {
+        envelope = envelope.with_caveat(Caveat::PartialCoverage { detail: reason });
     }
 
     // The same fact as `resources_unavailable`, said again where a model that
@@ -900,5 +1013,53 @@ mod tests {
             ..neither
         };
         assert_eq!(origin(&both).unwrap(), Some((36.8, 10.2)));
+    }
+
+    /// Every pinned resource must fit inside the ceiling, on every map.
+    ///
+    /// The defect this replaces was not a coding error. It was a constant whose
+    /// justification — *"the largest pinned resource has 929 rows"* — was true when
+    /// written and stopped being true when a second portal's map was pointed at the
+    /// same function, with nothing in the tree able to notice. `find_transport_stops`
+    /// then read 2,137 of 10,902 stops and said nothing.
+    ///
+    /// So the relationship between the maps and the ceiling is asserted rather than
+    /// commented. Adding an `ONS` resource with 30,000 rows now fails here, at
+    /// `cargo test`, instead of shipping and quietly caveating a fifth of an answer.
+    ///
+    /// Reaching the ceiling is still handled — the caveat is real and the live suite
+    /// exercises it — but it is a runtime backstop against a portal that *grew*, not a
+    /// budget the maps are allowed to be written past.
+    #[test]
+    fn no_pinned_resource_declares_more_rows_than_one_read_will_take() {
+        let maps = [
+            ("openculture", ResourceMap::openculture()),
+            ("transport", ResourceMap::transport()),
+        ];
+        let ceiling = u64::from(MAX_ROWS_PER_RESOURCE);
+        let mut checked = 0_usize;
+
+        for (name, map) in maps {
+            let map = map.unwrap_or_else(|e| panic!("the {name} map must parse: {e}"));
+            for resource in &map.resources {
+                checked += 1;
+                assert!(
+                    resource.rows_when_surveyed <= ceiling,
+                    "{name}: `{}` declares {} rows, past the {ceiling}-row ceiling. \
+                     Either raise MAX_ROWS_PER_RESOURCE deliberately — and say what \
+                     that costs the portal in requests — or accept that this resource \
+                     is read in part and record why.",
+                    resource.dataset,
+                    resource.rows_when_surveyed
+                );
+            }
+        }
+
+        // A map that stopped parsing, or a collection that emptied, would make every
+        // assertion above vacuously true.
+        assert!(
+            checked >= 14,
+            "only {checked} pinned resources were checked"
+        );
     }
 }

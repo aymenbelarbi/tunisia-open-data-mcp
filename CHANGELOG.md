@@ -104,6 +104,78 @@ from both sides rather than two copies to keep in step. This crate has been bitt
 already by a fact kept in two places that stopped agreeing; the caller's URL and a hop the
 portal chose get the identical rule, and a redirect gets no more latitude than a caller.
 
+### Fixed — P1: `find_transport_stops` read 2,137 of the 10,902 stops it advertises
+
+Measured, not estimated: 1,000 + 1,000 + 91 + 14 + 32. Two of the five pinned resources
+hold more rows than one page — the `Référentiel national d'arrêts` has 8,148 and the
+TRANSTU reference 2,617 — and the read took one 1,000-row page from each and stopped. The
+other **8,765 stops were never fetched, and nothing in the answer said so.**
+
+**The failure is not the truncation, it is the silence.** `matched` counts the rows that
+arrived, so "3 stops within 10 km of Sfax" was returned with exactly the confidence of a
+complete answer when the true figure was whatever the unread 80% held. A short answer a
+caller can see is short is a different thing from a wrong answer.
+
+**The cause is a comment that was true when it was written.** `ROWS_PER_RESOURCE` carried
+its own justification — *"the largest pinned resource has 929 rows and the whole map is
+1,519, so this reads everything rather than paging"* — and that is a correct description of
+`openculture.toml`, which it was written for and still fits. Then `find_transport_stops`
+was pointed at the same function against `transport.toml`, and nobody revisited the
+constant, because nothing had to fail for it to become false. One page still came back,
+the rows in it were real, and every assertion in the live suite passed. The tool's own
+description has said *"10,902 stops"* the whole time.
+
+So the constant is a page size now, the read pages to the end of each resource, and a
+resource that is not read whole says which one and by how much, as a `PartialCoverage`
+caveat naming both numbers. **Measured after the fix: 10,898 of 10,902 mapped, in 6
+seconds** — the four missing rows are dropped at the coordinate and name checks, which is
+what those checks are for.
+
+Three things keep it fixed, rather than one:
+
+- The live suite asserts coverage against **the map's own declared totals** rather than a
+  literal, so editing `transport.toml` moves the expectation instead of invalidating the
+  test. Restoring the single-page read fails it at 2,137 and prints the caveats naming both
+  short resources. The assertion it replaces was `matched > 0`, which 2,137 satisfies.
+- A unit test refuses any map declaring a resource larger than the ceiling, so a future
+  30,000-row resource fails at `cargo test` instead of shipping and quietly caveating a
+  fifth of an answer. The ceiling is a backstop against a portal that *grew*, not a budget
+  the maps may be written past.
+- `taxi.rs`, the sibling module in this same crate, has always emitted a caveat when it
+  hits its own read cap. The pattern was known here; `places.rs` simply never got it.
+
+### Fixed — P1: two or more search filters made `search_datasets` fail outright
+
+Not "returned too much" — **`HTTP 409`, every time.** CKAN's action API does not forward
+query parameters to Solr, it interpolates them, so two `fq` values arrive as a Python list
+and land in the Solr query as a list *literal*:
+
+```text
++capacity:public ["organization:\"sonede\"", "res_format:\"PDF\""] -dataset_type:harvest
+```
+
+Solr reads `[…]` as a range query, cannot parse it, and answers `400`; CKAN relays that as
+`409` with `"__type": "Search Error"`. **Measured on `catalog.agridata.tn` and
+`catalogue-data.transport.tn`, 2026-08-20** — both refuse.
+
+`catalog.rs::build_filters` emits up to six filters: `groups`, `res_format` and four sparse
+scheming fields. So the entire filtered half of the family's most-used tool had been
+returning an error to any caller who combined a theme with a format, and no test had ever
+sent more than one filter.
+
+The filters now go out as **one** `fq`, each clause parenthesised and joined with an
+explicit ` AND ` — not the bare space CKAN's own web UI emits. A space means AND only while
+Solr's `q.op` is `AND`; on a portal configured the other way the same string silently
+becomes an OR and the answer is too wide, which is worse than the error it replaces.
+Verified on both portals that `(res_format:"CSV") AND (res_format:"JSON")` returns 0 where
+either clause alone returns 116 and 20. A single filter is still sent verbatim, so the
+common case is byte-for-byte what every recorded fixture was captured against.
+
+A live test sends the pair that used to `409` and asserts the narrowing as a *relationship
+between counts* rather than against a recorded number — the portal's contents change, but
+"a second filter cannot widen the result" holds whatever it holds. Reverting to repeated
+`fq` fails it with the Solr error quoted verbatim.
+
 ### Changed — two superseded drafts archived, and four specs that named things that do not exist
 
 `Claude.md` has always said *"superseded drafts go in `docs/09-archive/`, which is created

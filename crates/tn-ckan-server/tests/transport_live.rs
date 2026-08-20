@@ -33,7 +33,7 @@
 )]
 
 use tn_ckan_client::SearchQuery;
-use tn_ckan_server::{FindArgs, PdfArgs, PortalId, PortalProfile, TaxiArgs};
+use tn_ckan_server::{FindArgs, PdfArgs, PortalId, PortalProfile, ResourceMap, TaxiArgs};
 
 mod common;
 
@@ -82,7 +82,44 @@ async fn stops_come_back_placed_and_inside_tunisia() {
         found.resources_unavailable
     );
     assert_eq!(found.resources_read.len(), 5, "all five pinned resources");
-    assert!(found.matched > 0, "no stops mapped at all");
+
+    // # `> 0` is what let this tool return a fifth of its data
+    //
+    // Until 2026-08-20 the read took one 1,000-row page per resource and stopped.
+    // Two of the five hold more than that — 8,148 and 2,617 — so the tool read
+    // **2,137** of the 10,902 stops its own description advertises, and every
+    // assertion in this test passed on that. `matched > 0` cannot tell a complete
+    // answer from a 19.6% one, and `matched` counts what arrived rather than what
+    // exists, so nothing else could either.
+    //
+    // Anchored on the map's own declared totals rather than a literal, so editing
+    // `transport.toml` moves the expectation with it instead of quietly
+    // invalidating this line. `resource_map.rs` separately asserts that sum is
+    // 10,902, which is what keeps the map itself honest.
+    let declared: u64 = ResourceMap::transport()
+        .expect("the transport map parses")
+        .collection("stops")
+        .into_iter()
+        .map(|r| r.rows_when_surveyed)
+        .sum();
+    assert!(declared > 0, "the map declares no stop rows at all");
+    println!(
+        "{} of {declared} declared rows survived mapping",
+        found.matched
+    );
+
+    // Measured 2026-08-20: 10,898 of 10,902. Four rows are dropped at the
+    // coordinate and name checks, which is the point of those checks. 95% leaves
+    // room for the portal to lose a handful more without a false failure, and is
+    // still five times what the single-page read could reach.
+    let matched = u64::try_from(found.matched).unwrap_or(u64::MAX);
+    assert!(
+        matched.saturating_mul(100) >= declared.saturating_mul(95),
+        "only {matched} of {declared} declared rows came back. Either the read is \
+         truncating again or the portal has shed rows; check the per-resource \
+         PartialCoverage caveats, which name any resource that stopped short: {:?}",
+        envelope.caveats
+    );
 
     // The trap the transport survey caught: `cartographie-des-stations-sntri`
     // has textbook-correct `stop-lat`/`stop-lon` columns and every coordinate
