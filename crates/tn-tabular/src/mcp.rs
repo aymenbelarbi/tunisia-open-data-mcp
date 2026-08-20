@@ -100,6 +100,20 @@ pub fn caveats(table: &TabularTable, limits: &IngestLimits) -> Vec<Caveat> {
         });
     }
 
+    // A dropped column is `PartialCoverage`, not `Truncated`. `Truncated` carries
+    // `returned` and `limit` as row counts and renders as "showing N of a capped read";
+    // saying that about columns would report the wrong dimension. The loss is that the
+    // answer covers less than the file does, which is what `PartialCoverage` is for.
+    if table.dropped_columns {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "this file has more than {} columns; the ones past that are not in this \
+                 result, so the field list here is incomplete",
+                limits.max_columns
+            ),
+        });
+    }
+
     // Exhaustive on purpose. `HeaderConfidence` is not `#[non_exhaustive]`, so a
     // new variant fails here — once — rather than being absorbed by an `!= High`
     // that keeps saying something plausible about a state nobody has thought
@@ -204,6 +218,7 @@ mod tests {
             columns: Vec::new(),
             rows: vec![Vec::new(); 50],
             truncated: true,
+            dropped_columns: false,
             header_confidence: HeaderConfidence::High,
             sheet_name: None,
         };

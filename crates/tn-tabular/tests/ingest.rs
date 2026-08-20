@@ -239,3 +239,159 @@ fn ragged_rows_are_padded_into_a_rectangle() {
         "every row should be padded to the column count"
     );
 }
+
+// ------------------------------------------------- the size the file claims
+
+/// Build a deflated zip holding one highly compressible entry.
+fn compressible_archive(payload_bytes: usize) -> Vec<u8> {
+    use zip::write::SimpleFileOptions;
+
+    let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    writer
+        .start_file(
+            "xl/worksheets/sheet1.xml",
+            SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated),
+        )
+        .expect("the entry starts");
+    writer
+        .write_all(&vec![b'A'; payload_bytes])
+        .expect("the payload writes");
+    writer.finish().expect("the archive finishes").into_inner()
+}
+
+/// Overwrite every *declared* uncompressed size, leaving the compressed data untouched.
+///
+/// Four bytes at offset 22 of each local file header (`PK\x03\x04`) and offset 24 of each
+/// central directory entry (`PK\x01\x02`). Written out rather than hidden behind a
+/// helper, because the point of the test is how little it takes.
+fn overwrite_the_declared_sizes(archive: &mut [u8], claim: u32) {
+    for (signature, offset) in [(b"PK\x03\x04", 22_usize), (b"PK\x01\x02", 24)] {
+        let mut at = 0;
+        while let Some(found) = archive
+            .get(at..)
+            .and_then(|rest| rest.windows(4).position(|w| w == signature))
+        {
+            let start = at + found + offset;
+            if let Some(field) = archive.get_mut(start..start + 4) {
+                field.copy_from_slice(&claim.to_le_bytes());
+            }
+            at += found + 4;
+        }
+    }
+}
+
+/// The two archives differ by eight bytes of metadata and must be refused alike.
+///
+/// Until 2026-08-20 the bomb check summed `entry.size()` — the uncompressed size
+/// *declared* in the zip headers. Nothing verifies that number, and rewriting it costs one
+/// store per entry. Measured on a 1.2 MB workbook holding 364 MB of sheet XML: refused
+/// when honest, expanded in full when the declaration was changed to 4096. Same
+/// compressed bytes, same expansion, opposite verdicts — decided entirely by a field the
+/// hostile party writes.
+///
+/// So this asserts the property rather than the message: whatever the headers claim, the
+/// file that expands past the budget is refused. Restoring the declared-size check makes
+/// the second half fail while the first still passes, which is exactly the shape the
+/// defect had.
+#[test]
+fn an_archive_that_lies_about_its_size_is_refused_like_one_that_does_not() {
+    // Small enough to be quick, far enough past the budget to be unambiguous.
+    let limits = IngestLimits {
+        max_uncompressed_bytes: 1024 * 1024,
+        ..IngestLimits::default()
+    };
+
+    let honest = compressible_archive(8 * 1024 * 1024);
+    assert!(
+        honest.len() < limits.max_input_bytes as usize,
+        "the archive must clear the input cap, or this tests the wrong check"
+    );
+
+    let refused_honest = parse(&honest, TabularFormat::Xlsx, &limits);
+    assert!(
+        matches!(refused_honest, Err(TabularError::DecompressionBomb { .. })),
+        "an 8 MiB expansion under a 1 MiB budget must be refused: {refused_honest:?}"
+    );
+
+    let mut lying = honest.clone();
+    overwrite_the_declared_sizes(&mut lying, 64);
+    assert_ne!(lying, honest, "the rewrite changed nothing");
+
+    let refused_lying = parse(&lying, TabularFormat::Xlsx, &limits);
+    assert!(
+        matches!(refused_lying, Err(TabularError::DecompressionBomb { .. })),
+        "the same bytes, declaring 64, were accepted: {refused_lying:?}. The check is \
+         reading the header's claim instead of expanding the entry."
+    );
+}
+
+/// A workbook well inside the budget still opens.
+///
+/// The counterweight: expanding entries to check them must not become a reason to refuse
+/// ordinary files, and `inventaire_ANGED.xlsx` is a real ministry workbook.
+#[test]
+fn expanding_the_entries_does_not_refuse_a_real_workbook() {
+    parse(ANGED_XLSX, TabularFormat::Xlsx, &IngestLimits::default())
+        .expect("a real ministry workbook must survive the archive check");
+}
+
+// ------------------------------------- what the caps spend, and what they say
+
+/// A leading line of empty fields must not be mistaken for the header.
+///
+/// The workbook path has skipped leading blank rows since it was written. The CSV path
+/// never did — and while the `csv` crate drops genuinely empty *lines*, a line of
+/// separators is not empty to it. `,,` arrives as three blank fields, and that row became
+/// the header: every column renamed `column_1`, `column_2`, `column_3`, and the real
+/// header returned as a data row. Measured 2026-08-20; removing the skip reproduces it
+/// exactly.
+///
+/// This is what the two read paths disagreeing looks like from outside.
+#[test]
+fn a_leading_row_of_empty_fields_is_not_the_header() {
+    let csv = ",,\ngouvernorat,valeur,code\nSfax,1,31\n";
+    let table = parse(csv.as_bytes(), TabularFormat::Csv, &IngestLimits::default())
+        .expect("a CSV with a blank first line");
+
+    assert_eq!(
+        table.column_names().collect::<Vec<_>>(),
+        ["gouvernorat", "valeur", "code"],
+        "the separators-only first line was promoted to the header"
+    );
+    assert_eq!(
+        table.row_count(),
+        1,
+        "the real header was also returned as data: {:?}",
+        table.rows
+    );
+}
+
+/// Dropping columns is a loss and must be reported as one.
+///
+/// Both read paths carried `.take(limits.max_columns)` and nothing recorded that it had
+/// taken anything. A model asked what fields a dataset has was handed a
+/// complete-looking list that was not the list — which is worse than a short answer,
+/// because nothing in it invites a second look.
+#[test]
+fn columns_past_the_cap_are_reported_rather_than_dropped_in_silence() {
+    let limits = IngestLimits {
+        max_columns: 3,
+        ..IngestLimits::default()
+    };
+
+    let wide = "a,b,c,d,e\n1,2,3,4,5\n";
+    let table = parse(wide.as_bytes(), TabularFormat::Csv, &limits).expect("a wide CSV");
+
+    assert_eq!(table.columns.len(), 3, "the cap still applies");
+    assert!(
+        table.dropped_columns,
+        "two columns vanished and the table says nothing"
+    );
+
+    let narrow = "a,b\n1,2\n";
+    let table = parse(narrow.as_bytes(), TabularFormat::Csv, &limits).expect("a narrow CSV");
+    assert!(
+        !table.dropped_columns,
+        "a file inside the cap must not claim columns were dropped"
+    );
+}

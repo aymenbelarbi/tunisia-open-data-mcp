@@ -176,6 +176,120 @@ between counts* rather than against a recorded number — the portal's contents 
 "a second filter cannot widen the result" holds whatever it holds. Reverting to repeated
 `fq` fails it with the Solr error quoted verbatim.
 
+### Fixed — P0: the decompression-bomb guard read a number the attacker writes
+
+`check_archive_safety` summed `entry.size()` across the zip central directory — the
+uncompressed size each entry **declares** — and decided from the total. Nothing verifies
+that field. Overwriting it is one 4-byte store per entry, and it changes no compressed
+data at all.
+
+**Measured 2026-08-20 on a purpose-built workbook.** A 1.2 MB XLSX holding 364 MB of
+compressible sheet XML is correctly refused:
+
+```
+refusing to decompress: 364001523 bytes from 1237215 (ratio 294:1) exceeds the configured limits
+```
+
+The **same bytes**, with each declared size rewritten to 4096, passed the check and were
+expanded in full — 294× amplification and 54 seconds of CPU. Every input to the safety
+decision was under the control of the party the check exists to defend against. A cheap
+check that reads a field the attacker writes is not a cheaper safety check; it is a slower
+way of having none.
+
+Entries are now expanded to a byte sink under a running budget, and the ratio computed
+from bytes actually produced. Nothing is retained — the peak cost is one 64 KiB buffer
+whatever the archive — and the read **stops at the budget** rather than measuring how far
+past it the file goes: the hostile file above is now refused in 5.9 seconds instead of 54.
+
+`calamine` decompresses again when it opens the workbook, so a legitimate file is expanded
+twice. That is bounded on both ends, by `max_input_bytes` going in and
+`max_uncompressed_bytes` here, and it buys the only version of this check that a hostile
+file cannot answer for itself.
+
+The guard builds both archives, rewrites the declared sizes in the test body where a
+reader can see how little it takes, and asserts they are refused alike. Restoring the
+declared-size check makes the second half fail while the first still passes — the exact
+shape the defect had.
+
+### Fixed — P0: Excel date cells came back as the day count, typed `Integer`
+
+`Data::DateTime` carries an `ExcelDateTime`, and calamine's `Display` for it writes the
+raw serial. So a cell holding 2023-03-15 became the string `45000` — and
+`infer_column_type`, seeing a column of digits, declared it **`Integer`**. Two harms from
+one line: a date no reader can read, and a *declared type* inviting arithmetic on a day
+count whose epoch appears nowhere in the answer.
+
+Both now render as ISO 8601, which is what `Data::DateTimeIso` has always done in the same
+`match` — this is the sibling variant being made to agree, not a new idea, and the MCP
+layer serialises it identically either way. A date with no time stays a date rather than
+gaining a `T00:00:00` the spreadsheet never asserted; a duration renders as elapsed time
+and is not wrapped into a clock, because `36:00:00` is a real value in that column.
+
+The epoch arithmetic is `to_ymd_hms_milli`'s, not ours — it is public, needs no `chrono`
+feature, and already handles the 1904 date system and 1900's phantom leap day, which are
+exactly what a hand-rolled version gets subtly wrong. The tests check anchors that can be
+verified by hand (serial 1 is 1900-01-01, serial 45000 is 2023-03-15) and assert that
+nothing rendered still parses as a number.
+
+### Fixed — P1: one damaged byte re-encoded the whole file
+
+`decode_text` read `if had_errors { windows_1252 }`, and `had_errors` is true when **any**
+byte sequence in the input is invalid. So a 10 MB Arabic CSV that is good UTF-8 apart from
+one truncated character — a portal export cut mid-sequence, which is ordinary damage in
+this family — was re-decoded end to end as Windows-1252, and every Arabic character became
+mojibake. Nothing failed. The answer was simply wrong, in a way that reads as the portal's
+fault.
+
+The fix needs no threshold to tune, because the evidence is already in the data: bytes
+that **successfully** decoded as non-ASCII UTF-8. Long runs of valid multi-byte sequences
+do not occur by accident in Windows-1252 text, where every accented byte is a lone high
+byte and therefore invalid UTF-8.
+
+| Input | Decoded non-ASCII | Replacements | Verdict |
+|---|---|---|---|
+| Arabic UTF-8, one byte damaged | thousands | 1 | UTF-8, damage kept visible |
+| French Windows-1252 | 0 | one per accent | Windows-1252 |
+| ASCII with one stray high byte | 0 | 1 | Windows-1252, and identical anyway |
+
+When UTF-8 wins the replacement characters stay in the output. A `U+FFFD` in a cell is the
+truthful rendering of a byte that was damaged before this crate saw it. A real
+Windows-1252 export is still recovered — that is what the fallback is for, and it has its
+own test.
+
+### Fixed — P1: columns past the cap vanished without a word
+
+Both read paths carried `.take(limits.max_columns)` and nothing recorded that the take had
+taken anything. `TabularTable` now carries `dropped_columns`, surfaced as
+`PartialCoverage` rather than `Truncated` — `Truncated` reports row counts, and using it
+for columns would name the wrong dimension.
+
+Rows and columns are different losses. Rows are cut off the bottom, which a reader expects
+and can page past. Columns vanish from the **shape** of the answer, so a model asked what
+fields a dataset has is handed a complete-looking list that is not the list — worse than a
+short answer, because nothing in it invites a second look.
+
+### Fixed — P1: a CSV starting with `,,` renamed every column
+
+The workbook path has skipped leading blank rows since it was written; the CSV path never
+did. The `csv` crate drops genuinely empty *lines*, so the gap only showed for a line of
+separators: `,,` is three blank fields, not an empty line. That row became the header —
+every column renamed `column_1`, `column_2`, `column_3`, and the real header returned as a
+data row. The two read paths now agree.
+
+### Investigated — reported as a defect, and it does not reproduce
+
+The row cap was reported as being charged for leading blank rows, so that a truncated
+table would report `truncated: false`. **Checked on 2026-08-20 against purpose-built
+workbooks** — three empty leading rows, and a title in `A1` above a blank gap — and both
+report `truncated: true` with the correct count, before and after any change.
+`calamine`'s `worksheet_range` trims empty rows off the start of the range, so the
+`.take()` never saw them, and the `csv` crate skips empty lines for the same reason.
+
+The count is on rows *kept* now anyway, because the version that does not depend on
+somebody else's trimming was one line away and that dependency was nowhere written down.
+Recorded as a latent edge removed, not a bug fixed. Investigating it is what turned up the
+`,,` defect above, which is real.
+
 ### Changed — two superseded drafts archived, and four specs that named things that do not exist
 
 `Claude.md` has always said *"superseded drafts go in `docs/09-archive/`, which is created

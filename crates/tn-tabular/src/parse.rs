@@ -1,6 +1,6 @@
 //! Parsing, with the safety checks that make it acceptable to run on untrusted files.
 
-use std::io::Cursor;
+use std::io::{Cursor, Read as _};
 
 use calamine::{Data, Reader};
 
@@ -15,8 +15,10 @@ use crate::table::{Cell, Column, HeaderConfidence, TabularTable, infer_column_ty
 ///
 /// - Format allowlist checked by the caller via [`TabularFormat::parse`].
 /// - Input size capped before anything is decompressed.
-/// - For XLSX, the zip central directory is inspected **before** decompression, so a bomb
-///   is refused rather than discovered as an out-of-memory.
+/// - For XLSX, every entry is expanded to a byte sink under a hard budget **before** the
+///   workbook is opened, so a bomb is refused rather than discovered as an
+///   out-of-memory. The central directory's own declared sizes are not trusted; see
+///   [`check_archive_safety`].
 /// - Formulas and macros are never evaluated; only cached values are read.
 /// - Row, column and cell caps bound the output regardless of the input.
 ///
@@ -46,10 +48,35 @@ pub fn parse(
     }
 }
 
-/// Refuse an archive that expands too far, before expanding any of it.
+/// Refuse an archive that expands too far, before the workbook is opened.
 ///
-/// XLSX is a zip container, so the size on disk says nothing about what it becomes in
-/// memory. Reading the central directory is cheap and answers the question up front.
+/// # The declared size is the attacker's field, not ours
+///
+/// This used to read `entry.size()` — the uncompressed size **declared** in the zip
+/// central directory — add those up, and decide. That is a number written by whoever
+/// produced the file, and nothing verifies it. Rewriting it takes one 4-byte store per
+/// entry.
+///
+/// Measured 2026-08-20 on a purpose-built file. A 1.2 MB XLSX holding 364 MB of
+/// compressible sheet XML is correctly refused: *"364001523 bytes from 1237215 (ratio
+/// 294:1) exceeds the configured limits"*. The **same bytes**, with each declared size
+/// overwritten to 4096, passed this check and were expanded in full — 294× amplification
+/// and 54 seconds of CPU, from an edit that changes no compressed data at all. Every
+/// input to the decision was under the control of the party the check exists to defend
+/// against.
+///
+/// So the entries are expanded, here, to a sink, under a running budget. Nothing is
+/// retained: the peak cost is one 64 KiB buffer regardless of the archive, and the read
+/// stops the moment the budget is passed rather than after discovering how far past it
+/// went. The ratio is then computed from bytes that were actually produced.
+///
+/// # Why the double decompression is worth it
+///
+/// `calamine` decompresses again when it opens the workbook, so a legitimate file is
+/// expanded twice. That is bounded work — the input is capped at `max_input_bytes` and
+/// this pass is capped at `max_uncompressed_bytes` — and it buys the only version of this
+/// check that a hostile file cannot answer for itself. A cheap check that reads a field
+/// the attacker writes is not a cheaper safety check; it is a slower way of having none.
 fn check_archive_safety(data: &[u8], limits: &IngestLimits) -> Result<(), TabularError> {
     let mut archive =
         zip::ZipArchive::new(Cursor::new(data)).map_err(|e| TabularError::Malformed {
@@ -57,21 +84,44 @@ fn check_archive_safety(data: &[u8], limits: &IngestLimits) -> Result<(), Tabula
             detail: format!("not a readable zip container: {e}"),
         })?;
 
+    let compressed = (data.len() as u64).max(1);
+    let budget = limits.max_uncompressed_bytes;
     let mut total: u64 = 0;
+    let mut buf = vec![0_u8; 64 * 1024];
+
     for i in 0..archive.len() {
-        let entry = archive
-            .by_index_raw(i)
-            .map_err(|e| TabularError::Malformed {
+        // `by_index`, not `by_index_raw`: the raw reader hands back the stored bytes and
+        // the header's claim about them, which is the thing being checked.
+        let mut entry = archive.by_index(i).map_err(|e| TabularError::Malformed {
+            format: TabularFormat::Xlsx,
+            detail: format!("unreadable zip entry {i}: {e}"),
+        })?;
+
+        loop {
+            let read = entry.read(&mut buf).map_err(|e| TabularError::Malformed {
                 format: TabularFormat::Xlsx,
-                detail: format!("unreadable zip entry {i}: {e}"),
+                detail: format!("zip entry {i} failed to decompress: {e}"),
             })?;
-        total = total.saturating_add(entry.size());
+            if read == 0 {
+                break;
+            }
+            total = total.saturating_add(read as u64);
+            if total > budget {
+                // Stopped at the budget rather than run to the end: the answer is
+                // already known, and "how enormous is it exactly" is a question worth
+                // no further CPU. `total` is therefore a lower bound, and the message
+                // says so by reporting the budget it passed.
+                return Err(TabularError::DecompressionBomb {
+                    uncompressed_bytes: total,
+                    compressed_bytes: compressed,
+                    ratio: total / compressed,
+                });
+            }
+        }
     }
 
-    let compressed = (data.len() as u64).max(1);
     let ratio = total / compressed;
-
-    if total > limits.max_uncompressed_bytes || ratio > limits.max_compression_ratio {
+    if ratio > limits.max_compression_ratio {
         return Err(TabularError::DecompressionBomb {
             uncompressed_bytes: total,
             compressed_bytes: compressed,
@@ -88,7 +138,7 @@ fn parse_workbook(
 ) -> Result<TabularTable, TabularError> {
     let cursor = Cursor::new(data.to_vec());
 
-    let (sheet_name, rows) = match format {
+    let (sheet_name, rows, dropped_columns) = match format {
         TabularFormat::Xls => {
             let mut wb = calamine::Xls::new(cursor).map_err(|e| TabularError::Malformed {
                 format,
@@ -105,18 +155,41 @@ fn parse_workbook(
         }
     };
 
-    build_table(rows, Some(sheet_name), limits)
+    build_table(rows, Some(sheet_name), limits, dropped_columns)
 }
 
 /// Read the first sheet that actually contains rows.
 ///
 /// Ministry workbooks routinely lead with an empty or cover sheet, so taking sheet zero
 /// unconditionally would return nothing for a file that plainly has data.
+/// How many rows are read before the reader stops.
+///
+/// `max_rows` data rows, plus one for a header and one more so `build_table` can tell a
+/// table that ends exactly at the cap from one that was cut.
+///
+/// # Counted on rows kept, not rows looked at
+///
+/// This was reported as a live defect — leading blank rows charged to a budget documented
+/// as counting *data* rows, making a truncated table report `truncated: false` — and
+/// **it does not reproduce.** Checked on 2026-08-20 against purpose-built workbooks: a
+/// sheet with three empty leading rows, and one with a title in `A1` above a blank gap.
+/// Both report `truncated: true` with the correct row count, before and after this
+/// change. `calamine`'s `worksheet_range` trims empty rows off the start of the range, so
+/// the `.take()` never saw them; the `csv` crate skips empty lines for the same reason.
+///
+/// The count is on rows *kept* anyway, because the version that did not depend on
+/// somebody else's trimming was one line away and the dependency was never written down.
+/// This is a latent edge removed, not a bug fixed, and saying otherwise in a changelog
+/// would be the kind of claim this repository keeps having to retract.
+fn row_budget(limits: &IngestLimits) -> usize {
+    limits.max_rows.saturating_add(2)
+}
+
 fn read_first_sheet<R>(
     workbook: &mut R,
     format: TabularFormat,
     limits: &IngestLimits,
-) -> Result<(String, Vec<Vec<Cell>>), TabularError>
+) -> Result<(String, Vec<Vec<Cell>>, bool), TabularError>
 where
     R: Reader<Cursor<Vec<u8>>>,
 {
@@ -130,7 +203,13 @@ where
             continue;
         };
         let mut rows: Vec<Vec<Cell>> = Vec::new();
-        for row in range.rows().take(limits.max_rows.saturating_add(2)) {
+        let mut dropped_columns = false;
+        for row in range.rows() {
+            // Counted on rows kept; see `row_budget`, including what this is *not*.
+            if rows.len() >= row_budget(limits) {
+                break;
+            }
+            dropped_columns |= row.len() > limits.max_columns;
             let cells: Vec<Cell> = row
                 .iter()
                 .take(limits.max_columns)
@@ -143,7 +222,7 @@ where
             rows.push(cells);
         }
         if !rows.is_empty() {
-            return Ok((name, rows));
+            return Ok((name, rows, dropped_columns));
         }
     }
 
@@ -163,13 +242,61 @@ fn convert_cell(value: &Data, limits: &IngestLimits) -> Cell {
         Data::Float(f) => Cell::Float(*f),
         Data::Bool(b) => Cell::Boolean(*b),
         Data::String(s) => Cell::Text(truncate(s, limits.max_cell_bytes)),
-        Data::DateTime(dt) => Cell::Text(dt.to_string()),
+        Data::DateTime(dt) => Cell::Text(render_excel_datetime(dt)),
         Data::DateTimeIso(s) | Data::DurationIso(s) => {
             Cell::Text(truncate(s, limits.max_cell_bytes))
         }
         // An error cell in the source is data about the source, not a reason to fail.
         Data::Error(e) => Cell::Text(format!("#ERROR:{e:?}")),
     }
+}
+
+/// An Excel date or duration cell, as text a reader can act on.
+///
+/// # It used to be the serial number
+///
+/// `Data::DateTime` carries an `ExcelDateTime`, whose `Display` writes the raw serial —
+/// `write!(f, "{}", self.value)` in calamine's `datatype.rs`. So a cell holding
+/// 2023-03-15 became the string `45000`, and `infer_column_type`, seeing a column of
+/// digits, typed it **`Integer`**. Two separate harms from one line: a date a reader
+/// cannot read, and a *declared type* inviting arithmetic on a day count whose epoch is
+/// nowhere in the answer.
+///
+/// The crate already renders `Data::DateTimeIso` as text, so this is the `DateTime`
+/// variant being made to agree with its sibling rather than a new idea. Both now produce
+/// an ISO 8601 string, which is what the MCP layer serialises either way.
+///
+/// `to_ymd_hms_milli` does the epoch arithmetic, including the 1904 date system and
+/// 1900's phantom leap day — worth deferring to rather than rewriting, since both are
+/// exactly the kind of detail a hand-rolled version gets subtly wrong.
+fn render_excel_datetime(dt: &calamine::ExcelDateTime) -> String {
+    if dt.is_duration() {
+        // A duration is a fraction of a day and may exceed 24 hours, so it is rendered
+        // as elapsed time rather than forced into a clock. `[h]:mm:ss` is Excel's own
+        // notation for exactly this.
+        let total = (dt.as_f64() * 86_400.0).round().max(0.0);
+        // `as` on an f64 already clamped at zero and rounded; saturating at u64::MAX is
+        // the documented behaviour for anything absurd.
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "clamped non-negative above; saturating cast is the intended behaviour"
+        )]
+        let seconds = total as u64;
+        let (h, m, s) = (seconds / 3600, (seconds % 3600) / 60, seconds % 60);
+        return format!("{h}:{m:02}:{s:02}");
+    }
+
+    let (year, month, day, hour, minute, second, milli) = dt.to_ymd_hms_milli();
+    if hour == 0 && minute == 0 && second == 0 && milli == 0 {
+        // A date cell with no time is a date. Appending `T00:00:00` would assert a
+        // precision the spreadsheet does not have.
+        return format!("{year:04}-{month:02}-{day:02}");
+    }
+    if milli == 0 {
+        return format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}");
+    }
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{milli:03}")
 }
 
 fn truncate(s: &str, max_bytes: usize) -> String {
@@ -199,11 +326,17 @@ fn parse_delimited(
         .from_reader(text.as_bytes());
 
     let mut rows: Vec<Vec<Cell>> = Vec::new();
-    for record in reader.records().take(limits.max_rows.saturating_add(2)) {
+    let mut dropped_columns = false;
+    for record in reader.records() {
+        // Same accounting as the workbook path.
+        if rows.len() >= row_budget(limits) {
+            break;
+        }
         let record = record.map_err(|e| TabularError::Malformed {
             format,
             detail: e.to_string(),
         })?;
+        dropped_columns |= record.len() > limits.max_columns;
         let cells: Vec<Cell> = record
             .iter()
             .take(limits.max_columns)
@@ -216,10 +349,19 @@ fn parse_delimited(
                 }
             })
             .collect();
+        if cells.iter().all(Cell::is_null) && rows.is_empty() {
+            // The workbook path has skipped leading blank rows since it was written;
+            // this one never did. The `csv` crate drops genuinely empty *lines*, so the
+            // gap only showed for a line of separators — `,,` is three blank fields, not
+            // an empty line, and it was promoted to the header: every column renamed
+            // `column_N` and the real header returned as data. Measured, and guarded by
+            // `a_leading_row_of_empty_fields_is_not_the_header`.
+            continue;
+        }
         rows.push(cells);
     }
 
-    build_table(rows, None, limits)
+    build_table(rows, None, limits, dropped_columns)
 }
 
 /// Decode bytes to text, stripping a BOM and falling back for legacy encodings.
@@ -227,19 +369,68 @@ fn parse_delimited(
 /// Both matter here: a real agridata CSV begins with a UTF-8 BOM, which a naive parser
 /// turns into a first column literally named `\u{feff}Date`. French-language exports from
 /// older systems are frequently Windows-1252.
+///
+/// # One bad byte used to condemn the whole file
+///
+/// The rule was `if had_errors { windows_1252 }`, and `had_errors` is true when **any**
+/// byte sequence in the input is invalid. So a 10 MB Arabic CSV that is perfectly good
+/// UTF-8 apart from one truncated sequence — a portal export cut mid-character, which is
+/// exactly the kind of damage this family's files carry — was re-decoded end to end as
+/// Windows-1252, and every Arabic character in it became mojibake. Nothing failed;
+/// nothing said anything. The answer was simply wrong, in a way that reads as the
+/// portal's fault.
+///
+/// # The multi-byte sequences are the evidence
+///
+/// Deciding on a percentage of failures would work and would need a number nobody can
+/// justify. There is a better signal already in the data: bytes that **successfully**
+/// decoded as non-ASCII UTF-8. A long run of valid multi-byte sequences does not occur
+/// by accident in Windows-1252 text — in that encoding every accented byte is a lone
+/// high byte, which is invalid UTF-8 and becomes a replacement character.
+///
+/// So the two counts are compared directly, with no threshold to tune:
+///
+/// | Input | Decoded non-ASCII | Replacements | Verdict |
+/// |---|---|---|---|
+/// | Arabic UTF-8, one byte damaged | thousands | 1 | UTF-8, damage kept visible |
+/// | French Windows-1252 | 0 | one per accent | Windows-1252 |
+/// | ASCII with one stray high byte | 0 | 1 | Windows-1252, and identical anyway |
+///
+/// When UTF-8 wins, the replacement characters stay in the output rather than being
+/// papered over. A `U+FFFD` in a cell is the truthful rendering of a byte that was
+/// damaged before this crate ever saw it.
 fn decode_text(data: &[u8]) -> String {
+    const REPLACEMENT: char = '\u{FFFD}';
+
     let (text, _, had_errors) = encoding_rs::UTF_8.decode(data);
-    if had_errors {
-        let (fallback, _, _) = encoding_rs::WINDOWS_1252.decode(data);
-        return fallback.into_owned();
+    if !had_errors {
+        return text.into_owned();
     }
-    text.into_owned()
+
+    let mut replaced = 0_usize;
+    let mut decoded_non_ascii = 0_usize;
+    for c in text.chars() {
+        if c == REPLACEMENT {
+            replaced += 1;
+        } else if !c.is_ascii() {
+            decoded_non_ascii += 1;
+        }
+    }
+
+    if decoded_non_ascii > replaced {
+        // Predominantly valid UTF-8. This is a damaged UTF-8 file, not a legacy one.
+        return text.into_owned();
+    }
+
+    let (fallback, _, _) = encoding_rs::WINDOWS_1252.decode(data);
+    fallback.into_owned()
 }
 
 fn build_table(
     mut rows: Vec<Vec<Cell>>,
     sheet_name: Option<String>,
     limits: &IngestLimits,
+    dropped_columns: bool,
 ) -> Result<TabularTable, TabularError> {
     if rows.is_empty() {
         return Err(TabularError::Empty);
@@ -314,6 +505,7 @@ fn build_table(
         columns,
         rows: data_rows,
         truncated,
+        dropped_columns,
         header_confidence: confidence,
         sheet_name,
     })
@@ -377,5 +569,136 @@ fn detect_header(first: &[Cell], rest: &[Vec<Cell>]) -> HeaderConfidence {
         HeaderConfidence::High
     } else {
         HeaderConfidence::Low
+    }
+}
+
+#[cfg(test)]
+mod datetime_tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use calamine::{ExcelDateTime, ExcelDateTimeType};
+
+    use super::*;
+
+    fn date(serial: f64) -> String {
+        render_excel_datetime(&ExcelDateTime::new(
+            serial,
+            ExcelDateTimeType::DateTime,
+            false,
+        ))
+    }
+
+    /// A date cell must not come back as the day count.
+    ///
+    /// `ExcelDateTime`'s `Display` writes the serial, so this used to produce `45000` —
+    /// and a whole column of those made `infer_column_type` declare the column
+    /// `Integer`, which is an invitation to average it.
+    #[test]
+    fn a_date_cell_reads_as_a_date_and_not_as_a_day_count() {
+        // Excel's own anchors, which are checkable by hand: serial 1 is 1900-01-01 and
+        // serial 45000 is 2023-03-15.
+        assert_eq!(date(1.0), "1900-01-01");
+        assert_eq!(date(45_000.0), "2023-03-15");
+
+        for serial in [1.0, 45_000.0, 45_943.5] {
+            let rendered = date(serial);
+            assert!(
+                rendered.parse::<i64>().is_err() && rendered.parse::<f64>().is_err(),
+                "{serial} rendered as {rendered:?}, which still parses as a number — the \
+                 column would be typed Integer or Float again"
+            );
+        }
+    }
+
+    /// Midnight is a date, not a date with a time of zero.
+    #[test]
+    fn a_time_is_shown_only_when_there_is_one() {
+        assert_eq!(date(45_000.0), "2023-03-15");
+        // 45943.5 is noon on 2025-10-13 — calamine's own doc example.
+        assert_eq!(date(45_943.5), "2025-10-13T12:00:00");
+    }
+
+    /// The 1904 date system shifts the epoch, and the conversion has to know.
+    ///
+    /// Deferred to `to_ymd_hms_milli` rather than reimplemented, precisely because this
+    /// and 1900's phantom leap day are what a hand-rolled version gets wrong.
+    #[test]
+    fn the_1904_date_system_lands_on_a_different_day() {
+        let same_serial = 45_000.0;
+        let in_1900 = date(same_serial);
+        let in_1904 = render_excel_datetime(&ExcelDateTime::new(
+            same_serial,
+            ExcelDateTimeType::DateTime,
+            true,
+        ));
+        assert_ne!(
+            in_1900, in_1904,
+            "the two date systems produced the same day, so `is_1904` is being ignored"
+        );
+    }
+
+    /// A duration is elapsed time and may pass 24 hours.
+    #[test]
+    fn a_duration_is_elapsed_time_rather_than_a_clock() {
+        let dur = |v: f64| {
+            render_excel_datetime(&ExcelDateTime::new(v, ExcelDateTimeType::TimeDelta, false))
+        };
+        assert_eq!(dur(0.5), "12:00:00");
+        assert_eq!(dur(1.5), "36:00:00", "a duration is not wrapped into a day");
+        assert_eq!(dur(0.0), "0:00:00");
+    }
+}
+
+#[cfg(test)]
+mod decoding_tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    /// One damaged byte must not re-encode the other ten megabytes.
+    ///
+    /// The rule was `if had_errors { windows_1252 }`, and `had_errors` means *any* byte.
+    /// Half this family's data is Arabic, so the blast radius of a single truncated
+    /// sequence was every character in the file.
+    #[test]
+    fn a_single_bad_byte_does_not_mojibake_a_whole_arabic_file() {
+        let arabic = "الجمهورية التونسية,الولاية,عدد السكان\n";
+        let mut data = arabic.repeat(200).into_bytes();
+        // A lone continuation byte: invalid UTF-8 anywhere it appears.
+        data.push(0x80);
+
+        let decoded = decode_text(&data);
+        assert!(
+            decoded.contains("الجمهورية"),
+            "the Arabic did not survive: {:?}",
+            decoded.chars().take(40).collect::<String>()
+        );
+        // And the damage is shown rather than hidden.
+        assert!(
+            decoded.contains('\u{FFFD}'),
+            "the damaged byte was silently dropped"
+        );
+    }
+
+    /// A genuinely Windows-1252 file must still be recovered.
+    ///
+    /// The counterweight, and the reason the fallback exists: French exports from older
+    /// systems really are Windows-1252, where `é` is the single byte `0xE9`.
+    #[test]
+    fn a_real_windows_1252_export_is_still_recovered() {
+        // `Été,Périmètre,Coût` in Windows-1252 — every accent a lone high byte.
+        let latin1: Vec<u8> = vec![
+            0xC9, b't', 0xE9, b',', b'P', 0xE9, b'r', b'i', b'm', 0xE8, b't', b'r', b'e', b',',
+            b'C', b'o', 0xFB, b't',
+        ];
+        let decoded = decode_text(&latin1);
+        assert_eq!(decoded, "Été,Périmètre,Coût");
+    }
+
+    /// Valid UTF-8 is left exactly alone.
+    #[test]
+    fn undamaged_utf8_is_returned_unchanged() {
+        let text = "Sfax,صفاقس,36.19";
+        assert_eq!(decode_text(text.as_bytes()), text);
     }
 }

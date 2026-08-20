@@ -128,6 +128,18 @@ pub struct TabularTable {
     ///
     /// **Never** present a truncated table as complete.
     pub truncated: bool,
+    /// Whether the column cap dropped columns the source actually had.
+    ///
+    /// Separate from [`Self::truncated`] because they are different losses and a caller
+    /// can suffer either without the other. Rows are cut off the bottom, which a reader
+    /// expects and can page past; columns vanish from the *shape* of the answer, and a
+    /// model asked "what fields does this dataset have" is given a complete-looking list
+    /// that is not the list.
+    ///
+    /// This existed nowhere until 2026-08-20. Both read paths carried
+    /// `.take(limits.max_columns)` and nothing recorded that the take had taken
+    /// anything.
+    pub dropped_columns: bool,
     /// How much to trust the header.
     pub header_confidence: HeaderConfidence,
     /// Sheet the data came from, for workbooks.
@@ -264,6 +276,7 @@ mod tests {
             columns: vec![],
             rows: vec![],
             truncated: false,
+            dropped_columns: false,
             header_confidence: HeaderConfidence::High,
             sheet_name: None,
         };
