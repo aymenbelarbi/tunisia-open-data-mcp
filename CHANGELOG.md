@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+### Fixed — a tag pushed today could never have been published (#65)
+
+`release.yml`'s `publish` and `image` jobs were gated on `github.ref_type == 'tag'` and
+nothing else. That is correct while runners exist and a trap while they do not, which is
+the state this repository has been in since 2026-08-06: a tag's one push-triggered run
+dies within seconds for want of a runner, GitHub's only recovery is re-running that run,
+and re-run eligibility expires. **The tag is permanent and tags are never moved, so the
+release becomes unreachable by any route** — the state `v0.1.0`, `v0.3.0` and `v0.4.0`
+would have been in had their pushes succeeded.
+
+`workflow_dispatch` now takes a second input, **`publish`**, off by default. The ordinary
+dispatch is unchanged: a dry run that proves the build without minting anything. Turned
+on, it resolves the ref to `v<version>`, checks that tag out, and runs `publish` and
+`image` against it.
+
+**Checking the tag out is the point, not a detail.** A dispatch runs from a branch, so a
+publishing dispatch that did not switch refs would verify, build, package and attest the
+branch head and then upload it under the tag's version — wrong the moment it exists and
+permanent afterwards. It is also why the tag's existence needs no separate check: if it
+does not exist, the checkout fails.
+
+**And one answer replaced three.** `build` carried its own `if ref_type == tag` branch,
+and `publish` and `image` each re-derived the version from `GITHUB_REF_NAME`. That is the
+shape nearly every defect in this project has had — one fact written in several places
+with nothing able to notice when the copies disagree — and here it was also simply wrong:
+`GITHUB_REF_NAME` names the *branch* on a dispatch, so the recovery path would have run
+`gh release create main` and pushed `ghcr.io/…:main`. On the one path that only ever
+executes when something has already gone wrong.
+
+`verify` now resolves the version, tag name, publish decision and checkout ref once and
+exports them; nothing below reads `GITHUB_REF_NAME`. Three guards in `release_tag.rs`,
+each proved by reproducing what it forbids: restoring either `if: github.ref_type ==
+'tag'`, flipping the input to `default: true`, putting `GITHUB_REF_NAME` back into
+`image`, dropping one of `verify`'s outputs, and removing `image`'s `ref:` each fail the
+named test and only that test.
+
+**Not exercised.** This needs a runner like everything else in that file. What is proven
+is that the guards hold and the document parses; a real run is not.
+
 ### Fixed — the review's untriaged tail: eight more, mostly in the newest guards
 
 The adversarial review produced 26 findings and verified only the top two per dimension;

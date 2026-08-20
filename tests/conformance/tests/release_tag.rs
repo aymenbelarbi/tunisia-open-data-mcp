@@ -442,3 +442,138 @@ fn the_release_workflow_takes_its_notes_and_its_prerelease_flag_from_the_script(
         ":latest is pushed unconditionally, so a release candidate takes it"
     );
 }
+
+// ------------------------------------------- a tag that cannot be stranded
+
+/// The text of one top-level job block in a workflow, by name.
+///
+/// Slicing by indentation rather than searching the whole file, because the
+/// assertions below are about *which job* carries a condition. A `.contains`
+/// over the whole document cannot tell `publish`'s gate from `image`'s, and
+/// two jobs that must both be reachable are exactly the thing being checked.
+fn job_block<'a>(workflow: &'a str, name: &str) -> &'a str {
+    let header = format!("\n  {name}:\n");
+    let start = workflow
+        .find(&header)
+        .unwrap_or_else(|| panic!("release.yml has no `{name}:` job"))
+        + 1;
+    let rest = &workflow[start..];
+    // The next line at two-space indentation that is not a comment ends it.
+    let end = rest
+        .match_indices("\n  ")
+        .find(|(i, _)| {
+            let after = &rest[i + 3..];
+            !after.starts_with(' ') && !after.starts_with('#') && !after.starts_with('-')
+        })
+        .map_or(rest.len(), |(i, _)| i + 1);
+    &rest[..end]
+}
+
+fn release_workflow() -> String {
+    std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows/release.yml"),
+    )
+    .expect("release.yml exists")
+}
+
+/// A tag pushed into a repository with no runners must still be publishable.
+///
+/// `publish` and `image` were gated on `github.ref_type == 'tag'` and nothing
+/// else. That is correct while runners exist and a trap while they do not: the
+/// tag's one push-triggered run dies in seconds, and re-running a workflow run
+/// — GitHub's only recovery — expires. The tag is permanent and tags are never
+/// moved, so the release became unreachable by any route.
+///
+/// Both jobs must therefore be reachable from a `workflow_dispatch`, which is
+/// what `needs.verify.outputs.publish` buys. Restoring either gate to
+/// `github.ref_type` fails this.
+#[test]
+fn the_two_publishing_jobs_are_reachable_without_a_tag_push() {
+    let workflow = release_workflow();
+
+    for job in ["publish", "image"] {
+        let block = job_block(&workflow, job);
+        assert!(
+            block.contains("if: needs.verify.outputs.publish == 'true'"),
+            "`{job}` is not gated on the resolved publish decision, so a tag whose own run \
+             never reached a runner cannot be published by any other route"
+        );
+        assert!(
+            !block.contains("if: github.ref_type == 'tag'"),
+            "`{job}` is gated on the ref type again — a dispatch can no longer publish, \
+             which is the state that stranded three prepared versions"
+        );
+        assert!(
+            block.contains("needs.verify.outputs.ref"),
+            "`{job}` checks out the default ref, so a publishing dispatch would release \
+             the branch head under the tag's name"
+        );
+    }
+}
+
+/// And the default must stay a dry run.
+///
+/// The whole safety of the input above rests on it being off unless asked for.
+/// A `default: true` would turn every rehearsal into a publication, which is
+/// the failure the dry-run path exists to prevent.
+#[test]
+fn publishing_is_opt_in_and_the_ordinary_dispatch_stays_a_dry_run() {
+    let workflow = release_workflow();
+    let header = workflow
+        .split("jobs:")
+        .next()
+        .expect("release.yml has a jobs: section");
+
+    let publish_input = header
+        .split("      publish:")
+        .nth(1)
+        .expect("release.yml has no `publish` dispatch input");
+    assert!(
+        publish_input.contains("type: boolean"),
+        "the publish input is not a boolean, so `inputs.publish` is a string and the \
+         `if` conditions above compare against the wrong thing"
+    );
+    assert!(
+        publish_input.contains("default: false"),
+        "publishing is no longer opt-in; every dry run would mint a release"
+    );
+}
+
+/// The version is resolved once, and the publishing jobs read that answer.
+///
+/// `GITHUB_REF_NAME` names the *branch* on a `workflow_dispatch`, so any job
+/// still deriving the version from it would tag `ghcr.io/...:main` and ask
+/// `gh release create main` the first time the recovery path was used — which
+/// is precisely the path that only ever runs when something has already gone
+/// wrong, and therefore the one least likely to be noticed.
+#[test]
+fn the_publishing_jobs_take_the_version_from_the_one_place_it_is_resolved() {
+    let workflow = release_workflow();
+
+    for job in ["build", "publish", "image"] {
+        let block = job_block(&workflow, job);
+        let code: String = block
+            .lines()
+            .filter(|l| !l.trim_start().starts_with('#'))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            !code.contains("GITHUB_REF_NAME"),
+            "`{job}` still derives the version from GITHUB_REF_NAME, which is the branch \
+             name on a publishing dispatch"
+        );
+    }
+
+    let verify = job_block(&workflow, "verify");
+    assert!(
+        verify.contains("id: resolve"),
+        "nothing resolves the version, so the jobs above have nothing to read"
+    );
+    for output in ["version:", "tag:", "publish:", "ref:"] {
+        assert!(
+            verify.contains(&format!("      {output} ${{{{ steps.resolve.outputs.")),
+            "`verify` does not export `{output}`, so `needs.verify.outputs` is empty and \
+             every consumer silently interpolates nothing"
+        );
+    }
+}

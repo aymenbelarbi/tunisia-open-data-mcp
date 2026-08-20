@@ -6,8 +6,23 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to build, without the leading v (dry run; publishes nothing)"
+        description: "Version to build, without the leading v (e.g. 0.5.0)"
         required: true
+      # The recovery path for a tag whose own push-triggered run never reached a
+      # runner.
+      #
+      # `publish` and `image` used to fire on a tag ref and nothing else, so a
+      # tag pushed into a repository Actions will not allocate for produced a
+      # run that died in seconds — and re-running a workflow run is the only
+      # recovery GitHub offers, which expires. That left a permanent tag with no
+      # route to a release and no way to make one, because tags are not moved.
+      #
+      # Off by default, so the ordinary dispatch stays exactly what it was: a
+      # dry run that proves the build without minting anything.
+      publish:
+        description: "Publish for real. The tag must already exist. Leave off for a dry run."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,12 +37,67 @@ jobs:
   verify:
     name: Verify
     runs-on: ubuntu-latest
+    # What is being built, from which ref, and whether it is for real. Resolved
+    # once here and read by every job below.
+    #
+    # It used to be answered twice and incompletely: `build` carried its own
+    # `if ref_type == tag` branch, and `publish` and `image` each re-derived the
+    # version from `GITHUB_REF_NAME` — which is the shape nearly every defect in
+    # this repository has had, a fact written down in more than one place with
+    # nothing able to notice when the copies stop agreeing. `GITHUB_REF_NAME` is
+    # also simply wrong on a publishing dispatch, where it names the branch.
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      publish: ${{ steps.resolve.outputs.publish }}
+      ref: ${{ steps.resolve.outputs.ref }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          # A publishing dispatch must verify, build and package the *tag's*
+          # tree rather than whatever the default branch holds — otherwise the
+          # archive carries the branch head under the tag's version, which is
+          # wrong the moment it is uploaded and permanent afterwards.
+          #
+          # This one expression cannot read `steps.resolve` (it runs first), so
+          # it is the single place the resolution is spelt twice. On a tag push
+          # both branches are empty and the default ref is already the tag; on a
+          # dry run the branch is deliberately what gets built. If the named tag
+          # does not exist, this step fails — which is the existence check, and
+          # why there is no separate one.
+          ref: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish) && format('v{0}', inputs.version) || '' }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+
+      # One answer to "what is being built", for every job below.
+      #
+      # A tag push is always a publish. A dispatch is a publish only when asked,
+      # and a dry run otherwise.
+      - name: Resolve what is being built
+        id: resolve
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            version="${{ inputs.version }}"
+            publish="${{ inputs.publish }}"
+          else
+            version="${GITHUB_REF_NAME#v}"
+            publish=true
+          fi
+          tag="v${version}"
+          # Empty on a dry run: `actions/checkout` treats that as the default
+          # ref, which is what a dry run is meant to build.
+          ref=""
+          [ "$publish" = "true" ] && ref="$tag"
+          {
+            echo "version=${version}"
+            echo "tag=${tag}"
+            echo "publish=${publish}"
+            echo "ref=${ref}"
+          } >> "$GITHUB_OUTPUT"
+          echo "==> version=${version} tag=${tag} publish=${publish} ref=${ref:-<default>}"
 
       # The tag must name the version the workspace actually builds, and that
       # version must have changelog notes. `check-release-tag.sh` has always
@@ -39,19 +109,21 @@ jobs:
       # to fix beforehand and cannot be fixed afterwards, because tags are not
       # moved.
       #
-      # `--already-tagged`, because this runs after the push that created the
-      # tag. The plain form asserts the tag does *not* exist yet — right before
-      # tagging, and guaranteed false here, so wiring it in unqualified would
-      # have produced a step that fails on every release.
+      # `--already-tagged`, because this runs after the tag exists — on a tag
+      # push by definition, and on a publishing dispatch because the checkout
+      # above resolved it. The plain form asserts the tag does *not* exist yet,
+      # which is right before tagging and guaranteed false here, so wiring it in
+      # unqualified would have produced a step that fails on every release.
       - name: The tag must match the workspace version
-        if: github.ref_type == 'tag'
-        run: ./scripts/check-release-tag.sh "${GITHUB_REF_NAME#v}" --already-tagged
+        if: steps.resolve.outputs.publish == 'true'
+        run: ./scripts/check-release-tag.sh "${{ steps.resolve.outputs.version }}" --already-tagged
 
       # The dry run validates the version it was given the same way, which is
-      # the point of having one.
+      # the point of having one — and here the plain form is right, because a
+      # dry run is normally a rehearsal for a tag that does not exist yet.
       - name: The requested version must be tagable
-        if: github.event_name == 'workflow_dispatch'
-        run: ./scripts/check-release-tag.sh "${{ inputs.version }}"
+        if: steps.resolve.outputs.publish != 'true'
+        run: ./scripts/check-release-tag.sh "${{ steps.resolve.outputs.version }}"
 
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
@@ -84,6 +156,9 @@ jobs:
             os: windows-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The tag's tree on a publish, the default branch on a dry run.
+          ref: ${{ needs.verify.outputs.ref }}
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -111,23 +186,13 @@ jobs:
         if: contains(matrix.target, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
 
-      - name: Resolve version
-        id: version
-        shell: bash
-        run: |
-          if [[ "${{ github.ref_type }}" == "tag" ]]; then
-            echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
-          fi
-
       # The packaging itself lives in a script so it can be run locally.
       # Packaging logic that only ever executes inside a tagged release is logic
       # whose first execution is also its first test, on the artifact users
       # download.
       - name: Package
         shell: bash
-        run: ./scripts/package-release.sh "${{ matrix.target }}" "${{ steps.version.outputs.value }}" dist
+        run: ./scripts/package-release.sh "${{ matrix.target }}" "${{ needs.verify.outputs.version }}" dist
 
       - uses: actions/upload-artifact@v4
         with:
@@ -170,11 +235,16 @@ jobs:
 
   publish:
     name: Publish
-    needs: [build, sbom]
-    # Skipped on workflow_dispatch: that path exists to prove the build works
-    # without minting a release, which is the only way to exercise this file
-    # before a tag makes it permanent.
-    if: github.ref_type == 'tag'
+    needs: [verify, build, sbom]
+    # A tag push always publishes. A dispatch publishes only when asked, and
+    # otherwise proves the build without minting a release — which is still the
+    # only way to exercise this file before a tag makes it permanent.
+    #
+    # The dispatch-with-publish path exists because `if: github.ref_type ==
+    # 'tag'` alone made a tag unrecoverable: pushed into a repository with no
+    # runners, its one run dies, and GitHub's only recovery is re-running that
+    # run, which expires.
+    if: needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -182,6 +252,8 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.verify.outputs.ref }}
 
       - uses: actions/download-artifact@v4
         with:
@@ -229,7 +301,7 @@ jobs:
       - name: Assemble the release notes
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
+          version="${{ needs.verify.outputs.version }}"
           {
             ./scripts/check-release-tag.sh "$version" --notes
             echo
@@ -246,7 +318,7 @@ jobs:
         # column 0 — which YAML indentation quietly breaks.
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
+          version="${{ needs.verify.outputs.version }}"
           # `--is-stable` is asked, rather than `--is-prerelease`, so that a
           # script failure declines to publish a candidate as the current
           # release rather than doing it by default.
@@ -261,8 +333,8 @@ jobs:
           # to run `sha256sum -c <archive>.sha256` — and until now only the
           # combined file was uploaded, so the documented command failed on a
           # file that was never published. They cost a few hundred bytes.
-          gh release create "${GITHUB_REF_NAME}" \
-            --title "${GITHUB_REF_NAME}" \
+          gh release create "${{ needs.verify.outputs.tag }}" \
+            --title "${{ needs.verify.outputs.tag }}" \
             --notes-file release-notes.md \
             --generate-notes \
             "${prerelease[@]}" \
@@ -272,8 +344,8 @@ jobs:
 
   image:
     name: OCI image
-    needs: build
-    if: github.ref_type == 'tag'
+    needs: [verify, build]
+    if: needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -282,6 +354,8 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.verify.outputs.ref }}
 
       - uses: actions/download-artifact@v4
         with:
@@ -338,8 +412,8 @@ jobs:
       - id: tags
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
-          tags="ghcr.io/${GITHUB_REPOSITORY}:${GITHUB_REF_NAME}"
+          version="${{ needs.verify.outputs.version }}"
+          tags="ghcr.io/${GITHUB_REPOSITORY}:${{ needs.verify.outputs.tag }}"
           if ./scripts/check-release-tag.sh "$version" --is-stable; then
             tags="${tags}"$'\n'"ghcr.io/${GITHUB_REPOSITORY}:latest"
           else

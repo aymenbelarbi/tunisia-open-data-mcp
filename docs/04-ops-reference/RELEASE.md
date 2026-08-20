@@ -53,10 +53,43 @@ repository failing the same way within five seconds. That is Actions refusing to
 allocate at the account level, not a fault in the workflow, but it does mean the
 design has not been exercised. Check billing before assuming otherwise.
 
-**Dry run first if the workflow itself changed.** `workflow_dispatch` takes a
-version and runs `verify`, `build` and `sbom` while skipping `publish` and
-`image`. That is the only way to exercise a release build without minting a
-release, and a tag is permanent in a way a failed run is not.
+**Dry run first if the workflow itself changed.** `workflow_dispatch` with
+`publish` left off takes a version and runs `verify`, `build` and `sbom` while
+skipping `publish` and `image`. That is the only way to exercise a release build
+without minting a release, and a tag is permanent in a way a failed run is not.
+
+### When the tag exists but its run never happened
+
+`publish` and `image` used to fire on a tag ref and nothing else. That is right
+while runners exist and a trap while they do not: the tag's one push-triggered
+run dies within seconds, GitHub's only recovery is re-running that run, and
+re-run eligibility expires. The tag is permanent and tags are never moved, so
+the release became unreachable by any route — which is the state three prepared
+versions are in.
+
+So `workflow_dispatch` also takes **`publish`**, off by default. Turned on, it
+publishes for real:
+
+```sh
+# In the Actions tab: Release → Run workflow → version 0.5.0, publish ✔
+```
+
+It resolves the ref to `v<version>` and **checks that tag out**, so what is
+verified, built, packaged and attested is the tag's tree rather than whatever
+the default branch holds. If the tag does not exist the checkout fails, which is
+the existence check — there is no separate one to fall out of step with it.
+
+The version, the tag name and the publish decision are resolved **once**, in
+`verify`, and every job downstream reads that answer. `GITHUB_REF_NAME` is not
+consulted below that point, because on a dispatch it names the branch: a job
+still deriving the version from it would have asked `gh release create main` and
+pushed `ghcr.io/…:main`, on the one path that only ever runs when something has
+already gone wrong. `tests/conformance/tests/release_tag.rs` fails if any of
+that is undone.
+
+**Not yet exercised.** Like everything else in this file, this path needs a
+runner, and none has been allocated since 2026-08-06. What is proven is that the
+guards hold and the YAML parses; what is not proven is a real run.
 
 ## What a release produces
 
