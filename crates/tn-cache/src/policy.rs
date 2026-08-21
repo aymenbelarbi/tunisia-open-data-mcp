@@ -23,6 +23,7 @@ pub struct CachePolicy {
     ttl: Duration,
     max_stale: Duration,
     enabled: bool,
+    max_entries: usize,
 }
 
 impl CachePolicy {
@@ -33,7 +34,47 @@ impl CachePolicy {
             ttl,
             max_stale,
             enabled: true,
+            max_entries: Self::DEFAULT_MAX_ENTRIES,
         }
+    }
+
+    /// How many entries the in-memory map may hold before the oldest are dropped.
+    ///
+    /// # Nothing was ever removed
+    ///
+    /// The map had exactly one `remove`, in `invalidate`, which is called by a runbook and
+    /// by nothing else. Entries past `ttl + max_stale` can no longer be served — `freshness`
+    /// returns `None` for them — and they stayed anyway, so a long-running server's memory
+    /// grew monotonically with the number of **distinct** keys it had ever seen.
+    ///
+    /// Expiry alone does not bound it, which is why there is a count as well: a burst of
+    /// distinct reads inside one TTL is all fresh, all servable, and all resident.
+    ///
+    /// # It is a count, not a byte budget
+    ///
+    /// 256 is chosen against the key spaces this family actually has, not against a memory
+    /// figure. The interior portal publishes 210 datasets and the environment ministry
+    /// seven workbooks, so both fit whole; the INS dimension cache keys on
+    /// `{cube}-{dimension}` over 78 cubes and can exceed it, and evicts the oldest when it
+    /// does. Only one key space is genuinely unbounded — the national catalog's resource
+    /// ids, whose values are parsed tables measured in megabytes — and the site that owns
+    /// it sets its own smaller bound rather than making every caller pay for its shape.
+    pub const DEFAULT_MAX_ENTRIES: usize = 256;
+
+    /// Bound the in-memory map at `max`.
+    ///
+    /// Zero is treated as one: a cache that may hold nothing is `never()`, and saying it
+    /// this way instead would make every insert a silent no-op.
+    #[must_use]
+    pub const fn with_max_entries(mut self, max: usize) -> Self {
+        self.max_entries = if max == 0 { 1 } else { max };
+        self
+    }
+
+    /// The in-memory entry bound.
+    #[must_use]
+    pub const fn max_entries(&self) -> usize {
+        self.max_entries
     }
 
     /// A policy that caches nothing.
@@ -44,6 +85,7 @@ impl CachePolicy {
     #[must_use]
     pub const fn never() -> Self {
         Self {
+            max_entries: Self::DEFAULT_MAX_ENTRIES,
             ttl: Duration::ZERO,
             max_stale: Duration::ZERO,
             enabled: false,
@@ -115,6 +157,12 @@ pub mod presets {
     /// environment ministry publishes seven workbooks.
     #[must_use]
     pub const fn parsed_files() -> CachePolicy {
+        // The default entry bound, not a tighter one: this preset has three callers with
+        // very different key spaces — 210 interior pages, seven environment workbooks, and
+        // the national catalog's resource ids — and only the third is unbounded. A bound
+        // sized for the third would thrash the first, which fits whole with room to spare,
+        // so the site with the unbounded key space narrows it there. See
+        // `tn_ckan_server::rows::parsed_file_cache`.
         CachePolicy::new(
             Duration::from_secs(24 * 60 * 60),
             Duration::from_secs(24 * 60 * 60),

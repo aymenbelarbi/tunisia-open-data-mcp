@@ -429,3 +429,248 @@ async fn the_manual_clock_makes_a_twelve_hour_ttl_testable() {
     );
     assert_eq!(clock.now_unix(), 1_700_000_000 + 13 * 60 * 60);
 }
+
+// ------------------------------------------------------------------ bounds
+
+// Both maps this crate keeps used to grow monotonically with the number of
+// **distinct** keys a process had ever seen. Neither had a ceiling, and neither
+// had an accessor that could have shown it: `entry_count` and
+// `in_flight_count` exist because "does this grow without bound" was a question
+// nothing in the public surface could answer.
+
+#[tokio::test]
+async fn an_entry_too_old_to_serve_is_dropped_rather_than_kept() {
+    // The only `remove` was in `invalidate`, which a runbook calls and nothing
+    // else. An entry past `ttl + max_stale` cannot be served — `freshness`
+    // returns `None` — and it stayed resident anyway.
+    let clock = Arc::new(ManualClock::new(1_000));
+    let cache: Cache<u32> = Cache::in_memory_with_clock(
+        CachePolicy::new(Duration::from_secs(60), Duration::from_secs(30)),
+        clock.clone(),
+    );
+
+    let old = validate::cache_key("old").unwrap();
+    cache.insert_complete(&old, 1).await.unwrap();
+    assert_eq!(cache.entry_count().await, 1);
+
+    // Past ttl + max_stale, so unservable. The insert of an unrelated key is
+    // what sweeps it, because that is the moment the map is already write-locked
+    // and eviction therefore costs no extra locking.
+    clock.set(1_000 + 60 + 30 + 1);
+    let fresh = validate::cache_key("fresh").unwrap();
+    cache.insert_complete(&fresh, 2).await.unwrap();
+
+    assert!(
+        cache.get(&old).await.is_none(),
+        "the old entry is past its grace period, so it cannot be served"
+    );
+    assert_eq!(
+        cache.entry_count().await,
+        1,
+        "an entry that can never be served again is still resident"
+    );
+}
+
+#[tokio::test]
+async fn the_map_is_bounded_even_when_every_entry_is_fresh() {
+    // Expiry alone does not bound it: a burst of distinct reads inside one TTL
+    // is all fresh, all servable, and all resident. For read_tabular_resource
+    // those keys are resource ids and the values are parsed tables.
+    let cache: Cache<u32> = Cache::in_memory(
+        CachePolicy::new(Duration::from_secs(3_600), Duration::from_secs(600)).with_max_entries(4),
+    );
+
+    for i in 0..40u32 {
+        let key = validate::cache_key(&format!("k{i}")).unwrap();
+        cache.insert_complete(&key, i).await.unwrap();
+    }
+
+    assert!(
+        cache.entry_count().await <= 4,
+        "forty fresh inserts under a bound of four left {} resident",
+        cache.entry_count().await
+    );
+}
+
+#[tokio::test]
+async fn the_bound_keeps_the_newest_rather_than_whatever_hashed_last() {
+    // Which entries survive is the whole question: dropping the newest would
+    // bound memory while making the cache useless, and a HashMap's iteration
+    // order would make it a coin flip. The oldest goes, because it is the one
+    // closest to expiring anyway.
+    let clock = Arc::new(ManualClock::new(1_000));
+    let cache: Cache<u32> = Cache::in_memory_with_clock(
+        CachePolicy::new(Duration::from_secs(3_600), Duration::from_secs(600)).with_max_entries(2),
+        clock.clone(),
+    );
+
+    for i in 0..5u32 {
+        let key = validate::cache_key(&format!("age{i}")).unwrap();
+        cache.insert_complete(&key, i).await.unwrap();
+        clock.advance_secs(1);
+    }
+
+    for stale in 0..3u32 {
+        let key = validate::cache_key(&format!("age{stale}")).unwrap();
+        assert!(
+            cache.get(&key).await.is_none(),
+            "age{stale} is among the three oldest and should have been dropped"
+        );
+    }
+    for kept in 3..5u32 {
+        let key = validate::cache_key(&format!("age{kept}")).unwrap();
+        assert!(
+            cache.get(&key).await.is_some(),
+            "age{kept} is one of the two newest and should have survived"
+        );
+    }
+}
+
+#[tokio::test]
+async fn an_evicted_entry_does_not_come_back_from_disk_on_the_next_open() {
+    // Bounding memory alone would be a bound that a restart undoes: `open`
+    // reads every file back, so a directory that grew without limit would put
+    // the whole of it in the map again and leave it over the bound until the
+    // first insert swept it.
+    let dir = scratch("evict-disk");
+    {
+        let cache: Cache<u32> = Cache::open(
+            CachePolicy::new(Duration::from_secs(3_600), Duration::from_secs(600))
+                .with_max_entries(3),
+            &dir,
+        )
+        .await
+        .unwrap();
+
+        for i in 0..12u32 {
+            let key = validate::cache_key(&format!("d{i}")).unwrap();
+            cache.insert_complete(&key, i).await.unwrap();
+        }
+        assert!(cache.entry_count().await <= 3);
+    }
+
+    let files = std::fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
+        .count();
+    assert!(
+        files <= 3,
+        "twelve inserts under a bound of three left {files} files behind"
+    );
+
+    let reopened: Cache<u32> = Cache::open(
+        CachePolicy::new(Duration::from_secs(3_600), Duration::from_secs(600)).with_max_entries(3),
+        &dir,
+    )
+    .await
+    .unwrap();
+    assert!(
+        reopened.entry_count().await <= 3,
+        "a reopen put {} entries back in a map bounded at three",
+        reopened.entry_count().await
+    );
+
+    drop(reopened);
+    clean(&dir);
+}
+
+#[tokio::test]
+async fn a_directory_written_before_the_bound_existed_is_swept_when_it_is_opened() {
+    // The bound is new and the cache directories are not. A run that filled one
+    // under a laxer bound -- or under a build that had none at all -- must not
+    // put the whole of it back in the map and sit over the bound until whatever
+    // insert happens to come next.
+    let dir = scratch("evict-legacy");
+    let roomy =
+        CachePolicy::new(Duration::from_secs(3_600), Duration::from_secs(600)).with_max_entries(50);
+    {
+        let cache: Cache<u32> = Cache::open(roomy, &dir).await.unwrap();
+        for i in 0..12u32 {
+            let key = validate::cache_key(&format!("legacy{i}")).unwrap();
+            cache.insert_complete(&key, i).await.unwrap();
+        }
+        assert_eq!(cache.entry_count().await, 12, "the roomy bound kept all 12");
+    }
+
+    let tight =
+        CachePolicy::new(Duration::from_secs(3_600), Duration::from_secs(600)).with_max_entries(3);
+    let reopened: Cache<u32> = Cache::open(tight, &dir).await.unwrap();
+    assert!(
+        reopened.entry_count().await <= 3,
+        "opening a 12-entry directory under a bound of three left {} resident",
+        reopened.entry_count().await
+    );
+
+    let files = std::fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
+        .count();
+    assert!(
+        files <= 3,
+        "the sweep dropped entries from memory but left {files} files to be read again"
+    );
+
+    drop(reopened);
+    clean(&dir);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_herd_leaves_no_gate_behind_once_it_has_dispersed() {
+    // The contended path is the one that leaked. Of eight callers for one key,
+    // one refreshes and seven find it already filled; the release was written
+    // after an early return those seven took, so the entry survived every herd
+    // -- which is the only traffic this map exists to handle.
+    let cache: Cache<u32> = Cache::in_memory(presets::catalog_metadata());
+
+    for round in 0..5_u32 {
+        let key = validate::cache_key(&format!("herd{round}")).unwrap();
+        let mut tasks = Vec::new();
+        for _ in 0..8_u32 {
+            let (cache, key) = (cache.clone(), key.clone());
+            tasks.push(tokio::spawn(async move {
+                cache
+                    .get_or_refresh(&key, || async {
+                        tokio::time::sleep(Duration::from_millis(20)).await;
+                        Ok::<u32, String>(7)
+                    })
+                    .await
+            }));
+        }
+        for task in tasks {
+            assert_eq!(task.await.unwrap().unwrap().value, 7);
+        }
+    }
+
+    assert_eq!(
+        cache.in_flight_count().await,
+        0,
+        "five herds of eight left {} gate entries behind",
+        cache.in_flight_count().await
+    );
+}
+
+#[tokio::test]
+async fn the_refresh_gate_is_released_when_nobody_is_waiting() {
+    // The per-key gate map never shrank either, and nothing could remove from
+    // it: one `Arc<Mutex<()>>` per distinct key ever refreshed, forever.
+    let cache: Cache<u32> = Cache::in_memory(CachePolicy::new(
+        Duration::from_secs(3_600),
+        Duration::from_secs(600),
+    ));
+
+    for i in 0..50u32 {
+        let key = validate::cache_key(&format!("g{i}")).unwrap();
+        let _ = cache
+            .get_or_refresh(&key, || async { Ok::<_, String>(i) })
+            .await;
+    }
+
+    assert_eq!(
+        cache.in_flight_count().await,
+        0,
+        "fifty refreshes left {} permanent gate entries behind",
+        cache.in_flight_count().await
+    );
+}

@@ -2,6 +2,56 @@
 
 ## Unreleased
 
+### Fixed — P0: both of `tn-cache`'s maps grew for the life of the process
+
+`Cache` keeps two `HashMap`s and neither had a way to shrink. The in-memory map had exactly
+one `remove`, inside `invalidate`, which a runbook calls and nothing else. The per-key
+refresh-gate map — `Arc<Mutex<()>>` per key, the thing that collapses a thundering herd into
+one upstream call — had no `remove` at all, and `invalidate` does not touch it. So a
+long-running server's memory grew monotonically with the number of **distinct** keys it had
+ever seen, and nothing in the public surface could have shown it.
+
+**The in-memory map was not even bounded by what it could serve.** An entry past
+`ttl + max_stale` cannot be handed to a caller — `StoredEntry::freshness` returns `None` for
+it — and it stayed resident anyway. Expiry alone would not have been enough either: a burst
+of distinct reads inside one TTL is all fresh, all servable and all resident, so there is a
+count as well as a clock. `CachePolicy::max_entries` defaults to 256, sized against the key
+spaces this family actually has rather than against a memory figure — the interior portal's
+210 datasets and the environment ministry's seven workbooks fit whole. The one genuinely
+unbounded key space is the national catalog's resource ids, whose values are parsed tables
+measured in megabytes, and `rows::parsed_file_cache` narrows its own bound to 64 rather than
+making the preset's other two callers pay for its shape.
+
+Eviction runs under the write lock the insert already holds, so it adds no locking: expired
+entries go first because they are garbage by the policy's own definition, and only if the
+map is *still* over its bound does anything a caller could have used get dropped — oldest
+first, because that is the one closest to expiring anyway.
+
+**Bounding memory alone would have been a bound a restart undoes.** `Cache::open` reads
+every file in the directory back into the map, so evicting from memory while leaving the
+file behind means the next open loads it again. Evicted entries are deleted from disk too —
+outside the lock, best-effort and logged, on the same reasoning as the write in
+`insert_complete` — and `open` sweeps after loading, because the bound is new and the cache
+directories are not.
+
+**The first version of the gate fix leaked on the only path that mattered.** The release was
+written after an early `return` taken by callers that find the value already filled — which
+is precisely what contention looks like: of eight callers for one key, one refreshes and
+seven return there. The gate map therefore survived every herd, which is the only traffic it
+exists to handle. It is a branch now, so the release runs on every path that got past the
+lock, and the entry is removed only when this task is the last holder — checked with both the
+guard and the local clone dropped, so a count of one means the map's own copy and a
+concurrent refresher's entry stays for it to find.
+
+Seven guards, each proved by reproducing the defect it forbids. Removing the `evict` call
+leaves 40 of 40 fresh inserts resident under a bound of four; reversing the eviction order
+alone keeps the oldest and fails the ordering guard while the bound guard still passes;
+restoring the early `return` leaves five gate entries from five herds while the serial gate
+test passes — that pair is the point, since the serial test is what a first attempt would
+have written and it cannot see this bug. `entry_count` and `in_flight_count` are public
+because "does this grow without bound" was a question nothing else could answer, and the
+answer used to be yes.
+
 ### Fixed — P0: the host allowlist governed only the first request in a redirect chain
 
 `build_client` set `reqwest::redirect::Policy::limited(5)` under a comment reading

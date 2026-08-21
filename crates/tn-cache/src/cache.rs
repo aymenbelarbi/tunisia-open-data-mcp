@@ -128,6 +128,22 @@ where
 
     /// How many times a stale value was served because a refresh failed.
     #[must_use]
+    /// How many entries the in-memory map holds.
+    ///
+    /// Exposed because "does this grow without bound" is a question about a long-running
+    /// process that no other accessor could answer, and the answer used to be yes.
+    pub async fn entry_count(&self) -> usize {
+        self.inner.memory.read().await.len()
+    }
+
+    /// How many per-key refresh gates are still held.
+    ///
+    /// Should be zero whenever no refresh is in flight. It was equal to the number of
+    /// distinct keys ever refreshed, because nothing removed from that map at all.
+    pub async fn in_flight_count(&self) -> usize {
+        self.inner.refreshing.lock().await.len()
+    }
+
     pub fn stale_served(&self) -> u64 {
         self.inner.stale_served.load(Ordering::Relaxed)
     }
@@ -222,9 +238,16 @@ where
                 expired += 1;
             }
         }
+        // A persisted cache can hold more files than the bound allows -- the bound is new,
+        // the directories are not -- and without this the map would start over it and stay
+        // there until the first insert. Sweeping here also deletes what the previous run
+        // evicted from memory but could not prove it should delete.
+        let evicted = cache.evict(&mut memory);
+        let over_bound = evicted.len();
         drop(memory);
+        cache.forget_on_disk(&evicted).await;
 
-        tracing::info!(kept, expired, "opened persisted cache");
+        tracing::info!(kept, expired, over_bound, "opened persisted cache");
         Ok(cache)
     }
 
@@ -254,8 +277,90 @@ where
             tracing::warn!(%key, error = %e, "cache entry not persisted; serving from memory");
         }
 
-        self.inner.memory.write().await.insert(key.clone(), entry);
+        let evicted = {
+            let mut memory = self.inner.memory.write().await;
+            memory.insert(key.clone(), entry);
+            self.evict(&mut memory)
+        };
+        self.forget_on_disk(&evicted).await;
         Ok(())
+    }
+
+    /// Drop what can no longer be served, then what is oldest if still over the bound.
+    ///
+    /// # Nothing used to be removed at all
+    ///
+    /// The only `remove` was in [`Self::invalidate`], which a runbook calls and nothing
+    /// else. An entry past `ttl + max_stale` cannot be served — `freshness` returns `None`
+    /// — and it stayed resident anyway, so memory grew with every **distinct** key the
+    /// process had ever seen. For `read_tabular_resource` those keys are resource ids and
+    /// the values are parsed tables, so a server left running against the national catalog
+    /// accumulated megabytes per resource with no ceiling and no way to notice.
+    ///
+    /// Two passes, in this order, because they cost differently. Expired entries are
+    /// garbage by the policy's own definition and go first, for free. Only if the map is
+    /// *still* over its bound — a burst of distinct reads inside one TTL, all fresh, all
+    /// servable — does anything a caller could still have used get dropped, and then the
+    /// oldest goes, because it is the one closest to expiring anyway.
+    ///
+    /// Called under the write lock the insert already holds, so this adds no locking.
+    ///
+    /// Returns the keys it dropped, so the caller can delete their files once it has let
+    /// the lock go. Deleting them inside would put disk I/O under the write lock on the
+    /// insert path; leaving them is worse than untidy, because [`Self::open`] reads every
+    /// file back and the map would start its next life over the bound.
+    fn evict(&self, memory: &mut HashMap<SafeKey, StoredEntry<T>>) -> Vec<SafeKey> {
+        let now = self.inner.clock.now_unix();
+        let policy = &self.inner.policy;
+        let mut dropped = Vec::new();
+        memory.retain(|key, entry| {
+            let servable = entry.freshness(now, policy).is_some();
+            if !servable {
+                dropped.push(key.clone());
+            }
+            servable
+        });
+
+        let max = policy.max_entries();
+        if memory.len() <= max {
+            return dropped;
+        }
+
+        // Oldest first. `sort_unstable_by_key` over the ages rather than a heap: this runs
+        // only when the map is over its bound, and the bound is small.
+        let mut by_age: Vec<(SafeKey, u64)> = memory
+            .iter()
+            .map(|(key, entry)| (key.clone(), entry.cached_at_unix))
+            .collect();
+        by_age.sort_unstable_by_key(|(_, cached_at)| *cached_at);
+
+        let excess = memory.len().saturating_sub(max);
+        for (key, _) in by_age.into_iter().take(excess) {
+            memory.remove(&key);
+            dropped.push(key);
+        }
+        tracing::debug!(
+            evicted = excess,
+            remaining = memory.len(),
+            "cache over its entry bound; dropped the oldest"
+        );
+        dropped
+    }
+
+    /// Delete the files for keys that are no longer in memory.
+    ///
+    /// Best-effort and logged, on the same reasoning as the write in
+    /// [`Self::insert_complete`]: the value was fetched successfully, and turning a cache
+    /// that could not tidy up into a failed request would be the wrong trade.
+    async fn forget_on_disk(&self, keys: &[SafeKey]) {
+        let Some(disk) = &self.inner.disk else {
+            return;
+        };
+        for key in keys {
+            if let Err(e) = disk.remove(key).await {
+                tracing::warn!(%key, error = %e, "evicted entry left on disk");
+            }
+        }
     }
 
     /// Read a value, refreshing it if it is missing or past its TTL.
@@ -301,33 +406,64 @@ where
         let _guard = gate.lock().await;
 
         // Whoever was ahead of us may have just filled it.
-        if let Some(hit) = self.get(key).await
-            && !hit.freshness.is_stale()
-        {
-            return Ok(hit);
-        }
+        //
+        // This is a branch rather than an early return so that the gate release below runs
+        // on every path that got past the lock. It was written as `return Ok(hit)`, which
+        // leaked the map entry on exactly the path contention takes: of eight callers for
+        // one key, one refreshes and seven arrive here, so the entry stayed behind whenever
+        // there had ever been a herd -- which is the only situation this map exists for.
+        let already_filled = self.get(key).await.filter(|hit| !hit.freshness.is_stale());
 
-        match refresh().await {
-            Ok(value) => {
-                let _ = self.insert_complete(key, value.clone()).await;
-                Ok(Cached {
-                    value,
-                    freshness: crate::Freshness::Fresh,
-                })
-            }
-            Err(e) => match self.get(key).await {
-                Some(stale) => {
-                    self.inner.stale_served.fetch_add(1, Ordering::Relaxed);
-                    tracing::warn!(
-                        %key,
-                        error = %e,
-                        age_secs = stale.freshness.age().as_secs(),
-                        "refresh failed; serving the last complete value"
-                    );
-                    Ok(stale)
+        let outcome = if let Some(hit) = already_filled {
+            Ok(hit)
+        } else {
+            match refresh().await {
+                Ok(value) => {
+                    let _ = self.insert_complete(key, value.clone()).await;
+                    Ok(Cached {
+                        value,
+                        freshness: crate::Freshness::Fresh,
+                    })
                 }
-                None => Err(e),
-            },
+                Err(e) => match self.get(key).await {
+                    Some(stale) => {
+                        self.inner.stale_served.fetch_add(1, Ordering::Relaxed);
+                        tracing::warn!(
+                            %key,
+                            error = %e,
+                            age_secs = stale.freshness.age().as_secs(),
+                            "refresh failed; serving the last complete value"
+                        );
+                        Ok(stale)
+                    }
+                    None => Err(e),
+                },
+            }
+        };
+
+        // # The gate map never shrank
+        //
+        // `refreshing` exists to serialise refreshes per key, and every key ever refreshed
+        // left an `Arc<Mutex<()>>` in it permanently — a second map growing without bound
+        // beside the one this fix is mostly about, and this one was not even bounded by
+        // what could be served: `invalidate` does not touch it, so nothing could remove an
+        // entry once made.
+        //
+        // Released here, and only when this task is the last holder. The `Arc` count is
+        // checked with both the guard and the local clone dropped, so a count of one means
+        // the map's own copy: any concurrent refresher waiting on this key still holds a
+        // clone, and its entry stays for it to find.
+        drop(_guard);
+        drop(gate);
+        {
+            let mut in_flight = self.inner.refreshing.lock().await;
+            if in_flight
+                .get(key)
+                .is_some_and(|gate| Arc::strong_count(gate) == 1)
+            {
+                in_flight.remove(key);
+            }
         }
+        outcome
     }
 }

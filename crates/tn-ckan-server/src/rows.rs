@@ -815,9 +815,20 @@ fn note_download_transport(caveats: &mut Vec<Caveat>, url: &Url) {
 /// startup failure. A stdio server is commonly launched per client, so that
 /// trade is wrong here. Files change slowly, but a process lifetime is short
 /// enough that re-parsing on restart costs little.
+///
+/// # Why this one is bounded tighter than the preset
+///
+/// This is the only cache in the family whose key space is genuinely unbounded: the keys
+/// are resource ids on the national catalog, of which there are tens of thousands, and the
+/// values are parsed tables measured in megabytes. `presets::parsed_files` carries the
+/// default bound because its other two callers — 210 interior pages, seven environment
+/// workbooks — fit inside it whole and would only thrash under a smaller one. The shape
+/// belongs to this site, so the number does too.
 #[must_use]
 pub fn parsed_file_cache() -> Arc<Cache<TabularTable>> {
-    Arc::new(Cache::in_memory(presets::parsed_files()))
+    Arc::new(Cache::in_memory(
+        presets::parsed_files().with_max_entries(64),
+    ))
 }
 
 #[cfg(test)]
