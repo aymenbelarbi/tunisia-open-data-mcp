@@ -25,6 +25,21 @@ use tn_conformance::surfaces;
 /// new document cannot drift by accident, and greppable, so every exemption can
 /// be read in one command. A colon and a reason follow it, and
 /// `every_historical_count_opt_out_states_a_reason` insists on the reason.
+///
+/// # Its blast radius is the whole file, which is larger than it looks
+///
+/// The check below is `if text.contains(HISTORICAL_COUNT) { continue; }` — so one marker
+/// anywhere in a document switches count checking off for **all** of it, not for the line
+/// that needed it. That is right for the two documents which have it, whose subject is
+/// historical counts throughout. It is a trap for anyone reaching for it to excuse a single
+/// sentence: the cost of one exemption is every other count in the same file going unread.
+///
+/// It was nearly used that way. Making [`states_count`] whitespace-insensitive surfaced one
+/// ordinary English sentence in the unreleased changelog — *"so two tools reported the same
+/// sanitisation as two different findings"* — and marking it would have disabled the guard
+/// across a section that is precisely where new counts get written. The sentence was
+/// reworded to "so both tools" instead. Reword the prose; do not spend a file-wide exemption
+/// on a phrase that was never claiming a count.
 const HISTORICAL_COUNT: &str = "<!-- historical-count:";
 
 /// Every markdown document this repository publishes.
@@ -550,12 +565,52 @@ fn every_document_that_states_a_program_count_states_a_real_one() {
 ///   the match disqualifies it too. Spelled compounds are hyphenated, which
 ///   makes `-` part of the numeral rather than a separator.
 fn states_count(text: &str, phrase: &str) -> bool {
-    let (text, phrase) = (text.to_lowercase(), phrase.to_lowercase());
+    let (text, phrase) = (collapse_whitespace(text), collapse_whitespace(phrase));
     text.match_indices(&phrase).any(|(at, _)| {
         text.get(..at)
             .and_then(|before| before.chars().next_back())
             .is_none_or(|c| !c.is_alphanumeric() && c != '-')
     })
+}
+
+/// Lowercase, and every run of whitespace becomes one space.
+///
+/// # A line wrap hid a wrong count for as long as this guard has existed
+///
+/// This used to be `text.to_lowercase()` and a literal substring search, which means the
+/// phrase it looks for — `"19 tools"` — had to appear with exactly one space in it. Markdown
+/// wraps prose. `README.md` said:
+///
+/// ```text
+/// **Running more than one server** — add more entries. This gives your assistant all 19
+/// tools:
+/// ```
+///
+/// so the file contained `19\ntools`, the literal `19 tools` appeared nowhere, and the guard
+/// written specifically to stop a wrong tool count in the README passed it. The real number is
+/// **30** — the config block below that sentence enables three servers, 20 + 6 + 4 — so the
+/// README told every reader who set up more than one server a number that matches no
+/// combination of anything.
+///
+/// The guard was not wrong about what to look for. It was wrong about what a document looks
+/// like, which is the harder half: a green run and a run with nothing to find are the same
+/// run. Collapsing whitespace first makes the check independent of where a line happens to
+/// break, which is the only property a prose guard can safely depend on.
+fn collapse_whitespace(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut in_space = false;
+    for c in text.chars() {
+        if c.is_whitespace() {
+            in_space = true;
+            continue;
+        }
+        if in_space && !out.is_empty() {
+            out.push(' ');
+        }
+        in_space = false;
+        out.extend(c.to_lowercase());
+    }
+    out
 }
 
 // ------------------------------------------- the specs' own prescribed names

@@ -361,7 +361,7 @@ Paste this, replacing nothing if you installed to `/usr/local/bin`:
 }
 ```
 
-**Running more than one server** — add more entries. This gives your assistant all 19
+**Running more than one server** — add more entries. This gives your assistant all 30
 tools:
 
 ```json
@@ -853,7 +853,7 @@ it.**
 | XLSX files | 1,212 | ❌ file only |
 | CSV files | 1,203 | ❌ file only |
 | XLS files | 492 | ❌ file only |
-| PDF files | 419 | ❌ not supported in v1 |
+| PDF files | 419 | ⚠️ `read_pdf_resource` — text layer only, 96% of a 29-file sample |
 
 A DataStore-only MCP server would reach **under a tenth** of the catalog and would
 answer "no data available" for the rest — which is false, and worse than useless because
@@ -936,7 +936,7 @@ deprecated upstream and deliberately not implemented.
 | One portal is always unavailable | That portal is genuinely down; several are flaky | Use `tn-opendata-mcp`, which can often answer from the national catalog instead |
 | A search returns nothing for an obvious term | Titles are in French and Arabic | Try the French term (`sites archéologiques`, not `archaeological sites`) |
 | `query_tabular_dataset` says the resource isn't queryable | Normal — only 3.7% of the national catalog is | Use `read_tabular_resource` on the same `resource_id` |
-| A PDF resource cannot be read | Not supported in v1 | None yet; 419 national-catalog resources are affected |
+| A PDF resource cannot be read | It is a scan — a photograph of a page, with no text layer. `read_pdf_resource` refuses it rather than returning empty | None: extracting text from an image needs OCR, which is not implemented. 28 of 29 sampled national-catalog PDFs *do* have a text layer, so try another resource |
 | Statistics server is slow on first call | The INS portal is slow and the dictionary is 2.3 MB | Set `TN_INS_CACHE_DIR` so it is fetched once, not per start |
 | Remote mode refuses to start | `TN_MCP_TOKEN` unset or too short | `export TN_MCP_TOKEN=$(openssl rand -hex 32)` |
 

@@ -2,6 +2,60 @@
 
 ## Unreleased
 
+### Fixed — a markdown line wrap hid a wrong tool count for as long as the guard existed
+
+`documented_counts.rs` bans any `N tools` phrase whose N is not a real surface size. It found
+the phrase by lowercasing the document and searching for a literal with exactly one space in
+it. Markdown wraps prose. § 5's sentence introducing the multi-server config block ended a line
+on the numeral and began the next with `tools:`, so the file held a newline where the guard
+required a space, the literal never appeared, and the guard written specifically to stop a wrong
+tool count in the README passed it every run.
+
+**The number was wrong by eleven.** The config block directly below that sentence enables three
+servers — 20 + 6 + 4 = 30 — and the sentence promised a figure matching no combination of
+anything this family serves. It now says 30.
+
+`states_count` collapses whitespace before matching now. The guard was never wrong about what to
+look for; it was wrong about what a document looks like, which is the harder half, because a
+green run and a run with nothing to find are the same run.
+
+**Proved in both directions, because "the guard now passes" proves nothing here.** With the
+defect restored: the old literal matcher reports 13 passed, and the whitespace-insensitive one
+fails naming `README.md` and the phrase. That pair is the evidence — one of them can see the bug
+that shipped and the other cannot.
+
+**It found a second one immediately, in the changelog entry written the previous day.** The
+`## Unreleased` section is guarded, and it described a label inversion measured on 2026-08-04
+as affecting a pair of named tools — an ordinary true sentence, which the rule forbids because 2
+is not a surface size. That entry was committed the day before without re-running the suite
+after the edit, which is exactly how it survived. Both it and one wrapped sibling are reworded
+rather than exempted.
+
+**Writing this entry triggered the guard a third time**, because the first draft quoted the
+offending sentence verbatim. That is not an argument against the rule — a changelog is prose
+like any other, and the rule's whole point is that prose stating a count is a claim whoever
+reads it will believe. It is an argument for describing a banned phrase rather than reproducing
+it, which is what this paragraph now does.
+
+**Rewording was the right repair, and `<!-- historical-count: -->` would have been the wrong
+one** — worth writing down because it looked like the obvious tool. That marker is tested with
+`text.contains(...)`, so it disables count checking for **the entire file**, not the line that
+needed it. Spending one on the changelog would have silenced the guard across the section where
+new counts are actually written. Now recorded in the marker's own doc comment.
+
+### Fixed — two more README rows that a shipped tool had made false
+
+`read_pdf_resource` ships, is documented at § 7 with its arguments, and § 13 says it handles the
+96% of PDFs with a text layer. Two rows had not been told: § 9's resource table said PDFs were
+*"not supported in v1"*, and § 11's troubleshooting row gave that as the cause of a PDF failing
+to read, with *"None yet"* as the fix. Both predate the tool.
+
+The troubleshooting row was the more misleading of the two: it named the wrong cause, so the
+reader had nothing to act on. It now names the real one — the file is a scan with no text layer,
+which `read_pdf_resource` refuses rather than returning empty — and gives the only true remedy,
+that 28 of 29 sampled national-catalog PDFs *do* have a text layer, so another resource is worth
+trying.
+
 ### Fixed — the `success: false` branch cannot fire on either portal that answers
 
 `tn-ckan-client`'s `NOT_FOUND_TYPES` was introduced by *"CKAN reports a missing dataset as
@@ -62,8 +116,8 @@ It matters because it inverts what a client should conclude from the caveat's **
 Under the README's reading, no `portal_sourced_text` means nothing was altered, so the prose
 is clean; under the real one it means there is no portal prose in the answer at all, and
 says nothing about safety. `SECURITY-MODEL.md` has this right, and records the same
-inversion as a defect measured on 2026-08-04 in two tools that *"attached the label only when
-something had been stripped, which inverts what the label means."* The README had it back.
+inversion as a defect measured on 2026-08-04, where a pair of tools *"attached the label only
+when something had been stripped, which inverts what the label means."* The README had it back.
 
 ### Fixed — P0: three of four INS parsers read a failure as an empty answer
 
@@ -2348,7 +2402,7 @@ Duplication matters when the copies diverge. These had.
   `Internal` with a different sentence, and one said `InvalidArguments` — which tells a model
   to fix arguments it did not supply, since that key is built from a catalogue id.
 - **The sanitisation caveat, nine sites, one rewrite.** `Sanitiser::REMOVED` exists so the
-  modules do not each invent a sentence for the same event; `taxi.rs` had invented one, so two
+  modules do not each invent a sentence for the same event; `taxi.rs` had invented one, so both
   tools reported the same sanitisation as two different findings.
 
 Also consolidated: three private `fn envelope<T>` helpers into `PortalId::envelope`, and
