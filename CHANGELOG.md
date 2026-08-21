@@ -2,6 +2,70 @@
 
 ## Unreleased
 
+### Fixed — P0: three of four INS parsers read a failure as an empty answer
+
+This portal answers **HTTP 200 for failures**, so the body's status attribute is the only
+real signal — and that attribute lives on the root element. Each parser therefore reads it
+from inside a `match` arm on the root's name, which means a document that never carries that
+root is never status-checked. It was not refused either: every parser reads to EOF and
+returns whatever it accumulated, and for such a document that is nothing.
+
+`parse_series` returned `Ok` with **zero observations**. A `<Fault>` body, an HTML error
+page that happens to parse, or a renamed root all arrived there and came back out as a
+statistics tool reporting that an indicator has no data — a claim about Tunisia, not a parse
+result, and one the caller has no way to distinguish from the genuine article.
+`parse_dimension_elements` returned a dimension with no elements and no name. `parse_borders`
+failed, but only by accident and with the wrong message: no root means no `<Start>`/`<Finish>`
+either, so it told an operator to look for two numbers inside an element that was never there.
+
+**The rule already existed, correct, in the fourth parser.** `parse_structure` has carried a
+`root_checked` flag and a `Malformed` error for as long as it has existed. Three siblings
+written to the same shape were written without it, and nothing could see the difference —
+which is this repository's recurring defect shape exactly: not a fact copied and left to
+diverge, but a rule decided separately at each of several indistinguishable sites. So the
+remedy is the one that has worked here before: one `xml::require_root`, called by all four,
+and a scan that fails when a parser calls `reject_dtd` and not `require_root`. Four
+behavioural tests prove each parser refuses; the scan is what catches a *fifth* parser
+written next month, which is the case the four cannot see.
+
+### Fixed — P1: `search_ins_indicators` returned ten of two hundred and said nothing
+
+`Elements::search` ranks every node in the dimension and then takes the first `limit`. The
+count it discarded went with them, so a caller asking for ten matches out of two hundred got
+ten — in a shape indistinguishable from a dimension that contained exactly ten. A model shown
+that takes the best of ten as the best there is.
+
+The tool already had a caveat for the *opposite* case, an empty result, which is the less
+misleading of the two: nothing announces itself. This is the third time this family has
+fixed the same silence — the tabular column cap and twice in the CKAN tools — so it is fixed
+the same way it was there: `Caveat::Truncated`, the variant every other truncating tool in
+the workspace attaches, so a client that handles truncation handles this too. The exact
+number the caveat cannot carry is a new `total_matched` field on the result, because
+"matched 200, showing 10" is what a caller needs to decide whether to narrow the query, and
+a caveat sentence cannot be read programmatically.
+
+`search` returns a `SearchHits` now rather than a bare `Vec`, which is what makes the count
+available at all. Two guards, and the pair is the point: one proves a truncated search
+reports what it left out, the other that a search exactly filling its limit claims nothing —
+a guard that fired whenever `matches.len() == limit` would attach a truncation caveat to a
+complete answer, telling a model to distrust something correct.
+
+### Fixed — P1: two columns that sanitise alike became one
+
+`Sanitiser::row` cleans a DataStore record's keys as well as its values, which is right —
+column names are portal-authored text like anything else. It then collected the pairs into a
+map. Cleaning is lossy on purpose, so two columns whose names differ only in the characters
+being removed — `Total` and `Total` with a trailing bidi override — arrive at the same name,
+and the map keeps whichever came last. Fewer columns came out than went in, with no error, no
+caveat naming it, and nothing in the shape for a caller to notice. `Sanitiser::json` had the
+same hole for nested objects.
+
+Both are lossless now: a name already taken gets ` (2)`, ` (3)` and so on, skipping any
+suffix a portal column already uses. The suffix is deliberately ugly, because it is not a
+name the portal chose and a caller reading `Total (2)` should be able to tell. Four guards,
+each catching a different way to get it wrong — reverting either site, and a suffix that
+ignores the names already present.
+
 ### Fixed — P0: both of `tn-cache`'s maps grew for the life of the process
 
 `Cache` keeps two `HashMap`s and neither had a way to shrink. The in-memory map had exactly

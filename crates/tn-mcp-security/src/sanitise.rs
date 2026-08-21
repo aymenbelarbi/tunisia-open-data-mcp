@@ -108,14 +108,53 @@ impl Sanitiser {
     }
 
     /// Clean one DataStore record: portal-authored column names and values.
+    ///
+    /// Keys are cleaned like any other portal text, which means **two distinct columns can
+    /// clean to the same name** — `"Total"` and `"Total\u{202E}"` both become `Total`.
+    /// Collecting those into a map keeps whichever came last, so a column disappeared with
+    /// nothing recording that it had been there. See [`Self::without_losing_a_key`].
     #[must_use]
     pub fn row(
         &mut self,
         row: &serde_json::Map<String, serde_json::Value>,
     ) -> serde_json::Map<String, serde_json::Value> {
-        row.iter()
-            .map(|(key, value)| (self.text(key), self.json_at(value, 1)))
-            .collect()
+        let mut out = serde_json::Map::with_capacity(row.len());
+        for (key, value) in row {
+            let key = self.text(key);
+            let key = Self::without_losing_a_key(key, &out);
+            let value = self.json_at(value, 1);
+            out.insert(key, value);
+        }
+        debug_assert_eq!(out.len(), row.len(), "a key was lost");
+        out
+    }
+
+    /// A name not already in `out`, by suffixing ` (2)`, ` (3)` … if it is.
+    ///
+    /// # Why not just let the later one win
+    ///
+    /// Because the caller cannot tell that it did. Sanitising a key is lossy on purpose —
+    /// removing a bidi override is the whole point — and two portal columns whose names
+    /// differ only in the characters being removed are indistinguishable afterwards. The
+    /// map keeps one, and the row that comes back has fewer columns than the row that went
+    /// in, with no error, no caveat naming it, and nothing in the shape to notice.
+    ///
+    /// The suffix is deliberately ugly. It is not a name the portal chose, and a caller
+    /// reading `Total (2)` should be able to tell that.
+    fn without_losing_a_key(
+        key: String,
+        out: &serde_json::Map<String, serde_json::Value>,
+    ) -> String {
+        if !out.contains_key(&key) {
+            return key;
+        }
+        // `out.len() + 1` candidates against at most `out.len()` occupied names, so one is
+        // always free; the `unwrap_or` is unreachable and keeps the function total without
+        // a panic. It degrades to the old behaviour rather than to a crash.
+        (2..=out.len() + 2)
+            .map(|n| format!("{key} ({n})"))
+            .find(|candidate| !out.contains_key(candidate))
+            .unwrap_or(key)
     }
 
     /// How deep [`json`](Self::json) will walk before replacing a value.
@@ -132,11 +171,16 @@ impl Sanitiser {
                 serde_json::Value::Array(items.iter().map(|v| self.json_at(v, depth + 1)).collect())
             }
             serde_json::Value::Object(map) if depth < Self::MAX_JSON_DEPTH => {
-                serde_json::Value::Object(
-                    map.iter()
-                        .map(|(k, v)| (self.text(k), self.json_at(v, depth + 1)))
-                        .collect(),
-                )
+                // Same collision as `row`, and the same remedy: a nested object's keys are
+                // portal text too, and cleaning two of them alike would drop one.
+                let mut out = serde_json::Map::with_capacity(map.len());
+                for (k, v) in map {
+                    let k = self.text(k);
+                    let k = Self::without_losing_a_key(k, &out);
+                    let v = self.json_at(v, depth + 1);
+                    out.insert(k, v);
+                }
+                serde_json::Value::Object(out)
             }
             // Too deep to walk. Dropped rather than passed through uncleaned,
             // and recorded, because silently returning the raw sub-tree would
@@ -188,6 +232,77 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    /// Two columns that clean to one name are both kept.
+    ///
+    /// The keys of a DataStore row are portal text and go through `text()` like everything
+    /// else, so a bidi override in one of them is removed — and then two distinct columns
+    /// have the same name. Collected into a map, the later one won and the earlier one was
+    /// gone: fewer columns out than in, no error, no caveat naming it, and nothing in the
+    /// shape for a caller to notice.
+    #[test]
+    fn two_columns_that_sanitise_alike_do_not_become_one() {
+        let mut row = serde_json::Map::new();
+        row.insert("Total".to_owned(), serde_json::json!(1));
+        row.insert("Total\u{202E}".to_owned(), serde_json::json!(2));
+        assert_eq!(row.len(), 2, "the portal really did send two columns");
+
+        let mut clean = Sanitiser::new(Budget::default());
+        let out = clean.row(&row);
+
+        assert_eq!(
+            out.len(),
+            2,
+            "a column was dropped by cleaning its name: {out:?}"
+        );
+        let values: Vec<&serde_json::Value> = out.values().collect();
+        assert!(
+            values.contains(&&serde_json::json!(1)) && values.contains(&&serde_json::json!(2)),
+            "both values must survive, whatever the names became: {out:?}"
+        );
+    }
+
+    /// The suffix does not itself collide with a real column of that name.
+    #[test]
+    fn a_portal_column_already_called_total_2_is_not_overwritten_either() {
+        let mut row = serde_json::Map::new();
+        row.insert("Total".to_owned(), serde_json::json!(1));
+        row.insert("Total (2)".to_owned(), serde_json::json!(2));
+        row.insert("Total\u{202E}".to_owned(), serde_json::json!(3));
+
+        let mut clean = Sanitiser::new(Budget::default());
+        let out = clean.row(&row);
+        assert_eq!(out.len(), 3, "{out:?}");
+    }
+
+    /// Nested objects are the same problem, and must not need their own answer.
+    #[test]
+    fn a_nested_object_keeps_both_of_two_keys_that_clean_alike() {
+        let value = serde_json::json!({
+            "outer": { "Total": 1, "Total\u{202E}": 2 }
+        });
+        let mut clean = Sanitiser::new(Budget::default());
+        let out = clean.json(&value);
+        let inner = out
+            .get("outer")
+            .and_then(serde_json::Value::as_object)
+            .expect("outer stays an object");
+        assert_eq!(inner.len(), 2, "{inner:?}");
+    }
+
+    /// Ordinary rows are untouched: no suffix appears where nothing collided.
+    #[test]
+    fn a_row_whose_names_are_already_distinct_gets_no_suffixes() {
+        let mut row = serde_json::Map::new();
+        row.insert("gouvernorat".to_owned(), serde_json::json!("Ariana"));
+        row.insert("population".to_owned(), serde_json::json!(576_088));
+
+        let mut clean = Sanitiser::new(Budget::default());
+        let out = clean.row(&row);
+        assert_eq!(out.len(), 2);
+        assert!(out.contains_key("gouvernorat"), "{out:?}");
+        assert!(out.contains_key("population"), "{out:?}");
+    }
 
     #[test]
     fn clean_text_passes_through_and_records_nothing() {

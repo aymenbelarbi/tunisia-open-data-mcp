@@ -300,12 +300,7 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
         cubes.push(cube);
     }
 
-    if !root_checked {
-        return Err(InsError::Malformed {
-            operation: OP,
-            detail: "no <Structure> root element".to_owned(),
-        });
-    }
+    xml::require_root(root_checked, "Structure", OP)?;
 
     Ok(Catalogue { cubes })
 }
@@ -315,6 +310,20 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// The one parser that always had this rule keeps it, behaviourally.
+    ///
+    /// `every_parser_that_reads_a_portal_document_requires_its_root` checks that the call
+    /// is present; this checks that it does something. `require_root(true, ..)` would pass
+    /// the scan and refuse nothing.
+    #[test]
+    fn a_response_without_a_structure_root_is_refused() {
+        let err = parse_structure(r"<Fault><Reason>down</Reason></Fault>").expect_err("accepted");
+        let InsError::Malformed { detail, .. } = &err else {
+            panic!("got {err:?}");
+        };
+        assert!(detail.contains("<Structure>"), "{detail}");
+    }
 
     const STRUCTURE: &str = include_str!("../../../fixtures/ins/get_structure.xml");
 

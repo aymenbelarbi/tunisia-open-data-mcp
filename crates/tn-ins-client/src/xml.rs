@@ -93,6 +93,46 @@ pub fn tidy(text: &str) -> String {
 }
 
 /// Whether a parsed document's status attribute means success.
+/// Refuse a response that never carried the root element the status lives on.
+///
+/// # Why this is a function rather than four decisions
+///
+/// This portal answers **HTTP 200 for failures**, so the body's status attribute is the
+/// only real signal — and that attribute lives on the root element. [`check_status`] is
+/// therefore reached from inside a `match` arm on the root's name, which means a document
+/// with no such element is never checked at all. It is not refused either: each parser
+/// reads to EOF and returns whatever it accumulated, which for a document that never
+/// mentioned the root is nothing.
+///
+/// The consequence differs per parser and is worst where it is quietest. `parse_series`
+/// returned `Ok` with **zero observations** — a statistics tool reporting that a series has
+/// no data, which is a claim, not an absence of one. `parse_dimension_elements` returned a
+/// dimension with no elements and no name.
+///
+/// One of the four parsers got this right, and had for as long as it existed: `parse_structure`
+/// carried a `root_checked` flag and a `Malformed` error. Three siblings written to the same
+/// shape did not, and nothing could see the difference — the rule was a decision made
+/// separately at each site rather than a rule the sites share. That is the defect shape this
+/// repository keeps finding, so the remedy is the one it keeps applying: one function, called
+/// by every parser, and a scan that fails when a parser does not call it.
+///
+/// # Errors
+///
+/// [`InsError::Malformed`] if `seen` is false.
+pub(crate) fn require_root(
+    seen: bool,
+    root: &'static str,
+    operation: &'static str,
+) -> Result<(), InsError> {
+    if seen {
+        return Ok(());
+    }
+    Err(InsError::Malformed {
+        operation,
+        detail: format!("response carried no <{root}> element, so its status was never checked"),
+    })
+}
+
 pub(crate) fn check_status(status: &str, operation: &'static str) -> Result<(), InsError> {
     if status.eq_ignore_ascii_case("Success") {
         Ok(())
@@ -106,9 +146,62 @@ pub(crate) fn check_status(status: &str, operation: &'static str) -> Result<(), 
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::expect_used, clippy::unwrap_used)]
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// Every parser refuses a body that never carried its root.
+    ///
+    /// # Why a scan and not four tests
+    ///
+    /// There are four tests, one per parser, and they are the ones that would catch a
+    /// parser whose rule was removed. This catches the thing they cannot: a **fifth**
+    /// parser, written next month to the same shape as the other four, that simply never
+    /// acquires the rule. That is what happened to three of the four already —
+    /// `parse_structure` had `root_checked` from the day it was written and the siblings
+    /// were written without it, because nothing connected them.
+    ///
+    /// The anchor is `reject_dtd`: every parser in this crate calls it first, and a
+    /// function that reads a portal document and does not is a different defect this would
+    /// also be right to fail on.
+    #[test]
+    fn every_parser_that_reads_a_portal_document_requires_its_root() {
+        let mut checked = 0_usize;
+        for name in ["catalogue.rs", "elements.rs", "observations.rs"] {
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("src")
+                .join(name);
+            let source = std::fs::read_to_string(&path)
+                .unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
+
+            for function in source.split("\npub fn ").skip(1) {
+                let signature = function.lines().next().unwrap_or_default();
+                let body = function.split("\npub fn ").next().unwrap_or(function);
+                // A parser is a function whose body refuses a DTD; that is the first line
+                // of every one of them and of nothing else.
+                if !body.contains("reject_dtd(") {
+                    continue;
+                }
+                checked += 1;
+                assert!(
+                    body.contains("require_root("),
+                    "{name} defines a parser that calls reject_dtd and not require_root: \
+                     `{signature}`. The portal answers HTTP 200 for failures and the status \
+                     lives on the root element, so a body without that root is never \
+                     status-checked -- and each parser returns whatever it accumulated, \
+                     which for such a body is nothing. parse_series returned zero \
+                     observations that way, which a statistics tool reports as an \
+                     indicator having no data."
+                );
+            }
+        }
+        assert_eq!(
+            checked, 4,
+            "expected four parsers (parse_structure, parse_dimension_elements, \
+             parse_series, parse_borders); found {checked}. The scan is broken, not the \
+             tree."
+        );
+    }
 
     #[test]
     fn a_dtd_is_refused_before_parsing() {

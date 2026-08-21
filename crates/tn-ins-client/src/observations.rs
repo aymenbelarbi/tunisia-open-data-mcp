@@ -276,12 +276,14 @@ pub fn parse_series(xml: &str) -> Result<Series, InsError> {
     let mut series = Series::default();
     let mut pending: Option<Observation> = None;
     let mut text = String::new();
+    let mut root_seen = false;
 
     loop {
         match reader.read_event() {
             Ok(Event::Start(e)) if e.name().as_ref() == b"Series" => {
                 let state = crate::xml::attr(&e, "State");
                 crate::xml::check_status(&state, "GetData")?;
+                root_seen = true;
             }
             Ok(Event::Empty(e)) if e.name().as_ref() == b"Series" => {
                 // `<Series State="Success"/>` — a well-formed nothing.
@@ -321,6 +323,7 @@ pub fn parse_series(xml: &str) -> Result<Series, InsError> {
         }
     }
 
+    crate::xml::require_root(root_seen, "Series", "GetData")?;
     Ok(series)
 }
 
@@ -369,6 +372,7 @@ pub fn parse_borders(xml: &str) -> Result<DataBorders, InsError> {
     let mut start = None;
     let mut finish = None;
     let mut field: Option<&'static str> = None;
+    let mut root_seen = false;
 
     loop {
         match reader.read_event() {
@@ -377,6 +381,7 @@ pub fn parse_borders(xml: &str) -> Result<DataBorders, InsError> {
                     // `Status`, not `State`. `GetData` uses the other one.
                     let status = crate::xml::attr(&e, "Status");
                     crate::xml::check_status(&status, "GetDataBorders")?;
+                    root_seen = true;
                 }
                 b"Start" => field = Some("start"),
                 b"Finish" => field = Some("finish"),
@@ -403,6 +408,12 @@ pub fn parse_borders(xml: &str) -> Result<DataBorders, InsError> {
             }
         }
     }
+
+    // Before the Start/Finish check, not after: a document with neither is far more
+    // likely to be one that never had a <Borders> root than a <Borders> missing its
+    // numbers, and "no <Start>/<Finish> pair" would send an operator looking at the wrong
+    // half of the response.
+    crate::xml::require_root(root_seen, "Borders", "GetDataBorders")?;
 
     match (start, finish) {
         (Some(start), Some(finish)) => Ok(DataBorders { start, finish }),
@@ -543,6 +554,64 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// A document that never mentions `<Series>` is a failure, not an empty series.
+    ///
+    /// This returned `Ok` with zero observations. The portal answers HTTP 200 for
+    /// failures, so a `<Fault>` body, an HTML error page that happens to parse, or a
+    /// renamed root all arrived here — and came back out as a statistics tool reporting
+    /// that an indicator has no data. That is a claim about Tunisia, not a parse result.
+    #[test]
+    fn a_response_without_a_series_root_is_refused_rather_than_read_as_no_data() {
+        for body in [
+            r"<Fault><Reason>service unavailable</Reason></Fault>",
+            r"<html><body>Maintenance</body></html>",
+            r#"<Serie State="Success"><Set Period="2020">4</Set></Serie>"#,
+        ] {
+            let err = parse_series(body).expect_err(&format!("accepted: {body}"));
+            assert!(
+                matches!(
+                    err,
+                    InsError::Malformed {
+                        operation: "GetData",
+                        ..
+                    }
+                ),
+                "{body} gave {err:?}"
+            );
+        }
+    }
+
+    /// The empty answer that *is* legitimate still goes through.
+    ///
+    /// Guarding the above with "anything with no observations is an error" would refuse
+    /// `<Series State="Success"/>`, which the portal really does send for a coordinate
+    /// that has no data. The distinction is whether the portal said so.
+    #[test]
+    fn a_series_root_that_is_genuinely_empty_is_still_accepted() {
+        let series = parse_series(r#"<Series State="Success"/>"#).expect("well-formed nothing");
+        assert!(series.observations.is_empty());
+        let series =
+            parse_series(r#"<Series State="Success"></Series>"#).expect("well-formed nothing");
+        assert!(series.observations.is_empty());
+    }
+
+    /// `parse_borders` failed for the right reason only by accident.
+    ///
+    /// A missing `<Borders>` root also means no `<Start>`/`<Finish>`, so it errored — with
+    /// a message sending an operator to look for two numbers inside an element that was
+    /// never there.
+    #[test]
+    fn a_response_without_a_borders_root_says_that_is_what_is_missing() {
+        let err = parse_borders(r"<Fault><Reason>down</Reason></Fault>").expect_err("accepted");
+        let InsError::Malformed { detail, .. } = &err else {
+            panic!("got {err:?}");
+        };
+        assert!(
+            detail.contains("<Borders>"),
+            "the message should name the element that is missing, not its children: {detail}"
+        );
+    }
 
     const SERIES: &str = include_str!("../../../fixtures/ins/getdata_series.xml");
     const EMPTY: &str = include_str!("../../../fixtures/ins/getdata_empty.xml");

@@ -136,6 +136,31 @@ pub struct DimensionElements {
     pub roots: Vec<Element>,
 }
 
+/// A page of search hits, and how many there were in total.
+///
+/// The count is why this is a type rather than a bare `Vec`. `search` ranks every node in
+/// the dimension and then takes the first `limit`, and the number it discarded used to go
+/// with them — so a caller asking for five of two hundred matches got five, in a shape
+/// indistinguishable from a dimension that contained exactly five. This family has already
+/// fixed that same silence at the tabular column cap and twice in the CKAN tools; carrying
+/// the total is what makes the caveat possible rather than optional.
+#[derive(Debug, Clone, Default)]
+pub struct SearchHits {
+    /// The hits, best first, at most `limit` of them.
+    pub matches: Vec<Match>,
+    /// How many nodes matched before `limit` was applied.
+    pub total_matched: usize,
+}
+
+impl SearchHits {
+    /// How many matches `limit` cut off, or `None` if it cut off nothing.
+    #[must_use]
+    pub const fn dropped(&self) -> Option<usize> {
+        let dropped = self.total_matched.saturating_sub(self.matches.len());
+        if dropped == 0 { None } else { Some(dropped) }
+    }
+}
+
 /// A search hit, with enough context to identify it.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Match {
@@ -183,10 +208,10 @@ impl DimensionElements {
     /// silent best guess: with 7,361 indicators, answering the wrong question
     /// confidently is the failure mode that matters.
     #[must_use]
-    pub fn search(&self, query: &str, limit: usize) -> Vec<Match> {
+    pub fn search(&self, query: &str, limit: usize) -> SearchHits {
         let needle = fold(query);
         if needle.is_empty() {
-            return Vec::new();
+            return SearchHits::default();
         }
 
         let mut hits: Vec<(u8, usize, Match)> = Vec::new();
@@ -225,7 +250,11 @@ impl DimensionElements {
         }
 
         hits.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
-        hits.into_iter().take(limit).map(|(_, _, m)| m).collect()
+        let total_matched = hits.len();
+        SearchHits {
+            matches: hits.into_iter().take(limit).map(|(_, _, m)| m).collect(),
+            total_matched,
+        }
     }
 
     /// Resolve a query to exactly one element, or fail with suggestions.
@@ -236,7 +265,7 @@ impl DimensionElements {
     /// match is not an exact one** — the suggestions are returned instead. A
     /// statistic attributed to the wrong indicator is worse than no statistic.
     pub fn resolve(&self, query: &str, kind: &'static str) -> Result<Match, InsError> {
-        let matches = self.search(query, 5);
+        let matches = self.search(query, 5).matches;
         if let Some(first) = matches.first()
             && fold(&first.name) == fold(query)
         {
@@ -291,6 +320,7 @@ pub fn parse_dimension_elements(body: &str) -> Result<DimensionElements, InsErro
     let mut stack: Vec<Element> = Vec::new();
     let mut id = None;
     let mut name = None;
+    let mut root_seen = false;
     let mut buf = Vec::new();
 
     loop {
@@ -318,6 +348,7 @@ pub fn parse_dimension_elements(body: &str) -> Result<DimensionElements, InsErro
                     }
                 } else if e.name().as_ref() == b"Dimension" {
                     xml::check_status(&xml::attr(&e, "Status"), OP)?;
+                    root_seen = true;
                     id = xml::opt_attr(&e, "Id");
                     name = xml::opt_attr(&e, "Name").map(|n| xml::tidy(&n));
                 }
@@ -325,6 +356,7 @@ pub fn parse_dimension_elements(body: &str) -> Result<DimensionElements, InsErro
             Event::Start(e) => match e.name().as_ref() {
                 b"Dimension" => {
                     xml::check_status(&xml::attr(&e, "Status"), OP)?;
+                    root_seen = true;
                     id = xml::opt_attr(&e, "Id");
                     name = xml::opt_attr(&e, "Name").map(|n| xml::tidy(&n));
                 }
@@ -350,6 +382,8 @@ pub fn parse_dimension_elements(body: &str) -> Result<DimensionElements, InsErro
         buf.clear();
     }
 
+    xml::require_root(root_seen, "Dimension", OP)?;
+
     Ok(DimensionElements {
         id,
         name,
@@ -363,6 +397,74 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// A truncated search says how much it left out.
+    ///
+    /// `search` ranks every node and then takes `limit`, and the discarded count went with
+    /// them. `search_ins_indicators` has a caveat for *zero* matches and had none for this
+    /// — the opposite silence, and the more misleading one, because an empty result
+    /// announces itself while a truncated one is shaped exactly like a complete one.
+    #[test]
+    fn a_truncated_search_reports_how_many_it_left_out() {
+        let ind = indicators();
+        let all = ind.search("agricole", 1_000);
+        assert!(
+            all.total_matched > 3,
+            "the fixture needs more than three `agricole` hits for this to test anything; \
+             it has {}",
+            all.total_matched
+        );
+        assert_eq!(
+            all.dropped(),
+            None,
+            "nothing was cut off at a limit of 1000"
+        );
+
+        let capped = ind.search("agricole", 3);
+        assert_eq!(capped.matches.len(), 3);
+        assert_eq!(
+            capped.total_matched, all.total_matched,
+            "the total is what matched, not what was returned"
+        );
+        assert_eq!(capped.dropped(), Some(all.total_matched - 3));
+    }
+
+    /// An exact fit claims nothing was dropped.
+    ///
+    /// The edge that makes the caveat trustworthy: a guard that fires whenever
+    /// `matches.len() == limit` would attach a truncation caveat to a complete answer,
+    /// which tells a model to distrust something correct.
+    #[test]
+    fn a_search_that_exactly_fills_the_limit_does_not_claim_truncation() {
+        let ind = indicators();
+        let total = ind.search("agricole", 1_000).total_matched;
+        let exact = ind.search("agricole", total);
+        assert_eq!(exact.matches.len(), total);
+        assert_eq!(
+            exact.dropped(),
+            None,
+            "{total} of {total} is a complete answer, not a truncated one"
+        );
+    }
+
+    /// A document with no `<Dimension>` came back as a dimension with no elements.
+    ///
+    /// Same shape as `parse_series`: the status attribute lives on the root, so a body
+    /// without the root is never status-checked and never refused, and the caller is told
+    /// the dimension is empty.
+    #[test]
+    fn a_response_without_a_dimension_root_is_refused_rather_than_read_as_empty() {
+        for body in [
+            r"<Fault><Reason>service unavailable</Reason></Fault>",
+            r"<html><body>Maintenance</body></html>",
+        ] {
+            let err = parse_dimension_elements(body).expect_err(&format!("accepted: {body}"));
+            assert!(
+                matches!(err, InsError::Malformed { .. }),
+                "{body} gave {err:?}"
+            );
+        }
+    }
 
     const UNITS: &str = include_str!("../../../fixtures/ins/dimension_units.xml");
     const REGIONS: &str = include_str!("../../../fixtures/ins/dimension_regions.xml");
@@ -424,7 +526,9 @@ mod tests {
     #[test]
     fn a_match_carries_the_path_that_makes_it_identifiable() {
         let ind = indicators();
-        let hits = ind.search("Superficie agricole utilisée totale (SAU)", 5);
+        let hits = ind
+            .search("Superficie agricole utilisée totale (SAU)", 5)
+            .matches;
         let first = hits.first().expect("the SAU indicator");
         assert!(
             first.path.contains("Agriculture"),
@@ -443,7 +547,7 @@ mod tests {
     fn search_folds_accents_because_the_names_are_french() {
         let ind = indicators();
         // No accents typed, accented in the data.
-        let hits = ind.search("superficie agricole irriguee", 5);
+        let hits = ind.search("superficie agricole irriguee", 5).matches;
         assert!(
             hits.iter().any(|m| m.name.contains("irriguée")),
             "accent folding failed: {:?}",
@@ -454,7 +558,7 @@ mod tests {
     #[test]
     fn leaves_outrank_headings_at_the_same_match_quality() {
         let ind = indicators();
-        let hits = ind.search("agricole", 10);
+        let hits = ind.search("agricole", 10).matches;
         assert!(!hits.is_empty());
         // A caller searching for a number wants the number, not the folder.
         let first_measurable = hits.iter().position(|m| m.measurable);
@@ -493,7 +597,7 @@ mod tests {
     #[test]
     fn indicators_carry_the_attribution_the_family_requires() {
         let ind = indicators();
-        let hits = ind.search("Superficie agricole irriguée totale", 3);
+        let hits = ind.search("Superficie agricole irriguée totale", 3).matches;
         let m = hits.first().expect("a hit");
         assert!(
             m.attribution.has_source(),
@@ -545,6 +649,6 @@ mod tests {
 
     #[test]
     fn an_empty_query_matches_nothing_rather_than_everything() {
-        assert!(indicators().search("   ", 10).is_empty());
+        assert!(indicators().search("   ", 10).matches.is_empty());
     }
 }

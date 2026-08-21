@@ -152,6 +152,14 @@ pub struct IndicatorSearch {
     pub dimension: String,
     /// Nodes in that dimension.
     pub dimension_size: usize,
+    /// How many nodes matched the query, before `limit` was applied.
+    ///
+    /// Equal to `matches.len()` unless the search was truncated, in which case
+    /// `Caveat::Truncated` says so too. Reported as a number rather than only as a
+    /// caveat because "matched 200, showing 10" is what a caller needs to decide
+    /// whether to narrow the query, and a caveat sentence cannot be read
+    /// programmatically.
+    pub total_matched: usize,
     /// Hits, best first.
     pub matches: Vec<IndicatorMatch>,
 }
@@ -522,8 +530,11 @@ impl InsMcpServer {
         // Indicator names, their paths through the tree and the attribution
         // line are all free text out of the portal's dimension XML.
         let mut clean = Sanitiser::new(Budget::default());
-        let matches: Vec<IndicatorMatch> = elements
-            .search(&args.query, limit)
+        let hits = elements.search(&args.query, limit);
+        let dropped = hits.dropped();
+        let total_matched = hits.total_matched;
+        let matches: Vec<IndicatorMatch> = hits
+            .matches
             .into_iter()
             .map(|m| IndicatorMatch::from_match(m, &mut clean))
             .collect();
@@ -537,6 +548,7 @@ impl InsMcpServer {
                     cube: cube.id.clone(),
                     dimension: dimension_id,
                     dimension_size: elements.len(),
+                    total_matched,
                     matches,
                 },
                 stale_age,
@@ -553,6 +565,15 @@ impl InsMcpServer {
                     args.query
                 ),
             });
+        } else if dropped.is_some() {
+            // The opposite silence to the one above, and the more misleading of the two.
+            // An empty result announces itself; a truncated one is shaped exactly like a
+            // complete one, so a model shown ten of two hundred indicators takes the best
+            // of ten as the best there is. The same `Caveat::Truncated` the tabular and
+            // CKAN tools use, so a client that handles truncation handles this too; the
+            // count it cannot carry is in `total_matched`.
+            let returned = envelope.data.matches.len();
+            envelope = envelope.with_caveat(Caveat::Truncated { returned, limit });
         }
         Ok(Json(envelope))
     }
