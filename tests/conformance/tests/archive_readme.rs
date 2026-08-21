@@ -64,6 +64,82 @@ fn the_archive_readme_makes_no_claim_that_the_release_does_not_exist() {
     }
 }
 
+/// No archive filename in the shipped README names a release other than this one.
+///
+/// # Naming the right version is not the same as naming only it
+///
+/// [`the_archive_readme_names_the_version_it_ships_with`] asserts the requested version
+/// appears. It cannot see a *second* version also appearing, and one was: the download table,
+/// the `tar -xzf` line, the `install` line and the Windows path are passed through from the
+/// repository copy, which had its own literal written down. `readme-for-archive.sh 0.5.0`
+/// therefore produced a banner reading *"This is release v0.5.0"* above a table listing
+/// `tn-gov-data-mcp-0.4.0-*.tar.gz`, and told a reader holding one archive to unpack another.
+///
+/// The generator substitutes the version into those filenames now, so this asserts the
+/// property that fix has: **exactly one** release version is named, and it is the one asked
+/// for. Reverting the substitution fails this and leaves the sibling test green, which is why
+/// both exist.
+#[test]
+fn the_archive_readme_names_no_version_but_its_own() {
+    for version in ["0.4.0", "0.5.0", "1.2.3-rc.1"] {
+        let readme = archive_readme(version);
+        let expected = format!("tn-gov-data-mcp-{version}");
+        let mut wrong = Vec::new();
+        for (number, line) in readme.lines().enumerate() {
+            let mut rest = line;
+            while let Some(at) = rest.find("tn-gov-data-mcp-") {
+                let tail = rest.get(at..).unwrap_or_default();
+                if !tail.starts_with(&expected) {
+                    let named: String = tail
+                        .chars()
+                        .take_while(|c| !c.is_whitespace() && *c != '`' && *c != '/')
+                        .collect();
+                    wrong.push(format!("{}: {named}", number + 1));
+                }
+                rest = rest
+                    .get(at + "tn-gov-data-mcp-".len()..)
+                    .unwrap_or_default();
+            }
+        }
+        assert!(
+            wrong.is_empty(),
+            "the archive README for {version} names an archive from another release, so it \
+             tells a reader holding one download to unpack a different one:\n  {}",
+            wrong.join("\n  ")
+        );
+    }
+}
+
+/// The repository copy states the version the workspace is actually at.
+///
+/// The generator rewrites these on the way into an archive, so a stale literal here cannot
+/// reach a released document — but it can still reach a reader of this repository, who is
+/// told to download a filename that will never exist. One line of `Cargo.toml`, one grep.
+#[test]
+fn the_repository_readme_names_the_workspace_version() {
+    let root = tn_conformance::root();
+    let manifest = std::fs::read_to_string(root.join("Cargo.toml")).expect("workspace manifest");
+    let version = manifest
+        .lines()
+        .find_map(|l| l.strip_prefix("version = \""))
+        .and_then(|v| v.split('"').next())
+        .expect("[workspace.package] version");
+
+    let readme = std::fs::read_to_string(root.join("README.md")).expect("README");
+    let expected = format!("tn-gov-data-mcp-{version}");
+    for (number, line) in readme.lines().enumerate() {
+        if let Some(at) = line.find("tn-gov-data-mcp-0.") {
+            assert!(
+                line.get(at..).is_some_and(|t| t.starts_with(&expected)),
+                "README.md:{}: names an archive from a release other than the workspace's \
+                 {version}, so it tells a reader to download a file that will never exist:\n  \
+                 {line}",
+                number + 1
+            );
+        }
+    }
+}
+
 #[test]
 fn the_archive_readme_names_the_version_it_ships_with() {
     // Not merely the absence of wrong claims — the reader should be able to tell

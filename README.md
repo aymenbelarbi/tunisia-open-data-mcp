@@ -157,7 +157,7 @@ Things it **cannot** do, so you don't waste time trying:
 | Not supported | Why |
 |---|---|
 | Reading *scanned* PDFs | `read_pdf_resource` extracts text, but a PDF that is a photograph of a page has none. Measured: 28 of 29 sampled national-catalog PDFs do have a text layer. |
-| Arbitrary SQL against a dataset | The portal's SQL endpoint returns HTTP 500; it is also safer without it |
+| Arbitrary SQL against a dataset | Refused by design: SQL written by a model is an injection surface. See [§ 13](#13-known-limitations) |
 | Writing, editing or uploading anything | Read-only by design |
 | Company or business-register lookups | `registre.data.gov.tn` publishes 6 records, 3 of them test data. There is nothing there to serve. |
 
@@ -205,20 +205,25 @@ flowchart LR
         N1["search / read<br/>administrative divisions"]
     end
 
-    B1 --> P1["catalog.data.gov.tn<br/>2,897 datasets"]
-    B1 --> P2["catalog.agridata.tn<br/>1,132 datasets"]
-    B1 --> P3["catalogue-data.transport.tn<br/>136 datasets"]
-    B1 --> P4["www.openculture.gov.tn<br/>328 datasets"]
+    B1 --> P1["catalog.data.gov.tn"]
+    B1 --> P2["catalog.agridata.tn"]
+    B1 --> P3["catalogue-data.transport.tn"]
+    B1 --> P4["www.openculture.gov.tn"]
     B2 --> P4
-    I1 --> P5["dataportal.ins.tn<br/>78 cubes"]
-    E1 --> P6["environnement.gov.tn<br/>7 workbooks"]
-    N1 --> P7["opendata.interieur.gov.tn<br/>210 datasets"]
+    I1 --> P5["dataportal.ins.tn"]
+    E1 --> P6["environnement.gov.tn"]
+    N1 --> P7["opendata.interieur.gov.tn"]
 
     style BUNDLE fill:#e8f0fe,stroke:#4285f4
     style INS fill:#f3e8fd,stroke:#a142f4
     style ENV fill:#e6f4ea,stroke:#34a853
     style INT fill:#fef7e0,stroke:#f9ab00
 ```
+
+*The diagram shows which program reaches which portal. How large each portal is, how much of
+it is queryable and when that was measured are in
+[§ 8](#8-the-portals-and-what-is-in-them) — once, because these numbers used to be here too
+and the two copies disagreed by one dataset until 2026-08-20.*
 
 ---
 
@@ -229,19 +234,20 @@ flowchart LR
 
 **Nothing is published yet, so this path is not open today** — skip to
 [Option B](#option-b--build-from-source). This section describes what a release contains,
-so you know what to expect from one and what to check when it arrives.
-<!-- release-option-a:end -->
+so you know what to expect from one and what to check when it arrives. Each archive holds
+**all eight programs** and needs nothing else installed.
 
-Go to the [**Releases page**](../../releases) and download the archive for your machine.
-Each archive contains **all eight programs**, and needs nothing else installed.
+The table below names the files a release will carry, so the shape is reviewable before one
+exists.
+<!-- release-option-a:end -->
 
 | Your computer | Archive to download |
 |---|---|
-| Mac, Apple Silicon (M1/M2/M3/M4) | `tn-gov-data-mcp-0.4.0-aarch64-apple-darwin.tar.gz` |
-| Mac, Intel | `tn-gov-data-mcp-0.4.0-x86_64-apple-darwin.tar.gz` |
-| Windows | `tn-gov-data-mcp-0.4.0-x86_64-pc-windows-msvc.zip` |
-| Linux, Intel/AMD | `tn-gov-data-mcp-0.4.0-x86_64-unknown-linux-musl.tar.gz` |
-| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-0.4.0-aarch64-unknown-linux-musl.tar.gz` |
+| Mac, Apple Silicon (M1/M2/M3/M4) | `tn-gov-data-mcp-0.5.0-aarch64-apple-darwin.tar.gz` |
+| Mac, Intel | `tn-gov-data-mcp-0.5.0-x86_64-apple-darwin.tar.gz` |
+| Windows | `tn-gov-data-mcp-0.5.0-x86_64-pc-windows-msvc.zip` |
+| Linux, Intel/AMD | `tn-gov-data-mcp-0.5.0-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-0.5.0-aarch64-unknown-linux-musl.tar.gz` |
 
 **Linux archives are statically linked (musl)**, so they run on any Linux distribution
 without matching a system C library.
@@ -253,10 +259,10 @@ the Apple Silicon one.
 
 ```sh
 # 1. Unpack (adjust the filename to what you downloaded)
-tar -xzf tn-gov-data-mcp-0.4.0-aarch64-apple-darwin.tar.gz
+tar -xzf tn-gov-data-mcp-0.5.0-aarch64-apple-darwin.tar.gz
 
 # 2. Move the bundled server somewhere your system can find it
-sudo install -m 755 tn-gov-data-mcp-0.4.0-aarch64-apple-darwin/tn-opendata-mcp /usr/local/bin/
+sudo install -m 755 tn-gov-data-mcp-0.5.0-aarch64-apple-darwin/tn-opendata-mcp /usr/local/bin/
 
 # 3. Check it runs — this asks it for its tool list and prints the count
 printf '%s\n' \
@@ -355,7 +361,7 @@ Paste this, replacing nothing if you installed to `/usr/local/bin`:
 {
   "mcpServers": {
     "tn-opendata": {
-      "command": "C:\\Users\\you\\Downloads\\tn-gov-data-mcp-0.4.0-x86_64-pc-windows-msvc\\tn-opendata-mcp.exe"
+      "command": "C:\\Users\\you\\Downloads\\tn-gov-data-mcp-0.5.0-x86_64-pc-windows-msvc\\tn-opendata-mcp.exe"
     }
   }
 }
@@ -972,10 +978,9 @@ likely to affect you:
 
 | Limitation | Detail |
 |---|---|
-| Scanned PDFs are not readable | `read_pdf_resource` handles the 96% with a text layer; the rest need OCR, which is not implemented |
+| Scanned PDFs are not readable | `read_pdf_resource` reads any PDF carrying a text layer — 28 of 29 sampled national-catalog PDFs do. A scan has none, and needs OCR, which is not implemented |
 | No arbitrary SQL | `datastore_search_sql` is refused by design — arbitrary SQL from a model is an injection surface. It was also broken upstream when that was decided; as of 2026-08-17 it works again, and the refusal stands on its own. |
 | `data.industrie.gov.tn` is down | HTTP 503 on every path. Its datasets are reachable via the national catalog — 221 under `ministere-industrie`, mostly XLS and CSV, which `read_tabular_resource` reads. |
-| `registre.data.gov.tn` is nearly empty | 6 records, 3 of them test data |
 | Spatial and temporal filters are sparse | `spatial_name` on ~1.8% of datasets, `spatial_level` ~7.2%, `temporal_frequency` ~21.7%. Any result using one carries a caveat saying how much of the catalog it excluded. |
 | No business-register server | `registre.data.gov.tn` publishes 6 records, 3 of them test data. Nothing reads it, and nothing is planned to: there is no data there to reach. |
 

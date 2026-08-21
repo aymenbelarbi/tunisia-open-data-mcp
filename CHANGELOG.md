@@ -2,6 +2,62 @@
 
 ## Unreleased
 
+### Fixed — the archive README named one release in its banner and a different one in its table
+
+`readme-for-archive.sh` substitutes two fenced regions and passes everything else through.
+The download table, the `tar -xzf` line, the `install` line and the Windows config path are
+in the passed-through part, with a version literal written into them by hand. The workspace
+is at 0.5.0; those literals said 0.4.0. So `readme-for-archive.sh 0.5.0` produced a document
+whose banner read *"This is release v0.5.0"* directly above a table listing
+`tn-gov-data-mcp-0.4.0-*.tar.gz` — telling a reader holding one archive to unpack another, in
+the one file `archive_readme.rs` exists to get right.
+
+**Its guard could not see it.** `the_archive_readme_names_the_version_it_ships_with` asserts
+the requested version *appears*. A second version appearing as well satisfies that test
+exactly as well as one version does. The new
+`the_archive_readme_names_no_version_but_its_own` asserts the property the fix actually has:
+one release is named, and it is the one asked for.
+
+The version belongs to the build, so the build supplies it — the generator rewrites archive
+filenames on the way through, and `readme-for-archive.sh 1.2.3` now produces `1.2.3`
+throughout. The repository copy is kept honest separately by
+`the_repository_readme_names_the_workspace_version`, because a stale literal there can no
+longer reach a release but can still tell a reader of this repository to download a file that
+will never exist.
+
+**And § 4 told the reader both things at once.** Three lines after *"Nothing is published yet,
+so this path is not open today — skip to Option B"* came *"Go to the Releases page and
+download the archive for your machine."* The download instruction was outside the fence, so
+both copies got it: the archive's, where it is true, and the repository's, where the paragraph
+above it says the opposite. It is inside the fence now and the generator emits it, so each copy
+says only what is true of that copy. The generator's *"see § 2"* cross-reference — which
+pointed at *"What you can actually ask"* rather than the verification steps in § 4 — cites the
+section by name instead.
+
+### Changed — the per-portal sizes were in the diagram and the table, and once disagreed
+
+§ 3's diagram labelled each portal with its dataset count, and § 8's table states the same
+seven numbers with coverage, transport and a link. Until 2026-08-20 the two disagreed about the
+national catalogue by one dataset — a divergence that exists because the number was written
+twice, which is this repository's founding complaint appearing in its own README.
+
+The diagram keeps the topology, which is what § 3 is for — *which program reaches which
+portal* — and the sizes live in § 8 alone.
+
+### Fixed — § 2 gave a reason for refusing SQL that stopped being true on 2026-08-17
+
+*"The portal's SQL endpoint returns HTTP 500; it is also safer without it."* § 13 has it the
+right way round and current: `datastore_search_sql` is refused **by design**, because SQL
+written by a model is an injection surface, and the upstream breakage that coincided with that
+decision was repaired on 2026-08-17. A reader who checked § 2's claim would find the endpoint
+working and the stated reason false, with the real reason nowhere in view.
+
+Also in that pass: `registre.data.gov.tn`'s six records were described in four places, **twice
+within § 13 itself**, four rows apart. One row now. And the scanned-PDF measurement was written
+as *"28 of 29 sampled"* in § 2 and *"96%"* in § 13 — one measurement, two renderings, which is
+the shape the 7.5%-against-3.72% correction was about. A percentage taken over 29 files claims
+a precision the sample does not have, so both say 28 of 29.
+
 ### Fixed — P0: `list_portals` told every model a figure this repository had declared superseded
 
 `PortalProfile::of(DataGovTn)` carried `dataset_count: 2_898`. `PortalReport` copies that field

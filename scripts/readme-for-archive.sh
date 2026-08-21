@@ -75,7 +75,7 @@ awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
     print "> bundled with the archive, which names the release you are holding; the"
     print "> repository copy points at building from source instead."
     print ">"
-    print "> **Verify what you downloaded** before installing it — see § 2. Each archive"
+    print "> **Verify what you downloaded** before installing it — see *Install*. Each archive"
     print "> carries every binary listed in § 3 and needs nothing else installed."
     print ">"
     print "> For measured, dated evidence about every portal this talks to, see"
@@ -86,9 +86,25 @@ awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
   /<!-- release-status:end -->/ { skipping = 0; next }
   /<!-- release-option-a:start -->/ {
     print "### Option A — download a pre-built binary *(recommended)*"
+    print ""
+    print "Go to the [**Releases page**](../../releases) and download the archive for your"
+    print "machine. Each archive holds all eight programs and needs nothing else installed."
+    # The repository copy says the opposite -- that nothing is published and this path is
+    # shut -- which is why the sentence lives here rather than being passed through. It was
+    # passed through, three lines below a paragraph telling the reader to skip the section.
     skipping = 1
     next
   }
   /<!-- release-option-a:end -->/ { skipping = 0; next }
-  !skipping { print }
+  # Archive filenames name the release they belong to.
+  #
+  # Passed-through prose used to keep whatever version the repository copy happened to have
+  # written down, so `readme-for-archive.sh 0.5.0` produced a banner saying "This is release
+  # v0.5.0" above a download table listing `tn-gov-data-mcp-0.4.0-*` — a self-contradicting
+  # document, in the one file this script exists to get right. The version belongs to the
+  # build, so the build supplies it.
+  !skipping {
+    gsub(/tn-gov-data-mcp-[0-9]+\.[0-9]+\.[0-9]+/, "tn-gov-data-mcp-" version)
+    print
+  }
 ' "$README"
