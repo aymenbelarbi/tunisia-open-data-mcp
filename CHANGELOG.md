@@ -711,6 +711,51 @@ found the same way and fixed the same way: inherit `envelope.source.retrieved_at
 of reading the clock a second time. `DocumentMetadata::new`'s own doc warns that a second
 caller formatting its own timestamp is how two timestamps in one answer come to disagree.
 
+### Fixed — P1: the interior crawl was capped at a page count, not at the catalogue
+
+`stated_total` reads the paginator's *"affichage de 10 enregistrement(s) sur 210"* off every
+listing page, and the crawl compared it **only against zero**. The loop ran
+`for page in 1..=LISTING_PAGES`, a frozen 21.
+
+So a portal that grew to 250 datasets would be read to 210, and every count in the answer —
+`total_in_catalogue`, the `available_types`/`categories`/`producers` facet lists, the tool
+description's own *"210 datasets"* — would report the first 210 as the whole catalogue,
+while the page said otherwise on each of the 21 pages that were read. The under-count
+caveat could not fire either: it is `total_in_catalogue < EXPECTED_DATASETS`, and 210 < 210
+is false.
+
+The crawl pages to the portal's stated total now, re-read on **every** page so a catalogue
+that grows mid-crawl is read to its new size, and clamped at `MAX_LISTING_PAGES` so a
+portal reporting a nonsense figure costs a bounded crawl. `LISTING_PAGES` becomes the
+fallback for a page whose paginator cannot be read at all, which is what it was always
+suited to be.
+
+**And the prose was bound to the constant**, which nothing had done: the tool description
+and `INSTRUCTIONS` both state the catalogue size as a literal in a static string, so a
+portal that grew would have left two sentences telling a model a number the code no longer
+used. A string cannot interpolate a constant in an attribute, so the binding is a test:
+the number has to appear, and it has to be `EXPECTED_DATASETS`. Changing the constant alone
+now fails by naming the string that was left behind.
+
+### Fixed — P1: metadata rows were labelled with a CSS class
+
+`parse_detail` keyed the `#infodata` table by the **icon's `class` attribute** —
+`icon-map-marker`, `icon-calendar` — and `MetadataField::label` documented itself as *"The
+portal's own label for the field"*. `fetch` renders those pairs straight into the document
+text a model reads, so `Couverture géographique: Tunisie` arrived as
+`icon-map-marker: Tunisie`.
+
+The justification was that the label text is unusable — *"one cell carries a stray
+`</span>`, another a trailing space"*. Both true, and both what `collapse` and `trim` are
+for. Read out of the committed fixture, the eleven labels are `Titre`, `Description`,
+`Type`, `Catégorie`, `Nombre de Vues`, `Notes`, `Date de création`, `Date de modification`,
+`Producteur de données`, `Couverture Temporelle` and `Couverture géographique` — every one
+of them the word a reader wants.
+
+The icon class stays as the fallback for a row whose label cell is genuinely empty, which
+is the case the original worry was about. Nothing matched on the class keys, so nothing
+downstream had to change. All eleven interior live tests still pass against the portal.
+
 ### Changed — two superseded drafts archived, and four specs that named things that do not exist
 
 `Claude.md` has always said *"superseded drafts go in `docs/09-archive/`, which is created

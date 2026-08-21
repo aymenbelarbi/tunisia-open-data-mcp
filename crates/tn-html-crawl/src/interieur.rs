@@ -106,7 +106,25 @@ pub const EXPECTED_DATASETS: usize = 210;
 pub const ROWS_PER_PAGE: usize = 10;
 
 /// Listing pages at [`ROWS_PER_PAGE`], measured: page 22 returns 404.
+///
+/// The **fallback**, not the plan. The crawl reads the portal's own stated total off page
+/// one and pages to it; this is what it uses when that total cannot be read at all.
 pub const LISTING_PAGES: usize = 21;
+
+/// The most listing pages the crawl will read, whatever the portal claims.
+///
+/// # The cap used to be the frozen 21, and nothing compared the claim to the crawl
+///
+/// `stated_total` reads the paginator's *"affichage de 10 enregistrement(s) sur 210"*, and
+/// the crawl compared it **only against zero**. So a portal that grew to 250 datasets was
+/// read to 210 and every count in the answer — `total_in_catalogue`, the facet lists, the
+/// tool description's own "210" — reported the first 210 as the whole catalogue, with the
+/// page stating otherwise on every one of the 21 pages that were read.
+///
+/// Sized well past any plausible growth so the ordinary case never touches it, and low
+/// enough that a portal reporting a nonsense total costs a bounded crawl rather than an
+/// unbounded one.
+pub const MAX_LISTING_PAGES: usize = 60;
 
 /// Which of the portal's two locales a page was read in.
 ///
@@ -497,7 +515,7 @@ pub struct DatasetDetail {
     pub slug: String,
     /// Title as published.
     pub title: String,
-    /// The eleven `#infodata` fields, keyed by their icon class.
+    /// The eleven `#infodata` fields, keyed by the label the portal prints.
     ///
     /// A map rather than named fields because the row set is the portal's, and
     /// two of the eleven are worthless in a way worth showing rather than
@@ -580,21 +598,45 @@ pub fn parse_detail_in(
         .map(|t| text_of(&t))
         .unwrap_or_default();
 
-    // The metadata table, keyed by the icon class in the label cell. The label
-    // *text* is not usable: one cell carries a stray `</span>`, another a
-    // trailing space, and two icon classes also appear outside this table —
-    // which is why the selector is scoped to `#infodata`.
+    // # Keyed by the label the portal prints, not by the icon beside it
+    //
+    // This took the icon's `class` attribute — `icon-calendar`, `icon-map-marker` — and
+    // `MetadataField::label` then documented itself as *"The portal's own label for the
+    // field"*, which it was not. `fetch` renders those pairs into the document text, so a
+    // reader was handed `icon-map-marker: Tunisie` where the page says `Couverture
+    // géographique: Tunisie`.
+    //
+    // The justification given was that the label text is unusable — *"one cell carries a
+    // stray `</span>`, another a trailing space"*. Both are true and both are what
+    // `collapse` and `trim` are for. Read from the fixture, the eleven labels are `Titre`,
+    // `Description`, `Type`, `Catégorie`, `Nombre de Vues`, `Notes`, `Date de création`,
+    // `Date de modification`, `Producteur de données`, `Couverture Temporelle` and
+    // `Couverture géographique` — every one of them the word a reader wants.
+    //
+    // The icon class remains the fallback for a row whose label cell is empty, which is
+    // the case the original worry was really about. The selector stays scoped to
+    // `#infodata` for the other reason given, which does hold: two of these icon classes
+    // appear elsewhere on the page.
     let mut fields = Vec::new();
     for row in document.select(&selector("#infodata tr")?) {
         let cells: Vec<ElementRef<'_>> = row.select(&selector("td")?).collect();
         let (Some(label), Some(value)) = (cells.first(), cells.get(1)) else {
             continue;
         };
-        let key = label
-            .select(&selector("i")?)
-            .next()
-            .and_then(|i| i.value().attr("class"))
-            .map_or_else(|| text_of(label), str::to_owned);
+        let printed = collapse(&text_of(label));
+        let key = if printed.is_empty() {
+            label
+                .select(&selector("i")?)
+                .next()
+                .and_then(|i| i.value().attr("class"))
+                .unwrap_or("")
+                .to_owned()
+        } else {
+            printed
+        };
+        if key.is_empty() {
+            continue;
+        }
         let value = text_of(value);
         if !value.is_empty() {
             fields.push((key, value));
@@ -1212,6 +1254,37 @@ mod tests {
                     .chars()
                     .all(|c| c.is_ascii_digit() || c == '/' || c == '-'),
                 "`published` is documented as YYYY/MM/DD and holds {published:?}"
+            );
+        }
+    }
+
+    /// The metadata label must be what the page prints, not the icon beside it.
+    ///
+    /// `MetadataField::label` documents itself as *"The portal's own label for the
+    /// field"* and held a CSS class — `icon-map-marker`, `icon-calendar`. `fetch` renders
+    /// those pairs into the document a model reads, so `Couverture géographique: Tunisie`
+    /// arrived as `icon-map-marker: Tunisie`.
+    #[test]
+    fn metadata_rows_are_keyed_by_the_label_the_portal_prints() {
+        let base = url::Url::parse("https://opendata.interieur.gov.tn/").expect("base");
+        let detail = parse_detail(DETAIL, "a-slug", &base).expect("the detail page parses");
+
+        let keys: Vec<&str> = detail.fields.iter().map(|(k, _)| k.as_str()).collect();
+        assert!(
+            !keys.iter().any(|k| k.starts_with("icon-")),
+            "a metadata row is still keyed by its icon class: {keys:?}"
+        );
+        // The words the page actually prints, read out of the committed fixture.
+        for expected in [
+            "Titre",
+            "Type",
+            "Catégorie",
+            "Producteur de données",
+            "Couverture géographique",
+        ] {
+            assert!(
+                keys.iter().any(|k| k == &expected),
+                "`{expected}` is on the page and not in the parsed fields: {keys:?}"
             );
         }
     }

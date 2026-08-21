@@ -39,8 +39,9 @@ pub use error::CrawlError;
 pub use harvest::{Expectation, Link, harvest_files, harvest_links};
 pub use interieur::{
     DataFile, DataTable, DatasetDetail, DatasetSummary, EXPECTED_DATASETS, FRENCH_PLACEHOLDER,
-    HOST as INTERIEUR_HOST, InterieurClient, LISTING_PAGE, LISTING_PAGES, Locale, ROWS_PER_PAGE,
-    is_soft_404, parse_detail, parse_detail_in, parse_listing, stated_total,
+    HOST as INTERIEUR_HOST, InterieurClient, LISTING_PAGE, LISTING_PAGES, Locale,
+    MAX_LISTING_PAGES, ROWS_PER_PAGE, is_soft_404, parse_detail, parse_detail_in, parse_listing,
+    stated_total,
 };
 pub use interieur_server::{
     AdministrativeDivisions, CountDisagreement, DatasetArgs, DatasetSearch, DeeperLevel,

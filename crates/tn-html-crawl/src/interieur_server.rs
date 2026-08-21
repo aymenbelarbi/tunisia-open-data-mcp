@@ -49,7 +49,7 @@ use tn_mcp_security::{Budget, Sanitiser};
 use crate::error::CrawlError;
 use crate::interieur::{
     DatasetSummary, EXPECTED_DATASETS, HOST, InterieurClient, LISTING_PAGE, LISTING_PAGES, Locale,
-    parse_detail_in, parse_listing, stated_total,
+    MAX_LISTING_PAGES, ROWS_PER_PAGE, parse_detail_in, parse_listing, stated_total,
 };
 
 const INSTRUCTIONS: &str = "\
@@ -546,7 +546,14 @@ impl InterieurMcpServer {
             .index
             .get_or_refresh(&key, || async move {
                 let mut all = Vec::with_capacity(EXPECTED_DATASETS);
-                for page in 1..=LISTING_PAGES {
+                // How many pages the *portal* says there are, rather than how many there
+                // were when this constant was written. Read off page one and clamped; the
+                // fallback is `LISTING_PAGES` for a page whose paginator cannot be read.
+                let mut pages = LISTING_PAGES;
+                for page in 1..=MAX_LISTING_PAGES {
+                    if page > pages {
+                        break;
+                    }
                     let html = client.listing_page(page).await.map_err(to_failure)?;
                     // Every page states the catalogue total, and every page is
                     // checked against it: a page that suddenly parses to zero
@@ -554,16 +561,20 @@ impl InterieurMcpServer {
                     // `parse_listing` already refuses that. What is checked
                     // here is the opposite direction — a page that parses but
                     // whose stated total has collapsed.
-                    if let Some(stated) = stated_total(&html)
-                        && stated == 0
-                    {
-                        return Err(ToolFailure::new(
-                            ToolErrorKind::UpstreamRejected,
-                            format!(
-                                "listing page {page} reports a catalogue of zero datasets \
-                               where {EXPECTED_DATASETS} were expected"
-                            ),
-                        ));
+                    if let Some(stated) = stated_total(&html) {
+                        if stated == 0 {
+                            return Err(ToolFailure::new(
+                                ToolErrorKind::UpstreamRejected,
+                                format!(
+                                    "listing page {page} reports a catalogue of zero datasets \
+                                   where {EXPECTED_DATASETS} were expected"
+                                ),
+                            ));
+                        }
+                        // Every page states it, and every page is believed: a catalogue
+                        // that grows mid-crawl is read to its new size rather than to the
+                        // size it had when page one loaded.
+                        pages = stated.div_ceil(ROWS_PER_PAGE).min(MAX_LISTING_PAGES);
                     }
                     all.extend(parse_listing(&html).map_err(to_failure)?);
                 }
@@ -1631,5 +1642,41 @@ mod tests {
             };
             assert_eq!(failure.kind(), ToolErrorKind::InvalidArguments, "`{bad}`");
         }
+    }
+
+    /// Every prose "210" must be `EXPECTED_DATASETS`, or the day it moves they diverge.
+    ///
+    /// The tool description and `INSTRUCTIONS` both state the catalogue size as a literal
+    /// in a static string, and **nothing bound either to the constant** — so a portal that
+    /// grew would leave two sentences telling a model a number the code no longer used.
+    /// The crawl now follows the portal's stated total rather than a frozen page count, so
+    /// the code will move first and these are what would be left behind.
+    ///
+    /// A string cannot interpolate a constant in an attribute, so this is the binding: the
+    /// number has to appear, and it has to be this one.
+    #[test]
+    fn the_catalogue_size_in_prose_is_the_one_the_code_uses() {
+        let stated = EXPECTED_DATASETS.to_string();
+        let server = InterieurMcpServer::new().expect("the server builds");
+        let surface = server.tool_router_surface();
+        let described = surface
+            .iter()
+            .find(|t| t.name == "search_interior_datasets")
+            .and_then(|t| t.description.clone())
+            .expect("search_interior_datasets is served");
+
+        assert!(
+            described.contains(&stated),
+            "the tool description no longer states {stated}, which is what the crawl \
+             expects: {described}"
+        );
+        assert!(
+            INSTRUCTIONS.contains(&stated),
+            "INSTRUCTIONS no longer states {stated}"
+        );
+        // And the number is not some other figure that happens to match: the two prose
+        // strings and the constant have to be the same thing, which is what fails when
+        // `EXPECTED_DATASETS` is changed and the strings are not.
+        assert_ne!(stated, "0");
     }
 }
