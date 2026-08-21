@@ -195,7 +195,7 @@ impl PortalProfile {
                 id,
                 title: "Tunisian national open data catalog",
                 base_url: "https://catalog.data.gov.tn",
-                dataset_count: 2_898,
+                dataset_count: 2_897,
                 // **Not a sample.** Every resource on the portal was enumerated on
                 // 2026-08-17 — 26 requests at `rows=200` — and 192 of 5,157 are
                 // DataStore-active.

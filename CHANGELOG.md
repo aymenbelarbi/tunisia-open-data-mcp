@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+### Fixed — P0: `list_portals` told every model a figure this repository had declared superseded
+
+`PortalProfile::of(DataGovTn)` carried `dataset_count: 2_898`. `PortalReport` copies that field
+verbatim, and `list_portals` returns `PortalReport` — so **every model that asked this family
+how large the national catalogue is was told 2,898**, the number a sweep on 2026-08-20 had
+already replaced with 2,897 in seventeen places. Two shipped code paths disagreed about one
+portal: `catalog.rs`'s sparse-coverage table has said `2_897` throughout, so the caveat and the
+portal report were describing different catalogues.
+
+**The ban that exists to prevent exactly this could not see it.** `SUPERSEDED` listed the
+string `"2,898"`, and the guard walks Rust as well as markdown — but Rust writes the number
+`2_898`, and a ban on one spelling of a number is a ban on one spelling of a number. The
+changelog entry recording that sweep says the figure *"appeared exactly twice"*. There were
+three. The third is corrected above, in the paragraph that made the claim.
+
+**This is the second instance of one lesson in one file, which is what makes it a rule.** The
+wrapped tool count and this both come from a guard that knew what to look for and not how the
+text is written. So superseded *numbers* are now a separate list from superseded *phrases*, and
+each entry generates the three spellings this codebase uses — plain, comma-grouped and
+underscore-grouped — rather than the one whoever wrote the ban was looking at.
+
+**The new matcher was wrong twice before it was right, and both versions passed the suite.**
+The first treated `,` as never a boundary, to stop `2,897` matching inside `12,897` — which
+made a Rust trailing comma part of the number, so `dataset_count: 2_898,` was rejected as a
+match and the guard passed on the one line it was written for. The second expanded over
+separators unconditionally, with the same result. A separator continues a number only when a
+digit follows it. Both were found by restoring the defect and watching the guard stay green,
+which is the only reason to do that, and the boundary rule now has a unit test naming every
+case that distinguishes them: trailing commas, table cells, embedded digits, identifiers.
+
 ### Fixed — a markdown line wrap hid a wrong tool count for as long as the guard existed
 
 `documented_counts.rs` bans any `N tools` phrase whose N is not a real surface size. It found
@@ -1243,10 +1273,15 @@ that refuses the tool* — and, worst, in `REVERIFY-2026-08-17.md` as *"exactly 
 in the document dated the day the 41 was taken, under a heading listing what that
 re-verification had confirmed.
 
-**The national catalogue: 2,898 against 2,897.** `2,898` appeared exactly twice, against
+**The national catalogue: 2,898 against 2,897.** `2,898` appeared twice in prose, against
 seventeen agreeing places including a unit-test assertion. Both were introduced *inside the
 two commits titled "DataStore coverage is 3.72%, not 7.5% — corrected in all fourteen
 places"* — an unrelated digit altered while rewriting the cell beside it.
+
+**This paragraph said "exactly twice" and there was a third**, corrected on 2026-08-21: Rust
+writes the number `2_898`, the ban written here matched only the comma spelling, and the third
+copy was the one `list_portals` returns. See *"`list_portals` told every model a figure this
+repository had declared superseded"* above.
 
 **industrie: HTTP 500 against 503.** `REVERIFY` refuted both halves of the recorded
 diagnosis on 2026-08-17 — it is 503 on every path, eleven consecutive times, and

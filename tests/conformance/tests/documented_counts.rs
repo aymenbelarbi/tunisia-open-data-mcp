@@ -573,6 +573,71 @@ fn states_count(text: &str, phrase: &str) -> bool {
     })
 }
 
+/// Every way this codebase writes one number: `2898`, `2,898`, `2_898`.
+///
+/// Three renderings because three are in use — plain in prose and JSON, comma-grouped in
+/// tables, underscore-grouped in Rust literals. Generated rather than listed per figure, so
+/// a superseded number is banned in the spellings it might appear in rather than the one
+/// whoever wrote the ban happened to be looking at.
+fn spellings_of(number: u32) -> Vec<String> {
+    let plain = number.to_string();
+    let grouped = |sep: char| {
+        let digits: Vec<char> = plain.chars().rev().collect();
+        let mut out: Vec<char> = Vec::new();
+        for (i, c) in digits.iter().enumerate() {
+            if i > 0 && i.is_multiple_of(3) {
+                out.push(sep);
+            }
+            out.push(*c);
+        }
+        out.iter().rev().collect::<String>()
+    };
+    let mut all = vec![plain.clone(), grouped(','), grouped('_')];
+    all.dedup();
+    all
+}
+
+/// Whether `line` states `spelling` as a whole number rather than as part of a longer one.
+///
+/// A bare `contains` would match `2898` inside `12898` or a resource id, and this guard walks
+/// source as well as prose. So the match must be the **entire** number-like token at that
+/// position: expand over digits and the two group separators, and require what comes out
+/// equals the spelling.
+///
+/// # The first version rejected the case it was written for
+///
+/// It treated `,` as never-a-boundary, to stop `2,897` matching inside `12,897`. In Rust the
+/// character after a struct-field number is a comma of a different kind — `dataset_count:
+/// 2_898,` — so the check refused the one line this ban exists to catch. Found by restoring
+/// the defect and watching the guard pass, which is the only reason to do that.
+fn states_number(line: &str, spelling: &str) -> bool {
+    let chars: Vec<char> = line.chars().collect();
+    let digit = |i: usize| chars.get(i).is_some_and(char::is_ascii_digit);
+    // A separator continues a number only when a digit follows it in the direction of
+    // travel. Without that, the Rust trailing comma in `dataset_count: 2_898,` reads as part
+    // of the number and the match is discarded -- which is exactly what happened.
+    let sep = |i: usize| chars.get(i).is_some_and(|c| *c == ',' || *c == '_');
+    line.match_indices(spelling).any(|(at, _)| {
+        let start = line.get(..at).map_or(0, |s| s.chars().count());
+        let end = start + spelling.chars().count();
+        // Expand over the whole number-like run, then demand it is exactly the spelling.
+        let mut lo = start;
+        while lo > 0 && (digit(lo - 1) || (lo >= 2 && sep(lo - 1) && digit(lo - 2))) {
+            lo -= 1;
+        }
+        let mut hi = end;
+        while digit(hi) || (sep(hi) && digit(hi + 1)) {
+            hi += 1;
+        }
+        if lo != start || hi != end {
+            return false;
+        }
+        // And not glued to an identifier on either side.
+        let outside = |c: Option<&char>| c.is_none_or(|c| !c.is_alphanumeric() && *c != '_');
+        outside(lo.checked_sub(1).and_then(|i| chars.get(i))) && outside(chars.get(hi))
+    })
+}
+
 /// Lowercase, and every run of whitespace becomes one space.
 ///
 /// # A line wrap hid a wrong count for as long as this guard has existed
@@ -932,6 +997,36 @@ fn no_source_comment_claims_more_servers_than_the_tree_holds() {
 /// Walks Rust as well as markdown, because two of the three lived in source.
 /// `CHANGELOG.md` and the correction notes are reached the same way the guard
 /// above reaches them: by naming the files whose job is to record history.
+/// The boundary rule, pinned — it was wrong twice while being written.
+///
+/// Both mistakes passed the suite, because a ban that matches nothing and a ban with nothing
+/// to match look identical. The cases below are the ones that distinguish them.
+#[test]
+fn a_superseded_number_is_recognised_in_every_spelling_and_nothing_else() {
+    assert_eq!(spellings_of(2_898), ["2898", "2,898", "2_898"]);
+    // Under four digits the three spellings coincide, so there is one of them.
+    assert_eq!(spellings_of(419), ["419"]);
+
+    // The line this ban exists to catch. A Rust trailing comma is not a group separator,
+    // and the first version treated it as one and refused the match.
+    assert!(states_number(
+        "                dataset_count: 2_898,",
+        "2_898"
+    ));
+    assert!(states_number("| 2,898 datasets |", "2,898"));
+    assert!(states_number("holds 2898 datasets", "2898"));
+    assert!(states_number("(2_898)", "2_898"));
+
+    // Part of a longer number is not a statement of this one.
+    assert!(!states_number("12898 things", "2898"));
+    assert!(!states_number("28980 things", "2898"));
+    assert!(!states_number("112,898 things", "2,898"));
+    assert!(!states_number("2,8987", "2,898"));
+    // Nor part of an identifier.
+    assert!(!states_number("let x2898 = 1;", "2898"));
+    assert!(!states_number("resource_2898_id", "2898"));
+}
+
 #[test]
 fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
     /// Files whose purpose is to hold what a figure used to be.
@@ -940,15 +1035,30 @@ fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
         "REVERIFY-2026-08-17.md",
         "documented_counts.rs",
     ];
+    /// A superseded **number**, and what replaced it.
+    ///
+    /// Separate from [`SUPERSEDED`] because a number is written more than one way and a ban
+    /// on one spelling of it is a ban on one spelling of it. `2,898` was listed below as a
+    /// literal, which caught the two markdown copies and was blind to the third — Rust
+    /// writes the same number `2_898`, and that copy sat in `PortalProfile::of`, was copied
+    /// into `PortalReport`, and was returned by `list_portals` to **every model that asked
+    /// this family how large the national catalogue is**.
+    ///
+    /// The changelog entry recording the earlier sweep says `2,898` *"appeared exactly
+    /// twice"*. There were three. The third was invisible for the same reason the wrapped
+    /// tool count was invisible to `states_count`: the guard knew what to look for and not
+    /// how the text is written. Two instances of one lesson in one file is enough to make
+    /// it a rule — **ban the number, generate the spellings.**
+    const SUPERSEDED_NUMBERS: &[(u32, &str)] = &[(
+        2_898,
+        "the national catalogue holds 2,897 datasets, as seventeen other places say",
+    )];
+
     /// The exact superseded string, and what replaced it.
     const SUPERSEDED: &[(&str, &str)] = &[
         (
             "39 datasets",
             "the road-safety subset is 41, re-measured 2026-08-17 across all 210 titles",
-        ),
-        (
-            "2,898",
-            "the national catalogue holds 2,897 datasets, as seventeen other places say",
         ),
         (
             "1,251 lines across 24 governorates",
@@ -1005,6 +1115,17 @@ fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
                         file.strip_prefix(&root).unwrap_or(file).display(),
                         number + 1
                     ));
+                }
+            }
+            for (stale, correction) in SUPERSEDED_NUMBERS {
+                for spelling in spellings_of(*stale) {
+                    if states_number(line, &spelling) {
+                        offenders.push(format!(
+                            "{}:{}: `{spelling}` — {correction}",
+                            file.strip_prefix(&root).unwrap_or(file).display(),
+                            number + 1
+                        ));
+                    }
                 }
             }
         }
