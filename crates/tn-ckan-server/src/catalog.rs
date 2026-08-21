@@ -104,18 +104,19 @@ pub struct SearchArgs {
     #[serde(default)]
     pub format: Option<String>,
 
-    /// Geographic name. **Values are in Arabic** on the national catalog, and
-    /// only ~1.8% of datasets carry this field at all.
+    /// Geographic name. **Values are in Arabic** on the national catalog, where only
+    /// ~1.8% of datasets carry the field at all. Coverage on the other three portals is
+    /// unmeasured — see the caveat any filtered result carries.
     #[serde(default)]
     pub spatial_name: Option<String>,
 
-    /// Geographic level, lowercase English such as `national`. Present on
-    /// ~7.2% of datasets.
+    /// Geographic level, lowercase English such as `national`. Present on ~7.2% of the
+    /// national catalog's datasets; unmeasured elsewhere.
     #[serde(default)]
     pub spatial_level: Option<String>,
 
-    /// Update frequency, such as `monthly` or `annual`. Present on ~21.7% of
-    /// datasets.
+    /// Update frequency, such as `monthly` or `annual`. Present on ~21.7% of the national
+    /// catalog's datasets; unmeasured elsewhere.
     #[serde(default)]
     pub temporal_frequency: Option<String>,
 
@@ -1052,5 +1053,42 @@ mod tests {
             "{}",
             err.message()
         );
+    }
+
+    /// A percentage in a schema must say which portal it is about.
+    ///
+    /// The runtime caveat was scoped to the portal that was measured; these strings were
+    /// not, and they are the half a model reads **before** deciding to call. Three
+    /// statements of one measurement — the constant, the argument descriptions, and the
+    /// tool description — is the fact-in-several-places shape, and two of the three were
+    /// still saying "of datasets" as though every portal had been counted.
+    ///
+    /// Asserted against `documented`, which reads the schema a client is actually served,
+    /// rather than against the source text: a doc comment that stopped reaching the
+    /// schema would otherwise pass.
+    #[test]
+    fn every_sparse_figure_in_the_schema_names_the_portal_it_measured() {
+        for (field, _, _) in SPARSE_COVERAGE {
+            // The argument is named for the field with the `spatial_`/`temporal_` prefix
+            // spelled as the tool takes it.
+            let argument = match *field {
+                "spatial_geoName" => "spatial_name",
+                "spatial_geoLevel" => "spatial_level",
+                "temporal_frequency" => "temporal_frequency",
+                other => panic!("SPARSE_COVERAGE gained `{other}` with no argument mapping"),
+            };
+            let described = tn_mcp_common::documented::<SearchArgs>(argument)
+                .unwrap_or_else(|| panic!("`{argument}` is an argument of SearchArgs"));
+
+            assert!(
+                described.contains('%'),
+                "`{argument}` no longer states a coverage figure: {described}"
+            );
+            assert!(
+                described.contains("national"),
+                "`{argument}` states a coverage figure without saying which portal it was \
+                 measured on, and this tool searches four: {described}"
+            );
+        }
     }
 }

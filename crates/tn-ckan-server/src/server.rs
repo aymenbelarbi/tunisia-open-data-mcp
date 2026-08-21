@@ -557,8 +557,8 @@ impl CkanMcpServer {
             matches French and Arabic titles, descriptions and tags. Filters cover theme, resource \
             format, geographic scope and update frequency. Results say how many resources of each \
             dataset are DataStore-queryable, which decides how to read them next. Spatial and \
-            temporal filters are sparsely populated and any result using one carries a caveat saying \
-            how much of the catalog it excluded."
+            temporal filters are sparsely populated on the national catalog and unmeasured on the \
+            other three; any result using one carries a caveat saying which of those it is."
     )]
     pub async fn search_tunisian_open_data(
         &self,
@@ -982,11 +982,19 @@ impl CkanMcpServer {
             title,
             text,
             url: Some(table.source_url.clone()),
-            metadata: Some(tn_mcp_common::DocumentMetadata::new(
-                profile.id.as_str(),
-                SystemClock.now_unix(),
-                &envelope.caveats,
-            )),
+            // Inherited from the envelope, not stamped again. `read_tabular` has already
+            // dated this answer — including subtracting the age when the file came from a
+            // cache the portal would not refresh — and it hands over its caveats here.
+            // Re-reading the clock copied a `Caveat::Stale` saying the file was hours old
+            // and put a `retrieved_at` of *now* beside it, which is the contradiction the
+            // envelope side was just fixed to stop producing. `DocumentMetadata::new`'s
+            // own doc warns about exactly this: a second caller formatting its own
+            // timestamp is how two timestamps in one answer come to disagree.
+            metadata: Some(tn_mcp_common::DocumentMetadata {
+                portal: profile.id.as_str().to_owned(),
+                retrieved_at: envelope.source.retrieved_at.clone(),
+                caveats: envelope.caveats.iter().map(Caveat::describe).collect(),
+            }),
         })
     }
 

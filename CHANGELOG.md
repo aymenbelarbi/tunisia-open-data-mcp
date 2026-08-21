@@ -695,6 +695,22 @@ measurement, named as the national catalog's; searching anywhere else gets the t
 more useful statement — that the field's sparseness **there** has not been measured, and
 that the figure this project holds is not a claim about that portal.
 
+**Fixing the caveat left the half a model reads first.** One measurement was stated in
+three places: the constant, the three argument descriptions, and the tool description. Only
+the constant feeds the caveat; the other two are schema text, read *before* a model decides
+to call, and both still said *"Present on ~21.7% of datasets"* as though every portal had
+been counted. Now qualified, and guarded — the new test reads the schema a client is
+actually served, rather than the source, so a doc comment that stopped reaching the schema
+does not pass.
+
+**And `fetch` on the CKAN server re-stamped the clock.** It copies `read_tabular`'s
+caveats — including `Caveat::Stale` — into `DocumentMetadata` and called
+`DocumentMetadata::new(…, SystemClock.now_unix(), …)`, putting a timestamp of *now* beside
+a caveat saying the file was hours old. The same shape as the interior server's `fetch`,
+found the same way and fixed the same way: inherit `envelope.source.retrieved_at` instead
+of reading the clock a second time. `DocumentMetadata::new`'s own doc warns that a second
+caller formatting its own timestamp is how two timestamps in one answer come to disagree.
+
 ### Changed — two superseded drafts archived, and four specs that named things that do not exist
 
 `Claude.md` has always said *"superseded drafts go in `docs/09-archive/`, which is created
