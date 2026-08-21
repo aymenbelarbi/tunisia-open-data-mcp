@@ -10,8 +10,35 @@ use crate::error::CkanError;
 
 /// CKAN error classes that mean "no such thing", as opposed to "no".
 ///
-/// CKAN reports a missing dataset as `success: false` with HTTP 200, so the
-/// status code cannot be used to tell absence from rejection.
+/// # This list did not classify anything on either portal that could be measured
+///
+/// It used to be introduced by *"CKAN reports a missing dataset as `success: false` with
+/// HTTP 200, so the status code cannot be used to tell absence from rejection."* That is
+/// the documented CKAN Action API convention and it is **false for both portals in this
+/// family that answer from a TLS-intercepting network.** Fourteen probes on 2026-08-21,
+/// seven actions each against `catalog.agridata.tn` and `catalogue-data.transport.tn`,
+/// returned a 4xx every time: 404 for a missing dataset, resource, organisation or
+/// DataStore table, 409 for a bad `limit`, a repeated `fq` and a malformed SQL query. Not
+/// one answered 200.
+///
+/// A 4xx never reaches this list. `HttpClient::get_json` fails on the status before the
+/// envelope is deserialised, so [`CkanError::Api`] is never constructed and what classifies
+/// a missing dataset is `tn_http::mcp`'s `404 => NotFound`, which gets the same answer by a
+/// different route.
+///
+/// # So why is it still here
+///
+/// Because "unreachable from this network" is not "unreachable". Five of the seven portals
+/// cannot be measured from here at all — `catalog.data.gov.tn`, the national catalog and
+/// the largest CKAN deployment in the family, is among them — and 200-with-`success: false`
+/// is what the CKAN documentation specifies, so a deployment that follows it is exactly
+/// what this handles. Deleting a defensive branch on two portals' worth of evidence would
+/// be the wrong trade in the wrong direction: the cost of keeping it is a few lines, and
+/// the cost of removing it is a missing dataset reported as an unexplained rejection.
+///
+/// `live_ckan.rs::a_missing_dataset_is_a_4xx_not_a_two_hundred` records the measurement, so
+/// a portal that starts answering 200 shows up as a test failure rather than as this
+/// comment quietly going stale again.
 const NOT_FOUND_TYPES: &[&str] = &["Not Found Error", "NotFound", "ObjectNotFound"];
 
 impl From<CkanError> for ToolFailure {

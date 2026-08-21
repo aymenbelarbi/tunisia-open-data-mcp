@@ -214,31 +214,89 @@ fn no_binary_starts_its_own_transport() {
 ///
 /// Scoped to `crates/*/src`, and `tn-cache` itself is exempt: `get` is its own
 /// primitive and `get_or_refresh` is built out of it.
+///
+/// # The receivers are derived, because naming two of them was naming two of them
+///
+/// This looked for `cache.get(&` and `parsed.get(&`: the two names that happened to appear
+/// at the sites being fixed the day it was written. There are **six** cache-typed fields in
+/// this workspace — `index`, `pages`, `workbooks`, `parsed`, `catalogue`, `dimensions` —
+/// and four of them could have called `get` directly in front of this guard without it
+/// noticing. None does today, so this was vacuous rather than wrong, which is the harder
+/// kind to see: it passed for the same reason it would have passed if the rule were
+/// deleted.
+///
+/// The names now come from the `: Cache<…>` and `: Arc<Cache<…>>` declarations in the tree,
+/// so a seventh cache field added tomorrow is covered the moment it is declared, without
+/// anyone remembering to extend a list. That is the same move as `CACHE_SITES` and
+/// `ERROR_PATHS`, one step further: the ledger is derived rather than written down, because
+/// here it can be.
 #[test]
 fn no_tool_reads_a_cache_without_offering_to_refresh_it() {
     let root = root();
     let mut sources = Vec::new();
     rust_sources(&root.join("crates"), &mut sources);
 
-    let mut offenders = Vec::new();
-    for path in sources {
-        let relative = path
-            .strip_prefix(&root)
-            .unwrap_or(&path)
-            .display()
-            .to_string();
+    let in_scope: Vec<(String, String)> = sources
+        .iter()
+        .map(|path| {
+            let relative = path
+                .strip_prefix(&root)
+                .unwrap_or(path)
+                .display()
+                .to_string();
+            let text = std::fs::read_to_string(path).expect("the file reads");
+            (relative, text)
+        })
         // The crate that defines the primitive, and its own tests.
-        if relative.starts_with("crates/tn-cache/") {
-            continue;
+        .filter(|(relative, _)| !relative.starts_with("crates/tn-cache/"))
+        .collect();
+
+    // Every identifier declared as a cache: struct fields and typed locals alike.
+    let mut receivers: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    for (_, text) in &in_scope {
+        for line in text.lines() {
+            let Some((before, after)) = line.split_once(american_colon()) else {
+                continue;
+            };
+            if !after.trim_start().starts_with("Cache<")
+                && !after.trim_start().starts_with("Arc<Cache<")
+            {
+                continue;
+            }
+            let name = before
+                .rsplit(|c: char| !(c.is_alphanumeric() || c == '_'))
+                .next()
+                .unwrap_or_default();
+            if !name.is_empty() {
+                receivers.insert(name.to_owned());
+            }
         }
-        let text = std::fs::read_to_string(&path).expect("the file reads");
-        for (n, line) in text.lines().enumerate() {
-            // `#[cfg(test)]` blocks legitimately read a cache directly to prove
-            // what survived a restart. Only non-test lines are of interest, and
-            // a whole-file scan cannot see module boundaries — so the narrow
-            // rule is: a line that reads a cache keyed by a `SafeKey`.
-            if line.contains("cache.get(&") || line.contains("parsed.get(&") {
-                offenders.push(format!("{relative}:{}", n + 1));
+    }
+    // A local named `cache` is the conventional one and appears in `let cache = …` forms a
+    // type-annotation scan cannot see, so it is always in the set.
+    receivers.insert("cache".to_owned());
+
+    assert!(
+        receivers.len() >= 6,
+        "only {} cache receivers derived ({receivers:?}); the scan is broken, not the tree \
+         — there are six cache-typed fields in this workspace",
+        receivers.len()
+    );
+
+    // `#[cfg(test)]` blocks legitimately read a cache directly — `server.rs`'s reopen test
+    // asserts an entry survived a restart, which is a statement about `get` and could not be
+    // made through `get_or_refresh`. The old rule avoided them by accident, because the two
+    // receiver names it knew did not happen to appear in one; widening the receivers found
+    // that test on the first run. Everything from the first `#[cfg(test)]` is skipped, which
+    // is exact for this tree: every test module in it is the last item in its file.
+    let mut offenders = Vec::new();
+    for (relative, text) in &in_scope {
+        let production = text.split("#[cfg(test)]").next().unwrap_or(text);
+        for (n, line) in production.lines().enumerate() {
+            for receiver in &receivers {
+                if line.contains(&format!("{receiver}.get(&")) {
+                    offenders.push(format!("{relative}:{} — {receiver}", n + 1));
+                }
             }
         }
     }
@@ -249,4 +307,11 @@ fn no_tool_reads_a_cache_without_offering_to_refresh_it() {
          single-flights — use `get_or_refresh`:\n  {}",
         offenders.join("\n  ")
     );
+}
+
+/// The `:` a Rust type annotation uses.
+///
+/// A named function rather than a bare `':'` so the `split_once` above reads as what it is.
+const fn american_colon() -> char {
+    ':'
 }

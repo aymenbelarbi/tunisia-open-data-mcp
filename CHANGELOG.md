@@ -2,6 +2,69 @@
 
 ## Unreleased
 
+### Fixed — the `success: false` branch cannot fire on either portal that answers
+
+`tn-ckan-client`'s `NOT_FOUND_TYPES` was introduced by *"CKAN reports a missing dataset as
+`success: false` with HTTP 200, so the status code cannot be used to tell absence from
+rejection."* That is the documented CKAN Action API convention and it is **false for both
+portals in this family reachable from a TLS-intercepting network.** Fourteen probes on
+2026-08-21 — seven actions each against `catalog.agridata.tn` and
+`catalogue-data.transport.tn` — returned a 4xx every time: 404 for a missing dataset,
+resource, organisation or DataStore table; 409 for a bad `limit`, a repeated `fq` and a
+malformed SQL query. Not one answered 200.
+
+A 4xx never reaches that list: `get_json` fails on the status before the envelope is
+deserialised, so `CkanError::Api` is never constructed and what classifies a missing dataset
+is `tn_http::mcp`'s `404 => NotFound` — the same answer by a different route, which is why
+this went unnoticed.
+
+**The branch stays.** "Unreachable from this network" is not "unreachable": five of the
+seven portals cannot be measured from here, `catalog.data.gov.tn` — the national catalog,
+the largest CKAN deployment in the family — among them, and 200-with-`success: false` is
+what CKAN documents. Deleting a defensive branch on two portals' worth of evidence would
+trade a few lines against a missing dataset surfacing as an unexplained rejection. What
+changes is the comment, which now says what was measured, and
+`live_ckan.rs::a_missing_dataset_is_a_4xx_not_a_two_hundred`, which records it — so a portal
+that starts answering 200 shows up as a failing test rather than as a sentence quietly
+becoming true again. Run against both portals: passes.
+
+### Fixed — a guard that knew two of six cache receivers
+
+`no_tool_reads_a_cache_without_offering_to_refresh_it` forbids calling `Cache::get` where
+`get_or_refresh` belongs — the difference between serving stale data for a whole grace window
+and attempting a refresh first. It looked for `cache.get(&` and `parsed.get(&`: the two
+receiver names that happened to appear at the sites being fixed the day it was written.
+There are **six** cache-typed fields in this workspace — `index`, `pages`, `workbooks`,
+`parsed`, `catalogue`, `dimensions` — so four of them could have called `get` directly in
+front of the guard without it noticing.
+
+Nothing does today, which is what made it hard to see: it passed for exactly the reason it
+would have passed with the rule deleted. The receivers are derived from the `: Cache<…>` and
+`: Arc<Cache<…>>` declarations now, so a seventh cache field is covered the moment it is
+declared rather than when someone remembers a list. Proved by planting a bare `index.get(&`
+in the interior server: the widened guard names the file, the line and the receiver; the old
+one saw nothing.
+
+Widening it also found something immediately — `server.rs`'s reopen test, which reads a
+cache with `get` on purpose, because "this entry survived a restart" is a statement about
+`get` and cannot be made through `get_or_refresh`. The old rule skipped test modules by
+accident, through a receiver name it did not know. It skips them on purpose now.
+
+### Fixed — the README said `portal_sourced_text` means the text was altered
+
+It does not. The caveat is attached wherever portal prose reaches an answer, whether or not
+anything was cleaned; alteration is reported separately as a `partial_coverage` naming what
+was removed. The README said *"Free text from the portal was capped or had control
+characters stripped"* in its caveat table and *"labelled with `portal_sourced_text` when text
+is altered"* in its FAQ — two places, the same inversion.
+
+It matters because it inverts what a client should conclude from the caveat's **absence**.
+Under the README's reading, no `portal_sourced_text` means nothing was altered, so the prose
+is clean; under the real one it means there is no portal prose in the answer at all, and
+says nothing about safety. `SECURITY-MODEL.md` has this right, and records the same
+inversion as a defect measured on 2026-08-04 in two tools that *"attached the label only when
+something had been stripped, which inverts what the label means."* The README had it back.
+
 ### Fixed — P0: three of four INS parsers read a failure as an empty answer
 
 This portal answers **HTTP 200 for failures**, so the body's status attribute is the only

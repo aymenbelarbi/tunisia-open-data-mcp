@@ -336,3 +336,57 @@ async fn a_column_name_containing_a_comma_is_still_projectable() {
         "a locally-projected refusal must look like a portal-side one: {refused:?}"
     );
 }
+
+/// A missing dataset comes back as a 4xx, not as `success: false` with HTTP 200.
+///
+/// # The claim this replaces
+///
+/// `mcp.rs` justified `NOT_FOUND_TYPES` with *"CKAN reports a missing dataset as
+/// `success: false` with HTTP 200, so the status code cannot be used to tell absence from
+/// rejection."* That is the documented CKAN Action API convention, and it is false for
+/// every portal in this family that can be measured. Fourteen probes on 2026-08-21 —
+/// seven actions each against agridata and transport — returned a 4xx every time.
+///
+/// The consequence is that `CkanError::Api` is never constructed on those portals:
+/// `get_json` fails on the status before the envelope is deserialised, so what classifies a
+/// missing dataset is `tn_http::mcp`'s `404 => NotFound`. The branch stays, because five of
+/// seven portals cannot be measured from here and the convention is what CKAN documents —
+/// but the claim about *these* portals is now a test rather than a sentence.
+///
+/// If this starts failing, the branch has come alive and `NOT_FOUND_TYPES` is doing work
+/// again. That is a fact worth learning either way.
+#[tokio::test]
+#[ignore = "reaches catalog.agridata.tn and catalogue-data.transport.tn; run deliberately"]
+async fn a_missing_dataset_is_a_4xx_not_a_two_hundred() {
+    for (portal, config) in [
+        ("agridata", CkanClientConfig::agridata()),
+        ("transport", CkanClientConfig::transport()),
+    ] {
+        let client = CkanClient::connect(config.unwrap())
+            .await
+            .unwrap_or_else(|e| panic!("{portal} should connect: {e}"));
+
+        let error = client
+            .package_show("qqzzxx-nonexistent-dataset-9182")
+            .await
+            .expect_err("a dataset that does not exist must not resolve");
+
+        match error {
+            CkanError::Http(http) => {
+                let rendered = http.to_string();
+                assert!(
+                    rendered.contains("404"),
+                    "{portal} refused a missing dataset with something other than 404: \
+                     {rendered}"
+                );
+            }
+            CkanError::Api { error_type, .. } => panic!(
+                "{portal} answered HTTP 200 with success:false ({error_type:?}). That is what \
+                 mcp.rs used to claim and this test recorded as false -- the claim is true \
+                 again, so NOT_FOUND_TYPES is live for this portal and the comment on it \
+                 needs updating with the date and the portal."
+            ),
+            other => panic!("{portal} failed in an unexpected way: {other}"),
+        }
+    }
+}
