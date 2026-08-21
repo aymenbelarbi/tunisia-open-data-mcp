@@ -64,6 +64,75 @@ fn the_archive_readme_makes_no_claim_that_the_release_does_not_exist() {
     }
 }
 
+/// The README and `RELEASE.md` agree on the date runners stopped being allocated.
+///
+/// # A fact worth stating twice is a fact worth guarding
+///
+/// The release banner explains *why* the Releases page is empty — no Actions runner has been
+/// allocated since a particular date — because a reader looking at an empty page and a red
+/// Actions tab otherwise has to guess, and the likeliest guess is that the code is broken.
+/// `RELEASE.md` already held that date. Putting it in the README as well is a second copy,
+/// which is the thing this repository keeps finding in its own tree, so it arrives with the
+/// check that keeps the two equal rather than without one.
+///
+/// The date is deliberately extracted rather than hard-coded here: a literal in the test
+/// would be a **third** copy, and the guard would then be pinning the two documents to
+/// itself instead of to each other.
+#[test]
+fn the_readme_and_the_release_runbook_agree_on_when_runners_stopped() {
+    let root = tn_conformance::root();
+    let readme = std::fs::read_to_string(root.join("README.md")).expect("README");
+    let runbook =
+        std::fs::read_to_string(root.join("docs/04-ops-reference/RELEASE.md")).expect("RELEASE.md");
+
+    let dates = |text: &str| -> std::collections::BTreeSet<String> {
+        let mut found = std::collections::BTreeSet::new();
+        for window in text
+            .as_bytes()
+            .windows(10)
+            .filter(|w| w.iter().all(u8::is_ascii))
+        {
+            let candidate = String::from_utf8_lossy(window).into_owned();
+            let shaped = candidate.len() == 10
+                && candidate.get(4..5) == Some("-")
+                && candidate.get(7..8) == Some("-")
+                && candidate
+                    .chars()
+                    .enumerate()
+                    .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit());
+            if shaped {
+                found.insert(candidate);
+            }
+        }
+        found
+    };
+
+    // The sentence in each document that carries the claim, so an unrelated date elsewhere
+    // in either file cannot satisfy or break this.
+    let readme_claim = readme
+        .lines()
+        .find(|l| l.contains("allocated to this repository since"))
+        .expect("the README banner should say when runners stopped");
+    let runbook_claim = runbook
+        .lines()
+        .find(|l| l.contains("has been allocated") && dates(l).len() == 1)
+        .expect("RELEASE.md should say when runners stopped");
+
+    let (in_readme, in_runbook) = (dates(readme_claim), dates(runbook_claim));
+    assert_eq!(
+        in_readme, in_runbook,
+        "the README says runners stopped on {in_readme:?} and RELEASE.md says {in_runbook:?}. \
+         One of them has been updated and the other has not, which is how a reader ends up \
+         with two accounts of why there is no release.\n  README:  {readme_claim}\n  \
+         RELEASE: {runbook_claim}"
+    );
+    assert_eq!(
+        in_readme.len(),
+        1,
+        "expected exactly one date: {in_readme:?}"
+    );
+}
+
 /// No archive filename in the shipped README names a release other than this one.
 ///
 /// # Naming the right version is not the same as naming only it

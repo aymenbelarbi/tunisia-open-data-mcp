@@ -40,6 +40,13 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 > [Option B: build from source](#option-b--build-from-source) is how you install this
 > today. It takes one `rustup` command and a few minutes of compiling.
 >
+> **Why, since the code is tagged-and-ready:** publishing a release needs a GitHub Actions
+> runner, and **none has been allocated to this repository since 2026-08-06.** Workflows
+> still trigger and still fail, within about five seconds, with no runner assigned and zero
+> billable time — which is also why the Actions tab is red and why that redness says nothing
+> about the code. Tracked in [#49](../../issues/49); the mechanics are in
+> [`RELEASE.md`](docs/04-ops-reference/RELEASE.md).
+>
 > Alpha describes the *distribution*, not the code. The tool surface is treated as public
 > API and versioned as one — [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md) sets
 > out what a rename or a changed argument costs — and every tool here is exercised against

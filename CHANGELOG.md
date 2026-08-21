@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Added — the README says why there is no release, not just that there is none
+
+The banner said *"Alpha, and no release has been published yet"* and stopped there. A reader
+arriving at this repository sees an empty Releases page and an Actions tab that is entirely
+red, and the available inference is that the code does not build.
+
+It builds. **Publishing a release needs a GitHub Actions runner, and none has been allocated
+to this repository since 2026-08-06.** Workflows still trigger and still fail — within about
+five seconds, with no runner assigned and zero billable time — so the red tab is a billing or
+settings condition and says nothing about the tree. That is now in the banner, with the issue
+that tracks it and the runbook that holds the mechanics.
+
+**It arrives with its guard, because it is a second copy of a date `RELEASE.md` already
+held.** `the_readme_and_the_release_runbook_agree_on_when_runners_stopped` extracts the date
+from the claim-bearing sentence in each document and requires them equal. The date is extracted
+rather than written into the test, because a literal there would be a third copy and would pin
+both documents to the test instead of to each other.
+
 ### Fixed — the archive README named one release in its banner and a different one in its table
 
 `readme-for-archive.sh` substitutes two fenced regions and passes everything else through.
