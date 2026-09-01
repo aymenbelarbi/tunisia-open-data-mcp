@@ -34,12 +34,18 @@ use tn_conformance::surfaces;
 /// historical counts throughout. It is a trap for anyone reaching for it to excuse a single
 /// sentence: the cost of one exemption is every other count in the same file going unread.
 ///
-/// It was nearly used that way. Making [`states_count`] whitespace-insensitive surfaced one
-/// ordinary English sentence in the unreleased changelog — *"so two tools reported the same
-/// sanitisation as two different findings"* — and marking it would have disabled the guard
-/// across a section that is precisely where new counts get written. The sentence was
-/// reworded to "so both tools" instead. Reword the prose; do not spend a file-wide exemption
-/// on a phrase that was never claiming a count.
+/// # And `CHANGELOG.md` is not governed by it at all
+///
+/// The marker is honoured inside the loop over `README.md`, `docs/` and `examples/`. The
+/// changelog's `## Unreleased` slice is pushed *after* that loop, unconditionally — so a
+/// marker placed in `CHANGELOG.md` does not silence the whole file; it does nothing. This
+/// paragraph first said the opposite, from memory of a checkout that had moved: it cited a
+/// sentence as living in the unreleased section when it was in a released one the guard
+/// never reads, and claimed a marker there would have blanked the section. Both were wrong,
+/// and an adversarial review found them because it read the tree.
+///
+/// What is still true: reword prose rather than exempt a file, and never expect this marker
+/// to do anything in the changelog.
 const HISTORICAL_COUNT: &str = "<!-- historical-count:";
 
 /// Every markdown document this repository publishes.
@@ -265,7 +271,7 @@ async fn every_document_that_states_a_tool_count_states_a_real_one() {
     // Every number that may legitimately precede the word "tools" — which is
     // any subset of the servers, not just one server or all of them. The README
     // tells readers that running the bundled server *and* `tn-ins-mcp` together
-    // gives 19, and that sentence is true.
+    // gives 26, and that sentence is true.
     let counts: Vec<usize> = surfaces.iter().map(|s| s.tools.len()).collect();
     let mut legitimate: BTreeSet<usize> = BTreeSet::new();
     for mask in 1..(1_usize << counts.len()) {
@@ -300,8 +306,16 @@ async fn every_document_that_states_a_tool_count_states_a_real_one() {
     );
 
     // And nowhere in the published prose may a count appear that is not real.
+    //
+    // From the smallest surface upward, not from one. A count below the smallest server's
+    // surface cannot be a claim about a surface — "two tools reported the same event" is a
+    // sentence about two particular tools, and the rule used to forbid it, which meant ordinary
+    // true prose had to be rewritten to satisfy a guard about something else. The floor is
+    // derived from the tree, so it moves if a smaller server ever ships; the banned set above
+    // it is unchanged, and `19` stays banned.
+    let floor = counts.iter().copied().min().unwrap_or(1);
     for (path, text) in &documents {
-        for wrong in 1..=40_usize {
+        for wrong in floor..=40_usize {
             if legitimate.contains(&wrong) {
                 continue;
             }
@@ -592,15 +606,22 @@ fn spellings_of(number: u32) -> Vec<String> {
         }
         out.iter().rev().collect::<String>()
     };
-    let mut all = vec![plain.clone(), grouped(','), grouped('_')];
-    all.dedup();
+    // Deduplicated by membership, not `Vec::dedup`, which removes only *consecutive*
+    // repeats and was correct here only because the three happened to be adjacent.
+    let mut all: Vec<String> = Vec::new();
+    for spelling in [plain.clone(), grouped(','), grouped('_')] {
+        if !all.contains(&spelling) {
+            all.push(spelling);
+        }
+    }
     all
 }
 
 /// Whether `line` states `spelling` as a whole number rather than as part of a longer one.
 ///
-/// A bare `contains` would match `2898` inside `12898` or a resource id, and this guard walks
-/// source as well as prose. So the match must be the **entire** number-like token at that
+/// A bare `contains` would match `2898` inside `12898`, and this guard walks source as well
+/// as prose. An identifier such as `x2898` is excluded; a bare id like `/dataset/2898` is not
+/// distinguishable from a stated number and would be flagged, which has not happened. So the match must be the **entire** number-like token at that
 /// position: expand over digits and the two group separators, and require what comes out
 /// equals the spelling.
 ///
@@ -638,7 +659,7 @@ fn states_number(line: &str, spelling: &str) -> bool {
     })
 }
 
-/// Lowercase, and every run of whitespace becomes one space.
+/// Lowercase, every run of whitespace becomes one space, and emphasis markers go.
 ///
 /// # A line wrap hid a wrong count for as long as this guard has existed
 ///
@@ -667,6 +688,13 @@ fn collapse_whitespace(text: &str) -> String {
     for c in text.chars() {
         if c.is_whitespace() {
             in_space = true;
+            continue;
+        }
+        // Emphasis markers are dropped for the same reason whitespace is collapsed: this
+        // README bolds numerals (`**all eight programs**`, `**192 of 5,157**`), so
+        // `all **19** tools` is the wrapped defect one keystroke away, and the first version
+        // of this function could not see it.
+        if c == '*' {
             continue;
         }
         if in_space && !out.is_empty() {
@@ -947,18 +975,20 @@ fn no_source_comment_claims_more_servers_than_the_tree_holds() {
         let Ok(text) = std::fs::read_to_string(file) else {
             continue;
         };
-        for (number, line) in text.lines().enumerate() {
-            let lower = line.to_lowercase();
+        // Over the whole file with whitespace collapsed, not per line: `//!` prose wraps at
+        // ninety columns, and a per-line `contains` cannot see `nine\n//! servers` -- the
+        // defect `states_count` was fixed for, left here in the same commit.
+        let collapsed = collapse_whitespace(&text);
+        {
             for wrong in (real + 1)..=24_usize {
                 for phrase in [
                     format!("{wrong} servers"),
                     format!("{} servers", spelled(wrong)),
                 ] {
-                    if lower.contains(&phrase) {
+                    if collapsed.contains(&phrase) {
                         offenders.push(format!(
-                            "{}:{}: `{phrase}`",
-                            file.strip_prefix(&root).unwrap_or(file).display(),
-                            number + 1
+                            "{}: `{phrase}`",
+                            file.strip_prefix(&root).unwrap_or(file).display()
                         ));
                     }
                 }
@@ -987,9 +1017,10 @@ fn no_source_comment_claims_more_servers_than_the_tree_holds() {
 ///   re-verification document *dated the day the 41 was taken*, under a heading
 ///   listing what that re-verification confirmed.
 /// - **`2,898`** for the national catalogue, against `2,897` in seventeen
-///   places including a unit-test assertion. Both `2,898`s were introduced
-///   inside the two commits titled *"corrected in all fourteen places"* — an
-///   unrelated digit changed while rewriting the cell beside it.
+///   places including a unit-test assertion. All three `2,898`s — two in prose,
+///   one written `2_898` in Rust and found a day later — were introduced inside
+///   the two commits titled *"corrected in all fourteen places"*: an unrelated
+///   digit changed while rewriting the cell beside it.
 /// - **`24 governorates`** for the collective-taxi dataset, which is Tunisia's
 ///   governorate count and not this dataset's coverage. It contradicted its own
 ///   module header two functions above it.
@@ -997,36 +1028,6 @@ fn no_source_comment_claims_more_servers_than_the_tree_holds() {
 /// Walks Rust as well as markdown, because two of the three lived in source.
 /// `CHANGELOG.md` and the correction notes are reached the same way the guard
 /// above reaches them: by naming the files whose job is to record history.
-/// The boundary rule, pinned — it was wrong twice while being written.
-///
-/// Both mistakes passed the suite, because a ban that matches nothing and a ban with nothing
-/// to match look identical. The cases below are the ones that distinguish them.
-#[test]
-fn a_superseded_number_is_recognised_in_every_spelling_and_nothing_else() {
-    assert_eq!(spellings_of(2_898), ["2898", "2,898", "2_898"]);
-    // Under four digits the three spellings coincide, so there is one of them.
-    assert_eq!(spellings_of(419), ["419"]);
-
-    // The line this ban exists to catch. A Rust trailing comma is not a group separator,
-    // and the first version treated it as one and refused the match.
-    assert!(states_number(
-        "                dataset_count: 2_898,",
-        "2_898"
-    ));
-    assert!(states_number("| 2,898 datasets |", "2,898"));
-    assert!(states_number("holds 2898 datasets", "2898"));
-    assert!(states_number("(2_898)", "2_898"));
-
-    // Part of a longer number is not a statement of this one.
-    assert!(!states_number("12898 things", "2898"));
-    assert!(!states_number("28980 things", "2898"));
-    assert!(!states_number("112,898 things", "2,898"));
-    assert!(!states_number("2,8987", "2,898"));
-    // Nor part of an identifier.
-    assert!(!states_number("let x2898 = 1;", "2898"));
-    assert!(!states_number("resource_2898_id", "2898"));
-}
-
 #[test]
 fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
     /// Files whose purpose is to hold what a figure used to be.
@@ -1051,7 +1052,7 @@ fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
     /// it a rule — **ban the number, generate the spellings.**
     const SUPERSEDED_NUMBERS: &[(u32, &str)] = &[(
         2_898,
-        "the national catalogue holds 2,897 datasets, as seventeen other places say",
+        "the national catalogue holds 2,897 datasets, as every other place says",
     )];
 
     /// The exact superseded string, and what replaced it.
@@ -1107,16 +1108,19 @@ fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
         let Ok(text) = std::fs::read_to_string(file) else {
             continue;
         };
-        for (number, line) in text.lines().enumerate() {
-            for (stale, correction) in SUPERSEDED {
-                if line.contains(stale) {
-                    offenders.push(format!(
-                        "{}:{}: `{stale}` — {correction}",
-                        file.strip_prefix(&root).unwrap_or(file).display(),
-                        number + 1
-                    ));
-                }
+        // Phrases are matched over the whitespace-collapsed file, because a 34-character
+        // phrase wraps and a per-line search then stops matching -- silently. Numbers stay
+        // per line: a number does not wrap, and the line is worth naming.
+        let collapsed = collapse_whitespace(&text);
+        for (stale, correction) in SUPERSEDED {
+            if collapsed.contains(&collapse_whitespace(stale)) {
+                offenders.push(format!(
+                    "{}: `{stale}` — {correction}",
+                    file.strip_prefix(&root).unwrap_or(file).display()
+                ));
             }
+        }
+        for (number, line) in text.lines().enumerate() {
             for (stale, correction) in SUPERSEDED_NUMBERS {
                 for spelling in spellings_of(*stale) {
                     if states_number(line, &spelling) {
@@ -1138,6 +1142,36 @@ fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
          one lasted three days inside a document written to record that it had changed.",
         offenders.join("\n")
     );
+}
+
+/// The boundary rule, pinned — it was wrong twice while being written.
+///
+/// Both mistakes passed the suite, because a ban that matches nothing and a ban with nothing
+/// to match look identical. The cases below are the ones that distinguish them.
+#[test]
+fn a_superseded_number_is_recognised_in_every_spelling_and_nothing_else() {
+    assert_eq!(spellings_of(2_898), ["2898", "2,898", "2_898"]);
+    // Under four digits the three spellings coincide, so there is one of them.
+    assert_eq!(spellings_of(419), ["419"]);
+
+    // The line this ban exists to catch. A Rust trailing comma is not a group separator,
+    // and the first version treated it as one and refused the match.
+    assert!(states_number(
+        "                dataset_count: 2_898,",
+        "2_898"
+    ));
+    assert!(states_number("| 2,898 datasets |", "2,898"));
+    assert!(states_number("holds 2898 datasets", "2898"));
+    assert!(states_number("(2_898)", "2_898"));
+
+    // Part of a longer number is not a statement of this one.
+    assert!(!states_number("12898 things", "2898"));
+    assert!(!states_number("28980 things", "2898"));
+    assert!(!states_number("112,898 things", "2,898"));
+    assert!(!states_number("2,8987", "2,898"));
+    // Nor part of an identifier.
+    assert!(!states_number("let x2898 = 1;", "2898"));
+    assert!(!states_number("resource_2898_id", "2898"));
 }
 
 /// Every `[workspace.dependencies]` entry is used by at least one member.

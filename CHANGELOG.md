@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+### Fixed — the count guards had holes of the kind they were written to close, and their prose was wrong
+
+An adversarial review of the four previous commits found every guard added in them carrying at
+least one hole of the shape it was built to catch, and two described wrongly in their own
+documentation. In `documented_counts.rs`:
+
+- **The line-wrap fix was applied to one matcher and not its neighbours.** `states_count`
+  collapses whitespace; the superseded-phrase ban and the source-comment server-count guard still
+  matched per line with `contains`, in the same file, in the same commit that declared the lesson
+  a rule. `"1,251 lines across 24 governorates"` is 34 characters of prose and wraps. Both match
+  over the collapsed file now. Proved by wrapping that phrase across two lines: named.
+- **Bold markers were the next wrap.** This README bolds numerals — `**192 of 5,157**`,
+  `**all eight programs**` — so the bolded nineteen before the word was invisible for the
+  same reason the wrapped one had been. `collapse_whitespace` drops emphasis markers. Proved: the bolded form is named.
+- **The `N tools` rule forced ordinary English to be rewritten**, and collapsing whitespace
+  enlarged that class. A count below the smallest server's surface cannot be a claim about a
+  surface, so the ban now starts at that floor — derived from the tree, four today — and *"two
+  tools reported the same event"* is legal again while the wrong nineteen is not. Proved both ways.
+- **The `HISTORICAL_COUNT` doc comment told a false story on both facts.** It cited a sentence
+  as living in the unreleased changelog that lives in the released `v0.5.0` section — located on
+  a stale checkout, then edited, which the file's own rule says is the wrong repair for released
+  history — and claimed a marker there would have silenced the section. The changelog is pushed
+  outside the loop that honours the marker; a marker there does nothing. Rewritten with what is
+  true, including that it was wrong.
+- **The new unit test had been inserted between a guard's doc comment and the guard**, so
+  twenty-four lines of documentation described the wrong test. Moved. *"Both `2,898`s"* in that
+  doc now says all three; *"gives 19"* in a comment says 26, which is what the README says;
+  `spellings_of` no longer relies on `Vec::dedup` seeing adjacent repeats; `states_number`'s doc
+  no longer claims a resource-id protection it does not have.
+
 ### Added — the README says why there is no release, not just that there is none
 
 The banner said *"Alpha, and no release has been published yet"* and stopped there. A reader
