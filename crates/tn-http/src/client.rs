@@ -96,9 +96,10 @@ impl PortalClient {
     /// guessed 5 rps — including [`crate::PortalClient`]s built for arbitrary
     /// hosts harvested from portal metadata, which nobody had considered at all.
     ///
-    /// So [`RateProfile::for_host`] is applied over whatever `config` carries.
-    /// The rest of `config` — response cap, user agent, connect timeout, retry
-    /// policy — is honoured untouched, because none of it is per-portal.
+    /// So [`RateProfile::for_host`] is applied over whatever `config` carries,
+    /// and so is [`RetryPolicy::for_host`], for the one host whose failure shape
+    /// the default does not fit. The rest of `config` — response cap, user agent,
+    /// connect timeout — is honoured untouched, because none of it is per-portal.
     ///
     /// A caller that genuinely needs a rate this host is not configured for —
     /// the characterisation harness, which measures what the limit should be

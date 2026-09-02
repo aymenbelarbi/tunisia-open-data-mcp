@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Changed — the documents that this session's commits and `7ad447c` left stale
+
+Each item verified against the tree rather than taken from a survey on trust. One survey
+claim — a duplicated sentence in `RELEASE.md` — was wrongly dismissed in planning as not
+reproducing, and does: the paragraph saying the tag workflow is blocked was inserted into the
+middle of another, and the sentence it interrupted survived as a second copy. Gone.
+
+- **`RELEASE.md`** never named `readme-for-archive.sh` and described the archive README as a
+  copy. It now says what the generator does, that `package-release.sh` runs it, and that
+  `archive_readme.rs` holds it to each promise; the artifact table no longer types a binary
+  count; and the runner-outage date is written once, the second copy citing the first, since
+  the guard holding the README to that date reads every copy it can find.
+- **`TESTING-STRATEGY.md`** had no category for the guards that hold prose to the tree. It has
+  one, with the two rules those guards were paid for, and a third from the entry above this
+  one: a unit test that names a portal host asks the policy object and never opens a socket.
+- **`Claude.md` and `CONTRIBUTING.md`** now say that a number in prose is a claim the suite
+  checks, where a superseded figure goes, and that the README's fences are read by packaging.
+- **Four sentences contradicted `7ad447c`**, the per-host retry budget. `client.rs` said the
+  retry policy was honoured untouched because none of it is per-portal, twenty-four lines
+  above the line that makes it per-portal; `rate.rs` and `portal_characterisation.rs` still
+  cited `RetryPolicy::default` as where registre's ten attempts live; `KNOWN-LIMITATIONS.md`
+  said the same and pointed at #62 as open. All four point at `for_host` now, and
+  `REVERIFY-2026-08-17.md` keeps its finding, dated, under a resolved note.
+- **`REVERIFY-2026-08-17.md` said `decisions_live.rs` re-runs six figures.** The file holds
+  more than that and had deleted its own count for the reason its module note gives; the
+  copy outside it survived. The number goes, and the reason is written where it stood.
+
 ### Fixed — a unit test reached the live culture portal on every offline run
 
 `rows.rs` had a test asserting that harvested sibling hosts pass the download allowlist. It

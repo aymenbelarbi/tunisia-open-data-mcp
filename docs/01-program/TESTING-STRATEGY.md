@@ -42,6 +42,20 @@ are needed; only the second is a test.
 - Cache refresh tests.
 - Portal-specific smoke tests.
 - Regression tests for known prefix or endpoint quirks.
+- Documentation guards. `tests/conformance/tests/documented_counts.rs`,
+  `archive_readme.rs`, `derived_docs.rs` and `decisions_live.rs` hold the prose to the
+  tree: tool and program counts, cited source paths, the specs' status blocks against the
+  ledger, the archive README against the repository copy, and the figures that closed
+  decisions against the portals. Two rules they were paid for: **normalise whitespace
+  before matching prose** — a line wrap hid a wrong tool count from a literal match — and
+  **generate every spelling of a banned number** — a Rust underscore hid a superseded
+  figure from a ban written with a comma.
+- Offline means offline. A unit test that names a portal host asks the policy object —
+  the allowlist, the rate profile, the retry budget — and never opens a socket. One that
+  called `download()` to check an allowlist fetched from three portals on every
+  `cargo test` from 2026-08-17 until it was found, and passed whether they answered or
+  not. `live_gating.rs` cannot see a test that never claims to be live, so this is a rule
+  rather than a guard.
 
 ## Guidance by server type
 ### Stateless CKAN servers

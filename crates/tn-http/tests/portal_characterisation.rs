@@ -10,8 +10,9 @@
 //!
 //! Two of this project's configuration numbers were measured rather than
 //! guessed, and both have their reasoning written next to them:
-//! `RetryPolicy::default()` ("registre needed roughly ten attempts") and
-//! `InsClient::portal_config()` (2 rps, 180s). Everything else is the guess.
+//! `RetryPolicy::for_host()` (registre's own budget, from the ten attempts it
+//! was seen to need) and `InsClient::portal_config()` (2 rps, 180s). Everything
+//! else is the guess.
 //!
 //! It is not free. `find_taxi_lines` issues 21 requests, `list_climate_stations`
 //! one per station, `find_crop_production_data` up to 26. At 5 rps those are

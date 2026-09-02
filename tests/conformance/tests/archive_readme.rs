@@ -129,8 +129,9 @@ fn the_readme_and_the_release_runbook_agree_on_when_runners_stopped() {
     };
 
     let in_readme = date_after(&readme, "allocated to this repository since");
-    // Every copy in the runbook, not the first: it says this twice, and a guard that read one
-    // let the other drift with a green build.
+    // Every copy in the runbook, not the first: it once said this twice, and a guard that read
+    // one let the other drift with a green build. It says it once now and cites itself for
+    // the second; if a date ever comes back there, this holds it equal too.
     let in_runbook = date_after(&runbook, "been allocated");
 
     assert_eq!(

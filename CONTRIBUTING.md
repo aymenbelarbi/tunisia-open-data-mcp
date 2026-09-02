@@ -38,6 +38,11 @@ When a portal drifts, update in this order:
 - **Prefer a shared crate over copied code.** If a rule applies to more than one portal and
   is stable, it belongs in `crates/`.
 - **Portal quirks do not go in shared crates** unless the spec proves they are permanent.
+- **A number in prose is a claim the suite checks.** Tool and program counts must match
+  the tree, a superseded figure goes into `SUPERSEDED_NUMBERS` as a number rather than as
+  one spelling of it, and the README's fenced sections are read by the release packaging.
+  The rules and their reasons are in `tests/conformance/tests/documented_counts.rs` and
+  `tests/conformance/tests/archive_readme.rs`.
 
 ## Failure modes we care about most
 

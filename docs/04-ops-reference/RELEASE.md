@@ -94,10 +94,9 @@ in front of.
 **But it is currently blocked too**, and by the other problem: it needs an Actions runner,
 and none has been allocated to this repository since 2026-08-06, so it has never once
 executed. Both routes to a published tag are shut — the direct push by the 403, the
-workflow by the runner shortage. Dispatch it with the version
-(no leading `v`) and it creates and pushes the tag with `GITHUB_TOKEN`, which
-the proxy is not in the path of. It refuses two things, both because a tag is
-permanent the moment it exists:
+workflow by the runner shortage.
+
+The workflow refuses two things, both because a tag is permanent the moment it exists:
 
 - a version that does not match `Cargo.toml`, since the archive names, container
   tag and release title all derive from it;
@@ -148,14 +147,16 @@ already gone wrong. `tests/conformance/tests/release_tag.rs` fails if any of
 that is undone.
 
 **Not yet exercised.** Like everything else in this file, this path needs a
-runner, and none has been allocated since 2026-08-06. What is proven is that the
-guards hold and the YAML parses; what is not proven is a real run.
+runner, and none has been allocated for as long as *Cutting a release* above records —
+the date is written once in this file, and the README's banner is held to it by
+`tests/conformance/tests/archive_readme.rs`. What is proven is that the guards hold and
+the YAML parses; what is not proven is a real run.
 
 ## What a release produces
 
 | Artifact | Notes |
 |---|---|
-| `tn-gov-data-mcp-<version>-<target>.tar.gz` | Linux and macOS, all eight binaries |
+| `tn-gov-data-mcp-<version>-<target>.tar.gz` | Linux and macOS, every binary the workspace builds |
 | `tn-gov-data-mcp-<version>-<target>.zip` | Windows |
 | `<archive>.sha256` and `SHA256SUMS` | Per-archive and combined |
 | `*.cdx.json` | CycloneDX SBOM |
@@ -169,9 +170,14 @@ whatever Linux the user has; a glibc build made on the runner refuses to start
 on anything older than the runner, which defeats the point of shipping a binary
 at all. It is also what lets the container image be `FROM scratch`.
 
-Each archive carries the binaries plus `LICENSE`, `README.md`, `DEPLOYMENT.md`
-and the whole of `examples/`, so it is installable without going back to the
-repository.
+Each archive carries the binaries plus `LICENSE`, `DEPLOYMENT.md`, the whole of
+`examples/`, and a `README.md` that `scripts/readme-for-archive.sh` generates from the
+repository copy rather than copies: the sections that only make sense with a checkout
+are dropped, the install section is replaced by one that says what the archive holds, the
+program list is computed from the tree rather than typed, and every archive filename is
+rewritten to the version being built. `tests/conformance/tests/archive_readme.rs` holds
+the generator to each of those. So the archive is installable without going back to the
+repository — and without being told, by its own README, that it does not exist.
 
 ## Signing and provenance
 
@@ -228,6 +234,14 @@ cargo fmt --all --check
 The last line matters. Packaging that only ever runs inside a tagged release is
 packaging whose first execution is also its first test, on the artifact users
 download.
+
+It is also where `scripts/readme-for-archive.sh` runs — `package-release.sh` calls it
+for the archive's `README.md` — so a README the generator cannot rewrite fails here
+rather than on the tag. The `cargo test --workspace` line already covers
+`tests/conformance/tests/archive_readme.rs`, which checks the generator's output against
+the repository copy; after editing the README's fenced sections, run
+`cargo test -p tn-conformance --test archive_readme` on its own, since that is the suite
+that knows what the fences are for.
 
 ## Announcing
 

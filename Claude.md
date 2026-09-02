@@ -108,6 +108,15 @@ Use direct, implementation-oriented language.
 Avoid vague language like "maybe", "probably", or "high-level" in sections that are supposed to be specifications.
 Use those words only in reconnaissance sections where confirmation is genuinely missing.
 
+Numbers in prose are claims, and the conformance suite reads them as claims. A tool or
+program count written as a numeral must match the tree; a figure that has been superseded
+is added to `SUPERSEDED_NUMBERS` in `tests/conformance/tests/documented_counts.rs` as a
+number, so that every spelling of it is refused outside the places that record the
+correction; and the README's `release-status` and `release-option-a` fences are read by
+`scripts/readme-for-archive.sh`, so they are packaging rather than decoration. Describe a
+banned phrase rather than quoting it: a changelog entry that quotes the wrong count is,
+to the guard, the wrong count.
+
 ## Update workflow
 When adding or revising a spec:
 1. Verify the repo location against this file.

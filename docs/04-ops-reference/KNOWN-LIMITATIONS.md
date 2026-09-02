@@ -210,9 +210,13 @@ volume. **Re-confirmed 2026-08-17**, along with a second inventory nobody had co
 `/fr/inventaire/etablissements`, holding 2 public organisations.
 
 The host is **flaky, not unreachable**: measured ~17% success, in bursts. Where this project
-records it as "unreachable after five attempts", that is a description of
-`RetryPolicy::default()`'s budget being exhausted rather than of the host being absent —
-and `retry.rs`'s own comment says ten attempts were needed. See issue #62.
+records it as "unreachable after five attempts", that is a description of the default retry
+budget being exhausted rather than of the host being absent. Since 2026-08-20 the host has
+its own budget — `RetryPolicy::for_host` gives it eight attempts under a 20 s backoff
+ceiling, chosen to span a burst rather than to add tries inside one — so the recorded
+phrasing describes what the five-attempt default produced, not what a fresh run would.
+Nothing in this workspace fetches the host, so the budget follows from the recorded failure
+shape rather than from a run that got through. Was issue #62.
 
 ## Portal-side security observations
 

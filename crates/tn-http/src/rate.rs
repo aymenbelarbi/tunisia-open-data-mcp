@@ -9,8 +9,9 @@
 //! probed. `connect_timeout` and `request_timeout` came from the same place.
 //!
 //! Two numbers in this project's client configuration were measured, and both
-//! carry their reasoning at the point of definition: [`RetryPolicy::default`]
-//! ("registre needed roughly ten attempts") and INS's 2 rps / 180s. The rest
+//! carry their reasoning at the point of definition: [`RetryPolicy::for_host`]
+//! (registre's own budget, from the ten attempts it was seen to need) and INS's
+//! 2 rps / 180s. The rest
 //! were a shrug that six very different services — a CKAN 2.9.7 with 2,897
 //! datasets, a Prognoz WCF box, a TYPO3 file host — were all told to obey.
 //!
