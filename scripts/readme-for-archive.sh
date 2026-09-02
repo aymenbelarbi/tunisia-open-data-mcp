@@ -88,10 +88,14 @@ awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
     print "### Option A — download a pre-built binary *(recommended)*"
     print ""
     print "Go to the [**Releases page**](../../releases) and download the archive for your"
-    print "machine. Each archive holds all eight programs and needs nothing else installed."
+    print "machine."
     # The repository copy says the opposite -- that nothing is published and this path is
     # shut -- which is why the sentence lives here rather than being passed through. It was
     # passed through, three lines below a paragraph telling the reader to skip the section.
+    #
+    # And nothing else: the first version of this line said "all eight programs" as a
+    # literal, the very mistake the header above records, in the file that records it. What
+    # an archive holds is stated once, in the banner, from the tree.
     skipping = 1
     next
   }

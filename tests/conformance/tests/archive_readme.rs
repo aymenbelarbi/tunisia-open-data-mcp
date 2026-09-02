@@ -23,6 +23,7 @@
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
 use std::process::Command;
+use tn_conformance::collapse_whitespace;
 use tn_conformance::root;
 
 /// Run the generator for a version and return the README it produces.
@@ -42,19 +43,43 @@ fn archive_readme(version: &str) -> String {
 
 /// Claims that are true of the repository and false inside a published archive.
 ///
-/// Each of these was in the README that four releases would have shipped.
+/// # Five of the six phrases here matched nothing
+///
+/// The list was written from the README that four releases would have shipped, and the
+/// README moved on: `"awaiting its tag"`, `"is the way in"` and three more occurred **zero**
+/// times, so the guard was passing on an empty set while three new repository-only sentences
+/// were being added to the fence — none of them listed. A list of phrases that a document no
+/// longer contains is a guard that checks nothing, which is why
+/// [`every_repository_only_claim_is_in_the_repository_readme`] now insists each entry occurs.
+///
+/// Matched over whitespace-collapsed, lowercased text, so a wrapped or bolded phrase is the
+/// same phrase.
 const REPOSITORY_ONLY: &[&str] = &[
-    "awaiting its tag",
-    "No release has been published",
-    "No release has ever been published",
-    "is the way in",
+    "no release has been published yet",
     "is empty and",
-    "once v",
+    "nothing is published yet, so this path is not open today",
+    "this section describes what a release contains",
+    "the table below names the files a release will carry",
+    "none has been allocated to this repository since",
 ];
+
+/// The list above is only a guard while every entry is a live sentence.
+#[test]
+fn every_repository_only_claim_is_in_the_repository_readme() {
+    let readme = std::fs::read_to_string(tn_conformance::root().join("README.md")).expect("README");
+    let collapsed = collapse_whitespace(&readme);
+    for claim in REPOSITORY_ONLY {
+        assert!(
+            collapsed.contains(claim),
+            "`{claim}` is in REPOSITORY_ONLY and not in README.md, so the archive guard is \
+             passing on a phrase nothing could leak. Update the list to what the fence says."
+        );
+    }
+}
 
 #[test]
 fn the_archive_readme_makes_no_claim_that_the_release_does_not_exist() {
-    let readme = archive_readme("0.4.0");
+    let readme = collapse_whitespace(&archive_readme("0.4.0"));
     for claim in REPOSITORY_ONLY {
         assert!(
             !readme.contains(claim),
@@ -81,56 +106,75 @@ fn the_archive_readme_makes_no_claim_that_the_release_does_not_exist() {
 #[test]
 fn the_readme_and_the_release_runbook_agree_on_when_runners_stopped() {
     let root = tn_conformance::root();
-    let readme = std::fs::read_to_string(root.join("README.md")).expect("README");
-    let runbook =
-        std::fs::read_to_string(root.join("docs/04-ops-reference/RELEASE.md")).expect("RELEASE.md");
+    let readme =
+        collapse_whitespace(&std::fs::read_to_string(root.join("README.md")).expect("README"));
+    let runbook = collapse_whitespace(
+        &std::fs::read_to_string(root.join("docs/04-ops-reference/RELEASE.md"))
+            .expect("RELEASE.md"),
+    );
 
-    let dates = |text: &str| -> std::collections::BTreeSet<String> {
-        let mut found = std::collections::BTreeSet::new();
-        for window in text
-            .as_bytes()
-            .windows(10)
-            .filter(|w| w.iter().all(u8::is_ascii))
-        {
-            let candidate = String::from_utf8_lossy(window).into_owned();
-            let shaped = candidate.len() == 10
-                && candidate.get(4..5) == Some("-")
-                && candidate.get(7..8) == Some("-")
-                && candidate
+    // The first date within reach of a claim. Whitespace-collapsed input, so a reflow that
+    // moves the date to the next line -- which broke the first version of this -- is nothing.
+    let date_after = |text: &str, claim: &str| -> Vec<String> {
+        text.match_indices(claim)
+            .filter_map(|(at, _)| {
+                let window = text
+                    .get(at..)?
                     .chars()
-                    .enumerate()
-                    .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit());
-            if shaped {
-                found.insert(candidate);
-            }
-        }
-        found
+                    .take(claim.len() + 80)
+                    .collect::<String>();
+                first_iso_date(&window)
+            })
+            .collect()
     };
 
-    // The sentence in each document that carries the claim, so an unrelated date elsewhere
-    // in either file cannot satisfy or break this.
-    let readme_claim = readme
-        .lines()
-        .find(|l| l.contains("allocated to this repository since"))
-        .expect("the README banner should say when runners stopped");
-    let runbook_claim = runbook
-        .lines()
-        .find(|l| l.contains("has been allocated") && dates(l).len() == 1)
-        .expect("RELEASE.md should say when runners stopped");
+    let in_readme = date_after(&readme, "allocated to this repository since");
+    // Every copy in the runbook, not the first: it says this twice, and a guard that read one
+    // let the other drift with a green build.
+    let in_runbook = date_after(&runbook, "been allocated");
 
-    let (in_readme, in_runbook) = (dates(readme_claim), dates(runbook_claim));
-    assert_eq!(
-        in_readme, in_runbook,
-        "the README says runners stopped on {in_readme:?} and RELEASE.md says {in_runbook:?}. \
-         One of them has been updated and the other has not, which is how a reader ends up \
-         with two accounts of why there is no release.\n  README:  {readme_claim}\n  \
-         RELEASE: {runbook_claim}"
-    );
     assert_eq!(
         in_readme.len(),
         1,
-        "expected exactly one date: {in_readme:?}"
+        "the README banner should say once when runners stopped: {in_readme:?}"
     );
+    assert!(
+        !in_runbook.is_empty(),
+        "RELEASE.md should say when runners stopped"
+    );
+    let readme_date = in_readme
+        .first()
+        .expect("asserted to hold exactly one above");
+    for date in &in_runbook {
+        assert_eq!(
+            date,
+            readme_date,
+            "the README says runners stopped on {readme_date} and RELEASE.md says {date} in at \
+             least one of its {} statements. One has been updated and another has not, which is \
+             how a reader ends up with two accounts of why there is no release.",
+            in_runbook.len()
+        );
+    }
+}
+
+/// The first `YYYY-MM-DD` in `text` that is a whole token -- no digit on either side.
+///
+/// Bounded, because the first version accepted `12026-08-061`.
+fn first_iso_date(text: &str) -> Option<String> {
+    let chars: Vec<char> = text.chars().collect();
+    (0..chars.len()).find_map(|i| {
+        let w = chars.get(i..i.checked_add(10)?)?;
+        let shaped = w.get(4) == Some(&'-')
+            && w.get(7) == Some(&'-')
+            && w.iter()
+                .enumerate()
+                .all(|(j, c)| j == 4 || j == 7 || c.is_ascii_digit());
+        let before = i.checked_sub(1).and_then(|k| chars.get(k));
+        let after = i.checked_add(10).and_then(|k| chars.get(k));
+        let bounded =
+            !before.is_some_and(char::is_ascii_digit) && !after.is_some_and(char::is_ascii_digit);
+        (shaped && bounded).then(|| w.iter().collect())
+    })
 }
 
 /// No archive filename in the shipped README names a release other than this one.
@@ -179,34 +223,105 @@ fn the_archive_readme_names_no_version_but_its_own() {
     }
 }
 
+/// Every archive filename in `text` that names a release other than `version`.
+///
+/// A helper rather than a loop inside the test, so the cases the test cannot stage against the
+/// real tree — a workspace at `1.1.0` with a stale `1.0.0` in the README — are proved on a
+/// synthetic document instead of being asserted about in a comment.
+fn archive_names_not_of(text: &str, version: &str) -> Vec<(usize, String)> {
+    const PREFIX: &str = "tn-gov-data-mcp-";
+    let expected = format!("{PREFIX}{version}");
+    let mut wrong = Vec::new();
+    for (number, line) in text.lines().enumerate() {
+        for (at, _) in line.match_indices(PREFIX) {
+            let tail = line.get(at..).unwrap_or_default();
+            // A filename, not the project name in prose: a digit follows the prefix.
+            let is_filename = tail
+                .get(PREFIX.len()..)
+                .and_then(|t| t.chars().next())
+                .is_some_and(|c| c.is_ascii_digit());
+            if is_filename && !tail.starts_with(&expected) {
+                let named: String = tail
+                    .chars()
+                    .take_while(|c| !c.is_whitespace() && *c != '`' && *c != '/' && *c != '\\')
+                    .collect();
+                wrong.push((number + 1, named));
+            }
+        }
+    }
+    wrong
+}
+
+/// The workspace version, read from the `[workspace.package]` section and no other.
+///
+/// The first version of this took the first `version = "` in the file, which was the right
+/// section only because `[workspace.package]` happens to precede `[workspace.dependencies]`.
+fn workspace_version() -> String {
+    let manifest =
+        std::fs::read_to_string(tn_conformance::root().join("Cargo.toml")).expect("Cargo.toml");
+    let section = manifest
+        .split("[workspace.package]")
+        .nth(1)
+        .expect("[workspace.package] section")
+        .split("\n[")
+        .next()
+        .unwrap_or_default();
+    section
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("version = \""))
+        .and_then(|v| v.split('"').next())
+        .expect("version under [workspace.package]")
+        .to_owned()
+}
+
 /// The repository copy states the version the workspace is actually at.
 ///
 /// The generator rewrites these on the way into an archive, so a stale literal here cannot
 /// reach a released document — but it can still reach a reader of this repository, who is
-/// told to download a filename that will never exist. One line of `Cargo.toml`, one grep.
+/// told to download a filename that will never exist.
+///
+/// # Three holes in the first version
+///
+/// It found the first match per line only; it searched for `tn-gov-data-mcp-0.` and so could
+/// not see a stale `1.0.0` once the workspace reached `1.x`; and it read the first
+/// `version = "` in `Cargo.toml` regardless of section. All three are now in
+/// [`archive_names_not_of`] and [`workspace_version`], and the second is proved below on a
+/// synthetic README because it cannot be staged on the real one.
 #[test]
 fn the_repository_readme_names_the_workspace_version() {
-    let root = tn_conformance::root();
-    let manifest = std::fs::read_to_string(root.join("Cargo.toml")).expect("workspace manifest");
-    let version = manifest
-        .lines()
-        .find_map(|l| l.strip_prefix("version = \""))
-        .and_then(|v| v.split('"').next())
-        .expect("[workspace.package] version");
+    let version = workspace_version();
+    let readme = std::fs::read_to_string(tn_conformance::root().join("README.md")).expect("README");
+    let wrong = archive_names_not_of(&readme, &version);
+    assert!(
+        wrong.is_empty(),
+        "README.md names archives from a release other than the workspace's {version}, so it \
+         tells a reader to download files that will never exist:\n  {}",
+        wrong
+            .iter()
+            .map(|(n, name)| format!("line {n}: {name}"))
+            .collect::<Vec<_>>()
+            .join("\n  ")
+    );
+}
 
-    let readme = std::fs::read_to_string(root.join("README.md")).expect("README");
-    let expected = format!("tn-gov-data-mcp-{version}");
-    for (number, line) in readme.lines().enumerate() {
-        if let Some(at) = line.find("tn-gov-data-mcp-0.") {
-            assert!(
-                line.get(at..).is_some_and(|t| t.starts_with(&expected)),
-                "README.md:{}: names an archive from a release other than the workspace's \
-                 {version}, so it tells a reader to download a file that will never exist:\n  \
-                 {line}",
-                number + 1
-            );
-        }
-    }
+/// The cases the real tree cannot stage.
+#[test]
+fn a_stale_archive_name_is_found_whatever_the_major_version_and_however_many_per_line() {
+    let readme = "one `tn-gov-data-mcp-1.0.0-x.tar.gz` and `tn-gov-data-mcp-1.1.0-y.tar.gz` here\n\
+                  and tn-gov-data-mcp-1.0.0-z on its own\n\
+                  the project tn-gov-data-mcp itself is not a filename\n";
+    let wrong = archive_names_not_of(readme, "1.1.0");
+    assert_eq!(
+        wrong,
+        vec![
+            (1, "tn-gov-data-mcp-1.0.0-x.tar.gz".to_owned()),
+            (2, "tn-gov-data-mcp-1.0.0-z".to_owned()),
+        ]
+    );
+    assert!(
+        archive_names_not_of(readme, "1.0.0").len() == 1,
+        "only the 1.1.0 name is foreign"
+    );
 }
 
 #[test]
@@ -338,6 +453,20 @@ fn the_archive_readme_counts_what_the_tree_actually_holds() {
     assert!(
         !block.contains("portals"),
         "the generated block states a portal count, which has no source in the tree:\n{block}"
+    );
+
+    // The Option A block is generated too, and it carried `all eight programs` as a literal
+    // -- the exact mistake the script's own header records as the reason `SERVERS` is
+    // counted from the tree. This assertion is scoped like the one above: the block this
+    // script writes states no program count at all; the banner already states the real one.
+    let option_a = readme
+        .split_once("### Option A")
+        .map(|(_, rest)| rest.split_once("\n|").map_or(rest, |(b, _)| b))
+        .expect("the generated Option A block is present");
+    assert!(
+        !option_a.contains("programs") && !option_a.contains("binaries"),
+        "the generated Option A block states a program count, which the banner already states \
+         from the tree:\n{option_a}"
     );
 }
 

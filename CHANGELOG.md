@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Fixed — the archive guards passed on phrases the README no longer contained, and the generator re-committed the mistake its own header records
+
+The review of the previous commits, continued into `archive_readme.rs` and the generator:
+
+- **Five of `REPOSITORY_ONLY`'s six phrases matched nothing.** The list was written from the
+  README four releases would have shipped, and the README moved on — *"awaiting its tag"*,
+  *"is the way in"* and three more occurred zero times. So the guard for "a repository-only
+  sentence leaked into the archive" was passing on an empty set while the previous commit added
+  three new repository-only sentences to the fence and listed none. The list is the fence's
+  live sentences now, matched over collapsed text, and a new test insists every entry occurs in
+  the repository README — a dead phrase fails it, proved.
+- **The generator said *"all eight programs"* as a literal**, in the Option A block, in the
+  file whose header records that exact literal as the reason `SERVERS` is counted from the tree.
+  Nothing checked the new block. The sentence is gone — the banner already states the count,
+  from the tree — and the count guard now asserts the generated Option A block states no program
+  count at all. Proved by putting the literal back.
+- **The version guard had three holes**: first match per line only; a search string that named
+  the `0.x` family, so a stale `1.0.0` would be invisible once the workspace reached `1.1.0`;
+  and a `Cargo.toml` read that took the first `version = "` regardless of section, right only
+  because `[workspace.package]` happens to come first. All three are in a helper now, and the
+  case the real tree cannot stage — `1.1.0` against a stale `1.0.0`, two names on one line —
+  is proved on a synthetic README.
+- **The date guard was line-based, one commit after the line-wrap lesson.** A reflow moving the
+  date to the next line broke it, loudly but pointlessly; and it read the first of `RELEASE.md`'s
+  two copies of the date, so editing the second alone left the documents disagreeing under a green
+  build. It reads collapsed text and every copy now. Proved both ways: the second copy drifted
+  alone is named, with both dates; the reflow passes.
+- **`collapse_whitespace` moved to `tn_conformance`**, the crate whose module note exists to
+  stop each test binary carrying its own copy of the same helper — which is what the previous
+  commit had started.
+
 ### Fixed — the count guards had holes of the kind they were written to close, and their prose was wrong
 
 An adversarial review of the four previous commits found every guard added in them carrying at

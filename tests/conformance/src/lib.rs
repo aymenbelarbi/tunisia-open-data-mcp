@@ -184,3 +184,41 @@ pub async fn surfaces() -> Vec<Surface> {
         },
     ]
 }
+
+/// Lowercase, every run of whitespace becomes one space, and emphasis markers go.
+///
+/// # A line wrap hid a wrong count for as long as the guard existed
+///
+/// `documented_counts.rs` used to lowercase a document and search for a literal with exactly
+/// one space in it. Markdown wraps prose: the README ended a line on a numeral and began the
+/// next with the noun, the literal appeared nowhere, and the guard written specifically to
+/// stop a wrong tool count in the README passed it every run. The number was wrong by eleven.
+///
+/// Emphasis markers go for the same reason. This README bolds numerals -- `**192 of 5,157**`
+/// -- so a bolded numeral before the noun was the same defect one keystroke away, and the
+/// first version of this function could not see it.
+///
+/// # Why it is here and not in the file that learned the lesson
+///
+/// Because a second guard in a second binary needed it a commit later, and the choice was one
+/// implementation or two. This crate exists for that choice: see the module note on `root()`.
+#[must_use]
+pub fn collapse_whitespace(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut in_space = false;
+    for c in text.chars() {
+        if c.is_whitespace() {
+            in_space = true;
+            continue;
+        }
+        if c == '*' {
+            continue;
+        }
+        if in_space && !out.is_empty() {
+            out.push(' ');
+        }
+        in_space = false;
+        out.extend(c.to_lowercase());
+    }
+    out
+}

@@ -17,7 +17,7 @@
 use rmcp::ServerHandler as _;
 use std::collections::BTreeSet;
 
-use tn_conformance::surfaces;
+use tn_conformance::{collapse_whitespace, surfaces};
 
 /// The opt-out marker for a document whose counts are deliberately not ours.
 ///
@@ -657,53 +657,6 @@ fn states_number(line: &str, spelling: &str) -> bool {
         let outside = |c: Option<&char>| c.is_none_or(|c| !c.is_alphanumeric() && *c != '_');
         outside(lo.checked_sub(1).and_then(|i| chars.get(i))) && outside(chars.get(hi))
     })
-}
-
-/// Lowercase, every run of whitespace becomes one space, and emphasis markers go.
-///
-/// # A line wrap hid a wrong count for as long as this guard has existed
-///
-/// This used to be `text.to_lowercase()` and a literal substring search, which means the
-/// phrase it looks for — `"19 tools"` — had to appear with exactly one space in it. Markdown
-/// wraps prose. `README.md` said:
-///
-/// ```text
-/// **Running more than one server** — add more entries. This gives your assistant all 19
-/// tools:
-/// ```
-///
-/// so the file contained `19\ntools`, the literal `19 tools` appeared nowhere, and the guard
-/// written specifically to stop a wrong tool count in the README passed it. The real number is
-/// **30** — the config block below that sentence enables three servers, 20 + 6 + 4 — so the
-/// README told every reader who set up more than one server a number that matches no
-/// combination of anything.
-///
-/// The guard was not wrong about what to look for. It was wrong about what a document looks
-/// like, which is the harder half: a green run and a run with nothing to find are the same
-/// run. Collapsing whitespace first makes the check independent of where a line happens to
-/// break, which is the only property a prose guard can safely depend on.
-fn collapse_whitespace(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut in_space = false;
-    for c in text.chars() {
-        if c.is_whitespace() {
-            in_space = true;
-            continue;
-        }
-        // Emphasis markers are dropped for the same reason whitespace is collapsed: this
-        // README bolds numerals (`**all eight programs**`, `**192 of 5,157**`), so
-        // `all **19** tools` is the wrapped defect one keystroke away, and the first version
-        // of this function could not see it.
-        if c == '*' {
-            continue;
-        }
-        if in_space && !out.is_empty() {
-            out.push(' ');
-        }
-        in_space = false;
-        out.extend(c.to_lowercase());
-    }
-    out
 }
 
 // ------------------------------------------- the specs' own prescribed names
