@@ -686,6 +686,14 @@ async fn download(url: &Url) -> Result<Vec<u8>, ToolFailure> {
 static DOWNLOAD_CLIENTS: LazyLock<Mutex<BTreeMap<String, Arc<PortalClient>>>> =
     LazyLock::new(|| Mutex::new(BTreeMap::new()));
 
+/// The hosts a download may be fetched from: the whole portal family, because the
+/// national catalog harvests the sector portals and resource URLs legitimately point
+/// off-host. A function rather than an inline call so that the test which asserts
+/// this and the client which enforces it cannot consult different lists.
+fn download_allowlist() -> HostAllowlist {
+    HostAllowlist::portal_family()
+}
+
 /// The shared client for a host, building it on first use.
 fn download_client(host: &str) -> Result<Arc<PortalClient>, ToolFailure> {
     // Poisoning is recovered rather than propagated: the map holds clients and nothing
@@ -701,7 +709,7 @@ fn download_client(host: &str) -> Result<Arc<PortalClient>, ToolFailure> {
 
     let client = Arc::new(PortalClient::for_host(
         host,
-        HostAllowlist::portal_family(),
+        download_allowlist(),
         PortalClientConfig::default(),
     )?);
     clients.insert(host.to_owned(), Arc::clone(&client));
@@ -1134,26 +1142,31 @@ mod tests {
         );
     }
 
-    #[tokio::test]
-    async fn a_harvested_sibling_host_is_allowed() {
+    #[test]
+    fn a_harvested_sibling_host_is_allowed() {
         // The national catalog harvests the sector portals, so resource URLs
         // legitimately point off-host. Refusing those would break the majority
         // of downloads.
+        //
+        // Asked of the allowlist directly, not of `download()`. This used to call
+        // `download()` and accept any error but `HostNotAllowed`, on the theory
+        // that the request "will fail without a network". It did not fail
+        // without one: every offline `cargo test` fetched `https://<host>/f.csv`
+        // from all three hosts for real, and `www.openculture.gov.tn` — which
+        // serves no HTTPS at all — took five attempts with backoff each time. A
+        // unit test that reaches the internet is a live test with the gate
+        // removed, and it passed whether the hosts answered or not.
         for host in [
             "catalog.agridata.tn",
             "www.openculture.gov.tn",
             "openbaladiati.tn",
         ] {
             let url = Url::parse(&format!("https://{host}/f.csv")).unwrap();
-            // The request itself will fail without a network; what matters is
-            // that it was not refused by the allowlist.
-            if let Err(failure) = download(&url).await {
-                assert_ne!(
-                    failure.kind(),
-                    ToolErrorKind::HostNotAllowed,
-                    "{host} should be reachable in principle"
-                );
-            }
+            let checked = download_allowlist().check(&url);
+            assert!(
+                matches!(checked.as_deref(), Ok(h) if h == host),
+                "{host} should be reachable in principle: {checked:?}"
+            );
         }
     }
 

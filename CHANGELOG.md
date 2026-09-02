@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Fixed — a unit test reached the live culture portal on every offline run
+
+`rows.rs` had a test asserting that harvested sibling hosts pass the download allowlist. It
+asked by calling `download()` on `https://<host>/f.csv` for three real hosts and accepting any
+error but `HostNotAllowed`, on the theory — written in its own comment — that the request would
+fail without a network. There was a network. Every `cargo test` since the test was written on
+2026-08-17, including every gauntlet run this file records since, fetched from `catalog.agridata.tn`, `www.openculture.gov.tn` and
+`openbaladiati.tn` for real; the second serves no HTTPS at all, so each run made five attempts
+with backoff against it, and the agent proxy's failure ring shows the shape — five closed
+tunnels seven seconds apart, once per run. The test passed whether the hosts answered or not,
+so nothing in its verdict said what it was doing.
+
+`live_gating.rs` had predicted exactly this in its own doc comment: a test that reaches a portal
+without ever claiming to be live is invisible to it. It was found by asking the proxy which host
+an offline run was talking to and bisecting by timestamp, not by any guard.
+
+The allowlist a download is held to is now one function, `download_allowlist()`, which the
+client builder and the test both call; the test asks it directly and no longer needs a runtime.
+Proven two ways: the proxy's most recent failure against the culture portal did not move across
+a run of the crate's unit tests, which finished in a fraction of a second where the retries
+alone had taken half a minute; and shrinking the allowlist to the national catalog alone turns
+the test red naming the first sibling it refuses.
+
 ### Fixed — three spec status blocks called a tool not built that the ledger says ships
 
 Every spec carries a `## 0.1 Implementation status` block restating what became of the tools
