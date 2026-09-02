@@ -11,7 +11,7 @@
 ### Rung 5 is half done, on purpose
 
 Failure paths are covered: retry and backoff in `tn-http`, `PortalRegistry` degrading a
-dead portal to `Unavailable` rather than refusing to start, and `tn-mcp-remote/tests/edge.rs`
+dead portal to `Unavailable` rather than refusing to start, and `crates/tn-mcp-remote/tests/edge.rs`
 over the remote edge's rate, body and auth limits.
 
 **Load is not tested at all**, and that is a decision rather than an omission. There is no

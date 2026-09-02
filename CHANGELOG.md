@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Fixed — the ledger sent readers to a test file that never held its guard
+
+`COMPATIBILITY.md` said `every_prescribed_tool_has_a_recorded_outcome` lived in
+`tests/conformance/tests/protocol.rs`. It has lived in `documented_counts.rs` since the first
+commit that contains either file; the sentence was written in that same commit and has been
+wrong for as long as it has existed. `TESTING-STRATEGY.md` pointed at
+`edge.rs` by a path one directory short of the file. Nothing checked either:
+`check-docs.sh` resolves markdown links, the conformance suite checked counts, and a path in
+backticks was prose to both.
+
+Two guards, in `documented_counts.rs`. **`every_source_path_a_document_names_exists`** — every
+backticked path with a `/` and a `.rs` ending resolves to a file; bare basenames are out of scope
+on purpose, since eight `main.rs` make existence the wrong question. **And it would have passed
+the ledger's error**, because `protocol.rs` exists — the citation was wrong about which file
+holds the function, not about a file. So
+**`every_test_a_document_places_in_a_file_is_defined_there`** takes every phrase of the shape *identifier, in,
+file* and requires some file the citation could mean to define that identifier.
+
+Both walk `published_documents()`, split out from `published_prose()` **without** the
+`historical-count` filter — that filter hides `COMPATIBILITY.md`, which is where the defect was.
+A guard walking the prose list could not have seen the thing it was written for.
+
+Run against the untouched documents first: exactly those two, nothing else. Then each broken
+its own way — the old path restored, the identifier misspelled, the directory dropped — and each
+named.
+
 ### Fixed — three claims in the README and three in this changelog that the review caught
 
 - **§ 9 said PDFs were *"96% of a 29-file sample"*** — a form the entry two commits later

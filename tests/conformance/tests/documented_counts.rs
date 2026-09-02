@@ -73,6 +73,19 @@ const HISTORICAL_COUNT: &str = "<!-- historical-count:";
 /// across two documents, and "2 conformance files → 7" when there were eleven.
 /// Neither would have been caught, because the file was skipped whole.
 fn published_prose() -> Vec<(String, String)> {
+    published_documents()
+        .into_iter()
+        .filter(|(_, text)| !text.contains(HISTORICAL_COUNT))
+        .collect()
+}
+
+/// Every published document, marker or not.
+///
+/// [`published_prose`] drops the two documents carrying `HISTORICAL_COUNT`, which is right for
+/// a count guard and wrong for anything else: `COMPATIBILITY.md` is one of the two, and it is
+/// where a stale test-file citation sat for as long as the file existed. A guard that walks
+/// the prose list cannot see it. The walk lives here; the filter is the count guards' own.
+fn published_documents() -> Vec<(String, String)> {
     fn walk(dir: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
         let Ok(entries) = std::fs::read_dir(dir) else {
             return;
@@ -98,9 +111,6 @@ fn published_prose() -> Vec<(String, String)> {
         let Ok(text) = std::fs::read_to_string(&path) else {
             continue;
         };
-        if text.contains(HISTORICAL_COUNT) {
-            continue;
-        }
         let name = path
             .strip_prefix(&root)
             .unwrap_or(&path)
@@ -657,6 +667,119 @@ fn states_number(line: &str, spelling: &str) -> bool {
         let outside = |c: Option<&char>| c.is_none_or(|c| !c.is_alphanumeric() && *c != '_');
         outside(lo.checked_sub(1).and_then(|i| chars.get(i))) && outside(chars.get(hi))
     })
+}
+
+// ------------------------------------------- what the documents say about the tree
+
+/// Backticked spans of `text`, in order.
+fn backticked(text: &str) -> impl Iterator<Item = &str> {
+    text.split('`').skip(1).step_by(2)
+}
+
+/// A span that reads as a path into this tree: has a `/`, ends in `.rs`, is one token.
+fn looks_like_a_source_path(span: &str) -> bool {
+    span.ends_with(".rs")
+        && span.contains('/')
+        && !span.contains(char::is_whitespace)
+        && !span.contains(['*', '<', '{'])
+        && !span.contains("::")
+}
+
+/// Every source file a document names by path exists.
+///
+/// `TESTING-STRATEGY.md` pointed at `tn-mcp-remote/tests/edge.rs`, which is one directory
+/// short of the file. Nothing checked it: `check-docs.sh` resolves markdown links and this
+/// suite checked counts, so a path in backticks was prose to both. Bare basenames are out of
+/// scope on purpose — eight `main.rs` and eight `error.rs` make "does it exist" the wrong
+/// question — and the crate-relative paths in released changelog sections are excluded with
+/// the rest of released history.
+#[test]
+fn every_source_path_a_document_names_exists() {
+    let root = tn_conformance::root();
+    let mut checked = 0_usize;
+    let mut missing = Vec::new();
+    for (name, text) in published_documents() {
+        for span in backticked(&text).filter(|s| looks_like_a_source_path(s)) {
+            checked += 1;
+            if !root.join(span).is_file() {
+                missing.push(format!("{name}: `{span}`"));
+            }
+        }
+    }
+    assert!(
+        checked > 20,
+        "only {checked} source paths found across the documents; the scan is broken, not the tree"
+    );
+    assert!(
+        missing.is_empty(),
+        "these documents name source files that do not exist:\n  {}",
+        missing.join("\n  ")
+    );
+}
+
+/// Every test a document places in a file is defined in that file.
+///
+/// `COMPATIBILITY.md` said `every_prescribed_tool_has_a_recorded_outcome` lived in
+/// `tests/conformance/tests/protocol.rs`. The file exists, so a path check passes it; the
+/// function has never been there, so a reader sent to it finds nothing. The phrase shape is
+/// `` `ident` in `file.rs` `` — two of them in the documents when this was written, one
+/// right — and the check is that some file the citation could mean contains `fn ident`.
+///
+/// Case-preserving whitespace collapse, because `collapse_whitespace` lowercases and
+/// identifiers do not.
+#[test]
+fn every_test_a_document_places_in_a_file_is_defined_there() {
+    let root = tn_conformance::root();
+    let mut sources = Vec::new();
+    tn_conformance::rust_sources(&root, &mut sources);
+
+    let is_ident = |s: &str| {
+        !s.is_empty()
+            && s.chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+    };
+    let mut phrases = 0_usize;
+    let mut misplaced = Vec::new();
+    for (name, text) in published_documents() {
+        let joined = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let spans: Vec<&str> = backticked(&joined).collect();
+        // Adjacent spans separated by exactly " in ".
+        for pair in spans.windows(2) {
+            let [ident, file] = pair else { continue };
+            if !is_ident(ident) || !file.ends_with(".rs") {
+                continue;
+            }
+            let glue = format!("`{ident}` in `{file}`");
+            if !joined.contains(&glue) {
+                continue;
+            }
+            phrases += 1;
+            let candidates: Vec<std::path::PathBuf> = if file.contains('/') {
+                vec![root.join(file)]
+            } else {
+                sources
+                    .iter()
+                    .filter(|p| p.file_name().and_then(|n| n.to_str()) == Some(*file))
+                    .cloned()
+                    .collect()
+            };
+            let defined = candidates.iter().any(|p| {
+                std::fs::read_to_string(p).is_ok_and(|src| src.contains(&format!("fn {ident}(")))
+            });
+            if !defined {
+                misplaced.push(format!("{name}: `{ident}` is not defined in `{file}`"));
+            }
+        }
+    }
+    assert!(
+        phrases > 0,
+        "no `ident` in `file.rs` phrases found; the scan is broken"
+    );
+    assert!(
+        misplaced.is_empty(),
+        "these documents send a reader to a file for a test it does not hold:\n  {}",
+        misplaced.join("\n  ")
+    );
 }
 
 // ------------------------------------------- the specs' own prescribed names
