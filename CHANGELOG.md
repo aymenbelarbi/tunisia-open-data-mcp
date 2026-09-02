@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Fixed — three claims in the README and three in this changelog that the review caught
+
+- **§ 9 said PDFs were *"96% of a 29-file sample"*** — a form the entry two commits later
+  declared illegitimate while claiming both remaining renderings said 28 of 29. This one was
+  written in the same push. It says 28 of 29 now, and that entry says what is actually true.
+- **§ 3's diagram still carried four tool counts** that duplicate the table twenty lines above
+  it, under a caption claiming the diagram showed only topology and that § 8 records *when* each
+  portal was measured, which § 8 does not. The counts are gone and the caption promises what the
+  sections hold.
+- **The banner said the code was *"tagged-and-ready"*.** There is no tag — the runbook it links
+  two lines later opens by saying so. The version is prepared; that is what it says.
+- **In this changelog:** a cross-reference said *"above"* for a paragraph 1,250 lines below;
+  *"four places → one row"* for the registre fact overstated — § 13 says it once, § 2 and § 8
+  still do, so three; and a sentence in the released `v0.5.0` section had been edited to satisfy
+  a guard that never reads released sections. It is restored to what it said.
+
 ### Fixed — the archive guards passed on phrases the README no longer contained, and the generator re-committed the mistake its own header records
 
 The review of the previous commits, continued into `archive_readme.rs` and the generator:
@@ -132,10 +148,14 @@ decision was repaired on 2026-08-17. A reader who checked § 2's claim would fin
 working and the stated reason false, with the real reason nowhere in view.
 
 Also in that pass: `registre.data.gov.tn`'s six records were described in four places, **twice
-within § 13 itself**, four rows apart. One row now. And the scanned-PDF measurement was written
+within § 13 itself**, four rows apart. § 13 says it once now; the sentences in § 2 and § 8 stay, so three
+places rather than one. And the scanned-PDF measurement was written
 as *"28 of 29 sampled"* in § 2 and *"96%"* in § 13 — one measurement, two renderings, which is
 the shape the 7.5%-against-3.72% correction was about. A percentage taken over 29 files claims
-a precision the sample does not have, so both say 28 of 29.
+a precision the sample does not have. The README's renderings are one now, 28 of 29 — three
+of them, because the commit before this one had written *"96% of a 29-file sample"* into § 9's
+table two commits before declaring the form illegitimate. Six other documents still say 96% and
+are not touched here; 28/29 is 96.55, so 96 was a truncation as well as an over-precision.
 
 ### Fixed — P0: `list_portals` told every model a figure this repository had declared superseded
 
@@ -150,7 +170,7 @@ portal report were describing different catalogues.
 string `"2,898"`, and the guard walks Rust as well as markdown — but Rust writes the number
 `2_898`, and a ban on one spelling of a number is a ban on one spelling of a number. The
 changelog entry recording that sweep says the figure *"appeared exactly twice"*. There were
-three. The third is corrected above, in the paragraph that made the claim.
+three. The third is corrected **below**, in the `v0.5.0` entry that made the claim.
 
 **This is the second instance of one lesson in one file, which is what makes it a rule.** The
 wrapped tool count and this both come from a guard that knew what to look for and not how the
@@ -2572,7 +2592,7 @@ Duplication matters when the copies diverge. These had.
   `Internal` with a different sentence, and one said `InvalidArguments` — which tells a model
   to fix arguments it did not supply, since that key is built from a catalogue id.
 - **The sanitisation caveat, nine sites, one rewrite.** `Sanitiser::REMOVED` exists so the
-  modules do not each invent a sentence for the same event; `taxi.rs` had invented one, so both
+  modules do not each invent a sentence for the same event; `taxi.rs` had invented one, so two
   tools reported the same sanitisation as two different findings.
 
 Also consolidated: three private `fn envelope<T>` helpers into `PortalId::envelope`, and

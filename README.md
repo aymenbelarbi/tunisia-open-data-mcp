@@ -40,7 +40,7 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 > [Option B: build from source](#option-b--build-from-source) is how you install this
 > today. It takes one `rustup` command and a few minutes of compiling.
 >
-> **Why, since the code is tagged-and-ready:** publishing a release needs a GitHub Actions
+> **Why, since the version is prepared:** publishing a release needs a GitHub Actions
 > runner, and **none has been allocated to this repository since 2026-08-06.** Workflows
 > still trigger and still fail, within about five seconds, with no runner assigned and zero
 > billable time — which is also why the Actions tab is red and why that redness says nothing
@@ -197,18 +197,18 @@ gives your assistant 26 tools. They are separate processes and do not interfere.
 
 ```mermaid
 flowchart LR
-    subgraph BUNDLE ["tn-opendata-mcp — the default, 20 tools"]
+    subgraph BUNDLE ["tn-opendata-mcp — the default"]
         direction TB
         B1["search / metadata / schema<br/>rows / files / themes / portals"]
         B2["find_cultural_sites<br/>find_cultural_events"]
     end
-    subgraph INS ["tn-ins-mcp — 6 tools"]
+    subgraph INS ["tn-ins-mcp"]
         I1["cubes / indicators<br/>observations"]
     end
-    subgraph ENV ["tn-environnement-mcp — 4 tools"]
+    subgraph ENV ["tn-environnement-mcp"]
         E1["inventories"]
     end
-    subgraph INT ["tn-interieur-mcp — 5 tools"]
+    subgraph INT ["tn-interieur-mcp"]
         N1["search / read<br/>administrative divisions"]
     end
 
@@ -227,10 +227,10 @@ flowchart LR
     style INT fill:#fef7e0,stroke:#f9ab00
 ```
 
-*The diagram shows which program reaches which portal. How large each portal is, how much of
-it is queryable and when that was measured are in
-[§ 8](#8-the-portals-and-what-is-in-them) — once, because these numbers used to be here too
-and the two copies disagreed by one dataset until 2026-08-20.*
+*The diagram shows which program reaches which portal, and nothing else. How many tools each
+program serves is in the table above; how large each portal is and how much of it is queryable
+are in [§ 8](#8-the-portals-and-what-is-in-them) — each stated once, because the portal sizes
+used to be here too and the two copies disagreed by one dataset until 2026-08-20.*
 
 ---
 
@@ -866,7 +866,7 @@ it.**
 | XLSX files | 1,212 | ❌ file only |
 | CSV files | 1,203 | ❌ file only |
 | XLS files | 492 | ❌ file only |
-| PDF files | 419 | ⚠️ `read_pdf_resource` — text layer only, 96% of a 29-file sample |
+| PDF files | 419 | ⚠️ `read_pdf_resource` — text layer only; 28 of 29 sampled have one |
 
 A DataStore-only MCP server would reach **under a tenth** of the catalog and would
 answer "no data available" for the rest — which is false, and worse than useless because
