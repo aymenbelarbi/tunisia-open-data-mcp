@@ -16,9 +16,10 @@
 ## 0.1 Implementation status — 2026-08-03
 
 **No server, and no dedicated tools — but the subject matter is served.** The portal is
-dead (`http=000` on every probe, Drupal 7 with a failed database). The question this
-section answers is the one that matters: its data is harvested into the national catalog,
-so could § 5's four tools be built against *that* instead?
+dead: HTTP 500 from a Drupal 7 site with a failed database on 2026-08-01, and HTTP 503
+with a generic maintenance page and no Drupal fingerprint on every path since 2026-08-17 —
+see § 2. The question this section answers is the one that matters: its data is harvested
+into the national catalog, so could § 5's four tools be built against *that* instead?
 
 **Measured on `catalog.data.gov.tn`, re-run 2026-08-17. Each row states the whole
 query**, so any figure here can be checked without asking its author what they typed:

@@ -2,6 +2,52 @@
 
 ## Unreleased
 
+### Fixed — three spec status blocks called a tool not built that the ledger says ships
+
+Every spec carries a `## 0.1 Implementation status` block restating what became of the tools
+its § 5 asked for — a second copy of the ledger in `COMPATIBILITY.md`. The ledger has been
+guarded since the day a prescribed name was found with no outcome; the blocks never were, and
+they drifted. MCP-04 described the collective-taxi tool as still unbuilt while `find_taxi_lines`
+sat in the golden surface and in README § 7. MCP-02's table gave the crop and water tools the
+same status while a paragraph sixty lines down in the same file described them shipping, and
+omitted the cooperatives tool altogether. Anyone auditing "what is left" from the specs would
+have been sent to build three tools that exist.
+
+**`every_status_block_agrees_with_the_ledger`** in `documented_counts.rs` closes the gap in both
+directions. It parses the ledger — a row opens with *ships as*, *merged into*, *not built* or
+*not a tool*, and any other opening is a panic naming the row, so a new phrasing must be
+classified on purpose rather than slip past — then reads each spec's block. A status table is
+judged by its status cell alone, because the Notes cells are narrative and MCP-01's describes a
+row that used to say otherwise; prose is whitespace-collapsed, so a claim wrapped across a line
+is still a claim; and every name the ledger says ships must be mentioned in its spec's block at
+all. Scope follows `PRESCRIBED`, hoisted to module level, so MCP-06 — whose ledger rows are
+descriptive rather than named — is out by construction, and adding a name to the table without
+a ledger row fails the key-set assertion rather than widening anything.
+
+Measured on the untouched specs first: MCP-02's two rows, MCP-04's sentence and MCP-04's three
+unmentioned names, with MCP-01, MCP-03, MCP-07 and MCP-08 not named — the negative control. Then
+seven breaks on the corrected tree — the spec restored to its committed text, a ledger row
+flipped to refused while the spec still names the tool, a row reworded to *shipped as*, the
+trigger wrapped across a line, a status cell naming the wrong tool, a refused row's cell naming
+a tool, a name added to `PRESCRIBED` — each red on its own case. Two of the breaks were first
+applied to the wrong lines, because the ledger rows had moved three lines down under the edit
+that names this guard; a break that does not fire is a break to redo by content, not a pass.
+
+Four more sentences in the blocks were wrong about facts the same file records, and are
+corrected with them: MCP-02 counted two domain tools where five ship, and headed its table with
+issue #28 where the ledger's own complaint is that the blocks were written from #28 rather than
+§ 5; MCP-07 gave `getfilemetadata` the reason the ledger records as an assertion that did not
+hold, and now carries the measured reason and its revisit trigger; MCP-08 diagnosed the portal
+with the connection failure registre showed rather than the 500 and 503 its own § 2 measured.
+`COMPATIBILITY.md` names both guards, and the doc comment on
+`every_prescribed_tool_has_a_recorded_outcome` no longer carries a tally that went stale within
+a fortnight of being written.
+
+**Known and not touched.** Every dated block heading says 2026-08-03 while the block's contents
+carry facts measured on 2026-08-15, 16 and 17. And § 8 of six specs names source files the tree
+does not contain — bare basenames, which the cited-path guard leaves out of scope on purpose.
+Both are the same disease outside § 0.1, recorded here rather than skipped in silence.
+
 ### Fixed — the ledger sent readers to a test file that never held its guard
 
 `COMPATIBILITY.md` said `every_prescribed_tool_has_a_recorded_outcome` lived in

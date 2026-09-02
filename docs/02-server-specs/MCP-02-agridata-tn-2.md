@@ -22,13 +22,14 @@ Measured here and nowhere else: **284 of 455 sampled resources are DataStore-act
 (62%)**, by far the best row-query coverage in the family, and every value is typed as
 text upstream — including the numbers.
 
-**Two domain tools ship**, both agridata-only, and neither takes a `portal` argument:
+**Five domain tools ship**, all agridata-only, and none takes a `portal` argument:
 
-| Issue #28 asked for | Shipped as | Notes |
+| § 5 asked for | Shipped as | Notes |
 |---|---|---|
 | `getclimateobservations` | `list_climate_stations` + `get_climate_observations` | Split in two: the station identifiers are 60-character portal slugs no caller can guess, so listing them is a requirement, not a nicety |
-| `getcropproduction` | *not built* | See below |
-| `getwaterresources` | *not built* | See below |
+| `getcropproduction` | `find_crop_production_data` | Returns which tables are queryable, with their real columns, rather than normalised records — the reasoning is under *Why crop and water return tables rather than records*, below |
+| `getwaterresources` | `find_water_resource_data` | Same shape, same reasoning |
+| `listagriculturalcooperatives` | `find_agricultural_cooperatives` | Built 2026-08-17, after a refusal on a count that was wrong — see below |
 
 **Why the climate tools need no resource map.** A survey of 183 queryable resources found
 **151 distinct schemas** — worse than openculture. But the datasets named

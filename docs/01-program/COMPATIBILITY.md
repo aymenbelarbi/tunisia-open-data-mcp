@@ -241,7 +241,10 @@ a breaking-change surface (see § Semantic versioning), so they were settled bef
 but the rename was total, and this table is where it is recorded rather than assumed.
 
 `every_prescribed_tool_has_a_recorded_outcome` in `tests/conformance/tests/documented_counts.rs` asserts
-that every name below appears here, so a name cannot quietly stop being accounted for.
+that every name below appears here, so a name cannot quietly stop being accounted for; and
+`every_status_block_agrees_with_the_ledger` in `tests/conformance/tests/documented_counts.rs` asserts
+that each spec's § 0.1 block says what this table says, in both directions, so the two copies
+cannot drift apart again.
 
 ### MCP-01 — national catalog
 

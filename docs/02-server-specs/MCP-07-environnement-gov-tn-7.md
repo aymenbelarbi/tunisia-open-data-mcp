@@ -20,7 +20,7 @@ Built and merged as `tn-environnement-mcp`. Four tools: the two below, plus the 
 |---|---|---|
 | `listenvironmentfiles` | `list_environment_inventories` | Seven agencies: ANGED, ANPE, APAL, BNG, CITET, ME, ONAS |
 | `queryenvironmentrecords` | `read_environment_inventory` | Parses one agency's workbook into typed rows |
-| `getfilemetadata` | *not built* | The file list already carries the metadata; a second call to learn a file name is a round trip for nothing |
+| `getfilemetadata` | *not built* | The reason first given here — that the file list already carries the metadata — was an assertion. The HTTP responses carry two things the list does not, `Content-Length` and `Last-Modified`, but all seven workbooks report the same `Last-Modified` to the second: a deploy stamp, not a revision date, and a caller would read it as one. Measured 2026-08-17. Revisit when the seven values stop being identical; `the_ministry_publishes_no_per_file_revision_date` in `environnement_live.rs` fails on exactly that |
 | `refreshenvironmentcatalogue` | *not a tool* | Caching is internal. A refresh tool would expose an operational lever to a model, which is the same reason MCP-03 dropped its own. |
 
 `list_environment_inventories` returns an **error** rather than an empty list if the

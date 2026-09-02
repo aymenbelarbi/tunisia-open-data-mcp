@@ -784,12 +784,352 @@ fn every_test_a_document_places_in_a_file_is_defined_there() {
 
 // ------------------------------------------- the specs' own prescribed names
 
+/// Transcribed from § 5 of each spec as uploaded, not from any later
+/// revision of them — the point is to measure against what was asked for.
+const PRESCRIBED: [(&str, &str); 33] = [
+    ("MCP-01", "searchdatasets"),
+    ("MCP-01", "getdatasetdetails"),
+    ("MCP-01", "getresourceschema"),
+    ("MCP-01", "queryresourcerows"),
+    ("MCP-01", "listorganizations"),
+    ("MCP-01", "listthemes"),
+    ("MCP-01", "getdownloadlink"),
+    ("MCP-02", "getclimateobservations"),
+    ("MCP-02", "getcropproduction"),
+    ("MCP-02", "getwaterresources"),
+    ("MCP-02", "listagriculturalcooperatives"),
+    ("MCP-03", "searchstatisticalcubes"),
+    ("MCP-03", "listcubedimensions"),
+    ("MCP-03", "resolvedimensionelement"),
+    ("MCP-03", "getobservations"),
+    ("MCP-03", "refreshcatalogue"),
+    ("MCP-04", "findneareststops"),
+    ("MCP-04", "liststopsbyarea"),
+    ("MCP-04", "findtaxilines"),
+    ("MCP-05", "findculturalinstitutions"),
+    ("MCP-05", "findculturalevents"),
+    ("MCP-07", "listenvironmentfiles"),
+    ("MCP-07", "getfilemetadata"),
+    ("MCP-07", "queryenvironmentrecords"),
+    ("MCP-07", "refreshenvironmentcatalogue"),
+    ("MCP-08", "searchpetroleumcontracts"),
+    ("MCP-08", "getenergybalance"),
+    ("MCP-08", "getminingproduction"),
+    ("MCP-08", "getusefuladdresses"),
+    ("MCP-09", "listpublicdatasets"),
+    ("MCP-09", "getdatasetinventorydetails"),
+    ("MCP-09", "searchinventorybytheme"),
+    ("MCP-09", "listopeninventories"),
+];
+
+/// What the ledger says became of one prescribed name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Outcome {
+    /// Shipped, under these `snake_case` names.
+    Ships(Vec<String>),
+    /// Not built, or not a tool: refused with a reason.
+    Refused,
+}
+
+/// The ledger in `COMPATIBILITY.md`, parsed: prescribed name → outcome.
+///
+/// Rows are lines opening with a single backticked name. The outcome cell is classified by
+/// what it opens with, emphasis stripped — and **a phrasing this does not know is a panic,
+/// not a skip.** That is the anti-exemption property: a new way of saying "built" or
+/// "refused" must be classified on purpose, because a row that is silently neither is a row
+/// the spec guard silently stops checking.
+///
+/// Shipped names are the identifier-shaped spans before the first clause break, so
+/// `ships as **`list_themes`**, backed by `group_list`` yields one name and not two. Each must
+/// be in the golden surface; if that heuristic ever grabs a non-tool, this fails loudly rather
+/// than widening what the spec guard accepts.
+///
+/// Only prescribed names are classified. The section also carries rows for tools the specs
+/// never asked for — `read_tabular_resource` is one — whose cells describe rather than
+/// classify, and the first run of this panicked on exactly that row. Skipping them is safe
+/// because the caller asserts the classified key set equals `PRESCRIBED`: a prescribed row
+/// cannot be skipped without that assertion naming it.
+fn ledger() -> std::collections::BTreeMap<String, Outcome> {
+    let prescribed: std::collections::BTreeSet<&str> = PRESCRIBED.iter().map(|(_, n)| *n).collect();
+    let root = tn_conformance::root();
+    let text = std::fs::read_to_string(root.join("docs/01-program/COMPATIBILITY.md"))
+        .expect("COMPATIBILITY.md");
+    let section = text
+        .split("\n## Every tool the original specs named")
+        .nth(1)
+        .expect("the ledger section");
+    let golden = std::fs::read_to_string(root.join("tests/conformance/golden/tool-surface.txt"))
+        .expect("golden surface");
+    let surface: std::collections::BTreeSet<&str> = golden
+        .lines()
+        .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+        .filter_map(|l| l.split_whitespace().nth(1))
+        .collect();
+
+    let mut out = std::collections::BTreeMap::new();
+    for line in section.lines() {
+        let Some(rest) = line.strip_prefix("| `") else {
+            continue;
+        };
+        let Some((name, rest)) = rest.split_once("` | ") else {
+            continue;
+        };
+        if name.contains(['`', ' ']) || !prescribed.contains(name) {
+            continue;
+        }
+        let cell = rest.trim_end_matches('|').trim();
+        let opening = cell.replace('*', "").to_lowercase();
+        let outcome = if opening.starts_with("ships as") || opening.starts_with("merged into") {
+            let head = cell.split(['.', ',', ';', '—']).next().unwrap_or(cell);
+            let names: Vec<String> = head
+                .split('`')
+                .skip(1)
+                .step_by(2)
+                .filter(|s| s.chars().all(|c| c.is_ascii_lowercase() || c == '_'))
+                .map(str::to_owned)
+                .collect();
+            assert!(
+                !names.is_empty(),
+                "ledger row `{name}` ships but names no tool: {cell}"
+            );
+            for shipped in &names {
+                assert!(
+                    surface.contains(shipped.as_str()),
+                    "ledger row `{name}` says it ships as `{shipped}`, which is not in the golden \
+                     surface — either the ledger is wrong or the clause-break heuristic grabbed \
+                     a word that is not a tool"
+                );
+            }
+            Outcome::Ships(names)
+        } else if opening.starts_with("not built") || opening.starts_with("not a tool") {
+            Outcome::Refused
+        } else {
+            panic!(
+                "ledger row for `{name}` opens with a phrase this guard cannot classify: {cell}\n\
+                 Rows open with `ships as`, `merged into`, `not built` or `not a tool`. A new \
+                 phrasing must be added here deliberately, never ignored."
+            );
+        };
+        out.insert(name.to_owned(), outcome);
+    }
+    out
+}
+
+/// The `## 0.1 Implementation status` block of one spec, or empty if it has none.
+fn status_block(spec: &str) -> (String, String) {
+    let dir = tn_conformance::root().join("docs/02-server-specs");
+    let mut matches: Vec<std::path::PathBuf> = std::fs::read_dir(&dir)
+        .expect("docs/02-server-specs")
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with(&format!("{spec}-")))
+        })
+        .collect();
+    assert_eq!(
+        matches.len(),
+        1,
+        "exactly one spec file for {spec}: {matches:?}"
+    );
+    let path = matches.remove(0);
+    let name = path
+        .strip_prefix(tn_conformance::root())
+        .unwrap_or(&path)
+        .display()
+        .to_string();
+    let text = std::fs::read_to_string(&path).expect("spec readable");
+    let Some(start) = text.lines().position(|l| {
+        let t = l.trim_start_matches('#').trim();
+        (l.starts_with("## ") || l.starts_with("### ")) && t.starts_with("0.1")
+    }) else {
+        return (name, String::new());
+    };
+    let block: Vec<&str> = text
+        .lines()
+        .skip(start + 1)
+        .take_while(|l| !l.starts_with("## "))
+        .collect();
+    (name, block.join("\n"))
+}
+
+/// No spec's § 0.1 block contradicts the ledger, in either direction.
+///
+/// # A second copy of the ledger, unguarded
+///
+/// Every spec restates its tools' outcomes in an implementation-status block. The ledger in
+/// `COMPATIBILITY.md` has been guarded since the day a prescribed name was found with no
+/// recorded outcome; the blocks never were, and three drifted: MCP-04 said the taxi tool was
+/// *"still not built"* while `find_taxi_lines` sat in the golden surface, and MCP-02's table
+/// said `*not built*` for two tools that line 84 of the same file said ship. Anyone auditing
+/// "what is left" from the specs would have been told the opposite of the truth.
+///
+/// # The rule, as measured rather than as first drafted
+///
+/// - A **status table** — a table whose header's second cell says *implemented as* or
+///   *shipped as* — is judged by its **status cell only**. The Notes cell is narrative, and
+///   MCP-01's says *"this row said not built until 2026-08-16"* about a tool that ships.
+/// - In a status cell, *not built* / *not a tool* means the ledger must say Refused;
+///   otherwise every identifier in the cell must be one the ledger says it ships as. That is
+///   what makes this bidirectional: a ledger row flipped to "not built" while the spec still
+///   names the tool fails too.
+/// - In **prose**, whitespace-collapsed, a *not built* / *not a tool* must sit with at least
+///   one prescribed name, and each must be Refused. Naming a dataset slug is not naming a
+///   tool: that was MCP-04's sentence exactly.
+/// - **Inverse:** every name the ledger says ships must appear in its spec's block at all.
+/// - Scope is the specs with rows in `PRESCRIBED`, so MCP-06 — whose ledger rows are
+///   descriptive rather than named — is out by construction, not by exemption. Triggers are
+///   the two phrases and nothing broader: *"refused"* appears in three reversed-refusal
+///   narratives and *"unbuilt"* names nothing.
+#[test]
+fn every_status_block_agrees_with_the_ledger() {
+    let ledger = ledger();
+    let prescribed: std::collections::BTreeSet<&str> = PRESCRIBED.iter().map(|(_, n)| *n).collect();
+    let recorded: std::collections::BTreeSet<&str> = ledger.keys().map(String::as_str).collect();
+    assert_eq!(
+        recorded, prescribed,
+        "the ledger's rows and PRESCRIBED disagree — a name was added to one and not the other"
+    );
+
+    let triggered = |cell: &str| cell.contains("not built") || cell.contains("not a tool");
+    let idents = |cell: &str| -> Vec<String> {
+        cell.split('`')
+            .skip(1)
+            .step_by(2)
+            .filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_lowercase() || c == '_'))
+            .map(str::to_owned)
+            .collect()
+    };
+
+    let mut specs: Vec<&str> = PRESCRIBED.iter().map(|(s, _)| *s).collect();
+    specs.dedup();
+    let mut offenders = Vec::new();
+    for spec in specs {
+        let (file, block) = status_block(spec);
+
+        // Status tables, row by row, by status cell.
+        let mut in_status_table = false;
+        for (i, line) in block.lines().enumerate() {
+            if !line.starts_with('|') {
+                in_status_table = false;
+                continue;
+            }
+            let cells: Vec<&str> = line.trim_matches('|').split('|').map(str::trim).collect();
+            let [first, status, ..] = cells.as_slice() else {
+                continue;
+            };
+            let head = status.replace('*', "").to_lowercase();
+            if head.contains("implemented as") || head.contains("shipped as") {
+                in_status_table = true;
+                continue;
+            }
+            if !in_status_table || first.starts_with("---") {
+                continue;
+            }
+            let Some(name) = first.strip_prefix('`').and_then(|f| f.strip_suffix('`')) else {
+                continue;
+            };
+            let Some(outcome) = ledger.get(name) else {
+                continue;
+            };
+            let status_plain = status.replace('*', "").to_lowercase();
+            match outcome {
+                Outcome::Refused => {
+                    if !triggered(&status_plain) {
+                        offenders.push(format!(
+                            "{file} § 0.1 (block line {}): `{name}` is refused in the ledger but its \
+                             status cell reads `{status}`",
+                            i + 1
+                        ));
+                    }
+                }
+                Outcome::Ships(shipped) => {
+                    if triggered(&status_plain) {
+                        offenders.push(format!(
+                            "{file} § 0.1 (block line {}): `{name}` ships as {} but its status cell \
+                             reads `{status}`",
+                            i + 1,
+                            shipped.join(" + ")
+                        ));
+                    } else {
+                        for ident in idents(status) {
+                            if !shipped.contains(&ident) {
+                                offenders.push(format!(
+                                    "{file} § 0.1 (block line {}): `{name}`'s status cell names \
+                                     `{ident}`, which the ledger does not list for it ({})",
+                                    i + 1,
+                                    shipped.join(" + ")
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Prose: every paragraph that is not a table.
+        let prose: String = block
+            .split("\n\n")
+            .filter(|para| !para.trim_start().starts_with('|'))
+            .collect::<Vec<_>>()
+            .join("\n\n");
+        let collapsed = collapse_whitespace(&prose);
+        for sentence in collapsed.split(['.', '\n']).filter(|s| triggered(s)) {
+            let named: Vec<String> = idents(sentence)
+                .into_iter()
+                .filter(|n| ledger.contains_key(n))
+                .collect();
+            if named.is_empty() {
+                offenders.push(format!(
+                    "{file} § 0.1: a sentence says something is not built and names no prescribed \
+                     tool, so the claim cannot be checked against the ledger: \"{}\"",
+                    sentence.trim()
+                ));
+            }
+            for n in named {
+                if let Some(Outcome::Ships(shipped)) = ledger.get(&n) {
+                    offenders.push(format!(
+                        "{file} § 0.1: prose says `{n}` is not built; the ledger says it ships as {}",
+                        shipped.join(" + ")
+                    ));
+                }
+            }
+        }
+
+        // Inverse: what ships must be mentioned.
+        for (s, name) in PRESCRIBED {
+            if s != spec {
+                continue;
+            }
+            if let Some(Outcome::Ships(shipped)) = ledger.get(name)
+                && !block.contains(&format!("`{name}`"))
+            {
+                offenders.push(format!(
+                    "{file} § 0.1 never mentions `{name}`, which the ledger says ships as {}",
+                    shipped.join(" + ")
+                ));
+            }
+        }
+    }
+
+    assert!(
+        offenders.is_empty(),
+        "spec status blocks disagree with the ledger in COMPATIBILITY.md:\n  {}\n\n\
+         The ledger is the record; a block that says otherwise sends an auditor to build \
+         something that exists or to rely on something refused.",
+        offenders.join("\n  ")
+    );
+}
+
 /// Every tool the original nine specs named must have a recorded outcome.
 ///
-/// The nine server specs uploaded on 2026-07-31 name 33 tools. Sixteen ship
-/// under different names, several were deliberately refused, and eight are
-/// blocked by portals that do not answer — all defensible, and all worthless
-/// unless a reader can find out which is which.
+/// The nine server specs uploaded on 2026-07-31 name 33 tools. Most ship
+/// under different names; the rest were refused with a reason, or are blocked
+/// by portals that do not answer — all defensible, and all worthless unless a
+/// reader can find out which is which. (An earlier version of this comment
+/// counted them, and the count was stale within a fortnight. `ledger()` above
+/// classifies each row; the tallies live nowhere else.)
 ///
 /// The per-spec § 0.1 blocks did not deliver that. They were written from
 /// GitHub issue #28 rather than from the specs' own § 5 lists, so two names —
@@ -802,44 +1142,6 @@ fn every_test_a_document_places_in_a_file_is_defined_there() {
 /// answered somewhere a reader will find it.
 #[test]
 fn every_prescribed_tool_has_a_recorded_outcome() {
-    // Transcribed from § 5 of each spec as uploaded, not from any later
-    // revision of them — the point is to measure against what was asked for.
-    const PRESCRIBED: [(&str, &str); 33] = [
-        ("MCP-01", "searchdatasets"),
-        ("MCP-01", "getdatasetdetails"),
-        ("MCP-01", "getresourceschema"),
-        ("MCP-01", "queryresourcerows"),
-        ("MCP-01", "listorganizations"),
-        ("MCP-01", "listthemes"),
-        ("MCP-01", "getdownloadlink"),
-        ("MCP-02", "getclimateobservations"),
-        ("MCP-02", "getcropproduction"),
-        ("MCP-02", "getwaterresources"),
-        ("MCP-02", "listagriculturalcooperatives"),
-        ("MCP-03", "searchstatisticalcubes"),
-        ("MCP-03", "listcubedimensions"),
-        ("MCP-03", "resolvedimensionelement"),
-        ("MCP-03", "getobservations"),
-        ("MCP-03", "refreshcatalogue"),
-        ("MCP-04", "findneareststops"),
-        ("MCP-04", "liststopsbyarea"),
-        ("MCP-04", "findtaxilines"),
-        ("MCP-05", "findculturalinstitutions"),
-        ("MCP-05", "findculturalevents"),
-        ("MCP-07", "listenvironmentfiles"),
-        ("MCP-07", "getfilemetadata"),
-        ("MCP-07", "queryenvironmentrecords"),
-        ("MCP-07", "refreshenvironmentcatalogue"),
-        ("MCP-08", "searchpetroleumcontracts"),
-        ("MCP-08", "getenergybalance"),
-        ("MCP-08", "getminingproduction"),
-        ("MCP-08", "getusefuladdresses"),
-        ("MCP-09", "listpublicdatasets"),
-        ("MCP-09", "getdatasetinventorydetails"),
-        ("MCP-09", "searchinventorybytheme"),
-        ("MCP-09", "listopeninventories"),
-    ];
-
     let ledger = include_str!("../../../docs/01-program/COMPATIBILITY.md");
     let mut missing: Vec<&str> = Vec::new();
     for (spec, name) in PRESCRIBED {

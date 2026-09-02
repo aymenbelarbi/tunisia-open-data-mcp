@@ -17,9 +17,11 @@ Built and merged, as `tn-transport-mcp` and as one of the four portals in the bu
 `tn-opendata-mcp`. Shares `tn-ckan-server`; tool surface identical to MCP-01's, see
 [`MCP-01-data-gov-tn.md`](./MCP-01-data-gov-tn.md) § 0.1.
 
-**`find_transport_stops` ships.** It reads a pinned map of five resources — 10,902 stops —
-covering the national reference (8,148), TRANSTU's Tunis network (2,617), the metro, and
-two GTFS station files, and shares its geo implementation with the culture tools.
+**`findneareststops` and `liststopsbyarea` ship as one tool, `find_transport_stops`**,
+whose radius argument is optional — two tools would have been one tool twice. It reads a
+pinned map of five resources — 10,902 stops — covering the national reference (8,148),
+TRANSTU's Tunis network (2,617), the metro, and two GTFS station files, and shares its geo
+implementation with the culture tools.
 
 Three things the survey changed, all of which a guess would have got wrong:
 
@@ -33,9 +35,15 @@ Three things the survey changed, all of which a guess would have got wrong:
 - **`Non de station`** is the metro resource's real column name, the same `Nom`/`Non` typo
   the culture portal has. Recorded as sent.
 
-The collective-taxi-line tool is **still not built**: `taxis-collectifs` consumed its
-header row into a column name upstream, so its field ids are whole lines of text. That
-needs its own decision, not a mapping.
+**`findtaxilines` ships as `find_taxi_lines`, as text search only.** Every queryable
+resource of `taxis-collectifs` consumed its header row into its single column name
+upstream, so there is no origin, destination or line-id field to filter on. The tool
+searches the line descriptions as text, scoped by the governorate the resource title
+names, and returns the portal's text verbatim; the consumed header is returned as a line
+too, flagged, since reading only the rows would drop one line per governorate.
+Manufacturing an origin and a destination by splitting a description on `-` is refused for
+the reason PDF tables are not split into fields: it would produce values nobody can check
+against the source. The survey and the decision are in `crates/tn-ckan-server/src/taxi.rs`.
 
 Evidence: `fixtures/ckan/transport_datastore_schemas.json` — 177 queryable resources, 110
 distinct schemas — regenerable with `./scripts/survey-portal.sh transport`.
