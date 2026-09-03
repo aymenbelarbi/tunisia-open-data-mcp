@@ -12,7 +12,7 @@
 - **Dependency model:** Base CKAN adapter crate reused by other CKAN-backed MCPs.
 
 
-## 0.1 Implementation status — 2026-08-03
+## 0.1 Implementation status — 2026-08-03, corrected through 2026-08-16
 
 Built and merged, as `tn-datagovtn-mcp` and as one of the four portals in the bundled
 `tn-opendata-mcp`. The spec's § 5 names are the design intent; these are what `tools/list`
@@ -223,6 +223,13 @@ Each tool must expose JSON Schema input/output definitions, stable names, and de
 - Malformed filters should be rejected before the network call.
 
 ## 8. Rust crate architecture
+> **This section is the M0 plan, not the tree.** `tn-datagovtn-mcp`, `tn-ckan-client`,
+> `tn-mcp-common` and `tn-http` all exist. `tabular` and `cache` shipped as `tn-tabular` and
+> `tn-cache`; `client` and `tools/*` were never crates — the tools are `#[tool]` methods on
+> one server type in `crates/tn-ckan-server/src/server.rs`. The inventory that *is* current is
+> [`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4, regenerated from
+> `Cargo.toml`. Kept because the plan is part of the record.
+
 ### Suggested crate layout
 - `tn-datagovtn-mcp`
 - `tn-ckan-client`
@@ -236,11 +243,17 @@ Each tool must expose JSON Schema input/output definitions, stable names, and de
 There is no `sqlguard` crate: `datastore_search_sql` is never called, so there is no SQL
 surface to guard. (Not because it is broken — see § 2. It works.)
 
+
 ### Environment variables
-- `TNDATAGOVTN_BASE_URL`
-- `TNDATAGOVTN_RPS`
-- `TNDATAGOVTN_CACHE_TTL_SECS`
-- `TNDATAGOVTN_LOG_LEVEL`
+
+**None of these exist.** `TNDATAGOVTN_BASE_URL`, `TNDATAGOVTN_RPS`, `TNDATAGOVTN_CACHE_TTL_SECS` and
+`TNDATAGOVTN_LOG_LEVEL` were asked for here and are not offered; the decision, per
+variable, is in
+[`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#fourteen-variables-the-specs-asked-for-and-this-family-does-not-offer)
+— a portal hostname is a security control rather than configuration, and a rate or TTL knob
+added before anyone reports a problem is a knob tuned by guessing. The variables this family
+*does* read are the fourteen in [README § 10](../../README.md#10-configuration), and a
+conformance guard fails the build if the code reads one that is not documented there.
 
 ## 9. Testing plan
 - Unit tests for client serialization and schema models.

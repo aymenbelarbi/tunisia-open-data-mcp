@@ -166,6 +166,15 @@ reconstructed.
 - Missing schema fields should be reported clearly.
 
 ## 8. Rust crate architecture
+> **This section is the M0 plan, not the tree.** None of the four CKAN portals got a crate
+> of its own. They differ only by profile, so **one `tn-ckan-server` serves all four**;
+> `resourcemap.rs` shipped as `resource_map.rs` and `domain.rs` as the per-subject modules
+> `places.rs`. `tools/*` was never a directory — the tools are `#[tool]` methods on one
+> server type. The path prefix this spec wanted configurable became a field on
+> `PortalProfile` rather than a setting. The inventory that *is* current is
+> [`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4, regenerated from
+> `Cargo.toml`. Kept because the plan is part of the record.
+
 - `tn-openculture-mcp`
 - configurable `CkanClientConfig`
 - `resources.toml`
@@ -174,10 +183,15 @@ reconstructed.
 - `tools/*`
 
 ### Environment variables
-- `TN_OPENCULTURE_BASE_HOST`
-- `TN_OPENCULTURE_ACTION_PATH_PREFIX`
-- `TN_OPENCULTURE_RPS`
-- `TN_OPENCULTURE_CACHE_TTL_SECS`
+
+**None of these exist.** `TN_OPENCULTURE_BASE_HOST`, `TN_OPENCULTURE_ACTION_PATH_PREFIX`,
+`TN_OPENCULTURE_RPS` and `TN_OPENCULTURE_CACHE_TTL_SECS` were asked for here and are not offered; the decision, per
+variable, is in
+[`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#fourteen-variables-the-specs-asked-for-and-this-family-does-not-offer)
+— a portal hostname is a security control rather than configuration, and a rate or TTL knob
+added before anyone reports a problem is a knob tuned by guessing. The variables this family
+*does* read are the fourteen in [README § 10](../../README.md#10-configuration), and a
+conformance guard fails the build if the code reads one that is not documented there.
 
 ## 9. Testing plan
 - Prefix smoke test.

@@ -161,6 +161,15 @@ Use filters and fuzzy matching for origin/destination text.
 - Use stale complete cache if refresh is in progress.
 
 ## 8. Rust crate architecture
+> **This section is the M0 plan, not the tree.** None of the four CKAN portals got a crate
+> of its own. They differ only by profile, so **one `tn-ckan-server` serves all four**;
+> `resourcemap.rs` shipped as `resource_map.rs` and `domain.rs` as the per-subject modules
+> `taxi.rs` and `places.rs`. `tools/*` was never a directory — the tools are `#[tool]`
+> methods on one server type. There is no `spatialindex.rs`: the radius search is a bounds
+> check in `places.rs` over five pinned resources, not an index. The inventory that *is*
+> current is [`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4,
+> regenerated from `Cargo.toml`. Kept because the plan is part of the record.
+
 - `tn-transport-mcp`
 - `spatialindex.rs`
 - `resourcemap.rs`
@@ -169,9 +178,15 @@ Use filters and fuzzy matching for origin/destination text.
 - shared `tn-ckan-client`
 
 ### Environment variables
-- `TN_TRANSPORT_RPS`
-- `TN_TRANSPORT_CACHE_TTL_SECS`
-- `TN_TRANSPORT_STOP_INDEX_TTL_SECS`
+
+**None of these exist.** `TN_TRANSPORT_RPS`, `TN_TRANSPORT_CACHE_TTL_SECS` and
+`TN_TRANSPORT_STOP_INDEX_TTL_SECS` were asked for here and are not offered; the decision, per
+variable, is in
+[`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#fourteen-variables-the-specs-asked-for-and-this-family-does-not-offer)
+— a portal hostname is a security control rather than configuration, and a rate or TTL knob
+added before anyone reports a problem is a knob tuned by guessing. The variables this family
+*does* read are the fourteen in [README § 10](../../README.md#10-configuration), and a
+conformance guard fails the build if the code reads one that is not documented there.
 
 ## 9. Testing plan
 - Spatial correctness tests.

@@ -152,22 +152,38 @@ unauthenticated; an unrecognised `TN_MCP_TRANSPORT` falls back to stdio rather
 than opening a port. A new variable whose default is the dangerous case would be
 a breaking change even if nothing else about it changed.
 
-### Three variables MCP-01 § 8 asked for and this family does not offer
+### Fourteen variables the specs asked for and this family does not offer
 
-`TNDATAGOVTN_BASE_URL`, `TNDATAGOVTN_RPS` and `TNDATAGOVTN_CACHE_TTL_SECS` — per-portal
-overrides for endpoint, request rate and cache lifetime. None exists. `TN_MCP_RPS` is not
-one of them: it limits *inbound* requests to the remote edge, not outbound traffic to a
-portal.
+Four specs' § 8 named per-portal overrides for endpoint, request rate, cache lifetime and
+log level. **None of the fourteen exists**, and they are all the same three or four ideas
+under four prefixes:
+
+| Spec | Asked for |
+|---|---|
+| MCP-01 | `TNDATAGOVTN_BASE_URL`, `TNDATAGOVTN_RPS`, `TNDATAGOVTN_CACHE_TTL_SECS`, `TNDATAGOVTN_LOG_LEVEL` |
+| MCP-02 | `TNAGRIDATA_RPS`, `TNAGRIDATA_CACHE_TTL_SECS`, `TNAGRIDATA_RESOURCE_MAP_PATH` |
+| MCP-04 | `TN_TRANSPORT_RPS`, `TN_TRANSPORT_CACHE_TTL_SECS`, `TN_TRANSPORT_STOP_INDEX_TTL_SECS` |
+| MCP-05 | `TN_OPENCULTURE_BASE_HOST`, `TN_OPENCULTURE_ACTION_PATH_PREFIX`, `TN_OPENCULTURE_RPS`, `TN_OPENCULTURE_CACHE_TTL_SECS` |
+
+MCP-03 is not in the table because it already records its own two, and what became of them,
+in its § 8 — which is the treatment the other four now have.
+
+`TN_MCP_RPS` is not one of these: it limits *inbound* requests to the remote edge, not
+outbound traffic to a portal.
 
 | Asked for | Decision |
 |---|---|
 | `_BASE_URL` | **Will not be offered.** Portal hostnames are a security control, not configuration — `tn_http::HostAllowlist` is built from them, and an env var that repoints a portal repoints where credentials-free government data is fetched from. Changing one is a code change and a review. |
 | `_RPS` | **Not offered for now.** The default is 5 rps with burst 10, chosen conservatively so the ceiling is never discovered by hitting it. Nobody has reported it as too slow or too aggressive; a knob added before a complaint is a knob tuned by guessing. |
 | `_CACHE_TTL_SECS` | **Not offered for now.** Only `tn-ins-mcp` caches across calls, behind the opt-in `TN_INS_CACHE_DIR`. A TTL override for caches that mostly do not exist would be surface without behaviour. |
+| `_LOG_LEVEL` | **Not offered.** `RUST_LOG` already does this, per-module, and a second name for one knob is a second thing to keep in step. `TN_LOG_FORMAT` selects the *shape*, which `RUST_LOG` does not. |
+| `_RESOURCE_MAP_PATH`, `_STOP_INDEX_TTL_SECS`, `_ACTION_PATH_PREFIX` | **Not offered.** Each names an internal that turned out not to be a setting: the resource maps are committed TOML revalidated by a live test, there is no stop index, and the path prefix is a `PortalProfile` field. A variable pointing at a pinned map would let a caller repoint what the family reads, which is the `_BASE_URL` objection wearing a different name. |
 
-The last two are reversible and cheap if a real deployment wants them. Recorded here rather
-than left as silence, because a reader comparing the spec to `DEPLOYMENT.md` would
-otherwise find three names that go nowhere.
+`_RPS` and `_CACHE_TTL_SECS` are reversible and cheap if a real deployment wants them; the
+rest are refusals. Recorded here rather than left as silence, because a reader comparing a
+spec to `DEPLOYMENT.md` would otherwise find fourteen names that go nowhere — and until
+2026-09-03 four specs still listed them under a bare *Environment variables* heading with
+nothing saying they were never built.
 
 ## Breaking-change procedure
 

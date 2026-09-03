@@ -11,7 +11,7 @@
 - **Dependency model:** Reuses `tn-ckan-client` from MCP-01.
 
 
-## 0.1 Implementation status — 2026-08-03
+## 0.1 Implementation status — 2026-08-03, corrected through 2026-08-17
 
 Built and merged, as `tn-agridata-mcp` and as one of the four portals in the bundled
 `tn-opendata-mcp`. This portal shares `tn-ckan-server` with MCP-01, MCP-04 and MCP-05 and
@@ -254,6 +254,14 @@ Same generic tools as MCP-01.
 
 ## 8. Rust crate architecture
 ### Suggested crate layout
+> **This section is the M0 plan, not the tree.** None of the four CKAN portals got a crate
+> of its own. They differ only by profile, so **one `tn-ckan-server` serves all four**;
+> `resourcemap.rs` shipped as `resource_map.rs` and `domain.rs` as the per-subject modules
+> `agri.rs` and `climate.rs`. `tools/*` was never a directory — the tools are `#[tool]`
+> methods on one server type. The inventory that *is* current is
+> [`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4, regenerated from
+> `Cargo.toml`. Kept because the plan is part of the record.
+
 - `tn-agridata-mcp`
 - `tn-ckan-client`
 - `resources.toml`
@@ -262,9 +270,14 @@ Same generic tools as MCP-01.
 - `tools/*`
 
 ### Environment variables
-- `TNAGRIDATA_RPS`
-- `TNAGRIDATA_CACHE_TTL_SECS`
-- `TNAGRIDATA_RESOURCE_MAP_PATH`
+
+**None of these exist.** `TNAGRIDATA_RPS`, `TNAGRIDATA_CACHE_TTL_SECS` and `TNAGRIDATA_RESOURCE_MAP_PATH` were asked for here and are not offered; the decision, per
+variable, is in
+[`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#fourteen-variables-the-specs-asked-for-and-this-family-does-not-offer)
+— a portal hostname is a security control rather than configuration, and a rate or TTL knob
+added before anyone reports a problem is a knob tuned by guessing. The variables this family
+*does* read are the fourteen in [README § 10](../../README.md#10-configuration), and a
+conformance guard fails the build if the code reads one that is not documented there.
 
 ## 9. Testing plan
 - Client tests with fixtures.

@@ -13,7 +13,7 @@
 - **Supported access path:** the 280 industrie datasets harvested into
   `catalog.data.gov.tn`, served by MCP-01.
 
-## 0.1 Implementation status — 2026-08-03
+## 0.1 Implementation status — 2026-08-03, corrected through 2026-08-17
 
 **No server, and no dedicated tools — but the subject matter is served.** The portal is
 dead: HTTP 500 from a Drupal 7 site with a failed database on 2026-08-01, and HTTP 503

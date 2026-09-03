@@ -11,7 +11,7 @@
 - **Scale:** 7 files
 
 
-## 0.1 Implementation status — 2026-08-03
+## 0.1 Implementation status — 2026-08-03, corrected through 2026-08-17
 
 Built and merged as `tn-environnement-mcp`. Four tools: the two below, plus the generic
 `search`/`fetch` pair a deep-research client requires — none of them the four in § 5.
@@ -118,6 +118,17 @@ Because this portal is file-centric, the schema is defined by the downloaded fil
 - Bad spreadsheet content should return structured ingest errors.
 
 ## 8. Rust crate architecture
+> **This section is the M0 plan, not the tree.** `tn-environnement-mcp` exists as a binary,
+> but its server lives in **`tn-html-crawl`** — `environnement.rs` for the crawl and
+> `environnement_server.rs` for the tools — because it has one consumer and a crate for
+> symmetry would have nothing on the other side of it. There is no `fileingest.rs` or
+> `cataloguecache.rs`; workbook parsing is `tn-tabular` and the cache is `tn-cache`. The
+> *optional sandboxed parser* was built and is not optional: `tn-tabular` refuses a
+> decompression bomb by measuring what it actually reads rather than trusting the archive's
+> declared size. The inventory that *is* current is
+> [`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4, regenerated from
+> `Cargo.toml`. Kept because the plan is part of the record.
+
 - `tn-environnement-mcp`
 - `fileingest.rs`
 - `cataloguecache.rs`

@@ -61,6 +61,55 @@ consult if a runner ever existed to run it.
 
 ## v0.6.0 — 2026-09-03
 
+### Fixed — the specs' § 8 advertised a module layout and fourteen settings, none of which exist
+
+`## 8. Rust crate architecture` in each spec is the M0 plan, written before the code. Two
+specs already said so — MCP-08 and MCP-09 carry a banner reading that none of it was built
+and the names exist nowhere in the tree — and five did not, under a heading a reader takes
+for as-built.
+
+**Thirteen module names across six specs name nothing**: `domain.rs`, `resourcemap.rs`,
+`spatialindex.rs`, `cataloguecache.rs`, `fileingest.rs`, `backenddetect.rs`,
+`inventorycrawl.rs`. MCP-01, 02, 04, 05 and 07 now carry the banner the other two already
+had, each saying what shipped instead — one `tn-ckan-server` for all four CKAN portals
+rather than a crate each, `resource_map.rs` for `resourcemap.rs`, `taxi.rs`/`places.rs`/
+`agri.rs`/`climate.rs` for `domain.rs`, and no `spatialindex.rs` at all because the radius
+search is a bounds check over five pinned resources rather than an index.
+
+**Worse than the module names: fourteen environment variables that do not exist**, listed
+under a bare *Environment variables* heading in four specs, with nothing marking them as
+unbuilt. These are settings a reader could try to set. `COMPATIBILITY.md` already recorded
+the decision against them — a portal hostname is a security control rather than
+configuration, and a rate or TTL knob added before anyone reports a problem is a knob tuned
+by guessing — but that section was titled for **three** variables from MCP-01 while eleven
+more of the same shape sat in three other specs. It now covers all fourteen in a table by
+spec, adds the three the original list did not judge (`_LOG_LEVEL`, which `RUST_LOG` already
+does; `_RESOURCE_MAP_PATH` and `_ACTION_PATH_PREFIX`, each an internal that turned out not
+to be a setting), and each spec points at it. MCP-03 needed nothing: it had already recorded
+its own two and what became of them, which is the treatment the other four now have.
+
+**A correction to this section's own earlier note.** The *Known and not touched* paragraph
+below said every dated status heading reads 2026-08-03 while its contents carry facts from
+the 15th to the 17th. Measured per block rather than asserted, that is true of **four** —
+MCP-01, 02, 07 and 08 — and false of three: MCP-03, 04 and 05 carry nothing later than their
+heading, so their date was right and they are untouched. The four are now dated for what
+they contain.
+
+**The guard added two commits ago caught this commit's own prose on the first run.**
+`every_source_path_a_document_names_exists` failed on `tn-ckan-server/src/server.rs` in the
+MCP-01 banner — a path one directory short of the file, missing its `crates/` prefix. That is
+the identical defect it was written for: `TESTING-STRATEGY.md` had named
+`tn-mcp-remote/tests/edge.rs` the same way. Written while explaining that a document should
+not name things that do not exist.
+
+**The cited-path guard was considered for widening and deliberately left alone.**
+`every_source_path_a_document_names_exists` skips bare basenames because eight `main.rs`
+make existence the wrong question, and a basename matching nothing anywhere would be
+checkable. But the phantom names are *kept* under their new banners, as the record of what
+was planned — so the widened guard would fail on precisely the seven documents this commit
+makes correct, and would need an exemption list for them. An exemption list is how a rule
+rots. The banner is the fix; the guard stays narrow, and this paragraph is why.
+
 ### Added — the doc comments now build, and a gate that keeps them building
 
 This workspace carries roughly 4,000 lines of doc comment across 37,000 lines of source, and
