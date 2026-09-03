@@ -140,10 +140,19 @@ where
     ///
     /// Should be zero whenever no refresh is in flight. It was equal to the number of
     /// distinct keys ever refreshed, because nothing removed from that map at all.
+    /// How many refreshes are in flight right now.
+    ///
+    /// For tests and diagnostics. The herd guard is what makes this interesting: a
+    /// hundred callers asking for one cold key produce **one** upstream fetch, so this
+    /// stays at one rather than rising with the callers.
     pub async fn in_flight_count(&self) -> usize {
         self.inner.refreshing.lock().await.len()
     }
 
+    /// How many times a stale value has been served because a refresh failed.
+    ///
+    /// Every one of those answers carried a `Caveat::Stale`; this is the count behind
+    /// that caveat, for an operator asking how often a portal is not answering.
     pub fn stale_served(&self) -> u64 {
         self.inner.stale_served.load(Ordering::Relaxed)
     }

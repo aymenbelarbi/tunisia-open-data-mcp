@@ -144,24 +144,42 @@ impl Outcome {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Halt {
     /// HTTP 429 — the portal named the limit itself, which is the best case.
-    RateLimited { concurrency: u32 },
+    RateLimited {
+        /// The rung that provoked it.
+        concurrency: u32,
+    },
     /// HTTP 5xx.
-    ServerError { concurrency: u32, status: u16 },
+    ServerError {
+        /// The rung that provoked it.
+        concurrency: u32,
+        /// The 5xx actually returned.
+        status: u16,
+    },
     /// The connection failed rather than the request.
-    Transport { concurrency: u32 },
+    Transport {
+        /// The rung at which the connection stopped completing.
+        concurrency: u32,
+    },
     /// **We** stopped, not the portal: its certificate was refused.
     ///
     /// A halt that is a finding about this client's trust configuration. It is
     /// reported as such so that no reader — and no future fixture — mistakes it
     /// for a portal that would not talk to us.
-    CertificateRejected { concurrency: u32 },
+    CertificateRejected {
+        /// The rung reached before this client refused the chain.
+        concurrency: u32,
+    },
     /// Latency crossed the knee: p95 above [`KNEE_MULTIPLE`] × the baseline.
     ///
     /// The portal never said no. It got slow, which is the signal that arrives
     /// first and the one a limiter should actually respect.
     LatencyKnee {
+        /// The rung whose p95 crossed the threshold.
         concurrency: u32,
+        /// That rung's 95th percentile.
         p95_ms: u64,
+        /// The sequential p95 it is measured against — the knee is a ratio, not a
+        /// wall-clock figure, because portals differ by an order of magnitude at rest.
         baseline_p95_ms: u64,
     },
     /// The ladder ran out before the portal did.
@@ -169,10 +187,16 @@ pub enum Halt {
     /// **This is a statement about the ladder, not the portal.** It means the
     /// portal tolerated everything asked of it; the ceiling is unknown and
     /// deliberately stays that way.
-    LadderComplete { top: u32 },
+    LadderComplete {
+        /// The last rung, which the portal served without complaint.
+        top: u32,
+    },
     /// The request budget ran out. Should not happen — the budget is sized for
     /// the whole ladder — so reaching it means the arithmetic drifted.
-    BudgetExhausted { spent: usize },
+    BudgetExhausted {
+        /// Requests issued before the budget ran out — compare [`REQUEST_BUDGET`].
+        spent: usize,
+    },
 }
 
 impl Halt {
@@ -235,8 +259,9 @@ pub struct Rung {
 pub struct Characterisation {
     /// Portal id as this project names it.
     pub portal: &'static str,
-    /// Sequential p50/p95, the reference the knee is measured against.
+    /// Sequential p50, measured before any concurrency.
     pub baseline_p50_ms: u64,
+    /// Sequential p95 — the reference [`Halt::LatencyKnee`] is measured against.
     pub baseline_p95_ms: u64,
     /// Every rung that ran, in order.
     pub rungs: Vec<Rung>,

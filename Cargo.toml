@@ -105,6 +105,23 @@ toml = "1"
 unsafe_code = "forbid"
 unreachable_pub = "warn"
 missing_debug_implementations = "warn"
+# Every public item carries a doc comment. Enabled 2026-09-03, after the 39 it then
+# reported were written rather than waived.
+#
+# The objection to turning this on was that most of the 39 were CKAN response passthrough
+# fields whose names are their own documentation, so the lint would buy 37 tautologies
+# sitting beside neighbours that carry real findings about this corpus. That objection was
+# right about the risk and wrong about the remedy: the fields had things worth saying, and
+# the lint is what made anyone say them. `metadata_modified` is the portal's edit time and
+# moves on a bulk re-import without the data changing; `site_url` is portal-controlled
+# input this client deliberately does not build requests from; `num_resources` is the
+# portal's count rather than what arrived. None of that was written down until a lint
+# asked.
+#
+# `deny` rather than `warn` because a warning in a workspace this size is a thing nobody
+# reads. If a field ever genuinely has nothing to say beyond its name, name the CKAN action
+# it comes from — that is still more than silence.
+missing_docs = "deny"
 
 [workspace.lints.clippy]
 all = { level = "deny", priority = -1 }

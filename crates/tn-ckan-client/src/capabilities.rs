@@ -31,14 +31,26 @@ pub struct StatusShow {
     /// Installed extension names.
     #[serde(default)]
     pub extensions: Vec<String>,
+    /// The portal's own name for itself. Read for diagnostics, never for routing — a
+    /// portal that has been repurposed keeps its old title, which is how a WordPress
+    /// affiliate blog still answers to `open baladiati`.
     #[serde(default)]
     pub site_title: Option<String>,
+    /// The portal's self-description, where it sets one.
     #[serde(default)]
     pub site_description: Option<String>,
+    /// The base URL CKAN believes it is served from. **Not** used to build requests:
+    /// this family's hosts come from the allowlist, because a portal-supplied URL is
+    /// portal-controlled input and one of these is plain `http` while its catalogue
+    /// entries claim otherwise.
     #[serde(default)]
     pub site_url: Option<String>,
+    /// The portal's default locale. French on all four here, with Arabic carried in
+    /// flat sibling fields rather than by locale negotiation.
     #[serde(default)]
     pub locale_default: Option<String>,
+    /// The operators' error mailbox, when CKAN exposes it. Read but never surfaced to a
+    /// model: it is a third party's address, and a tool result is not the place for it.
     #[serde(default)]
     pub error_emails_to: Option<String>,
 }

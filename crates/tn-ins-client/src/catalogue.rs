@@ -183,6 +183,12 @@ enum YearField {
     Finish,
 }
 
+/// Parse a Prognoz `GetStructure` response into the cube catalogue.
+///
+/// The portal answers **HTTP 200 for failures**, so the body's own root element is the only
+/// real signal — which is why this calls `xml::require_root` rather than reading to EOF and
+/// returning whatever it accumulated. Three sibling parsers did the latter and turned a
+/// portal error into a confident claim that an indicator has no data.
 pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
     xml::reject_dtd(body, OP)?;
 

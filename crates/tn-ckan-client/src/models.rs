@@ -102,6 +102,7 @@ impl PackageSearchResult {
 pub struct Package {
     /// Stable UUID.
     #[serde(default)]
+    /// The dataset UUID. Both this and `name` are accepted wherever a dataset is named.
     pub id: String,
     /// URL slug.
     #[serde(default)]
@@ -118,22 +119,41 @@ pub struct Package {
     /// Arabic description.
     #[serde(default)]
     pub notes_ar: Option<String>,
+    /// When the *record* was created, ISO 8601 as CKAN stores it — not when the data was
+    /// collected. The two differ by years on this family: the interior ministry's catalogue was
+    /// loaded in 2016 and 187 of its datasets describe 2013–2015.
     #[serde(default)]
     pub metadata_created: Option<String>,
+    /// When the record was last edited on the portal. A deploy or a bulk re-import moves this
+    /// without the data changing, so it is not a freshness signal — `temporal_end_date` is the
+    /// field that says what period the data covers.
     #[serde(default)]
     pub metadata_modified: Option<String>,
+    /// Licence slug, e.g. `cc-by`. Frequently absent across this family; absence means the
+    /// portal recorded none, never that the data is unlicensed.
     #[serde(default)]
     pub license_id: Option<String>,
+    /// Human-readable licence name, when the portal carries one for the id above.
     #[serde(default)]
     pub license_title: Option<String>,
+    /// The portal's own count of attached resources. Trusted for display only: compare
+    /// `resources.len()`, which is what this client actually received.
     #[serde(default)]
     pub num_resources: u32,
+    /// The publishing body. Absent on `package_search` results from some portals even when
+    /// `package_show` carries it, so a missing value is not evidence of an unowned dataset.
     #[serde(default)]
     pub organization: Option<Organization>,
+    /// CKAN groups — the theme vocabulary this family navigates by, in preference to the
+    /// `national_theme` extra, which is polluted with UUIDs and test values.
     #[serde(default)]
     pub groups: Vec<Group>,
+    /// Free-text tags. Uncontrolled, mixed French and Arabic, and not a substitute for
+    /// `groups` when filtering.
     #[serde(default)]
     pub tags: Vec<Tag>,
+    /// The attached files and endpoints. This, rather than `num_resources`, is what the
+    /// client received.
     #[serde(default)]
     pub resources: Vec<Resource>,
 
@@ -144,8 +164,11 @@ pub struct Package {
     /// Named place the dataset covers.
     #[serde(rename = "spatial_geoName", default)]
     pub spatial_geo_name: Option<String>,
+    /// What kind of place `spatial_location_value` names, from the `ckanext-scheming`
+    /// profile. Absent on portals without that extension.
     #[serde(rename = "spatial_locationType", default)]
     pub spatial_location_type: Option<String>,
+    /// The place itself, paired with the type above. Free text, not a gazetteer code.
     #[serde(rename = "spatial_locationValue", default)]
     pub spatial_location_value: Option<String>,
     /// Start of the period covered.
@@ -182,15 +205,23 @@ impl Package {
 /// A file or API endpoint attached to a dataset.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 pub struct Resource {
+    /// The resource UUID — the identifier every row-reading tool in this family takes.
+    /// The resource UUID — the identifier every row-reading tool in this family takes.
     #[serde(default)]
     pub id: String,
+    /// The dataset this resource belongs to. Absent on resources embedded in a
+    /// `package_show` response, where the parent is already known.
     #[serde(default)]
     pub package_id: Option<String>,
+    /// Display name. Often empty, in which case the URL's final segment is all a caller
+    /// has to go on.
     #[serde(default)]
     pub name: Option<String>,
     /// Arabic name, a flat sibling.
     #[serde(default)]
     pub name_ar: Option<String>,
+    /// Free text written by the publisher. Portal-sourced, so it reaches a model behind the
+    /// sanitiser and a `portal_sourced_text` caveat.
     #[serde(default)]
     pub description: Option<String>,
     /// Declared format, e.g. `CSV`, `XLSX`. Casing varies by portal.
@@ -206,14 +237,19 @@ pub struct Resource {
     /// queries rows or falls back to downloading and parsing the file.
     #[serde(default)]
     pub datastore_active: bool,
+    /// MIME type, when the portal recorded one. Less reliable than `format` here and not
+    /// used for dispatch: several resources carry a MIME type contradicting their extension.
     #[serde(default)]
     pub mimetype: Option<String>,
     /// Declared size. CKAN is inconsistent about whether this is a number or a string, so
     /// it is kept raw; use [`Resource::size_bytes`].
     #[serde(default)]
     pub size: Option<Value>,
+    /// When the *file* was last replaced, as the portal records it. Distinct from the
+    /// dataset's `metadata_modified`, and often absent.
     #[serde(default)]
     pub last_modified: Option<String>,
+    /// When the resource record was created on the portal.
     #[serde(default)]
     pub created: Option<String>,
 
@@ -246,14 +282,19 @@ impl Resource {
 /// A publishing body.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 pub struct Organization {
+    /// The organisation UUID.
     #[serde(default)]
     pub id: String,
+    /// URL slug — this is what an `organization:` search filter takes, not the title.
     #[serde(default)]
     pub name: String,
+    /// Display title, in French on every portal measured.
     #[serde(default)]
     pub title: Option<String>,
+    /// Free text written by the publisher, and portal-sourced like any other.
     #[serde(default)]
     pub description: Option<String>,
+    /// Everything else the portal sent, preserved verbatim.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -264,14 +305,19 @@ pub struct Organization {
 /// data.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 pub struct Group {
+    /// The group UUID.
     #[serde(default)]
     pub id: String,
+    /// Slug — the value `list_themes` returns and a `theme` filter takes.
     #[serde(default)]
     pub name: String,
+    /// Display title.
     #[serde(default)]
     pub title: Option<String>,
+    /// Free text written by the publisher.
     #[serde(default)]
     pub description: Option<String>,
+    /// Everything else the portal sent, preserved verbatim.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -279,10 +325,13 @@ pub struct Group {
 /// A free-text tag.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 pub struct Tag {
+    /// The tag UUID, when the portal assigns one. Free tags often have none.
     #[serde(default)]
     pub id: Option<String>,
+    /// The tag itself, as written.
     #[serde(default)]
     pub name: String,
+    /// A prettier form, when the portal keeps one. Usually equal to `name`.
     #[serde(default)]
     pub display_name: Option<String>,
 }
@@ -290,6 +339,7 @@ pub struct Tag {
 /// A page of DataStore rows.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 pub struct DatastoreSearchResult {
+    /// The resource these rows came from, echoed back by CKAN.
     #[serde(default)]
     pub resource_id: String,
     /// Column definitions, including CKAN's synthetic `_id`.

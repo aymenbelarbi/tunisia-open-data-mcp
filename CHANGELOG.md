@@ -61,6 +61,47 @@ consult if a runner ever existed to run it.
 
 ## v0.6.0 — 2026-09-03
 
+### Added — `missing_docs = "deny"`, and the thirty-nine it reported are written
+
+I measured this lint last commit and argued against enabling it: 37 of the 39 items are
+CKAN response passthrough fields whose names look like their own documentation, so the lint
+seemed to buy 37 tautologies sitting beside neighbours carrying real findings — an Arabic
+title arriving as a flat sibling rather than a language dict, a field id with a stray space
+in it. That was overruled, and **the objection turned out to be right about the risk and
+wrong about the remedy.** The fields had things worth saying. The lint is what made anyone
+say them.
+
+A sample of what was written rather than waived:
+
+- **`metadata_modified`** is when the *record* was last edited on the portal. A deploy or a
+  bulk re-import moves it without the data changing, so it is not a freshness signal —
+  which matters here, where 187 of the interior ministry's 210 datasets describe 2013–2015
+  under records loaded in 2016.
+- **`site_url`** is what CKAN believes it is served from, and this client deliberately does
+  not build requests from it: a portal-supplied URL is portal-controlled input, and the
+  hosts come from the allowlist instead.
+- **`site_title`** is read for diagnostics and never for routing, because a repurposed
+  domain keeps its old title — which is exactly how a WordPress affiliate blog still
+  answers to the name of a municipal data portal.
+- **`num_resources`** is the portal's own count; `resources.len()` is what actually
+  arrived, and the two are not required to agree.
+- **`error_emails_to`** is read and never surfaced to a model: it is a third party's
+  address and a tool result is not the place for it.
+
+`deny` rather than `warn`, because a warning in a workspace this size is a thing nobody
+reads. Proved by deleting one comment and watching the crate refuse to compile.
+
+**Thirteen more appeared once the lint met `--all-targets`**, which `cargo check --workspace`
+alone does not build — all of them enum-variant fields in the portal-characterisation
+harness, whose variants were documented while their payloads were not. Allow-listing that one
+file was the tempting move and was refused: the fields turn out to disambiguate rather than
+repeat, which is the same lesson the 37 taught. `Halt::LatencyKnee` carries three numbers and
+now says which is the rung, which is that rung's p95, and which is the sequential baseline it
+is a *ratio* to — the knee being a ratio and not a wall-clock figure is the whole reason
+portals an order of magnitude apart at rest can share one threshold. Where a
+field genuinely has nothing to say beyond its name, the standing instruction is to name the
+CKAN action it comes from — still more than silence.
+
 ### Fixed — README § 8 promised every figure was dated, above a column that carried no date
 
 The sentence under the portal table has said since it was written that *every figure above is
