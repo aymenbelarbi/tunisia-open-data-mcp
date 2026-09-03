@@ -61,6 +61,49 @@ consult if a runner ever existed to run it.
 
 ## v0.6.0 — 2026-09-03
 
+### Fixed — the retry budget was guarded in one direction, and one constructor ignored it
+
+Two gaps around `RetryPolicy`, both closed by copying what the rate profile next door
+already does.
+
+**`RateProfile::config_for_host` handed out `RetryPolicy::default()`** where
+`PortalClient::for_host` twenty lines away in `client.rs` applies `RetryPolicy::for_host`.
+**Latent, not live:** its only caller is `tn-ins-client`, passing `dataportal.ins.tn`, which
+has no per-host budget — so the two were identical and correcting it changes no behaviour
+today. It would have gone live the moment a second host earned a budget, and the caller would
+have quietly got the default while everyone else got the right one. Recorded as latent rather
+than sold as a fix, because a fix nobody can observe is a claim.
+
+**Nothing asked whether a host had been considered.**
+`a_host_with_its_own_retry_budget_is_one_this_family_contacts` proves a budget is reachable.
+The question underneath it — *has anyone looked?* — had no answer: a portal added to the
+allowlist inherited five attempts silently, and a default nobody chose is indistinguishable
+from a default somebody measured.
+
+The rate side solved this already, and its own note says why the shape wins: a list of
+members goes stale silently, while a list of *exceptions* checked against the real registry
+fails loudly when a portal is added, and the only way to quiet it is to decide.
+`DEFAULT_BUDGET_CONSIDERED` is that list for retry — the eight API hosts on the shared
+default, each with why five attempts suit its failure shape — with
+`every_api_host_has_a_budget_or_a_reason_for_the_default` and
+`the_default_budget_reasons_cannot_outlive_their_hosts` as the pair, mirroring
+`every_api_host_either_carries_evidence_or_says_why_not` and
+`the_excuse_list_cannot_outlive_the_excuses` exactly. Two knobs, the same coverage question,
+no reason to check them differently.
+
+**The reasons are mostly an absence of evidence, said plainly.** The default suits a host
+whose failures are independent; registre has its own budget because its are not — ~17%
+availability in correlated bursts, where more attempts inside one burst buy nothing and a
+longer window buys everything. For the other eight, no failure shape has been recorded that
+the default does not fit. That is a weaker claim than a measurement, and dressing it up as
+one would be the thing this repository keeps deleting. The guard's own message says so: *"no
+failure shape observed" is an acceptable reason; silence is not.*
+
+Three break-its. A new API host with neither a budget nor a reason — and the output is worth
+keeping, because **both** guards fire on it, the rate one and the retry one, which is the
+symmetry the commit is for. A reason left behind for a host that later gains its own budget.
+A reason for a host removed from the allowlist. Each red on its own case.
+
 ### Fixed — the specs' § 8 advertised a module layout and fourteen settings, none of which exist
 
 `## 8. Rust crate architecture` in each spec is the M0 plan, written before the code. Two

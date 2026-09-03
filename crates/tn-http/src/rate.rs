@@ -375,11 +375,19 @@ impl RateProfile {
         }
     }
 
-    /// A client configuration for `host`, rate included.
+    /// A client configuration for `host` — rate **and** retry.
+    ///
+    /// This applied [`RetryPolicy::default`] rather than [`RetryPolicy::for_host`], which
+    /// was **latent rather than live**: the one caller passes `dataportal.ins.tn`, which has
+    /// no per-host budget, so the two were identical and no behaviour changed when this was
+    /// corrected. It would have gone live the moment a second host earned a budget — the
+    /// caller would have got the default while [`crate::PortalClient::for_host`], twenty
+    /// lines away in `client.rs`, gave everyone else the right one. Saying so is better than
+    /// claiming a fix nobody could observe.
     #[must_use]
     pub fn config_for_host(host: &str) -> PortalClientConfig {
         Self::for_host(host).apply(PortalClientConfig {
-            retry: RetryPolicy::default(),
+            retry: RetryPolicy::for_host(host),
             ..PortalClientConfig::default()
         })
     }

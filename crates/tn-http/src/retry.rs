@@ -134,6 +134,93 @@ impl RetryPolicy {
     }
 }
 
+/// API hosts for which the shared default budget is the considered answer, with why.
+///
+/// # Why an exception list rather than nothing
+///
+/// [`PER_HOST`] answers "which host needs its own budget". Until now nothing answered the
+/// question underneath it — **has anyone looked?** A host added to the allowlist inherited
+/// the default silently, and a default nobody chose is indistinguishable from a default
+/// somebody measured.
+///
+/// The rate side already solved this. `UNMEASURED_ON_PURPOSE` in [`crate::rate`] is a list
+/// of *exceptions* checked against the real registry, and its own note says why that shape
+/// wins: a list of members goes stale silently, while a list of exceptions fails loudly when
+/// a portal is added, and the only way to quiet it is to decide. This is that list for
+/// retry.
+///
+/// # What these reasons are, and are not
+///
+/// Mostly an absence of evidence, said plainly rather than dressed up. The default — five
+/// attempts with full jitter — suits a host whose failures are *independent*, and the one
+/// entry in [`PER_HOST`] is there because registre's are not: ~17% availability in
+/// correlated bursts, where more attempts inside one burst buy nothing and a longer window
+/// buys everything. For the hosts below, no failure shape has been recorded that the default
+/// does not fit. That is a weaker claim than a measurement and it is the true one.
+const DEFAULT_BUDGET_CONSIDERED: &[(&str, &str)] = &[
+    (
+        "catalog.data.gov.tn",
+        "the national catalog, and the only host with a pinned TLS intermediate. Reachable \
+         throughout; its recorded failures are certificate-chain problems, which no number \
+         of attempts fixes.",
+    ),
+    (
+        "catalog.agridata.tn",
+        "recorded as unreachable for a fortnight and found to be this client refusing its \
+         certificate. A retry budget would have changed nothing, which is the argument for \
+         leaving it at the default rather than raising it against a symptom.",
+    ),
+    (
+        "catalogue-data.transport.tn",
+        "as agridata: the same TunTrust chain, the same misdiagnosis, the same conclusion.",
+    ),
+    (
+        "www.openculture.gov.tn",
+        "serves no HTTPS at all, so there is no handshake to fail intermittently. What \
+         fails here fails outright.",
+    ),
+    (
+        "openculture.gov.tn",
+        "the apex of the above, allowlisted because harvested resource URLs use it.",
+    ),
+    (
+        "dataportal.ins.tn",
+        "slow rather than flaky. Its lever is the 180s request timeout in the portal \
+         profile, not the attempt count — retrying a request that has not finished is how a \
+         slow host becomes an overloaded one.",
+    ),
+    (
+        "opendata.interieur.gov.tn",
+        "resets TCP connections while round-robining three IPs, which the default retries \
+         through quickly because the next attempt usually lands on a different address. A \
+         longer window would sit waiting on a failure mode that resolves immediately.",
+    ),
+    (
+        "www.environnement.gov.tn",
+        "seven static workbooks on a TYPO3 site. Nothing has been observed failing.",
+    ),
+];
+
+impl RetryPolicy {
+    /// Why this host is on the shared default budget, when that is a decision.
+    ///
+    /// `None` means either that the host carries its own budget, or that nobody has decided
+    /// anything — and `every_api_host_has_a_budget_or_a_reason_for_the_default` refuses the
+    /// second case.
+    #[must_use]
+    pub fn why_default_budget(host: &str) -> Option<&'static str> {
+        DEFAULT_BUDGET_CONSIDERED
+            .iter()
+            .find(|(candidate, _)| *candidate == host)
+            .map(|(_, reason)| *reason)
+    }
+
+    /// Every host for which the default was chosen deliberately.
+    pub fn hosts_on_the_default_by_decision() -> impl Iterator<Item = &'static str> {
+        DEFAULT_BUDGET_CONSIDERED.iter().map(|(host, _)| *host)
+    }
+}
+
 /// Uniformly sample `[0, ceiling]`.
 ///
 /// Seeded from the wall clock rather than a PRNG dependency: this is anti-synchronisation
@@ -218,6 +305,56 @@ mod tests {
                 "`{host}` carries a retry budget of its own and is on neither host list, \
                  so nothing can ever reach it and the budget is unread. Remove the entry \
                  or add the host."
+            );
+        }
+    }
+
+    /// Every API host either carries its own budget or records why the default fits.
+    ///
+    /// The mirror of `a_host_with_its_own_retry_budget_is_one_this_family_contacts` above,
+    /// and the direction that was missing. That one proves a budget is reachable; this one
+    /// proves the question was **asked** for every host the family contacts. Without it a
+    /// portal added to the allowlist inherits five attempts with nobody having considered
+    /// whether five is right for it, and nothing anywhere would say so.
+    ///
+    /// Modelled on `every_api_host_either_carries_evidence_or_says_why_not` in `rate.rs`,
+    /// deliberately: two knobs, the same question about coverage, and no reason for them to
+    /// be checked differently.
+    #[test]
+    fn every_api_host_has_a_budget_or_a_reason_for_the_default() {
+        let budgeted: Vec<&str> = RetryPolicy::hosts_with_their_own_budget().collect();
+        for host in crate::allowlist::API_HOSTS {
+            let has_own = budgeted.contains(host);
+            let considered = RetryPolicy::why_default_budget(host).is_some();
+            assert!(
+                has_own || considered,
+                "{host} is an API host on the default retry budget with no reason recorded. \
+                 Give it an entry in PER_HOST, or add it to DEFAULT_BUDGET_CONSIDERED saying \
+                 why five attempts suit its failure shape. \"Nothing has been observed \
+                 failing\" is an acceptable reason; silence is not."
+            );
+        }
+    }
+
+    /// The reasons list cannot outlive the reasons.
+    ///
+    /// Two ways it rots, both borrowed from `the_excuse_list_cannot_outlive_the_excuses`:
+    /// an entry for a host that has since been given its own budget, which now reads as
+    /// current and is not; and an entry for a host no longer contacted at all, which is
+    /// fiction sitting where a decision was.
+    #[test]
+    fn the_default_budget_reasons_cannot_outlive_their_hosts() {
+        let budgeted: Vec<&str> = RetryPolicy::hosts_with_their_own_budget().collect();
+        for host in RetryPolicy::hosts_on_the_default_by_decision() {
+            assert!(
+                crate::allowlist::API_HOSTS.contains(&host),
+                "{host} has a recorded reason for taking the default retry budget and is \
+                 not an API host — the reason describes a host nothing reaches."
+            );
+            assert!(
+                !budgeted.contains(&host),
+                "{host} is recorded as taking the default deliberately *and* carries its \
+                 own budget in PER_HOST. One of the two is stale."
             );
         }
     }
