@@ -112,7 +112,7 @@ impl Sanitiser {
     /// Keys are cleaned like any other portal text, which means **two distinct columns can
     /// clean to the same name** — `"Total"` and `"Total\u{202E}"` both become `Total`.
     /// Collecting those into a map keeps whichever came last, so a column disappeared with
-    /// nothing recording that it had been there. See [`Self::without_losing_a_key`].
+    /// nothing recording that it had been there. See `Self::without_losing_a_key`.
     #[must_use]
     pub fn row(
         &mut self,

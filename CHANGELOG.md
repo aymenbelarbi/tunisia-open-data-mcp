@@ -2,6 +2,53 @@
 
 ## Unreleased
 
+### Added — the doc comments now build, and a gate that keeps them building
+
+This workspace carries roughly 4,000 lines of doc comment across 37,000 lines of source, and
+**nothing had ever rendered them.** There was no `cargo doc` step in any of the seven
+workflows, no `[package.metadata.docs.rs]` anywhere, and no lint. `cargo test --workspace
+--doc` runs the examples inside those comments, so the code in them was checked; the
+documentation they form was not.
+
+Run for the first time with warnings denied, it **failed on eleven defects across seven
+crates** — every one of them invisible without it:
+
+- **Two links resolve to nothing.** `[`Sanitiser`]` in `tn-mcp-common` names a type in
+  another crate without its path, and `[`RateProfile::for_host`]` in `tn-http` names a type
+  re-exported from a private module. Both render as literal square brackets in the output,
+  which reads as a typo rather than a broken reference.
+- **Nine public docs link to private items** — `PER_HOST`, `LATENCY_BUCKETS_MS`,
+  `check_archive_safety`, `EXPIRY_WARNING_WINDOW` and five more. Each renders as plain text
+  for exactly the reader the doc is public *for*, while looking like a working link in the
+  source. The two unresolved links are fixed; the nine keep the name and drop the link,
+  because a public document should not offer to navigate somewhere its reader cannot go.
+
+`cargo doc --workspace --no-deps --all-features` under `RUSTDOCFLAGS="-D warnings"` is now a
+CI job and the seventh command in `CONTRIBUTING.md`'s workflow — which also said *six* while
+listing six, and had said *three* until two commits ago. Proved by restoring one defect of
+each class and watching the build refuse.
+
+**`[package.metadata.docs.rs] all-features = true`** on the three crates whose public surface
+is gated behind an `mcp` feature — `tn-ckan-client`, `tn-http`, `tn-tabular`. docs.rs builds
+default features, so without it the rendered pages would omit the MCP half and look complete.
+The other eight have nothing hidden and do not carry it: adding it for symmetry is what
+`crate-boundaries.md` says not to do.
+
+**`tn-html-crawl` had the thinnest crate documentation in the workspace** — seventeen lines,
+the only one under twenty — while hosting two MCP servers and nine tools, neither of which it
+mentioned. A reader arriving from the tool surface found a document about crawling three
+websites. It now says what it contains and why the servers live there rather than in
+one-portal crates of their own.
+
+**`missing_docs` is measured and deliberately not enabled.** It reports 39 items: 37 struct
+fields in `tn-ckan-client`, one method, one function. The fields are CKAN response
+passthroughs — `site_title`, `license_id`, `metadata_created` — whose names are their
+documentation, and the neighbouring fields that *do* carry comments carry substantive ones
+about this corpus, such as an Arabic title arriving as a flat sibling rather than a language
+dict. Turning the lint on would demand a sentence for each, and the honest sentence for
+`site_title` is "the site title". That trades a real signal for 37 tautologies, so the lint
+stays off and the count is recorded here instead of being rediscovered.
+
 ### Fixed — the README sold a server it then hid, and told readers to send a log it never located
 
 Six corrections, each verified against the tree.

@@ -71,7 +71,7 @@ pub struct ToolStats {
     pub total_micros: u64,
     /// Slowest single call.
     pub max_micros: u64,
-    /// Counts per [`LATENCY_BUCKETS_MS`], cumulative-free (each call lands in
+    /// Counts per `LATENCY_BUCKETS_MS`, cumulative-free (each call lands in
     /// exactly one bucket).
     pub latency_buckets_ms: BTreeMap<String, u64>,
 }

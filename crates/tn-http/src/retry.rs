@@ -78,7 +78,7 @@ const PER_HOST: &[(&str, u32, Duration)] = &[(
 impl RetryPolicy {
     /// The policy for `host`.
     ///
-    /// [`Self::default`] for everything except the hosts in [`PER_HOST`].
+    /// [`Self::default`] for everything except the hosts in `PER_HOST`.
     ///
     /// This exists because #62 recorded a contradiction and the obstacle to fixing it:
     /// the module note says registre needed roughly ten attempts, the default gives five,

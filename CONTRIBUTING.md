@@ -57,7 +57,7 @@ not — and that is the failure this domain invites. Concretely:
 
 ## Workflow
 
-Six commands, and all six run on every commit. Since 2026-08-06 no Actions runner has been
+Seven commands, and all seven run on every commit. Since 2026-08-06 no Actions runner has been
 allocated to this repository (**#49**), so this is not a pre-flight before CI — it *is* the
 verification, which is why the guards this project relies on live in `cargo test` rather
 than in workflow YAML:
@@ -69,10 +69,11 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo +1.88 check --workspace --all-features      # the MSRV, pinned in Cargo.toml
 ./scripts/check-docs.sh                            # index integrity, links, empty stubs
 ./scripts/regenerate-inventories.sh --check        # the generated doc regions
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 ```
 
-Run them **after every edit, prose included.** The last three read the documentation tree,
-and a changelog entry has failed this suite more than once. Print each step's verdict rather
+Run them **after every edit, prose included.** Two of them read the documentation tree and a
+third reads the doc comments, so a changelog entry has failed this suite more than once. Print each step's verdict rather
 than chaining them behind `&&` — a silent chain hid a clippy failure here once.
 
 Live portal tests are feature-gated **and** `#[ignore]`d. Run them deliberately, never by

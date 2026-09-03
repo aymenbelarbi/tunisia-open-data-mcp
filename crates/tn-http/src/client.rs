@@ -96,7 +96,7 @@ impl PortalClient {
     /// guessed 5 rps — including [`crate::PortalClient`]s built for arbitrary
     /// hosts harvested from portal metadata, which nobody had considered at all.
     ///
-    /// So [`RateProfile::for_host`] is applied over whatever `config` carries,
+    /// So [`crate::RateProfile::for_host`] is applied over whatever `config` carries,
     /// and so is [`RetryPolicy::for_host`], for the one host whose failure shape
     /// the default does not fit. The rest of `config` — response cap, user agent,
     /// connect timeout — is honoured untouched, because none of it is per-portal.
@@ -231,7 +231,7 @@ impl PortalClient {
     /// question, which `KNOWN-LIMITATIONS.md` has recorded as "not probed"
     /// since the beginning.
     ///
-    /// A **GET**, not a HEAD, for the reason given in [`Self::attempt`]:
+    /// A **GET**, not a HEAD, for the reason given in `Self::attempt`:
     /// `opendata.interieur.gov.tn` resets HEAD requests, and a probe that works
     /// on five portals and hangs on the sixth is worse than one extra body.
     /// The body is read and dropped rather than streamed away, so the response

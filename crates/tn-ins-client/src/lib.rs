@@ -56,7 +56,7 @@
 //! where the parameters are child elements. Time format is `yyyy` for annual
 //! data and `m.yyyy` for monthly; `Frequency` is a mask, `'Y|M'`.
 //!
-//! See [`observations`] for the response shape, how the two kinds of "nothing"
+//! See `observations` for the response shape, how the two kinds of "nothing"
 //! are told apart, and the unknown-dimension footgun that returns 29 MB.
 //!
 //! The catalogue holds 78 cubes: `C_NSO` plus 77 `OBJ*`.

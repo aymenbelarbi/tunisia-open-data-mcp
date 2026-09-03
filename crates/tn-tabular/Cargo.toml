@@ -8,6 +8,16 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 
+# docs.rs builds with default features, and the `mcp` feature is what makes
+# this crate's MCP surface exist at all — the conversions and the tool-facing
+# types are behind it. Without this, the rendered documentation would be
+# missing the half a consumer of that surface came to read, and would look
+# complete. Only the three crates with an `mcp` feature carry this; the others
+# have nothing hidden, and adding it for symmetry is what `crate-boundaries.md`
+# says not to do.
+[package.metadata.docs.rs]
+all-features = true
+
 [dependencies]
 tn-mcp-common = { workspace = true, optional = true }
 # JSON is MCP's wire format, so it arrives with the `mcp` feature rather than

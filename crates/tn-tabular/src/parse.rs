@@ -18,7 +18,7 @@ use crate::table::{Cell, Column, HeaderConfidence, TabularTable, infer_column_ty
 /// - For XLSX, every entry is expanded to a byte sink under a hard budget **before** the
 ///   workbook is opened, so a bomb is refused rather than discovered as an
 ///   out-of-memory. The central directory's own declared sizes are not trusted; see
-///   [`check_archive_safety`].
+///   `check_archive_safety`.
 /// - Formulas and macros are never evaluated; only cached values are read.
 /// - Row, column and cell caps bound the output regardless of the input.
 ///

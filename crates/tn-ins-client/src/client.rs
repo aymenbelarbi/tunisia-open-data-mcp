@@ -30,7 +30,7 @@ pub enum Operation {
     GetStructure,
     /// One dimension's elements.
     GetDimensionElements,
-    /// Observations. Schema in [`crate::observations`].
+    /// Observations. Schema in `crate::observations`.
     GetData,
     /// The period a selection has data for.
     ///

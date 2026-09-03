@@ -9,6 +9,20 @@
 //!   6 records, 3 of them test data.
 //! - **`www.environnement.gov.tn`** — TYPO3, linking 7 `.xlsx` files.
 //!
+//! # Two MCP servers live here, not just a crawler
+//!
+//! The crate name says discovery, and for two of those three portals this is
+//! also where the server itself lives — `InterieurMcpServer` (five tools) and
+//! `EnvironnementMcpServer` (four). They are here rather than in server crates
+//! of their own because each has exactly one consumer, and a one-portal server
+//! crate existing only for symmetry with `tn-ckan-server` would be a boundary
+//! with nothing on the other side of it. `docs/01-program/ARCHITECTURE.md`
+//! records that choice; `registre.data.gov.tn` has no server at all, because
+//! six records of which three are test data is not a catalogue.
+//!
+//! So the crate is three things: the crawlers, the administrative-division
+//! join that `get_administrative_divisions` answers from, and the two servers.
+//!
 //! # The cardinal rule
 //!
 //! **A partial crawl is never served as complete, and zero results are never

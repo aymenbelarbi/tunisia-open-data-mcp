@@ -79,7 +79,7 @@ const TUNTRUST_SERVICES_CA_PEM: &[u8] = include_bytes!("../assets/tuntrust-servi
 /// - The IP exclusions are **kept**, so an IP-address SAN is still refused.
 /// - The anchor is used **only** for the hosts [`TlsProfile::for_host`] routes
 ///   to [`TlsProfile::TunTrust`] — three as of 2026-08-16 — and for those it is
-///   the only anchor trusted: [`build_client`] does not merge it into the
+///   the only anchor trusted: `build_client` does not merge it into the
 ///   platform store, it replaces it. Every other host keeps the ordinary store,
 ///   and `ordinary_portals_use_the_standard_trust_store` holds that line
 ///   against lookalikes.
@@ -337,7 +337,7 @@ pub(crate) fn would_downgrade(scheme: &str, host: &str, client_profile: TlsProfi
 
 /// How many redirects to follow before giving up, unchanged from `Policy::limited(5)`.
 ///
-/// The count was never the weak part; see [`build_client`].
+/// The count was never the weak part; see `build_client`.
 const MAX_REDIRECTS: usize = 5;
 
 /// A rustls config trusting the TunTrust anchor and nothing else.
@@ -361,7 +361,7 @@ fn tuntrust_client_config() -> Result<rustls::ClientConfig, HttpError> {
 /// Check the pinned certificate has not expired, and how close it is.
 ///
 /// Returns the remaining lifetime. Callers should log a warning when it drops below
-/// [`EXPIRY_WARNING_WINDOW`]; an expired pin is a hard error with an actionable message
+/// `EXPIRY_WARNING_WINDOW`; an expired pin is a hard error with an actionable message
 /// rather than an opaque handshake failure months from now.
 pub fn pinned_certificate_remaining_life() -> Result<Duration, HttpError> {
     let now = SystemTime::now()

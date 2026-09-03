@@ -53,7 +53,7 @@
 /// sentences about one event, and `sanitisation.rs` already guards against a
 /// module inventing a third — one of nine sites had.
 ///
-/// It cannot live in `tn-mcp-security` beside [`Sanitiser`]: that crate holds
+/// It cannot live in `tn-mcp-security` beside [`tn_mcp_security::Sanitiser`]: that crate holds
 /// `REMOVED` as a plain `&str` precisely so it need not depend on this one, and
 /// inverting that to share nine lines would be the wrong trade. This crate
 /// already depends on `tn-mcp-security`, so it is the one place both halves are
