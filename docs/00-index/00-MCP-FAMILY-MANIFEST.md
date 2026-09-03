@@ -27,11 +27,6 @@ This manifest is the index for the Tunisia MCP documentation suite. It groups th
 - 07-reference/RECON-2026-08.md — measured portal ground truth (2026-08-01)
 
 ## Layer 3 — Build/playbook docs
-- CLAUDE-CODE-PLAYBOOK.md
-- CLAUDE-CODE-SETUP.md
-- CLAUDE-CODE-TASK-SPEC.md
-- CLAUDE-CODE-CHECKLIST.md
-- CLAUDE-CODE-REVIEW-RUBRIC.md
 - RUST-SHARED-CRATES.md
 - RESOURCE-MAP-WORKFLOW.md
 

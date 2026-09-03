@@ -59,13 +59,13 @@ names, and what did not.
 
 ## Build/playbook docs
 
-- CLAUDE-CODE-PLAYBOOK.md
-- CLAUDE-CODE-SETUP.md
-- CLAUDE-CODE-TASK-SPEC.md
-- CLAUDE-CODE-CHECKLIST.md
-- CLAUDE-CODE-REVIEW-RUBRIC.md
 - RUST-SHARED-CRATES.md — the eleven library crates and what each owns
 - RESOURCE-MAP-WORKFLOW.md — pinning upstream resources, and revalidating when they drift
+
+The five `CLAUDE-CODE-*` documents that used to sit here were the instructions for building
+this family, and the build finished. Four are in `09-archive/`, each naming what superseded
+it; the checklist became `06-runbooks/after-pushing.md`, and the one measured claim among
+them moved to `CONTRIBUTING.md`.
 
 ## Ops/reference docs
 
@@ -94,3 +94,5 @@ Repo-wide technical decisions too large for `ARCHITECTURE.md`.
 - 06-runbooks/troubleshooting.md
 - 06-runbooks/cache-refresh.md
 - 06-runbooks/incident-response.md
+- 06-runbooks/after-pushing.md — reading the workflow result, and telling a failing job from
+  one that never ran

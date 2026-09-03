@@ -40,7 +40,7 @@ around silently — it is documented, surfaced to operators, and covered by test
 |---|---|
 | [`../00-index/`](../00-index/) | Manifest and documentation index |
 | [`../02-server-specs/`](../02-server-specs/) | One specification per portal |
-| [`../03-build-playbook/`](../03-build-playbook/) | Build order and agent guidance |
+| [`../03-build-playbook/`](../03-build-playbook/) | The crate list, and the resource-map workflow |
 | [`../04-ops-reference/`](../04-ops-reference/) | Deployment, operations, endpoints, limitations |
 | [`../05-architecture/`](../05-architecture/) | Repository and crate structure |
 | [`../06-runbooks/`](../06-runbooks/) | Startup, smoke tests, troubleshooting, incidents |

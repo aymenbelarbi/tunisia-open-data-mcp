@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+### Changed — the build playbook was instructions for a build that finished
+
+`docs/03-build-playbook/` held five `CLAUDE-CODE-*` documents telling a coding agent how to
+build this family: a four-phase build order, an environment setup, a task format, a checklist
+and a review rubric. The build finished. Each phase resolved, and two of them resolved
+differently from the way the playbook describes — its Phase 2 prescribes four CKAN servers
+where one crate serves four portals by profile, and its Phase 4 prescribes verification for
+two portals of which one was refused on content and one is parked dead.
+
+**Retiring them was not uniform, and treating it as uniform would have buried working
+knowledge.** Two of the five were not finished plans:
+
+- **The checklist** carried the rule that local gates are not CI, the account of a security
+  advisory that stayed red for seven commits because each was reported green from a local run,
+  and the three signals that tell a failing job from one where no runner ever started — which
+  is the repository's current condition and has been since 2026-08-06. It is now
+  `docs/06-runbooks/after-pushing.md`, a procedure in the directory for procedures, and it
+  says plainly that this is the live state rather than a hypothetical.
+- **The task spec** contained the only measured claim in the directory: that its own
+  instruction to produce small reviewable diffs was not followed, with the median commit at
+  roughly 1,100 lines over ten files. That moved to `CONTRIBUTING.md`, next to the
+  aspirational sentence it corrects, so the rule and its refutation are in one place.
+
+The other four are in `docs/09-archive/`, each with a header naming what superseded it, in the
+format the two documents already there use.
+
+Three things found while updating the referrers:
+
+- **`CONTRIBUTING.md` listed three commands as the workflow.** Every commit in this repository
+  runs six — the MSRV check, the documentation-tree check and the inventory regeneration were
+  missing from the file that tells a contributor what to run, in a repository where no runner
+  has executed since 2026-08-06 and that list *is* the verification rather than a pre-flight.
+- **`crate-boundaries.md` § 4 hand-drew the whole documentation tree**, and named the five
+  files this commit moved. It was stale three further ways. The file's own § 5 says a second
+  copy of that list is how the tree went stale the first time, and its § 8 says duplicating an
+  inventory is what produced the drift — so the tree is deleted and points at the two
+  documents that own it, which is what the file already argued for twice.
+- **The index check found the rename and not the moves.** `00-MCP-FAMILY-MANIFEST.md` named
+  all five documents; `check-docs.sh` flagged only the checklist, because the other four still
+  match by basename from `09-archive/`. Matching by basename rather than path is a known
+  weakness of that check and it is exactly what a move-to-archive slips past.
+
 ### Changed — the two program docs a new reader is sent to first described a plan, not the build
 
 `docs/01-program/README.md` is current and correct, and its reading order sends every new

@@ -13,7 +13,7 @@ I need?"; the index answers "which file?".
 | 0 | `00-index/` | This file, `DOCS-INDEX.md`, and the family manifest | You are looking for something and do not know its name |
 | 1 | `01-program/` | Cross-family policy: architecture, transports, security model, compatibility, testing strategy | **Before any implementation.** These constrain every server. |
 | 2 | `02-server-specs/` | One spec per portal, `MCP-01` … `MCP-10`, each with an implementation-status block | Before building or changing one portal's server |
-| 3 | `03-build-playbook/` | Guidance that spans more than one MCP: the crate list, the resource-map workflow, the build checklists | While coding |
+| 3 | `03-build-playbook/` | Guidance that spans more than one MCP: the crate list and the resource-map workflow | While coding |
 | 4 | `04-ops-reference/` | Deployment, operations, observability, portal matrix, endpoint and data-model references, known limitations, release | When deploying, monitoring or troubleshooting |
 | 5 | `05-architecture/` | Repo-wide technical decisions too large for `ARCHITECTURE.md`: the crate inventory, dependency rules, cache policy | When adding a crate, a dependency edge, or a cache |
 | 6 | `06-runbooks/` | Procedures a human executes: startup, smoke tests, troubleshooting, cache refresh, incident response | When something is wrong at 3 a.m. |

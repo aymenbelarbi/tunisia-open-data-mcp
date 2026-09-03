@@ -57,17 +57,52 @@ not — and that is the failure this domain invites. Concretely:
 
 ## Workflow
 
+Six commands, and all six run on every commit. Since 2026-08-06 no Actions runner has been
+allocated to this repository (**#49**), so this is not a pre-flight before CI — it *is* the
+verification, which is why the guards this project relies on live in `cargo test` rather
+than in workflow YAML:
+
 ```sh
-cargo fmt --all
-cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo fmt --all --check
 cargo test --workspace
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo +1.88 check --workspace --all-features      # the MSRV, pinned in Cargo.toml
+./scripts/check-docs.sh                            # index integrity, links, empty stubs
+./scripts/regenerate-inventories.sh --check        # the generated doc regions
 ```
 
-Live portal tests are feature-gated. Run them deliberately, not by default — several
-portals are flaky enough to produce false failures.
+Run them **after every edit, prose included.** The last three read the documentation tree,
+and a changelog entry has failed this suite more than once. Print each step's verdict rather
+than chaining them behind `&&` — a silent chain hid a clippy failure here once.
 
-Keep diffs small and reviewable. A change passes review when it is correct, tested and
-documented — not when it compiles.
+Live portal tests are feature-gated **and** `#[ignore]`d. Run them deliberately, never by
+default: several portals are flaky enough to produce false failures, and they are government
+websites. A unit test that names a portal host asks the policy object — the allowlist, the
+rate profile, the retry budget — and never opens a socket.
+
+After pushing, read the workflow result for the commit you just pushed:
+[`docs/06-runbooks/after-pushing.md`](docs/06-runbooks/after-pushing.md).
+
+## Commit size, as measured rather than as wished
+
+A change passes review when it is correct, tested and documented — not when it compiles.
+
+The instruction here used to be *"keep diffs small and reviewable"*. Measured across roughly
+45 commits on 2026-08-04, it was not followed: the median is about **1,100 changed lines over
+ten files**, nine commits exceed 1,500, and the largest non-fixture one is 2,284 lines across
+22 files. Saying so is cheaper than leaving a rule the whole history violates.
+
+Those commits are **coherent** — one crate or one feature each, never a grab-bag — but a
+2,000-line diff is not one a reviewer reads carefully, and calling it small would be the same
+species of untrue claim this project keeps removing from its own documentation.
+
+**The rule as it is actually practised:** one coherent unit per commit, whose message states
+every distinct thing the commit contains. Size is bounded by the unit, not by a line count.
+The real defect is a message describing one change while the diff makes five — that happened
+on 2026-08-03 and was corrected by amending the message, not by pretending the other four
+were not there. Where a commit must be large — a new crate, a recorded fixture, a survey —
+the fixture and the code that reads it belong together, because a fixture without its reader
+cannot be reviewed for correctness anyway.
 
 ## Commits and PRs
 

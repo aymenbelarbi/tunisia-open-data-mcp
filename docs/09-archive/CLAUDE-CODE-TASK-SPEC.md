@@ -1,5 +1,18 @@
 # Claude Code Task Specification
 
+
+> **Superseded, archived 2026-09-03.** How to turn a server spec into implementation tasks,
+> written before there were specs to turn into anything. The task format, lifecycle and types
+> describe work that has finished.
+>
+> **One section of this document was live, and has been moved rather than archived.** Its
+> *"What was actually done, measured 2026-08-04"* — that the instruction to produce small
+> reviewable diffs was not followed, that the median commit is roughly 1,100 changed lines
+> over ten files, and the rule as it is actually practised — now lives in
+> [`CONTRIBUTING.md`](../../CONTRIBUTING.md) § *Commits and PRs*, next to the aspirational
+> sentence it corrects. It was the only measured claim in this directory, and archiving it
+> with the rest would have buried a rule still in force.
+
 ## Purpose
 This document tells Claude Code exactly how to turn a server spec into implementation work.
 

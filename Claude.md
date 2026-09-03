@@ -15,7 +15,9 @@ Every document under `docs/` must be named in `docs/00-index/DOCS-INDEX.md`. `sc
 - Root only for high-trust repo files such as `README.md`, `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODEOWNERS`, `.gitignore`, and `.editorconfig`.
 - Design and implementation docs go in `docs/`.
 - MCP spec files go in `docs/02-server-specs/`.
-- Build guidance, Claude prompts, and implementation checklists go in `docs/03-build-playbook/`.
+- Build guidance that spans more than one MCP goes in `docs/03-build-playbook/`. Operational
+  procedures go in `docs/06-runbooks/`, and rules a contributor must follow go in
+  `CONTRIBUTING.md` — not into a playbook, which is where they stopped being read.
 - Operational and runbook material goes in `docs/04-ops-reference/`, `docs/06-runbooks/`, and `docs/07-reference/`.
 - Superseded drafts go in `docs/09-archive/`, which is created when first needed rather than kept empty.
 - Nothing is generated into the doc tree. Diagrams are mermaid blocks inside the document that needs them, so they cannot drift from their prose; there is no `docs/08-generated/`.

@@ -48,67 +48,18 @@ These are the highest-visibility files and should stay in the repository root.
 All design, spec, build, ops, and reference docs should live under `docs/`.
 
 ## 4. Docs substructure
-```text
-docs/
-├── 00-index/
-│   ├── 00-MCP-FAMILY-MANIFEST.md
-│   ├── DOCS-INDEX.md
-│   └── Documentation-Tree-Summary.md
-├── 01-program/
-│   ├── README.md
-│   ├── ARCHITECTURE.md
-│   ├── TRANSPORTS.md
-│   ├── SECURITY-MODEL.md
-│   ├── COMPATIBILITY.md
-│   └── TESTING-STRATEGY.md
-├── 02-server-specs/
-│   ├── MCP-01-data-gov-tn.md
-│   ├── MCP-02-agridata-tn-2.md
-│   ├── MCP-03-ins-dataportal-3.md
-│   ├── MCP-04-data-transport-tn-4.md
-│   ├── MCP-05-openculture-gov-tn-5.md
-│   ├── MCP-06-opendata-interieur-gov-tn-6.md
-│   ├── MCP-07-environnement-gov-tn-7.md
-│   ├── MCP-08-data-industrie-gov-tn-8.md
-│   ├── MCP-09-registre-data-gov-tn-9.md
-│   └── MCP-10-openbaladiati-10.md
-├── 03-build-playbook/
-│   ├── CLAUDE-CODE-PLAYBOOK.md
-│   ├── CLAUDE-CODE-SETUP.md
-│   ├── CLAUDE-CODE-TASK-SPEC.md
-│   ├── CLAUDE-CODE-CHECKLIST.md
-│   ├── CLAUDE-CODE-REVIEW-RUBRIC.md
-│   ├── RUST-SHARED-CRATES.md
-│   └── RESOURCE-MAP-WORKFLOW.md
-├── 04-ops-reference/
-│   ├── DEPLOYMENT.md
-│   ├── OPERATIONS.md
-│   ├── OBSERVABILITY.md
-│   ├── PORTAL-MATRIX.md
-│   ├── ENDPOINT-REFERENCE.md
-│   ├── DATA-MODEL-REFERENCE.md
-│   ├── KNOWN-LIMITATIONS.md
-│   ├── COMPATIBILITY.md   pointer to 01-program/
-│   └── RELEASE.md
-├── 05-architecture/
-│   ├── repo-architecture.md
-│   ├── dependency-matrix.md
-│   ├── crate-boundaries.md
-│   └── state-and-cache-policy.md
-├── 06-runbooks/
-│   ├── startup.md
-│   ├── smoke-tests.md
-│   ├── troubleshooting.md
-│   ├── cache-refresh.md
-│   └── incident-response.md
-├── 07-reference/
-│   ├── RECON-2026-08.md
-│   ├── endpoint-catalog.md
-│   ├── data-model-catalog.md
-│   ├── portal-matrix.md
-│   └── limitation-log.md
-└── 09-archive/          created when something is first superseded
-```
+
+This section used to hand-draw the whole `docs/` tree. It is gone, for the reason § 5
+gives about the list below it and § 8 gives about the crate inventory: a second copy of
+something the tree already states is how it goes stale. It had, three ways — it never
+gained `07-reference/REVERIFY-2026-08-17.md`, it never gained the engineering handbook,
+and it still described `09-archive/` as created when first needed while that directory
+held two documents and now holds six.
+
+**The directory layout is [`repo-architecture.md`](./repo-architecture.md) § 2**,
+regenerated from the tree. **The file list is
+[`DOCS-INDEX.md`](../00-index/DOCS-INDEX.md)**, enforced in both directions by
+`scripts/check-docs.sh`. What this document owns is the *rules* — which are below.
 
 ## 5. Which document goes where
 
@@ -174,7 +125,7 @@ section states the *rules* and points at the list rather than repeating it.
 | `00-index/` | The index and the family manifest |
 | `01-program/` | Cross-family policy: architecture, security model, compatibility, testing strategy |
 | `02-server-specs/` | One spec per portal, `MCP-01` … `MCP-10` |
-| `03-build-playbook/` | Implementation guidance that applies across more than one MCP |
+| `03-build-playbook/` | Implementation guidance that applies across more than one MCP. Not procedures — those are `06-runbooks/` — and not rules a contributor must follow, which are `CONTRIBUTING.md` |
 | `04-ops-reference/` | Deployment, observability, release, known limitations |
 | `05-architecture/` | Repo-wide technical decisions too large for `ARCHITECTURE.md` |
 | `06-runbooks/` | Procedures a human executes |
