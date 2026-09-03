@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Changed — v0.6.0 cut, and the version swept everywhere it is load-bearing
+
+`## Unreleased` had grown to **fifty-nine entries** since v0.5.0 on 2026-08-20 — a release's
+worth of work, and past the size at which a section reads as a set of notes rather than a
+wall. It is now `## v0.6.0 — 2026-09-03`, and the workspace is at `0.6.0`.
+
+**No tag was pushed and nothing was built.** The direct route is still refused with an HTTP
+403 (#56) and the workflow route still has no runner (#49), so this is the sixth version
+prepared without publishing, and `RELEASE.md` now says six and records that cutting the
+section was a documentation act rather than a shipping one.
+
+The version is load-bearing in more places than the manifest, and they move together:
+the twelve literals in `Cargo.toml` — the workspace version plus the eleven internal
+dependency pins, which must match or a publish cannot resolve — the lockfile, and **eight
+archive filenames in the README**: the five-row download table, the `tar -xzf` line, the
+`install` line and the Windows path inside a JSON snippet. A missed one is not cosmetic:
+`readme-for-archive.sh` rewrites archive names to the version being built, and
+`a_stale_archive_name_is_found_whatever_the_major_version_and_however_many_per_line` fails on
+a leftover. Proved by leaving one behind and watching it named with its line number.
+
+`check-release-tag.sh 0.6.0` resolves the new section, which is the gate `release.yml` would
+consult if a runner ever existed to run it.
+
+## v0.6.0 — 2026-09-03
+
 ### Added — the doc comments now build, and a gate that keeps them building
 
 This workspace carries roughly 4,000 lines of doc comment across 37,000 lines of source, and

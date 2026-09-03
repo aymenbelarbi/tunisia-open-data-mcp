@@ -74,10 +74,15 @@ while refusing tag creates and ref deletes. That points at a repository tag-prot
 or a GitHub App `contents` permission, both visible only in settings. Treat it as a
 deliberate guardrail on agent-created refs rather than a fault, and do not route around it.
 
-Five versions have now been prepared without publishing: `v0.1.0`, `v0.2.0`, `v0.3.0`,
-`v0.4.0` and `v0.5.0`. **The remote has no tags at all.**
+Six versions have now been prepared without publishing: `v0.1.0`, `v0.2.0`, `v0.3.0`,
+`v0.4.0`, `v0.5.0` and `v0.6.0`. **The remote has no tags at all.**
 
-Only `v0.5.0` is still tagged locally. **Three** local tags were deleted on 2026-08-20 —
+`v0.6.0` was cut on 2026-09-03 for the same reason as the five before it: the changelog's
+`## Unreleased` section had grown to a release's worth of work — fifty-nine entries — and a
+section that large stops being readable as a set of notes. Cutting it is a documentation act
+here, not a shipping one. Nothing was tagged and nothing was built.
+
+Only `v0.5.0` is still tagged locally; `v0.6.0` was never tagged at all. **Three** local tags were deleted on 2026-08-20 —
 `v0.1.0`, `v0.3.0` and `v0.4.0`; `v0.2.0` was never tagged, so there was nothing to delete.
 They named commits whose release notes no longer describe the tree, they were on no remote,
 and their only remaining effect was to make `check-release-tag.sh` refuse those versions

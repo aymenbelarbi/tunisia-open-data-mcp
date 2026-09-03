@@ -254,11 +254,11 @@ exists.
 
 | Your computer | Archive to download |
 |---|---|
-| Mac, Apple Silicon (M1/M2/M3/M4) | `tn-gov-data-mcp-0.5.0-aarch64-apple-darwin.tar.gz` |
-| Mac, Intel | `tn-gov-data-mcp-0.5.0-x86_64-apple-darwin.tar.gz` |
-| Windows | `tn-gov-data-mcp-0.5.0-x86_64-pc-windows-msvc.zip` |
-| Linux, Intel/AMD | `tn-gov-data-mcp-0.5.0-x86_64-unknown-linux-musl.tar.gz` |
-| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-0.5.0-aarch64-unknown-linux-musl.tar.gz` |
+| Mac, Apple Silicon (M1/M2/M3/M4) | `tn-gov-data-mcp-0.6.0-aarch64-apple-darwin.tar.gz` |
+| Mac, Intel | `tn-gov-data-mcp-0.6.0-x86_64-apple-darwin.tar.gz` |
+| Windows | `tn-gov-data-mcp-0.6.0-x86_64-pc-windows-msvc.zip` |
+| Linux, Intel/AMD | `tn-gov-data-mcp-0.6.0-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-0.6.0-aarch64-unknown-linux-musl.tar.gz` |
 
 **Linux archives are statically linked (musl)**, so they run on any Linux distribution
 without matching a system C library.
@@ -270,10 +270,10 @@ the Apple Silicon one.
 
 ```sh
 # 1. Unpack (adjust the filename to what you downloaded)
-tar -xzf tn-gov-data-mcp-0.5.0-aarch64-apple-darwin.tar.gz
+tar -xzf tn-gov-data-mcp-0.6.0-aarch64-apple-darwin.tar.gz
 
 # 2. Move the bundled server somewhere your system can find it
-sudo install -m 755 tn-gov-data-mcp-0.5.0-aarch64-apple-darwin/tn-opendata-mcp /usr/local/bin/
+sudo install -m 755 tn-gov-data-mcp-0.6.0-aarch64-apple-darwin/tn-opendata-mcp /usr/local/bin/
 
 # 3. Check it runs — this asks it for its tool list and prints the count
 printf '%s\n' \
@@ -372,7 +372,7 @@ Paste this, replacing nothing if you installed to `/usr/local/bin`:
 {
   "mcpServers": {
     "tn-opendata": {
-      "command": "C:\\Users\\you\\Downloads\\tn-gov-data-mcp-0.5.0-x86_64-pc-windows-msvc\\tn-opendata-mcp.exe"
+      "command": "C:\\Users\\you\\Downloads\\tn-gov-data-mcp-0.6.0-x86_64-pc-windows-msvc\\tn-opendata-mcp.exe"
     }
   }
 }
