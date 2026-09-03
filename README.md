@@ -81,6 +81,7 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 | 14 | [For developers](#14-for-developers) | you want to build, test or contribute |
 | 15 | [Documentation map](#15-documentation-map) | you want to go deeper |
 | 16 | [All the links](#16-all-the-links) | you want the portals and specs in one place |
+| — | [Licence](#licence) | you want to know the terms, for the code and for the data |
 
 ---
 
@@ -158,6 +159,9 @@ assistant picks them. This table is here so you can judge whether this is useful
 | "Give me Tunisia's population from 2000 to 2014" | `get_ins_observations` | Statistics (INS) |
 | "What data does the environment ministry hold?" | `list_environment_inventories` | Environment |
 | "Read ANPE's inventory spreadsheet" | `read_environment_inventory` | Environment |
+| "How many delegations does each governorate have?" | `get_administrative_divisions` | Interior |
+| "What does the interior ministry publish about road safety?" | `search_interior_datasets` | Interior |
+| "Show me that interior dataset's tables" | `get_interior_dataset` | Interior |
 
 Things it **cannot** do, so you don't waste time trying:
 
@@ -374,8 +378,8 @@ Paste this, replacing nothing if you installed to `/usr/local/bin`:
 }
 ```
 
-**Running more than one server** — add more entries. This gives your assistant all 30
-tools:
+**Running more than one server** — add more entries. All four together give your assistant
+all 35 tools:
 
 ```json
 {
@@ -391,6 +395,9 @@ tools:
     },
     "tn-environnement": {
       "command": "/usr/local/bin/tn-environnement-mcp"
+    },
+    "tn-interieur": {
+      "command": "/usr/local/bin/tn-interieur-mcp"
     }
   }
 }
@@ -842,8 +849,9 @@ and records what changed.
 
 The interior ministry is the newest row, and it spent a fortnight recorded here as
 unreachable on the strength of a failure that turned out to be this client's own TLS
-profile rather than the portal's — see `KNOWN-LIMITATIONS.md`. It is served by
-`tn-interieur-mcp`, built in M5.
+profile rather than the portal's — see
+[`KNOWN-LIMITATIONS.md`](docs/04-ops-reference/KNOWN-LIMITATIONS.md). It is served by
+`tn-interieur-mcp`.
 
 **Not covered:** `registre.data.gov.tn`, which holds 6 records of which 3 are test data.
 `data.industrie.gov.tn` is down entirely (Drupal 7 with a failed database) and
@@ -953,6 +961,29 @@ deprecated upstream and deliberately not implemented.
 | Statistics server is slow on first call | The INS portal is slow and the dictionary is 2.3 MB | Set `TN_INS_CACHE_DIR` so it is fetched once, not per start |
 | Remote mode refuses to start | `TN_MCP_TOKEN` unset or too short | `export TN_MCP_TOKEN=$(openssl rand -hex 32)` |
 
+### Where the logs are
+
+Every server writes its logs to **stderr**, never stdout — stdout carries the JSON-RPC
+stream, and anything else on it corrupts the protocol. Where stderr *lands* depends on who
+started the process:
+
+| How it was started | Where to look |
+|---|---|
+| Claude Desktop, macOS | `~/Library/Logs/Claude/mcp-server-<name>.log`, where `<name>` is the key you used in `mcpServers` |
+| Claude Desktop, Windows | `%APPDATA%\Claude\logs\mcp-server-<name>.log` |
+| Cursor | The MCP panel's output pane, per server |
+| You, from a terminal | Your terminal — run the binary directly and it prints as it goes |
+| Remote mode | The container or service manager's log stream, as usual for a long-running process |
+
+`TN_LOG_FORMAT=json` switches to structured lines if you want to filter them. Running the
+binary yourself is the fastest way to see a startup failure, because a client that cannot
+start a server often reports only that it disconnected:
+
+```sh
+echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"x","version":"0"}}}' \
+  | /usr/local/bin/tn-opendata-mcp
+```
+
 Still stuck? [`docs/06-runbooks/`](docs/06-runbooks/) has startup, smoke-test and
 incident runbooks, and [open an issue](../../issues) with the stderr output.
 
@@ -1040,6 +1071,7 @@ Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 | Start here | For |
 |---|---|
+| [`docs/01-program/README.md`](docs/01-program/README.md) | The order to read the program docs in, and the three constraints that shape everything |
 | [`docs/00-index/DOCS-INDEX.md`](docs/00-index/DOCS-INDEX.md) | Map of every document |
 | [`docs/07-reference/RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) | **Measured portal facts — read before trusting any endpoint claim** |
 | [`docs/07-reference/REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md) | The above re-tested sixteen days later, and what had already stopped being true |
@@ -1086,6 +1118,7 @@ Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 | National Institute of Statistics | http://dataportal.ins.tn |
 | INS API documentation | http://dataportal.ins.tn/en/Api |
 | Ministry of Environment | https://www.environnement.gov.tn/open-data |
+| Ministry of the Interior | https://opendata.interieur.gov.tn |
 
 ### This project
 

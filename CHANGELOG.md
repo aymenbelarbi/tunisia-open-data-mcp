@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+### Fixed — the README sold a server it then hid, and told readers to send a log it never located
+
+Six corrections, each verified against the tree.
+
+**`tn-interieur-mcp` was systematically dropped from the sections a reader uses to decide.**
+§ 2 — *what you can actually ask*, the table whose stated job is letting you judge whether
+this is useful — held twenty-one questions and **not one** about the interior ministry, whose
+server ships five tools over 210 datasets. § 16's list of data sources named six portals and
+omitted `opendata.interieur.gov.tn`. The server was sold in § 3, drawn in the § 3 diagram, and
+documented at length in § 7, so it was not missing: it was missing from precisely the two
+places a reader looks before committing. Three questions and the portal link are added.
+
+**A count that was right and a quantifier that was not.** The multi-server configuration
+example said it gives an assistant *all 30 tools*. The JSON below it configures three servers
+— 20 + 6 + 4 — and 30 is exactly right for those three. The family serves 35. The count guard
+passes it because 30 is a legitimate subset sum, which is the point worth recording: this is a
+class no numeric check reaches, because the number is true and the word *all* is the lie. The
+example now configures the fourth server and says 35.
+
+**The one diagnostic the README asks for, it never explained how to obtain.** § 10 says logs
+go to stderr and § 11 ends by asking you to open an issue with the stderr output — and nothing
+anywhere said where stderr lands when a desktop client started the process. A reader following
+that instruction had no way to follow it. § 11 now names the file for Claude Desktop on macOS
+and Windows, the pane for Cursor, and gives the one-line pipe that runs a server by hand,
+which is the fastest way to see a startup failure a client reports only as a disconnection.
+
+Three smaller ones. A reference to `KNOWN-LIMITATIONS.md` was written as a bare code span
+where every other document reference in the file is a link — and `check-docs.sh` validates
+only real link targets, so that one was unguarded by construction. The same sentence dated a
+server to *M5*, internal milestone vocabulary appearing nowhere else in a user-facing
+document. And § 15's documentation map linked four program-level documents but never
+`docs/01-program/README.md`, the file whose entire job is to say what order to read them in —
+the leaves without the index. The contents table also stopped one row short of the licence.
+
 ### Fixed — a dependency matrix that claimed to be derived from the tree, and was not
 
 `docs/05-architecture/dependency-matrix.md` opened with a banner saying it was derived from
