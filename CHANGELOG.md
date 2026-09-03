@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+### Changed — the branch holding the project's first seventeen days now says so
+
+`main`'s history begins **2026-08-17**. Everything before it — the initial upload, the M0–M5
+build, the TunTrust TLS work, the interior server — lived only on a branch called
+`tmp-ref-probe`: 98 commits from 2026-07-31 to 2026-08-16, starting at the root commit, with
+**no overlap** with `main` at all.
+
+The name reads as debris from the tag-403 investigation. It is not, and that inference nearly
+cost the branch — this session proposed deleting it on exactly that reading, and only checking
+what it contained stopped that. Nothing shippable is lost by ignoring it (`main` supersedes it
+in content; the only files unique to it are four `.gitkeep`s and two documents now in
+`09-archive/`), but it is the sole record of how the project got to its seventeenth day.
+
+It is now also `history/pre-2026-08-17`, and `repo-architecture.md` § 16 records what each
+branch is, so the next reader does not have to reconstruct it.
+
+**The old name could not be removed, and why is new information about #56.**
+`git push origin --delete tmp-ref-probe` returns **HTTP 403** on the `POST /git-receive-pack`
+— the same refusal a tag push gets. The agent proxy's failure ring is empty across the
+attempts, so this is GitHub refusing rather than the environment, matching the evidence #56
+already records.
+
+Two things follow. **The 403 is not tag-specific**: it refuses a branch deletion while
+permitting a branch creation, since `history/pre-2026-08-17` was pushed without complaint
+minutes before. Allowing refs to be created and refusing to let them be removed is a
+permissions shape, which points at the GitHub App's `contents` permission rather than at a
+tag-protection rule — narrowing the two candidates #56 lists to one.
+
+And **`git push --delete` prints `Everything up-to-date` as its last line**, after the 403
+above it. It exits 1, so a caller checking the status is fine; a caller reading the last line
+is told the opposite of what happened. This is the trap `--dry-run` set for the tag push,
+recorded in #56, wearing a different command — and it caught this session once before the
+exit code was checked.
+
 ### Changed — v0.6.0 cut, and the version swept everywhere it is load-bearing
 
 `## Unreleased` had grown to **fifty-nine entries** since v0.5.0 on 2026-08-20 — a release's

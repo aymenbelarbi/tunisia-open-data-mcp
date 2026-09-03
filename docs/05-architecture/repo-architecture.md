@@ -322,3 +322,42 @@ A monorepo with enforced internal boundaries, not a folder of related projects. 
 boundaries are checked: `dependency-matrix.md` states who may depend on whom,
 `unsafe_code = "forbid"` and the denied clippy lints apply workspace-wide, and CI greps
 for the shortcuts that would quietly undo the security model.
+
+## 16. Branches, and one that is not what its name suggests
+
+| Branch | What it is |
+|---|---|
+| `main` | The trunk. Its history begins **2026-08-17**. |
+| `claude/new-project-planning-pj5hei` | The development branch; every commit lands on both, and they are kept identical. |
+| `history/pre-2026-08-17` | **The project's first seventeen days.** 98 commits, 2026-07-31 to 2026-08-16, beginning at the root commit. |
+| `tmp-ref-probe` | The same commit as the above, under its old name. **It could not be deleted — see below.** |
+
+**`main` does not reach the project root.** Its earliest commit is 2026-08-17; everything
+before that — the initial spec upload, the M0–M5 build, the TunTrust TLS work, the interior
+server — is reachable only from `history/pre-2026-08-17`. The two histories do not overlap
+by a single commit.
+
+Nothing is lost by ignoring it: `main` supersedes it entirely in content, and the only files
+unique to that branch are four `.gitkeep` placeholders and two documents that now live in
+`09-archive/`. What it holds is the **record** — 98 granular commits, in a
+conventional-commit style this repository no longer uses, which is part of why it reads as
+foreign.
+
+It was named `tmp-ref-probe`, which sounds like debris from the tag-403 investigation and is
+not. **That name nearly got it deleted**, so it was copied to a self-describing one on
+2026-09-03 and this section exists to stop the next reader making the same inference.
+
+**The old name is still there because deleting it is refused.** `git push origin --delete
+tmp-ref-probe` returns **HTTP 403** on the `POST /git-receive-pack`, exactly as a tag push
+does — see [`../04-ops-reference/RELEASE.md`](../04-ops-reference/RELEASE.md) and issue #56.
+Two things follow, and the second is new information about that issue:
+
+- **The 403 is not tag-specific.** It refuses a branch *deletion* as well as a tag
+  *creation*, while permitting a branch creation — `history/pre-2026-08-17` was pushed
+  without complaint minutes earlier. A rule that allows creating refs and refuses removing
+  them is a permissions shape, which points at the GitHub App's `contents` permission rather
+  than at a tag-protection rule.
+- **`git push --delete` ends its output with `Everything up-to-date`** after printing the
+  403 above it. It exits **1**, so a caller checking the exit code is fine; a caller reading
+  the last line of output is told the opposite of what happened. That is the same trap
+  `--dry-run` set for the tag push, recorded in #56, in a different command.
