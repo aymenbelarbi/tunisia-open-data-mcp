@@ -831,21 +831,28 @@ branches. A name does not identify an indicator; the key does. Always
 
 ## 8. The portals, and what is in them
 
-| Portal | Covers | Size | DataStore coverage | Transport |
-|---|---|---|---|---|
-| [catalog.data.gov.tn](https://catalog.data.gov.tn) | National catalog; harvests the sector portals | 2,897 datasets | **192 of 5,157 — every resource, not a sample (3.7%)** | HTTPS (pinned intermediate) |
-| [catalog.agridata.tn](https://catalog.agridata.tn) | Agriculture, water, fisheries; hourly climate stations | 1,132 datasets | **284 of 455 sampled (62%)** — best in the family | HTTPS |
-| [catalogue-data.transport.tn](https://catalogue-data.transport.tn) | Stops, collective taxi lines, GTFS | 136 datasets | not sampled | HTTPS |
-| [www.openculture.gov.tn](http://www.openculture.gov.tn) | Museums, festivals, heritage, libraries | 328 datasets | not sampled | ⚠️ **plain HTTP only** |
-| [dataportal.ins.tn](http://dataportal.ins.tn) | National accounts, census, CPI, employment | 78 cubes, 7,361 indicators | n/a (not CKAN) | ⚠️ **plain HTTP only** |
-| [environnement.gov.tn](https://www.environnement.gov.tn/open-data) | Agency data inventories | 7 workbooks | n/a (plain website) | HTTPS |
-| [opendata.interieur.gov.tn](https://opendata.interieur.gov.tn) | Road safety, administrative divisions, municipal figures | 210 datasets | n/a (CakePHP, not CKAN) | HTTPS (pinned intermediate) |
+| Portal | Covers | Size | Counted | DataStore coverage | Transport |
+|---|---|---|---|---|---|
+| [catalog.data.gov.tn](https://catalog.data.gov.tn) | National catalog; harvests the sector portals | 2,897 datasets | 2026-08-17 | **192 of 5,157 — every resource, not a sample (3.7%)** | HTTPS (pinned intermediate) |
+| [catalog.agridata.tn](https://catalog.agridata.tn) | Agriculture, water, fisheries; hourly climate stations | 1,132 datasets | 2026-08-01 | **284 of 455 sampled (62%)** — best in the family | HTTPS |
+| [catalogue-data.transport.tn](https://catalogue-data.transport.tn) | Stops, collective taxi lines, GTFS | 136 datasets | 2026-08-01 | not sampled | HTTPS |
+| [www.openculture.gov.tn](http://www.openculture.gov.tn) | Museums, festivals, heritage, libraries | 328 datasets | 2026-08-01 | not sampled | ⚠️ **plain HTTP only** |
+| [dataportal.ins.tn](http://dataportal.ins.tn) | National accounts, census, CPI, employment | 78 cubes, 7,361 indicators | 2026-08-01 | n/a (not CKAN) | ⚠️ **plain HTTP only** |
+| [environnement.gov.tn](https://www.environnement.gov.tn/open-data) | Agency data inventories | 7 workbooks | 2026-08-01 | n/a (plain website) | HTTPS |
+| [opendata.interieur.gov.tn](https://opendata.interieur.gov.tn) | Road safety, administrative divisions, municipal figures | 210 datasets | 2026-08-17 | n/a (CakePHP, not CKAN) | HTTPS (pinned intermediate) |
 
 Every figure above is a measurement with a date rather than an estimate, and where a
 column says **not sampled** that is the honest answer rather than a gap — see
 [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) and
 [`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md), which re-ran them
 and records what changed.
+
+**The *Counted* column is new, and the sentence above it is why.** That sentence has claimed
+since it was written that every figure here is dated, while the Size column carried no date
+at all — so the claim was true of the coverage figures and false of the sizes beside them.
+The top four rows are now checked against `PortalProfile` by
+`the_portal_sizes_and_their_dates_match_the_profile`; the bottom three have no `PortalId` to
+check against, and that is stated here rather than left for a reader to discover.
 
 The interior ministry is the newest row, and it spent a fortnight recorded here as
 unreachable on the strength of a failure that turned out to be this client's own TLS

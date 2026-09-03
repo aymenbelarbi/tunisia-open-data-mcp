@@ -61,6 +61,52 @@ consult if a runner ever existed to run it.
 
 ## v0.6.0 — 2026-09-03
 
+### Fixed — README § 8 promised every figure was dated, above a column that carried no date
+
+The sentence under the portal table has said since it was written that *every figure above is
+a measurement with a date rather than an estimate.* The DataStore-coverage column was: its
+figures come from `DatastoreCoverage::Measured`, which carries a `measured` field. **The Size
+column was not.** `PortalProfile.dataset_count` was a bare `u32` with no date anywhere near
+it, so the claim was true of one column and false of the one beside it.
+
+That asymmetry is not hypothetical here. The catalogue size is the figure that read as
+current while being superseded — `2_898` survived in shipped code and in `list_portals`
+output until a guard went looking — and it was the undated one on the row. The coverage
+figure next to it, which had a date, was corrected and propagated.
+
+`dataset_count_measured` now sits beside `dataset_count`, in the same `YYYY-MM-DD` form the
+coverage field already uses, so two dates a reader compares are not written two ways. README
+§ 8 gains a **Counted** column, and `the_portal_sizes_and_their_dates_match_the_profile`
+checks both the number and the date against the profile.
+
+**Scope is four of the seven rows, and the guard says so in its own message and its doc.**
+Only the CKAN portals have a `PortalId` and therefore a typed source; the INS, environment
+and interior rows are measured facts with nothing to check them against. Stating that is half
+the guard — this repository has twice found tests named for more than they did, a liveness
+check that fired only on total death and a workaround guard reading a frozen fixture, and an
+unstated scope is how both read as broader than they were.
+
+Break-its: a size in the README the profile does not hold, and a date changed in the profile
+and not the README. Each red, naming the host and the expected value.
+
+The file's module comment said it held guards for *two* documents. It holds three now, and
+says so — noted because that sentence going stale is the same defect one level down, in the
+file whose subject is documents that stop matching the tree.
+
+**And the superseded-figure guard caught this commit's own doc comment**, which named the
+stale catalogue size while explaining that it was the figure which drifted. Fifth time this
+session that writing *about* a banned figure reproduced it; the rule is describe, do not
+quote, and it applies to a guard's own documentation like anything else.
+
+**A consequence of cutting v0.6.0 mid-session, found while fixing that.** The count guards
+read the changelog's `## Unreleased` slice and stop at the next `## v` heading, so every
+entry folded into `## v0.6.0` after the cut has been **outside** their scope — four commits
+of changelog prose that nothing checked. Audited rather than assumed: the post-cut entries
+contain exactly one count claim, *two documents in `09-archive/`*, which is right and is not
+a checked noun anyway. Nothing slipped. But the ordering lesson stands — **cut the version at
+the end of a session, not in the middle**, or the entries written afterwards are unguarded by
+construction.
+
 ### Fixed — the retry budget was guarded in one direction, and one constructor ignored it
 
 Two gaps around `RetryPolicy`, both closed by copying what the rate profile next door

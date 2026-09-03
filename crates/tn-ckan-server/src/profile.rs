@@ -179,7 +179,18 @@ pub struct PortalProfile {
     /// Base URL, including scheme.
     pub base_url: &'static str,
     /// Datasets counted during reconnaissance, for rough scale.
+    ///
+    /// Paired with [`Self::dataset_count_measured`], and the pairing is the point: this
+    /// figure carried no date for a month, which is exactly how a superseded catalogue size
+    /// went on reading as current. `DatastoreCoverage::Measured` on the next line had a
+    /// `measured` field the whole time — one figure on a row was dated and the other was
+    /// not, and the undated one is the one that drifted.
     pub dataset_count: u32,
+    /// When [`Self::dataset_count`] was counted, as `YYYY-MM-DD` or `YYYY-MM`.
+    ///
+    /// Same shape as `DatastoreCoverage::Measured::measured`, deliberately: two dates on one
+    /// row that a reader compares should not be written two ways.
+    pub dataset_count_measured: &'static str,
     /// Measured row-query coverage.
     pub datastore_coverage: DatastoreCoverage,
     /// What the model should know before choosing this portal.
@@ -196,6 +207,7 @@ impl PortalProfile {
                 title: "Tunisian national open data catalog",
                 base_url: "https://catalog.data.gov.tn",
                 dataset_count: 2_897,
+                dataset_count_measured: "2026-08-17",
                 // **Not a sample.** Every resource on the portal was enumerated on
                 // 2026-08-17 — 26 requests at `rows=200` — and 192 of 5,157 are
                 // DataStore-active.
@@ -221,6 +233,7 @@ impl PortalProfile {
                 title: "Agriculture, water resources and fisheries",
                 base_url: "https://catalog.agridata.tn",
                 dataset_count: 1_132,
+                dataset_count_measured: "2026-08-01",
                 datastore_coverage: DatastoreCoverage::Measured {
                     active: 284,
                     sampled: 455,
@@ -235,6 +248,7 @@ impl PortalProfile {
                 title: "Transport",
                 base_url: "https://catalogue-data.transport.tn",
                 dataset_count: 136,
+                dataset_count_measured: "2026-08-01",
                 datastore_coverage: DatastoreCoverage::Unsampled,
                 notes: "Small catalog with better-typed DataStore columns than agridata. \
                         Reports no CKAN version and has no DCAT bulk export, so capability \
@@ -245,6 +259,7 @@ impl PortalProfile {
                 title: "Culture",
                 base_url: "http://www.openculture.gov.tn",
                 dataset_count: 328,
+                dataset_count_measured: "2026-08-01",
                 datastore_coverage: DatastoreCoverage::Unsampled,
                 notes: "Serves no HTTPS at all — port 443 resets — so every request and \
                         response crosses the network unauthenticated. Results carry a \

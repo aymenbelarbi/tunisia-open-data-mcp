@@ -1,12 +1,13 @@
-//! Two documents that describe the tree, held to it.
+//! Documents that describe the tree, held to it.
 //!
-//! # Why these two and not every document
+//! # Why these and not every document
 //!
 //! Most prose about this repository is argument, and no test can check an argument. These
-//! two are different: each is a **list with a mechanical answer** — the environment
-//! variables a process reads, and the internal dependency edges a manifest declares. A list
-//! with a mechanical answer that nothing mechanically checks is this repository's oldest
-//! defect shape, and both of these had already produced an instance of it.
+//! are different: each is a **list with a mechanical answer** — the environment variables a
+//! process reads, the internal dependency edges a manifest declares, the portal sizes a
+//! profile holds. A list with a mechanical answer that nothing mechanically checks is this
+//! repository's oldest defect shape, and each of these had already produced an instance of
+//! it.
 //!
 //! `dependency-matrix.md` opened by claiming to be *derived from the tree* and offering a
 //! `cargo metadata` command to regenerate it. It carried no generated region, was not a
@@ -278,5 +279,74 @@ fn the_dependency_matrix_names_every_internal_edge() {
          crate's [dependencies], optional ones included — an edge behind a feature someone \
          ships is an edge.",
         offenders.join("\n  ")
+    );
+}
+
+/// README § 8's portal sizes and their dates are the ones `PortalProfile` holds.
+///
+/// # Scope: four of the seven rows, and saying so is half the guard
+///
+/// Only the four CKAN portals have a `PortalId`, so only those four have a typed source to
+/// be checked against. The INS, environment and interior rows are measured facts with no
+/// profile behind them — nothing here can check them, and a guard whose scope is unstated is
+/// a guard a reader over-trusts. That failure has already been found twice in this
+/// repository: a liveness check that fired only on total death, and a workaround guard
+/// reading a frozen fixture. Both were named for more than they did.
+///
+/// # Why the date and not only the number
+///
+/// The count was checked from the day the coverage figure was; the *date* was not, because
+/// `dataset_count` had none. `DatastoreCoverage::Measured` has carried a `measured` field
+/// throughout, so one figure on a row aged visibly and the one beside it did not — and the
+/// undated one is the one that drifted — the superseded catalogue size that outlived its
+/// own correction is the case in point. Dating it is the fix; checking the date is what
+/// keeps it a fact rather than a decoration.
+#[test]
+fn the_portal_sizes_and_their_dates_match_the_profile() {
+    use tn_ckan_server::{PortalId, PortalProfile};
+
+    let readme =
+        std::fs::read_to_string(tn_conformance::root().join("README.md")).expect("README.md");
+
+    let rows: Vec<&str> = readme
+        .lines()
+        .filter(|l| l.starts_with("| [") && l.contains(" datasets |"))
+        .collect();
+
+    let mut checked = 0;
+    for id in PortalId::ALL {
+        let profile = PortalProfile::of(id);
+        let host = profile.host();
+        let row = rows
+            .iter()
+            .find(|l| l.contains(host))
+            .unwrap_or_else(|| panic!("README § 8 has no row for `{host}`"));
+
+        // `2_897` in Rust is `2,897` in the table.
+        let count = profile.dataset_count;
+        let grouped = if count >= 1_000 {
+            format!("{},{:03}", count / 1_000, count % 1_000)
+        } else {
+            count.to_string()
+        };
+        assert!(
+            row.contains(&format!("| {grouped} datasets |")),
+            "README § 8's row for `{host}` does not state its profile's dataset_count \
+             ({grouped}). The profile is the source; the table is derived from it by hand."
+        );
+        assert!(
+            row.contains(&format!("| {} |", profile.dataset_count_measured)),
+            "README § 8's row for `{host}` does not carry the date its profile records for \
+             that count ({}). The Counted column exists because the prose under this table \
+             promises every figure is dated.",
+            profile.dataset_count_measured
+        );
+        checked += 1;
+    }
+
+    assert_eq!(
+        checked, 4,
+        "expected to check the four portals that have a PortalId; the other three rows in \
+         § 8 have no typed source and are out of scope by construction"
     );
 }
