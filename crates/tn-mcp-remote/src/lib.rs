@@ -55,20 +55,14 @@
 //!
 //! # Not in scope
 //!
-//! - **TLS termination.** Deployments of this shape sit behind a reverse proxy
-//!   or ingress that already terminates TLS, renews certificates and knows the
-//!   real client address. Terminating here would mean a second certificate
-//!   story for no gain, and there is already one pinned certificate in this
-//!   project to keep track of.
-//! - **Per-client rate limiting.** Behind a proxy every request appears to come
-//!   from the proxy, and trusting `X-Forwarded-For` without knowing the hop
-//!   count is a spoofing vector. The limit here is global, which is what
-//!   protects the portals; per-client limits belong at the layer that knows who
-//!   the client is.
-//! - **Multi-tenant isolation.** Not attempted, and the cache design forbids it
-//!   for now: `state-and-cache-policy.md` requires one cache volume per server
-//!   with a single owner, so two tenants cannot share a process. Shared hosting
-//!   needs a design pass first.
+//! TLS termination, per-client rate limiting, OAuth 2.1 and multi-tenant
+//! isolation are all deliberately absent. Each is a decision with a reason, and
+//! the reasons are recorded once, in `docs/01-program/TRANSPORTS.md` — the same
+//! document this module cites above for the stdio default. In short: TLS and
+//! per-client limits belong to the proxy in front, which owns the certificate
+//! and knows who the client is; the limit here is global because that is what
+//! protects the portals. Multi-tenancy is blocked by the single-owner cache
+//! rule rather than merely unimplemented.
 
 pub mod auth;
 pub mod config;

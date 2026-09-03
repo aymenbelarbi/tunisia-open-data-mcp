@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+### Changed — the two program docs a new reader is sent to first described a plan, not the build
+
+`docs/01-program/README.md` is current and correct, and its reading order sends every new
+reader to `ARCHITECTURE.md` and then `TRANSPORTS.md`. Both were written before the code
+existed and never rewritten. Between them 75 lines, in the imperative future tense — a
+recommended project model, a packaging model that *should* be one thing, a local process that
+*should* be the default install story. Nothing in them was false; they simply described an
+intention, under headings a reader takes for a description.
+
+The sharpest instance was a citation. `crates/tn-mcp-remote/src/lib.rs` opens by naming
+`TRANSPORTS.md` as its authority for stdio being the default and the primary install story,
+and `config.rs` names it again on the `Transport` enum — while the crate doc was 2.4 times
+longer than the document it deferred to and carried the env vars, the auth model, the health
+probes and four explicit non-goals that `TRANSPORTS.md` never mentioned. The authority was
+thinner than the thing citing it, and no guard can see that, because no test reads tense.
+
+**`ARCHITECTURE.md`** is now a description. What is identical in all eight binaries is a
+table of seven invariants, each naming where it lives and what would break it; what varies is
+the short list of things looked up by host or portal id. The abstract stateless/stateful/mixed
+categories are replaced by the four real server implementations and the state each actually
+holds. The four non-goals are stated as achieved properties rather than prohibitions, with the
+evidence: the domain modules of the CKAN server contain no reference to the MCP SDK at all —
+every one of them is in `server.rs`, the boundary — which is a property a reader can check in
+one command.
+
+**`TRANSPORTS.md`** is now the contract the two citations are entitled to assume: both
+transports as built, how the choice is made and why an unrecognised value falls back to the
+mode that cannot be exposed to a network by accident, what the remote edge is responsible for,
+why the health probes deliberately do not go red when a portal does, and the four non-goals
+with their reasons.
+
+Neither document restates what another owns. The inventory stays in the generated regions of
+`repo-architecture.md`; the configuration values stay in README § 10 and `DEPLOYMENT.md`. The
+non-goals moved *into* `TRANSPORTS.md` and *out of* the crate doc, which now points at the
+file it already cited rather than keeping a second copy — writing them in both places would
+have been this repository's own founding defect, committed in the pass that exists to remove
+it.
+
 ### Changed — the documents that this session's commits and `7ad447c` left stale
 
 Each item verified against the tree rather than taken from a survey on trust. One survey
