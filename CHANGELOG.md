@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+### Fixed — two index documents had stopped indexing, and one still called itself the index
+
+`scripts/check-docs.sh` enforces `DOCS-INDEX.md` in both directions — an entry with no file,
+and a file with no entry. It runs only the **first** of those against
+`00-MCP-FAMILY-MANIFEST.md`, and that asymmetry did what asymmetries do.
+
+**The manifest was seventeen documents behind.** Everything in `05-architecture/`,
+`06-runbooks/` and `07-reference/` was added after it and it never noticed, because a file
+that exists without a manifest entry is invisible to the only check the manifest gets. It
+opened by calling itself *the index for the Tunisia MCP documentation suite*, which stopped
+being true the day layer 05 was created.
+
+Fixed by demotion rather than by catching up. `DOCS-INDEX.md` is the enforced index and there
+is no reason for a second one; the manifest's real job is the portals — which exist, what
+became of each, which spec covers it — and it now says that, along with why its layer
+grouping is not a complete list of anything.
+
+**Its shared rules sent every reader to `RECON-2026-08.md` alone**, with the instruction that
+no spec may state a base URL not verified there. `REVERIFY-2026-08-17.md` re-tested fifty of
+RECON's claims sixteen days later and refuted thirteen. A rule pointing at the first document
+and not the second is a rule that certifies superseded facts, so it now names the pair and
+says the pair is the current answer. The family-status heading, dated 2026-08-01 above a table
+carrying a 2026-08-17 correction, says so too.
+
+**`Documentation-Tree-Summary.md` maps every numbered directory**, and
+`docs/MCP-Server-Engineering-Handbook.md` is in none of them — it sits at the root of `docs/`,
+being general MCP practice rather than anything about Tunisia. A reader using that table as
+the map could not find it, which is the same failure `DOCS-INDEX.md` records happening to that
+file once already: unreachable from the index for two milestones. It is named there now. The
+same paragraph's claim that nothing is generated into the doc tree is narrowed to what is
+actually true — nothing is generated as a whole *file*; marked regions inside existing
+documents are.
+
 ### Changed — the build playbook was instructions for a build that finished
 
 `docs/03-build-playbook/` held five `CLAUDE-CODE-*` documents telling a coding agent how to

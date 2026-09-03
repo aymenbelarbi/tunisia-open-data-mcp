@@ -20,8 +20,18 @@ I need?"; the index answers "which file?".
 | 7 | `07-reference/` | **Measured evidence** — `RECON-2026-08.md` — and the compact lookups derived from it | **Before trusting any endpoint claim anywhere else** |
 | 9 | `09-archive/` | Superseded material, kept discoverable and clearly inactive. The only directory exempt from the index check. | Rarely |
 
-There is no layer 8. Nothing is generated into the doc tree: diagrams are mermaid blocks
-inside the document that needs them, so a diagram cannot drift from its prose.
+There is no layer 8.
+
+**One document is in no numbered directory:**
+[`../MCP-Server-Engineering-Handbook.md`](../MCP-Server-Engineering-Handbook.md), at the root
+of `docs/`. It is general MCP engineering practice rather than anything about Tunisia, which
+is why it belongs to no layer — and being in none of them is how it stayed unreachable from
+`DOCS-INDEX.md` for two milestones. A reader using this table as the map would not find it,
+so it is named here.
+
+Nothing is generated into the doc tree as whole files: the generated content lives in marked
+regions inside documents that already exist, and diagrams are mermaid blocks inside the
+document that needs them, so a diagram cannot drift from its prose.
 
 ## Precedence, when two documents disagree
 
