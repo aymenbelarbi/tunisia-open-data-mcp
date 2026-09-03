@@ -2,6 +2,62 @@
 
 ## Unreleased
 
+### Fixed — a dependency matrix that claimed to be derived from the tree, and was not
+
+`docs/05-architecture/dependency-matrix.md` opened with a banner saying it was derived from
+the tree and should be regenerated rather than edited, above a `cargo metadata` one-liner and
+a date. **Nothing derived it and nothing regenerated it.** It carries no generated region, is
+not a target of `scripts/regenerate-inventories.sh`, and had no check of any kind — while its
+own header recorded that its per-crate tool counts had drifted once already.
+
+It had drifted again. `the_dependency_matrix_names_every_internal_edge`, run against the
+untouched document, found **two edges missing, both into `tn-mcp-security`** — from
+`tn-tabular` and from `tn-ckan-client`. Both are optional dependencies arriving with the
+`mcp` feature, and in each case the row already named the *other* mcp-feature edge and
+dropped this one. The crate they point at is the one whose entire premise is that security
+decisions live in a single findable place, so a matrix that hides two edges into it
+understates exactly the thing it exists to show. Both rows now name the edge and say what it
+is for: sanitising an error message that quotes the file, or the portal's own words, before a
+model reads it.
+
+**A guard rather than a generated region**, because the table's third column is the reason
+each edge exists, a generator cannot write that, and moving the prose out to make the table
+renderable would discard the only part a person needs. The edges have a mechanical answer;
+the reasons do not. So the edges are checked and the prose stays written. The banner now says
+it is hand-maintained and names the test — an unenforced claim of derivation is worse than an
+honest admission, because a reader who believes it stops checking.
+
+The mermaid diagram above the table gained the same two edges, and the text now says plainly
+that the diagram is a sketch and the table is the checked copy — the guard reads one and not
+the other, and an unstated boundary is how the last omission survived.
+
+### Added — the configuration tables are now tied to the code
+
+README § 10 and `DEPLOYMENT.md` are two hand-maintained copies of one fourteen-row table of
+environment variables, with nothing binding either to the code or to each other. A variable
+added to a server and documented in one of them would have looked complete from whichever
+side the reader arrived on.
+
+`every_environment_variable_the_code_reads_is_documented` scans `crates/*/src` and
+`servers/*/src` for `TN_*` string literals and requires each to appear in both documents, and
+each `TN_*` in either document to be read by shipped code. **They were exactly right when
+this was written** — fourteen, matching in all three places — and saying so plainly is better
+than dressing a regression guard up as a fix. What was missing was anything keeping them so.
+
+Test-harness variables are out of scope by construction, and there is a real one:
+`TN_CHARACTERISE_PORTALS` narrows the concurrency ladder and is set by a workflow. It
+configures a measurement, not a server, and requiring it in a user-facing table would start
+the exemption list that makes such rules rot.
+
+Six break-it proofs. A variable added to shipped code, named by neither document; a row
+deleted from README alone; a variable renamed in one document and not the code; an edge
+removed from the matrix; an edge added that no manifest declares — each red on its own case.
+The sixth found a defect in this guard's own documentation: the comment claimed that
+documenting a harness variable would fail, and it passes, because both directions skip the
+harness set deliberately. The code was right and the prose describing it was wrong, which is
+the failure this file exists to catch, committed inside the file that catches it. The comment
+now says what the code does.
+
 ### Fixed — two index documents had stopped indexing, and one still called itself the index
 
 `scripts/check-docs.sh` enforces `DOCS-INDEX.md` in both directions — an entry with no file,

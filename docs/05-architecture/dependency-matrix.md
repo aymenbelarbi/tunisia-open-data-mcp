@@ -2,19 +2,29 @@
 
 Who may depend on whom, and why the graph has the shape it does.
 
-**Derived from the tree.** Regenerate rather than edit:
+**Hand-maintained, and checked against the manifests.**
+`the_dependency_matrix_names_every_internal_edge` in
+`tests/conformance/tests/documented_tree.rs` fails the build if the second column of the
+Matrix below is not exactly the `tn-*` entries in that crate's `[dependencies]`.
 
-```sh
-cargo metadata --no-deps --format-version 1 \
-  | jq -r '.packages[] | "\(.name): \([.dependencies[].name] | map(select(startswith("tn-"))) | sort | join(", "))"'
-```
+This banner used to read *"Derived from the tree. Regenerate rather than edit"*, above a
+`cargo metadata` one-liner. Nothing derived it and nothing regenerated it: this file has no
+generated region, is not a target of `scripts/regenerate-inventories.sh`, and had no check of
+any kind. **It was wrong when the guard was first run** — two edges into `tn-mcp-security`
+were missing, from `tn-tabular` and `tn-ckan-client`, both optional and arriving with the
+`mcp` feature. Each was the *second* mcp-feature edge on its row, and each row already named
+the first.
 
-Last regenerated: 2026-08-17.
+An unenforced claim of derivation is worse than an honest statement of hand-maintenance,
+because a reader who believes it stops checking. This one had already recorded drifting once,
+in the paragraph below, and then drifted again in the direction that matters least visibly —
+edges into the crate whose whole premise is that security decisions live in one findable
+place.
 
-The per-crate tool counts below had drifted — `tn-ins-client` was written as 4 when it
-serves 6, and `tn-html-crawl` as 4 when it hosts two servers serving 4 and 5. Both were
-stale before `find_agricultural_cooperatives` moved the third figure, and neither had
-anything checking it until the count guard was widened past the README.
+The per-crate tool counts below had also drifted — `tn-ins-client` was written as 4 when it
+serves 6, and `tn-html-crawl` as 4 when it hosts two servers serving 4 and 5. Both were stale
+before `find_agricultural_cooperatives` moved the third figure, and neither had anything
+checking it until the count guard was widened past the README.
 
 ## Layers
 
@@ -36,6 +46,8 @@ flowchart TD
     CKC --> HTTP["tn-http"]
     INS --> HTTP
     HTML --> HTTP
+    CKC --> SEC
+    TAB --> SEC
 
     CKS --> CACHE["tn-cache"]
     INS --> CACHE
@@ -51,6 +63,10 @@ flowchart TD
 
 Edges point from dependant to dependency. Nothing points back up.
 
+The diagram is a sketch of the shape; **the Matrix below is the checked copy.** The guard
+reads the table, not the mermaid, so an edge added here and not there would pass — said
+explicitly because an unstated boundary is how the last one was missed.
+
 ## Matrix
 
 | Crate | Depends on (internal) | Notes |
@@ -60,9 +76,9 @@ Edges point from dependant to dependency. Nothing points back up.
 | `tn-mcp-common` | `tn-observability`, `tn-mcp-security` | Owns and re-exports `rmcp`. Deliberately knows nothing about CKAN, HTTP or spreadsheets. Both dependencies are leaves, so this stays acyclic; the security edge is what lets `dispatch` enforce the response-byte budget once for the whole family. |
 | `tn-cache` | `tn-mcp-security` | Keys become filenames, so they are validated rather than trusted. |
 | `tn-mcp-remote` | `tn-observability` | Streamable HTTP, edge auth, health probes. Transport only — no tools. |
-| `tn-tabular` | `tn-mcp-common` | Parsing only. Takes bytes, returns a table; never fetches. |
+| `tn-tabular` | `tn-mcp-common`, `tn-mcp-security` *(both feature `mcp`)* | Parsing only. Takes bytes, returns a table; never fetches. The security edge is for the error path: a parser message quotes the file it failed on. |
 | `tn-http` | `tn-mcp-common` *(feature `mcp`)* | The only crate that opens a socket to a portal. |
-| `tn-ckan-client` | `tn-http`, `tn-mcp-common` *(feature `mcp`)* | CKAN Action API, capability-detected. |
+| `tn-ckan-client` | `tn-http`, `tn-mcp-common`, `tn-mcp-security` *(the last two, feature `mcp`)* | CKAN Action API, capability-detected. The security edge is for the error path: CKAN's own message reaches the model. |
 | `tn-ins-client` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` | Six tools over the INS SDMX portal. |
 | `tn-html-crawl` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Two servers: four tools for environment, five for interior. |
 | `tn-ckan-server` | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Twenty tools; four portals share it by profile. |
