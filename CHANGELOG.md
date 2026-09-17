@@ -64,6 +64,29 @@ The list is seven commands rather than eight, for a reason found while checking 
 `check-docs.sh` runs `regenerate-inventories.sh --check` itself, so listing both was one
 command counted twice.
 
+### Changed — five documents said runners had been absent since 2026-08-06
+
+They came back on 2026-09-03. Every push that day got a real run — real `runner_id`s, full
+step lists, a CI run of twelve minutes and forty-three seconds — the last job to reach a runner
+ran on 2026-09-07, and by the scheduled scans of 2026-09-14 they were gone again, finishing in
+three seconds with `runner_id: 0` and no steps at all. `README.md`, `CONTRIBUTING.md`,
+`RELEASE.md`, `after-pushing.md` and `tag.yml` all still asserted the four-week-old state, and
+nothing in the tree could have noticed otherwise.
+
+They now record the measured history. Two claims changed meaning rather than just dates:
+
+- The README banner said a red Actions tab *"says nothing about the code"*. That was true of
+  jobs that never started and false of the ones that ran; here it has meant both, a month
+  apart, and the banner now says which is which and how to tell.
+- `RELEASE.md` and `tag.yml` attributed `tag.yml` never having executed to the runner
+  shortage. It was also never dispatched during the days runners were available, so that is
+  no longer the whole reason.
+
+`after-pushing.md` gains the harder half of its own advice: it already said to ask whether a
+red job ran at all, and now says to ask the opposite question too, with the 2026-09-07
+`Security scan` — runner `1000005008`, nine steps, a genuine `cargo audit` finding — as the
+control for what a job that really ran looks like.
+
 ### Changed — the branch holding the project's first seventeen days now says so
 
 `main`'s history begins **2026-08-17**. Everything before it — the initial upload, the M0–M5

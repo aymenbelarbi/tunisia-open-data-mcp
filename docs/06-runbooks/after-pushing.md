@@ -25,6 +25,7 @@ A red job is not always a failing job. On 2026-08-06 every job in all three work
 red for five consecutive commits **without a single step executing** — GitHub had stopped
 assigning runners, and the same "failure" appeared on `docs-check.yml`, which is one ubuntu
 step running one shell script. No code change can do that, and bisecting for one wastes a day.
+It happened again on 2026-09-14, with the same signature.
 
 Three signals, any of which settles it:
 
@@ -33,7 +34,13 @@ Three signals, any of which settles it:
 - the run finished in seconds rather than minutes, and its log archive is an empty ZIP.
 
 Compare against a job you know ran: it will have a real `runner_id`, a full step list, and
-downloadable logs.
+downloadable logs. The 2026-09-07 `Security scan` is a good control — runner `1000005008`,
+nine steps, and a `cargo audit` failure that is a genuine finding about the lockfile.
+
+**Then ask the opposite question.** A job with a real runner and a full step list failed on
+its merits, and no amount of runner history explains it away. Both mistakes have been made
+here, a month apart: a real outage bisected as if it were a code failure, and real code
+failures left unread as if they were an outage.
 
 When that is what happened, the failure is upstream of the repository — usually exhausted
 Actions minutes or a spending limit, occasionally Actions being disabled or a GitHub incident.
@@ -44,14 +51,31 @@ returns `403` for the check-run annotations, the check suite and `/actions/permi
       locally instead — and which could not be, because a local run is Linux only and the
       matrix is not.
 
-## This is the current state, not a hypothetical
+## This is the current state, not a hypothetical — and it has changed twice
 
-**No runner has been allocated to this repository since 2026-08-06**, so none of the three
-workflows has executed since. Every commit after that date was verified by the local gauntlet
-alone, which is why `CONTRIBUTING.md` lists six commands rather than deferring to CI, and why
-the guards this project relies on were deliberately moved out of workflow YAML and into
-`cargo test`. Tracked as **#49**; the consequences for releasing are in
+Runners were absent from 2026-08-06. **They came back.** Every push of 2026-09-03 got a real
+run: real `runner_id`s, full step lists, a CI run that took twelve minutes and forty-three
+seconds. The last job to reach a runner ran on 2026-09-07. By the scheduled scans of
+2026-09-14 they were gone again, with all three signals above. Tracked as **#49**; the
+consequences for releasing are in
 [`../04-ops-reference/RELEASE.md`](../04-ops-reference/RELEASE.md).
+
+**Neither transition was noticed, and the first one cost more.** Twelve commits went out on
+2026-09-03 on the assumption that nothing would pick them up. Everything picked them up, and
+the verdict was red on the merits: `Test` failed on ubuntu, macOS and windows at
+`cargo test --workspace --all-targets`; `Safety guards` failed on its TLS-bypass grep;
+`Security scan` failed `cargo audit --deny warnings`. This file was added that morning, second
+of the twelve, and its own opening instruction was not followed for any of them. The red stood
+for two weeks.
+
+So the assumption to distrust is not *"the tests passed locally"* — that one is already on
+this page. It is **"there is no runner, so there is no verdict to read."** That was true for
+four weeks, false on at least 2026-09-03 and 2026-09-07, and true again by 2026-09-14. Which
+one holds today is a question with an answer, and reading it takes a minute.
+
+The local gauntlet is still not a substitute — it is `CONTRIBUTING.md`'s seven commands, now
+written to be the ones `ci.yml` runs, because for two weeks they were weaker and reported
+green on a tree CI was failing. `tests/conformance/tests/ci_parity.rs` holds them to it.
 
 ## Before a release
 

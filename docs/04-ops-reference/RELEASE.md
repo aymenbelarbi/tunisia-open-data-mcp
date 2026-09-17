@@ -97,9 +97,15 @@ treating the deleted local tag as a record.
 in front of.
 
 **But it is currently blocked too**, and by the other problem: it needs an Actions runner,
-and none has been allocated to this repository since 2026-08-06, so it has never once
+and none has been allocated to this repository since 2026-09-14, so it has never once
 executed. Both routes to a published tag are shut — the direct push by the 403, the
 workflow by the runner shortage.
+
+Runners were not absent throughout. They were gone from 2026-08-06, came back for the pushes
+of 2026-09-03, still ran a job on 2026-09-07, and were gone again by the scheduled scans of
+2026-09-14. The workflow was not dispatched during that window, so its status is unchanged
+for a reason that is now nobody's shortage: it has never been tried on a day it could have
+worked.
 
 The workflow refuses two things, both because a tag is permanent the moment it exists:
 
@@ -116,6 +122,10 @@ it would for a tag pushed by hand.
 repository failing the same way within five seconds. That is Actions refusing to
 allocate at the account level, not a fault in the workflow, but it does mean the
 design has not been exercised. Check billing before assuming otherwise.
+
+**Still untested on 2026-09-17.** Runners were allocated again between 2026-09-03 and
+2026-09-07 and nobody dispatched this workflow while they were, so the gap is no longer
+attributable to the shortage alone.
 
 **Dry run first if the workflow itself changed.** `workflow_dispatch` with
 `publish` left off takes a version and runs `verify`, `build` and `sbom` while

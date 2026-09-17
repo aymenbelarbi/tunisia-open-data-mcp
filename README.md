@@ -41,11 +41,18 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 > today. It takes one `rustup` command and a few minutes of compiling.
 >
 > **Why, since the version is prepared:** publishing a release needs a GitHub Actions
-> runner, and **none has been allocated to this repository since 2026-08-06.** Workflows
-> still trigger and still fail, within about five seconds, with no runner assigned and zero
-> billable time — which is also why the Actions tab is red and why that redness says nothing
-> about the code. Tracked in [#49](../../issues/49); the mechanics are in
+> runner, and **none has been allocated to this repository since 2026-09-14.** Runners were
+> absent from 2026-08-06, came back on 2026-09-03 and last executed a job on 2026-09-07; the
+> scheduled runs on 2026-09-14 finished in three seconds reporting `runner_id: 0` and no
+> steps at all, which is what a job that never reached a runner looks like. Tracked in
+> [#49](../../issues/49); the mechanics are in
 > [`RELEASE.md`](docs/04-ops-reference/RELEASE.md).
+>
+> **A red Actions tab here has meant two different things, and it is worth checking which.**
+> A job that never started proves nothing about the tree. A job that ran and failed proves
+> something — and on 2026-09-03, with runners allocated, CI failed on its merits and was not
+> read for two weeks. Both kinds of red are in this repository's history;
+> [`after-pushing.md`](docs/06-runbooks/after-pushing.md) is the check that tells them apart.
 >
 > Alpha describes the *distribution*, not the code. The tool surface is treated as public
 > API and versioned as one — [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md) sets
