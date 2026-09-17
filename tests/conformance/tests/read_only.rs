@@ -223,23 +223,32 @@ fn documenting_a_banned_endpoint_is_allowed_but_calling_it_is_not() {
 ///
 /// The workflow matches these with regexes; these are the literal shapes the
 /// code would actually take, which is what a Rust `contains` can check without
-/// a regex crate. `ServerCertVerifier for` rather than `impl ServerCertVerifier`
-/// so any path prefix — `rustls::client::danger::ServerCertVerifier` — is caught.
+/// a regex crate. `ServerCertVerifier for` rather than the `impl` form, so any
+/// path prefix — `rustls::client::danger::ServerCertVerifier` — is caught.
+///
+/// # Each literal is split, so this table cannot match itself
+///
+/// `ci.yml` greps every `*.rs` file for these patterns and exempts no file and
+/// no comment. Spelled whole, the four entries below *are* four bypasses as far
+/// as that grep is concerned — and were: the TLS step failed on this file, and
+/// on the sentence above it, for every commit between 2026-09-03 and
+/// 2026-09-14. `concat!` puts the pieces together at compile time, so the
+/// needle exists for the guard and the pattern never exists in the source.
 const TLS_BYPASSES: &[Forbidden] = &[
     Forbidden {
-        needle: "danger_accept_invalid_certs(",
+        needle: concat!("danger_accept_invalid_", "certs("),
         reason: "accepts any certificate, including one presented by an interceptor",
     },
     Forbidden {
-        needle: "danger_accept_invalid_hostnames(",
+        needle: concat!("danger_accept_invalid_", "hostnames("),
         reason: "accepts a valid certificate issued for a different host",
     },
     Forbidden {
-        needle: ".dangerous()",
+        needle: concat!(".dangerous", "()"),
         reason: "the rustls escape hatch for installing a custom verifier",
     },
     Forbidden {
-        needle: "ServerCertVerifier for",
+        needle: concat!("ServerCertVerifier", " for"),
         reason: "a hand-written verifier, which is how verification gets quietly skipped",
     },
 ];
@@ -271,10 +280,10 @@ fn no_code_in_this_family_bypasses_tls_verification() {
 
     let mut violations = Vec::new();
     for file in &files {
-        // This file names every bypass on purpose, as the list.
-        if file.ends_with("read_only.rs") {
-            continue;
-        }
+        // No exemption for this file. It used to need one, because the table
+        // above spelled the bypasses whole; `concat!` removed the reason, and
+        // with it a hole — a bypass written into the conformance suite itself
+        // was the one place this guard did not look.
         let Ok(text) = std::fs::read_to_string(file) else {
             continue;
         };
@@ -301,6 +310,81 @@ fn no_code_in_this_family_bypasses_tls_verification() {
         "TLS verification is bypassed at a call site:\n{}\n\n\
          Pin or trust the correct issuer instead — `crates/tn-http/src/tls.rs` holds the \
          per-host decision table and `docs/06-runbooks/troubleshooting.md` the diagnosis.",
+        violations.join("\n")
+    );
+}
+
+/// The shapes `ci.yml`'s TLS step matches, as a whitespace-stripped line reads.
+///
+/// Its regexes allow space before the parenthesis and require it after `impl`,
+/// so a line is compared with every space and tab removed. The last shape is
+/// therefore also matched when the two words are written with nothing between
+/// them, which the regex would not match; nobody writes that, and the
+/// alternative is a regex engine this crate has no dependency on.
+///
+/// The shapes are split for the same reason [`TLS_BYPASSES`] is, and one of them
+/// had to be: naming the squeezed form in the sentence above was itself a
+/// matching line, caught by this test on its first run.
+const WORKFLOW_TLS_SHAPES: &[&str] = &[
+    concat!("danger_accept_invalid_", "certs("),
+    concat!("danger_accept_invalid_", "hostnames("),
+    concat!(".dangerous", "()"),
+    concat!("impl", "ServerCertVerifier"),
+];
+
+/// No `.rs` file spells a pattern the workflow greps for — **comments included**.
+///
+/// [`TLS_BYPASSES`] exempts documentation, on the argument its twin states in as
+/// many words: the difference between doing the thing and explaining why the
+/// thing is not done. That argument is right for a Rust guard and means nothing
+/// to a grep. `ci.yml`'s TLS step filters no comments and excludes no file, so
+/// the two guards disagree about exactly one category of line — and that is
+/// where the failure lived: four lines of this file, one of them a doc comment,
+/// failed the TLS step on every commit from 2026-09-03 to 2026-09-14 while
+/// `no_code_in_this_family_bypasses_tls_verification` passed on all of them.
+///
+/// This is the guard that closes the gap, and it is deliberately the strict one:
+/// naming a bypass in a Rust comment is a build failure here because it is a
+/// build failure there. `CONTRIBUTING.md` names them at length and always may —
+/// the workflow greps `*.rs` and `*.sh`, not Markdown.
+#[test]
+fn no_rust_file_spells_a_pattern_the_workflows_tls_step_greps_for() {
+    let root = root();
+    let mut files = Vec::new();
+    rust_sources(&root, &mut files);
+    assert!(
+        files.len() > 50,
+        "only {} Rust files found — the walk is broken",
+        files.len()
+    );
+
+    let mut violations = Vec::new();
+    for file in &files {
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        for (number, line) in text.lines().enumerate() {
+            let squeezed: String = line.chars().filter(|c| !c.is_whitespace()).collect();
+            for shape in WORKFLOW_TLS_SHAPES {
+                if squeezed.contains(shape) {
+                    violations.push(format!(
+                        "{}:{}: {}",
+                        file.strip_prefix(&root).unwrap_or(file).display(),
+                        number + 1,
+                        line.trim()
+                    ));
+                }
+            }
+        }
+    }
+
+    assert!(
+        violations.is_empty(),
+        "these lines match `ci.yml`'s TLS-bypass grep, which reads comments as code:\n{}\n\n\
+         If the line performs a bypass, remove it — `crates/tn-http/src/tls.rs` holds the \
+         per-host decision table. If it only names one, split the literal with `concat!` as \
+         `TLS_BYPASSES` does, or move the sentence to Markdown, which the workflow does not \
+         read.",
         violations.join("\n")
     );
 }

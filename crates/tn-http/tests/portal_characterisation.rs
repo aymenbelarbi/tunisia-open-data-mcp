@@ -1049,6 +1049,7 @@ fn json_map(entries: &BTreeMap<&str, String>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use url::Url;
 
     fn answered(ms: u64) -> Outcome {
         Outcome::Answered(Duration::from_millis(ms))
@@ -1135,6 +1136,81 @@ mod tests {
                 tn_http::api_hosts().contains(host),
                 "`{host}` is excused from characterisation but is not on the allowlist \
                  at all; delete the excuse rather than leaving it to look like a decision"
+            );
+        }
+    }
+
+    /// The probe URL must address the host its measuring client is built for.
+    ///
+    /// `measure` builds a client from `target.host` — that host is the
+    /// allowlist entry and the rate profile the ladder runs under — and then
+    /// requests `target.probe`. Nothing held the two together. A probe pointed
+    /// somewhere else is refused mid-run by the allowlist, or, if that other
+    /// host happens to be allowlisted too, measures one portal and files the
+    /// numbers under another portal's name.
+    ///
+    /// It also parses every probe, so a malformed URL is a failing test here
+    /// rather than a portal reported as unreachable during a live run.
+    ///
+    /// This runs without `live-tests`, and that is the point. `portal` and
+    /// `probe` had no reader outside that feature, so CI — which does not pass
+    /// `--all-features` — compiled the readers out, found the fields dead and
+    /// failed the build under `-D warnings`. An `allow` would have answered the
+    /// compiler and left the table unchecked. The fields are worth reading, so
+    /// they are read.
+    #[test]
+    fn every_probe_url_addresses_the_host_its_client_is_built_for() {
+        for target in TARGETS {
+            let url = Url::parse(target.probe).unwrap_or_else(|e| {
+                panic!(
+                    "{}: `{}` is not a URL ({e}), so the ladder would fail before \
+                     reaching the portal",
+                    target.portal, target.probe
+                )
+            });
+            assert_eq!(
+                url.host_str(),
+                Some(target.host),
+                "{}: the ladder builds its client for `{}` and then requests `{}`. \
+                 The client carries that host's allowlist entry, rate profile and \
+                 retry budget, so a probe addressing a different host measures \
+                 something the policy was not written for — and the result would be \
+                 filed under `{0}` regardless.",
+                target.portal,
+                target.host,
+                target.probe
+            );
+        }
+    }
+
+    /// A portal name is the handle `TN_CHARACTERISE_PORTALS` uses, so naming one
+    /// portal must select exactly one.
+    ///
+    /// Three ways the table can break that, all invisible until a live run:
+    /// a duplicate name measures two portals and writes two fixture rows under
+    /// one key; an empty name is a portal no filter can ever reach, because a
+    /// filter with no names in it falls open to every portal rather than
+    /// closed to none (see [`is_selected`]); and a name containing a comma is
+    /// read by the filter as two names, neither of which is the portal.
+    ///
+    /// Asserting the selection itself catches all three, where checking the
+    /// strings for each defect separately would catch only the ones thought of.
+    #[test]
+    fn naming_one_portal_in_the_filter_selects_exactly_that_portal() {
+        for target in TARGETS {
+            let selected: Vec<&str> = TARGETS
+                .iter()
+                .filter(|t| is_selected(t.portal, Some(target.portal)))
+                .map(|t| t.portal)
+                .collect();
+            assert_eq!(
+                selected,
+                vec![target.portal],
+                "{PORTAL_FILTER_VAR}=`{}` selects {:?}. A name in `TARGETS` is what a \
+                 filter names and what the fixture is keyed by; it has to identify one \
+                 portal and no other.",
+                target.portal,
+                selected
             );
         }
     }

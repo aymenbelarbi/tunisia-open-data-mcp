@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+### Fixed — CI was red on every commit of 2026-09-03, on the merits, for two weeks
+
+The runners came back on 2026-09-03 and nothing noticed, so nothing read what they returned.
+**CI failed on all three platforms and stayed red.** `Format`,
+`Clippy`, `MSRV` and `Rustdoc` passed; `Test (ubuntu/macos/windows)` failed at
+`cargo test --workspace --all-targets`, `Safety guards` failed at its TLS step, and
+`Security scan` failed `cargo audit --deny warnings`. Three separate defects, each with a
+cause worth writing down:
+
+- **Dead fields under CI's feature set.** `Target::portal` and `Target::probe` in
+  `portal_characterisation.rs` were read only inside `#[cfg(feature = "live-tests")]`. CI does
+  not pass `--all-features`, so both compiled out, the fields became dead, and `-D warnings`
+  made that an error. The repair is not an `allow`: two tests now read the fields and check
+  something worth checking — that each probe URL addresses the host its measuring client is
+  built for, and that naming one portal in `TN_CHARACTERISE_PORTALS` selects exactly one.
+- **A guard whose own source matched the pattern it greps for.** `read_only.rs` stored the
+  forbidden TLS shapes as whole string literals, so the workflow's grep found four lines in
+  it — three needles and the sentence explaining the fourth. The literals are split with
+  `concat!` now, which removed the reason the guard skipped its own file, which closed a hole:
+  a bypass written into the conformance suite was the one place it did not look.
+- **Two advisories in the lockfile.** `h2` 0.4.15 → 0.4.19, past RUSTSEC-2026-0258, and
+  `chacha20` 0.10.1 → 0.10.2, off a yanked release. Both transitive; neither tool runs
+  locally, which is why `after-pushing.md` says to read the workflow result.
+
+**The reason none of it was seen is a fourth defect, and the worst of them.**
+`docs/06-runbooks/after-pushing.md` opens by saying to read the workflow result for the commit
+you just pushed. It was added that morning, second of the twelve commits, and not followed for
+any of them — the exact failure it was written about, in the session that wrote it.
+
+### Added — a TLS guard that reads comments, because the workflow's does
+
+`no_code_in_this_family_bypasses_tls_verification` exempts documentation, on the argument its
+twin states outright: the difference between doing the thing and explaining why the thing is
+not done. A grep has no such argument. The two guards therefore disagreed about exactly one
+category of line, and that category is where the failure lived — one of the four matching lines
+was a doc comment.
+
+`no_rust_file_spells_a_pattern_the_workflows_tls_step_greps_for` scans every `.rs` file with no
+comment exemption and no file exemption, comparing whitespace-stripped lines so the workflow's
+`[[:space:]]` classes are honoured. It caught its own explanatory sentence on its first run —
+writing *about* a banned shape reproduces it, which this repository keeps rediscovering.
+
 ### Changed — the branch holding the project's first seventeen days now says so
 
 `main`'s history begins **2026-08-17**. Everything before it — the initial upload, the M0–M5
