@@ -57,24 +57,46 @@ not — and that is the failure this domain invites. Concretely:
 
 ## Workflow
 
-Seven commands, and all seven run on every commit. Since 2026-08-06 no Actions runner has been
-allocated to this repository (**#49**), so this is not a pre-flight before CI — it *is* the
-verification, which is why the guards this project relies on live in `cargo test` rather
-than in workflow YAML:
+Seven commands, and all seven run on every commit. The first six are the six
+`.github/workflows/ci.yml` runs, spelled the same way and under the same `RUSTFLAGS`; the
+seventh is the documentation check `docs-check.yml` runs:
 
 ```sh
+export RUSTFLAGS="-D warnings"                     # ci.yml sets this for every job
+
 cargo fmt --all --check
-cargo test --workspace
 cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo +1.88 check --workspace --all-features      # the MSRV, pinned in Cargo.toml
-./scripts/check-docs.sh                            # index integrity, links, empty stubs
-./scripts/regenerate-inventories.sh --check        # the generated doc regions
+cargo test --workspace --all-targets
+cargo test --workspace --doc
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
+rustup run 1.88 cargo check --workspace --all-features   # the MSRV, pinned in Cargo.toml
+
+./scripts/check-docs.sh            # indexes, links, stubs, and the generated regions
 ```
 
-Run them **after every edit, prose included.** Two of them read the documentation tree and a
-third reads the doc comments, so a changelog entry has failed this suite more than once. Print each step's verdict rather
-than chaining them behind `&&` — a silent chain hid a clippy failure here once.
+**They are written to match CI exactly, because for a while they did not.** This list used
+to say `cargo test --workspace`, with no `RUSTFLAGS` and no `--all-targets`, and never ran
+the doc tests at all. CI compiles the test targets *without* `--all-features`, so a field
+read only behind a feature gate is dead code there and an error under `-D warnings` — and
+the local command compiled the same tree and said nothing. Twelve commits went out on
+2026-09-03 reported green on that basis; CI had been failing on all three platforms since
+the first of them. `tests/conformance/tests/ci_parity.rs` now fails if an invocation in
+`ci.yml` stops appearing here.
+
+It was eight commands until the same reading found the eighth was the seventh:
+`check-docs.sh` runs `./scripts/regenerate-inventories.sh --check` itself, so listing that
+separately was one command counted twice. Run it directly when you want the generator's own
+message about which region drifted.
+
+Run them **after every edit, prose included.** Two of them read the documentation tree, one
+runs the examples inside doc comments, and one denies rustdoc warnings — so a changelog
+entry has failed this suite more than once. Print each step's verdict rather than chaining
+them behind `&&` — a silent chain hid a clippy failure here once.
+
+This is a pre-flight, not a substitute for CI. Read the workflow result afterwards:
+the guards this project relies on live in `cargo test` *as well as* in workflow YAML, so
+that a commit is checked whether or not a runner is allocated — which has not been a
+hypothetical here (**#49**).
 
 Live portal tests are feature-gated **and** `#[ignore]`d. Run them deliberately, never by
 default: several portals are flaky enough to produce false failures, and they are government
@@ -82,7 +104,9 @@ websites. A unit test that names a portal host asks the policy object — the al
 rate profile, the retry budget — and never opens a socket.
 
 After pushing, read the workflow result for the commit you just pushed:
-[`docs/06-runbooks/after-pushing.md`](docs/06-runbooks/after-pushing.md).
+[`docs/06-runbooks/after-pushing.md`](docs/06-runbooks/after-pushing.md). That runbook was
+written on 2026-09-03 and not followed on 2026-09-03; the two weeks of red that followed are
+the reason the list above is now derived from `ci.yml` rather than from memory.
 
 ## Commit size, as measured rather than as wished
 

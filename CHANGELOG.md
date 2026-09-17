@@ -44,6 +44,26 @@ comment exemption and no file exemption, comparing whitespace-stripped lines so 
 `[[:space:]]` classes are honoured. It caught its own explanatory sentence on its first run —
 writing *about* a banned shape reproduces it, which this repository keeps rediscovering.
 
+### Added — the local gauntlet is now the one CI runs, and a guard holds it there
+
+The commands in `CONTRIBUTING.md` were weaker than the workflow in two ways that both mattered.
+`ci.yml` sets `RUSTFLAGS: "-D warnings"` for every job and the document set no flags; `ci.yml`
+runs `cargo test --workspace --all-targets` and the document said `cargo test --workspace`,
+which compiles the same source without the test targets CI builds. A tree that fails CI passed
+the documented gauntlet, which is how twelve commits were reported green. A third gap was
+quieter: `cargo test --workspace --doc` runs in CI and had never been run here at all.
+
+`tests/conformance/tests/ci_parity.rs` extracts every `cargo` invocation from `ci.yml` and
+fails if `CONTRIBUTING.md` does not carry it, and separately checks that the document names
+the `RUSTFLAGS` value the workflow sets. Nothing is copied into the test — a third copy is
+exactly what cannot catch the workflow moving. Proved three ways before being trusted: by
+deleting a documented command, by deleting the flag, and by adding a step to `ci.yml` that
+nothing documented.
+
+The list is seven commands rather than eight, for a reason found while checking it:
+`check-docs.sh` runs `regenerate-inventories.sh --check` itself, so listing both was one
+command counted twice.
+
 ### Changed — the branch holding the project's first seventeen days now says so
 
 `main`'s history begins **2026-08-17**. Everything before it — the initial upload, the M0–M5

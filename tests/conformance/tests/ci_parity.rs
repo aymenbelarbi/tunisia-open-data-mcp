@@ -1,0 +1,138 @@
+//! The documented gauntlet must be the one CI runs.
+//!
+//! On 2026-09-03 twelve commits were pushed and reported green on the strength
+//! of the list in `CONTRIBUTING.md`. CI failed on the first of them and on every
+//! one after, on all three platforms, and stayed red for two weeks. Nothing was
+//! wrong with the local run: it ran what the document said, and the document
+//! said something else than the workflow.
+//!
+//! The two differences were small and both decisive. `ci.yml` sets
+//! `RUSTFLAGS: "-D warnings"` for every job, and the documented command set no
+//! flags at all. `ci.yml` runs `cargo test --workspace --all-targets`, which
+//! compiles the test targets *without* `--all-features`, so a field read only
+//! behind a feature gate is dead code and, under that flag, an error; the
+//! documented `cargo test --workspace` compiled the same source and said
+//! nothing. The warning was even printed locally — once, in a build log nobody
+//! re-read.
+//!
+//! # Why this is extraction rather than a second copy
+//!
+//! The commands are read out of `ci.yml` and looked for in `CONTRIBUTING.md`.
+//! Neither string is written here. A guard that held its own list would be a
+//! third copy, and the failure it is meant to catch — the workflow moving and
+//! the document staying — is exactly the one a third copy cannot see.
+//!
+//! # One direction only, on purpose
+//!
+//! Every invocation CI runs must be documented. The reverse is not checked: a
+//! contributor is free to be told to run something CI does not, and this
+//! repository tells them to run `./scripts/check-docs.sh`, which no `ci.yml` job
+//! executes. What must never happen again is a required check that nobody is
+//! told about.
+
+#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+use tn_conformance::{collapse_whitespace, root};
+
+/// The workflow whose invocations are binding, and the document that must carry
+/// them.
+const WORKFLOW: &str = ".github/workflows/ci.yml";
+const CONTRIBUTING: &str = "CONTRIBUTING.md";
+
+/// Every `run:` step in `ci.yml` whose command is a `cargo` invocation.
+///
+/// Returned with the environment prefix intact — `RUSTDOCFLAGS="-D warnings"
+/// cargo doc …` is one string, because the flag is half of what that step
+/// checks and a document that omitted it would be documenting a weaker command
+/// under the same name.
+///
+/// Multi-line `run: |` blocks are skipped by construction: their first line is
+/// empty after `run:`, and the shell inside them holds the three safety-guard
+/// greps, which are checked by `read_only.rs` rather than by being retyped into
+/// a contributor's terminal.
+fn cargo_invocations(workflow: &str) -> Vec<String> {
+    workflow
+        .lines()
+        .filter_map(|line| {
+            let trimmed = line.trim_start().trim_start_matches("- ").trim_start();
+            let command = trimmed.strip_prefix("run:")?.trim();
+            let bare = command
+                .split_once(char::is_whitespace)
+                .filter(|(first, _)| first.contains('='))
+                .map_or(command, |(_, rest)| rest.trim_start());
+            bare.starts_with("cargo ").then(|| command.to_owned())
+        })
+        .collect()
+}
+
+#[test]
+fn every_cargo_invocation_ci_runs_is_one_contributing_tells_you_to_run() {
+    let root = root();
+    let workflow = std::fs::read_to_string(root.join(WORKFLOW)).expect("ci.yml is readable");
+    let guide =
+        collapse_whitespace(&std::fs::read_to_string(root.join(CONTRIBUTING)).expect("guide"));
+
+    let invocations = cargo_invocations(&workflow);
+    assert!(
+        invocations.len() >= 4,
+        "only {} cargo invocations parsed out of {WORKFLOW} — the parse is broken, and a \
+         guard that reads nothing agrees with everything. Parsed: {invocations:?}",
+        invocations.len()
+    );
+
+    let missing: Vec<&String> = invocations
+        .iter()
+        .filter(|command| !guide.contains(&collapse_whitespace(command)))
+        .collect();
+
+    assert!(
+        missing.is_empty(),
+        "{CONTRIBUTING} does not tell a contributor to run what CI requires:\n  {}\n\n\
+         A local gauntlet that is weaker than CI reports green on a commit CI will fail — \
+         which is what happened on 2026-09-03, for two weeks and twelve commits. Add the \
+         command to the Workflow section exactly as {WORKFLOW} spells it, or, if a prefix \
+         is needed to pin a toolchain, so that the workflow's spelling is contained in it.",
+        missing
+            .iter()
+            .map(|c| c.as_str())
+            .collect::<Vec<_>>()
+            .join("\n  ")
+    );
+}
+
+#[test]
+fn the_documented_gauntlet_carries_the_flag_ci_sets_for_every_job() {
+    let root = root();
+    let workflow = std::fs::read_to_string(root.join(WORKFLOW)).expect("ci.yml is readable");
+    let guide =
+        collapse_whitespace(&std::fs::read_to_string(root.join(CONTRIBUTING)).expect("guide"));
+
+    // The whole `env:` value, quotes included, so a change from `-D warnings`
+    // to anything else has to be reflected rather than silently tolerated.
+    let flags = workflow
+        .lines()
+        .find_map(|line| {
+            let trimmed = line.trim();
+            trimmed
+                .strip_prefix("RUSTFLAGS:")
+                .map(|value| value.trim().trim_matches('"').to_owned())
+        })
+        .expect("ci.yml sets RUSTFLAGS at the workflow level; if that moved, this must follow");
+
+    assert!(
+        !flags.is_empty(),
+        "{WORKFLOW} sets RUSTFLAGS to nothing, which is not a state this guard can read"
+    );
+    // Collapsed on both sides: the comparison is against a lowercased,
+    // whitespace-normalised copy of the document, so the needle has to make the
+    // same trip. Formatting it raw silently never matches, which is the failure
+    // shape this whole file exists to stop.
+    let declared = collapse_whitespace(&format!("RUSTFLAGS=\"{flags}\""));
+    assert!(
+        guide.contains(&declared),
+        "{WORKFLOW} runs every job with RUSTFLAGS=\"{flags}\" and {CONTRIBUTING} does not \
+         mention it. The commands then match CI and the compiler does not: a warning is a \
+         warning locally and an error there, which is precisely how a dead field compiled \
+         clean on a developer's machine and failed on all three CI platforms."
+    );
+}
