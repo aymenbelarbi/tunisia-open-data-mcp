@@ -46,7 +46,7 @@ names, and what did not.
 - 07-reference/REVERIFY-2026-08-17.md — every "dead / unreachable / empty / no API" claim in
   the above, re-tested sixteen days later. **13 refuted, 18 partly wrong.** Read it with
   RECON, not instead of it
-- 07-reference/AUDIT-2026-11-27.md — the read-only whole-repository audit of 2026-11-27: 200 findings with evidence, each assigned to one roadmap milestone (M7–M21)
+- 07-reference/AUDIT-2026-11-27.md — the read-only whole-repository audit of 2026-11-27, and the first CI verdict on main since August that followed it: 203 findings with evidence, each assigned to one roadmap milestone (M7–M21)
 - 07-reference/portal-matrix.md — the M0 portal comparison; superseded by
   `04-ops-reference/PORTAL-MATRIX.md`, kept for its dated first-contact record
 - 07-reference/endpoint-catalog.md — every endpoint probed, with verdicts

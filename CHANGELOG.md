@@ -7,9 +7,10 @@
 `docs/07-reference/AUDIT-2026-11-27.md` records a read-only audit of the tree as it stands at
 `f2901cd`: seven dimensions examined in parallel (security and supply chain; CI and release;
 MCP protocol and distribution; tool surface and portal reality; code and tests; documentation;
-issue hygiene), plus what was found while re-checking them by hand. Each of its 200 findings
+issue hygiene), plus what was found while re-checking them by hand. Each of its findings
 cites a file and line, a command and its output, or a workflow run, and each is assigned to
-exactly one roadmap milestone, M7 to M21, tracked as GitHub issues.
+exactly one roadmap milestone, M7 to M21, tracked as GitHub issues #69 to #83 under the
+roadmap tracker #67.
 
 It is recorded here because what it found is not a backlog of polish. The Security scan has
 failed on every real-runner run since 2026-09-02 and nothing alerted; `main` has had no CI
@@ -23,6 +24,16 @@ automated adversarial pass over the findings, both stopped by usage limits. Ever
 roadmap issues state as fact was re-checked by hand instead, and the document lists those
 checks. Files the findings propose but that do not exist yet are written as new files with
 their destination, so the path guards keep meaning what they say.
+
+The audit's own commit then got the first CI verdict on `main` since 2026-08-06, run
+46073930763, with real runners on every job, and the document now records it. The predicted
+safety-guard failure happened. So did two failures nobody predicted, because they cannot
+happen on Linux. On macOS, the derived-docs generator passes a multi-line region through
+`awk -v`, which the BWK awk macOS ships refuses (AUD-02). On Windows, five conformance test
+files run `bash` by bare name and get nothing back (AUD-03). Neither leg's verdict is complete:
+`cargo test` stops at the first failing test binary, so macOS started 24 of the 54 that Ubuntu
+ran and Windows 17 (AUD-04). All three are M7 work. The Security scan on the same commit
+reports the same 28 vulnerabilities as the week before.
 
 ### Fixed — CI was red on every commit of 2026-09-03, on the merits, for two weeks
 
