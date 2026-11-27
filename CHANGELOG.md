@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Added — a whole-repository audit, and the roadmap built from it
+
+`docs/07-reference/AUDIT-2026-11-27.md` records a read-only audit of the tree as it stands at
+`f2901cd`: seven dimensions examined in parallel (security and supply chain; CI and release;
+MCP protocol and distribution; tool surface and portal reality; code and tests; documentation;
+issue hygiene), plus what was found while re-checking them by hand. Each of its 200 findings
+cites a file and line, a command and its output, or a workflow run, and each is assigned to
+exactly one roadmap milestone, M7 to M21, tracked as GitHub issues.
+
+It is recorded here because what it found is not a backlog of polish. The Security scan has
+failed on every real-runner run since 2026-09-02 and nothing alerted; `main` has had no CI
+verdict since 2026-08-06; the first CI run will fail on a safety-guard step that matches its
+own conformance test; a 1,531-byte workbook aborts a server process; and half of the drift
+report's "unreachable" entries were a regex matching a success message. None of that is fixed
+by this entry — it is the record the fixes will cite.
+
+Two parts did not complete and the document says so: the state-of-the-art comparison, and an
+automated adversarial pass over the findings, both stopped by usage limits. Every claim the
+roadmap issues state as fact was re-checked by hand instead, and the document lists those
+checks. Files the findings propose but that do not exist yet are written as new files with
+their destination, so the path guards keep meaning what they say.
+
 ### Fixed — CI was red on every commit of 2026-09-03, on the merits, for two weeks
 
 The runners came back on 2026-09-03 and nothing noticed, so nothing read what they returned.
