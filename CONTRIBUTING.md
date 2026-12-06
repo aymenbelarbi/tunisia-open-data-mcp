@@ -66,8 +66,8 @@ export RUSTFLAGS="-D warnings"                     # ci.yml sets this for every 
 
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo test --workspace --all-targets
-cargo test --workspace --doc
+cargo test --workspace --all-targets --no-fail-fast
+cargo test --workspace --doc --no-fail-fast
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 rustup run 1.88 cargo check --workspace --all-features   # the MSRV, pinned in Cargo.toml
 

@@ -136,3 +136,41 @@ fn the_documented_gauntlet_carries_the_flag_ci_sets_for_every_job() {
          clean on a developer's machine and failed on all three CI platforms."
     );
 }
+
+/// Every `cargo test` CI runs carries `--no-fail-fast`.
+///
+/// Without it cargo stops at the first test binary that fails and never starts
+/// the rest, so a red leg reports one failure and hides every other. On
+/// 2026-11-27 the first CI verdict on `main` in months (run 46073930763)
+/// started 24 of the 54 test binaries on macOS and 17 on Windows, each leg
+/// halted by a different first failure; what the other binaries would have
+/// said on those platforms was simply unknown.
+///
+/// The parity test above cannot see this flag going missing from `ci.yml`:
+/// the document's longer command still contains the workflow's shorter one.
+#[test]
+fn every_cargo_test_ci_runs_reports_every_failure_not_only_the_first() {
+    let workflow = std::fs::read_to_string(root().join(WORKFLOW)).expect("ci.yml is readable");
+    let tests: Vec<String> = cargo_invocations(&workflow)
+        .into_iter()
+        .filter(|command| command.starts_with("cargo test"))
+        .collect();
+    assert!(
+        tests.len() >= 2,
+        "expected the unit/integration and doc-test invocations in {WORKFLOW}, parsed {tests:?}"
+    );
+    let stopping: Vec<&String> = tests
+        .iter()
+        .filter(|command| !command.split_whitespace().any(|w| w == "--no-fail-fast"))
+        .collect();
+    assert!(
+        stopping.is_empty(),
+        "{WORKFLOW} runs `cargo test` without `--no-fail-fast`:\n  {}\n\nThe first failing \
+         test binary then hides every later one on that platform.",
+        stopping
+            .iter()
+            .map(|c| c.as_str())
+            .collect::<Vec<_>>()
+            .join("\n  ")
+    );
+}

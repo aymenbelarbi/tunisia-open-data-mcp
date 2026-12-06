@@ -138,8 +138,14 @@ jobs:
       # feature-gated: several portals are measurably flaky (registre returned
       # 502 on ~10 consecutive attempts, interieur resets TCP connections), so
       # live checks in required CI would produce false failures.
-      - run: cargo test --workspace --all-targets
-      - run: cargo test --workspace --doc
+      #
+      # `--no-fail-fast` because without it cargo stops at the first test
+      # binary that fails, and every later one is never run. The first verdict
+      # on main in months (run 46073930763, 2026-11-27) started 24 of 54 test
+      # binaries on macOS and 17 on Windows: each leg reported one failure and
+      # hid the rest, so getting a leg green took one CI round per failing file.
+      - run: cargo test --workspace --all-targets --no-fail-fast
+      - run: cargo test --workspace --doc --no-fail-fast
 
   doc:
     name: Rustdoc

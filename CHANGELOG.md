@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed — a red CI leg reported its first failure and hid the rest (AUD-04)
+
+`ci.yml` ran `cargo test` without `--no-fail-fast`, so cargo stopped at the first test binary
+that failed. On the first CI verdict on `main` in months (run 46073930763), macOS started 24
+of the 54 test binaries Ubuntu ran and Windows 17. Each leg named one failure, and what the
+rest would have said on those platforms was unknown. Both `cargo test` steps, and the
+documented gauntlet, now carry the flag. `ci_parity.rs` fails if either step loses it; the
+existing parity test already fails if the document does.
+
 ### Added — a whole-repository audit, and the roadmap built from it
 
 `docs/07-reference/AUDIT-2026-11-27.md` records a read-only audit of the tree as it stands at
