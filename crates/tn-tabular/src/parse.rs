@@ -140,9 +140,22 @@ fn parse_workbook(
 
     let (sheet_name, rows, dropped_columns) = match format {
         TabularFormat::Xls => {
-            let mut wb = calamine::Xls::new(cursor).map_err(|e| TabularError::Malformed {
-                format,
-                detail: e.to_string(),
+            // `Xls` expands every sheet when it opens, before a row cap here can apply, and
+            // calamine's own ceiling is 100 million cells. Passing `max_cells` down is the
+            // only point at which a far-flung cell in an XLS can be refused cheaply.
+            let mut options = calamine::XlsOptions::default();
+            options.max_cells = limits.max_cells;
+            let mut wb = calamine::Xls::new_with_options(cursor, options).map_err(|e| match e {
+                calamine::XlsError::CellLimitExceeded { requested, max } => {
+                    TabularError::WorkbookTooLarge {
+                        cells_spanned: requested,
+                        max_cells: max,
+                    }
+                }
+                other => TabularError::Malformed {
+                    format,
+                    detail: other.to_string(),
+                },
             })?;
             read_first_sheet(&mut wb, format, limits)?
         }
@@ -151,11 +164,18 @@ fn parse_workbook(
                 format,
                 detail: e.to_string(),
             })?;
-            read_first_sheet(&mut wb, format, limits)?
+            let sheet = read_first_xlsx_sheet(&mut wb, format, limits)?;
+            return build_table(
+                sheet.rows,
+                Some(sheet.name),
+                limits,
+                sheet.dropped_columns,
+                sheet.rows_cut,
+            );
         }
     };
 
-    build_table(rows, Some(sheet_name), limits, dropped_columns)
+    build_table(rows, Some(sheet_name), limits, dropped_columns, false)
 }
 
 /// Read the first sheet that actually contains rows.
@@ -224,6 +244,127 @@ where
         if !rows.is_empty() {
             return Ok((name, rows, dropped_columns));
         }
+    }
+
+    Err(TabularError::Malformed {
+        format,
+        detail: "workbook contained no sheet with rows".to_owned(),
+    })
+}
+
+/// One worksheet as read: its name, its rows, and what the caps left out.
+struct SheetRead {
+    name: String,
+    rows: Vec<Vec<Cell>>,
+    /// Some cell lay past `max_columns` and was not kept.
+    dropped_columns: bool,
+    /// Rows past the row budget exist and were not kept.
+    rows_cut: bool,
+}
+
+/// Read the first XLSX sheet that has rows, cell by cell.
+///
+/// # Why not `worksheet_range`
+///
+/// `worksheet_range` builds a dense `Range` over the bounding box of every cell the sheet
+/// names, before any row or column cap here can apply. A 1,531-byte workbook holding only
+/// `A1` and `XFD1048576` made calamine ask for 512 GiB, and the process aborted (exit 134):
+/// reproduced on calamine 0.36.1 and on 0.38.0, so no upgrade fixed it (SEC-01, CODE-01).
+/// The bounding box is attacker-chosen; the cells present are bounded by the uncompressed
+/// size the archive check already enforces.
+///
+/// So the cells are streamed with `worksheet_cells_reader` and kept sparse. Columns past
+/// `max_columns` and rows past the row budget are never stored. Only then is the kept region
+/// densified, and only if its area fits [`IngestLimits::max_cells`]: a sheet whose few cells
+/// span a vast grid is refused as [`TabularError::SheetTooSparse`] instead of allocated.
+fn read_first_xlsx_sheet(
+    workbook: &mut calamine::Xlsx<Cursor<Vec<u8>>>,
+    format: TabularFormat,
+    limits: &IngestLimits,
+) -> Result<SheetRead, TabularError> {
+    let names: Vec<String> = workbook.sheet_names().to_vec();
+    if names.is_empty() {
+        return Err(TabularError::NoSuchSheet { requested: None });
+    }
+    let max_columns = u32::try_from(limits.max_columns).unwrap_or(u32::MAX);
+    let budget = u32::try_from(row_budget(limits)).unwrap_or(u32::MAX);
+
+    for name in names {
+        let Ok(mut reader) = workbook.worksheet_cells_reader(&name) else {
+            continue;
+        };
+        // row -> (column, cell), only for cells that hold something.
+        let mut sparse: std::collections::BTreeMap<u32, Vec<(u32, Cell)>> =
+            std::collections::BTreeMap::new();
+        let mut first_row: Option<u32> = None;
+        let mut dropped_columns = false;
+        let mut truncated_rows = false;
+        loop {
+            let next = reader.next_cell().map_err(|e| TabularError::Malformed {
+                format,
+                detail: e.to_string(),
+            })?;
+            let Some(cell) = next else { break };
+            let (row, column) = cell.get_position();
+            let value = convert_cell(&Data::from(cell.get_value().clone()), limits);
+            if value.is_null() {
+                continue;
+            }
+            if column >= max_columns {
+                dropped_columns = true;
+                continue;
+            }
+            let first = *first_row.get_or_insert(row);
+            // Rows are counted from the first row that holds anything, so leading blank
+            // rows are skipped as they always were, and cost nothing.
+            if row.saturating_sub(first) >= budget {
+                truncated_rows = true;
+                continue;
+            }
+            sparse.entry(row).or_default().push((column, value));
+        }
+        let Some(first) = first_row else { continue };
+        let last = sparse.keys().next_back().copied().unwrap_or(first);
+        let width = sparse
+            .values()
+            .flat_map(|cells| cells.iter().map(|(column, _)| *column))
+            .max()
+            .map_or(0, |c| c.saturating_add(1));
+        let height = last.saturating_sub(first).saturating_add(1);
+        let area = u64::from(height).saturating_mul(u64::from(width));
+        let present: usize = sparse.values().map(Vec::len).sum();
+        if area > u64::try_from(limits.max_cells).unwrap_or(u64::MAX) {
+            return Err(TabularError::SheetTooSparse {
+                sheet: name,
+                cells_present: present,
+                rows_spanned: height,
+                columns_spanned: width,
+                max_cells: limits.max_cells,
+            });
+        }
+        let width = usize::try_from(width).unwrap_or(usize::MAX);
+        let mut rows: Vec<Vec<Cell>> = Vec::with_capacity(usize::try_from(height).unwrap_or(0));
+        for row in first..=last {
+            let mut cells = vec![Cell::Null; width];
+            if let Some(present) = sparse.remove(&row) {
+                for (column, value) in present {
+                    if let Some(slot) = usize::try_from(column).ok().and_then(|c| cells.get_mut(c))
+                    {
+                        *slot = value;
+                    }
+                }
+            }
+            rows.push(cells);
+        }
+        // Rows past the budget were never stored, so `build_table` is told the table was
+        // cut rather than left to infer it from a row count padded with blank rows, which
+        // would be the dense allocation over again.
+        return Ok(SheetRead {
+            name,
+            rows,
+            dropped_columns,
+            rows_cut: truncated_rows,
+        });
     }
 
     Err(TabularError::Malformed {
@@ -361,7 +502,7 @@ fn parse_delimited(
         rows.push(cells);
     }
 
-    build_table(rows, None, limits, dropped_columns)
+    build_table(rows, None, limits, dropped_columns, false)
 }
 
 /// Decode bytes to text, stripping a BOM and falling back for legacy encodings.
@@ -426,11 +567,15 @@ fn decode_text(data: &[u8]) -> String {
     fallback.into_owned()
 }
 
+/// `rows_cut` says the reader stopped before the end of the sheet. Readers that keep the
+/// row budget's extra row leave it `false`, and truncation is inferred from the count; the
+/// streaming XLSX reader stores no rows past the budget, so it says so instead.
 fn build_table(
     mut rows: Vec<Vec<Cell>>,
     sheet_name: Option<String>,
     limits: &IngestLimits,
     dropped_columns: bool,
+    rows_cut: bool,
 ) -> Result<TabularTable, TabularError> {
     if rows.is_empty() {
         return Err(TabularError::Empty);
@@ -465,7 +610,7 @@ fn build_table(
         }
     };
 
-    let truncated = data_rows.len() > limits.max_rows;
+    let truncated = rows_cut || data_rows.len() > limits.max_rows;
     data_rows.truncate(limits.max_rows);
 
     let width = columns_names

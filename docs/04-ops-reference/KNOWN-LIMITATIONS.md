@@ -168,6 +168,23 @@ catalog is dominated by files: XLSX 1,212 · CSV 1,203 · XLS 492 · PDF 419. Ag
 better at 62%. Tools must check per resource and degrade to file reading or a download
 link. PDFs are read by `read_pdf_resource` — see above for the 4% that cannot be.
 
+### A spreadsheet spanning more than five million cells is refused
+
+`read_tabular_resource` expands a sheet into a grid of rows by columns, and refuses one whose
+grid would exceed 5,000,000 cells (`tn_tabular::IngestLimits::max_cells`, 120 MB of cells).
+The cap exists for hostile files: a 1,531-byte XLSX holding `A1` and `XFD1048576` names a
+grid of 17 billion cells, and before 2026-12-07 it aborted the process (SEC-01). A genuine
+table can reach it too. 100,000 rows and a header, 50 columns wide, is 5,000,050 cells and
+is refused as `budget_exceeded` with the sheet's span; the user is pointed at the download
+URL. The largest real workbook in the fixtures is 63 rows by 12 columns.
+
+XLSX is streamed, so the cap applies per sheet and after the row and column caps: a cell
+past column 512, or more than 100,002 rows below the first occupied row, is dropped and
+reported, not spanned. Legacy XLS has no
+streaming reader. calamine expands every sheet when the file is opened, so for XLS the cap
+covers all sheets together and counts the blanks inside each sheet's span (BIFF8 itself
+stops at 65,536 by 256). A workbook past it is refused before any row is read.
+
 ### Three CKAN versions, two of which do not report their version
 2.5.3 (openculture) / 2.9.7 (data.gov.tn) / 2.10.4 (agridata). `status_show` omits
 `ckan_version` on agridata and transport. Capability detection at runtime is required.

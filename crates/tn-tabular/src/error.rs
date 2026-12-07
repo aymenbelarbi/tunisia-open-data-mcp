@@ -60,4 +60,43 @@ pub enum TabularError {
     /// The file parsed but contained no rows at all.
     #[error("input contained no rows")]
     Empty,
+
+    /// A worksheet's cells span a grid larger than [`crate::IngestLimits::max_cells`].
+    ///
+    /// A workbook places cells by address, so a handful of cells can span a million rows.
+    /// Expanding that span is the allocation a hostile file controls; the cells actually
+    /// present are not.
+    #[error(
+        "sheet `{sheet}` holds {cells_present} cell(s) spread over {rows_spanned} row(s) by \
+         {columns_spanned} column(s), more than the {max_cells}-cell grid this server expands"
+    )]
+    SheetTooSparse {
+        /// The worksheet's name, as the workbook gives it.
+        sheet: String,
+        /// Cells that hold a value.
+        cells_present: usize,
+        /// Rows from the first to the last occupied row, after the row cap.
+        rows_spanned: u32,
+        /// Columns up to the last occupied one, after the column cap.
+        columns_spanned: u32,
+        /// The limit it exceeded.
+        max_cells: usize,
+    },
+
+    /// An XLS workbook's sheets span more cells than [`crate::IngestLimits::max_cells`].
+    ///
+    /// Legacy XLS has no streaming reader: calamine expands every sheet of the workbook
+    /// when the file is opened, so the cap is checked there, over all sheets together and
+    /// counting the blank cells inside each sheet's span. No sheet name is reported because
+    /// none has been read yet.
+    #[error(
+        "workbook's sheets span {cells_spanned} cell(s), blanks included, more than the \
+         {max_cells}-cell grid this server expands"
+    )]
+    WorkbookTooLarge {
+        /// Cells the workbook's sheets span, as calamine counted them at open.
+        cells_spanned: usize,
+        /// The limit it exceeded.
+        max_cells: usize,
+    },
 }

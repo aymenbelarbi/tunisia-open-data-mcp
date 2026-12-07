@@ -42,11 +42,12 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 >
 > **What stands between this and a first release** is tracked in the open rather than in
 > this banner: the release prerequisites in [#55](../../issues/55), and the plan in the
-> [roadmap](../../issues/67). First comes a CI run that is green on Linux, macOS and Windows,
-> with the security advisories cleared ([M7](../../issues/69)), then a server that a hostile
-> file cannot take down ([M8](../../issues/70)). Whether Actions runners are available is not
-> written here: it changed four times in three months, and every dated sentence about it went
-> false. The Actions tab is the record, and
+> [roadmap](../../issues/67). The first step, CI green on Linux, macOS and Windows with the
+> security advisories cleared ([M7](../../issues/69)), was reached at commit `9185209`. Next is
+> a server that a hostile file cannot take down ([M8](../../issues/70)): the two workbooks that
+> aborted it are now refused, and PDF and call-level containment remain. Whether Actions
+> runners are available is not written here: it changed four times in three months, and every
+> dated sentence about it went false. The Actions tab is the record, and
 > [`after-pushing.md`](docs/06-runbooks/after-pushing.md) is how to read it.
 >
 > **A red Actions tab here has meant two different things, and it is worth checking which.**

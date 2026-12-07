@@ -25,6 +25,19 @@ pub struct IngestLimits {
     pub max_columns: usize,
     /// Longest single cell value kept, in bytes.
     pub max_cell_bytes: usize,
+    /// Largest grid a worksheet may be expanded into: rows spanned times columns spanned,
+    /// after the row and column caps.
+    ///
+    /// A workbook names its cells by position, so a file holding two cells can span the
+    /// whole sheet. Expanding that span is what aborted the process on a 1,531-byte XLSX
+    /// (SEC-01). An XLSX sheet whose span exceeds this is refused as
+    /// [`crate::TabularError::SheetTooSparse`] rather than allocated. Legacy XLS expands
+    /// every sheet when it opens, so there the cap covers all sheets together and a
+    /// workbook past it is [`crate::TabularError::WorkbookTooLarge`].
+    ///
+    /// A dense table can reach it too: 100,000 rows and a header, 50 columns wide, is
+    /// 5,000,050 cells, and is refused rather than read. `KNOWN-LIMITATIONS.md` records it.
+    pub max_cells: usize,
 }
 
 impl Default for IngestLimits {
@@ -39,6 +52,10 @@ impl Default for IngestLimits {
             max_rows: 100_000,
             max_columns: 512,
             max_cell_bytes: 32 * 1024,
+            // 120 MB of cells at 24 bytes each, where the far-cell file asked for
+            // 512 GiB. It admits 100,000 rows and a header up to 49 columns wide; the
+            // largest real workbook in fixtures/, ANGED's inventory, is 63 rows by 12.
+            max_cells: 5_000_000,
         }
     }
 }

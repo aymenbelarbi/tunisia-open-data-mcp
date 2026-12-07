@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Security — a 1.5 KB workbook no longer aborts the server (SEC-01, CODE-01)
+
+XLSX sheets were read with calamine's `worksheet_range`, which allocates the dense bounding
+box of every cell a sheet names before any cap here applies. A 1,531-byte workbook holding
+`A1` and `XFD1048576` asked for 512 GiB and aborted the process. That reproduced on calamine
+0.36.1 and on 0.38.0, so no upgrade fixed it. XLSX is now streamed cell by cell
+(`worksheet_cells_reader`) and kept sparse. Cells past the column cap and rows past the row
+budget are never stored, and the kept region is expanded only if its area fits the new
+`IngestLimits::max_cells`: 5 million cells, 120 MB at 24 bytes a cell. Otherwise the sheet is
+refused as `TabularError::SheetTooSparse`, which reaches the model as a `budget_exceeded` tool
+error that names the sheet and its span. The audit's two reproductions are now tests. The
+far-cell file parses as the one cell inside the caps, and reports the dropped column. `A1` plus
+`SR100000`, which cost 2.7 GB through the old path, is refused at once. Both fail on the old
+path.
+
+Legacy XLS has no streaming reader: calamine expands every sheet when the file is opened, and
+its own ceiling is 100 million cells. XLS is now opened with `max_cells` passed down, and a
+workbook past it is refused as the new `TabularError::WorkbookTooLarge`.
+`fixtures/far-cell.xls`, 5,632 bytes with `A1`, `A2` and `IV65536`, cost the whole
+65,536 × 256 grid before; it is now refused at open, and parses when the cap admits it.
+
+The cap also refuses a genuine table larger than 5 million cells (100,000 rows and a header,
+50 columns wide, is 5,000,050). `KNOWN-LIMITATIONS.md` records that, and the tool error tells
+the model to give the user the download URL. A failing tabular test now prints the table's
+size instead of the table, after one break-it run printed 64 MB.
+
 ### Documentation — what was flagged, what reached this code, and what closed it (SEC-07)
 
 `SECURITY-MODEL.md` gains *Advisories closed on 2026-12-07*: all 31, by crate, with the audit's

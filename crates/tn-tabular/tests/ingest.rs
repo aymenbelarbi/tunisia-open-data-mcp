@@ -11,7 +11,9 @@
 
 use std::io::Write as _;
 
-use tn_tabular::{Cell, HeaderConfidence, IngestLimits, TabularError, TabularFormat, parse};
+use tn_tabular::{
+    Cell, HeaderConfidence, IngestLimits, TabularError, TabularFormat, TabularTable, parse,
+};
 
 const ANGED_XLSX: &[u8] = include_bytes!("../../../fixtures/xlsx/inventaire_ANGED.xlsx");
 const AGRIDATA_CSV: &[u8] = include_bytes!("../../../fixtures/csv/agridata_sample.csv");
@@ -409,4 +411,154 @@ fn columns_past_the_cap_are_reported_rather_than_dropped_in_silence() {
         !table.dropped_columns,
         "a file inside the cap must not claim columns were dropped"
     );
+}
+
+/// A minimal valid XLSX whose one sheet holds `A1` and one other cell, at `far_cell`.
+///
+/// The audit's reproduction (SEC-01, CODE-01), kept here as the regression test.
+fn two_cell_workbook(far_cell: &str) -> Vec<u8> {
+    let mut buf = std::io::Cursor::new(Vec::new());
+    {
+        let mut w = zip::ZipWriter::new(&mut buf);
+        let opts = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
+        let sheet = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>h</t></is></c></row><row r="2"><c r="{far_cell}"><v>1</v></c></row></sheetData></worksheet>"#
+        );
+        let parts: [(&str, String); 5] = [
+            (
+                "[Content_Types].xml",
+                r#"<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>"#.to_owned(),
+            ),
+            (
+                "_rels/.rels",
+                r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>"#.to_owned(),
+            ),
+            (
+                "xl/workbook.xml",
+                r#"<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>"#.to_owned(),
+            ),
+            (
+                "xl/_rels/workbook.xml.rels",
+                r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>"#.to_owned(),
+            ),
+            ("xl/worksheets/sheet1.xml", sheet),
+        ];
+        for (name, body) in parts {
+            w.start_file(name, opts).unwrap();
+            w.write_all(body.as_bytes()).unwrap();
+        }
+        w.finish().unwrap();
+    }
+    buf.into_inner()
+}
+
+/// Two cells at opposite corners of the sheet cost two cells, not the grid between them.
+///
+/// `A1` and `XFD1048576` is a 1.5 KB file whose bounding box is the whole sheet:
+/// 17,179,869,184 cells. Through `worksheet_range`, calamine asked for 512 GiB and the
+/// process aborted (exit 134), on 0.36.1 and on 0.38.0 alike. Restoring that path makes this
+/// test abort the test binary, which is the failure it exists to catch.
+#[test]
+fn a_far_cell_is_dropped_without_allocating() {
+    let file = two_cell_workbook("XFD1048576");
+    assert!(
+        file.len() < 4096,
+        "the reproduction is {} bytes",
+        file.len()
+    );
+    let result = parse(&file, TabularFormat::Xlsx, &IngestLimits::default());
+    // XFD is column 16,384, past the column cap, so that cell is dropped rather than
+    // spanned; what is left is A1 alone, which parses.
+    let table = match result {
+        Ok(table) => table,
+        Err(e) => panic!("with the far column dropped, A1 alone remains; got {e}"),
+    };
+    assert!(
+        table.dropped_columns,
+        "the dropped far column must be reported"
+    );
+}
+
+/// A sheet whose few cells span a large grid inside the caps is refused, cheaply.
+///
+/// `A1` and `SR100000` sit inside both caps (column 512, row 100,000), so neither cap drops
+/// anything and the span is 100,000 by 512: 51 million cells, which cost 2.7 GB and three
+/// seconds through `worksheet_range`. Two cells should cost what two cells cost.
+#[test]
+fn a_sparse_sheet_costs_what_it_contains() {
+    let file = two_cell_workbook("SR100000");
+    let started = std::time::Instant::now();
+    let result = parse(&file, TabularFormat::Xlsx, &IngestLimits::default());
+    let elapsed = started.elapsed();
+    match result {
+        Err(TabularError::SheetTooSparse {
+            cells_present,
+            rows_spanned,
+            columns_spanned,
+            ..
+        }) => {
+            assert_eq!(cells_present, 2);
+            assert_eq!(rows_spanned, 100_000);
+            assert_eq!(columns_spanned, 512);
+        }
+        other => panic!("expected SheetTooSparse, got {}", outcome(&other)),
+    }
+    assert!(
+        elapsed < std::time::Duration::from_secs(2),
+        "refusing a two-cell sheet took {elapsed:?}; it is expanding the grid first"
+    );
+}
+
+/// Legacy XLS has no streaming reader, so its grid is capped where calamine builds it.
+///
+/// `fixtures/far-cell.xls` is 5,632 bytes: `A1`, `A2` and `IV65536`, the last cell BIFF8 can
+/// address, written by xlwt 1.3.0. `Xls` expands every sheet when the file is opened, and
+/// calamine's own default cap is 100 million cells, so this file used to cost the whole
+/// 65,536 by 256 grid (16.7 million cells) before a row of it was read. Opening with
+/// [`IngestLimits::max_cells`] passed down refuses it instead.
+#[test]
+fn an_xls_spanning_the_grid_is_refused_at_open() {
+    let file = include_bytes!("../fixtures/far-cell.xls");
+    let started = std::time::Instant::now();
+    let result = parse(file, TabularFormat::Xls, &IngestLimits::default());
+    let elapsed = started.elapsed();
+    match result {
+        Err(TabularError::WorkbookTooLarge {
+            cells_spanned,
+            max_cells,
+        }) => {
+            assert_eq!(cells_spanned, 65_536 * 256);
+            assert_eq!(max_cells, IngestLimits::default().max_cells);
+        }
+        other => panic!("expected WorkbookTooLarge, got {}", outcome(&other)),
+    }
+    assert!(
+        elapsed < std::time::Duration::from_secs(2),
+        "refusing a three-cell XLS took {elapsed:?}; it is expanding the grid first"
+    );
+}
+
+/// The same file parses when the cap admits its grid: the cap is the only thing refusing it.
+#[test]
+fn an_xls_within_the_cap_still_parses() {
+    let file = include_bytes!("../fixtures/far-cell.xls");
+    let limits = IngestLimits {
+        max_cells: 65_536 * 256,
+        ..IngestLimits::default()
+    };
+    let table = parse(file, TabularFormat::Xls, &limits).expect("within the cap it parses");
+    assert_eq!(table.columns.first().map(|c| c.name.as_str()), Some("h"));
+}
+
+/// A parse result, summarised: a failing test must not print a 16-million-cell table.
+fn outcome(result: &Result<TabularTable, TabularError>) -> String {
+    match result {
+        Ok(table) => format!(
+            "Ok: {} row(s) by {} column(s)",
+            table.rows.len(),
+            table.columns.len()
+        ),
+        Err(e) => format!("Err: {e}"),
+    }
 }

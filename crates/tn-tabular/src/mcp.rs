@@ -50,9 +50,10 @@ impl From<TabularError> for ToolFailure {
             | TabularError::Malformed { .. }
             | TabularError::NoSuchSheet { .. }
             | TabularError::Empty => ToolErrorKind::UnsupportedResource,
-            TabularError::InputTooLarge { .. } | TabularError::DecompressionBomb { .. } => {
-                ToolErrorKind::BudgetExceeded
-            }
+            TabularError::InputTooLarge { .. }
+            | TabularError::DecompressionBomb { .. }
+            | TabularError::SheetTooSparse { .. }
+            | TabularError::WorkbookTooLarge { .. } => ToolErrorKind::BudgetExceeded,
         };
 
         let failure = Self::new(kind, message);
@@ -66,6 +67,13 @@ impl From<TabularError> for ToolFailure {
                 "The file expands far beyond its download size, so it was refused before \
                  being decompressed. This is a property of the file, not a transient error.",
             ),
+            TabularError::SheetTooSparse { .. } | TabularError::WorkbookTooLarge { .. } => failure
+                .suggesting(
+                    "The spreadsheet spans a larger grid than this server expands: a few cells \
+                     placed far apart, or a table too large to read here. Refused as a property \
+                     of the file; it is not transient. Give the user the resource's download URL \
+                     to open it directly.",
+                ),
             TabularError::Empty => failure.suggesting(
                 "The file parsed but held no rows. The resource may be a placeholder; check \
                  the dataset for a populated resource.",
