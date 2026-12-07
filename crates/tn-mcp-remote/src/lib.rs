@@ -37,12 +37,12 @@
 //! ```no_run
 //! # async fn run() -> Result<(), Box<dyn std::error::Error>> {
 //! use std::sync::Arc;
-//! use tn_mcp_remote::{RemoteConfig, serve_http};
+//! use tn_mcp_remote::{PortalReporter, RemoteConfig, serve_http};
 //!
 //! let config = RemoteConfig::from_env()?;
 //! let metrics = Arc::new(tn_observability::Metrics::new());
 //!
-//! serve_http("my-server", &config, metrics, Vec::new(), || {
+//! serve_http("my-server", &config, metrics, PortalReporter::none(), || {
 //!     // One server value per session.
 //!     # unimplemented!() as Result<MyServer, std::io::Error>
 //! })
