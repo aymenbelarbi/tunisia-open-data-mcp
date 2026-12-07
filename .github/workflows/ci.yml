@@ -177,4 +177,10 @@ jobs:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@1.88
       - uses: Swatinem/rust-cache@v2
-      - run: cargo check --workspace --all-features
+      # `+1.88`, because without it this job checked with 1.94: rustup gives
+      # `rust-toolchain.toml` precedence over the toolchain the action
+      # installs, so a job named for the MSRV never compiled with it. The
+      # selector names the toolchain on the command itself, which nothing
+      # overrides; `ci_parity.rs` fails if it stops matching Cargo.toml's
+      # `rust-version`.
+      - run: cargo +1.88 check --workspace --all-features --locked

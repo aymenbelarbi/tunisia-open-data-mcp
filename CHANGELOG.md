@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Fixed — the job named *MSRV (1.88)* compiled with 1.94 (CI-14, CODE-13)
+
+It installed 1.88 and then ran plain `cargo check`, and rustup gives `rust-toolchain.toml`
+(pinned to 1.94, the build toolchain) precedence over the toolchain the action installs. So
+the MSRV had never been checked in CI, and `ci_parity.rs` compared the text of the command
+and certified it. The job, and the documented gauntlet, now run
+`cargo +1.88 check --workspace --all-features --locked`. Nothing overrides a toolchain named
+on the command. A new test reads `rust-version` from `Cargo.toml` and fails unless the MSRV
+job's check selects exactly that toolchain. The workspace was checked with 1.88 locally before
+this commit, so this is the first time the MSRV has actually been verified.
+
 ### Fixed — two scripts behaved differently under the awk macOS ships (AUD-02)
 
 `regenerate-inventories.sh` passed each rendered region to awk with `-v`. The BWK awk that

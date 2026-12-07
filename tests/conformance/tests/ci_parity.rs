@@ -174,3 +174,56 @@ fn every_cargo_test_ci_runs_reports_every_failure_not_only_the_first() {
             .join("\n  ")
     );
 }
+
+/// The MSRV job compiles with the MSRV.
+///
+/// It did not. The job was named *MSRV (1.88)*, installed 1.88 with
+/// `dtolnay/rust-toolchain@1.88` and then ran plain `cargo check`, and rustup
+/// gives `rust-toolchain.toml` (pinned to the build toolchain) precedence over
+/// the action's default. Every run of the job compiled with 1.94. The parity test
+/// above compared the text of the command and certified it.
+///
+/// So the toolchain is named on the command, as `cargo +<version>`, and the
+/// version must be the workspace's `rust-version`, read from Cargo.toml rather
+/// than written here.
+#[test]
+fn the_msrv_job_compiles_with_the_msrv_cargo_toml_declares() {
+    let root = root();
+    let manifest = std::fs::read_to_string(root.join("Cargo.toml")).expect("Cargo.toml");
+    let msrv = manifest
+        .lines()
+        .find_map(|line| {
+            line.trim()
+                .strip_prefix("rust-version")
+                .and_then(|rest| rest.trim_start().strip_prefix('='))
+                .map(|value| value.trim().trim_matches('"').to_owned())
+        })
+        .expect("Cargo.toml declares rust-version");
+    let workflow = std::fs::read_to_string(root.join(WORKFLOW)).expect("ci.yml is readable");
+    let job = workflow
+        .split_once("\n  msrv:\n")
+        .map(|(_, rest)| rest)
+        .expect("ci.yml has an msrv job");
+    let job: String = job
+        .lines()
+        .take_while(|line| !(line.starts_with("  ") && !line.starts_with("   ")))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let checks: Vec<String> = cargo_invocations(&job)
+        .into_iter()
+        .filter(|command| command.split_whitespace().any(|w| w == "check"))
+        .collect();
+    assert!(
+        !checks.is_empty(),
+        "the msrv job runs no `cargo … check`; parsed from:\n{job}"
+    );
+    let selector = format!("+{msrv}");
+    for command in &checks {
+        assert!(
+            command.split_whitespace().nth(1) == Some(selector.as_str()),
+            "the msrv job runs `{command}`, which compiles with whatever rust-toolchain.toml \
+             pins rather than the MSRV. Spell it `cargo {selector} check …`: Cargo.toml \
+             declares rust-version = \"{msrv}\"."
+        );
+    }
+}
