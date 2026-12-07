@@ -169,14 +169,21 @@ mod bloat {
             request: rmcp::model::CallToolRequestParams,
             context: rmcp::service::RequestContext<rmcp::RoleServer>,
         ) -> Result<rmcp::model::CallToolResponse, rmcp::ErrorData> {
+            // One second rather than ten minutes, so the deadline test runs in one. The
+            // tool the client cancels gets a minute, far past the test's window, so only
+            // the cancellation can explain its call being dropped.
+            let deadline = if request.name == "wait_to_be_cancelled" {
+                std::time::Duration::from_secs(60)
+            } else {
+                std::time::Duration::from_secs(1)
+            };
             let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
-            // One second rather than ten minutes, so the deadline test runs in one.
             tn_mcp_common::dispatch_within(
                 "tn-bloat",
                 &self.metrics,
                 &self.tool_router,
                 call,
-                std::time::Duration::from_secs(1),
+                deadline,
             )
             .await
         }
@@ -301,6 +308,7 @@ async fn a_call_the_client_cancels_is_dropped() {
     let metrics = Arc::new(Metrics::new());
     let client = connect_bloat(Arc::clone(&metrics)).await;
 
+    let started = std::time::Instant::now();
     let abandoned = tokio::time::timeout(
         std::time::Duration::from_millis(200),
         call(&client, "wait_to_be_cancelled", serde_json::Map::new()),
@@ -308,15 +316,34 @@ async fn a_call_the_client_cancels_is_dropped() {
     .await;
     assert!(abandoned.is_err(), "the client gave up first");
 
-    // Well inside the one-second deadline, so only the cancellation can explain a drop.
-    let started = std::time::Instant::now();
+    // This tool's deadline is a minute and it sleeps ten seconds, so within five seconds
+    // of the call only the cancellation can explain a drop, however slow the machine.
     while !CANCELLED_CALL_DROPPED.load(std::sync::atomic::Ordering::SeqCst) {
         assert!(
-            started.elapsed() < std::time::Duration::from_millis(600),
+            started.elapsed() < std::time::Duration::from_secs(5),
             "the server kept running a call its client had cancelled"
         );
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
+
+    // Counted as cancelled, not as a protocol error: the client did nothing wrong, and
+    // no error reached it.
+    let recorded = |m: &Metrics| {
+        m.snapshot()
+            .tools
+            .get("wait_to_be_cancelled")
+            .map_or(0, tn_observability::ToolStats::calls)
+    };
+    while recorded(&metrics) == 0 {
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(10),
+            "the cancelled call was never counted"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    let counted = stats(&metrics, "wait_to_be_cancelled");
+    assert_eq!(counted.cancelled, 1);
+    assert_eq!(counted.protocol_errors, 0);
 
     client.cancel().await.ok();
 }

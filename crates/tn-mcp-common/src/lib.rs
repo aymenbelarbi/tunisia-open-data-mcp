@@ -70,7 +70,7 @@ mod identity;
 mod text;
 mod window;
 
-pub use blocking::off_the_workers;
+pub use blocking::{off_the_workers, off_the_workers_keeping};
 pub use discovery::{DocumentMetadata, FetchedDocument, SearchHit, SearchHits};
 pub use envelope::{Caveat, Provenance, ResultEnvelope, truncate};
 pub use error::{ToolErrorKind, ToolFailure, cache_key, describe_with_causes};

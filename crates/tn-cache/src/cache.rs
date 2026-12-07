@@ -53,9 +53,9 @@ struct Inner<T> {
     clock: Arc<dyn Clock>,
     memory: RwLock<HashMap<SafeKey, StoredEntry<T>>>,
     disk: Option<crate::disk::DiskStore>,
-    /// One lock per key in flight, so concurrent misses collapse into one
-    /// upstream call.
-    refreshing: Mutex<HashMap<SafeKey, Arc<Mutex<()>>>>,
+    /// One gate per key in flight, so concurrent misses collapse into one
+    /// upstream call. See [`GateHold`].
+    refreshing: std::sync::Mutex<Gates>,
     incomplete: AtomicU64,
     stale_served: AtomicU64,
 }
@@ -103,7 +103,7 @@ where
                 clock,
                 memory: RwLock::new(HashMap::new()),
                 disk,
-                refreshing: Mutex::new(HashMap::new()),
+                refreshing: std::sync::Mutex::new(HashMap::new()),
                 incomplete: AtomicU64::new(0),
                 stale_served: AtomicU64::new(0),
             }),
@@ -146,7 +146,7 @@ where
     /// hundred callers asking for one cold key produce **one** upstream fetch, so this
     /// stays at one rather than rising with the callers.
     pub async fn in_flight_count(&self) -> usize {
-        self.inner.refreshing.lock().await.len()
+        lock_gates(&self.inner.refreshing).len()
     }
 
     /// How many times a stale value has been served because a refresh failed.
@@ -379,6 +379,11 @@ where
     /// answered 502 on ten consecutive attempts — a thundering herd is how a
     /// flaky portal becomes a down one.
     ///
+    /// The refresh runs as a task of its own. A caller that is cancelled, or abandoned at
+    /// its deadline, stops waiting for it; the refresh goes on, fills the cache, and the
+    /// callers queued behind it are answered from there. Run inside the first caller, it
+    /// was dropped with that caller, and the next one started it again from nothing.
+    ///
     /// When the refresh fails:
     ///
     /// - a stale-but-complete value inside the grace period is returned, marked
@@ -390,11 +395,16 @@ where
     ///
     /// Whatever `refresh` returns, when there is no stale value to fall back
     /// on.
+    ///
+    /// # Panics
+    ///
+    /// When `refresh` panics, the panic is resumed here, in the caller, as if the refresh
+    /// had run inline: the dispatch layer turns it into a readable error.
     pub async fn get_or_refresh<F, Fut, E>(&self, key: &SafeKey, refresh: F) -> Result<Cached<T>, E>
     where
         F: FnOnce() -> Fut,
-        Fut: Future<Output = Result<T, E>>,
-        E: fmt::Display,
+        Fut: Future<Output = Result<T, E>> + Send + 'static,
+        E: fmt::Display + Send + 'static,
     {
         if let Some(hit) = self.get(key).await
             && !hit.freshness.is_stale()
@@ -402,77 +412,131 @@ where
             return Ok(hit);
         }
 
-        // Serialise refreshes per key. Held across the await deliberately —
-        // that is the point.
-        let gate = {
-            let mut in_flight = self.inner.refreshing.lock().await;
-            Arc::clone(
-                in_flight
-                    .entry(key.clone())
-                    .or_insert_with(|| Arc::new(Mutex::new(()))),
-            )
-        };
-        let _guard = gate.lock().await;
+        // Serialise refreshes per key. The hold releases the key's gate on every path,
+        // a dropped future included.
+        let hold = GateHold::new(&self.inner, key);
+        let guard = Arc::clone(&hold.gate).lock_owned().await;
 
         // Whoever was ahead of us may have just filled it.
-        //
-        // This is a branch rather than an early return so that the gate release below runs
-        // on every path that got past the lock. It was written as `return Ok(hit)`, which
-        // leaked the map entry on exactly the path contention takes: of eight callers for
-        // one key, one refreshes and seven arrive here, so the entry stayed behind whenever
-        // there had ever been a herd -- which is the only situation this map exists for.
-        let already_filled = self.get(key).await.filter(|hit| !hit.freshness.is_stale());
-
-        let outcome = if let Some(hit) = already_filled {
-            Ok(hit)
-        } else {
-            match refresh().await {
-                Ok(value) => {
-                    let _ = self.insert_complete(key, value.clone()).await;
-                    Ok(Cached {
-                        value,
-                        freshness: crate::Freshness::Fresh,
-                    })
-                }
-                Err(e) => match self.get(key).await {
-                    Some(stale) => {
-                        self.inner.stale_served.fetch_add(1, Ordering::Relaxed);
-                        tracing::warn!(
-                            %key,
-                            error = %e,
-                            age_secs = stale.freshness.age().as_secs(),
-                            "refresh failed; serving the last complete value"
-                        );
-                        Ok(stale)
-                    }
-                    None => Err(e),
-                },
-            }
-        };
-
-        // # The gate map never shrank
-        //
-        // `refreshing` exists to serialise refreshes per key, and every key ever refreshed
-        // left an `Arc<Mutex<()>>` in it permanently — a second map growing without bound
-        // beside the one this fix is mostly about, and this one was not even bounded by
-        // what could be served: `invalidate` does not touch it, so nothing could remove an
-        // entry once made.
-        //
-        // Released here, and only when this task is the last holder. The `Arc` count is
-        // checked with both the guard and the local clone dropped, so a count of one means
-        // the map's own copy: any concurrent refresher waiting on this key still holds a
-        // clone, and its entry stays for it to find.
-        drop(_guard);
-        drop(gate);
-        {
-            let mut in_flight = self.inner.refreshing.lock().await;
-            if in_flight
-                .get(key)
-                .is_some_and(|gate| Arc::strong_count(gate) == 1)
-            {
-                in_flight.remove(key);
-            }
+        if let Some(hit) = self.get(key).await.filter(|hit| !hit.freshness.is_stale()) {
+            return Ok(hit);
         }
-        outcome
+
+        let cache = self.clone();
+        let task_key = key.clone();
+        let task_hold = hold.another();
+        let pending = refresh();
+        let task = tokio::spawn(async move {
+            // Dropped in reverse: the lock first, then the hold, which may then release
+            // the key's gate.
+            let _hold = task_hold;
+            let _guard = guard;
+            let result = pending.await;
+            if let Ok(value) = &result {
+                let _ = cache.insert_complete(&task_key, value.clone()).await;
+            }
+            result
+        });
+        let result = match task.await {
+            Ok(result) => result,
+            Err(join) => std::panic::resume_unwind(if join.is_panic() {
+                join.into_panic()
+            } else {
+                Box::new("the cache refresh task was cancelled: the runtime is shutting down")
+            }),
+        };
+        drop(hold);
+
+        match result {
+            Ok(value) => Ok(Cached {
+                value,
+                freshness: crate::Freshness::Fresh,
+            }),
+            Err(e) => match self.get(key).await {
+                Some(stale) => {
+                    self.inner.stale_served.fetch_add(1, Ordering::Relaxed);
+                    tracing::warn!(
+                        %key,
+                        error = %e,
+                        age_secs = stale.freshness.age().as_secs(),
+                        "refresh failed; serving the last complete value"
+                    );
+                    Ok(stale)
+                }
+                None => Err(e),
+            },
+        }
     }
 }
+
+/// One party's interest in a key's refresh gate: a caller waiting for it, or the refresh
+/// task holding it.
+///
+/// # The gate map never shrank, and then shrank only on the happy path
+///
+/// `refreshing` serialises refreshes per key, and every key ever refreshed left its gate in
+/// it permanently, until a release was added after the refresh returned. That release was
+/// plain code after an `await`, so a call dropped mid-refresh, cancelled by its client or
+/// past its deadline, skipped it and left the entry for ever, one per caller-chosen key.
+///
+/// The count of holders is kept beside the gate, under the map's lock, and a hold gives
+/// its count back in `Drop`, which runs on every path. The entry goes when the last hold
+/// does. The count is explicit rather than read off `Arc::strong_count`, which a pending
+/// lock future also raises and drops in an order this code does not choose.
+struct GateHold<T> {
+    inner: Arc<Inner<T>>,
+    key: SafeKey,
+    gate: Arc<Mutex<()>>,
+}
+
+impl<T> GateHold<T> {
+    fn new(inner: &Arc<Inner<T>>, key: &SafeKey) -> Self {
+        let mut gates = lock_gates(&inner.refreshing);
+        let (gate, holders) = gates
+            .entry(key.clone())
+            .or_insert_with(|| (Arc::new(Mutex::new(())), 0));
+        *holders += 1;
+        Self {
+            inner: Arc::clone(inner),
+            key: key.clone(),
+            gate: Arc::clone(gate),
+        }
+    }
+
+    /// A second hold on the same gate, for the refresh task.
+    fn another(&self) -> Self {
+        let mut gates = lock_gates(&self.inner.refreshing);
+        if let Some((_, holders)) = gates.get_mut(&self.key) {
+            *holders += 1;
+        }
+        Self {
+            inner: Arc::clone(&self.inner),
+            key: self.key.clone(),
+            gate: Arc::clone(&self.gate),
+        }
+    }
+}
+
+impl<T> Drop for GateHold<T> {
+    fn drop(&mut self) {
+        let mut gates = lock_gates(&self.inner.refreshing);
+        let last = gates.get_mut(&self.key).is_some_and(|(_, holders)| {
+            *holders = holders.saturating_sub(1);
+            *holders == 0
+        });
+        if last {
+            gates.remove(&self.key);
+        }
+    }
+}
+
+/// The gate map's lock. Never held across an `await`, and a panic while it is held leaves
+/// counts that are still right, so a poisoned lock is used as it is.
+fn lock_gates(gates: &std::sync::Mutex<Gates>) -> std::sync::MutexGuard<'_, Gates> {
+    gates
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Each key with a refresh in flight or wanted: its gate, and how many hold it.
+type Gates = HashMap<SafeKey, (Arc<Mutex<()>>, usize)>;

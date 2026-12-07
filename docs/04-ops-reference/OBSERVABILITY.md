@@ -45,7 +45,7 @@ Counters live in-process and are **logged as one structured event on shutdown** 
 port to scrape, so a session that answered two hundred calls would otherwise
 take its latency distribution to the grave.
 
-Per tool: `ok`, `tool_errors`, `protocol_errors`, `total_micros`, `max_micros`,
+Per tool: `ok`, `tool_errors`, `protocol_errors`, `cancelled`, `total_micros`, `max_micros`,
 and a bucketed latency histogram. Process-wide: `upstream_retries`,
 `cache_hits`, `cache_misses`, `drift_signals`, `uptime_seconds`.
 
@@ -54,7 +54,9 @@ Three deliberate choices:
 - **The two error counters are separate.** A protocol error means *this client
   is broken*; a tool error means *the portal or the request was*. Counting them
   together hides a client bug behind portal flakiness, which is the more common
-  noise in this corpus.
+  noise in this corpus. A call the client withdrew, or whose connection closed,
+  is neither: it is `cancelled`, logged at `info`, and no answer was sent. Until
+  2026-12-07 it was counted as a protocol error.
 - **Latency buckets are `10 / 50 / 250 / 1 000 / 5 000 / 30 000 / +Inf` ms**,
   chosen from measured behaviour: a cached answer lands under 10 ms, a healthy
   `package_search` around 250 ms, and the INS indicator dictionary took 40 s to

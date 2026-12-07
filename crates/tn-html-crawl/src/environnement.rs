@@ -104,12 +104,18 @@ impl EnvironnementClient {
             host: HOST.to_owned(),
         })?;
 
-        let links = harvest_files(
-            &html,
-            &page_url,
-            &["xlsx", "xls"],
-            &Expectation::at_least(EXPECTED_WORKBOOKS, "environment ministry workbooks"),
-        )?;
+        let base = page_url.clone();
+        let links =
+            tn_mcp_common::off_the_workers_keeping("parsing the open-data page", move || {
+                harvest_files(
+                    &html,
+                    &base,
+                    &["xlsx", "xls"],
+                    &Expectation::at_least(EXPECTED_WORKBOOKS, "environment ministry workbooks"),
+                )
+            })
+            .await
+            .map_err(CrawlError::NotParsed)??;
 
         Ok(links.into_iter().filter_map(Workbook::from_link).collect())
     }

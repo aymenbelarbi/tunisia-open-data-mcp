@@ -76,6 +76,8 @@ pub struct CallCounts {
     pub tool_errors: u64,
     /// Calls rejected before dispatch.
     pub protocol_errors: u64,
+    /// Calls the client withdrew before they were answered.
+    pub cancelled: u64,
 }
 
 impl HealthReport {
@@ -98,6 +100,7 @@ impl HealthReport {
             calls.ok += stats.ok;
             calls.tool_errors += stats.tool_errors;
             calls.protocol_errors += stats.protocol_errors;
+            calls.cancelled += stats.cancelled;
         }
 
         Self {

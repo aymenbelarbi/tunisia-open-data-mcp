@@ -57,10 +57,13 @@
 //! it was waiting on.
 //!
 //! The deadline is [`TOOL_DEADLINE`], ten minutes: a backstop, not a promise.
-//! One portal request may take five minutes under the retry policy (five
-//! attempts of up to 60 s), so a shorter deadline would refuse calls the policy
-//! allows. What a client can rely on is an owner decision (#68); lowering it
-//! means lowering the retry policy with it.
+//! Most portal requests may take five minutes under the retry policy (five
+//! attempts of up to 60 s), and ten leaves room for a call that makes two. It
+//! does not cover the slowest hosts. INS allows 180 s an attempt, so one INS
+//! request may retry for fifteen minutes, and `registre.data.gov.tn` makes eight
+//! attempts: a call still retrying either after ten minutes is answered as
+//! unavailable, and the retry policy loses. Holding a client for fifteen minutes
+//! would be worse. What a client can rely on is an owner decision (#68).
 
 use std::time::Duration;
 
@@ -135,15 +138,17 @@ where
     // after a panic: the future is dropped, and the response is built fresh.
     let call =
         std::panic::AssertUnwindSafe(router.call(context).instrument(span.clone())).catch_unwind();
+    let mut withdrawn = false;
     let result = tokio::select! {
         // A client that has said it no longer wants the answer is not made to
         // wait for it, and neither is anything the call was doing.
         biased;
         () = cancelled.cancelled() => {
-            let _entered = span.enter();
-            tracing::info!("tool call cancelled by the client; its work was dropped");
+            withdrawn = true;
+            // rmcp sends nothing for a cancelled request, so this answer goes nowhere;
+            // it exists only to give the handler something to return.
             Err(ErrorData::internal_error(
-                format!("the call to `{tool}` was cancelled by the client"),
+                format!("the call to `{tool}` was cancelled"),
                 None,
             ))
         }
@@ -154,7 +159,13 @@ where
     // as the tool error it becomes rather than as the success it was.
     let result = within_budget(result, &tool, &Budget::default());
     let elapsed = started.elapsed();
-    let outcome = classify(&result);
+    // A cancelled call is not a protocol error: the client did nothing wrong, and no
+    // error reached it. Counted as one, it read on the dashboard as a broken client.
+    let outcome = if withdrawn {
+        Outcome::Cancelled
+    } else {
+        classify(&result)
+    };
 
     metrics.record_call(&tool, known, outcome, elapsed);
 
@@ -162,6 +173,13 @@ where
     let duration_ms = elapsed.as_millis();
     match outcome {
         Outcome::Ok => tracing::info!(outcome = outcome.as_str(), duration_ms, "tool call"),
+        // rmcp cancels a call both when the client sends `notifications/cancelled` and
+        // when its connection closes, and the handler cannot tell which.
+        Outcome::Cancelled => tracing::info!(
+            outcome = outcome.as_str(),
+            duration_ms,
+            "tool call withdrawn by the client, or its connection closed; its work was dropped"
+        ),
         // Both failure arms are logged at `warn` rather than `error`: neither
         // is a fault of this process, and an unreachable portal is a normal
         // Tuesday for this corpus. Reserving `error` for our own bugs keeps it

@@ -1064,7 +1064,7 @@ and Windows test legs still need a CI runner.
 | Edition | 2024, resolver 3 |
 | Lints | `unsafe_code = "forbid"`; `unwrap_used`, `expect_used`, `panic`, `indexing_slicing` denied in production code |
 | Panics | Denied by those lints here, but a dependency can still panic on a hostile file. A tool call that panics is caught at dispatch and answered as an internal error, never left unanswered |
-| Time | Parsers run on the blocking pool, two at a time, and a parse is abandoned after 30 s. A call the client cancels is stopped, and any call is stopped after 10 minutes |
+| Time | Parsers run on the blocking pool, two at a time: a parse waits at most 30 s for a slot, then runs at most 30 s before it is abandoned. A call the client cancels is stopped, and any call is stopped after 10 minutes, which can cut short an INS request still retrying |
 | Protocol | MCP revision **2026-07-28** via `rmcp` 3.12; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover` |
 | Layout | 11 library crates in `crates/`, 8 binaries in `servers/`, conformance suite in `tests/conformance/` |
 

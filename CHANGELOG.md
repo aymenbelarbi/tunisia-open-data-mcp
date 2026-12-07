@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+### Fixed — a cancelled call no longer cancels the work other callers wait for, or leaks
+
+The adversarial review also read the call handling that landed with 81392d6, which drops a
+call's future when its client cancels or its deadline passes. Dropping is new, and four of
+the eight findings came from code written when a future always ran to its end. Each fix with
+code in it has a test that failed with the defect restored.
+
+- **A dropped call left its cache gate behind for ever.** The single-flight gate was
+  released by plain code after the refresh's `await`, which a dropped future never reaches,
+  so every caller-chosen key a client abandoned mid-refresh stayed in the map. The release
+  is now a guard's `Drop`, which runs on every path, a panic included, and counts its
+  holders explicitly rather than reading `Arc::strong_count`.
+- **A cancelled caller threw away the refresh everyone else was waiting for.** The refresh
+  ran inside the first caller, so cancelling it cancelled the crawl or the parse, and the
+  next caller started again from nothing; under a client timeout shorter than the crawl,
+  the interior catalogue was never cached. The refresh now runs as a task of its own: a
+  caller that stops waiting leaves it to finish and fill the cache, and the callers behind
+  it are answered from there.
+- **A parse that waited for its slot was started with no time left.** One 30 s deadline
+  covered the wait and the parse, so a parse that waited 29.8 s was abandoned after 0.2 s,
+  kept its slot for its whole run, and was reported as too costly to read. The wait and the
+  parse now have 30 s each.
+- **"Try again" beside `retryable: false`.** No slot in time is now marked retryable,
+  through a new `ToolFailure::retryable`: the file was never read, and a client that trusts
+  the flag gave it up.
+- **A cancelled call counted as a protocol error,** logged at `warn` as a failure, which
+  the dashboard reads as a broken client. It is now its own outcome, `cancelled`, logged at
+  `info`, in the per-tool counters and the health report.
+- **INS parsed up to 32 MiB of XML on an async worker.** Its four response parsers, and the
+  environment ministry's discovery page, now run through `off_the_workers_keeping`, a form
+  of `off_the_workers` for parsers with an error type of their own. The conformance guard
+  lists all nine parsers now, and named all five call sites before this change.
+- **The deadline's rationale was false for INS,** whose 180 s timeout lets one request
+  retry for fifteen minutes. The ten-minute deadline stands; the documents now say it can
+  cut an INS request short.
+- **The cancellation test could pass without the cancellation.** Its call shared the
+  deadline test's one second, so on a loaded machine the deadline could drop it. It now
+  has a minute, and it also checks the call is counted as cancelled.
+
 ### Security — the PDF guard, reviewed: all eleven findings closed, and parsing charged
 
 The same adversarial review found eleven ways past the PDF guard, ending in the aborts it
@@ -145,8 +184,9 @@ release build the audit measured 3.04 s for its sparse workbook and 3.49 s for a
 The five call sites that parse portal files or pages per call now go through
 `tn_mcp_common::off_the_workers`: the two spreadsheet reads, the PDF read, and the interior
 ministry's listing and dataset pages. It runs the parse on the blocking pool with at most
-two at a time. It answers `budget_exceeded` after 30 s, counting time spent waiting for a
-slot. A parser panic becomes `unsupported_resource`. A thread cannot be killed, so an
+two at a time. It answers `budget_exceeded` after 30 s waiting for a slot, or 30 s parsing (two
+separate deadlines since the review below; one shared deadline started late parses with no
+time left). A parser panic becomes `unsupported_resource`. A thread cannot be killed, so an
 abandoned parse keeps its slot until it actually ends. That bounds how many can pile up, and
 the documents now say so. A guard in `one_implementation.rs` fails if any of those parsers is
 called outside the helper. Unwrapping the interior listing call makes it name the line. The
@@ -157,9 +197,9 @@ is one fixed page, not a file chosen by the caller.
 the loser. rmcp cancels a request's token when the client sends `notifications/cancelled`,
 but it never drops the handler. Until now a cancelled call ran to its end, downloads and
 parses included, for a client that had gone. The deadline, `TOOL_DEADLINE`, is ten minutes, a
-backstop rather than a promise. One portal request may take five minutes under the retry
-policy (five attempts of up to 60 s), so a shorter deadline would refuse calls that policy
-allows. The value a client can rely on is an owner decision (#68). A call past the deadline
+backstop rather than a promise. Most portal requests may take five minutes under the retry
+policy (five attempts of up to 60 s); INS, at 180 s an attempt, may take fifteen, and the
+deadline cuts it short. The value a client can rely on is an owner decision (#68). A call past the deadline
 is a `portal_unavailable` tool error the model can read.
 
 Each new test was run with the defect restored. In `tn-mcp-common`, a 10 ms timer on a

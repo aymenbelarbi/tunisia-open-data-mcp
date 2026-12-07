@@ -663,7 +663,7 @@ async fn the_refresh_gate_is_released_when_nobody_is_waiting() {
     for i in 0..50u32 {
         let key = validate::cache_key(&format!("g{i}")).unwrap();
         let _ = cache
-            .get_or_refresh(&key, || async { Ok::<_, String>(i) })
+            .get_or_refresh(&key, || async move { Ok::<_, String>(i) })
             .await;
     }
 
@@ -673,4 +673,114 @@ async fn the_refresh_gate_is_released_when_nobody_is_waiting() {
         "fifty refreshes left {} permanent gate entries behind",
         cache.in_flight_count().await
     );
+}
+
+#[tokio::test]
+async fn a_caller_dropped_mid_refresh_leaves_no_gate_and_its_refresh_still_lands() {
+    // Since 2026-12-07 a tool call is dropped when its client cancels or its deadline
+    // passes. The gate's release was plain code after the refresh's `await`, so a dropped
+    // caller skipped it and left the entry for ever, one per caller-chosen key. And the
+    // refresh ran inside the caller, so dropping it threw away the work every caller
+    // queued behind it was waiting for.
+    let cache: Cache<u32> = Cache::in_memory(policy());
+    let key = validate::cache_key("abandoned").unwrap();
+
+    let abandoned = tokio::time::timeout(
+        Duration::from_millis(50),
+        cache.get_or_refresh(&key, || async {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            Ok::<u32, String>(7)
+        }),
+    )
+    .await;
+    assert!(abandoned.is_err(), "the caller gave up first");
+
+    let landed = async {
+        loop {
+            if let Some(hit) = cache.get(&key).await {
+                return hit.value;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    };
+    let value = tokio::time::timeout(Duration::from_secs(5), landed)
+        .await
+        .expect("the abandoned caller's refresh still filled the cache");
+    assert_eq!(value, 7);
+
+    let released = async {
+        while cache.in_flight_count().await > 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(5), released)
+        .await
+        .expect("the gate was released once the refresh ended");
+}
+
+#[tokio::test]
+async fn a_waiter_behind_an_abandoned_refresh_is_answered_by_it() {
+    // The caller that ran the refresh is cancelled; the one waiting behind it is answered
+    // from that refresh rather than starting the crawl again from nothing.
+    let cache: Cache<u32> = Cache::in_memory(policy());
+    let key = validate::cache_key("herd-abandoned").unwrap();
+    let runs = Arc::new(AtomicUsize::new(0));
+
+    let refresh = |runs: Arc<AtomicUsize>| {
+        move || async move {
+            runs.fetch_add(1, Ordering::SeqCst);
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            Ok::<u32, String>(9)
+        }
+    };
+    let first = {
+        let (cache, key, runs) = (cache.clone(), key.clone(), Arc::clone(&runs));
+        tokio::spawn(async move { cache.get_or_refresh(&key, refresh(runs)).await })
+    };
+    tokio::time::sleep(Duration::from_millis(20)).await;
+    let second = {
+        let (cache, key, runs) = (cache.clone(), key.clone(), Arc::clone(&runs));
+        tokio::spawn(async move { cache.get_or_refresh(&key, refresh(runs)).await })
+    };
+    tokio::time::sleep(Duration::from_millis(20)).await;
+    first.abort();
+
+    let answer = second.await.unwrap().unwrap();
+    assert_eq!(answer.value, 9);
+    assert_eq!(
+        runs.load(Ordering::SeqCst),
+        1,
+        "the waiter started the refresh again"
+    );
+}
+
+#[tokio::test]
+async fn a_refresh_that_panics_leaves_no_gate_behind() {
+    let cache: Cache<u32> = Cache::in_memory(policy());
+    let key = validate::cache_key("panics").unwrap();
+
+    let caller = {
+        let (cache, key) = (cache.clone(), key.clone());
+        tokio::spawn(async move {
+            cache
+                .get_or_refresh(&key, || async {
+                    if key_is_cursed() {
+                        panic!("a refresh with a bug in it");
+                    }
+                    Ok::<u32, String>(1)
+                })
+                .await
+        })
+    };
+    let joined = caller.await;
+    assert!(
+        joined.is_err_and(|e| e.is_panic()),
+        "the panic reached the caller"
+    );
+    assert_eq!(cache.in_flight_count().await, 0);
+}
+
+/// Always true; a function so the panic above is not unconditional code.
+fn key_is_cursed() -> bool {
+    true
 }

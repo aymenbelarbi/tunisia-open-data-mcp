@@ -104,6 +104,9 @@ pub struct ToolFailure {
     /// What the model could try instead. Omitted when there is nothing useful
     /// to suggest — an empty platitude costs context and teaches nothing.
     suggestion: Option<String>,
+    /// Set when retrying can succeed although the kind says otherwise. See
+    /// [`ToolFailure::retryable`].
+    retryable: bool,
 }
 
 impl ToolFailure {
@@ -113,6 +116,7 @@ impl ToolFailure {
             kind,
             message: message.into(),
             suggestion: None,
+            retryable: false,
         }
     }
 
@@ -121,6 +125,25 @@ impl ToolFailure {
     pub fn suggesting(mut self, suggestion: impl Into<String>) -> Self {
         self.suggestion = Some(suggestion.into());
         self
+    }
+
+    /// Mark a failure as worth retrying, whatever its kind.
+    ///
+    /// The kind decides `retryable` for every failure but one: no parsing slot came free
+    /// in time. That is a [`ToolErrorKind::BudgetExceeded`], because the server's budget
+    /// ran out, but it is over once a slot frees, and the file itself was never read. It
+    /// told the model `retryable: false` beside "try again in a minute", and a client that
+    /// trusts the flag gave the file up as unreadable.
+    #[must_use]
+    pub const fn retryable(mut self) -> Self {
+        self.retryable = true;
+        self
+    }
+
+    /// Whether retrying the identical call could plausibly succeed.
+    #[must_use]
+    pub const fn is_retryable(&self) -> bool {
+        self.retryable || self.kind.is_retryable()
     }
 
     /// The classification.
@@ -191,7 +214,7 @@ impl ToolFailure {
         let mut payload = serde_json::json!({
             "error": self.kind.as_str(),
             "message": self.message,
-            "retryable": self.kind.is_retryable(),
+            "retryable": self.is_retryable(),
         });
         if let Some(suggestion) = self.suggestion
             && let Some(obj) = payload.as_object_mut()

@@ -1076,6 +1076,10 @@ fn note_cleaning<T>(envelope: ResultEnvelope<T>, clean: &Sanitiser) -> ResultEnv
 
 /// Map a client error onto the tool taxonomy.
 fn to_failure(error: InsError) -> ToolFailure {
+    // Already the answer the model should read: no slot, too slow, or a parser panic.
+    if let InsError::NotParsed(failure) = error {
+        return failure;
+    }
     let message = error.to_string();
     let kind = match &error {
         InsError::Http(_) => ToolErrorKind::PortalUnavailable,
@@ -1086,6 +1090,7 @@ fn to_failure(error: InsError) -> ToolFailure {
         // A DTD from this portal means it is compromised or re-platformed.
         // Neither is the caller's problem, and neither is retryable.
         InsError::DtdRefused { .. } => ToolErrorKind::UpstreamRejected,
+        InsError::NotParsed(failure) => failure.kind(),
     };
 
     let failure = ToolFailure::new(kind, message);

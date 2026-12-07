@@ -44,6 +44,10 @@ pub enum Outcome {
     ToolError,
     /// The call never reached the tool: bad arguments, unknown name.
     ProtocolError,
+    /// The client withdrew the call, or its connection closed, before an answer: the
+    /// call's work was dropped and nothing was sent. Neither the client's fault nor the
+    /// portal's, so counted apart from both.
+    Cancelled,
 }
 
 impl Outcome {
@@ -54,6 +58,7 @@ impl Outcome {
             Self::Ok => "ok",
             Self::ToolError => "tool_error",
             Self::ProtocolError => "protocol_error",
+            Self::Cancelled => "cancelled",
         }
     }
 }
@@ -67,6 +72,8 @@ pub struct ToolStats {
     pub tool_errors: u64,
     /// Calls rejected before dispatch.
     pub protocol_errors: u64,
+    /// Calls the client withdrew before they were answered.
+    pub cancelled: u64,
     /// Sum of all call durations, for a mean.
     pub total_micros: u64,
     /// Slowest single call.
@@ -80,7 +87,7 @@ impl ToolStats {
     /// Every call recorded, whatever the outcome.
     #[must_use]
     pub const fn calls(&self) -> u64 {
-        self.ok + self.tool_errors + self.protocol_errors
+        self.ok + self.tool_errors + self.protocol_errors + self.cancelled
     }
 
     /// Mean duration in milliseconds, or `None` before the first call.
@@ -99,6 +106,7 @@ impl ToolStats {
             Outcome::Ok => self.ok += 1,
             Outcome::ToolError => self.tool_errors += 1,
             Outcome::ProtocolError => self.protocol_errors += 1,
+            Outcome::Cancelled => self.cancelled += 1,
         }
 
         let micros = u64::try_from(elapsed.as_micros()).unwrap_or(u64::MAX);

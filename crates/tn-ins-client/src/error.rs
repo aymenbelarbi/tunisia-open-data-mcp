@@ -41,6 +41,12 @@ pub enum InsError {
         operation: &'static str,
     },
 
+    /// The response could not be parsed in time, or at all: no parsing slot came free, the
+    /// parse outran its deadline, or the parser panicked. Carries the answer the model
+    /// reads, from `tn_mcp_common::off_the_workers`.
+    #[error("{0}")]
+    NotParsed(tn_mcp_common::ToolFailure),
+
     /// A cube, dimension or element was asked for and does not exist.
     #[error("no {kind} matching `{query}`{}", suggestions_tail(.suggestions))]
     NotFound {
@@ -69,6 +75,11 @@ impl InsError {
     /// worked on retry, so this matters more here than elsewhere.
     #[must_use]
     pub fn is_transient(&self) -> bool {
-        matches!(self, Self::Http(e) if e.is_transient())
+        match self {
+            Self::Http(e) => e.is_transient(),
+            // No parsing slot came free in time: over once one does.
+            Self::NotParsed(failure) => failure.is_retryable(),
+            _ => false,
+        }
     }
 }

@@ -1,6 +1,7 @@
 //! Talking to the INS WebApi.
 
 use tn_http::{HostAllowlist, PortalClient, PortalClientConfig};
+use tn_mcp_common::off_the_workers_keeping;
 use url::Url;
 
 use crate::catalogue::Catalogue;
@@ -150,7 +151,11 @@ impl InsClient {
         let body = self
             .call(Operation::GetStructure, "<QueryMessage></QueryMessage>")
             .await?;
-        crate::catalogue::parse_structure(&body)
+        off_the_workers_keeping("parsing the INS catalogue", move || {
+            crate::catalogue::parse_structure(&body)
+        })
+        .await
+        .map_err(InsError::NotParsed)?
     }
 
     /// Fetch one dimension's elements.
@@ -174,7 +179,11 @@ impl InsClient {
             escape(dimension_id),
         );
         let body = self.call(Operation::GetDimensionElements, &query).await?;
-        crate::elements::parse_dimension_elements(&body)
+        off_the_workers_keeping("parsing an INS dimension", move || {
+            crate::elements::parse_dimension_elements(&body)
+        })
+        .await
+        .map_err(InsError::NotParsed)?
     }
 
     /// The period a selection has data for.
@@ -194,7 +203,11 @@ impl InsClient {
                 &selection.get_data_borders_request(),
             )
             .await?;
-        crate::observations::parse_borders(&body)
+        off_the_workers_keeping("parsing INS data borders", move || {
+            crate::observations::parse_borders(&body)
+        })
+        .await
+        .map_err(InsError::NotParsed)?
     }
 
     /// Fetch observations.
@@ -219,7 +232,13 @@ impl InsClient {
         let body = self
             .call(Operation::GetData, &selection.get_data_request(period))
             .await?;
-        crate::observations::parse_series(&body)
+        // Up to 32 MiB of XML: the whole cube, when a selection names a dimension the
+        // cube does not have.
+        off_the_workers_keeping("parsing INS observations", move || {
+            crate::observations::parse_series(&body)
+        })
+        .await
+        .map_err(InsError::NotParsed)?
     }
 
     /// [`Self::data`], with the selection checked against the cube first.

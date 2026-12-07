@@ -317,6 +317,11 @@ const PARSERS: &[&str] = &[
     "tn_tabular::extract_pdf_text(",
     "parse_listing(",
     "parse_detail_in(",
+    "harvest_files(",
+    "parse_structure(",
+    "parse_dimension_elements(",
+    "parse_borders(",
+    "parse_series(",
 ];
 
 /// Where those parsers are defined: calls inside these files are the parsers themselves
@@ -324,6 +329,10 @@ const PARSERS: &[&str] = &[
 const PARSERS_DEFINED_IN: &[&str] = &[
     "crates/tn-tabular/",
     "crates/tn-html-crawl/src/interieur.rs",
+    "crates/tn-html-crawl/src/harvest.rs",
+    "crates/tn-ins-client/src/catalogue.rs",
+    "crates/tn-ins-client/src/elements.rs",
+    "crates/tn-ins-client/src/observations.rs",
 ];
 
 /// Every parse of portal bytes runs through `tn_mcp_common::off_the_workers`.
@@ -365,7 +374,9 @@ fn every_parse_of_portal_bytes_runs_off_the_workers() {
                     continue;
                 }
                 checked += 1;
-                let wrapped = code[..at].rfind("off_the_workers(").is_some_and(|w| {
+                // `off_the_workers(` or `off_the_workers_keeping(`, for a parser with an
+                // error type of its own.
+                let wrapped = code[..at].rfind("off_the_workers").is_some_and(|w| {
                     let between = &code[w..at];
                     at - w < 400 && !between.contains("fn ")
                 });

@@ -26,6 +26,10 @@ use crate::CrawlError;
 /// that is legitimately different per server, because it names the tool that
 /// lists valid slugs and the two servers publish different ones.
 pub(crate) fn to_failure(error: &CrawlError, finding_a_slug: &str) -> ToolFailure {
+    // Already the answer the model should read, in this server's own words.
+    if let CrawlError::NotParsed(failure) = error {
+        return failure.clone();
+    }
     // **Sanitised, because this string is portal text on its way to a model.**
     // `CrawlError::ShapeChanged`'s selector embeds the page's own header cells
     // — `{:?}` of the whole header row in `divisions::column`, and raw name
@@ -74,6 +78,8 @@ pub(crate) fn to_failure(error: &CrawlError, finding_a_slug: &str) -> ToolFailur
         CrawlError::BadSelector { .. } | CrawlError::Url(_) => {
             ToolFailure::new(ToolErrorKind::Internal, message)
         }
+
+        CrawlError::NotParsed(failure) => failure.clone(),
     }
 }
 
