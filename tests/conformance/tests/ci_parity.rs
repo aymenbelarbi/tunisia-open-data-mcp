@@ -291,3 +291,56 @@ fn the_local_runner_finds_every_step_ci_runs() {
             .join("\n  ")
     );
 }
+
+/// A failing Security scan files an issue; it does not wait to be read.
+///
+/// From 2026-09-02 the scan failed on every run that reached a runner, 28
+/// vulnerabilities and two denied warnings, and nothing alerted for seven weeks
+/// (CI-03). Its `report` job now opens or updates one issue on failure and
+/// closes it on success. This holds the parts that make that true: it runs after
+/// all three scan jobs, it runs when they fail (`always()`), it is not skipped on
+/// the schedule, and it may write issues.
+#[test]
+fn a_failing_security_scan_files_an_issue() {
+    let workflow = std::fs::read_to_string(root().join(".github/workflows/security-scan.yml"))
+        .expect("security-scan.yml");
+    let job: String = workflow
+        .split_once("\n  report:\n")
+        .map(|(_, rest)| rest)
+        .expect("security-scan.yml has a `report` job")
+        .lines()
+        .take_while(|line| !line.starts_with("  ") || line.starts_with("   "))
+        .collect::<Vec<_>>()
+        .join("\n");
+    for (needle, why) in [
+        (
+            "needs: [audit, deny, sbom]",
+            "it must wait for every scan job",
+        ),
+        (
+            "always()",
+            "without always() it is skipped exactly when a scan fails",
+        ),
+        (
+            "issues: write",
+            "it cannot file an issue without the permission",
+        ),
+        (
+            "github.rest.issues.create(",
+            "it must open an issue when none is open",
+        ),
+        (
+            "state: 'closed'",
+            "it must close the issue once the scan is green again",
+        ),
+    ] {
+        assert!(
+            job.contains(needle),
+            "security-scan.yml's report job lacks `{needle}`: {why}.\n\n{job}"
+        );
+    }
+    assert!(
+        !job.contains("schedule'") && !job.contains("== 'schedule'"),
+        "the report job must run on the schedule; that is when nobody is watching"
+    );
+}

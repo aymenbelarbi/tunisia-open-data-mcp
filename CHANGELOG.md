@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added — a failing Security scan files an issue (CI-03, ISS-01)
+
+The scan failed on every run that reached a runner from 2026-09-02, and nothing alerted for
+seven weeks: a scheduled failure notifies only whoever's settings say so. A new `report` job
+runs after the three scan jobs, whatever they concluded, outside pull requests. On failure it
+opens one issue labelled `security-scan`, or comments on the open one, naming the failed jobs
+and the advisory IDs cargo-audit printed. On success it closes the issue. `ci_parity.rs` fails
+if the job loses `always()`, its `issues: write` permission, its wait on all three jobs, or
+either half of open-and-close.
+
 ### Security — MSRV 1.88 → 1.89, to take calamine's fix for RUSTSEC-2026-0628
 
 RUSTSEC-2026-0628 (high, 7.5; published 2026-11-24) is a denial of service in calamine's XLS,
