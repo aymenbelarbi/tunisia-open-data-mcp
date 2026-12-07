@@ -553,10 +553,15 @@ render_doc() {
   cp "$doc" "$working"
   for region in $(regions_for "$doc"); do
     content="$(render_region "$region")"
-    awk -v region="$region" -v content="$content" '
+    # The region text goes through the environment, not `-v`. A `-v` value is
+    # escape-processed, so a backslash in it is altered, and the BWK awk macOS
+    # ships refuses one containing a newline outright ("newline in string") --
+    # which failed every macOS CI run of the derived-docs tests (AUD-02).
+    # ENVIRON is POSIX, takes any bytes, and is read verbatim.
+    TN_REGION_CONTENT="$content" awk -v region="$region" '
       $0 == "<!-- derived-" region ":start -->" {
         print
-        print content
+        print ENVIRON["TN_REGION_CONTENT"]
         skipping = 1
         next
       }

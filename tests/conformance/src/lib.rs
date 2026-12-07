@@ -292,3 +292,38 @@ pub fn posix_path(path: &Path) -> String {
         text.into_owned()
     }
 }
+
+/// A `PATH` whose `awk` is the BWK "one true awk" that macOS ships as
+/// `/usr/bin/awk`, when this machine has it installed as `original-awk` (the
+/// Debian and Ubuntu package of that name). `None` elsewhere.
+///
+/// Two scripts here passed values to awk with `-v`, which BWK awk treats
+/// differently from gawk and mawk: it refuses a value containing a newline, and
+/// it strips the backslash from `\.`. The first failed every macOS run of
+/// `derived_docs`; the second made `check-release-tag.sh` read the dots in a
+/// version as wildcards, on macOS only. Running a script under this `PATH` on a
+/// Linux machine catches that class before a macOS runner does. On macOS the
+/// ordinary run already uses BWK awk.
+#[must_use]
+pub fn bwk_awk_path() -> Option<std::ffi::OsString> {
+    #[cfg(unix)]
+    {
+        let path = std::env::var_os("PATH")?;
+        let bwk = std::env::split_paths(&path)
+            .map(|dir| dir.join("original-awk"))
+            .find(|candidate| candidate.is_file())?;
+        let dir = std::env::temp_dir().join(format!("tn-bwk-awk-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).ok()?;
+        let link = dir.join("awk");
+        if !link.exists() {
+            // Several tests may race to create it; losing the race is fine.
+            let _ = std::os::unix::fs::symlink(&bwk, &link);
+        }
+        link.exists().then_some(())?;
+        std::env::join_paths(std::iter::once(dir).chain(std::env::split_paths(&path))).ok()
+    }
+    #[cfg(not(unix))]
+    {
+        None
+    }
+}

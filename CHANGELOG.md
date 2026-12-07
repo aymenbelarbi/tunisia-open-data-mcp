@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Fixed — two scripts behaved differently under the awk macOS ships (AUD-02)
+
+`regenerate-inventories.sh` passed each rendered region to awk with `-v`. The BWK awk that
+macOS ships as `/usr/bin/awk` refuses a `-v` value containing a newline, so every macOS CI
+run of `derived_docs` failed (job 140757115691), and `--check` told a Mac user that two
+current documents were stale. `check-release-tag.sh` had the quieter version of the same
+defect: `-v` escape-processes its value, BWK awk turns `\.` into `.`, and the dots in the
+version became wildcards on macOS, so `0.7.0` matched a `## v0x7x0` heading there and
+nowhere else. Both values now go through `ENVIRON`, which every POSIX awk reads verbatim.
+New tests run both scripts under BWK awk wherever it is installed (`original-awk` on Linux),
+so the class fails locally before a macOS runner sees it; reverting either script makes its
+test fail with the runner's own message.
+
 ### Fixed — a safety-guard step matched its own test, and Windows ran no shell script (CI-01, AUD-03)
 
 `ci.yml`'s *No datastore_search_sql* step grepped every `.rs` file, including

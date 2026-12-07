@@ -21,7 +21,7 @@
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
 use std::path::PathBuf;
-use tn_conformance::{bash, posix_path, root};
+use tn_conformance::{bash, bwk_awk_path, posix_path, root};
 
 const ARCHITECTURE: &str = "docs/05-architecture/repo-architecture.md";
 const SHARED_CRATES: &str = "docs/03-build-playbook/RUST-SHARED-CRATES.md";
@@ -478,5 +478,38 @@ fn every_crate_manifest_has_a_description_worth_printing() {
          § 4.1's `Owns` column is the manifest description and has no other source, so a \
          thin one is a thin cell — and these crates are published, where it is worse.",
         thin.join("\n  ")
+    );
+}
+
+/// The generator agrees with the tree under the awk macOS ships.
+///
+/// It passed each rendered region to awk with `-v`, and the BWK awk that macOS
+/// ships as `/usr/bin/awk` refuses a `-v` value containing a newline ("newline
+/// in string"). Every macOS CI run of this file failed on it (run 46073930763,
+/// job 140757115691), and `--check` told a Mac user that two current documents
+/// were stale. The region now goes through `ENVIRON`.
+///
+/// Runs under BWK awk when this machine has it (`original-awk` on Linux). On
+/// macOS every other test in this file already does.
+#[test]
+fn the_generator_agrees_with_the_tree_under_the_awk_macos_ships() {
+    let Some(path) = bwk_awk_path() else {
+        eprintln!(
+            "BWK awk is not installed (`original-awk`); skipped here. The macOS CI leg runs \
+             every test in this file with BWK awk as the system awk."
+        );
+        return;
+    };
+    let out = bash()
+        .arg(posix_path(&generator()))
+        .arg("--check")
+        .env("PATH", path)
+        .output()
+        .expect("the generator runs");
+    assert!(
+        out.status.success(),
+        "regenerate-inventories.sh --check fails under BWK awk:\n{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
     );
 }

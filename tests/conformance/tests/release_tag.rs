@@ -28,7 +28,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use tn_conformance::{bash, posix_path};
+use tn_conformance::{bash, bwk_awk_path, posix_path};
 
 /// The script under test.
 fn script() -> PathBuf {
@@ -104,13 +104,26 @@ impl Fixture {
 
     /// As [`Self::check`], with extra arguments.
     fn check_with(&self, version: &str, args: &[&str]) -> (bool, String, String) {
-        let out = bash()
+        self.check_under(None, version, args)
+    }
+
+    /// As [`Self::check_with`], with `PATH` replaced when one is given.
+    fn check_under(
+        &self,
+        path: Option<&std::ffi::OsStr>,
+        version: &str,
+        args: &[&str],
+    ) -> (bool, String, String) {
+        let mut command = bash();
+        command
             .arg(posix_path(&script()))
             .arg(version)
             .args(args)
-            .env("TN_RELEASE_ROOT", posix_path(self.path()))
-            .output()
-            .expect("the script runs");
+            .env("TN_RELEASE_ROOT", posix_path(self.path()));
+        if let Some(path) = path {
+            command.env("PATH", path);
+        }
+        let out = command.output().expect("the script runs");
         (
             out.status.success(),
             String::from_utf8_lossy(&out.stdout).trim().to_owned(),
@@ -629,4 +642,44 @@ fn a_changelog_section_larger_than_a_pipe_buffer_is_still_read() {
         !notes.contains("## v1.9.0"),
         "--notes ran past the section boundary into the previous release"
     );
+}
+
+/// The dots in a version are literal under every awk, including macOS's.
+///
+/// The section heading is found with a regex built from the version, its dots
+/// escaped. The script passed it to awk with `-v`, which escape-processes the
+/// value, and the BWK awk that macOS ships turns `\.` into `.`. There, the dots
+/// became wildcards and `0.7.0` matched a `## v0x7x0` heading, so a release could
+/// take another section's notes on a maintainer's Mac and nowhere else.
+///
+/// Run with the default awk, and again under BWK awk when this machine has it
+/// (`original-awk` on Linux). On macOS the default run already is BWK awk.
+#[test]
+fn a_dot_in_the_version_is_literal_under_every_awk() {
+    let fixture = Fixture::new(
+        "0.7.0",
+        "# Changelog\n\n## v0x7x0 — 2026-08-15, not this one\n\nWrong notes.\n",
+    );
+    let bwk = bwk_awk_path();
+    let mut runs = vec![("default awk", None)];
+    if let Some(path) = bwk.as_deref() {
+        runs.push(("BWK awk", Some(path)));
+    } else {
+        eprintln!(
+            "BWK awk is not installed (`original-awk`); only the default awk was exercised. \
+             The macOS CI leg runs this test with BWK awk as the system awk."
+        );
+    }
+    for (label, path) in runs {
+        let (ok, stdout, stderr) = fixture.check_under(path, "0.7.0", &[]);
+        assert!(
+            !ok,
+            "under {label}, `## v0x7x0` was accepted as the section for 0.7.0, so the dots \
+             in the version were read as wildcards.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        assert!(
+            stderr.contains("no '## v0.7.0' section"),
+            "under {label}, the refusal should be the missing section: {stderr}"
+        );
+    }
 }

@@ -84,7 +84,12 @@ SECTION_RE="^## v${ESCAPED_VERSION}([^0-9A-Za-z.-]|\$)"
 # `## `. One extraction rather than two, because the guard below and the release
 # page it exists to protect must agree on where the section ends.
 changelog_section() {
-  awk -v re="$SECTION_RE" '
+  # Through the environment, not `-v`: a `-v` value is escape-processed, and the
+  # BWK awk macOS ships turns `\.` into `.`, so the dots in the version became
+  # wildcards there and `0.7.0` matched a `## v0x7x0` heading. ENVIRON is read
+  # verbatim by every POSIX awk.
+  TN_SECTION_RE="$SECTION_RE" awk '
+    BEGIN { re = ENVIRON["TN_SECTION_RE"] }
     !found && $0 ~ re { found = 1; print; next }
     found && /^## / { exit }
     found { print }
