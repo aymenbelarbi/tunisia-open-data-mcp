@@ -60,6 +60,7 @@ mod limits;
 pub mod mcp;
 mod parse;
 mod pdf;
+mod pdf_guard;
 mod table;
 
 pub use error::TabularError;

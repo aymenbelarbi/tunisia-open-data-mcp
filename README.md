@@ -44,8 +44,9 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 > this banner: the release prerequisites in [#55](../../issues/55), and the plan in the
 > [roadmap](../../issues/67). The first step, CI green on Linux, macOS and Windows with the
 > security advisories cleared ([M7](../../issues/69)), was reached at commit `9185209`. Next is
-> a server that a hostile file cannot take down ([M8](../../issues/70)): the two workbooks that
-> aborted it are now refused, and PDF and call-level containment remain. Whether Actions
+> a server that a hostile file cannot take down ([M8](../../issues/70)): the workbooks and
+> PDFs that aborted it are now refused before they are parsed. A deadline on each call and
+> parsing off the async workers remain. Whether Actions
 > runners are available is not written here: it changed four times in three months, and every
 > dated sentence about it went false. The Actions tab is the record, and
 > [`after-pushing.md`](docs/06-runbooks/after-pushing.md) is how to read it.
@@ -726,7 +727,7 @@ Every tool below takes an optional `portal` argument
 | `get_resource_schema` | A resource's columns. Real field list for DataStore resources; for plain files it says so and names the tool that can read them. | **`resource_id`** (required) |
 | `query_tabular_dataset` | Rows from a DataStore-backed resource: exact-match filters, full-text search, field selection, sorting, paging. If the resource is not in the DataStore it returns a **successful** result saying so with the download URL — not an error. | **`resource_id`**, `filters` (`{"col":"value"}`), `query`, `fields`, `sort`, `limit` (1–500, default 50), `offset` |
 | `read_tabular_resource` | Downloads and parses the file: XLSX, XLS, CSV. Types inferred from data. Unknown formats are refused rather than guessed at. | **`resource_id`**, `limit` (1–500, default 50), `offset` |
-| `read_pdf_resource` | Extracts a PDF's text, page by page. A scanned-image PDF is **refused with a reason**, never returned empty — there is no text in it to find. | **`resource_id`**, `pages` (1–50, default 10) |
+| `read_pdf_resource` | Extracts a PDF's text, page by page. A scanned-image PDF is **refused with a reason**, never returned empty — there is no text in it to find. A PDF built to exhaust memory or send the parser into a loop is refused before it is parsed. | **`resource_id`**, `pages` (1–50, default 10) |
 | `find_cultural_sites` | Museums, classified monuments, archaeological sites and regional libraries, by name or near a point. Reads **five pinned resources — 1,452 rows** — rather than making you search. | `query`, `near_latitude`, `near_longitude`, `within_km` (default 25), `limit` (1–200, default 50) |
 | `find_cultural_events` | Festivals, with venue and category where recorded. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names its source dataset. | same as above |
 | `find_transport_stops` | Bus, metro and rail stops by name or near a point. Reads **five pinned resources — 10,902 stops** — covering the national reference, TRANSTU in Tunis, the metro and two GTFS files. | same arguments as the culture tools |
@@ -974,6 +975,7 @@ deprecated upstream and deliberately not implemented.
 | A search returns nothing for an obvious term | Titles are in French and Arabic | Try the French term (`sites archéologiques`, not `archaeological sites`) |
 | `query_tabular_dataset` says the resource isn't queryable | Normal — only 3.7% of the national catalog is | Use `read_tabular_resource` on the same `resource_id` |
 | A PDF resource cannot be read | It is a scan — a photograph of a page, with no text layer. `read_pdf_resource` refuses it rather than returning empty | None: extracting text from an image needs OCR, which is not implemented. 28 of 29 sampled national-catalog PDFs *do* have a text layer, so try another resource |
+| A PDF is refused before it is read, as `budget_exceeded` or as encrypted | Its streams would expand past 256 MB, its page tree or forms loop, or it is encrypted *and* indexed by a cross-reference stream, which the parser would decrypt and inflate with no chance to measure first | Open it from the download URL in the error. These are properties of the file: retrying gives the same answer |
 | Statistics server is slow on first call | The INS portal is slow and the dictionary is 2.3 MB | Set `TN_INS_CACHE_DIR` so it is fetched once, not per start |
 | Remote mode refuses to start | `TN_MCP_TOKEN` unset or too short | `export TN_MCP_TOKEN=$(openssl rand -hex 32)` |
 

@@ -565,8 +565,14 @@ pub async fn read_pdf(
     let text = tn_tabular::extract_pdf_text(&bytes, &limits).map_err(|e| {
         // Every one of these is a fact about the document, not a fault in the
         // request — including the scanned-image case, which is why it reaches
-        // the model as readable text rather than an opaque protocol error.
-        ToolFailure::new(ToolErrorKind::UnsupportedResource, e.to_string())
+        // the model as readable text rather than an opaque protocol error. A
+        // document that would expand past the budget is a budget refusal, as
+        // the same thing is for a spreadsheet.
+        let kind = match e {
+            tn_tabular::PdfError::DecompressionBomb { .. } => ToolErrorKind::BudgetExceeded,
+            _ => ToolErrorKind::UnsupportedResource,
+        };
+        ToolFailure::new(kind, e.to_string())
             .suggesting(format!("The file itself is at {}.", redact_url(&url)))
     })?;
 

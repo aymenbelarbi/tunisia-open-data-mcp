@@ -36,8 +36,11 @@ ignore = [
     #
     # The alternative is dropping `read_pdf_resource`, and with it the 419 PDF
     # resources on the national catalog — 96% of which carry a text layer.
-    # Exposure is bounded before the parser is reached: size cap, `%PDF` magic
-    # sniff, page and per-page character caps (`tn_tabular::IngestLimits`).
+    # Before the parser runs: a size cap, the `%PDF` magic sniff, a budget on
+    # every stream lopdf would inflate, and checks for page-tree and form loops
+    # (`tn_tabular`'s `pdf_guard`, since 2026-12-07). The page and per-page
+    # character caps apply to the parser's *output*, not its input; until
+    # 2026-12-07 this comment said otherwise (SEC-02).
     # A parser bug there is still a parser bug; `unsafe_code = "forbid"` in
     # this workspace does not extend to dependencies.
     #

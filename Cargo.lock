@@ -2778,6 +2778,8 @@ dependencies = [
  "calamine",
  "csv",
  "encoding_rs",
+ "flate2",
+ "lopdf",
  "pdf-extract",
  "serde",
  "serde_json",
@@ -2785,6 +2787,7 @@ dependencies = [
  "tn-mcp-common",
  "tn-mcp-security",
  "tracing",
+ "weezl",
  "zip",
 ]
 

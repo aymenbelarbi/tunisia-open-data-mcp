@@ -162,6 +162,34 @@ success — those are different answers and only one has a next step. Re-measure
 No layout or table reconstruction is attempted. A PDF table is a visual arrangement, not a
 structure; inferring one would produce rows nobody can check against the source.
 
+### Some PDFs are refused before they are read
+
+Since 2026-12-07 `read_pdf_resource` measures a PDF before it hands it to the parser, because
+the parser's failures on hostile files are aborts, not errors: a 1 MB PDF asked lopdf for
+1 GiB, and a form that draws itself overflowed the stack. Three kinds of file are refused:
+
+- **Streams that expand past 256 MB** (`IngestLimits::max_uncompressed_bytes`), counted on the
+  raw bytes before lopdf inflates anything, intermediate stages of a filter chain included,
+  and a page's contents counted once per time the page lists them. Refused as
+  `budget_exceeded`.
+- **A page tree or form that loops**, or forms nested more than 32 deep. pdf-extract would
+  recurse until the stack overflowed.
+- **An encrypted PDF indexed by a cross-reference stream.** lopdf decrypts it while loading it
+  and inflates its object streams in the same step, and the bytes are ciphertext until
+  then. There is no point at which a size can be checked, so it is not read. Encrypted PDFs
+  with a classic `xref` table are read, with every stream measured after decryption. This
+  also refuses an encrypted file that has a cross-reference stream but no object streams,
+  which does no harm. Writers that use one nearly always use the other, and telling them
+  apart would mean decoding the cross-reference stream by hand.
+
+How many real portal PDFs fall in the third group is **not measured**: the 29-file survey
+predates the check, and the national catalog's certificate chain stopped a re-measurement
+on 2026-12-07. Re-run `pdf_survey` (see above) to count them.
+
+What is still not bounded is **CPU time**. pdf-extract decodes a form again each time it is
+drawn, so a file can spend minutes inside the memory budget. That needs a deadline on each
+call, which is open in #70.
+
 ### Most of the national catalog is not row-queryable
 Only **192 of 5,157 resources (3.7%)** on data.gov.tn are `datastore_active` — every resource, enumerated 2026-08-17, superseding a 971-resource sample that read 7.5%. The
 catalog is dominated by files: XLSX 1,212 · CSV 1,203 · XLS 492 · PDF 419. Agridata is far

@@ -2,6 +2,58 @@
 
 ## Unreleased
 
+### Security — a PDF can no longer abort the server (SEC-02, CODE-02, CODE-20)
+
+`read_pdf_resource` handed the bytes to pdf-extract, which hands them to lopdf. lopdf inflates
+streams with no limit, and it does so before a page is read. It inflates the cross-reference
+stream while it parses the xref, and every object stream while it loads. The page and
+character caps applied to the parser's output. `SECURITY-MODEL.md` and `deny.toml` said they
+applied before the parser, which was false. The audit's PDF of about 1 MB asked for 1 GiB and
+aborted the process. A 638-byte PDF panicked inside pdf-extract.
+
+A PDF is now measured before the parser sees it. A new module, `pdf_guard`, decodes every
+stream from the raw bytes, as lopdf would decode it, into a sink that stops at the 256 MB
+budget. That covers Flate with lopdf's raw-deflate fallback, LZW, ASCII85, chains of them, and
+the PNG predictor's row allocation. The scan finds each stream's dictionary with a small
+tokenizer that follows lopdf's rules for strings, comments and `#`-escaped names. Every `obj`
+keyword is parsed forward on its own, so a decoy cannot throw the scan out of step. After
+loading, each page is charged for the content lopdf joins for it, so a stream listed a
+thousand times costs a thousand times. A panic inside the parser is caught and becomes
+`Malformed`. A budget refusal reaches the model as `budget_exceeded`.
+
+Encryption needed a decision. lopdf 0.42 decrypts with the empty password while it loads. In
+the same step it inflates every object stream a cross-reference stream points into, with no
+hook in between, and until then the bytes are ciphertext. So an encrypted PDF indexed by a
+cross-reference stream is now refused unread (`PdfError::EncryptedObjectStreams`). An
+encrypted PDF with a classic `xref` table is still read, and every stream is measured after
+decryption. How many portal PDFs fall in the refused group is not measured. `pdf_survey` now
+prints the reader's verdict for each file so the next live run counts them.
+
+Testing found an abort the audit had not. pdf-extract recurses into form XObjects and up
+`/Parent` and guards neither, so a form that draws itself overflowed the stack. A stack
+overflow aborts the process: it is not a panic, and nothing catches it. The page tree and the
+forms each page draws are now walked first, and a loop or nesting deeper than 32 is refused.
+
+The repository had no PDF at all (CODE-20). `crates/tn-tabular/tests/pdf.rs` and `crates/tn-tabular/tests/pdf_hostile.rs` build
+every document in memory with lopdf, so each fixture is visible in source. The text cases are
+French in WinAnsi and Arabic through a Type0 font with a ToUnicode map, plus a scan, a
+2-character stamp on a scan, and the page cap. The hostile cases are the panic, Flate,
+object-stream, cross-reference-stream and ASCII85-around-Flate bombs, one stream listed 64
+times, an encrypted bomb, the encrypted cross-reference-stream refusal, and four loops. The
+controls must still read: an encrypted classic file, a modern file with object and
+cross-reference streams, and forms nested three deep. Run against the old path, every hostile
+test fails. The four loop tests each abort their process, run one at a time. The 1 GiB bomb
+is built in milliseconds by repeating one sync-flushed deflate block, because compressing
+300 MiB took 19 seconds in a debug build. The file is 1,063,402 bytes, and refusing it
+leaves peak resident memory where it was: 8.3 MB before and after (debug build), because the
+scan counts what it decodes and keeps none of it. It takes 24 ms in a release build. The test
+asserts the audit's threshold, under 300 MB.
+
+`lopdf`, `flate2` and `weezl` become direct dependencies of `tn-tabular`. All three were already
+in `Cargo.lock` through pdf-extract, and the lockfile gains three edges and no new crate. CPU
+time is still not bounded: pdf-extract decodes a form again each time it is drawn. That
+needs a per-call deadline, which is open in #70 and recorded in `KNOWN-LIMITATIONS.md`.
+
 ### Fixed — a tool that panics is answered instead of abandoned (CODE-05)
 
 A panic inside a tool unwound out of the request's task, and nothing answered the request. The

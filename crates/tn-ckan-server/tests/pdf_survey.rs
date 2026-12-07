@@ -73,6 +73,7 @@ async fn how_many_national_catalog_pdfs_have_a_text_layer() {
     println!("sampling {}\n", candidates.len());
 
     let (mut text_layer, mut scanned, mut failed) = (0_usize, 0_usize, 0_usize);
+    let mut verdicts: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
 
     for (dataset, url) in &candidates {
         let Ok(parsed) = Url::parse(url) else {
@@ -130,13 +131,25 @@ async fn how_many_national_catalog_pdfs_have_a_text_layer() {
         } else {
             scanned += 1;
         }
+        // What the reader itself makes of the file, since 2026-12-07 when it began
+        // refusing some before parsing them: the count KNOWN-LIMITATIONS.md asks for.
+        let verdict =
+            match tn_tabular::extract_pdf_text(&bytes, &tn_tabular::IngestLimits::default()) {
+                Ok(_) => "reads",
+                Err(tn_tabular::PdfError::NoTextLayer { .. }) => "no-text-layer",
+                Err(tn_tabular::PdfError::DecompressionBomb { .. }) => "REFUSED-budget",
+                Err(tn_tabular::PdfError::EncryptedObjectStreams) => "REFUSED-encrypted",
+                Err(_) => "unreadable",
+            };
+        *verdicts.entry(verdict).or_insert(0_usize) += 1;
         println!(
-            "  {:<13} {:<46} {:>5} KB  /Font x{fonts}",
+            "  {:<13} {:<46} {:>5} KB  /Font x{fonts}  reader: {verdict}",
             if has_text { "TEXT-LAYER" } else { "scanned" },
             &dataset[..dataset.len().min(46)],
             bytes.len() / 1024
         );
     }
+    println!("\n=== reader verdicts: {verdicts:?}");
 
     let classified = text_layer + scanned;
     println!("\n=== {classified} classified, {failed} unreachable or not a PDF");

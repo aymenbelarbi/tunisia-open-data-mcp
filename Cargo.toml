@@ -95,6 +95,14 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 # PDFs carry a text layer, so extraction reaches them; the one that does not is
 # refused explicitly rather than returned empty. MIT, pure Rust, no C toolchain.
 pdf-extract = { version = "0.12", default-features = false }
+# The three crates pdf-extract decodes streams with, used directly so every stream
+# can be measured under a budget *before* lopdf inflates it (SEC-02, CODE-02).
+# All three were already in Cargo.lock through pdf-extract; none is a new crate.
+# `lopdf` must stay on the version pdf-extract uses, since a `Document` loaded here
+# is handed to it.
+lopdf = { version = "0.42", default-features = false }
+flate2 = "1"
+weezl = "0.1"
 csv = "1"
 encoding_rs = "0.8"
 

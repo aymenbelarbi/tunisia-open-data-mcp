@@ -30,7 +30,10 @@
 //! the producer wrote it. A PDF table is a visual arrangement, not a structure,
 //! and inferring one would produce rows nobody can check against the source.
 
+use lopdf::Document;
+
 use crate::limits::IngestLimits;
+use crate::pdf_guard::{self, Meter, Refusal};
 
 /// Why a PDF could not be read.
 ///
@@ -56,6 +59,27 @@ pub enum PdfError {
         /// What went wrong.
         detail: String,
     },
+
+    /// The document would expand past the decompression budget, or is built to cost more
+    /// to check than any real document; refused before the parser inflated anything.
+    #[error("PDF refused before parsing: {reason}")]
+    DecompressionBomb {
+        /// What the check found, in a sentence.
+        reason: String,
+    },
+
+    /// The document is encrypted and indexed by a cross-reference stream.
+    ///
+    /// lopdf decrypts such a file while it loads it and, in the same step, inflates every
+    /// object stream the cross-reference stream points into, with no limit and no point at
+    /// which a check can run. Its streams are ciphertext until then, so their size cannot
+    /// be measured beforehand either. Refused unread rather than read on trust.
+    #[error(
+        "this PDF is encrypted and indexes its objects with a cross-reference stream, so \
+         the parser would decrypt and inflate its object streams before their size could \
+         be checked; it is not read. The file itself is at the resource's download URL."
+    )]
+    EncryptedObjectStreams,
 
     /// The document parses and holds no text.
     ///
@@ -120,10 +144,25 @@ pub fn extract_text(bytes: &[u8], limits: &IngestLimits) -> Result<PdfText, PdfE
         });
     }
 
-    let pages =
-        pdf_extract::extract_text_from_mem_by_pages(bytes).map_err(|e| PdfError::Malformed {
-            detail: format!("the PDF could not be parsed: {e}"),
-        })?;
+    // Spent on the raw bytes first: lopdf inflates the cross-reference stream and every
+    // object stream while it loads, with no limit, so the budget has to be spent before
+    // it is called at all. See `pdf_guard` for what this covers and how.
+    let budget = limits.max_uncompressed_bytes;
+    let mut meter = Meter::new(budget);
+    let structure = pdf_guard::scan_raw(bytes, &mut meter).map_err(refused)?;
+    if structure.encrypted && structure.xref_stream {
+        return Err(PdfError::EncryptedObjectStreams);
+    }
+
+    // pdf-extract has dozens of `panic!`, `unwrap` and `expect` sites, and a 638-byte PDF
+    // whose font names an unknown encoding reaches one. The unwind stops here and becomes
+    // the error it is: a file this parser cannot read.
+    let pages = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        read_pages(bytes, structure.encrypted, &mut meter, budget)
+    }))
+    .map_err(|_| PdfError::Malformed {
+        detail: "the PDF parser failed on this file".to_owned(),
+    })??;
 
     let total_pages = pages.len();
     let readable = pages
@@ -152,6 +191,63 @@ pub fn extract_text(bytes: &[u8], limits: &IngestLimits) -> Result<PdfText, PdfE
         total_pages,
         truncated,
     })
+}
+
+/// Load, decrypt and read every page, measuring what the raw scan could not see.
+///
+/// This is `pdf_extract::extract_text_from_mem_by_pages` taken apart, so a check can sit
+/// between its steps. Its page loop is kept as it was: pages are read from 1 until the
+/// first that fails.
+///
+/// # Encrypted documents
+///
+/// lopdf 0.42 decrypts with the empty password while it loads, so the raw scan saw only
+/// ciphertext. A file that would make that load inflate object streams was refused before
+/// this point ([`PdfError::EncryptedObjectStreams`]); for the rest, every stream is
+/// measured from lopdf's own decrypted objects before any page is read.
+fn read_pages(
+    bytes: &[u8],
+    encrypted: bool,
+    meter: &mut Meter,
+    budget: u64,
+) -> Result<Vec<String>, PdfError> {
+    let malformed = |e: lopdf::Error| PdfError::Malformed {
+        detail: format!("the PDF could not be parsed: {e}"),
+    };
+    let mut doc = Document::load_mem(bytes).map_err(malformed)?;
+    // What pdf-extract does: a document lopdf could not open with the empty password is
+    // tried once more, and fails with the reason.
+    if doc.is_encrypted() {
+        doc.decrypt("").map_err(malformed)?;
+    }
+    if encrypted {
+        pdf_guard::check_loaded_streams(&doc, meter).map_err(refused)?;
+    }
+    pdf_guard::check_page_contents(&doc, budget).map_err(refused)?;
+    pdf_guard::check_recursion(&doc).map_err(refused)?;
+
+    let mut pages = Vec::new();
+    let mut page_num = 1;
+    loop {
+        let mut text = String::new();
+        let read = {
+            let mut output = pdf_extract::PlainTextOutput::new(&mut text);
+            pdf_extract::output_doc_page(&doc, &mut output, page_num)
+        };
+        if read.is_err() {
+            break;
+        }
+        pages.push(text);
+        page_num += 1;
+    }
+    Ok(pages)
+}
+
+/// A budget refusal as the error the caller reads.
+fn refused(refusal: Refusal) -> PdfError {
+    PdfError::DecompressionBomb {
+        reason: refusal.describe(),
+    }
 }
 
 /// Cut a string to at most `max` bytes without splitting a character.
