@@ -288,7 +288,7 @@ jobs:
       # with them. A scanner reading that SBOM would have called the archive
       # clean of a CVE whose code was inside it.
       - name: Attest SBOM
-        uses: actions/attest-sbom@v2
+        uses: actions/attest-sbom@v4
         with:
           subject-path: "staging/*.tar.gz,staging/*.zip"
           sbom-path: sbom/workspace.cdx.json
