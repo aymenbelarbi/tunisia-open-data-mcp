@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Fixed — a third BSD difference: `sed` brace groups
+
+With awk and `wc` fixed, the next macOS run (47819726393) reached a step that had never run
+on macOS: the generator's purpose-line extraction, `sed -n '2,12{/^# ./{s/^# //;p;q;}}'`. BSD
+sed wants a `;` between the two closing braces and refused the GNU spelling ("extra characters
+at the end of } command"). Unlike BWK awk, BSD sed has no Linux package to test against, so the
+line is awk now, which the BSD shim does cover. `derived_docs.rs` fails on any `sed` brace
+group in `scripts/`. The check reads only the quoted script of a real `sed` word, so `parsed`,
+`${BASH_SOURCE[0]}` and a BRE interval `\{0,1\}` are not flagged. Restoring the old line fails
+it.
+
 ### Security — the dependency upgrade the Security scan had asked for since September (SEC-03 to SEC-07, MCP-01, CODE-21)
 
 The Security scan failed on every real-runner run from 2026-09-02, reporting 28

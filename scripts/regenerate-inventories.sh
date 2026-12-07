@@ -150,7 +150,10 @@ render_scripts() {
   echo '|---|---|'
   while IFS= read -r file; do
     name="$(basename "$file")"
-    purpose="$(sed -n '2,12{/^# ./{s/^# //;p;q;}}' "$file")"
+    # awk, not `sed -n '2,12{/^# ./{…;p;q;}}'`: BSD sed, which macOS ships, wants a
+    # `;` between the two closing braces and refused the GNU spelling, so § 10 did
+    # not render on macOS (CI run 47819726393).
+    purpose="$(awk 'NR >= 2 && NR <= 12 && /^# ./ { sub(/^# /, ""); print; exit }' "$file")"
     [ -n "$purpose" ] || die "scripts/${name} has no purpose line — the first '# ' comment \
 after the shebang is what § 10 prints, and an empty cell is a list that has started lying"
     echo "| \`${name}\` | ${purpose} |"

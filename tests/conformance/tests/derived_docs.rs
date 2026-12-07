@@ -516,3 +516,83 @@ fn the_generator_agrees_with_the_tree_under_the_bsd_tools_macos_ships() {
         String::from_utf8_lossy(&out.stderr)
     );
 }
+
+/// No script uses a `sed` brace group.
+///
+/// GNU sed and the BSD sed macOS ships disagree about where a command inside
+/// `{…}` must end: GNU accepts `…;p;q}}`, BSD wants `…;p;q;};}` and refuses the
+/// other with "extra characters at the end of } command". The generator's
+/// purpose-line extraction used the GNU spelling, so its § 10 did not render on
+/// macOS (CI run 47819726393), and no Linux machine could see it: unlike awk,
+/// BSD sed has no Linux package to test against. The portable answer is to not
+/// write brace groups at all; awk does the same job and runs under the BSD
+/// shim.
+#[test]
+fn no_script_uses_a_sed_brace_group() {
+    let dir = root().join("scripts");
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(&dir).expect("scripts/ is readable") {
+        let path = entry.expect("a directory entry").path();
+        if path.extension().and_then(|e| e.to_str()) != Some("sh") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).expect("the script reads");
+        for (number, line) in text.lines().enumerate() {
+            let code = line.split_once(" #").map_or(line, |(code, _)| code);
+            if code.trim_start().starts_with('#') {
+                continue;
+            }
+            if sed_scripts(code)
+                .iter()
+                .any(|script| has_brace_group(script))
+            {
+                found.push(format!(
+                    "scripts/{}:{}: {}",
+                    path.file_name()
+                        .map_or_else(String::new, |n| n.to_string_lossy().into_owned()),
+                    number + 1,
+                    line.trim()
+                ));
+            }
+        }
+    }
+    assert!(
+        found.is_empty(),
+        "these lines use a sed brace group, which GNU and BSD sed parse differently:\n  {}\n\n\
+         Rewrite them in awk; BSD awk is testable here through `bsd_tools_path`, BSD sed is not.",
+        found.join("\n  ")
+    );
+}
+
+/// The single-quoted script of every `sed` command on a line. `sed` counts only as
+/// a word of its own, so `parsed` and `${BASH_SOURCE[0]}` on the same line are not
+/// mistaken for one.
+fn sed_scripts(code: &str) -> Vec<&str> {
+    let mut scripts = Vec::new();
+    let mut search = code;
+    while let Some(at) = search.find("sed ") {
+        let before = search.get(..at).and_then(|b| b.chars().last());
+        let after = search.get(at + 4..).unwrap_or("");
+        if before.is_none_or(|c| c.is_whitespace() || matches!(c, '|' | '(' | ';' | '&'))
+            && let Some(open) = after.find('\'')
+            && let Some(body) = after.get(open + 1..)
+            && let Some(close) = body.find('\'')
+        {
+            scripts.push(body.get(..close).unwrap_or(""));
+        }
+        search = after;
+    }
+    scripts
+}
+
+/// A `{` that opens a brace group, as opposed to a BRE interval (`\{0,1\}`).
+fn has_brace_group(script: &str) -> bool {
+    let mut previous = ' ';
+    for c in script.chars() {
+        if c == '{' && previous != '\\' {
+            return true;
+        }
+        previous = c;
+    }
+    false
+}
