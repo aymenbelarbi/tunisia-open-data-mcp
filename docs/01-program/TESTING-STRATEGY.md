@@ -67,5 +67,15 @@ Add refresh, stale-read, and failure-recovery tests.
 ### Parser-heavy servers
 Add malformed input, oversized input, and poison-file tests.
 
+Those tests missed the two inputs the 2026-11-27 audit found by hand: a 1.5 KB XLSX and a
+1 MB PDF that each aborted the process. Each took one crafted input, which is what a fuzzer
+produces. So each parser of portal files and pages now has a fuzz target in `fuzz/`: XLSX,
+XLS, CSV, PDF, INS XML and the interior ministry's HTML. CKAN's JSON, read by `serde_json`,
+has none. They are seeded with the recorded
+portal files and the audit's reproductions. `.github/workflows/fuzz.yml` runs each for ten
+minutes a week under a 512 MB memory limit. A finding is an abort, a timeout, memory past the
+limit, or a panic in this repository's own code. A dependency's panic is not a finding,
+because the servers already contain it. `fuzz/README.md` says how to run one locally.
+
 ## CI policy
 Default CI should use fixtures and mocks. Live portal tests should be feature-gated or scheduled.

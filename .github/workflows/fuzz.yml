@@ -1,0 +1,56 @@
+name: Fuzz
+
+# Every parser that reads portal bytes, fuzzed for ten minutes a week under a
+# memory limit (SEC-20, CODE-12). The audit found an abort in the XLSX reader
+# and one in the PDF reader by hand; a fuzzer under -rss_limit_mb would have
+# found both. The targets and how to run them locally are in fuzz/README.md.
+
+on:
+  schedule:
+    # Sundays 03:43 UTC: off the hour, and before the Monday scans.
+    - cron: "43 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: Fuzz (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # AddressSanitizer keeps freed memory in a 256 MB quarantine by default, so
+      # resident memory climbs across inputs whatever the code does: one pass over
+      # the PDF corpus peaked at 574 MB with it and 86 MB without. 32 MB keeps
+      # use-after-free detection for the dependencies that use `unsafe`, without
+      # tripping the 512 MB limit on bookkeeping.
+      ASAN_OPTIONS: quarantine_size_mb=32
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [tabular_xlsx, tabular_xls, tabular_csv, pdf_text, ins_xml, interieur_html]
+    steps:
+      - uses: actions/checkout@v5
+      # A dated nightly rather than "nightly": a fuzz failure should be a
+      # finding about this code, not about a compiler that changed overnight.
+      # Named on every cargo command too, because rust-toolchain.toml at the
+      # repository root would otherwise select 1.94 inside fuzz/.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-12-07
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --version 0.13.2 --locked
+      - name: Seed the corpus
+        run: ./fuzz/seed-corpus.sh
+      - name: Fuzz for ten minutes
+        working-directory: fuzz
+        run: >-
+          cargo +nightly-2026-12-07 fuzz run ${{ matrix.target }} corpus/${{ matrix.target }}
+          -- -max_total_time=600 -rss_limit_mb=512 -timeout=60
+      - name: Keep what it found
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-${{ matrix.target }}
+          path: fuzz/artifacts/

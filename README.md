@@ -45,8 +45,8 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 > [roadmap](../../issues/67). The first step, CI green on Linux, macOS and Windows with the
 > security advisories cleared ([M7](../../issues/69)), was reached at commit `9185209`. Next is
 > a server that a hostile file cannot take down ([M8](../../issues/70)): the workbooks and
-> PDFs that aborted it are now refused before they are parsed, and parsing runs off the async
-> workers with a deadline. Fuzzing the parsers remains. Whether Actions
+> PDFs that aborted it are now refused before they are parsed, parsing runs off the async
+> workers with a deadline, and the file, XML and HTML parsers have fuzz targets. Whether Actions
 > runners are available is not written here: it changed four times in three months, and every
 > dated sentence about it went false. The Actions tab is the record, and
 > [`after-pushing.md`](docs/06-runbooks/after-pushing.md) is how to read it.
@@ -976,6 +976,7 @@ deprecated upstream and deliberately not implemented.
 | `query_tabular_dataset` says the resource isn't queryable | Normal — only 3.7% of the national catalog is | Use `read_tabular_resource` on the same `resource_id` |
 | A PDF resource cannot be read | It is a scan — a photograph of a page, with no text layer. `read_pdf_resource` refuses it rather than returning empty | None: extracting text from an image needs OCR, which is not implemented. 28 of 29 sampled national-catalog PDFs *do* have a text layer, so try another resource |
 | A PDF is refused before it is read, as `budget_exceeded` or as encrypted | Its streams would expand past 256 MB, its page tree or forms loop, or it is encrypted *and* indexed by a cross-reference stream, which the parser would decrypt and inflate with no chance to measure first | Open it from the download URL in the error. These are properties of the file: retrying gives the same answer |
+| A PDF page comes back empty, and the answer says it was not read | Its content expands past 4 MiB, which costs about fifty times that to parse; usually a map or a drawing | The other pages are read as normal. The skipped page is in the file at the download URL |
 | Statistics server is slow on first call | The INS portal is slow and the dictionary is 2.3 MB | Set `TN_INS_CACHE_DIR` so it is fetched once, not per start |
 | Remote mode refuses to start | `TN_MCP_TOKEN` unset or too short | `export TN_MCP_TOKEN=$(openssl rand -hex 32)` |
 

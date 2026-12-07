@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-9 scripts, 7 workflows, 22 conformance suites.
+9 scripts, 8 workflows, 22 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -34,6 +34,7 @@ tn-gov-data-mcp/
 ├── crates/               library crates; § 4.1 lists them
 ├── servers/              one binary per directory; § 4.2 lists them
 ├── tests/                cross-cutting suites; only `conformance/` is populated
+├── fuzz/                 cargo-fuzz targets for every parser of portal files; its own workspace
 ├── fixtures/             recorded upstream responses
 ├── examples/             client configuration and prompt sets
 ├── scripts/
@@ -289,6 +290,7 @@ before.
 |---|---|---|
 | `ci.yml` | CI | push to `main`, pull request, manual |
 | `docs-check.yml` | Docs check | push to `main`, pull request, manual |
+| `fuzz.yml` | Fuzz | schedule `43 3 * * 0`, manual |
 | `portal-characterisation.yml` | Portal characterisation | manual |
 | `portal-drift.yml` | Portal drift | schedule `0 6 * * 1`, manual |
 | `release.yml` | Release | tag `v*`, manual |

@@ -1,0 +1,69 @@
+# Fuzzing the parsers that read portal bytes
+
+Every file and page this family reads comes from a government portal it does not control,
+and the portals are classified as untrusted in `docs/01-program/SECURITY-MODEL.md`. The
+audit of 2026-11-27 found two inputs that aborted the server by hand: a 1.5 KB XLSX and a
+1 MB PDF. A fuzzer running under a memory limit would have found both (SEC-20, CODE-12).
+These targets look for the next ones.
+
+| Target | What it runs | Seeded from |
+|---|---|---|
+| `tabular_xlsx` | `tn_tabular::parse` as XLSX | `fixtures/xlsx/`, and the audit's two XLSX reproductions in `fuzz/seeds/tabular_xlsx/` |
+| `tabular_xls` | `tn_tabular::parse` as XLS | `crates/tn-tabular/fixtures/far-cell.xls` |
+| `tabular_csv` | `tn_tabular::parse` as CSV | `fixtures/csv/` |
+| `pdf_text` | `tn_tabular::extract_pdf_text`: the `pdf_guard` scan, lopdf and pdf-extract | `fuzz/seeds/pdf_text/`: a French and Arabic text PDF, the panic, a 16 MiB flate bomb, a form that draws itself |
+| `ins_xml` | the INS portal's `parse_structure` and `parse_dimension_elements` | `fixtures/ins/` |
+| `interieur_html` | the interior ministry's `parse_listing` and `parse_detail` | `crates/tn-html-crawl/fixtures/` |
+
+## What counts as a finding
+
+An **abort**: a stack overflow, a failed allocation, memory past the limit, an input that
+runs past the timeout. Those end the server's process from any thread, and nothing in it
+can catch them.
+
+A **panic inside a dependency** is not a finding. The servers already contain those:
+`tn_mcp_common::off_the_workers` turns one into a tool error, and the PDF reader catches its
+own. So `fuzz/src/lib.rs`, through `contained`, catches them here too, as production does.
+
+A **panic inside this repository's code** is a finding. The lints deny `panic`, `unwrap` and
+indexing there, so one that reaches the hook is a bug. `contained` aborts on it.
+
+## Running it
+
+Fuzzing needs a nightly toolchain and cargo-fuzz. The repository's `rust-toolchain.toml`
+selects 1.94 even inside this directory, so name the nightly on the command:
+
+```bash
+rustup toolchain install nightly-2026-12-07 --profile minimal
+cargo install cargo-fuzz --version 0.13.2 --locked
+./fuzz/seed-corpus.sh
+cd fuzz
+ASAN_OPTIONS=quarantine_size_mb=32 \
+  cargo +nightly-2026-12-07 fuzz run pdf_text corpus/pdf_text -- -max_total_time=600 -rss_limit_mb=512 -timeout=60
+```
+
+Two settings matter, and both were learned by tripping the memory limit on nothing:
+
+- **`ASAN_OPTIONS=quarantine_size_mb=32`.** cargo-fuzz builds with AddressSanitizer, which keeps
+  freed memory in a 256 MB quarantine. Resident memory then climbs across inputs whatever the
+  code does. One pass over the PDF corpus peaked at 574 MB with the default and 86 MB at
+  zero, while no single input passed 74 MB. 32 MB keeps use-after-free detection for the
+  dependencies that use `unsafe`.
+- **The limits are the shipped ones divided by eight** (`limits()` in `fuzz/src/lib.rs`). A byte
+  budget lets a legitimate input cost several times itself, so at the shipped 256 MB budget
+  the 512 MB ceiling would flag inputs the servers are meant to accept. At an eighth,
+  crossing it means an input cost about sixteen times the budget.
+
+`.github/workflows/fuzz.yml` runs every target for ten minutes each Sunday, with the same
+nightly and the same limits. A crash is uploaded as the run's artifact. To reproduce one,
+use `cargo +nightly-2026-12-07 fuzz run <target> <artifact>`.
+
+## The seeds
+
+The files in `fuzz/seeds/` are the audit's reproductions, so every run starts from the inputs
+known to have aborted the server before. The PDFs were written by the builders in
+`crates/tn-tabular/tests/common/mod.rs`, the same ones `pdf_hostile.rs` uses. The two XLSX
+files are the A1-plus-one-far-cell workbook from `crates/tn-tabular/tests/ingest.rs`: one with
+the far cell at `XFD1048576`, one at `SR100000`. Everything else comes from the recorded
+portal files already in the repository, copied by `fuzz/seed-corpus.sh`. `fuzz/corpus/` is what
+libFuzzer grows and is not committed.

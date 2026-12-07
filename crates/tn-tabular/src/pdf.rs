@@ -33,7 +33,7 @@
 use lopdf::Document;
 
 use crate::limits::IngestLimits;
-use crate::pdf_guard::{self, Meter, Refusal};
+use crate::pdf_guard::{self, Meter, PagePlan, Refusal};
 
 /// Why a PDF could not be read.
 ///
@@ -110,6 +110,15 @@ pub struct PdfText {
     pub total_pages: usize,
     /// Whether the page window was cut short by a limit.
     pub truncated: bool,
+    /// Pages left unread because their content is too large to parse, numbered from 1.
+    ///
+    /// Each is present in [`Self::pages`] as an empty page, so the numbering holds. A page
+    /// of text operators costs about fifty times its size to parse, so one larger than
+    /// [`Self::page_limit_bytes`] is skipped rather than allowed to take the process's
+    /// memory; a map or an engraved drawing is the usual case.
+    pub skipped_pages: Vec<u32>,
+    /// The per-page limit those pages passed, in bytes.
+    pub page_limit_bytes: u64,
 }
 
 /// A page with fewer than this many non-whitespace characters is not text.
@@ -157,7 +166,7 @@ pub fn extract_text(bytes: &[u8], limits: &IngestLimits) -> Result<PdfText, PdfE
     // pdf-extract has dozens of `panic!`, `unwrap` and `expect` sites, and a 638-byte PDF
     // whose font names an unknown encoding reaches one. The unwind stops here and becomes
     // the error it is: a file this parser cannot read.
-    let pages = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    let (pages, plan) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         read_pages(bytes, structure.encrypted, &mut meter, budget)
     }))
     .map_err(|_| PdfError::Malformed {
@@ -171,7 +180,13 @@ pub fn extract_text(bytes: &[u8], limits: &IngestLimits) -> Result<PdfText, PdfE
         .count();
 
     if readable == 0 {
-        return Err(PdfError::NoTextLayer { pages: total_pages });
+        // A scan, unless some pages were never read: then it is not known to be one.
+        if plan.too_large.is_empty() {
+            return Err(PdfError::NoTextLayer { pages: total_pages });
+        }
+        return Err(refused(Refusal::PageTooLarge {
+            page_budget: plan.page_budget,
+        }));
     }
 
     // `max_rows` doubles as the page cap: both answer "how much of this may
@@ -190,6 +205,8 @@ pub fn extract_text(bytes: &[u8], limits: &IngestLimits) -> Result<PdfText, PdfE
         pages: kept,
         total_pages,
         truncated,
+        skipped_pages: plan.too_large.into_iter().collect(),
+        page_limit_bytes: plan.page_budget,
     })
 }
 
@@ -197,7 +214,8 @@ pub fn extract_text(bytes: &[u8], limits: &IngestLimits) -> Result<PdfText, PdfE
 ///
 /// This is `pdf_extract::extract_text_from_mem_by_pages` taken apart, so a check can sit
 /// between its steps. Its page loop is kept as it was: pages are read from 1 until the
-/// first that fails.
+/// first that fails. A page too large to parse is not handed to pdf-extract at all; it is
+/// kept as an empty page, and the returned [`PagePlan`] names it.
 ///
 /// # Encrypted documents
 ///
@@ -210,7 +228,7 @@ fn read_pages(
     encrypted: bool,
     meter: &mut Meter,
     budget: u64,
-) -> Result<Vec<String>, PdfError> {
+) -> Result<(Vec<String>, PagePlan), PdfError> {
     let malformed = |e: lopdf::Error| PdfError::Malformed {
         detail: format!("the PDF could not be parsed: {e}"),
     };
@@ -223,12 +241,17 @@ fn read_pages(
     if encrypted {
         pdf_guard::check_loaded_streams(&doc, meter).map_err(refused)?;
     }
-    pdf_guard::check_page_contents(&doc, budget).map_err(refused)?;
-    pdf_guard::check_recursion(&doc).map_err(refused)?;
+    let plan = pdf_guard::check_page_contents(&doc, budget).map_err(refused)?;
+    pdf_guard::check_recursion(&doc, &plan.too_large).map_err(refused)?;
 
     let mut pages = Vec::new();
     let mut page_num = 1;
     loop {
+        if plan.too_large.contains(&page_num) {
+            pages.push(String::new());
+            page_num += 1;
+            continue;
+        }
         let mut text = String::new();
         let read = {
             let mut output = pdf_extract::PlainTextOutput::new(&mut text);
@@ -240,7 +263,7 @@ fn read_pages(
         pages.push(text);
         page_num += 1;
     }
-    Ok(pages)
+    Ok((pages, plan))
 }
 
 /// A budget refusal as the error the caller reads.

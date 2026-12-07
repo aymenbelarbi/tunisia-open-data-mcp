@@ -2,6 +2,49 @@
 
 ## Unreleased
 
+### Security — a PDF page too large to parse is skipped instead of parsed into gigabytes
+
+Fuzzing led here, though not by finding a crash. The PDF target kept passing its 512 MB
+ceiling, and the cause was AddressSanitizer's quarantine (below), not this code. Measuring the
+real cost of a large page in a release build, to rule that out, found a real problem. The
+decompression budget bounds the bytes a page's content inflates to, not what parsing them
+costs. pdf-extract turns content into operations, each a heap object. A page of text operators
+inflating to 16 MiB peaked at 861 MB, and one of 30 MiB at 1.6 GB, about 53 times the content.
+The 256 MB budget would have let one page cost about 13 GB.
+
+So each page may now use a sixty-fourth of the budget: 4 MiB by default, where a page just
+under it peaks at 221 MB. A page past that is not refused. It is **skipped**: it comes back
+empty in its place, `PdfText::skipped_pages` names it, and `read_pdf_resource` says so in a
+`partial_coverage` caveat. Text pages are tens of kilobytes, so the pages this catches are
+maps and engraved drawings, and the rest of the report is still read. A 16 MiB page is now
+skipped in 4 ms with no rise in memory. A document whose every page is skipped is refused
+with that reason, rather than misreported as a scan. A page's size counts repeated
+references, so one stream listed 64 times is charged 64 times. The tests were run with the
+share set to 1 and with repeats counted once, and fail both ways.
+
+### Added — fuzz targets for every parser of portal files and pages (SEC-20, CODE-12)
+
+`fuzz/` is a cargo-fuzz crate outside the main workspace, so the release build, the dependency
+policy and the MSRV check never see it. It has six targets: XLSX, XLS and CSV through
+`tn_tabular::parse`, the PDF reader, the INS portal's XML parsers, and the interior ministry's
+HTML parsers. CKAN's JSON, read by `serde_json`, has none. The corpus is seeded from the
+recorded portal files and from `fuzz/seeds/`, the audit's reproductions. Those are the far-cell
+and sparse XLSX, the 596-byte panic PDF, a 16 MiB flate bomb, a form that draws itself, and a
+French and Arabic text PDF. A finding is an abort, a timeout, memory past the limit, or a
+panic in this repository's own code. A dependency's panic is not a finding: the servers
+already contain it, and so does `fuzz/src/lib.rs`, whose `contained` every target calls. `.github/workflows/fuzz.yml`
+runs each target for ten minutes every Sunday on a dated nightly. Locally on 2026-12-07 each
+target ran ten minutes under a 512 MB limit and found nothing. The runs were XLSX 996,619, XLS
+2,346,453, CSV 147,315, INS XML 55,272, interior HTML 5,017, and PDF 142,839 on the code with
+the page skipping above.
+
+Two settings were learned by tripping the memory limit on bookkeeping. cargo-fuzz builds
+with AddressSanitizer, whose default 256 MB quarantine of freed memory made one pass over the
+PDF corpus peak at 574 MB. At zero quarantine it peaked at 86 MB, and no single input passed
+74 MB. The workflow sets 32 MB. The fuzz limits are also the shipped ones divided by eight, so
+crossing 512 MB means an input cost about sixteen times its budget rather than that it was
+large and legal.
+
 ### Fixed — parsing no longer holds the async workers, and a call stops when cancelled or too slow (SEC-08, CODE-03, CODE-07)
 
 Every parser this family runs on portal bytes is synchronous: calamine, csv, lopdf, pdf-extract

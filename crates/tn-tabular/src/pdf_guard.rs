@@ -37,6 +37,9 @@
 //! - **One stream drawn many times.** A page's `/Contents` may list the same stream a
 //!   thousand times, and lopdf joins the copies into one buffer. [`check_page_contents`]
 //!   charges each page for what it joins, repetitions included.
+//! - **What parsing a page costs.** pdf-extract turns a page's content into operations that
+//!   cost about fifty times its bytes (861 MB for a 16 MiB page, release build). A page past
+//!   [`PAGE_SHARE`] of the budget is skipped, and reported, rather than parsed.
 //!
 //! # Recursion without a bottom
 //!
@@ -71,6 +74,11 @@ pub(crate) enum Refusal {
         /// Bytes per row the predictor would allocate.
         row_bytes: u128,
     },
+    /// No page could be read: each one's content is larger than a page may be.
+    PageTooLarge {
+        /// The per-page limit, in bytes.
+        page_budget: u64,
+    },
     /// The file's structure costs more to check than any real document does.
     StructureTooCostly,
     /// Reading the document would recurse without end, or deeper than any real one.
@@ -96,6 +104,10 @@ impl Refusal {
                 "its {what} refers back to itself, or nests deeper than any real document; the \
                  parser would recurse until the stack overflowed, which no error handling can \
                  catch"
+            ),
+            Self::PageTooLarge { page_budget } => format!(
+                "every page that could hold text has content expanding past {page_budget} bytes, \
+                 which the parser would hold about fifty times over; refused before parsing"
             ),
             Self::StructureTooCostly => {
                 "its object syntax costs more to check than any real document's; refused \
@@ -820,17 +832,45 @@ fn decoded_len(stream: &lopdf::Stream, cap: u64) -> Result<u64, Refusal> {
     Ok(cap - meter.remaining)
 }
 
-/// Charge each page for the content lopdf joins for it, repeated references included.
+/// How much of the budget one page's content may use: a sixty-fourth.
+///
+/// Memory scales with a page's content, not with the file. lopdf joins the content into one
+/// buffer and pdf-extract parses it into operations, each a heap object. Measured in a
+/// release build on 2026-12-07, a page of text operators inflating to 16 MiB peaked at
+/// 861 MB and one of 30 MiB at 1.6 GB: about 53 times the content. A sixty-fourth of the
+/// 256 MB budget is 4 MiB a page, about 215 MB at that ratio, and still hundreds of times a
+/// page of text, which is tens of kilobytes. Maps and engraved drawings can pass it; those
+/// pages are skipped and reported, and the rest of the document is read.
+pub(crate) const PAGE_SHARE: u64 = 64;
+
+/// Which pages are too large to parse, and how large a page may be.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub(crate) struct PagePlan {
+    /// Page numbers, from 1, whose content is past [`Self::page_budget`].
+    pub(crate) too_large: std::collections::BTreeSet<u32>,
+    /// The per-page limit, in bytes.
+    pub(crate) page_budget: u64,
+}
+
+/// Charge each page for the content lopdf joins for it, repeated references included, and
+/// name the pages too large to parse.
 ///
 /// `get_page_content` concatenates every stream a page lists into one buffer, so a page
 /// that lists one stream a thousand times costs a thousand decodes and one buffer a
-/// thousand times its size. Each page must fit the budget on its own, and all pages
-/// together must fit four budgets, since every page is decoded afresh.
-pub(crate) fn check_page_contents(doc: &Document, budget: u64) -> Result<(), Refusal> {
+/// thousand times its size. A page past its share of the budget ([`PAGE_SHARE`]) is not
+/// refused but left out, so one map does not cost the whole report. The pages that will be
+/// read must together fit four budgets, since each is decoded afresh; past that the
+/// document is refused.
+pub(crate) fn check_page_contents(doc: &Document, budget: u64) -> Result<PagePlan, Refusal> {
     let mut sizes: std::collections::BTreeMap<ObjectId, u64> = std::collections::BTreeMap::new();
     let mut total = Meter::new(budget.saturating_mul(4));
-    for page in doc.get_pages().into_values() {
-        let mut page_meter = Meter::new(budget);
+    let page_budget = budget / PAGE_SHARE;
+    let mut plan = PagePlan {
+        too_large: std::collections::BTreeSet::new(),
+        page_budget,
+    };
+    for (number, page) in doc.get_pages() {
+        let mut page_bytes: u64 = 0;
         for id in doc.get_page_contents(page) {
             let size = if let Some(size) = sizes.get(&id) {
                 *size
@@ -842,14 +882,21 @@ pub(crate) fn check_page_contents(doc: &Document, budget: u64) -> Result<(), Ref
                 sizes.insert(id, size);
                 size
             };
-            let size = usize::try_from(size).unwrap_or(usize::MAX);
-            page_meter.charge(size)?;
-            total
-                .charge(size)
-                .map_err(|_| Refusal::OverBudget { budget })?;
+            page_bytes = page_bytes.saturating_add(size);
+            if page_bytes > page_budget {
+                break;
+            }
         }
+        if page_bytes > page_budget {
+            plan.too_large.insert(number);
+            continue;
+        }
+        let page_bytes = usize::try_from(page_bytes).unwrap_or(usize::MAX);
+        total
+            .charge(page_bytes)
+            .map_err(|_| Refusal::OverBudget { budget })?;
     }
-    Ok(())
+    Ok(plan)
 }
 
 // --- recursion ----------------------------------------------------------------------------
@@ -881,7 +928,13 @@ enum Resources {
 /// the caller's when it has none, so a form that draws itself, directly or through
 /// others, never ends either. Both are walked here first, without recursion of our own
 /// past [`MAX_FORM_DEPTH`].
-pub(crate) fn check_recursion(doc: &Document) -> Result<(), Refusal> {
+///
+/// Pages in `skip` are the ones [`check_page_contents`] found too large to parse; they are
+/// never handed to pdf-extract, so their content is not decoded here either.
+pub(crate) fn check_recursion(
+    doc: &Document,
+    skip: &std::collections::BTreeSet<u32>,
+) -> Result<(), Refusal> {
     let pages = doc.get_pages();
     for page in pages.values() {
         let mut seen = std::collections::BTreeSet::new();
@@ -908,7 +961,10 @@ pub(crate) fn check_recursion(doc: &Document) -> Result<(), Refusal> {
         done: std::collections::BTreeSet::new(),
         path: Vec::new(),
     };
-    for page in pages.values() {
+    for (number, page) in &pages {
+        if skip.contains(number) {
+            continue;
+        }
         let content = doc.get_page_content(*page).unwrap_or_default();
         let resources = Resources::Page(*page);
         for name in drawn_names(&content) {

@@ -148,17 +148,20 @@ fn a_filter_chain_is_followed_to_its_end() {
 
 #[test]
 fn one_stream_listed_many_times_is_charged_each_time() {
-    // 256 KiB of content, listed 64 times: the raw scan sees 256 KiB once, and lopdf joins
-    // 16 MiB into one buffer for the page.
+    // 1 KiB of content listed 64 times: the raw scan sees 1 KiB once, and lopdf would join
+    // 64 KiB into one buffer for the page, past its 16 KiB share of a 1 MiB budget. The
+    // page is skipped; counted once, it would have been read.
     let mut compress = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
-    std::io::Write::write_all(&mut compress, &vec![b' '; 256 << 10]).unwrap();
+    std::io::Write::write_all(&mut compress, &vec![b' '; 1 << 10]).unwrap();
     let small = compress.finish().unwrap();
     let mut pdf = Builder::new();
+    readable_page(&mut pdf);
     let id = pdf.stream(flate(), small);
     pdf.page_with_contents(Object::Array(vec![Object::Reference(id); 64]));
     let bytes = pdf.bytes();
 
-    expect_bomb(extract_pdf_text(&bytes, &one_mib_budget()));
+    let text = extract_pdf_text(&bytes, &one_mib_budget()).expect("page 1 still reads");
+    assert_eq!(text.skipped_pages, vec![2]);
 }
 
 /// The same document, set to be written with a classic `xref` table.
@@ -198,6 +201,41 @@ fn readable_page(pdf: &mut Builder) {
         win_ansi("Ministère de l'Agriculture — rapport annuel 2024"),
         false,
     ));
+}
+
+/// A page too large to parse is skipped and named; the rest of the document is read.
+///
+/// A page of text operators costs about fifty times its size to parse (861 MB for 16 MiB,
+/// measured in a release build), so a page may use a sixty-fourth of the budget: 16 KiB of
+/// the 1 MiB here. 512 KiB fits the whole budget, so the raw scan passes it.
+#[test]
+fn a_page_too_large_to_parse_is_skipped_and_reported() {
+    let mut compress = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+    std::io::Write::write_all(&mut compress, &vec![b' '; 512 << 10]).unwrap();
+    let mut pdf = Builder::new();
+    readable_page(&mut pdf);
+    let id = pdf.stream(flate(), compress.finish().unwrap());
+    pdf.page_with_contents(Object::Reference(id));
+
+    let text = extract_pdf_text(&pdf.bytes(), &one_mib_budget()).expect("page 1 still reads");
+    assert_eq!(text.skipped_pages, vec![2]);
+    assert_eq!(text.page_limit_bytes, 16 << 10);
+    assert_eq!(text.total_pages, 2, "the skipped page keeps its place");
+    assert!(text.pages[0].contains("rapport annuel"), "{:?}", text.pages);
+    assert!(text.pages[1].is_empty());
+}
+
+/// A document whose only page is too large is refused, not reported as a scan.
+#[test]
+fn a_document_with_only_oversized_pages_is_refused() {
+    let mut compress = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+    std::io::Write::write_all(&mut compress, &vec![b' '; 512 << 10]).unwrap();
+    let mut pdf = Builder::new();
+    let id = pdf.stream(flate(), compress.finish().unwrap());
+    pdf.page_with_contents(Object::Reference(id));
+
+    let reason = expect_bomb(extract_pdf_text(&pdf.bytes(), &one_mib_budget()));
+    assert!(reason.contains("every page"), "{reason}");
 }
 
 #[test]

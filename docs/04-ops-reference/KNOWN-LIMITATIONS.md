@@ -174,6 +174,12 @@ the parser's failures on hostile files are aborts, not errors: a 1 MB PDF asked 
   `budget_exceeded`.
 - **A page tree or form that loops**, or forms nested more than 32 deep. pdf-extract would
   recurse until the stack overflowed.
+- **A page whose content expands past 4 MiB** (a sixty-fourth of the budget) is not refused but
+  *skipped*. It comes back empty in its place, and the answer says which pages were left out.
+  pdf-extract parses a page into operations that cost about fifty times the content. Measured
+  in a release build, a 16 MiB page of text peaked at 861 MB and a 30 MiB one at 1.6 GB. A
+  page just under 4 MiB peaks at 221 MB. Text pages are tens of kilobytes, so this catches
+  maps and engraved drawings, not text. A document whose every page is skipped is refused.
 - **An encrypted PDF indexed by a cross-reference stream.** lopdf decrypts it while loading it
   and inflates its object streams in the same step, and the bytes are ciphertext until
   then. There is no point at which a size can be checked, so it is not read. Encrypted PDFs

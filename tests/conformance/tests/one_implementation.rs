@@ -341,7 +341,10 @@ fn every_parse_of_portal_bytes_runs_off_the_workers() {
     let mut unwrapped = Vec::new();
     for file in &files {
         let path = tn_conformance::relative(file, &root);
+        // Tests, and the fuzz targets: those call each parser directly on purpose, with
+        // no async runtime anywhere to block.
         if path.starts_with("tests/")
+            || path.starts_with("fuzz/")
             || path.contains("/tests/")
             || PARSERS_DEFINED_IN.iter().any(|d| path.starts_with(d))
         {

@@ -1,0 +1,68 @@
+# Fuzz targets for every parser that reads portal bytes (SEC-20, CODE-12).
+#
+# Not a member of the main workspace: it needs a nightly toolchain and libFuzzer,
+# and keeping it out means the release build, the dependency policy and the
+# MSRV check never see it. Run with `cargo +nightly fuzz run <target>` from this
+# directory; `README.md` here says how, and `.github/workflows/fuzz.yml` runs
+# every target weekly.
+[package]
+name = "tn-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+tn-tabular = { path = "../crates/tn-tabular" }
+tn-ins-client = { path = "../crates/tn-ins-client" }
+tn-html-crawl = { path = "../crates/tn-html-crawl" }
+url = "2"
+
+# Its own workspace, so the main one neither builds nor locks it.
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "tabular_xlsx"
+path = "fuzz_targets/tabular_xlsx.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tabular_xls"
+path = "fuzz_targets/tabular_xls.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tabular_csv"
+path = "fuzz_targets/tabular_csv.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pdf_text"
+path = "fuzz_targets/pdf_text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ins_xml"
+path = "fuzz_targets/ins_xml.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "interieur_html"
+path = "fuzz_targets/interieur_html.rs"
+test = false
+doc = false
+bench = false

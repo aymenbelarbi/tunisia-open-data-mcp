@@ -590,6 +590,20 @@ pub async fn read_pdf(
             limit: pages,
         });
     }
+    // A page whose content is too large to parse comes back empty, in its place. Said
+    // here, or an empty page 7 reads as a blank page 7.
+    if !text.skipped_pages.is_empty() {
+        let numbers: Vec<String> = text.skipped_pages.iter().map(u32::to_string).collect();
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "page(s) {} were not read: each one's content expands past {} bytes, which \
+                 this server does not parse. Such pages are usually maps or drawings; the file \
+                 itself has them.",
+                numbers.join(", "),
+                text.page_limit_bytes
+            ),
+        });
+    }
     // A page of extracted PDF text is the least structured thing this family
     // returns and, until 2026-08-04, the only one that carried the label
     // without the treatment: the caveat said "untrusted" and the pages were
