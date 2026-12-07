@@ -52,9 +52,11 @@ impl Default for IngestLimits {
             max_rows: 100_000,
             max_columns: 512,
             max_cell_bytes: 32 * 1024,
-            // 120 MB of cells at 24 bytes each, where the far-cell file asked for
-            // 512 GiB. It admits 100,000 rows and a header up to 49 columns wide; the
-            // largest real workbook in fixtures/, ANGED's inventory, is 63 rows by 12.
+            // 120 MB of cell records at 24 bytes each, where the far-cell file asked for
+            // 512 GiB. The text those cells hold is charged separately, against
+            // `max_uncompressed_bytes`, as it is read. It admits 100,000 rows and a header
+            // up to 49 columns wide; the largest real workbook in fixtures/, ANGED's
+            // inventory, is 63 rows by 12.
             max_cells: 5_000_000,
         }
     }

@@ -99,4 +99,41 @@ pub enum TabularError {
         /// The limit it exceeded.
         max_cells: usize,
     },
+
+    /// The text a sheet's cells hold, as kept, passes the byte budget.
+    ///
+    /// A cell that refers to a shared string costs a few bytes in the file whatever the
+    /// string's length, so a small file can name one long string in millions of cells. The
+    /// bytes kept are counted as the cells are read, not the bytes the file holds.
+    #[error(
+        "sheet `{sheet}` holds more than {limit} bytes of text across its cells; a few long \
+         strings repeated in many cells cost that, though the file is small"
+    )]
+    TextTooLarge {
+        /// The worksheet's name, as the workbook gives it.
+        sheet: String,
+        /// The byte budget it passed.
+        limit: u64,
+    },
+
+    /// The workbook's style table would be copied into more memory than the budget.
+    ///
+    /// calamine reads `styles.xml` when the workbook opens and copies each style's number
+    /// format, font, fill and border into it, so one long format named by many styles
+    /// costs their product. Measured on the file before calamine opens it.
+    #[error(
+        "the workbook's style table has {styles} style record(s) and values up to {longest} \
+         bytes long; copied into each style that could be {cost} bytes, more than the \
+         {limit}-byte budget"
+    )]
+    StyleTableTooLarge {
+        /// `xf` records in `styles.xml`.
+        styles: u64,
+        /// The longest run between two `<`, which bounds any attribute value.
+        longest: u64,
+        /// The bound on what opening the workbook would copy.
+        cost: u64,
+        /// The byte budget.
+        limit: u64,
+    },
 }

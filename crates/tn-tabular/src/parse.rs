@@ -96,6 +96,12 @@ fn check_archive_safety(data: &[u8], limits: &IngestLimits) -> Result<(), Tabula
             format: TabularFormat::Xlsx,
             detail: format!("unreadable zip entry {i}: {e}"),
         })?;
+        // Any entry calamine could take for the style table, wherever the workbook puts it.
+        // A name that does not decode cannot be the path calamine looks the table up by.
+        let mut styles = entry
+            .name()
+            .is_ok_and(|n| n.to_ascii_lowercase().ends_with("styles.xml"))
+            .then(StyleScan::default);
 
         loop {
             let read = entry.read(&mut buf).map_err(|e| TabularError::Malformed {
@@ -104,6 +110,9 @@ fn check_archive_safety(data: &[u8], limits: &IngestLimits) -> Result<(), Tabula
             })?;
             if read == 0 {
                 break;
+            }
+            if let (Some(scan), Some(chunk)) = (styles.as_mut(), buf.get(..read)) {
+                scan.feed(chunk);
             }
             total = total.saturating_add(read as u64);
             if total > budget {
@@ -118,6 +127,9 @@ fn check_archive_safety(data: &[u8], limits: &IngestLimits) -> Result<(), Tabula
                 });
             }
         }
+        if let Some(scan) = styles {
+            scan.check(budget)?;
+        }
     }
 
     let ratio = total / compressed;
@@ -129,6 +141,67 @@ fn check_archive_safety(data: &[u8], limits: &IngestLimits) -> Result<(), Tabula
         });
     }
     Ok(())
+}
+
+/// What opening a workbook would copy out of its style table, measured on the bytes.
+///
+/// calamine's `read_styles` clones the referenced number format, font, fill and border into
+/// every `xf` record when the workbook opens, so its cost is the number of records times the
+/// size of what they name. That size is bounded by the longest run of bytes between two
+/// `<`: an attribute value cannot contain one. A style holds at most four such values, plus
+/// a fixed overhead.
+#[derive(Debug, Default)]
+struct StyleScan {
+    /// Elements whose local name is `xf`, prefixed or not.
+    styles: u64,
+    /// The longest run between two `<` so far.
+    longest: u64,
+    /// The run since the last `<`.
+    run: u64,
+    /// The last three bytes seen, across chunk boundaries.
+    tail: [u8; 3],
+}
+
+impl StyleScan {
+    /// Bytes charged per style beyond its copied values: the record and its fields.
+    const OVERHEAD: u64 = 256;
+
+    fn feed(&mut self, chunk: &[u8]) {
+        for &byte in chunk {
+            let [a, b, c] = self.tail;
+            // `<xf` or `<prefix:xf`, ended by whitespace, `/` or `>`.
+            if (a == b'<' || a == b':')
+                && b == b'x'
+                && c == b'f'
+                && matches!(byte, b' ' | b'\t' | b'\r' | b'\n' | b'/' | b'>')
+            {
+                self.styles += 1;
+            }
+            if byte == b'<' {
+                self.longest = self.longest.max(self.run);
+                self.run = 0;
+            } else {
+                self.run += 1;
+            }
+            self.tail = [b, c, byte];
+        }
+    }
+
+    fn check(&self, budget: u64) -> Result<(), TabularError> {
+        let longest = self.longest.max(self.run);
+        let cost = self
+            .styles
+            .saturating_mul(longest.saturating_mul(4).saturating_add(Self::OVERHEAD));
+        if cost > budget {
+            return Err(TabularError::StyleTableTooLarge {
+                styles: self.styles,
+                longest,
+                cost,
+                limit: budget,
+            });
+        }
+        Ok(())
+    }
 }
 
 fn parse_workbook(
@@ -293,12 +366,18 @@ fn read_first_xlsx_sheet(
         let Ok(mut reader) = workbook.worksheet_cells_reader(&name) else {
             continue;
         };
-        // row -> (column, cell), only for cells that hold something.
-        let mut sparse: std::collections::BTreeMap<u32, Vec<(u32, Cell)>> =
+        // row -> column -> cell, only for cells that hold something. Keyed by position, so a
+        // file that repeats an address keeps one cell, not every occurrence.
+        let mut sparse: std::collections::BTreeMap<u32, std::collections::BTreeMap<u32, Cell>> =
             std::collections::BTreeMap::new();
         let mut first_row: Option<u32> = None;
         let mut dropped_columns = false;
         let mut truncated_rows = false;
+        // What is kept, counted as it is kept: a shared string costs a few bytes in the
+        // file and its whole length in every cell that names it.
+        let mut stored: usize = 0;
+        let mut text_bytes: u64 = 0;
+        let text_budget = limits.max_uncompressed_bytes;
         loop {
             let next = reader.next_cell().map_err(|e| TabularError::Malformed {
                 format,
@@ -306,7 +385,9 @@ fn read_first_xlsx_sheet(
             })?;
             let Some(cell) = next else { break };
             let (row, column) = cell.get_position();
-            let value = convert_cell(&Data::from(cell.get_value().clone()), limits);
+            // From the reference, not through `Data`: converting a shared string to `Data`
+            // copies all of it, for every cell, before it can be cut to the cell cap.
+            let value = convert_ref(cell.get_value(), limits);
             if value.is_null() {
                 continue;
             }
@@ -321,18 +402,45 @@ fn read_first_xlsx_sheet(
                 truncated_rows = true;
                 continue;
             }
-            sparse.entry(row).or_default().push((column, value));
+            let added = text_len(&value);
+            match sparse.entry(row).or_default().insert(column, value) {
+                Some(replaced) => text_bytes = text_bytes.saturating_sub(text_len(&replaced)),
+                None => stored += 1,
+            }
+            text_bytes = text_bytes.saturating_add(added);
+            if text_bytes > text_budget {
+                return Err(TabularError::TextTooLarge {
+                    sheet: name,
+                    limit: text_budget,
+                });
+            }
+            if stored > limits.max_cells {
+                return Err(TabularError::SheetTooSparse {
+                    sheet: name,
+                    cells_present: stored,
+                    rows_spanned: row.saturating_sub(first).saturating_add(1),
+                    columns_spanned: max_columns,
+                    max_cells: limits.max_cells,
+                });
+            }
         }
-        let Some(first) = first_row else { continue };
-        let last = sparse.keys().next_back().copied().unwrap_or(first);
-        let width = sparse
-            .values()
-            .flat_map(|cells| cells.iter().map(|(column, _)| *column))
+        if first_row.is_none() {
+            continue;
+        }
+        // The kept region, as `worksheet_range` framed it: from the first occupied row and
+        // column, not from `A1`. A row written out of order above the first one seen is
+        // inside it, not lost.
+        let (Some(&first), Some(&last)) = (sparse.keys().next(), sparse.keys().next_back()) else {
+            continue;
+        };
+        let columns = sparse.values().flat_map(|cells| cells.keys().copied());
+        let left = columns.clone().min().unwrap_or(0);
+        let width = columns
             .max()
-            .map_or(0, |c| c.saturating_add(1));
+            .map_or(0, |c| c.saturating_sub(left).saturating_add(1));
         let height = last.saturating_sub(first).saturating_add(1);
         let area = u64::from(height).saturating_mul(u64::from(width));
-        let present: usize = sparse.values().map(Vec::len).sum();
+        let present: usize = sparse.values().map(std::collections::BTreeMap::len).sum();
         if area > u64::try_from(limits.max_cells).unwrap_or(u64::MAX) {
             return Err(TabularError::SheetTooSparse {
                 sheet: name,
@@ -348,8 +456,10 @@ fn read_first_xlsx_sheet(
             let mut cells = vec![Cell::Null; width];
             if let Some(present) = sparse.remove(&row) {
                 for (column, value) in present {
-                    if let Some(slot) = usize::try_from(column).ok().and_then(|c| cells.get_mut(c))
-                    {
+                    let slot = usize::try_from(column.saturating_sub(left))
+                        .ok()
+                        .and_then(|c| cells.get_mut(c));
+                    if let Some(slot) = slot {
                         *slot = value;
                     }
                 }
@@ -371,6 +481,32 @@ fn read_first_xlsx_sheet(
         format,
         detail: "workbook contained no sheet with rows".to_owned(),
     })
+}
+
+/// The bytes of text a cell keeps.
+fn text_len(cell: &Cell) -> u64 {
+    match cell {
+        Cell::Text(s) => u64::try_from(s.len()).unwrap_or(u64::MAX),
+        _ => 0,
+    }
+}
+
+/// Convert a cell as the streaming XLSX reader hands it over, without copying a shared
+/// string whole: it is cut to the cell cap first.
+fn convert_ref(value: &calamine::DataRef<'_>, limits: &IngestLimits) -> Cell {
+    use calamine::DataRef;
+    match value {
+        DataRef::Empty => Cell::Null,
+        DataRef::Int(i) => Cell::Integer(*i),
+        DataRef::Float(f) => Cell::Float(*f),
+        DataRef::Bool(b) => Cell::Boolean(*b),
+        DataRef::String(s) | DataRef::DateTimeIso(s) | DataRef::DurationIso(s) => {
+            Cell::Text(truncate(s, limits.max_cell_bytes))
+        }
+        DataRef::SharedString(s) => Cell::Text(truncate(s, limits.max_cell_bytes)),
+        DataRef::DateTime(dt) => Cell::Text(render_excel_datetime(dt)),
+        DataRef::Error(e) => Cell::Text(format!("#ERROR:{e:?}")),
+    }
 }
 
 /// Convert a calamine cell.

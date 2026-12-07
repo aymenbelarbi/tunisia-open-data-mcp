@@ -562,3 +562,181 @@ fn outcome(result: &Result<TabularTable, TabularError>) -> String {
         Err(e) => format!("Err: {e}"),
     }
 }
+
+/// A workbook from its sheet, shared strings and styles, every entry stored uncompressed so
+/// the compression-ratio check stays out of the way of what a test is about.
+fn workbook_with(sheet_data: &str, shared_strings: Option<&str>, styles: Option<&str>) -> Vec<u8> {
+    let mut buf = std::io::Cursor::new(Vec::new());
+    {
+        let mut w = zip::ZipWriter::new(&mut buf);
+        let opts = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        let sheet = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>{sheet_data}</sheetData></worksheet>"#
+        );
+        let mut rels = String::from(
+            r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>"#,
+        );
+        if shared_strings.is_some() {
+            rels.push_str(r#"<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>"#);
+        }
+        if styles.is_some() {
+            rels.push_str(r#"<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>"#);
+        }
+        rels.push_str("</Relationships>");
+        let mut parts: Vec<(&str, String)> = vec![
+            (
+                "[Content_Types].xml",
+                r#"<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>"#.to_owned(),
+            ),
+            (
+                "_rels/.rels",
+                r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>"#.to_owned(),
+            ),
+            (
+                "xl/workbook.xml",
+                r#"<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>"#.to_owned(),
+            ),
+            ("xl/_rels/workbook.xml.rels", rels),
+            ("xl/worksheets/sheet1.xml", sheet),
+        ];
+        if let Some(sst) = shared_strings {
+            parts.push((
+                "xl/sharedStrings.xml",
+                format!(r#"<?xml version="1.0" encoding="UTF-8"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">{sst}</sst>"#),
+            ));
+        }
+        if let Some(styles) = styles {
+            parts.push((
+                "xl/styles.xml",
+                format!(r#"<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">{styles}</styleSheet>"#),
+            ));
+        }
+        for (name, body) in parts {
+            w.start_file(name, opts).unwrap();
+            w.write_all(body.as_bytes()).unwrap();
+        }
+        w.finish().unwrap();
+    }
+    buf.into_inner()
+}
+
+/// The shipped limits with the byte budget cut to 8 MiB, so an amplification a test can
+/// build quickly is past it.
+fn eight_mib() -> IngestLimits {
+    IngestLimits {
+        max_uncompressed_bytes: 8 << 20,
+        ..IngestLimits::default()
+    }
+}
+
+/// One long shared string referenced by every cell is charged once per cell it fills.
+///
+/// A cell that names shared string 0 costs about 22 bytes in the file whatever the string's
+/// length, and calamine hands back the string itself. Copied into each of 4,000 cells,
+/// one 32 KiB string is 131 MB kept from a file of about 200 KB; at the shipped caps the
+/// same shape reaches 5 million cells and 164 GB. The text a sheet keeps is now charged
+/// against the byte budget as it is read.
+#[test]
+fn a_shared_string_in_every_cell_is_charged_for_every_copy() {
+    let long = "x".repeat(32 << 10);
+    let mut sheet = String::new();
+    for r in 1..=80 {
+        sheet.push_str(&format!("<row r=\"{r}\">"));
+        for c in 0..50_u8 {
+            let col = if c < 26 {
+                char::from(b'A' + c).to_string()
+            } else {
+                format!("A{}", char::from(b'A' + c - 26))
+            };
+            sheet.push_str(&format!("<c r=\"{col}{r}\" t=\"s\"><v>0</v></c>"));
+        }
+        sheet.push_str("</row>");
+    }
+    let sst = format!("<si><t>{long}</t></si>");
+    let file = workbook_with(&sheet, Some(&sst), None);
+    assert!(file.len() < 400 << 10, "the file is {} bytes", file.len());
+
+    match parse(&file, TabularFormat::Xlsx, &eight_mib()) {
+        Err(TabularError::TextTooLarge { limit, .. }) => assert_eq!(limit, 8 << 20),
+        other => panic!("expected TextTooLarge, got {}", outcome(&other)),
+    }
+}
+
+/// A cell written a thousand times at one address is kept once.
+///
+/// The streaming reader pushed every occurrence, so a file repeating `A1` held each copy
+/// until the sheet ended. Replacing by position keeps one, which is also what the old dense
+/// read showed: the last value wins.
+#[test]
+fn a_cell_repeated_at_one_address_is_kept_once() {
+    let long = "y".repeat(32 << 10);
+    let mut sheet = String::from("<row r=\"1\">");
+    for _ in 0..1_000 {
+        sheet.push_str("<c r=\"A1\" t=\"s\"><v>0</v></c>");
+    }
+    sheet.push_str("</row><row r=\"2\"><c r=\"A2\"><v>1</v></c></row>");
+    let sst = format!("<si><t>{long}</t></si>");
+    let file = workbook_with(&sheet, Some(&sst), None);
+
+    // 1,000 copies of 32 KiB would be 32 MiB, four times the budget; one copy is not.
+    let table = match parse(&file, TabularFormat::Xlsx, &eight_mib()) {
+        Ok(table) => table,
+        Err(e) => panic!("a repeated cell is one cell; got {e}"),
+    };
+    assert_eq!(table.columns.len(), 1);
+}
+
+/// A style table that copies one long format into every style is refused before opening.
+///
+/// calamine reads `styles.xml` when the workbook opens and clones each style's number
+/// format, font, fill and border into it. 10,000 styles naming one 64 KiB format is 655 MB
+/// from a 700 KB file, before a cell is read; 100,000 naming 1 MiB would be 100 GB. Excel
+/// itself allows a format code of 255 characters.
+#[test]
+fn a_style_table_that_multiplies_a_long_format_is_refused_before_opening() {
+    let code = "0".repeat(64 << 10);
+    let mut styles = format!(
+        "<numFmts count=\"1\"><numFmt numFmtId=\"200\" formatCode=\"{code}\"/></numFmts><cellXfs count=\"10000\">"
+    );
+    for _ in 0..10_000 {
+        styles.push_str("<xf numFmtId=\"200\"/>");
+    }
+    styles.push_str("</cellXfs>");
+    let sheet = "<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>";
+    let file = workbook_with(sheet, None, Some(&styles));
+
+    match parse(&file, TabularFormat::Xlsx, &eight_mib()) {
+        Err(TabularError::StyleTableTooLarge { styles, .. }) => assert_eq!(styles, 10_000),
+        other => panic!("expected StyleTableTooLarge, got {}", outcome(&other)),
+    }
+}
+
+/// A table that starts at column D starts at its first column, as it did before streaming.
+///
+/// `worksheet_range` framed a sheet from its first occupied cell. The streaming reader padded
+/// every row from column A, so a table at D1 came back with three empty leading columns.
+#[test]
+fn a_table_that_starts_at_column_d_has_no_empty_leading_columns() {
+    let sheet = r#"<row r="1"><c r="D1" t="inlineStr"><is><t>region</t></is></c><c r="E1" t="inlineStr"><is><t>count</t></is></c></row><row r="2"><c r="D2" t="inlineStr"><is><t>Sfax</t></is></c><c r="E2"><v>12</v></c></row>"#;
+    let file = workbook_with(sheet, None, None);
+    let table = match parse(&file, TabularFormat::Xlsx, &IngestLimits::default()) {
+        Ok(table) => table,
+        Err(e) => panic!("parses: {e}"),
+    };
+    let names: Vec<&str> = table.columns.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(names, ["region", "count"]);
+}
+
+/// A row written out of order, above the first row seen, is kept in its place.
+#[test]
+fn a_row_written_out_of_order_is_kept_in_its_place() {
+    let sheet = r#"<row r="3"><c r="A3"><v>3</v></c></row><row r="1"><c r="A1" t="inlineStr"><is><t>n</t></is></c></row><row r="2"><c r="A2"><v>2</v></c></row>"#;
+    let file = workbook_with(sheet, None, None);
+    let table = match parse(&file, TabularFormat::Xlsx, &IngestLimits::default()) {
+        Ok(table) => table,
+        Err(e) => panic!("parses: {e}"),
+    };
+    assert_eq!(table.columns.first().map(|c| c.name.as_str()), Some("n"));
+    assert_eq!(table.row_count(), 2, "rows 2 and 3 under the header");
+}

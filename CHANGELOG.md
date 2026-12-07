@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+### Security — three more ways a small XLSX could exhaust memory, closed
+
+An adversarial review of the containment work found that the XLSX cell cap counted cells and
+not bytes. The review used four independent finders, and two skeptics tried to refute each
+finding. Each of the three gaps below was confirmed, reproduced in a test, and proved by
+restoring it.
+
+- **One shared string in every cell.** A cell naming a shared string costs about 22 bytes in
+  the file whatever the string's length. The streaming reader converted each cell through
+  calamine's `Data`, which copies the whole string, so 5 million cells naming one 32 KiB string
+  would keep 164 GB. Cells are now converted from the reference, cut to the cell cap before
+  anything is copied. The text a sheet keeps is charged against the byte budget as it is
+  read, and refused as `TextTooLarge` past it. Test: 4,000 such cells under an 8 MiB budget,
+  which returned the whole table without the charge.
+- **One address repeated.** Every occurrence of a cell was kept until the sheet ended. Cells
+  are now keyed by position, so a repeat replaces the earlier value, which is what the old
+  dense read showed too.
+- **The style table.** calamine copies each style's number format, font, fill and border
+  into it when the workbook opens, before any cap here can apply. 100,000 styles naming a
+  1 MiB format code is about 100 GB from a 3 MB file. The zip pre-check now measures
+  `styles.xml`: the count of `xf` records times the longest run between two `<`, which bounds
+  any attribute value. A table past the budget is refused unopened, as
+  `StyleTableTooLarge`. Test: 10,000 styles naming a 64 KiB format under 8 MiB, which opened
+  without the check.
+
+Two regressions from the streaming reader are fixed with them. Rows were padded from column A
+rather than from the first occupied column, so a table at D1 gained three empty leading
+columns. A row written out of order above the first row seen was dropped. Both have tests
+that fail on the old framing. XLS has the same per-cell copying: calamine copies a shared
+string into each cell and decodes a shared formula into each cell that uses it, while it
+opens the file. That is not bounded yet, and `KNOWN-LIMITATIONS.md` and `SECURITY-MODEL.md`
+now say so.
+
 ### Security — a PDF page too large to parse is skipped instead of parsed into gigabytes
 
 Fuzzing led here, though not by finding a crash. The PDF target kept passing its 512 MB
