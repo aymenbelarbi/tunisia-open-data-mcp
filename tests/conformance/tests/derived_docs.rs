@@ -21,7 +21,7 @@
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
 use std::path::PathBuf;
-use tn_conformance::{bash, bwk_awk_path, posix_path, root};
+use tn_conformance::{bash, bsd_tools_path, posix_path, root};
 
 const ARCHITECTURE: &str = "docs/05-architecture/repo-architecture.md";
 const SHARED_CRATES: &str = "docs/03-build-playbook/RUST-SHARED-CRATES.md";
@@ -481,22 +481,25 @@ fn every_crate_manifest_has_a_description_worth_printing() {
     );
 }
 
-/// The generator agrees with the tree under the awk macOS ships.
+/// The generator agrees with the tree under the BSD tools macOS ships.
 ///
-/// It passed each rendered region to awk with `-v`, and the BWK awk that macOS
-/// ships as `/usr/bin/awk` refuses a `-v` value containing a newline ("newline
-/// in string"). Every macOS CI run of this file failed on it (run 46073930763,
-/// job 140757115691), and `--check` told a Mac user that two current documents
-/// were stale. The region now goes through `ENVIRON`.
+/// Two macOS-only failures, one after the other. It passed each rendered region to
+/// awk with `-v`, and the BWK awk macOS ships refuses a `-v` value containing a
+/// newline ("newline in string"): every macOS run of this file failed on it (run
+/// 46073930763), and `--check` told a Mac user that two current documents were
+/// stale. With that fixed, the next macOS run (47817485695) failed on BSD `wc -l`,
+/// whose padded count split `name:count` into two words, so one candidate read as
+/// two and the tool-count table refused to render.
 ///
-/// Runs under BWK awk when this machine has it (`original-awk` on Linux). On
-/// macOS every other test in this file already does.
+/// Runs under BWK awk and a padding `wc` when this machine has BWK awk
+/// (`original-awk` on Linux). On macOS every other test in this file already
+/// uses the real tools.
 #[test]
-fn the_generator_agrees_with_the_tree_under_the_awk_macos_ships() {
-    let Some(path) = bwk_awk_path() else {
+fn the_generator_agrees_with_the_tree_under_the_bsd_tools_macos_ships() {
+    let Some(path) = bsd_tools_path() else {
         eprintln!(
             "BWK awk is not installed (`original-awk`); skipped here. The macOS CI leg runs \
-             every test in this file with BWK awk as the system awk."
+             every test in this file with the real BSD tools."
         );
         return;
     };
@@ -508,7 +511,7 @@ fn the_generator_agrees_with_the_tree_under_the_awk_macos_ships() {
         .expect("the generator runs");
     assert!(
         out.status.success(),
-        "regenerate-inventories.sh --check fails under BWK awk:\n{}{}",
+        "regenerate-inventories.sh --check fails under BSD tools:\n{}{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );

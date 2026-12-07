@@ -1045,7 +1045,7 @@ likely to affect you:
 ./scripts/ci-local.sh              # what CI runs, read from the workflows: guards, fmt, clippy,
                                    # tests, rustdoc, the MSRV check and the doc-tree check
 ./scripts/ci-local.sh --job test   # one job
-./scripts/ci-local.sh --bwk-awk    # under the awk macOS ships (needs `original-awk` on Linux)
+./scripts/ci-local.sh --bsd-tools  # under macOS's awk and wc (needs `original-awk` on Linux)
 ```
 
 It runs every `run:` step of `ci.yml` and `docs-check.yml` under the workflows' own settings

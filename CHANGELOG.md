@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Fixed — BSD `wc` padding broke the derived-docs generator on macOS
+
+With the awk fix in place, the next macOS run (47817485695) failed in `derived_docs` on a
+second BSD difference. `wc -l` on macOS prints `      20`, not `20`. The padded count went
+into a `name:count` pair, `wc -w` then counted it as two words, so the single binary sharing
+a dependency set read as two and the tool-count table refused to render. Other counts in the
+same script already stripped the padding; these three did not. They are counted in awk and by
+the shell now, and `package-release.sh` strips its one remaining `wc -l`. The shared test shim
+became `tn_conformance::bsd_tools_path()`, BWK awk plus a `wc` that pads as BSD's does, and
+`ci-local.sh --bwk-awk` became `--bsd-tools`. Restoring the old script under the shim
+reproduces the macOS runner's exact message on Linux.
+
 ### Fixed — five documents and a test said there were no runners, seven weeks after they returned (DOC-01, CI-16, ISS-02)
 
 The README banner, `RELEASE.md` (twice), `tag.yml` and `KNOWN-LIMITATIONS.md` said no

@@ -28,7 +28,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use tn_conformance::{bash, bwk_awk_path, posix_path};
+use tn_conformance::{bash, bsd_tools_path, posix_path};
 
 /// The script under test.
 fn script() -> PathBuf {
@@ -660,7 +660,7 @@ fn a_dot_in_the_version_is_literal_under_every_awk() {
         "0.7.0",
         "# Changelog\n\n## v0x7x0 — 2026-08-15, not this one\n\nWrong notes.\n",
     );
-    let bwk = bwk_awk_path();
+    let bwk = bsd_tools_path();
     let mut runs = vec![("default awk", None)];
     if let Some(path) = bwk.as_deref() {
         runs.push(("BWK awk", Some(path)));

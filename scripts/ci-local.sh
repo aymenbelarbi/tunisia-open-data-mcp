@@ -11,16 +11,16 @@
 # local check had run it against. What runs here is what CI runs.
 #
 # What it cannot do: run the other two operating systems. The test job is a
-# three-OS matrix and runs once here. `--bwk-awk` puts the BWK awk that macOS
-# ships first on PATH (needs `original-awk`, packaged by Debian and Ubuntu),
-# which covers the one macOS difference that has bitten this repository so far.
-# Windows still needs a runner.
+# three-OS matrix and runs once here. `--bsd-tools` puts the BSD userland that
+# macOS ships first on PATH: BWK awk (needs `original-awk`, packaged by Debian and
+# Ubuntu) and a `wc` that pads its counts as BSD's does. Those are the two macOS
+# differences that have failed this repository so far. Windows still needs a runner.
 #
 # Usage:
 #   scripts/ci-local.sh                 run every step, report each, exit 1 if any failed
 #   scripts/ci-local.sh --job test      only the named job (repeatable)
 #   scripts/ci-local.sh --list          print the steps that would run, and stop
-#   scripts/ci-local.sh --bwk-awk       run under BWK awk (macOS's awk)
+#   scripts/ci-local.sh --bsd-tools     run under macOS's awk and wc
 #
 # Steps run to completion even after one fails, like `cargo test --no-fail-fast`:
 # one failure must not hide the next.
@@ -38,7 +38,7 @@ JOBS=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --list) LIST=1 ;;
-    --bwk-awk) BWK=1 ;;
+    --bsd-tools|--bwk-awk) BWK=1 ;;
     --job) shift; [ $# -gt 0 ] || die "--job needs a job id"; JOBS+=("$1") ;;
     -h|--help) sed -n '2,30p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "unknown option '$1' (see --help)" ;;
@@ -150,15 +150,21 @@ fi
 
 if [ $BWK -eq 1 ]; then
   bwk="$(command -v original-awk || true)"
-  if [ -n "$bwk" ]; then
-    mkdir -p "$WORK/bwk"
-    ln -s "$bwk" "$WORK/bwk/awk"
-    export PATH="$WORK/bwk:$PATH"
-    echo "ci-local: awk is $bwk (BWK, as on macOS)"
+  realwc="$(command -v wc || true)"
+  if [ -n "$bwk" ] && [ -n "$realwc" ]; then
+    mkdir -p "$WORK/bsd"
+    ln -s "$bwk" "$WORK/bsd/awk"
+    # BSD wc pads each count to eight columns.
+    printf '#!/bin/sh\n%s "$@" | %s %s\n' "'$realwc'" "'$bwk'" \
+      "'{ printf \"%8s\", \$1; for (i = 2; i <= NF; i++) printf \" %s\", \$i; print \"\" }'" \
+      > "$WORK/bsd/wc"
+    chmod +x "$WORK/bsd/wc"
+    export PATH="$WORK/bsd:$PATH"
+    echo "ci-local: awk is $bwk (BWK) and wc pads its counts, as on macOS"
   elif [ "$(uname -s)" = "Darwin" ]; then
-    echo "ci-local: on macOS the system awk is already BWK awk"
+    echo "ci-local: on macOS the system awk and wc already are the BSD ones"
   else
-    die "--bwk-awk needs original-awk (apt-get install original-awk)"
+    die "--bsd-tools needs original-awk (apt-get install original-awk)"
   fi
 fi
 
@@ -181,4 +187,4 @@ if [ ${#failed[@]} -gt 0 ]; then
   printf '  FAIL  %s\n' "${failed[@]}"
   exit 1
 fi
-echo "Not covered here: the macOS and Windows test legs (see --bwk-awk), and anything that needs a runner's secrets."
+echo "Not covered here: the macOS and Windows test legs (see --bsd-tools), and anything that needs a runner's secrets."

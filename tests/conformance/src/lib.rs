@@ -293,33 +293,55 @@ pub fn posix_path(path: &Path) -> String {
     }
 }
 
-/// A `PATH` whose `awk` is the BWK "one true awk" that macOS ships as
-/// `/usr/bin/awk`, when this machine has it installed as `original-awk` (the
-/// Debian and Ubuntu package of that name). `None` elsewhere.
+/// A `PATH` that puts the BSD userland macOS ships in front of this machine's: the BWK
+/// "one true awk" (installed on Linux as `original-awk`, packaged by Debian and Ubuntu) and a
+/// `wc` that pads its counts the way BSD `wc` does. `None` where BWK awk is not installed.
 ///
-/// Two scripts here passed values to awk with `-v`, which BWK awk treats
-/// differently from gawk and mawk: it refuses a value containing a newline, and
-/// it strips the backslash from `\.`. The first failed every macOS run of
-/// `derived_docs`; the second made `check-release-tag.sh` read the dots in a
-/// version as wildcards, on macOS only. Running a script under this `PATH` on a
-/// Linux machine catches that class before a macOS runner does. On macOS the
-/// ordinary run already uses BWK awk.
+/// Both differences have failed this repository on macOS and nowhere else:
+///
+/// - BWK awk refuses a `-v` value containing a newline and strips the backslash from `\.`.
+///   The first failed every macOS run of `derived_docs`; the second made
+///   `check-release-tag.sh` read the dots in a version as wildcards (AUD-02).
+/// - BSD `wc -l` prints `      20`, not `20`. A padded count split `name:count` into two
+///   words in `regenerate-inventories.sh`, so one candidate read as two and the generator
+///   refused to render (CI run 47817485695).
+///
+/// Running a script under this `PATH` on Linux catches both before a macOS runner does. On
+/// macOS the ordinary run already uses the real tools.
 #[must_use]
-pub fn bwk_awk_path() -> Option<std::ffi::OsString> {
+pub fn bsd_tools_path() -> Option<std::ffi::OsString> {
     #[cfg(unix)]
     {
+        use std::os::unix::fs::PermissionsExt;
         let path = std::env::var_os("PATH")?;
-        let bwk = std::env::split_paths(&path)
-            .map(|dir| dir.join("original-awk"))
-            .find(|candidate| candidate.is_file())?;
-        let dir = std::env::temp_dir().join(format!("tn-bwk-awk-{}", std::process::id()));
+        let find = |name: &str| {
+            std::env::split_paths(&path)
+                .map(|dir| dir.join(name))
+                .find(|candidate| candidate.is_file())
+        };
+        let bwk = find("original-awk")?;
+        let wc = find("wc")?;
+        let dir = std::env::temp_dir().join(format!("tn-bsd-tools-{}", std::process::id()));
         std::fs::create_dir_all(&dir).ok()?;
-        let link = dir.join("awk");
-        if !link.exists() {
-            // Several tests may race to create it; losing the race is fine.
-            let _ = std::os::unix::fs::symlink(&bwk, &link);
+        let awk = dir.join("awk");
+        if !awk.exists() {
+            // Several tests may race to create these; losing the race is fine.
+            let _ = std::os::unix::fs::symlink(&bwk, &awk);
         }
-        link.exists().then_some(())?;
+        let shim = dir.join("wc");
+        if !shim.exists() {
+            let staged = dir.join(format!("wc.{:?}", std::thread::current().id()));
+            let script = format!(
+                "#!/bin/sh\n# Pads each count to eight columns, as BSD wc does.\n\
+                 '{}' \"$@\" | awk '{{ printf \"%8s\", $1; for (i = 2; i <= NF; i++) \
+                 printf \" %s\", $i; print \"\" }}'\n",
+                wc.display()
+            );
+            std::fs::write(&staged, script).ok()?;
+            std::fs::set_permissions(&staged, std::fs::Permissions::from_mode(0o755)).ok()?;
+            let _ = std::fs::rename(&staged, &shim);
+        }
+        (awk.exists() && shim.exists()).then_some(())?;
         std::env::join_paths(std::iter::once(dir).chain(std::env::split_paths(&path))).ok()
     }
     #[cfg(not(unix))]

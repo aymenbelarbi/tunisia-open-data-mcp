@@ -380,7 +380,10 @@ column has no other source, and an empty cell is a list that has started lying"
 # authority of having been derived.
 tools_for_binary() {
   local binary="$1" manifest="$2" direct deps candidates other other_name count
-  direct="$(awk -v b="$binary" '$1 == b' tests/conformance/golden/tool-surface.txt | wc -l)"
+  # Counted in awk, not with `wc -l`: BSD wc, which macOS ships, pads the number
+  # with spaces, and a padded count split `name:count` into two words below, so a
+  # single candidate read as two and the table refused to render on macOS.
+  direct="$(awk -v b="$binary" '$1 == b { n++ } END { print n + 0 }' tests/conformance/golden/tool-surface.txt)"
   if [ "$direct" -gt 0 ]; then
     echo "$direct"
     return
@@ -391,13 +394,16 @@ tools_for_binary() {
   for other in servers/*/Cargo.toml; do
     other_name="$(manifest_name "$other")"
     [ "$other_name" != "$binary" ] || continue
-    count="$(awk -v b="$other_name" '$1 == b' tests/conformance/golden/tool-surface.txt | wc -l)"
+    count="$(awk -v b="$other_name" '$1 == b { n++ } END { print n + 0 }' tests/conformance/golden/tool-surface.txt)"
     [ "$count" -gt 0 ] || continue
     [ "$(internal_deps "$other")" = "$deps" ] || continue
     candidates="${candidates}${other_name}:${count} "
   done
 
-  case "$(echo $candidates | wc -w)" in
+  # Word count by the shell, not `wc -w`, for the same padding reason.
+  # shellcheck disable=SC2086 # splitting on spaces is the point
+  set -- $candidates
+  case "$#" in
     1) echo "${candidates%% *}" | cut -d: -f2 ;;
     0) die "${binary} is absent from the golden tool surface and no binary in it has \
 its internal dependency set [${deps% }]. Its tool count has no source — add it to \

@@ -47,7 +47,7 @@ fi
 
 # A server directory that yields no package name would silently drop a binary,
 # which is the failure this whole block exists to prevent.
-expected=$(find servers -mindepth 1 -maxdepth 1 -type d | wc -l)
+expected=$(find servers -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
 if (( ${#BINARIES[@]} != expected )); then
   echo "error: ${expected} directories under servers/ but ${#BINARIES[@]} package names read" >&2
   printf 'error:   read: %s\n' "${BINARIES[*]}" >&2
