@@ -278,7 +278,7 @@ jobs:
       # Keyless, via the workflow's OIDC identity. Verifiable with
       # `gh attestation verify` and no key for us to lose or rotate.
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: "staging/*.tar.gz,staging/*.zip"
 
@@ -431,7 +431,7 @@ jobs:
           push: true
           tags: ${{ steps.tags.outputs.value }}
 
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-name: ghcr.io/${{ github.repository }}
           subject-digest: ${{ steps.push.outputs.digest }}
