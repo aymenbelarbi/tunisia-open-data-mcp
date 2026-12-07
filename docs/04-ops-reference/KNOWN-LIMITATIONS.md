@@ -148,12 +148,15 @@ The same API also disagrees with itself about where `SourceId` goes — an *attr
 
 ## Coverage limitations
 
-### Scanned PDFs cannot be read, and 4% of them are scans
+### Scanned PDFs cannot be read, and a third of a recent sample were scans
 
-`read_pdf_resource` extracts text from PDFs that have a text layer. **Measured 2026-08-03:
-28 of 29 sampled national-catalog PDFs do (96%).** The remainder are photographs of pages
-and need OCR, which is not implemented and is a separate decision with a much larger
-dependency.
+`read_pdf_resource` extracts text from PDFs that have a text layer. Two samples of the national
+catalog disagree on how many do. **On 2026-08-03, 28 of 29 did (96%). On 2026-12-07, 23 of 35
+did (66%):** the other 12 were photographs of pages, made by "HP Scan" and "My Image Garden",
+with no text-showing operator in them. The samples were drawn differently (the first by
+`pdf_survey`, the second from the first 60 datasets returned for `res_format:PDF`), so neither
+figure is the catalog's; both are recorded until a larger sample settles it. Scans need OCR,
+which is not implemented and is a separate decision with a much larger dependency.
 
 A scanned PDF is **refused with its page count and the reason**, never returned as an empty
 success — those are different answers and only one has a next step. Re-measure with
@@ -166,31 +169,51 @@ structure; inferring one would produce rows nobody can check against the source.
 
 Since 2026-12-07 `read_pdf_resource` measures a PDF before it hands it to the parser, because
 the parser's failures on hostile files are aborts, not errors: a 1 MB PDF asked lopdf for
-1 GiB, and a form that draws itself overflowed the stack. Three kinds of file are refused:
+1 GiB, a form that draws itself overflowed the stack, and four megabytes of empty arrays
+became 1.2 GB once parsed. What is refused, each as `budget_exceeded`:
 
 - **Streams that expand past 256 MB** (`IngestLimits::max_uncompressed_bytes`), counted on the
-  raw bytes before lopdf inflates anything, intermediate stages of a filter chain included,
-  and a page's contents counted once per time the page lists them. Refused as
-  `budget_exceeded`.
-- **A page tree or form that loops**, or forms nested more than 32 deep. pdf-extract would
-  recurse until the stack overflowed.
-- **A page whose content expands past 4 MiB** (a sixty-fourth of the budget) is not refused but
-  *skipped*. It comes back empty in its place, and the answer says which pages were left out.
-  pdf-extract parses a page into operations that cost about fifty times the content. Measured
-  in a release build, a 16 MiB page of text peaked at 861 MB and a 30 MiB one at 1.6 GB. A
-  page just under 4 MiB peaks at 221 MB. Text pages are tens of kilobytes, so this catches
-  maps and engraved drawings, not text. A document whose every page is skipped is refused.
-- **An encrypted PDF indexed by a cross-reference stream.** lopdf decrypts it while loading it
-  and inflates its object streams in the same step, and the bytes are ciphertext until
-  then. There is no point at which a size can be checked, so it is not read. Encrypted PDFs
-  with a classic `xref` table are read, with every stream measured after decryption. This
-  also refuses an encrypted file that has a cross-reference stream but no object streams,
-  which does no harm. Writers that use one nearly always use the other, and telling them
-  apart would mean decoding the cross-reference stream by hand.
+  raw bytes before lopdf inflates anything: every stage of a filter chain, what a PNG
+  predictor hands the next stage, and each page's contents once per time the page lists them.
+- **Objects that would take more than 1 GiB once parsed** (`IngestLimits::max_parsed_bytes`).
+  lopdf holds about 120 bytes for a number, 210 for a dictionary entry and over 600 for an
+  empty array, so the scan charges every object a cross-reference entry points to at those
+  costs, every entry of an object stream's index, and every cross-reference entry. A table
+  that lists one object two hundred times is charged two hundred times, because lopdf holds
+  it that many times. Real documents take ten to sixty times their size: measured on
+  2026-12-07, a 2.6 MB catalog report 152 MB and the 22 MB PDF specification 268 MB, which
+  the charge over-states by a fifth to a quarter.
+- **Recursion without a bottom**: a page tree or form that loops, forms nested more than 32
+  deep, a chain of stream lengths that loops or runs more than 16 deep (`/Length 12 0 R`,
+  where object 12 is a stream whose length is another object), and a font's character map
+  or Type 1 program nested more than 64 deep. Each would recurse until the stack overflowed.
+- **A character map whose ranges span more than 262,144 codes.** The font parser writes out
+  every code of a range, so `<00000000> <FFFFFFFF>` is four billion map entries. Four full
+  two-byte ranges fit.
+- **A file whose structure costs more to check than the file is long**, eight times over:
+  the scan's own reading, the bytes each decoder consumes included, is capped.
+- **An encrypted PDF that has a cross-reference stream or an object stream.** lopdf decrypts
+  it while loading it and inflates its object streams in the same step, and the bytes are
+  ciphertext until then, so there is no point at which a size can be checked. Whether a file
+  has one is read from its dictionaries, not from offsets, which a file can disguise. Encrypted
+  PDFs with classic `xref` tables are read, with every stream measured after decryption. The
+  22 MB PDF specification is one: it was refused until 2026-12-07 because outline entries'
+  `/Prev 1234 0 R` were read as cross-reference offsets, and is now read in full.
 
-How many real portal PDFs fall in the third group is **not measured**: the 29-file survey
-predates the check, and the national catalog's certificate chain stopped a re-measurement
-on 2026-12-07. Re-run `pdf_survey` (see above) to count them.
+**A page that would take more than 256 MB to read is skipped, not refused.** It comes back
+empty in its place, and the answer says which pages were left out. A page is charged for its
+content, every form it draws and every character map and Type 1 program its fonts make the
+parser read, at about 600 bytes per drawing operation: 4 MiB of text operators parses to
+280 MB, and 4 MiB of `q Q` to 1.2 GB. Text pages are tens of kilobytes, so this catches maps
+and engraved drawings, not text. An image costs its size: the parser stops at its first byte.
+A document whose every page is skipped is refused.
+
+Measured on 2026-12-07 against 38 real PDFs (35 from the national catalog, an arXiv paper, the
+PDF specification and a W3C sample): no page was skipped and no file was refused as too
+costly. Every verdict matched the reader's before the check, but one: the specification,
+which is now read. The charges are measured constants for lopdf 0.42; the
+guard's module documentation (`crates/tn-tabular/src/pdf_guard.rs`) lists what it does not
+model, chiefly CPU time and `cff-parser`.
 
 **CPU time is bounded for the caller, not for the process.** pdf-extract decodes a form again
 each time it is drawn, so a file can spend minutes inside the memory budget. Every parse runs
@@ -204,7 +227,7 @@ process, an owner decision (#68).
 Only **192 of 5,157 resources (3.7%)** on data.gov.tn are `datastore_active` — every resource, enumerated 2026-08-17, superseding a 971-resource sample that read 7.5%. The
 catalog is dominated by files: XLSX 1,212 · CSV 1,203 · XLS 492 · PDF 419. Agridata is far
 better at 62%. Tools must check per resource and degrade to file reading or a download
-link. PDFs are read by `read_pdf_resource` — see above for the 4% that cannot be.
+link. PDFs are read by `read_pdf_resource` — see above for the scans that cannot be.
 
 ### A spreadsheet spanning more than five million cells is refused
 

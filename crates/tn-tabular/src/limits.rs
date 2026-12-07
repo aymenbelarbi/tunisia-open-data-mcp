@@ -38,6 +38,14 @@ pub struct IngestLimits {
     /// A dense table can reach it too: 100,000 rows and a header, 50 columns wide, is
     /// 5,000,050 cells, and is refused rather than read. `KNOWN-LIMITATIONS.md` records it.
     pub max_cells: usize,
+    /// Most a PDF's objects may take once lopdf has parsed them.
+    ///
+    /// Parsing multiplies a PDF: lopdf holds 120 bytes for a number and over 600 for an
+    /// empty array, so four megabytes of `[]` became 1.2 GB. Real documents take ten to
+    /// sixty times their size, measured on 2026-12-07: a 2.6 MB portal report 152 MB, the
+    /// 22 MB PDF specification 268 MB. Objects are charged before lopdf builds them, at
+    /// those measured costs (a fifth to a quarter over), and a file past this is refused.
+    pub max_parsed_bytes: u64,
 }
 
 impl Default for IngestLimits {
@@ -58,6 +66,9 @@ impl Default for IngestLimits {
             // up to 49 columns wide; the largest real workbook in fixtures/, ANGED's
             // inventory, is 63 rows by 12.
             max_cells: 5_000_000,
+            // Four times the cost of the largest real document measured, the PDF
+            // specification; the files this refuses asked for tens of gigabytes.
+            max_parsed_bytes: 1 << 30,
         }
     }
 }

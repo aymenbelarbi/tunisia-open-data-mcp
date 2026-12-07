@@ -177,7 +177,7 @@ Things it **cannot** do, so you don't waste time trying:
 
 | Not supported | Why |
 |---|---|
-| Reading *scanned* PDFs | `read_pdf_resource` extracts text, but a PDF that is a photograph of a page has none. Measured: 28 of 29 sampled national-catalog PDFs do have a text layer. |
+| Reading *scanned* PDFs | `read_pdf_resource` extracts text, but a PDF that is a photograph of a page has none. Two samples of the national catalog disagree: 28 of 29 had a text layer on 2026-08-03, 23 of 35 on 2026-12-07. |
 | Arbitrary SQL against a dataset | Refused by design: SQL written by a model is an injection surface. See [§ 13](#13-known-limitations) |
 | Writing, editing or uploading anything | Read-only by design |
 | Company or business-register lookups | `registre.data.gov.tn` publishes 6 records, 3 of them test data. There is nothing there to serve. |
@@ -891,7 +891,7 @@ it.**
 | XLSX files | 1,212 | ❌ file only |
 | CSV files | 1,203 | ❌ file only |
 | XLS files | 492 | ❌ file only |
-| PDF files | 419 | ⚠️ `read_pdf_resource` — text layer only; 28 of 29 sampled have one |
+| PDF files | 419 | ⚠️ `read_pdf_resource` — text layer only; 28 of 29 sampled had one on 2026-08-03, 23 of 35 on 2026-12-07 |
 
 A DataStore-only MCP server would reach **under a tenth** of the catalog and would
 answer "no data available" for the rest — which is false, and worse than useless because
@@ -974,9 +974,9 @@ deprecated upstream and deliberately not implemented.
 | One portal is always unavailable | That portal is genuinely down; several are flaky | Use `tn-opendata-mcp`, which can often answer from the national catalog instead |
 | A search returns nothing for an obvious term | Titles are in French and Arabic | Try the French term (`sites archéologiques`, not `archaeological sites`) |
 | `query_tabular_dataset` says the resource isn't queryable | Normal — only 3.7% of the national catalog is | Use `read_tabular_resource` on the same `resource_id` |
-| A PDF resource cannot be read | It is a scan — a photograph of a page, with no text layer. `read_pdf_resource` refuses it rather than returning empty | None: extracting text from an image needs OCR, which is not implemented. 28 of 29 sampled national-catalog PDFs *do* have a text layer, so try another resource |
-| A PDF is refused before it is read, as `budget_exceeded` or as encrypted | Its streams would expand past 256 MB, its page tree or forms loop, or it is encrypted *and* indexed by a cross-reference stream, which the parser would decrypt and inflate with no chance to measure first | Open it from the download URL in the error. These are properties of the file: retrying gives the same answer |
-| A PDF page comes back empty, and the answer says it was not read | Its content expands past 4 MiB, which costs about fifty times that to parse; usually a map or a drawing | The other pages are read as normal. The skipped page is in the file at the download URL |
+| A PDF resource cannot be read | It is a scan — a photograph of a page, with no text layer. `read_pdf_resource` refuses it rather than returning empty | None: extracting text from an image needs OCR, which is not implemented. Most national-catalog PDFs *do* have a text layer (23 of 35 sampled on 2026-12-07), so try another resource |
+| A PDF is refused before it is read, as `budget_exceeded` or as encrypted | Its streams would expand past 256 MB, its objects would take more than 1 GiB once parsed, something in it would recurse without end (page tree, forms, stream lengths, font programs), or it is encrypted *and* has a cross-reference or object stream, which the parser would decrypt and inflate with no chance to measure first | Open it from the download URL in the error. These are properties of the file: retrying gives the same answer |
+| A PDF page comes back empty, and the answer says it was not read | Reading it would take more than 256 MB: about 600 bytes per drawing operation, counting the forms it draws and its fonts' maps; usually a map or a drawing. Images cost only their size | The other pages are read as normal. The skipped page is in the file at the download URL |
 | Statistics server is slow on first call | The INS portal is slow and the dictionary is 2.3 MB | Set `TN_INS_CACHE_DIR` so it is fetched once, not per start |
 | Remote mode refuses to start | `TN_MCP_TOKEN` unset or too short | `export TN_MCP_TOKEN=$(openssl rand -hex 32)` |
 
@@ -1036,7 +1036,7 @@ likely to affect you:
 
 | Limitation | Detail |
 |---|---|
-| Scanned PDFs are not readable | `read_pdf_resource` reads any PDF carrying a text layer — 28 of 29 sampled national-catalog PDFs do. A scan has none, and needs OCR, which is not implemented |
+| Scanned PDFs are not readable | `read_pdf_resource` reads any PDF carrying a text layer: 28 of 29 sampled national-catalog PDFs did on 2026-08-03, 23 of 35 on 2026-12-07. A scan has none, and needs OCR, which is not implemented |
 | No arbitrary SQL | `datastore_search_sql` is refused by design — arbitrary SQL from a model is an injection surface. It was also broken upstream when that was decided; as of 2026-08-17 it works again, and the refusal stands on its own. |
 | `data.industrie.gov.tn` is down | HTTP 503 on every path. Its datasets are reachable via the national catalog — 221 under `ministere-industrie`, mostly XLS and CSV, which `read_tabular_resource` reads. |
 | Spatial and temporal filters are sparse | `spatial_name` on ~1.8% of datasets, `spatial_level` ~7.2%, `temporal_frequency` ~21.7%. Any result using one carries a caveat saying how much of the catalog it excluded. |

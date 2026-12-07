@@ -65,8 +65,8 @@ asserted, which would have let a reader trust two numbers nothing checks.
 
 **So these four stay unbuilt, and the generic tools cover them:**
 `search_tunisian_open_data` finds the datasets, `read_tabular_resource` reads the XLS and
-CSV, and `read_pdf_resource` reads the PDFs — 96% of national-catalog PDFs carry a text
-layer, which is what makes the petroleum contracts reachable at all. That tool is in no
+CSV, and `read_pdf_resource` reads the PDFs — most national-catalog PDFs carry a text layer
+(28 of 29 sampled on 2026-08-03, 23 of 35 on 2026-12-07), which is what makes the petroleum contracts reachable at all. That tool is in no
 spec; it exists because the 419-PDF gap was measured rather than accepted.
 
 **A correction worth recording.** An earlier probe here used `q=petrole OR q=energie` style

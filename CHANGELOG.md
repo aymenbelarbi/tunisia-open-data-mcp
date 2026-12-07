@@ -2,6 +2,64 @@
 
 ## Unreleased
 
+### Security — the PDF guard, reviewed: all eleven findings closed, and parsing charged
+
+The same adversarial review found eleven ways past the PDF guard, ending in the aborts it
+exists to prevent. Each is closed. Fifteen tests in `crates/tn-tabular/tests/pdf_hostile.rs`
+cover them, and each failed against the guard as it was at c34bc7a: the file was read or
+failed some other way, and two of them overflowed the stack. Unit tests in `pdf_guard.rs`
+cover the two that need no file (a predictor row past `u128`, a huge `/W` field).
+
+- **Decoding as lopdf decodes.** A PNG predictor's rows, not the raw decoder output, now go
+  to the next filter in a chain; a predicted `[Flate Flate]` object stream inflated
+  unmeasured before. ASCII85 wraps an overflowing sum and decodes on, as a release build of
+  lopdf does, rather than stopping. A predictor row too large for any integer saturates
+  instead of panicking. The bytes each decoder reads are charged to the scan's work, so
+  three hundred dictionaries over one mebibyte of spaces no longer cost three hundred
+  uncharged passes.
+- **Encryption decided from dictionaries, not offsets.** An encrypted file is refused when any
+  stream could be read as a cross-reference stream or an object stream. The old rule read
+  `startxref` as digits from byte 0, and lopdf reads a signed offset counted from the first
+  `%PDF-`, so both disguises passed. The old rule also read outline items' `/Prev 1234 0 R` as
+  offsets, which refused the 22 MB PDF specification, an encrypted file with classic tables;
+  it is now read in full.
+- **Parsing charged, not just decoding.** lopdf holds about 120 bytes for a number and over 600
+  for an empty array; four megabytes of `[]` became 1.2 GB. The scan now reads every
+  cross-reference section as lopdf does, charges each entry, and charges every object an
+  entry points to, and every entry of an object stream's index, at measured costs, against a
+  new limit, `IngestLimits::max_parsed_bytes` (1 GiB). A table listing one object two hundred
+  times is charged two hundred times, because lopdf collects all two hundred before removing
+  duplicates. On eight real documents the charge was 17% to 28% over lopdf's measured peak.
+- **Cross-reference streams checked.** `/W [0 0 0]` makes lopdf count to `/Size` without
+  reading, and a huge `/W` element is allocated before anything is read; both are refused.
+- **Chains of stream lengths walked.** `/Length 2 0 R`, where object 2 is compressed in the
+  stream being read, made lopdf recurse until the stack overflowed: through an object stream
+  it forgets what it is already reading. A cycle, or a chain more than 16 deep, is refused.
+- **A page is charged for what reading it holds.** Its content, every form it draws, and every
+  character map and Type 1 program its fonts make pdf-extract parse, read by a scanner that
+  follows lopdf's content grammar without building it. A form drawn by a seven-byte page was
+  not charged before. The limit is now memory, 256 MB, at about 600 bytes per operation,
+  which replaces the sixty-fourth of the budget in content bytes below: 4 MiB of `q Q` parses
+  to 1.2 GB, and passed that rule, while a 26 MB image costs 26 MB, because lopdf stops at its
+  first byte, and was skipped by it. Three real documents had pages wrongly skipped that way.
+- **Recursion the guard missed.** A page whose `/Resources` is not a dictionary inherits its
+  parent's, as pdf-extract does, so a self-drawing form found there is refused. Font maps
+  and Type 1 programs nested more than 64 deep are refused: their parsers recurse once per
+  bracket. A character map whose ranges span more than 262,144 codes is refused: its parser
+  writes each code out, four billion for `<00000000> <FFFFFFFF>`.
+
+Measured on 38 real PDFs on 2026-12-07 (35 from the national catalog, an arXiv paper, the PDF
+specification and a W3C sample): every verdict matched the reader's before this change except
+the specification's, now read. The module documentation says what the model does not cover:
+CPU time, and `cff-parser`, which pdf-extract runs on Type 1C fonts. The complete answer is a
+child process under an address-space limit, an owner decision (#68).
+
+The PDF fuzz target ran ten minutes on the new guard under the same 512 MB limit: 185,477
+runs, nothing found, peak 304 MB.
+
+The same sample counted scans: 12 of the 35 catalog PDFs had no text layer, where the
+2026-08-03 survey found 1 of 29. Both figures are now stated where the old one was.
+
 ### Security — three more ways a small XLSX could exhaust memory, closed
 
 An adversarial review of the containment work found that the XLSX cell cap counted cells and
@@ -53,7 +111,8 @@ maps and engraved drawings, and the rest of the report is still read. A 16 MiB p
 skipped in 4 ms with no rise in memory. A document whose every page is skipped is refused
 with that reason, rather than misreported as a scan. A page's size counts repeated
 references, so one stream listed 64 times is charged 64 times. The tests were run with the
-share set to 1 and with repeats counted once, and fail both ways.
+share set to 1 and with repeats counted once, and fail both ways. Superseded the same day by
+a limit in memory rather than content bytes, above.
 
 ### Added — fuzz targets for every parser of portal files and pages (SEC-20, CODE-12)
 

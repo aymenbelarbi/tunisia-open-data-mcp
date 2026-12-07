@@ -596,9 +596,9 @@ pub async fn read_pdf(
         let numbers: Vec<String> = text.skipped_pages.iter().map(u32::to_string).collect();
         caveats.push(Caveat::PartialCoverage {
             detail: format!(
-                "page(s) {} were not read: each one's content expands past {} bytes, which \
-                 this server does not parse. Such pages are usually maps or drawings; the file \
-                 itself has them.",
+                "page(s) {} were not read: each would take more than {} bytes of memory to \
+                 parse, which this server does not spend on one page. Such pages are usually \
+                 maps or drawings; the file itself has them.",
                 numbers.join(", "),
                 text.page_limit_bytes
             ),

@@ -146,18 +146,27 @@ fn a_filter_chain_is_followed_to_its_end() {
     expect_bomb(extract_pdf_text(&bytes, &one_mib_budget()));
 }
 
+/// Content that costs lopdf far more to parse than to hold: `q Q` is two operations in
+/// four bytes, and lopdf holds about 600 bytes for each operation.
+fn operations(bytes: usize) -> Vec<u8> {
+    b"q Q\n".repeat(bytes / 4)
+}
+
+fn zlib(data: &[u8]) -> Vec<u8> {
+    let mut compress = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+    std::io::Write::write_all(&mut compress, data).unwrap();
+    compress.finish().unwrap()
+}
+
 #[test]
 fn one_stream_listed_many_times_is_charged_each_time() {
-    // 1 KiB of content listed 64 times: the raw scan sees 1 KiB once, and lopdf would join
-    // 64 KiB into one buffer for the page, past its 16 KiB share of a 1 MiB budget. The
-    // page is skipped; counted once, it would have been read.
-    let mut compress = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
-    std::io::Write::write_all(&mut compress, &vec![b' '; 1 << 10]).unwrap();
-    let small = compress.finish().unwrap();
+    // 1 KiB of operations, about 160 KB to parse, listed 16 times: lopdf joins them into
+    // one buffer for the page, which then holds about 2.6 MB, past the 1 MiB a page may
+    // hold here. The page is skipped; counted once, it would have been read.
     let mut pdf = Builder::new();
     readable_page(&mut pdf);
-    let id = pdf.stream(flate(), small);
-    pdf.page_with_contents(Object::Array(vec![Object::Reference(id); 64]));
+    let id = pdf.stream(flate(), zlib(&operations(1 << 10)));
+    pdf.page_with_contents(Object::Array(vec![Object::Reference(id); 16]));
     let bytes = pdf.bytes();
 
     let text = extract_pdf_text(&bytes, &one_mib_budget()).expect("page 1 still reads");
@@ -205,21 +214,18 @@ fn readable_page(pdf: &mut Builder) {
 
 /// A page too large to parse is skipped and named; the rest of the document is read.
 ///
-/// A page of text operators costs about fifty times its size to parse (861 MB for 16 MiB,
-/// measured in a release build), so a page may use a sixty-fourth of the budget: 16 KiB of
-/// the 1 MiB here. 512 KiB fits the whole budget, so the raw scan passes it.
+/// 32 KiB of operations would hold about 5 MB once lopdf parsed them, past the 1 MiB a
+/// page may hold here, while the decoded bytes fit the budget, so the raw scan passes it.
 #[test]
 fn a_page_too_large_to_parse_is_skipped_and_reported() {
-    let mut compress = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
-    std::io::Write::write_all(&mut compress, &vec![b' '; 512 << 10]).unwrap();
     let mut pdf = Builder::new();
     readable_page(&mut pdf);
-    let id = pdf.stream(flate(), compress.finish().unwrap());
+    let id = pdf.stream(flate(), zlib(&operations(32 << 10)));
     pdf.page_with_contents(Object::Reference(id));
 
     let text = extract_pdf_text(&pdf.bytes(), &one_mib_budget()).expect("page 1 still reads");
     assert_eq!(text.skipped_pages, vec![2]);
-    assert_eq!(text.page_limit_bytes, 16 << 10);
+    assert_eq!(text.page_limit_bytes, 1 << 20);
     assert_eq!(text.total_pages, 2, "the skipped page keeps its place");
     assert!(text.pages[0].contains("rapport annuel"), "{:?}", text.pages);
     assert!(text.pages[1].is_empty());
@@ -228,14 +234,48 @@ fn a_page_too_large_to_parse_is_skipped_and_reported() {
 /// A document whose only page is too large is refused, not reported as a scan.
 #[test]
 fn a_document_with_only_oversized_pages_is_refused() {
-    let mut compress = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
-    std::io::Write::write_all(&mut compress, &vec![b' '; 512 << 10]).unwrap();
     let mut pdf = Builder::new();
-    let id = pdf.stream(flate(), compress.finish().unwrap());
+    let id = pdf.stream(flate(), zlib(&operations(32 << 10)));
     pdf.page_with_contents(Object::Reference(id));
 
     let reason = expect_bomb(extract_pdf_text(&pdf.bytes(), &one_mib_budget()));
     assert!(reason.contains("every page"), "{reason}");
+}
+
+/// The control for the two above: an image costs its size, not fifty times it.
+///
+/// pdf-extract hands an image drawn with `Do` to the same content parser as a page, and
+/// lopdf stops at the first byte that is not an operation, which for image data is the
+/// first. 900 KiB of image reads under a 1 MiB budget, as it did before pages were
+/// charged for what they draw.
+#[test]
+fn a_page_that_draws_a_large_image_still_reads() {
+    let mut pdf = Builder::new();
+    pdf.helvetica("F1");
+    let image = pdf.stream(
+        dictionary! {
+            "Type" => "XObject",
+            "Subtype" => "Image",
+            "Width" => 960,
+            "Height" => 960,
+            "ColorSpace" => "DeviceGray",
+            "BitsPerComponent" => 8,
+            "Filter" => "FlateDecode",
+        },
+        zlib(&vec![0x80; 900 << 10]),
+    );
+    pdf.xobjects.set("Im1", image);
+    let mut operations = show(
+        "F1",
+        win_ansi("Ministère de l'Agriculture — rapport annuel 2024"),
+        false,
+    );
+    operations.push(lopdf::content::Operation::new("Do", vec!["Im1".into()]));
+    pdf.page(operations);
+
+    let text = extract_pdf_text(&pdf.bytes(), &one_mib_budget()).expect("the page reads");
+    assert!(text.skipped_pages.is_empty(), "{:?}", text.skipped_pages);
+    assert!(text.pages[0].contains("rapport annuel"), "{:?}", text.pages);
 }
 
 #[test]
@@ -492,4 +532,404 @@ fn ascii85(data: &[u8]) -> Vec<u8> {
         out.extend_from_slice(&digits[..=chunk.len()]);
     }
     out
+}
+
+// --- the review of 2026-12-07 ------------------------------------------------------------
+//
+// An adversarial review of the guard above found files that passed it and still hurt the
+// reader. Each test below failed against the guard as it was at c34bc7a: the file was read,
+// or failed some other way, instead of being refused.
+
+/// A budget for parsed objects small enough that a test can pass it in milliseconds.
+fn small_object_budget() -> IngestLimits {
+    IngestLimits {
+        max_uncompressed_bytes: 1 << 20,
+        max_parsed_bytes: 16 << 20,
+        ..IngestLimits::default()
+    }
+}
+
+fn expect_reason(result: Result<tn_tabular::PdfText, PdfError>, needle: &str) {
+    let reason = expect_bomb(result);
+    assert!(reason.contains(needle), "{reason}");
+}
+
+/// A PDF written by hand, for structures lopdf's writer will not produce.
+struct ByHand {
+    bytes: Vec<u8>,
+}
+
+impl ByHand {
+    fn new() -> Self {
+        Self {
+            bytes: b"%PDF-1.5\n".to_vec(),
+        }
+    }
+
+    /// `number 0 obj`, the body, `endobj`; returns the object's offset.
+    fn object(&mut self, number: u32, body: &[u8]) -> usize {
+        let offset = self.bytes.len();
+        self.bytes
+            .extend_from_slice(format!("{number} 0 obj\n").as_bytes());
+        self.bytes.extend_from_slice(body);
+        self.bytes.extend_from_slice(b"\nendobj\n");
+        offset
+    }
+
+    /// A stream object with a direct `/Length`.
+    fn stream(&mut self, number: u32, dict: &str, data: &[u8]) -> usize {
+        let mut body = format!("<< {dict} /Length {} >>\nstream\n", data.len()).into_bytes();
+        body.extend_from_slice(data);
+        body.extend_from_slice(b"\nendstream");
+        self.object(number, &body)
+    }
+
+    /// A classic table listing `entries` (number and offset), one section each.
+    fn table(mut self, entries: &[(u32, usize)], root: u32) -> Vec<u8> {
+        let size = entries.iter().map(|(n, _)| n + 1).max().unwrap_or(1);
+        let xref = self.bytes.len();
+        self.bytes
+            .extend_from_slice(b"xref\n0 1\n0000000000 65535 f\r\n");
+        for (number, offset) in entries {
+            self.bytes
+                .extend_from_slice(format!("{number} 1\n{offset:010} 00000 n\r\n").as_bytes());
+        }
+        self.bytes.extend_from_slice(
+            format!("trailer\n<< /Size {size} /Root {root} 0 R >>\nstartxref\n{xref}\n%%EOF\n")
+                .as_bytes(),
+        );
+        self.bytes
+    }
+}
+
+/// Review finding 2.0: a predicted stage hands its rows, not its raw output, to the next.
+///
+/// Stage one inflates to rows of a PNG filter byte and one data byte; without their filter
+/// bytes the rows are a zlib stream of 16 MiB. The guard decoded the rows themselves at
+/// stage two, which is not zlib, found nothing, and lopdf inflated the 16 MiB while it
+/// loaded the object stream.
+#[test]
+fn a_predicted_filter_chain_is_measured_on_what_the_predictor_hands_on() {
+    let inner = zlib_spaces(16);
+    let rows: Vec<u8> = inner.iter().flat_map(|&b| [0, b]).collect();
+    let mut pdf = Builder::new();
+    readable_page(&mut pdf);
+    pdf.stream(
+        dictionary! {
+            // See `as_object_stream` for why it is not called ObjStm yet.
+            "Type" => "ObjStX",
+            "N" => 1,
+            "First" => 4,
+            "Filter" => vec!["FlateDecode".into(), "FlateDecode".into()],
+            "DecodeParms" => dictionary! { "Predictor" => 10, "Columns" => 1 },
+        },
+        zlib(&rows),
+    );
+    let bytes = as_object_stream(pdf.bytes());
+
+    expect_reason(extract_pdf_text(&bytes, &one_mib_budget()), "expand past");
+}
+
+/// Review finding 2.1: ASCII85 whose sum overflows is decoded on, as release lopdf does.
+///
+/// `s8W-"` sums to exactly 2^32, which wraps to four zero bytes in a release build. The
+/// zero bytes fail zlib, so lopdf retries as raw deflate two bytes in, where they and the
+/// next three bytes are an empty stored block, and the bomb follows. The guard stopped
+/// counting at the overflow.
+#[test]
+fn an_ascii85_sum_that_overflows_is_decoded_on_as_lopdf_decodes_it() {
+    let inner = zlib_spaces(16);
+    let mut stage_one = vec![0x00, 0xFF, 0xFF];
+    stage_one.extend_from_slice(&inner[2..]);
+    let mut encoded = b"s8W-\"".to_vec();
+    encoded.extend_from_slice(&ascii85(&stage_one));
+    encoded.extend_from_slice(b"~>");
+    let mut pdf = Builder::new();
+    let bomb = pdf.stream(
+        dictionary! { "Filter" => vec!["ASCII85Decode".into(), "FlateDecode".into()] },
+        encoded,
+    );
+    pdf.page_with_contents(Object::Reference(bomb));
+
+    expect_reason(
+        extract_pdf_text(&pdf.bytes(), &one_mib_budget()),
+        "expand past",
+    );
+}
+
+/// Review finding 2.2: whether an encrypted file has a cross-reference stream is not
+/// decided from offsets, which a file can disguise.
+///
+/// lopdf reads a signed `startxref`, and counts offsets from the first `%PDF-`. The guard
+/// read only digits, from byte 0, so both files below passed it as having classic tables.
+#[test]
+fn an_encrypted_cross_reference_stream_is_found_however_its_offset_is_written() {
+    let mut pdf = Builder::new();
+    readable_page(&mut pdf);
+    let mut doc = encrypted(pdf.finish());
+    let mut bytes = Vec::new();
+    doc.save_with_options(
+        &mut bytes,
+        lopdf::SaveOptions::builder()
+            .use_object_streams(true)
+            .use_xref_streams(true)
+            .build(),
+    )
+    .unwrap();
+    let at = bytes
+        .windows(10)
+        .rposition(|w| w == b"startxref\n")
+        .unwrap()
+        + 10;
+    let mut signed = bytes.clone();
+    signed.insert(at, b'+');
+    let mut shifted = b"%PDF\n".to_vec();
+    shifted.extend_from_slice(&bytes);
+
+    for variant in [signed, shifted] {
+        assert!(
+            lopdf::Document::load_mem(&variant).is_ok(),
+            "lopdf reads this variant"
+        );
+        match extract_pdf_text(&variant, &IngestLimits::default()) {
+            Err(PdfError::EncryptedObjectStreams) => {}
+            other => panic!("expected EncryptedObjectStreams, got {other:?}"),
+        }
+    }
+}
+
+/// Review finding 2.4: a page `/Resources` that is not a dictionary is passed over.
+///
+/// pdf-extract climbs to the parent for it, as it would for a missing one, and draws the
+/// form found there, which draws itself. The guard stopped at the integer, saw no forms,
+/// and the process overflowed its stack.
+#[test]
+fn a_page_whose_resources_are_not_a_dictionary_inherits_them_and_is_checked() {
+    let mut pdf = Builder::new();
+    let form = pdf.doc.new_object_id();
+    pdf.form(form, b"/X Do", None);
+    pdf.xobjects.set("X", form);
+    let content = pdf.stream(lopdf::Dictionary::new(), b"/X Do".to_vec());
+    let parent = pdf.pages();
+    pdf.raw_page(dictionary! {
+        "Type" => "Page",
+        "Parent" => parent,
+        "Resources" => 0,
+        "Contents" => content,
+    });
+
+    expect_recursion(extract_pdf_text(&pdf.bytes(), &IngestLimits::default()));
+}
+
+/// Review finding 2.10: the bytes a decoder reads are charged, not only what it writes.
+///
+/// Three hundred dictionaries open with a hexadecimal string that runs to the same
+/// `/Filter`, so each is a stream over the same mebibyte of spaces, which ASCII85 reads
+/// without writing a byte. The guard decoded the mebibyte three hundred times, uncharged.
+#[test]
+fn decoding_that_writes_nothing_is_still_charged_for_what_it_reads() {
+    let mut bytes = b"%PDF-1.5\n".to_vec();
+    bytes.extend_from_slice(&b"obj<< <".repeat(300));
+    bytes.extend_from_slice(b"> /Filter /ASCII85Decode >>stream\n");
+    bytes.extend_from_slice(&vec![b' '; 1 << 20]);
+
+    expect_reason(
+        extract_pdf_text(&bytes, &one_mib_budget()),
+        "object syntax costs more",
+    );
+}
+
+/// Review finding 2.7: a cross-reference stream's entries are charged before lopdf builds
+/// them.
+///
+/// `/W [0 0 0]` reads no bytes per entry, so lopdf inserts one per count of `/Size` from an
+/// empty stream. The guard never read `/W` or `/Size`.
+#[test]
+fn a_cross_reference_stream_that_counts_without_reading_is_refused() {
+    let mut by_hand = ByHand::new();
+    let xref = by_hand.stream(1, "/Type /XRef /Size 3000000 /W [0 0 0] /Root 1 0 R", b"");
+    let mut bytes = by_hand.bytes;
+    bytes.extend_from_slice(format!("startxref\n{xref}\n%%EOF\n").as_bytes());
+
+    expect_reason(extract_pdf_text(&bytes, &one_mib_budget()), "expand past");
+}
+
+/// Review finding 2.6, in the file itself: lopdf holds hundreds of bytes for each value.
+///
+/// 200 KB of empty arrays, one object, became about 60 MB in lopdf.
+#[test]
+fn objects_that_cost_far_more_parsed_than_written_are_refused() {
+    let mut pdf = Builder::new();
+    readable_page(&mut pdf);
+    pdf.doc
+        .add_object(Object::Array(vec![Object::Array(Vec::new()); 100_000]));
+
+    expect_reason(
+        extract_pdf_text(&pdf.bytes(), &small_object_budget()),
+        "once parsed",
+    );
+}
+
+/// lopdf collects every object it loads into one vector before it drops duplicates, so a
+/// table that lists one object two hundred times holds it two hundred times.
+#[test]
+fn a_cross_reference_table_that_lists_one_object_many_times_is_charged_each_time() {
+    let mut by_hand = ByHand::new();
+    let big = by_hand.stream(2, "", &vec![b' '; 100 << 10]);
+    let root = by_hand.object(1, b"<< /Type /Catalog >>");
+    let mut entries = vec![(1, root)];
+    entries.extend((10..210).map(|number| (number, big)));
+    let bytes = by_hand.table(&entries, 1);
+
+    expect_reason(
+        extract_pdf_text(&bytes, &small_object_budget()),
+        "once parsed",
+    );
+}
+
+/// Review finding 2.6, in an object stream: lopdf parses one object per index entry and
+/// keeps every copy, so an index that names one offset ten times holds ten copies.
+#[test]
+fn an_object_stream_whose_index_repeats_one_offset_is_charged_each_time() {
+    let index: String = (1..=10).map(|n| format!("{n} 0 ")).collect();
+    let mut content = index.clone().into_bytes();
+    content.extend_from_slice(b"[");
+    content.extend_from_slice(&b"[]".repeat(20_000));
+    content.extend_from_slice(b"]");
+    let mut by_hand = ByHand::new();
+    let root = by_hand.object(20, b"<< /Type /Catalog >>");
+    let packed = by_hand.stream(
+        21,
+        &format!("/Type /ObjStm /N 10 /First {}", index.len()),
+        &content,
+    );
+    let bytes = by_hand.table(&[(20, root), (21, packed)], 20);
+
+    expect_reason(
+        extract_pdf_text(&bytes, &small_object_budget()),
+        "once parsed",
+    );
+}
+
+/// Review finding 2.5: a stream whose `/Length` lives in the object stream it is.
+///
+/// lopdf reads object 1, resolves `/Length 2 0 R`, finds object 2 compressed in object 1,
+/// and reads object 1 again, with a fresh record of what it is reading. It recursed until
+/// the stack overflowed, inside `Document::load_mem`.
+#[test]
+fn an_object_stream_whose_length_is_inside_itself_is_refused() {
+    let mut by_hand = ByHand::new();
+    let content = b"2 0 12";
+    let mut body = b"<< /Type /ObjStm /N 1 /First 4 /Length 2 0 R >>\nstream\n".to_vec();
+    body.extend_from_slice(content);
+    body.extend_from_slice(b"\nendstream");
+    let packed = by_hand.object(1, &body);
+    // Entries of one type byte, a four-byte field and a two-byte field.
+    let mut entries = Vec::new();
+    for (kind, field, index) in [(0_u8, 0_u32, 65535_u16), (1, packed as u32, 0), (2, 1, 0)] {
+        entries.push(kind);
+        entries.extend_from_slice(&field.to_be_bytes());
+        entries.extend_from_slice(&index.to_be_bytes());
+    }
+    let xref = by_hand.bytes.len();
+    entries.push(1);
+    entries.extend_from_slice(&(xref as u32).to_be_bytes());
+    entries.extend_from_slice(&0_u16.to_be_bytes());
+    by_hand.stream(3, "/Type /XRef /Size 4 /W [1 4 2] /Root 1 0 R", &entries);
+    let mut bytes = by_hand.bytes;
+    bytes.extend_from_slice(format!("startxref\n{xref}\n%%EOF\n").as_bytes());
+
+    expect_recursion(extract_pdf_text(&bytes, &IngestLimits::default()));
+}
+
+/// Each stream's `/Length` names the next stream, seventeen deep: lopdf reads each inside
+/// the read of the one before. Real files go one or two deep; a long chain overflows.
+#[test]
+fn a_long_chain_of_stream_lengths_is_refused() {
+    let mut by_hand = ByHand::new();
+    let root = by_hand.object(1, b"<< /Type /Catalog >>");
+    let mut entries = vec![(1, root)];
+    for number in 2..=18 {
+        let body = format!("<< /Length {} 0 R >>\nstream\nx\nendstream", number + 1);
+        entries.push((number, by_hand.object(number, body.as_bytes())));
+    }
+    entries.push((19, by_hand.object(19, b"1")));
+    let bytes = by_hand.table(&entries, 1);
+
+    expect_recursion(extract_pdf_text(&bytes, &IngestLimits::default()));
+}
+
+/// Review finding 2.3: a form is charged to the page that draws it.
+///
+/// The page's own content is `/Fm Do`, seven bytes; the form's is 32 KiB of operations,
+/// which lopdf would hold as about 5 MB. The guard charged the page seven bytes.
+#[test]
+fn a_page_is_charged_for_the_forms_it_draws() {
+    let mut pdf = Builder::new();
+    readable_page(&mut pdf);
+    let form = pdf.doc.new_object_id();
+    pdf.form(form, &operations(32 << 10), None);
+    pdf.xobjects.set("Fm", form);
+    pdf.page(vec![lopdf::content::Operation::new(
+        "Do",
+        vec!["Fm".into()],
+    )]);
+
+    let text = extract_pdf_text(&pdf.bytes(), &one_mib_budget()).expect("page 1 still reads");
+    assert_eq!(text.skipped_pages, vec![2]);
+}
+
+/// Review finding 2.8: a character map nested deeper than any real one is refused.
+///
+/// `adobe-cmap-parser` recurses once per `[`, with no limit; 200,000 of them overflowed the
+/// stack. A hundred is enough to show the check without the overflow.
+#[test]
+fn a_character_map_nested_past_any_real_one_is_refused() {
+    let mut cmap = b"1 beginbfchar <01> ".to_vec();
+    cmap.extend_from_slice(&[b'['; 100]);
+    let mut pdf = Builder::new();
+    pdf.font_with_to_unicode("F1", cmap);
+    pdf.page(show("F1", win_ansi("x"), false));
+
+    expect_recursion(extract_pdf_text(&pdf.bytes(), &IngestLimits::default()));
+}
+
+/// Review finding 2.8: a character range is written out one code at a time.
+///
+/// `<00000000> <FFFFFFFF>` is four billion map entries. 2^19 is enough to show the check.
+#[test]
+fn a_character_range_wider_than_any_real_font_is_refused() {
+    let cmap = b"1 beginbfrange <00000000> <0007FFFF> <0000> endbfrange".to_vec();
+    let mut pdf = Builder::new();
+    pdf.font_with_to_unicode("F1", cmap);
+    pdf.page(show("F1", win_ansi("x"), false));
+
+    expect_reason(
+        extract_pdf_text(&pdf.bytes(), &IngestLimits::default()),
+        "character map spans",
+    );
+}
+
+/// Review finding 2.8: an embedded Type 1 program is parsed with the same kind of parser,
+/// which recurses once per `{`.
+#[test]
+fn a_type1_program_nested_past_any_real_one_is_refused() {
+    let mut program = b"%!PS-AdobeFont-1.0: Embedded\n/Encoding 256 array\n".to_vec();
+    program.extend_from_slice(&[b'{'; 100]);
+    let mut pdf = Builder::new();
+    pdf.type1_font("F1", program);
+    pdf.page(show("F1", win_ansi("x"), false));
+
+    expect_recursion(extract_pdf_text(&pdf.bytes(), &IngestLimits::default()));
+}
+
+/// The control for the font checks: a real character map reads.
+#[test]
+fn a_font_with_an_ordinary_character_map_still_reads() {
+    let mut pdf = Builder::new();
+    let drawn = pdf.unicode_font("F1", "وزارة الفلاحة والموارد المائية والصيد البحري");
+    pdf.page(show("F1", drawn, true));
+
+    let read = extract_pdf_text(&pdf.bytes(), &small_object_budget()).expect("it reads");
+    assert!(read.pages[0].contains("الفلاحة"), "{:?}", read.pages);
 }

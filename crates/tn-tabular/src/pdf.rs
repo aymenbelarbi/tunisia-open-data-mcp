@@ -110,14 +110,15 @@ pub struct PdfText {
     pub total_pages: usize,
     /// Whether the page window was cut short by a limit.
     pub truncated: bool,
-    /// Pages left unread because their content is too large to parse, numbered from 1.
+    /// Pages left unread because parsing them would cost too much, numbered from 1.
     ///
-    /// Each is present in [`Self::pages`] as an empty page, so the numbering holds. A page
-    /// of text operators costs about fifty times its size to parse, so one larger than
+    /// Each is present in [`Self::pages`] as an empty page, so the numbering holds. The
+    /// parser holds about six hundred bytes for each drawing operation, so a page whose
+    /// content, with the forms it draws and the fonts it uses, would hold more than
     /// [`Self::page_limit_bytes`] is skipped rather than allowed to take the process's
-    /// memory; a map or an engraved drawing is the usual case.
+    /// memory; a map or an engraved drawing is the usual case. Images cost their size.
     pub skipped_pages: Vec<u32>,
-    /// The per-page limit those pages passed, in bytes.
+    /// What reading one page may hold, in bytes.
     pub page_limit_bytes: u64,
 }
 
@@ -158,7 +159,8 @@ pub fn extract_text(bytes: &[u8], limits: &IngestLimits) -> Result<PdfText, PdfE
     // it is called at all. See `pdf_guard` for what this covers and how.
     let budget = limits.max_uncompressed_bytes;
     let mut meter = Meter::new(budget);
-    let structure = pdf_guard::scan_raw(bytes, &mut meter).map_err(refused)?;
+    let structure =
+        pdf_guard::scan_raw(bytes, &mut meter, limits.max_parsed_bytes).map_err(refused)?;
     if structure.encrypted && structure.xref_stream {
         return Err(PdfError::EncryptedObjectStreams);
     }
@@ -241,8 +243,7 @@ fn read_pages(
     if encrypted {
         pdf_guard::check_loaded_streams(&doc, meter).map_err(refused)?;
     }
-    let plan = pdf_guard::check_page_contents(&doc, budget).map_err(refused)?;
-    pdf_guard::check_recursion(&doc, &plan.too_large).map_err(refused)?;
+    let plan = pdf_guard::check_pages(&doc, budget).map_err(refused)?;
 
     let mut pages = Vec::new();
     let mut page_num = 1;

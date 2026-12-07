@@ -121,6 +121,49 @@ impl Builder {
         text.chars().flat_map(|c| code(c).to_be_bytes()).collect()
     }
 
+    /// Helvetica with a `/ToUnicode` map of exactly `cmap`, for the font-parser tests.
+    pub(crate) fn font_with_to_unicode(&mut self, name: &str, cmap: Vec<u8>) {
+        let to_unicode = self.doc.add_object(Stream::new(Dictionary::new(), cmap));
+        let id = self.doc.add_object(dictionary! {
+            "Type" => "Font",
+            "Subtype" => "Type1",
+            "BaseFont" => "Helvetica",
+            "Encoding" => "WinAnsiEncoding",
+            "ToUnicode" => to_unicode,
+        });
+        self.fonts.set(name, id);
+    }
+
+    /// A Type 1 font embedding `program` as its `/FontFile`, which pdf-extract parses for
+    /// the font's built-in encoding.
+    pub(crate) fn type1_font(&mut self, name: &str, program: Vec<u8>) {
+        let file = self.doc.add_object(Stream::new(Dictionary::new(), program));
+        let descriptor = self.doc.add_object(dictionary! {
+            "Type" => "FontDescriptor",
+            "FontName" => "Embedded",
+            "Flags" => 32,
+            "FontBBox" => vec![0.into(), 0.into(), 1000.into(), 1000.into()],
+            "ItalicAngle" => 0,
+            "Ascent" => 1000,
+            "Descent" => 0,
+            "CapHeight" => 700,
+            "StemV" => 80,
+            "FontFile" => file,
+        });
+        let id = self.doc.add_object(dictionary! {
+            "Type" => "Font",
+            "Subtype" => "Type1",
+            "BaseFont" => "Embedded",
+            "FontDescriptor" => descriptor,
+        });
+        self.fonts.set(name, id);
+    }
+
+    /// The page tree's root, for a test that writes a page by hand.
+    pub(crate) fn pages(&self) -> ObjectId {
+        self.pages_id
+    }
+
     /// A small grey image, drawable as `/Im1 Do`.
     pub(crate) fn image(&mut self, name: &str) {
         let mut image = Stream::new(

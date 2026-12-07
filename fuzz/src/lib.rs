@@ -46,6 +46,7 @@ pub fn limits() -> tn_tabular::IngestLimits {
         max_input_bytes: shipped.max_input_bytes / 8,
         max_uncompressed_bytes: shipped.max_uncompressed_bytes / 8,
         max_cells: shipped.max_cells / 8,
+        max_parsed_bytes: shipped.max_parsed_bytes / 8,
         ..shipped
     }
 }
