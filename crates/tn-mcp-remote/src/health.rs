@@ -11,14 +11,25 @@
 //! *nothing serving* — caused by a portal being down, which is a normal
 //! Tuesday for this corpus.
 //!
-//! It also contradicts the rest of the design. `PortalRegistry::connect`
-//! degrades rather than failing, and the server keeps `list_portals` working
-//! precisely so a model or an operator can ask **why** data is missing.
-//! Removing it from rotation is removing the only thing that can answer.
+//! It also contradicts the rest of the design. The portal registry degrades
+//! rather than failing, and the server keeps `list_portals` working precisely
+//! so a model or an operator can ask **why** data is missing. Removing it from
+//! rotation is removing the only thing that can answer.
+//!
+//! # Read when asked, not at startup
+//!
+//! Portals are checked in the background, after the server starts listening,
+//! and a portal that is down is checked again every few minutes. So the probe
+//! reads availability through a [`PortalReporter`] each time it is asked. Until
+//! 2026-12-07 it reported a list taken once at startup, and a portal that came
+//! back was reported down for the life of the process.
 //!
 //! So: readiness means *this process can serve MCP*, which it can as soon as it
 //! is listening. Portal availability is reported in the body, where a dashboard
 //! can alert on it without a load balancer acting on it.
+
+use std::fmt;
+use std::sync::Arc;
 
 use serde::Serialize;
 
@@ -27,8 +38,54 @@ use serde::Serialize;
 pub struct PortalHealth {
     /// Portal identifier.
     pub id: String,
-    /// Whether it answered at startup.
+    /// Whether it answered when last checked.
     pub available: bool,
+    /// When it was last checked, in seconds since the Unix epoch. Absent while
+    /// its first check is still running.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub checked_at: Option<u64>,
+}
+
+/// Where the readiness probe reads portal availability from, each time it is
+/// asked.
+#[derive(Clone)]
+pub struct PortalReporter(Option<Arc<dyn Fn() -> Vec<PortalHealth> + Send + Sync>>);
+
+impl PortalReporter {
+    /// For a server with no portal registry: reports no portals.
+    ///
+    /// The three single-portal servers use this. A one-element list would
+    /// present liveness as if it were a choice between portals.
+    #[must_use]
+    pub fn none() -> Self {
+        Self(None)
+    }
+
+    /// Reports whatever `read` returns at the moment the probe is asked.
+    pub fn new(read: impl Fn() -> Vec<PortalHealth> + Send + Sync + 'static) -> Self {
+        Self(Some(Arc::new(read)))
+    }
+
+    /// Reports `portals`, always. For tests, and for a caller whose portals
+    /// never change.
+    #[must_use]
+    pub fn fixed(portals: Vec<PortalHealth>) -> Self {
+        Self::new(move || portals.clone())
+    }
+
+    /// What it reports now.
+    #[must_use]
+    pub fn read(&self) -> Vec<PortalHealth> {
+        self.0.as_ref().map_or_else(Vec::new, |read| read())
+    }
+}
+
+impl fmt::Debug for PortalReporter {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PortalReporter")
+            .field("portals", &self.read())
+            .finish()
+    }
 }
 
 /// What a probe gets back.
@@ -141,10 +198,12 @@ mod tests {
             PortalHealth {
                 id: "datagovtn".to_owned(),
                 available: true,
+                checked_at: Some(1),
             },
             PortalHealth {
                 id: "agridata".to_owned(),
                 available: false,
+                checked_at: Some(1),
             },
         ]
     }
@@ -157,6 +216,7 @@ mod tests {
         let all_down = vec![PortalHealth {
             id: "datagovtn".to_owned(),
             available: false,
+            checked_at: None,
         }];
         let report = HealthReport::build("tn-opendata-mcp", "bearer", &metrics, all_down);
 

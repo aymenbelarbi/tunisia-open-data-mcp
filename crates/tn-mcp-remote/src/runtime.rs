@@ -63,7 +63,7 @@ use rmcp::transport::stdio;
 use tn_observability::Metrics;
 
 use crate::config::{ConfigError, RemoteConfig, Transport};
-use crate::health::PortalHealth;
+use crate::health::PortalReporter;
 use crate::serve::{RemoteError, serve_http};
 
 /// What can go wrong between a built server and a served one.
@@ -129,11 +129,11 @@ pub fn preflight() -> Result<(), ConfigError> {
 /// but there is no trait saying so, and inventing one to share three lines
 /// would cost more than it saves. The caller clones the `Arc` it already has.
 ///
-/// `portals` is what the readiness probe reports in remote mode, and is ignored
-/// over stdio, where there is no probe to answer. The three single-portal
-/// servers pass an empty list: a one-element list would present liveness as if
-/// it were a choice between portals, and readiness deliberately does not gate
-/// on portal availability in either case.
+/// `portals` is what the readiness probe reports in remote mode, read each time
+/// it is asked, and is ignored over stdio, where there is no probe to answer.
+/// The three single-portal servers pass [`PortalReporter::none`]: a one-element
+/// list would present liveness as if it were a choice between portals, and
+/// readiness deliberately does not gate on portal availability in either case.
 ///
 /// # One prototype, cloned per session
 ///
@@ -153,7 +153,7 @@ pub async fn run<S>(
     name: &'static str,
     server: S,
     metrics: Arc<Metrics>,
-    portals: Vec<PortalHealth>,
+    portals: PortalReporter,
 ) -> Result<(), StartupError>
 where
     S: ServerHandler + Clone + Send + Sync + 'static,

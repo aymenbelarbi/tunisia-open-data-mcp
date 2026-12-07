@@ -29,12 +29,14 @@ tn-observability.workspace = true
 tn-mcp-security.workspace = true
 tn-tabular = { workspace = true, features = ["mcp"] }
 url.workspace = true
-tokio = { workspace = true, features = ["macros", "rt", "sync"] }
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+# `test-util` for the paused clock: the registry's re-checks are minutes apart, and
+# a test that waited for them in real time would not be run.
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "test-util"] }
 # `resource_liveness_live.rs` has to ask two different questions of the same
 # URL: "would this family fetch it" — `PortalClient`, with the allowlist, the
 # TLS profile and the plaintext rule — and "does the host serve it at all",

@@ -16,7 +16,7 @@
 use std::sync::Arc;
 
 use rmcp::ServerHandler;
-use tn_mcp_remote::{PortalHealth, RemoteConfig, serve_on};
+use tn_mcp_remote::{PortalHealth, PortalReporter, RemoteConfig, serve_on};
 use tn_observability::Metrics;
 use tokio::net::TcpListener;
 
@@ -74,16 +74,18 @@ async fn start(config: RemoteConfig) -> (String, Arc<Metrics>) {
     let address = listener.local_addr().expect("addr");
     let metrics = Arc::new(Metrics::new());
 
-    let portals = vec![
+    let portals = PortalReporter::fixed(vec![
         PortalHealth {
             id: "datagovtn".to_owned(),
             available: true,
+            checked_at: Some(1),
         },
         PortalHealth {
             id: "agridata".to_owned(),
             available: false,
+            checked_at: Some(1),
         },
-    ];
+    ]);
 
     let served = Arc::clone(&metrics);
     tokio::spawn(async move {
@@ -261,10 +263,11 @@ async fn readiness_stays_ok_when_every_portal_is_down() {
             "tn-opendata-mcp",
             &configuration,
             Arc::new(Metrics::new()),
-            vec![PortalHealth {
+            PortalReporter::fixed(vec![PortalHealth {
                 id: "datagovtn".to_owned(),
                 available: false,
-            }],
+                checked_at: None,
+            }]),
             || Ok(Bare),
         )
         .await;

@@ -28,6 +28,12 @@ async fn main() -> Result<()> {
     let server = EnvironnementMcpServer::new().context("failed to build the environment client")?;
     let metrics = std::sync::Arc::clone(server.metrics());
 
-    tn_mcp_remote::run("tn-environnement-mcp", server, metrics, Vec::new()).await?;
+    tn_mcp_remote::run(
+        "tn-environnement-mcp",
+        server,
+        metrics,
+        tn_mcp_remote::PortalReporter::none(),
+    )
+    .await?;
     Ok(())
 }

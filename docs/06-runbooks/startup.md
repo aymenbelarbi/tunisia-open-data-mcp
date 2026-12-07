@@ -1,8 +1,8 @@
 # Startup Runbook
 
 ## Purpose
-What every server must verify at startup, and what an operator should check when a server
-will not come up.
+What every server must verify when it starts, and what an operator should check when a
+server will not come up.
 
 ## Startup checks (in order)
 
@@ -24,16 +24,33 @@ will not come up.
    A missing mapped resource is a loud failure, not a silent skip.
 6. **Local smoke query.** One `tools/list` and one trivial tool call.
 
-## Degrade, do not crash
+## Degrade, do not crash, and do not wait
 
-In the bundled server, a portal that fails checks 3–5 is marked **unavailable with a
-reason** and excluded from `list_portals`. The server still starts. Failing the whole
-process because one of the four CKAN portals is down would make the common case
-(openculture 503s, transport timeouts) look like a total outage. The conformance suite
-builds the bundled server with `PortalRegistry::connect(&[])` — every portal down — and
-expects a full tool surface, so this is a tested contract rather than an intention.
+A CKAN portal that fails check 3 is marked **unavailable with a reason**, which
+`list_portals` reports, and the server serves anyway. Failing the whole process because
+one of the four CKAN portals is down would make the common case (openculture 503s,
+transport timeouts) look like a total outage. The conformance suite builds the bundled
+server with `PortalRegistry::connect(&[])` — no portal at all — and expects a full tool
+surface, so this is a tested contract rather than an intention.
 
-Per-portal binaries have no such fallback and should exit non-zero with the diagnostic.
+The per-portal binaries behave the same way. This page once said they should exit
+non-zero instead; they never did, and a binary that exits explains nothing, where one
+that serves can say why in `list_portals`.
+
+**The checks do not hold up startup.** Since 2026-12-07 the CKAN servers answer
+`initialize` and `tools/list` at once and check the portals in the background. Until
+then they awaited every portal's `status_show`, retries included, and with
+`catalogue-data.transport.tn` unreachable the bundled server said nothing for 53 s.
+While a portal's first check runs, `list_portals` reports it as `reachability:
+connecting`, and a call to it waits up to ten seconds for the check before answering
+`portal_unavailable`, which is retryable. `servers/tn-opendata-mcp/tests/first_response.rs`
+starts the real binary with every portal blackholed and fails if the first answer takes
+more than five seconds.
+
+**A portal that is down is checked again.** Every five minutes, give or take a minute,
+and by the first call that needs it once five minutes have passed since its last check.
+One that comes back is used without a restart, logged as `portal recovered`, and
+compared with the capability baseline then, as it would have been at startup.
 
 ## Expected startup failures and what they mean
 

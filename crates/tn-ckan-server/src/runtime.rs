@@ -14,25 +14,32 @@
 //! choice between transports, so the five binaries no longer make it themselves.
 //!
 //! What stays is the part that is actually about CKAN: connecting to a set of
-//! portals and degrading rather than failing, capability drift against the last
-//! startup, and the pinned intermediate — which is pinned for
+//! portals in the background and degrading rather than failing, capability
+//! drift against the last run, and the pinned intermediate — which is pinned for
 //! `catalog.data.gov.tn`, a portal only these binaries contact.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
+use tn_ckan_client::Capabilities;
 use tn_observability::{Baseline, DriftSignal, Metrics};
 
-use crate::profile::PortalId;
-use crate::registry::PortalRegistry;
+use crate::profile::{PortalId, PortalProfile};
+use crate::registry::{OnAvailable, PortalRegistry};
 use crate::server::CkanMcpServer;
 
-/// Connect to `portals`, then serve MCP on whichever transport the environment
-/// asked for, until the client disconnects or a shutdown signal arrives.
+/// Start connecting to `portals`, then serve MCP on whichever transport the
+/// environment asked for, until the client disconnects or a shutdown signal
+/// arrives.
 ///
-/// Portals that do not answer are degraded rather than fatal — see
-/// [`PortalRegistry::connect`]. If *none* answers the server still starts, so
-/// `list_portals` can report why; an operator gets a diagnosis instead of an
-/// exit code. That is the one failure this function deliberately does not have.
+/// The portals are connected to in the background, so `initialize` and
+/// `tools/list` are answered at once whatever the portals are doing. Until
+/// 2026-12-07 this awaited every portal's handshake first, and with one portal
+/// unreachable the bundled server said nothing for 53 s after launch. A portal
+/// that does not answer is degraded rather than fatal, and is checked again
+/// every five minutes — see [`PortalRegistry::start`]. If *none* answers the
+/// server still serves, so `list_portals` can report why; an operator gets a
+/// diagnosis instead of an exit code. That is the one failure this function
+/// deliberately does not have.
 ///
 /// Remote mode is a second transport, never a replacement: `TRANSPORTS.md`
 /// keeps stdio as the default and the primary install story, and a local user
@@ -45,8 +52,8 @@ use crate::server::CkanMcpServer;
 /// address cannot be bound. A missing or weak token is worth refusing to start
 /// over — a remote server that came up unauthenticated is the failure that
 /// whole path guards against — and it is reported *before* the portals are
-/// contacted, so four handshakes are not spent learning something knowable at
-/// line one.
+/// contacted, so four handshakes are not started for a server that will not
+/// serve.
 pub async fn serve(
     name: &'static str,
     portals: &[PortalId],
@@ -56,21 +63,28 @@ pub async fn serve(
     tn_mcp_remote::preflight()?;
 
     let metrics = Arc::new(Metrics::new());
-    let registry = Arc::new(PortalRegistry::connect(portals).await);
-    if registry.available_count() == 0 {
-        tracing::error!("no portal answered at startup; serving diagnostics only");
-    }
-
     check_pinned_certificate(&metrics);
-    check_capability_drift(&registry, &metrics);
 
-    let health = registry
-        .entries()
-        .map(|(profile, status)| tn_mcp_remote::PortalHealth {
-            id: profile.id.to_string(),
-            available: status.is_available(),
+    let registry = Arc::new(PortalRegistry::start_observed(
+        portals,
+        capability_drift(&metrics),
+    ));
+
+    // Read each time the readiness probe asks, because the statuses change.
+    let health = {
+        let registry = Arc::clone(&registry);
+        tn_mcp_remote::PortalReporter::new(move || {
+            registry
+                .snapshot()
+                .into_iter()
+                .map(|portal| tn_mcp_remote::PortalHealth {
+                    id: portal.profile.id.to_string(),
+                    available: portal.status.is_available(),
+                    checked_at: portal.checked_at,
+                })
+                .collect()
         })
-        .collect();
+    };
 
     // One prototype, cloned per session rather than rebuilt. Every field behind
     // it is an `Arc`, so clones share the registry, the parsed-file cache and
@@ -82,43 +96,52 @@ pub async fn serve(
     Ok(())
 }
 
-/// Compare each available portal's CKAN extensions against the last startup.
+/// Compare each portal's CKAN extensions against the last run, as it is found
+/// available.
 ///
 /// Only *available* portals are observed. Recording an unreachable portal as
 /// having no extensions would fire a false "everything was removed" now and a
 /// false "everything was added" when it came back — training an operator to
-/// ignore precisely the signal that matters.
-fn check_capability_drift(registry: &PortalRegistry, metrics: &Metrics) {
+/// ignore precisely the signal that matters. A portal that was down at startup
+/// is observed when it comes back, which before 2026-12-07 it never was.
+///
+/// `None` when there is no state directory to keep a baseline in.
+fn capability_drift(metrics: &Arc<Metrics>) -> Option<OnAvailable> {
     let Some(path) = Baseline::default_path() else {
         tracing::debug!(
             "no state directory; set TN_DRIFT_BASELINE to detect capability drift across restarts"
         );
-        return;
+        return None;
     };
+    let metrics = Arc::clone(metrics);
+    // The portals' first checks finish concurrently, and each observation reads
+    // and rewrites one file. Serialised, so two cannot interleave and lose one.
+    let file = Mutex::new(());
 
-    let mut baseline = match Baseline::load(&path) {
-        Ok(baseline) => baseline,
-        Err(e) => {
-            // Not fatal, and not silent. A baseline that fails to load means
-            // no drift will ever be reported, which looks exactly like a
-            // portal that never changes.
-            tracing::warn!(error = %e, "could not read the drift baseline; drift is not being detected");
-            return;
-        }
-    };
+    Some(Arc::new(
+        move |profile: &PortalProfile, capabilities: &Capabilities| {
+            let _one_at_a_time = file.lock().unwrap_or_else(PoisonError::into_inner);
 
-    for (profile, status) in registry.entries() {
-        if let Some(capabilities) = status.capabilities()
-            && let Some(signal) =
+            let mut baseline = match Baseline::load(&path) {
+                Ok(baseline) => baseline,
+                Err(e) => {
+                    // Not fatal, and not silent. A baseline that fails to load means
+                    // no drift will ever be reported, which looks exactly like a
+                    // portal that never changes.
+                    tracing::warn!(error = %e, "could not read the drift baseline; drift is not being detected");
+                    return;
+                }
+            };
+            if let Some(signal) =
                 baseline.observe_capabilities(&profile.id.to_string(), &capabilities.extensions)
-        {
-            signal.emit(metrics);
-        }
-    }
-
-    if let Err(e) = baseline.save(&path) {
-        tracing::warn!(error = %e, "could not write the drift baseline");
-    }
+            {
+                signal.emit(&metrics);
+            }
+            if let Err(e) = baseline.save(&path) {
+                tracing::warn!(error = %e, "could not write the drift baseline");
+            }
+        },
+    ))
 }
 
 /// Warn if the vendored Sectigo intermediate is nearing expiry.

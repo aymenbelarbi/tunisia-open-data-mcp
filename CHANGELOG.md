@@ -2,6 +2,60 @@
 
 ## Unreleased
 
+### Fixed — the CKAN servers answer at once, and a portal that comes back is used again (CODE-08, TOOL-09, DOC-05)
+
+The bundled server awaited every portal's `status_show`, retries included, before it read
+its first request. On 2026-11-27, with `catalogue-data.transport.tn` unreachable, as it had
+been on most weekly runs since October, the README's own "check it runs" pipeline printed
+nothing for 53 s. An MCP client with a shorter `initialize` timeout would give up on a server
+that was about to work. And a portal down at startup stayed down for the life of the
+process, so a remote deployment started during an outage reported that portal unavailable
+for weeks after it came back.
+
+- **Portals are checked in the background.** `initialize`, `tools/list` and `list_portals`
+  answer whatever the portals are doing. A portal still on its first check is reported as
+  `reachability: connecting`. A call to it waits up to ten seconds for that check, then
+  answers `portal_unavailable`, which is retryable, rather than waiting out its retries.
+  `list_portals` gives first checks three seconds: long enough for a healthy portal, which
+  answers in under two, and short enough for the piped check in `examples/cli`. rmcp 3.12
+  drops a call five seconds after its client closes stdin, so with ten seconds that check
+  printed nothing.
+- **A portal that is down is checked again**, every five minutes on a timer and by the
+  first call that needs it once five minutes have passed. One that comes back is logged as
+  `portal recovered`, used without a restart, and compared with the capability baseline,
+  as it would have been at startup. A portal down for weeks logs one warning, not one
+  every five minutes.
+- **`list_portals` says when.** Each portal carries `reachability` (`connecting`,
+  `available` or `unavailable`) and `checked_at`. Its coverage caveat now separates the
+  portals that did not answer from those still connecting, and no longer says "at startup".
+- **`/readyz` reads the portals when it is asked**, through a new
+  `tn_mcp_remote::PortalReporter`, instead of reporting a list taken once at startup. Each
+  portal there also carries `checked_at`.
+- **`search` asks every portal at once**, each with 20 s. It asked them one after another,
+  so a portal that had stopped answering held every search for its whole retry budget,
+  40 to 50 s in the drift log, before the next portal was asked at all. The deep-research
+  contract has no field to say which portal was left out, so the log does.
+- **The tests.** `servers/tn-opendata-mcp/tests/first_response.rs` starts the real binary
+  behind a proxy that accepts every connection and answers none, so every portal is
+  blackholed and nothing leaves the machine. `initialize` and `tools/list` answered in
+  27 ms; with the old `await` restored, nothing arrived in five seconds and the test
+  failed. A second test sends the piped check and closes stdin; it failed with a ten-second
+  wait. Eight registry tests and three `list_portals` tests on a paused clock cover the
+  rest: a portal down at T0 coming back on the timer, or on a call that is due and not
+  before; a call waiting for a check, but only ten seconds; five concurrent calls starting
+  one check; a check that panics leaving the portal unavailable rather than `checking` for
+  ever; and the observer. Seven were run with the line they guard removed, and failed. A
+  test with one portal that never answers shows `search` costing exactly its budget, 20 s,
+  where asking in turn cost 30.
+- **The documents.** The startup runbook said per-portal binaries "should exit non-zero";
+  they never did, and it now says what they do. README, `examples/cli`, the deployment,
+  observability and endpoint references, and the security model no longer say the
+  registry is fixed at startup.
+
+Not done here: noticing that a portal which answered has since stopped. It stays
+available until it answers again, and its calls fail with the transport's own error. That
+needs the HTTP client to report its failures, which is CODE-09's work.
+
 ### Fixed — callers queued behind a failing refresh no longer each retry the portal (CODE-06)
 
 The cache's single-flight shared only a success. When a refresh failed, each caller queued

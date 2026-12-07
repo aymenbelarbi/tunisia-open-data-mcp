@@ -14,7 +14,7 @@ use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::catalog;
 use crate::profile::{DatastoreCoverage, PortalId, PortalProfile};
-use crate::registry::{PortalRegistry, PortalStatus};
+use crate::registry::{PortalRegistry, PortalSnapshot, PortalStatus};
 use crate::rows;
 
 /// Instructions shown to the model before it calls anything.
@@ -47,8 +47,16 @@ pub struct PortalReport {
     pub title: String,
     /// Base URL.
     pub base_url: String,
-    /// Whether this portal answered at startup.
+    /// Whether this portal answered when last checked.
     pub available: bool,
+    /// `connecting` until the first check finishes, then `available` or
+    /// `unavailable`. A portal that is unavailable is checked again every five
+    /// minutes, and by the first call that needs it after that.
+    pub reachability: Reachability,
+    /// When this portal was last checked, in seconds since the Unix epoch.
+    /// Absent while the first check is running.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub checked_at: Option<u64>,
     /// Why not, when it did not.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unavailable_reason: Option<String>,
@@ -74,17 +82,38 @@ pub struct PortalReport {
     pub notes: String,
 }
 
+/// Where a portal stands, as `list_portals` reports it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Reachability {
+    /// Its first check has not finished. A call to it waits up to ten seconds
+    /// for that check, then is told to retry.
+    Connecting,
+    /// It answered its last check.
+    Available,
+    /// It did not answer its last check.
+    Unavailable,
+}
+
 impl PortalReport {
-    fn build(profile: &PortalProfile, status: &PortalStatus) -> Self {
+    fn build(portal: &PortalSnapshot) -> Self {
+        let profile = &portal.profile;
+        let status = &portal.status;
         let capabilities = status.capabilities();
         Self {
             id: profile.id,
             title: profile.title.to_owned(),
             base_url: profile.base_url.to_owned(),
             available: status.is_available(),
+            reachability: match status {
+                PortalStatus::Connecting => Reachability::Connecting,
+                PortalStatus::Available(_) => Reachability::Available,
+                PortalStatus::Unavailable(_) => Reachability::Unavailable,
+            },
+            checked_at: portal.checked_at,
             unavailable_reason: match status {
                 PortalStatus::Unavailable(reason) => Some(reason.clone()),
-                PortalStatus::Available(_) => None,
+                PortalStatus::Connecting | PortalStatus::Available(_) => None,
             },
             ckan_version: capabilities.and_then(|c| c.ckan_version.clone()),
             dataset_count: profile.dataset_count,
@@ -148,8 +177,10 @@ fn render_cell(cell: &serde_json::Value) -> String {
 
 /// The CKAN MCP server.
 ///
-/// Holds no per-connection state: the registry is built once at startup and
-/// read-only thereafter, which is what the 2026-07-28 stateless core requires.
+/// Holds no per-connection state, which is what the 2026-07-28 stateless core
+/// requires. The registry is shared by every session; its portals' statuses
+/// change as they are checked again, which is a fact about the upstream rather
+/// than about any one client.
 #[derive(Clone)]
 pub struct CkanMcpServer {
     registry: Arc<PortalRegistry>,
@@ -210,10 +241,8 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::places::FindArgs>,
     ) -> Result<Json<ResultEnvelope<crate::places::Places>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Openculture)?;
-        crate::places::find(&std::sync::Arc::new(client.clone()), "sites", &args)
-            .await
-            .map(Json)
+        let client = self.registry.client(PortalId::Openculture).await?;
+        crate::places::find(&client, "sites", &args).await.map(Json)
     }
 
     /// Find dated cultural events.
@@ -229,8 +258,8 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::places::FindArgs>,
     ) -> Result<Json<ResultEnvelope<crate::places::Places>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Openculture)?;
-        crate::places::find(&std::sync::Arc::new(client.clone()), "events", &args)
+        let client = self.registry.client(PortalId::Openculture).await?;
+        crate::places::find(&client, "events", &args)
             .await
             .map(Json)
     }
@@ -249,7 +278,8 @@ impl CkanMcpServer {
         Parameters(args): Parameters<rows::PdfArgs>,
     ) -> Result<Json<ResultEnvelope<rows::PdfResult>>, ToolFailure> {
         let id = catalog::portal_or_default(args.portal);
-        let (client, profile) = self.portal(id)?;
+        let (client, profile) = self.portal(id).await?;
+        let client = &*client;
         Ok(Json(rows::read_pdf(client, profile, &args).await?))
     }
 
@@ -266,8 +296,8 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::places::FindArgs>,
     ) -> Result<Json<ResultEnvelope<crate::places::Places>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Transport)?;
-        crate::places::find_transport(&std::sync::Arc::new(client.clone()), &args)
+        let client = self.registry.client(PortalId::Transport).await?;
+        crate::places::find_transport(&client, &args)
             .await
             .map(Json)
     }
@@ -286,8 +316,8 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::climate::StationArgs>,
     ) -> Result<Json<ResultEnvelope<crate::climate::Stations>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Agridata)?;
-        crate::climate::list_stations(&std::sync::Arc::new(client.clone()), &args)
+        let client = self.registry.client(PortalId::Agridata).await?;
+        crate::climate::list_stations(&client, &args)
             .await
             .map(Json)
     }
@@ -307,10 +337,8 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::taxi::TaxiArgs>,
     ) -> Result<Json<ResultEnvelope<crate::taxi::TaxiLines>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Transport)?;
-        crate::taxi::find_lines(&std::sync::Arc::new(client.clone()), &args)
-            .await
-            .map(Json)
+        let client = self.registry.client(PortalId::Transport).await?;
+        crate::taxi::find_lines(&client, &args).await.map(Json)
     }
 
     /// Find agridata's crop, livestock and fisheries tables.
@@ -327,14 +355,10 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::agri::DataArgs>,
     ) -> Result<Json<ResultEnvelope<crate::agri::DataTables>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Agridata)?;
-        crate::agri::find_tables(
-            &std::sync::Arc::new(client.clone()),
-            crate::agri::CROP_PRODUCTION,
-            &args,
-        )
-        .await
-        .map(Json)
+        let client = self.registry.client(PortalId::Agridata).await?;
+        crate::agri::find_tables(&client, crate::agri::CROP_PRODUCTION, &args)
+            .await
+            .map(Json)
     }
 
     /// Find agridata's water tables.
@@ -351,14 +375,10 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::agri::DataArgs>,
     ) -> Result<Json<ResultEnvelope<crate::agri::DataTables>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Agridata)?;
-        crate::agri::find_tables(
-            &std::sync::Arc::new(client.clone()),
-            crate::agri::WATER_RESOURCES,
-            &args,
-        )
-        .await
-        .map(Json)
+        let client = self.registry.client(PortalId::Agridata).await?;
+        crate::agri::find_tables(&client, crate::agri::WATER_RESOURCES, &args)
+            .await
+            .map(Json)
     }
 
     /// Find agridata's cooperative tables.
@@ -382,14 +402,10 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::agri::DataArgs>,
     ) -> Result<Json<ResultEnvelope<crate::agri::DataTables>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Agridata)?;
-        crate::agri::find_tables(
-            &std::sync::Arc::new(client.clone()),
-            crate::agri::COOPERATIVES,
-            &args,
-        )
-        .await
-        .map(Json)
+        let client = self.registry.client(PortalId::Agridata).await?;
+        crate::agri::find_tables(&client, crate::agri::COOPERATIVES, &args)
+            .await
+            .map(Json)
     }
 
     /// Read observations from one climate station.
@@ -407,10 +423,8 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::climate::ObservationArgs>,
     ) -> Result<Json<ResultEnvelope<crate::climate::Observations>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Agridata)?;
-        crate::climate::observations(&std::sync::Arc::new(client.clone()), &args)
-            .await
-            .map(Json)
+        let client = self.registry.client(PortalId::Agridata).await?;
+        crate::climate::observations(&client, &args).await.map(Json)
     }
 
     /// The portals this server can reach.
@@ -434,11 +448,13 @@ impl CkanMcpServer {
             you need."
     )]
     pub async fn list_portals(&self) -> Result<Json<ResultEnvelope<Vec<PortalReport>>>, ErrorData> {
-        let reports: Vec<PortalReport> = self
-            .registry
-            .entries()
-            .map(|(profile, status)| PortalReport::build(profile, status))
-            .collect();
+        // A model calls this first, often in the same second the server
+        // started. Answered at once, it would report every portal as
+        // connecting and diagnose nothing; so it gives the first checks a
+        // moment, and reports what it has.
+        self.registry.settled_within(FIRST_CHECKS_WAIT).await;
+        let portals = self.registry.snapshot();
+        let reports: Vec<PortalReport> = portals.iter().map(PortalReport::build).collect();
 
         // `for_server`, not `for_portal`: this reports which portals answered,
         // from measurements this process took. There is no upstream document
@@ -448,21 +464,37 @@ impl CkanMcpServer {
 
         // If a portal is down, the catalog the model is looking at is smaller
         // than the family really offers. That is partial coverage and it must
-        // be said, not inferred from an `available: false` field.
-        let missing: Vec<&str> = self
-            .registry
-            .entries()
-            .filter(|(_, status)| !status.is_available())
-            .map(|(profile, _)| profile.id.as_str())
-            .collect();
-        if !missing.is_empty() {
+        // be said, not inferred from an `available: false` field. A portal
+        // still connecting is said separately: it is not down, and a model told
+        // it was would stop asking.
+        let named = |wanted: fn(&PortalStatus) -> bool| -> Vec<&str> {
+            portals
+                .iter()
+                .filter(|portal| wanted(&portal.status))
+                .map(|portal| portal.profile.id.as_str())
+                .collect()
+        };
+        let down = named(|status| matches!(status, PortalStatus::Unavailable(_)));
+        let connecting = named(|status| matches!(status, PortalStatus::Connecting));
+        if !down.is_empty() {
             envelope = envelope.with_caveat(Caveat::PartialCoverage {
                 detail: format!(
-                    "{} of {} portals did not answer at startup ({}), so their datasets are \
-                   not reachable in this session",
-                    missing.len(),
-                    PortalId::ALL.len(),
-                    missing.join(", ")
+                    "{} of {} portals did not answer when last checked ({}), so their datasets \
+                     are not reachable until they do. Each is checked again every five minutes.",
+                    down.len(),
+                    portals.len(),
+                    down.join(", ")
+                ),
+            });
+        }
+        if !connecting.is_empty() {
+            envelope = envelope.with_caveat(Caveat::PartialCoverage {
+                detail: format!(
+                    "{} of {} portals are still being connected to ({}); their capabilities are \
+                     not known yet. A call to one waits up to ten seconds for it.",
+                    connecting.len(),
+                    portals.len(),
+                    connecting.join(", ")
                 ),
             });
         }
@@ -483,7 +515,8 @@ impl CkanMcpServer {
         Parameters(args): Parameters<PortalArgs>,
     ) -> Result<Json<ResultEnvelope<ThemeList>>, ToolFailure> {
         let id = catalog::portal_or_default(args.portal);
-        let (client, profile) = self.portal(id)?;
+        let (client, profile) = self.portal(id).await?;
+        let client = &*client;
 
         // Theme slugs are portal-authored strings, short and tidy in practice
         // — which is not the same as guaranteed, and the guarantee is what a
@@ -525,7 +558,8 @@ impl CkanMcpServer {
         Parameters(args): Parameters<PortalArgs>,
     ) -> Result<Json<ResultEnvelope<OrganizationList>>, ToolFailure> {
         let id = catalog::portal_or_default(args.portal);
-        let (client, profile) = self.portal(id)?;
+        let (client, profile) = self.portal(id).await?;
+        let client = &*client;
 
         let mut clean = Sanitiser::new(Budget::default());
         let organizations: Vec<String> = client
@@ -565,7 +599,8 @@ impl CkanMcpServer {
         Parameters(args): Parameters<catalog::SearchArgs>,
     ) -> Result<Json<ResultEnvelope<catalog::SearchResults>>, ToolFailure> {
         let id = catalog::portal_or_default(args.portal);
-        let (client, profile) = self.portal(id)?;
+        let (client, profile) = self.portal(id).await?;
+        let client = &*client;
         Ok(Json(catalog::search(client, profile, &args).await?))
     }
 
@@ -581,7 +616,8 @@ impl CkanMcpServer {
         Parameters(args): Parameters<DatasetArgs>,
     ) -> Result<Json<ResultEnvelope<DatasetDetail>>, ToolFailure> {
         let id = catalog::portal_or_default(args.portal);
-        let (client, profile) = self.portal(id)?;
+        let (client, profile) = self.portal(id).await?;
+        let client = &*client;
         let dataset_id = catalog::checked_dataset_id(&args.dataset)?;
 
         let package = client.package_show(dataset_id).await?;
@@ -654,7 +690,8 @@ impl CkanMcpServer {
         Parameters(args): Parameters<ResourceArgs>,
     ) -> Result<Json<ResultEnvelope<ResourceSchema>>, ToolFailure> {
         let id = catalog::portal_or_default(args.portal);
-        let (client, profile) = self.portal(id)?;
+        let (client, profile) = self.portal(id).await?;
+        let client = &*client;
         let resource_id = catalog::checked_resource_id(&args.resource_id)?;
 
         // Column names are whatever the publisher called their columns.
@@ -727,7 +764,8 @@ impl CkanMcpServer {
         Parameters(args): Parameters<rows::QueryArgs>,
     ) -> Result<Json<ResultEnvelope<rows::QueryResult>>, ToolFailure> {
         let id = catalog::portal_or_default(args.portal);
-        let (client, profile) = self.portal(id)?;
+        let (client, profile) = self.portal(id).await?;
+        let client = &*client;
         Ok(Json(rows::query_rows(client, profile, &args).await?))
     }
 
@@ -745,7 +783,8 @@ impl CkanMcpServer {
         Parameters(args): Parameters<rows::ReadArgs>,
     ) -> Result<Json<ResultEnvelope<rows::TabularResult>>, ToolFailure> {
         let id = catalog::portal_or_default(args.portal);
-        let (client, profile) = self.portal(id)?;
+        let (client, profile) = self.portal(id).await?;
+        let client = &*client;
         Ok(Json(
             rows::read_tabular(client, profile, &self.parsed_files, &args).await?,
         ))
@@ -767,31 +806,48 @@ impl CkanMcpServer {
         Parameters(args): Parameters<DeepSearchArgs>,
     ) -> Result<Json<tn_mcp_common::SearchHits>, ToolFailure> {
         let query = args.query.trim();
-        let mut results = Vec::new();
+        let args = catalog::SearchArgs {
+            query: Some(query.to_owned()),
+            ..Default::default()
+        };
 
-        // Over `registry.entries()`, never `PortalId::ALL` and never
+        // Over the registry's portals, never `PortalId::ALL` and never
         // `portal_or_default`. That is what makes one implementation correct for
         // both the bundled binary and the four single-portal ones: the portal
         // segment of every id emitted here is a fact about which HTTP response
         // produced the row, not an inference anyone could get wrong later.
-        for (profile, status) in self.registry.entries() {
-            if !status.is_available() {
-                continue;
-            }
-            let Ok(client) = self.registry.client(profile.id) else {
-                continue;
-            };
-            let args = catalog::SearchArgs {
-                query: Some(query.to_owned()),
-                ..Default::default()
-            };
-            // One portal being down must not empty the whole answer. The
-            // remaining portals still answer, which is this family's rule
-            // everywhere else.
-            let Ok(envelope) = catalog::search(client, profile, &args).await else {
-                continue;
-            };
+        //
+        // All at once, each with its own budget. Until 2026-12-07 they were
+        // asked one after another, so a portal that had stopped answering since
+        // its last check held every search for its whole retry budget — the
+        // drift log shows such a series taking 40 to 50 s — before the next
+        // portal was asked at all.
+        let jobs = self
+            .registry
+            .snapshot()
+            .into_iter()
+            .map(|portal| {
+                let profile = portal.profile;
+                let args = &args;
+                let job = async move {
+                    let client = self.registry.client(profile.id).await?;
+                    catalog::search(&client, &profile, args).await
+                };
+                (profile, job)
+            })
+            .collect();
+        let (answered, missed) = each_within(jobs, SEARCH_BUDGET).await;
 
+        // One portal being down must not empty the whole answer. The remaining
+        // portals still answer, which is this family's rule everywhere else.
+        // The contract leaves no field to say which portal was left out, so it
+        // is said in the log.
+        for (profile, reason) in &missed {
+            tracing::info!(portal = %profile.id, reason, "search went on without a portal");
+        }
+
+        let mut results = Vec::new();
+        for (profile, envelope) in &answered {
             for dataset in &envelope.data.datasets {
                 // The CKAN id, which is a UUID. Never `name`: the slug
                 // `station-climatique-…-fieldclimate` exists on two portals
@@ -829,7 +885,8 @@ impl CkanMcpServer {
     ) -> Result<Json<tn_mcp_common::FetchedDocument>, ToolFailure> {
         let id = tn_mcp_common::DocumentId::parse(&args.id)?;
         let portal = self.configured_portal(&id)?;
-        let (client, profile) = self.portal(portal)?;
+        let (client, profile) = self.portal(portal).await?;
+        let client = &*client;
 
         match id.kind() {
             tn_mcp_common::DocumentKind::Dataset => self.fetch_dataset(&id, client, profile).await,
@@ -857,16 +914,12 @@ impl CkanMcpServer {
     /// would silently turn an unresolvable portal segment into a national-catalog
     /// lookup — the exact wrong-document failure the identifier exists to stop.
     fn configured_portal(&self, id: &tn_mcp_common::DocumentId) -> Result<PortalId, ToolFailure> {
-        self.registry
-            .entries()
-            .map(|(profile, _)| profile.id)
+        let ids = self.registry.ids();
+        ids.iter()
+            .copied()
             .find(|candidate| candidate.as_str() == id.portal())
             .ok_or_else(|| {
-                let configured: Vec<&str> = self
-                    .registry
-                    .entries()
-                    .map(|(profile, _)| profile.id.as_str())
-                    .collect();
+                let configured: Vec<&str> = ids.iter().map(|id| id.as_str()).collect();
                 ToolFailure::new(
                     tn_mcp_common::ToolErrorKind::InvalidArguments,
                     format!(
@@ -1014,11 +1067,11 @@ impl CkanMcpServer {
     }
 
     /// Look up a portal's client and profile together.
-    fn portal(
+    async fn portal(
         &self,
         id: PortalId,
-    ) -> Result<(&tn_ckan_client::CkanClient, &PortalProfile), ToolFailure> {
-        let client = self.registry.client(id)?;
+    ) -> Result<(Arc<tn_ckan_client::CkanClient>, &PortalProfile), ToolFailure> {
+        let client = self.registry.client(id).await?;
         let profile = self.registry.profile(id).ok_or_else(|| {
             tn_mcp_common::ToolFailure::new(
                 tn_mcp_common::ToolErrorKind::Internal,
@@ -1045,6 +1098,51 @@ impl CkanMcpServer {
             envelope
         }
     }
+}
+
+/// How long `list_portals` waits for portals still on their first check.
+///
+/// Three seconds. The healthy portals answered their checks in 1.2 to 1.8 s on
+/// 2026-12-07, so a call made at launch reports them as they are. And it is
+/// shorter than the five seconds rmcp 3.12 gives a call still running when its
+/// client closes stdin, which is what the README's piped check does: with the
+/// ten seconds other calls wait, that check printed nothing at all.
+const FIRST_CHECKS_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// How long `search` waits for any one portal.
+///
+/// The portals are asked together, so this is also about the longest `search`
+/// takes. Twenty seconds covers a healthy portal's `package_search` many times
+/// over — they answer in one to three — and cuts off a portal that has started
+/// retrying, which is the only kind that takes longer.
+const SEARCH_BUDGET: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// Run every job at once, each under `budget`, and split what answered in time
+/// from what did not, keeping the order given.
+async fn each_within<K, T, E, F>(
+    jobs: Vec<(K, F)>,
+    budget: std::time::Duration,
+) -> (Vec<(K, T)>, Vec<(K, String)>)
+where
+    F: std::future::Future<Output = Result<T, E>>,
+    E: std::fmt::Display,
+{
+    let outcomes = futures::future::join_all(
+        jobs.into_iter()
+            .map(|(key, job)| async move { (key, tokio::time::timeout(budget, job).await) }),
+    )
+    .await;
+
+    let mut answered = Vec::new();
+    let mut missed = Vec::new();
+    for (key, outcome) in outcomes {
+        match outcome {
+            Ok(Ok(value)) => answered.push((key, value)),
+            Ok(Err(e)) => missed.push((key, e.to_string())),
+            Err(_) => missed.push((key, format!("no answer within {} s", budget.as_secs()))),
+        }
+    }
+    (answered, missed)
 }
 
 /// Label portal-authored text, and say when it had to be altered.
@@ -1383,10 +1481,11 @@ mod tests {
     #[test]
     fn a_report_carries_the_reason_a_portal_is_down() {
         let profile = PortalProfile::of(PortalId::Transport);
-        let report = PortalReport::build(
-            &profile,
-            &PortalStatus::Unavailable("TCP connection reset".to_owned()),
-        );
+        let report = PortalReport::build(&PortalSnapshot {
+            profile,
+            status: PortalStatus::Unavailable("TCP connection reset".to_owned()),
+            checked_at: Some(1_765_000_000),
+        });
 
         assert!(!report.available);
         assert_eq!(
@@ -1402,11 +1501,123 @@ mod tests {
 
     #[test]
     fn the_plaintext_portal_is_flagged_in_its_report() {
-        let report = PortalReport::build(
-            &PortalProfile::of(PortalId::Openculture),
-            &PortalStatus::Available(Box::default()),
-        );
+        let report = PortalReport::build(&PortalSnapshot {
+            profile: PortalProfile::of(PortalId::Openculture),
+            status: PortalStatus::Available(Box::default()),
+            checked_at: Some(1_765_000_000),
+        });
         assert!(report.plaintext_http);
         assert!(report.base_url.starts_with("http://"));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn list_portals_gives_hanging_portals_three_seconds_then_says_connecting() {
+        // CODE-08 and DOC-05. Every portal's check hangs; `list_portals` must
+        // not wait out their retries, and must say they are connecting rather
+        // than down.
+        use crate::registry::tests::{Outcome, Scripted, scripted};
+
+        let connector = Scripted::new(&[Outcome::Hang]);
+        let registry = Arc::new(scripted(&PortalId::ALL, &connector, false));
+        let server = CkanMcpServer::new("test", registry);
+
+        let asked = tokio::time::Instant::now();
+        let Json(envelope) = server.list_portals().await.expect("answers");
+        assert_eq!(asked.elapsed(), FIRST_CHECKS_WAIT);
+
+        assert_eq!(envelope.data.len(), 4);
+        for report in &envelope.data {
+            assert_eq!(report.reachability, Reachability::Connecting);
+            assert!(!report.available);
+            assert_eq!(report.checked_at, None);
+            assert_eq!(report.unavailable_reason, None, "not down, connecting");
+        }
+        let caveats = serde_json::to_string(&envelope).expect("serialises");
+        assert!(caveats.contains("still being connected to"), "{caveats}");
+        assert!(!caveats.contains("did not answer"), "{caveats}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn list_portals_called_at_launch_reports_a_healthy_portal_as_available() {
+        // The first call after launch is the usual one. A portal that answers
+        // its check must be reported as it is, not as still connecting.
+        use crate::registry::tests::{Outcome, Scripted, scripted};
+
+        let connector = Scripted::new(&[Outcome::Up]);
+        let registry = Arc::new(scripted(&[PortalId::Agridata], &connector, false));
+        let server = CkanMcpServer::new("test", registry);
+
+        let Json(envelope) = server.list_portals().await.expect("answers");
+        let report = envelope.data.first().expect("one portal");
+        assert_eq!(report.reachability, Reachability::Available);
+        assert!(!envelope.is_provisional(), "nothing missing");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn list_portals_reports_when_each_portal_was_checked() {
+        use crate::registry::tests::{Outcome, Scripted, scripted, settle};
+
+        let connector = Scripted::new(&[Outcome::Down]);
+        let registry = Arc::new(scripted(&[PortalId::Transport], &connector, false));
+        settle(&registry).await;
+        let server = CkanMcpServer::new("test", registry);
+
+        let Json(envelope) = server.list_portals().await.expect("answers");
+        let report = envelope.data.first().expect("one portal");
+        assert_eq!(report.reachability, Reachability::Unavailable);
+        assert!(report.checked_at.is_some());
+        assert_eq!(
+            report.unavailable_reason.as_deref(),
+            Some("connection refused")
+        );
+        let caveats = serde_json::to_string(&envelope).expect("serialises");
+        assert!(
+            caveats.contains("1 of 1 portals did not answer"),
+            "{caveats}"
+        );
+        assert!(caveats.contains("every five minutes"), "{caveats}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn one_hanging_portal_costs_search_its_budget_not_more() {
+        // TOOL-09. The portals are asked together and each is cut off at the
+        // budget, so one that never answers delays the rest by the budget and
+        // no more, and the others' answers are kept.
+        let jobs: Vec<(
+            &str,
+            futures::future::BoxFuture<'static, Result<u32, String>>,
+        )> = vec![
+            ("hangs", Box::pin(std::future::pending())),
+            ("answers", Box::pin(async { Ok(7) })),
+            (
+                "refuses",
+                Box::pin(async { Err("connection refused".to_owned()) }),
+            ),
+            (
+                "slow but in time",
+                Box::pin(async {
+                    tokio::time::sleep(SEARCH_BUDGET / 2).await;
+                    Ok(9)
+                }),
+            ),
+        ];
+
+        let asked = tokio::time::Instant::now();
+        // Bounded from outside too, so that losing the budget fails this test
+        // rather than hanging it.
+        let (answered, missed) =
+            tokio::time::timeout(SEARCH_BUDGET * 3, each_within(jobs, SEARCH_BUDGET))
+                .await
+                .expect("the budget cut the hanging portal off");
+        assert_eq!(asked.elapsed(), SEARCH_BUDGET);
+
+        assert_eq!(answered, [("answers", 7), ("slow but in time", 9)]);
+        assert_eq!(
+            missed,
+            [
+                ("hangs", "no answer within 20 s".to_owned()),
+                ("refuses", "connection refused".to_owned()),
+            ]
+        );
     }
 }

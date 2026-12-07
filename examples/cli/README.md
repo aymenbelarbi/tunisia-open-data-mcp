@@ -30,6 +30,19 @@ printf '%s\n' \
 This answers even when every portal is down — that is the degradation contract,
 and `unavailable_reason` on each entry is the actual diagnosis.
 
+It takes up to three seconds. The server checks the portals in the background once it
+is running, and `list_portals` gives those first checks three seconds before it answers:
+a healthy portal answers in under two. A portal still `connecting` after that is not
+answering at all, and is waiting out its timeouts; the reason, once its check gives up,
+is logged to stderr. To see it, keep stdin open for a minute and read the log instead:
+
+```sh
+{ printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"cli","version":"0"}}}' \
+  '{"jsonrpc":"2.0","method":"notifications/initialized"}'; sleep 60; } \
+  | tn-opendata-mcp 2>&1 >/dev/null | grep 'portal'
+```
+
 ## Remote mode
 
 ```sh

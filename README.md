@@ -297,6 +297,10 @@ printf '%s\n' \
 There is no `--help`: an MCP server has no command line. Started with no input it
 simply waits on stdin, which is exactly what your AI app will do to it.
 
+It answers at once, even when a portal is down. The portals are connected to in the
+background, after the server is already answering; until December 2026 it said nothing
+until every portal had answered or timed out, which with one portal down took about 53 s.
+
 **Windows (PowerShell):** unzip the archive, then note the full path to
 `tn-opendata-mcp.exe` — you will paste that path into your AI app's config in
 [section 5](#5-connect-it-to-your-ai-assistant). There is no installer.
@@ -971,7 +975,8 @@ deprecated upstream and deliberately not implemented.
 | Config edits seem ignored | The JSON is invalid | Paste it into a JSON validator. A trailing comma or a single backslash on Windows breaks it silently |
 | macOS: "cannot be opened because the developer cannot be verified" | Gatekeeper quarantine on a downloaded binary | `xattr -d com.apple.quarantine /usr/local/bin/tn-opendata-mcp` |
 | Tools appear but every call fails | No network, or a proxy is in the way | Ask "which portals can you reach?" — `list_portals` reports each portal's live status and the reason it failed |
-| One portal is always unavailable | That portal is genuinely down; several are flaky | Use `tn-opendata-mcp`, which can often answer from the national catalog instead |
+| A call says a portal "has not answered yet", or `list_portals` shows it `connecting` | Portals are checked in the background after launch, and this one has not answered its first check: it is slow, or not answering at all and waiting out its timeouts | Ask again in a minute. A call gives a portal's check ten seconds before saying so; the reason it failed, once its check gives up, is in `list_portals` and in the log |
+| One portal is always unavailable | That portal is genuinely down; several are flaky | Use `tn-opendata-mcp`, which can often answer from the national catalog instead. No restart is needed when it comes back: an unavailable portal is checked again every five minutes, and by the first call that needs it after that |
 | A search returns nothing for an obvious term | Titles are in French and Arabic | Try the French term (`sites archéologiques`, not `archaeological sites`) |
 | `query_tabular_dataset` says the resource isn't queryable | Normal — only 3.7% of the national catalog is | Use `read_tabular_resource` on the same `resource_id` |
 | A PDF resource cannot be read | It is a scan — a photograph of a page, with no text layer. `read_pdf_resource` refuses it rather than returning empty | None: extracting text from an image needs OCR, which is not implemented. Most national-catalog PDFs *do* have a text layer (23 of 35 sampled on 2026-12-07), so try another resource |

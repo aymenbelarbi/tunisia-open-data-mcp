@@ -33,6 +33,12 @@ async fn main() -> Result<()> {
     let server = InterieurMcpServer::new().context("failed to build the interior client")?;
     let metrics = std::sync::Arc::clone(server.metrics());
 
-    tn_mcp_remote::run("tn-interieur-mcp", server, metrics, Vec::new()).await?;
+    tn_mcp_remote::run(
+        "tn-interieur-mcp",
+        server,
+        metrics,
+        tn_mcp_remote::PortalReporter::none(),
+    )
+    .await?;
     Ok(())
 }

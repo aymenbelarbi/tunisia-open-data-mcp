@@ -104,6 +104,27 @@ impl CkanClient {
     ///
     /// If the client cannot be built or `status_show` fails.
     pub async fn connect(config: CkanClientConfig) -> Result<Self, CkanError> {
+        let mut client = Self::with_known_capabilities(config, Capabilities::default())?;
+        let status = client.status_show().await?;
+        client.capabilities = Capabilities::from_status(&status);
+        Ok(client)
+    }
+
+    /// Build a client for a portal whose capabilities are already known, without
+    /// calling it.
+    ///
+    /// [`Self::connect`] is what a server wants: it asks the portal. This is for a
+    /// caller that has the answer already, and for tests, which need a client to
+    /// hand around and no network to build it from. Nothing is sent until a method
+    /// is called.
+    ///
+    /// # Errors
+    ///
+    /// If the underlying HTTP client cannot be built.
+    pub fn with_known_capabilities(
+        config: CkanClientConfig,
+        capabilities: Capabilities,
+    ) -> Result<Self, CkanError> {
         let portal = config
             .base_url
             .host_str()
@@ -112,15 +133,12 @@ impl CkanClient {
 
         let http = PortalClient::for_host(&portal, config.allowlist.clone(), config.http.clone())?;
 
-        let mut client = Self {
+        Ok(Self {
             http,
             config,
-            capabilities: Capabilities::default(),
+            capabilities,
             portal,
-        };
-        let status = client.status_show().await?;
-        client.capabilities = Capabilities::from_status(&status);
-        Ok(client)
+        })
     }
 
     /// Detected capabilities. Prefer these over any version comparison.

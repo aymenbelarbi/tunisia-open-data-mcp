@@ -65,7 +65,7 @@ says which tools are cheap to retry and which are not.
 
 | Tool | Endpoints | Requests |
 |---|---|---|
-| `list_portals` | none — reports the registry built at startup | 0 |
+| `list_portals` | none — reports each portal as last checked; waits up to 3 s for portals still on their first check | 0 |
 | `list_themes` | `group_list` | 1 |
 | `list_organizations` | `organization_list` | 1 |
 | `search_tunisian_open_data` | `package_search` | 1 |

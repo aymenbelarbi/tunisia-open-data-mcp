@@ -2768,6 +2768,7 @@ name = "tn-opendata-mcp"
 version = "0.6.0"
 dependencies = [
  "anyhow",
+ "serde_json",
  "tn-ckan-server",
  "tokio",
 ]

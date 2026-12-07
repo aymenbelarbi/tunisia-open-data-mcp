@@ -4,21 +4,85 @@
 //! important half is what happens when one fails: three of these portals are
 //! measurably flaky, so a server that refuses to start unless all four answer
 //! is a server that is frequently down for no reason.
+//!
+//! # Checked in the background, and checked again
+//!
+//! Until 2026-12-07 the registry was built by awaiting every portal's
+//! `status_show`, retries included, before the server answered anything. With
+//! `catalogue-data.transport.tn` unreachable, as it had been on most weekly runs
+//! since October, the bundled server said nothing for 53 s after launch
+//! (measured 2026-11-27), and a client with a shorter `initialize` timeout
+//! could give up on it. A portal that was down at startup then stayed down for
+//! the life of the process, which for a remote deployment is weeks.
+//!
+//! Now [`PortalRegistry::start`] returns at once. Each portal is checked in a
+//! task of its own and reported as [`PortalStatus::Connecting`] until that check
+//! finishes. A portal that did not answer is checked again [`RECHECK_EVERY`],
+//! on a timer, and by the first call that needs it once that long has passed.
+//! A call to a portal whose check is running waits for it, up to
+//! [`WAIT_FOR_CHECK`]: the first call after launch is then answered rather than
+//! refused while a healthy portal is still saying hello, and a portal that is
+//! not answering costs a call ten seconds rather than its whole retry budget.
+//!
+//! What this does not do yet is notice that a portal which answered has since
+//! stopped. Such a portal stays available here, and its calls fail with the
+//! transport's own error until it answers again. Seeing that needs the HTTP
+//! client to report its failures, which is CODE-09's work.
 
 use std::collections::BTreeMap;
+use std::fmt;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::{Arc, Weak};
+use std::time::Duration;
 
+use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{Capabilities, CkanClient};
 use tn_mcp_common::{ToolErrorKind, ToolFailure};
+use tokio::sync::watch;
+use tokio::time::Instant;
 
 use crate::profile::{PortalId, PortalProfile};
 
-/// Whether a portal answered at startup.
+/// How long after a check started that failed the portal is checked again.
+///
+/// Five minutes: often enough that a portal back from an outage is used within
+/// minutes, rarely enough that a portal down for weeks — openculture was, from
+/// October — costs it one `status_show` series per five minutes per process.
+pub const RECHECK_EVERY: Duration = Duration::from_secs(5 * 60);
+
+/// How long a call waits for a check that is already running.
+///
+/// Long enough for a healthy portal's `status_show`, which takes about a second;
+/// short against the two minutes and more a portal that does not answer takes
+/// to run out of retries. A call that waits this long is answered with
+/// `portal_unavailable`, which is retryable.
+pub const WAIT_FOR_CHECK: Duration = Duration::from_secs(10);
+
+/// The longest one check may run.
+///
+/// A backstop, not a policy: the HTTP client's own timeouts and retries end a
+/// check well before this. It exists so that a check stuck somewhere they do not
+/// reach cannot keep a portal `checking` for ever, which would stop it being
+/// checked again.
+const CHECK_BUDGET: Duration = Duration::from_secs(10 * 60);
+
+/// How often the timer looks for portals that are due a check.
+///
+/// A fifth of [`RECHECK_EVERY`], so a portal is checked again between five and
+/// six minutes after its last check started, give or take the jitter.
+const TIMER_TICK: Duration = Duration::from_secs(60);
+
+/// Whether a portal is answering, as last checked.
 #[derive(Debug, Clone)]
 pub enum PortalStatus {
-    /// Connected, with capabilities detected from `status_show`.
+    /// Its first check has not finished.
+    Connecting,
+    /// Answered, with capabilities detected from `status_show`.
     Available(Box<Capabilities>),
-    /// Not reachable. The reason is kept verbatim so an operator — or the
-    /// model — can tell "portal is down" from "we are misconfigured".
+    /// Did not answer when last checked. The reason is kept verbatim so an
+    /// operator — or the model — can tell "portal is down" from "we are
+    /// misconfigured".
     Unavailable(String),
 }
 
@@ -34,128 +98,510 @@ impl PortalStatus {
     pub fn capabilities(&self) -> Option<&Capabilities> {
         match self {
             Self::Available(caps) => Some(caps),
-            Self::Unavailable(_) => None,
+            Self::Connecting | Self::Unavailable(_) => None,
         }
     }
 }
 
-/// One portal's connection, or the reason there isn't one.
-#[derive(Debug)]
-struct Entry {
-    profile: PortalProfile,
-    client: Option<CkanClient>,
-    status: PortalStatus,
+/// One portal, as last checked.
+#[derive(Debug, Clone)]
+pub struct PortalSnapshot {
+    /// Which portal, with its static facts.
+    pub profile: PortalProfile,
+    /// What the last check found.
+    pub status: PortalStatus,
+    /// When the last check finished, in seconds since the Unix epoch. `None`
+    /// until the first one has.
+    pub checked_at: Option<u64>,
 }
 
-/// The connected portals.
+/// Called each time a portal is found available: at its first successful
+/// check, and again when it comes back after being unavailable.
 ///
-/// Built once at startup and read-only thereafter — there is no per-connection
-/// state here, which is what the 2026-07-28 stateless core requires.
+/// The startup runtime uses it to compare the portal's CKAN extensions against
+/// the last run. It runs in the checking task, so it should be quick.
+pub type OnAvailable = Arc<dyn Fn(&PortalProfile, &Capabilities) + Send + Sync>;
+
+/// One connection attempt, boxed so a test can stand in for the network.
+pub(crate) type Attempt = Pin<Box<dyn Future<Output = Result<CkanClient, String>> + Send>>;
+
+/// How a portal is reached: over the network in production, by a stand-in in
+/// tests.
+pub(crate) trait Connector: Send + Sync + 'static {
+    /// Try to reach `profile`'s portal, flattening any failure into a reason.
+    fn connect(&self, profile: PortalProfile) -> Attempt;
+}
+
+/// The real thing: `status_show` over the network.
+struct Network;
+
+impl Connector for Network {
+    fn connect(&self, profile: PortalProfile) -> Attempt {
+        Box::pin(async move { connect_one(&profile).await })
+    }
+}
+
+/// What a check needs besides the portal it checks.
+#[derive(Clone)]
+struct Checker {
+    connector: Arc<dyn Connector>,
+    on_available: Option<OnAvailable>,
+}
+
+/// One portal's connection and what is known about it.
 #[derive(Debug)]
+struct Slot {
+    profile: PortalProfile,
+    live: watch::Sender<Live>,
+}
+
+/// A slot's state. Behind a `watch` so a call can wait for a running check.
+#[derive(Debug, Clone)]
+struct Live {
+    status: PortalStatus,
+    /// Present exactly when `status` is `Available`.
+    client: Option<Arc<CkanClient>>,
+    /// When the last check finished, Unix seconds.
+    checked_at: Option<u64>,
+    /// Whether a check is running now.
+    checking: bool,
+    /// When the last check started. Re-checks are paced from here, so a check
+    /// that took two minutes to fail is not followed by another three minutes
+    /// later.
+    started: Instant,
+}
+
+impl Slot {
+    /// A slot whose first check is about to start.
+    fn connecting(profile: PortalProfile, now: Instant) -> Self {
+        Self {
+            profile,
+            live: watch::Sender::new(Live {
+                status: PortalStatus::Connecting,
+                client: None,
+                checked_at: None,
+                checking: true,
+                started: now,
+            }),
+        }
+    }
+
+    /// Claim a check if this portal is unavailable, not being checked, and its
+    /// last check started at least [`RECHECK_EVERY`] ago.
+    ///
+    /// Atomic: of two callers that both find a portal due, one gets `true` and
+    /// starts the check, and the other waits for it.
+    fn claim_check_if_due(&self, now: Instant) -> bool {
+        self.live.send_if_modified(|live| {
+            let due = matches!(live.status, PortalStatus::Unavailable(_))
+                && !live.checking
+                && now.saturating_duration_since(live.started) >= RECHECK_EVERY;
+            if due {
+                live.checking = true;
+                live.started = now;
+            }
+            due
+        })
+    }
+}
+
+/// Clears a slot's `checking` flag if its check ends without recording an
+/// answer: a panic in the connector, or the task being dropped at shutdown.
+///
+/// Without it, a check that never finished would leave the portal `checking`
+/// for ever. Calls would wait [`WAIT_FOR_CHECK`] each, and the portal would
+/// never be checked again, because a slot that is checking is never due.
+struct Unanswered<'a> {
+    slot: &'a Slot,
+    answered: bool,
+}
+
+impl Drop for Unanswered<'_> {
+    fn drop(&mut self) {
+        if self.answered {
+            return;
+        }
+        self.slot.live.send_modify(|live| {
+            live.checking = false;
+            if matches!(live.status, PortalStatus::Connecting) {
+                live.status = PortalStatus::Unavailable(
+                    "the check stopped before the portal answered".into(),
+                );
+            }
+        });
+    }
+}
+
+/// Check one portal and record what it said.
+async fn check(slot: Arc<Slot>, checker: Checker) {
+    let mut unanswered = Unanswered {
+        slot: &slot,
+        answered: false,
+    };
+    let id = slot.profile.id;
+
+    let outcome = tokio::time::timeout(CHECK_BUDGET, checker.connector.connect(slot.profile))
+        .await
+        .unwrap_or_else(|_| {
+            Err(format!(
+                "no answer within {} minutes",
+                CHECK_BUDGET.as_secs() / 60
+            ))
+        });
+    let checked_at = SystemClock.now_unix();
+
+    let mut previous = PortalStatus::Connecting;
+    match outcome {
+        Ok(client) => {
+            let capabilities = client.capabilities().clone();
+            slot.live.send_modify(|live| {
+                previous = std::mem::replace(
+                    &mut live.status,
+                    PortalStatus::Available(Box::new(capabilities.clone())),
+                );
+                live.client = Some(Arc::new(client));
+                live.checked_at = Some(checked_at);
+                live.checking = false;
+            });
+            unanswered.answered = true;
+
+            if let PortalStatus::Unavailable(reason) = &previous {
+                tracing::info!(
+                    portal = %id,
+                    previously = %reason,
+                    "portal recovered: it answered a re-check after being unavailable"
+                );
+            } else {
+                tracing::info!(
+                    portal = %id,
+                    ckan_version = capabilities.ckan_version.as_deref().unwrap_or("unreported"),
+                    datastore = capabilities.datastore,
+                    "portal available"
+                );
+            }
+            if let Some(observe) = &checker.on_available {
+                observe(&slot.profile, &capabilities);
+            }
+        }
+        Err(reason) => {
+            slot.live.send_modify(|live| {
+                previous =
+                    std::mem::replace(&mut live.status, PortalStatus::Unavailable(reason.clone()));
+                live.client = None;
+                live.checked_at = Some(checked_at);
+                live.checking = false;
+            });
+            unanswered.answered = true;
+
+            // Warn once, when it goes down, not every five minutes while it stays
+            // down: openculture was unreachable for weeks, and a warning a minute
+            // apart for weeks is a log nobody reads.
+            if matches!(previous, PortalStatus::Unavailable(_)) {
+                tracing::info!(portal = %id, reason, "portal still unavailable");
+            } else {
+                tracing::warn!(
+                    portal = %id,
+                    reason,
+                    "portal unavailable; continuing without it, and checking again in five minutes"
+                );
+            }
+        }
+    }
+}
+
+/// Re-check unavailable portals until the registry is dropped.
+async fn recheck_on_a_timer(slots: Vec<Weak<Slot>>, checker: Checker) {
+    loop {
+        tokio::time::sleep(jittered(TIMER_TICK)).await;
+        let mut alive = false;
+        for weak in &slots {
+            let Some(slot) = weak.upgrade() else {
+                continue;
+            };
+            alive = true;
+            if slot.claim_check_if_due(Instant::now()) {
+                tokio::spawn(check(slot, checker.clone()));
+            }
+        }
+        if !alive {
+            return;
+        }
+    }
+}
+
+/// Log once every portal's first check has finished.
+async fn report_when_settled(mut receivers: Vec<watch::Receiver<Live>>) {
+    for receiver in &mut receivers {
+        // An error means the registry was dropped; there is nothing to report.
+        if receiver
+            .wait_for(|live| !matches!(live.status, PortalStatus::Connecting))
+            .await
+            .is_err()
+        {
+            return;
+        }
+    }
+    let total = receivers.len();
+    let available = receivers
+        .iter()
+        .filter(|receiver| receiver.borrow().status.is_available())
+        .count();
+    if available == 0 {
+        tracing::error!(
+            total,
+            "no portal answered its first check; serving diagnostics, and checking again every five minutes"
+        );
+    } else {
+        tracing::info!(available, total, "portal registry ready");
+    }
+}
+
+/// `base`, give or take a tenth, so that processes started together do not
+/// check the same portal in step.
+fn jittered(base: Duration) -> Duration {
+    use std::hash::{BuildHasher as _, Hasher as _};
+    let random = std::collections::hash_map::RandomState::new()
+        .build_hasher()
+        .finish();
+    let tenth = base / 10;
+    let spread = u64::try_from(tenth.as_millis())
+        .unwrap_or(0)
+        .saturating_mul(2)
+        .saturating_add(1);
+    base.saturating_sub(tenth)
+        .saturating_add(Duration::from_millis(random % spread))
+}
+
+/// The configured portals, and what is known about each.
+///
+/// Shared by every session of a process. The statuses change as portals are
+/// checked again, which is process state about the upstream, not session state:
+/// the 2026-07-28 stateless core asks that no request depend on an earlier one
+/// from the same client, and none does.
 pub struct PortalRegistry {
-    entries: BTreeMap<PortalId, Entry>,
+    slots: BTreeMap<PortalId, Arc<Slot>>,
+    checker: Checker,
+}
+
+impl fmt::Debug for PortalRegistry {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PortalRegistry")
+            .field("portals", &self.slots.keys().collect::<Vec<_>>())
+            .field("available", &self.available_count())
+            .finish_non_exhaustive()
+    }
 }
 
 impl PortalRegistry {
     /// [`connect`](Self::connect) over every portal — a convenience, nothing more.
     ///
-    /// The degradation this family relies on is `connect`'s, not this function's:
-    /// the per-portal match, the warning, and [`PortalStatus::Unavailable`] with
-    /// the reason kept verbatim are all there. This adds `PortalId::ALL` and no
-    /// behaviour.
-    ///
     /// Kept because it is a reasonable thing for a downstream caller to want —
     /// these crates are published — but nothing in this workspace uses it. The
-    /// bundled binary passes `&PortalId::ALL` to `connect` directly and the four
-    /// single-portal binaries pass a one-element slice, so if you are reading
-    /// this to find out how the servers start, read `connect`.
+    /// binaries call [`start`](Self::start) through `serve`.
     pub async fn connect_all() -> Self {
         Self::connect(&PortalId::ALL).await
     }
 
-    /// Connect to a chosen subset. Used by the per-portal binaries.
+    /// Start checking `ids`, and wait until each has answered or failed once.
+    ///
+    /// For callers that want every portal's first answer before they go on: the
+    /// live tests, and a tool built on this crate that is not a server. A server
+    /// should call [`start`](Self::start), which does not make `initialize` wait.
+    ///
+    /// # Panics
+    ///
+    /// Outside a Tokio runtime, as [`start`](Self::start).
     pub async fn connect(ids: &[PortalId]) -> Self {
-        let attempts = ids.iter().map(|id| async move {
-            let profile = PortalProfile::of(*id);
-            (*id, profile, connect_one(&profile).await)
-        });
+        let registry = Self::start(ids);
+        registry.settled().await;
+        registry
+    }
 
-        let mut entries = BTreeMap::new();
-        for (id, profile, outcome) in futures::future::join_all(attempts).await {
-            let entry = match outcome {
-                Ok(client) => {
-                    let capabilities = client.capabilities().clone();
-                    tracing::info!(
-                        portal = %id,
-                        ckan_version = capabilities.ckan_version.as_deref().unwrap_or("unreported"),
-                        datastore = capabilities.datastore,
-                        "portal available"
-                    );
-                    Entry {
-                        profile,
-                        client: Some(client),
-                        status: PortalStatus::Available(Box::new(capabilities)),
-                    }
-                }
-                Err(reason) => {
-                    // Warn, not error: one portal being down is an expected
-                    // operating condition in this family, not an incident.
-                    tracing::warn!(portal = %id, reason, "portal unavailable; continuing without it");
-                    Entry {
-                        profile,
-                        client: None,
-                        status: PortalStatus::Unavailable(reason),
-                    }
-                }
-            };
-            entries.insert(id, entry);
+    /// Start checking `ids` in the background and return at once.
+    ///
+    /// Every portal starts as [`PortalStatus::Connecting`]. One that fails its
+    /// check is checked again every [`RECHECK_EVERY`] until the registry is
+    /// dropped. See the module documentation.
+    ///
+    /// # Panics
+    ///
+    /// Outside a Tokio runtime: the checks are spawned onto the current one.
+    #[must_use]
+    pub fn start(ids: &[PortalId]) -> Self {
+        Self::start_observed(ids, None)
+    }
+
+    /// As [`start`](Self::start), calling `on_available` each time a portal is
+    /// found available.
+    ///
+    /// # Panics
+    ///
+    /// Outside a Tokio runtime, as [`start`](Self::start).
+    #[must_use]
+    pub fn start_observed(ids: &[PortalId], on_available: Option<OnAvailable>) -> Self {
+        Self::start_with(ids, Arc::new(Network), on_available, true)
+    }
+
+    /// The constructor the others share, with the network and the timer
+    /// replaceable for tests.
+    pub(crate) fn start_with(
+        ids: &[PortalId],
+        connector: Arc<dyn Connector>,
+        on_available: Option<OnAvailable>,
+        timer: bool,
+    ) -> Self {
+        let checker = Checker {
+            connector,
+            on_available,
+        };
+        let now = Instant::now();
+        let slots: BTreeMap<PortalId, Arc<Slot>> = ids
+            .iter()
+            .map(|id| (*id, Arc::new(Slot::connecting(PortalProfile::of(*id), now))))
+            .collect();
+
+        if !slots.is_empty() {
+            for slot in slots.values() {
+                tokio::spawn(check(Arc::clone(slot), checker.clone()));
+            }
+            tokio::spawn(report_when_settled(
+                slots.values().map(|slot| slot.live.subscribe()).collect(),
+            ));
+            if timer {
+                tokio::spawn(recheck_on_a_timer(
+                    slots.values().map(Arc::downgrade).collect(),
+                    checker.clone(),
+                ));
+            }
         }
 
-        let available = entries.values().filter(|e| e.status.is_available()).count();
-        tracing::info!(available, total = entries.len(), "portal registry ready");
-
-        Self { entries }
+        Self { slots, checker }
     }
 
-    /// Profiles and statuses, in [`PortalId::ALL`] order.
+    /// Wait until every portal's first check has finished.
+    pub async fn settled(&self) {
+        for slot in self.slots.values() {
+            let mut receiver = slot.live.subscribe();
+            // Cannot fail: `self` holds the sender.
+            let _ = receiver
+                .wait_for(|live| !matches!(live.status, PortalStatus::Connecting))
+                .await;
+        }
+    }
+
+    /// As [`settled`](Self::settled), giving up after `limit`.
+    pub async fn settled_within(&self, limit: Duration) {
+        let _ = tokio::time::timeout(limit, self.settled()).await;
+    }
+
+    /// Every configured portal as last checked, in [`PortalId::ALL`] order.
     ///
-    /// Fixed order, not `BTreeMap` order, so the listing a model sees is
-    /// stable and matches the documented sequence.
-    pub fn entries(&self) -> impl Iterator<Item = (&PortalProfile, &PortalStatus)> {
+    /// Fixed order, not map order, so the listing a model sees is stable and
+    /// matches the documented sequence.
+    #[must_use]
+    pub fn snapshot(&self) -> Vec<PortalSnapshot> {
         PortalId::ALL
             .into_iter()
-            .filter_map(|id| self.entries.get(&id))
-            .map(|e| (&e.profile, &e.status))
+            .filter_map(|id| self.slots.get(&id))
+            .map(|slot| {
+                let live = slot.live.borrow();
+                PortalSnapshot {
+                    profile: slot.profile,
+                    status: live.status.clone(),
+                    checked_at: live.checked_at,
+                }
+            })
+            .collect()
     }
 
-    /// How many portals answered.
+    /// The configured portals, in [`PortalId::ALL`] order.
+    #[must_use]
+    pub fn ids(&self) -> Vec<PortalId> {
+        PortalId::ALL
+            .into_iter()
+            .filter(|id| self.slots.contains_key(id))
+            .collect()
+    }
+
+    /// How many portals answered their last check.
     #[must_use]
     pub fn available_count(&self) -> usize {
-        self.entries
+        self.slots
             .values()
-            .filter(|e| e.status.is_available())
+            .filter(|slot| slot.live.borrow().status.is_available())
             .count()
     }
 
     /// The client for a portal.
     ///
+    /// Waits up to [`WAIT_FOR_CHECK`] if the portal is being checked, and starts
+    /// a check first if it is unavailable and due one.
+    ///
     /// # Errors
     ///
     /// [`ToolFailure`] with [`ToolErrorKind::PortalUnavailable`] carrying the
-    /// startup reason, and — when other portals are up — naming them. A model
-    /// told only "unavailable" gives up; one told "unavailable, but
+    /// last check's reason, and — when other portals are up — naming them. A
+    /// model told only "unavailable" gives up; one told "unavailable, but
     /// data-gov-tn harvests this portal" does not.
-    pub fn client(&self, id: PortalId) -> Result<&CkanClient, ToolFailure> {
-        let entry = self.entries.get(&id).ok_or_else(|| {
+    /// [`ToolErrorKind::InvalidArguments`] for a portal this server does not
+    /// front.
+    pub async fn client(&self, id: PortalId) -> Result<Arc<CkanClient>, ToolFailure> {
+        let slot = self.slots.get(&id).ok_or_else(|| {
             ToolFailure::new(
                 ToolErrorKind::InvalidArguments,
                 format!("portal `{id}` is not configured on this server"),
             )
         })?;
 
-        match (&entry.client, &entry.status) {
+        if slot.claim_check_if_due(Instant::now()) {
+            tokio::spawn(check(Arc::clone(slot), self.checker.clone()));
+        }
+
+        let mut receiver = slot.live.subscribe();
+        if receiver.borrow().checking {
+            // Bounded, and either way the answer is read below: a check that
+            // finished in time is used, and one still running is reported.
+            let _ = tokio::time::timeout(WAIT_FOR_CHECK, receiver.wait_for(|live| !live.checking))
+                .await;
+        }
+
+        let (client, status, checked_at, checking, started) = {
+            let live = receiver.borrow();
+            (
+                live.client.clone(),
+                live.status.clone(),
+                live.checked_at,
+                live.checking,
+                live.started,
+            )
+        };
+
+        match (client, status) {
             (Some(client), _) => Ok(client),
-            (None, PortalStatus::Unavailable(reason)) => Err(self.unavailable_failure(id, reason)),
+            (None, PortalStatus::Connecting) => Err(self.with_alternatives(
+                id,
+                format!(
+                    "portal `{id}` has not answered yet: its first check started {} s ago and is \
+                     still running. Try again in a minute.",
+                    started.elapsed().as_secs()
+                ),
+            )),
+            (None, PortalStatus::Unavailable(reason)) => {
+                let when = checked_at.map_or_else(String::new, |at| {
+                    format!(", {} s ago", SystemClock.now_unix().saturating_sub(at))
+                });
+                let next = if checking {
+                    "It is being checked again now."
+                } else {
+                    "It is checked again every five minutes."
+                };
+                Err(self.with_alternatives(
+                    id,
+                    format!(
+                        "portal `{id}` did not answer when last checked{when}: {reason}. {next}"
+                    ),
+                ))
+            }
             // Unreachable in practice: a portal is Available exactly when it
             // has a client. Reported rather than asserted so a future edit that
             // breaks the pairing surfaces as an error, not a panic.
@@ -169,22 +615,23 @@ impl PortalRegistry {
     /// The profile for a portal, whether or not it is reachable.
     #[must_use]
     pub fn profile(&self, id: PortalId) -> Option<&PortalProfile> {
-        self.entries.get(&id).map(|e| &e.profile)
+        self.slots.get(&id).map(|slot| &slot.profile)
     }
 
-    fn unavailable_failure(&self, id: PortalId, reason: &str) -> ToolFailure {
-        let failure = ToolFailure::new(
-            ToolErrorKind::PortalUnavailable,
-            format!("portal `{id}` was unreachable at startup: {reason}"),
-        );
+    /// Whether a portal answered its last check.
+    fn is_up(&self, id: PortalId) -> bool {
+        self.slots
+            .get(&id)
+            .is_some_and(|slot| slot.live.borrow().status.is_available())
+    }
+
+    /// A `portal_unavailable` failure, pointing at whatever can stand in.
+    fn with_alternatives(&self, id: PortalId, message: String) -> ToolFailure {
+        let failure = ToolFailure::new(ToolErrorKind::PortalUnavailable, message);
 
         // The national catalog harvests the sector portals, so it is a genuine
         // alternative rather than a consolation.
-        let harvester_up = self
-            .entries
-            .get(&PortalId::DataGovTn)
-            .is_some_and(|e| e.status.is_available());
-        if harvester_up && id != PortalId::DataGovTn {
+        if self.is_up(PortalId::DataGovTn) && id != PortalId::DataGovTn {
             return failure.suggesting(
                 "Try portal `data-gov-tn`: the national catalog harvests the sector portals, \
                  so it usually holds a copy of the same datasets.",
@@ -193,12 +640,7 @@ impl PortalRegistry {
 
         let others: Vec<&str> = PortalId::ALL
             .into_iter()
-            .filter(|other| *other != id)
-            .filter(|other| {
-                self.entries
-                    .get(other)
-                    .is_some_and(|e| e.status.is_available())
-            })
+            .filter(|other| *other != id && self.is_up(*other))
             .map(PortalId::as_str)
             .collect();
         if others.is_empty() {
@@ -227,15 +669,103 @@ async fn connect_one(profile: &PortalProfile) -> Result<CkanClient, String> {
 }
 
 #[cfg(test)]
-mod tests {
-    #![allow(clippy::expect_used, clippy::unwrap_used)]
+pub(crate) mod tests {
+    #![allow(
+        clippy::expect_used,
+        clippy::unwrap_used,
+        clippy::panic,
+        clippy::indexing_slicing
+    )]
+
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     use super::*;
 
+    /// A stand-in for the network: answers with the next scripted outcome, and
+    /// counts how often it was asked.
+    pub(crate) struct Scripted {
+        outcomes: Mutex<Vec<Outcome>>,
+        pub(crate) asked: AtomicUsize,
+    }
+
+    /// One scripted answer.
+    #[derive(Clone, Copy)]
+    pub(crate) enum Outcome {
+        Up,
+        Down,
+        /// Never answers.
+        Hang,
+        Panic,
+    }
+
+    impl Scripted {
+        /// Answers `outcomes` in order, then repeats the last.
+        pub(crate) fn new(outcomes: &[Outcome]) -> Arc<Self> {
+            let mut outcomes = outcomes.to_vec();
+            outcomes.reverse();
+            Arc::new(Self {
+                outcomes: Mutex::new(outcomes),
+                asked: AtomicUsize::new(0),
+            })
+        }
+
+        pub(crate) fn asked(&self) -> usize {
+            self.asked.load(Ordering::SeqCst)
+        }
+    }
+
+    impl Connector for Scripted {
+        fn connect(&self, profile: PortalProfile) -> Attempt {
+            self.asked.fetch_add(1, Ordering::SeqCst);
+            let outcome = {
+                let mut outcomes = self.outcomes.lock().unwrap();
+                if outcomes.len() > 1 {
+                    outcomes.pop().unwrap()
+                } else {
+                    *outcomes.last().unwrap()
+                }
+            };
+            Box::pin(async move {
+                match outcome {
+                    Outcome::Up => {
+                        let config = profile.client_config().map_err(|e| e.to_string())?;
+                        CkanClient::with_known_capabilities(config, Capabilities::default())
+                            .map_err(|e| e.to_string())
+                    }
+                    Outcome::Down => Err("connection refused".to_owned()),
+                    Outcome::Hang => std::future::pending().await,
+                    Outcome::Panic => panic!("a connector that panics"),
+                }
+            })
+        }
+    }
+
+    /// A registry whose portals are checked by `connector`, with the timer on or
+    /// off.
+    pub(crate) fn scripted(
+        ids: &[PortalId],
+        connector: &Arc<Scripted>,
+        timer: bool,
+    ) -> PortalRegistry {
+        let connector: Arc<dyn Connector> = connector.clone();
+        PortalRegistry::start_with(ids, connector, None, timer)
+    }
+
+    /// Wait for every portal's first check, failing rather than hanging if one
+    /// never finishes: a check left running for ever is one of the defects
+    /// these tests exist to catch.
+    pub(crate) async fn settle(reg: &PortalRegistry) {
+        tokio::time::timeout(Duration::from_secs(60), reg.settled())
+            .await
+            .expect("every portal's first check finished");
+    }
+
     /// A registry with hand-set statuses, so the degradation logic can be
-    /// tested without a network.
+    /// tested without a network or a check running.
     fn registry(states: &[(PortalId, bool)]) -> PortalRegistry {
-        let entries = states
+        let now = Instant::now();
+        let slots = states
             .iter()
             .map(|(id, up)| {
                 let status = if *up {
@@ -243,23 +773,44 @@ mod tests {
                 } else {
                     PortalStatus::Unavailable("connection reset".to_owned())
                 };
-                (
-                    *id,
-                    Entry {
-                        profile: PortalProfile::of(*id),
-                        client: None,
+                let slot = Slot {
+                    profile: PortalProfile::of(*id),
+                    live: watch::Sender::new(Live {
                         status,
-                    },
-                )
+                        client: None,
+                        checked_at: Some(0),
+                        checking: false,
+                        started: now,
+                    }),
+                };
+                (*id, Arc::new(slot))
             })
             .collect();
-        PortalRegistry { entries }
+        PortalRegistry {
+            slots,
+            checker: Checker {
+                connector: Scripted::new(&[Outcome::Down]),
+                on_available: None,
+            },
+        }
     }
 
-    #[test]
-    fn a_down_portal_points_at_the_harvester_that_has_a_copy() {
+    fn suggestion(err: ToolFailure) -> Option<String> {
+        let response = err.into_tool_response().expect("a readable tool error");
+        let tn_mcp_common::rmcp::model::CallToolResponse::Complete(result) = response else {
+            unreachable!("tool errors complete")
+        };
+        result.structured_content.and_then(|v| {
+            v.get("suggestion")
+                .and_then(|s| s.as_str())
+                .map(str::to_owned)
+        })
+    }
+
+    #[tokio::test]
+    async fn a_down_portal_points_at_the_harvester_that_has_a_copy() {
         let reg = registry(&[(PortalId::DataGovTn, true), (PortalId::Transport, false)]);
-        let err = reg.client(PortalId::Transport).unwrap_err();
+        let err = reg.client(PortalId::Transport).await.unwrap_err();
 
         assert_eq!(err.kind(), ToolErrorKind::PortalUnavailable);
         assert!(
@@ -267,72 +818,39 @@ mod tests {
             "{}",
             err.message()
         );
-
-        let response = err.into_tool_response().expect("a readable tool error");
-        let tn_mcp_common::rmcp::model::CallToolResponse::Complete(result) = response else {
-            unreachable!("tool errors complete")
-        };
-        let suggestion = result
-            .structured_content
-            .and_then(|v| {
-                v.get("suggestion")
-                    .and_then(|s| s.as_str())
-                    .map(str::to_owned)
-            })
-            .expect("a suggestion");
+        let suggestion = suggestion(err).expect("a suggestion");
         assert!(suggestion.contains("data-gov-tn"), "{suggestion}");
     }
 
-    #[test]
-    fn when_the_harvester_itself_is_down_the_remaining_portals_are_named() {
+    #[tokio::test]
+    async fn when_the_harvester_itself_is_down_the_remaining_portals_are_named() {
         let reg = registry(&[
             (PortalId::DataGovTn, false),
             (PortalId::Agridata, true),
             (PortalId::Openculture, true),
         ]);
-        let err = reg.client(PortalId::DataGovTn).unwrap_err();
-
-        let response = err.into_tool_response().unwrap();
-        let tn_mcp_common::rmcp::model::CallToolResponse::Complete(result) = response else {
-            unreachable!()
-        };
-        let suggestion = result
-            .structured_content
-            .and_then(|v| {
-                v.get("suggestion")
-                    .and_then(|s| s.as_str())
-                    .map(str::to_owned)
-            })
-            .expect("a suggestion");
+        let err = reg.client(PortalId::DataGovTn).await.unwrap_err();
+        let suggestion = suggestion(err).expect("a suggestion");
         assert!(suggestion.contains("agridata"), "{suggestion}");
         assert!(suggestion.contains("openculture"), "{suggestion}");
     }
 
-    #[test]
-    fn with_everything_down_no_false_alternative_is_offered() {
+    #[tokio::test]
+    async fn with_everything_down_no_false_alternative_is_offered() {
         let reg = registry(&[(PortalId::DataGovTn, false), (PortalId::Agridata, false)]);
-        let response = reg
-            .client(PortalId::Agridata)
-            .unwrap_err()
-            .into_tool_response()
-            .unwrap();
-        let tn_mcp_common::rmcp::model::CallToolResponse::Complete(result) = response else {
-            unreachable!()
-        };
+        let err = reg.client(PortalId::Agridata).await.unwrap_err();
         assert!(
-            result
-                .structured_content
-                .is_some_and(|v| v.get("suggestion").is_none()),
+            suggestion(err).is_none(),
             "pointing at a portal that is also down wastes a call"
         );
     }
 
-    #[test]
-    fn an_unconfigured_portal_is_an_argument_error_not_an_outage() {
+    #[tokio::test]
+    async fn an_unconfigured_portal_is_an_argument_error_not_an_outage() {
         // The per-portal binaries configure one portal each. Asking those for a
         // sibling is a caller mistake, not a portal being down.
         let reg = registry(&[(PortalId::Agridata, true)]);
-        let err = reg.client(PortalId::Transport).unwrap_err();
+        let err = reg.client(PortalId::Transport).await.unwrap_err();
         assert_eq!(err.kind(), ToolErrorKind::InvalidArguments);
         assert!(err.kind().is_protocol_error());
     }
@@ -345,8 +863,163 @@ mod tests {
             (PortalId::Transport, false),
             (PortalId::Agridata, true),
         ]);
-        let ids: Vec<_> = reg.entries().map(|(p, _)| p.id.as_str()).collect();
+        let ids: Vec<_> = reg
+            .snapshot()
+            .into_iter()
+            .map(|p| p.profile.id.as_str())
+            .collect();
         assert_eq!(ids, ["data-gov-tn", "agridata", "transport", "openculture"]);
         assert_eq!(reg.available_count(), 3);
+    }
+
+    // ------------------------------------------------- checked in the background
+
+    #[tokio::test(start_paused = true)]
+    async fn the_registry_is_ready_before_any_portal_has_answered() {
+        // CODE-08. The connector never answers; building the registry must not
+        // wait for it, and each portal must say it is still connecting.
+        let connector = Scripted::new(&[Outcome::Hang]);
+        let started = Instant::now();
+        let reg = scripted(&PortalId::ALL, &connector, false);
+        assert_eq!(started.elapsed(), Duration::ZERO, "start must not wait");
+
+        tokio::task::yield_now().await;
+        assert_eq!(connector.asked(), 4, "every portal is being checked");
+        for portal in reg.snapshot() {
+            assert!(
+                matches!(portal.status, PortalStatus::Connecting),
+                "{:?}",
+                portal.status
+            );
+            assert_eq!(portal.checked_at, None);
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_call_waits_a_little_for_a_portal_still_connecting_then_is_told_to_retry() {
+        let connector = Scripted::new(&[Outcome::Hang]);
+        let reg = scripted(&[PortalId::Agridata], &connector, false);
+
+        let asked = Instant::now();
+        let err = reg.client(PortalId::Agridata).await.unwrap_err();
+        assert_eq!(asked.elapsed(), WAIT_FOR_CHECK, "waits, but only so long");
+        assert_eq!(err.kind(), ToolErrorKind::PortalUnavailable);
+        assert!(err.is_retryable());
+        assert!(
+            err.message().contains("has not answered yet"),
+            "{}",
+            err.message()
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_call_made_while_a_healthy_portal_connects_gets_its_client() {
+        let connector = Scripted::new(&[Outcome::Up]);
+        let reg = scripted(&[PortalId::Agridata], &connector, false);
+        // No settling first: the call itself waits for the check.
+        let client = reg.client(PortalId::Agridata).await;
+        assert!(client.is_ok(), "{:?}", client.err());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_portal_down_at_startup_comes_back_on_the_timer() {
+        // TOOL-09. Down at T0, up when checked again: the timer alone, with no
+        // call to prompt it, must find that out within the advertised interval.
+        let connector = Scripted::new(&[Outcome::Down, Outcome::Up]);
+        let reg = scripted(&[PortalId::Transport], &connector, true);
+        settle(&reg).await;
+        assert!(matches!(
+            reg.snapshot()[0].status,
+            PortalStatus::Unavailable(_)
+        ));
+
+        tokio::time::sleep(RECHECK_EVERY - Duration::from_secs(1)).await;
+        assert_eq!(connector.asked(), 1, "not checked again early");
+
+        tokio::time::sleep(TIMER_TICK + TIMER_TICK / 10 + Duration::from_secs(2)).await;
+        assert_eq!(connector.asked(), 2, "checked again once due");
+        assert!(reg.snapshot()[0].status.is_available());
+        assert!(reg.client(PortalId::Transport).await.is_ok());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_call_rechecks_a_portal_that_is_due_and_not_before() {
+        let connector = Scripted::new(&[Outcome::Down, Outcome::Up]);
+        let reg = scripted(&[PortalId::Transport], &connector, false);
+        settle(&reg).await;
+
+        // Not due: answered at once from what is known, with no new check.
+        let asked = Instant::now();
+        let err = reg.client(PortalId::Transport).await.unwrap_err();
+        assert_eq!(asked.elapsed(), Duration::ZERO);
+        assert!(
+            err.message().contains("connection refused"),
+            "{}",
+            err.message()
+        );
+        assert_eq!(connector.asked(), 1);
+
+        tokio::time::sleep(RECHECK_EVERY).await;
+        assert_eq!(connector.asked(), 1, "the timer is off; only a call checks");
+
+        // Due: the call starts the check, waits for it, and gets the client.
+        assert!(reg.client(PortalId::Transport).await.is_ok());
+        assert_eq!(connector.asked(), 2);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn concurrent_calls_to_a_due_portal_start_one_check() {
+        let connector = Scripted::new(&[Outcome::Down]);
+        let reg = Arc::new(scripted(&[PortalId::Transport], &connector, false));
+        settle(&reg).await;
+        tokio::time::sleep(RECHECK_EVERY).await;
+
+        let calls: Vec<_> = (0..5)
+            .map(|_| {
+                let reg = Arc::clone(&reg);
+                tokio::spawn(async move { reg.client(PortalId::Transport).await })
+            })
+            .collect();
+        for call in calls {
+            assert!(call.await.unwrap().is_err());
+        }
+        assert_eq!(connector.asked(), 2, "one startup check, one re-check");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_check_that_panics_leaves_the_portal_unavailable_not_checking() {
+        let connector = Scripted::new(&[Outcome::Panic, Outcome::Up]);
+        let reg = scripted(&[PortalId::Agridata], &connector, false);
+        settle(&reg).await;
+        assert!(matches!(
+            reg.snapshot()[0].status,
+            PortalStatus::Unavailable(_)
+        ));
+
+        // Not stuck: it is due again after the interval, like any failure.
+        let asked = Instant::now();
+        assert!(reg.client(PortalId::Agridata).await.is_err());
+        assert_eq!(asked.elapsed(), Duration::ZERO, "nothing left to wait for");
+        tokio::time::sleep(RECHECK_EVERY).await;
+        assert!(reg.client(PortalId::Agridata).await.is_ok());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_portal_that_recovers_is_reported_to_the_observer() {
+        let connector: Arc<dyn Connector> = Scripted::new(&[Outcome::Down, Outcome::Up]);
+        let seen = Arc::new(AtomicUsize::new(0));
+        let observer: OnAvailable = {
+            let seen = Arc::clone(&seen);
+            Arc::new(move |_, _| {
+                seen.fetch_add(1, Ordering::SeqCst);
+            })
+        };
+        let reg =
+            PortalRegistry::start_with(&[PortalId::Agridata], connector, Some(observer), true);
+        settle(&reg).await;
+        assert_eq!(seen.load(Ordering::SeqCst), 0);
+
+        tokio::time::sleep(RECHECK_EVERY * 2).await;
+        assert_eq!(seen.load(Ordering::SeqCst), 1);
     }
 }

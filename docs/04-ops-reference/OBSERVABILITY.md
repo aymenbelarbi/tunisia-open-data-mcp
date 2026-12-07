@@ -121,7 +121,9 @@ Two rules the implementation enforces:
   that matters.
 - **Unavailable portals are not observed.** Recording an unreachable portal as
   having no extensions would fire a false "everything removed" now and a false
-  "everything added" when it came back.
+  "everything added" when it came back. A portal is observed when its check succeeds:
+  at startup, or when it comes back. Before 2026-12-07 a portal down at startup was
+  never observed in that process, because nothing checked it again.
 
 Delete the baseline file to re-baseline. A *corrupt* baseline is reported rather
 than silently reset — a silent reset would report no drift forever, which looks

@@ -150,6 +150,13 @@ these servers keep answering precisely so a model or an operator can ask *why*
 data is missing. Availability is in the response body, where a dashboard can
 alert on it and a load balancer will not act on it.
 
+The body is read when the probe asks, not at startup. The portals are checked in the
+background once the server is listening, so a probe in the first seconds shows them
+without a `checked_at`; one that is down is checked again every five minutes, and
+`/readyz` shows it available again once it answers. Before 2026-12-07 the list was
+taken once at startup, and a portal down then was reported down until the process
+restarted.
+
 ### Token rotation
 
 `TN_MCP_TOKEN` takes a list so rotation needs no downtime:

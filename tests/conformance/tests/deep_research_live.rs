@@ -215,9 +215,10 @@ async fn round_trip(server: &str, client: &Client, query: &str) {
 async fn ckan(name: &'static str, portals: &[PortalId]) -> Option<CkanMcpServer> {
     let registry = PortalRegistry::connect(portals).await;
     let up: Vec<&str> = registry
-        .entries()
-        .filter(|(_, status)| status.is_available())
-        .map(|(profile, _)| profile.id.as_str())
+        .snapshot()
+        .into_iter()
+        .filter(|portal| portal.status.is_available())
+        .map(|portal| portal.profile.id.as_str())
         .collect();
 
     if up.is_empty() {

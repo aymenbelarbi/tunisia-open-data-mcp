@@ -60,7 +60,7 @@ use tower_service::Service as _;
 
 use crate::auth::Authenticator;
 use crate::config::RemoteConfig;
-use crate::health::{HealthReport, PortalHealth};
+use crate::health::{HealthReport, PortalReporter};
 
 /// The body type rmcp's service returns, which everything here must match.
 type ServedBody = BoxBody<Bytes, Infallible>;
@@ -100,7 +100,7 @@ struct Edge<S> {
     authenticator: Authenticator,
     limiter: Arc<DefaultDirectRateLimiter>,
     metrics: Arc<Metrics>,
-    portals: Vec<PortalHealth>,
+    portals: PortalReporter,
     mcp: StreamableHttpService<S, LocalSessionManager>,
 }
 
@@ -134,7 +134,7 @@ pub async fn serve_http<S, F>(
     name: &str,
     config: &RemoteConfig,
     metrics: Arc<Metrics>,
-    portals: Vec<PortalHealth>,
+    portals: PortalReporter,
     factory: F,
 ) -> Result<(), RemoteError>
 where
@@ -166,7 +166,7 @@ pub async fn serve_on<S, F>(
     name: &str,
     config: &RemoteConfig,
     metrics: Arc<Metrics>,
-    portals: Vec<PortalHealth>,
+    portals: PortalReporter,
     factory: F,
 ) -> Result<(), RemoteError>
 where
@@ -338,7 +338,7 @@ where
                 &edge.server,
                 edge.authenticator.mode(),
                 &edge.metrics,
-                edge.portals.clone(),
+                edge.portals.read(),
             );
             return json(StatusCode::OK, &report.to_json());
         }

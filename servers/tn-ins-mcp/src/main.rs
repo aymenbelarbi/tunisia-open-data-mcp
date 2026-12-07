@@ -29,6 +29,12 @@ async fn main() -> Result<()> {
         .context("failed to build the INS client")?;
     let metrics = std::sync::Arc::clone(server.metrics());
 
-    tn_mcp_remote::run("tn-ins-mcp", server, metrics, Vec::new()).await?;
+    tn_mcp_remote::run(
+        "tn-ins-mcp",
+        server,
+        metrics,
+        tn_mcp_remote::PortalReporter::none(),
+    )
+    .await?;
     Ok(())
 }

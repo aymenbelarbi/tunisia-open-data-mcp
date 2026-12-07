@@ -13,22 +13,20 @@
 //! # Degrading rather than failing
 //!
 //! Three portals in this family are measurably flaky and one serves no HTTPS at
-//! all. [`PortalRegistry::connect`] therefore never fails: a portal that does
-//! not answer becomes [`PortalStatus::Unavailable`] with its reason kept
-//! verbatim, and the server starts anyway.
+//! all. [`PortalRegistry::start`] therefore never fails, and never waits: each
+//! portal is checked in the background, a portal that does not answer becomes
+//! [`PortalStatus::Unavailable`] with its reason kept verbatim, and it is checked
+//! again every [`RECHECK_EVERY`]. The server answers from the first request.
 //!
 //! That matters more than it sounds. A server that refuses to start unless every
 //! portal it was asked for answers is a server that is frequently down for no
 //! reason — and when it is down, there is nobody left to explain why.
 //!
-//! This paragraph named `connect_all` until it was checked. That function has
-//! exactly one caller in the workspace — the example below — while every real
-//! path (`runtime::serve`, and so all five binaries) calls `connect`, which is
-//! where the degradation actually lives. The promise was true and the
-//! attribution was not, which is the worse failure of
-//! the two: a reader who went looking for the guarantee would have found a
-//! delegating one-liner. It also said "unless all four portals answer", a shape
-//! the four single-portal binaries never take.
+//! This paragraph named `connect_all` until it was checked, though every real
+//! path called `connect`; and from 2026-12-07 every real path (`runtime::serve`,
+//! and so all five binaries) calls `start`, which is where the degradation
+//! lives. [`PortalRegistry::connect`] is `start` followed by waiting for each
+//! portal's first answer, for callers that are not servers.
 //!
 //! # Example
 //!
@@ -37,7 +35,8 @@
 //! use tn_ckan_server::{CkanMcpServer, PortalId, PortalRegistry};
 //!
 //! # async fn example() -> Result<(), Box<dyn std::error::Error>> {
-//! let registry = Arc::new(PortalRegistry::connect(&PortalId::ALL).await);
+//! // Returns at once; the portals are checked in the background.
+//! let registry = Arc::new(PortalRegistry::start(&PortalId::ALL));
 //! let server = CkanMcpServer::new("tn-opendata-mcp", registry);
 //! # Ok(())
 //! # }
@@ -74,7 +73,9 @@ pub use places::{
     find_transport as find_transport_stops,
 };
 pub use profile::{DatastoreCoverage, PortalId, PortalProfile};
-pub use registry::{PortalRegistry, PortalStatus};
+pub use registry::{
+    OnAvailable, PortalRegistry, PortalSnapshot, PortalStatus, RECHECK_EVERY, WAIT_FOR_CHECK,
+};
 pub use resource_map::{
     MapError, MappedResource, ResourceHealth, ResourceMap, Validation, validate,
 };
@@ -85,7 +86,7 @@ pub use rows::{
 pub use runtime::{init_tracing, serve};
 pub use server::{
     CkanMcpServer, DatasetArgs, DatasetDetail, OrganizationList, PortalArgs, PortalReport,
-    ResourceArgs, ResourceSchema, SchemaField, ThemeList,
+    Reachability, ResourceArgs, ResourceSchema, SchemaField, ThemeList,
 };
 pub use taxi::{TaxiArgs, TaxiLine, TaxiLines, find_lines as find_taxi_lines};
 /// Transport selection, re-exported so the CKAN binaries need one import.
