@@ -38,8 +38,12 @@
 //!     Cache::open(presets::catalog_metadata(), "/var/cache/tn-mcp/catalog").await?;
 //! let key = validate::cache_key("data-gov-tn-datasets")?;
 //!
+//! // The error is shared with every caller waiting on this refresh, so it must be
+//! // `Clone`; an `Arc` makes any error so.
 //! let hit = cache
-//!     .get_or_refresh(&key, || async { fetch_dataset_names().await })
+//!     .get_or_refresh(&key, || async {
+//!         fetch_dataset_names().await.map_err(std::sync::Arc::new)
+//!     })
 //!     .await?;
 //!
 //! if hit.freshness.is_stale() {

@@ -784,3 +784,56 @@ async fn a_refresh_that_panics_leaves_no_gate_behind() {
 fn key_is_cursed() -> bool {
     true
 }
+
+#[tokio::test]
+async fn concurrent_failures_collapse_into_one_upstream_attempt() {
+    // Only a success was shared: callers queued behind a failing refresh each tried the
+    // portal again in turn, five attempts against a portal already known to be failing,
+    // and the last caller waited for all five.
+    let cache: Cache<u32> = Cache::in_memory(policy());
+    let key = validate::cache_key("failing").unwrap();
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let started = std::time::Instant::now();
+
+    let mut callers = Vec::new();
+    for _ in 0..5 {
+        let (cache, key, attempts) = (cache.clone(), key.clone(), Arc::clone(&attempts));
+        callers.push(tokio::spawn(async move {
+            let answer = cache
+                .get_or_refresh(&key, || async move {
+                    attempts.fetch_add(1, Ordering::SeqCst);
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                    Err::<u32, String>("portal returned 502".to_owned())
+                })
+                .await;
+            (answer, started.elapsed())
+        }));
+    }
+    for caller in callers {
+        let (answer, waited) = caller.await.unwrap();
+        assert_eq!(answer.unwrap_err(), "portal returned 502");
+        assert!(
+            waited < Duration::from_millis(400),
+            "a caller waited {waited:?}"
+        );
+    }
+    assert_eq!(attempts.load(Ordering::SeqCst), 1);
+    assert_eq!(cache.in_flight_count().await, 0);
+}
+
+#[tokio::test]
+async fn a_failure_is_shared_with_waiters_but_not_cached() {
+    // A caller that arrives after a refresh failed asks the portal again: the failure is
+    // shared with the callers that waited on it, not remembered.
+    let cache: Cache<u32> = Cache::in_memory(policy());
+    let key = validate::cache_key("fails-then-works").unwrap();
+    let failed = cache
+        .get_or_refresh(&key, || async { Err::<u32, String>("502".to_owned()) })
+        .await;
+    assert!(failed.is_err());
+    let recovered = cache
+        .get_or_refresh(&key, || async { Ok::<u32, String>(4) })
+        .await
+        .unwrap();
+    assert_eq!(recovered.value, 4);
+}

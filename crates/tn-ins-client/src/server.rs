@@ -1001,9 +1001,12 @@ impl InsMcpServer {
         let client = Arc::clone(&self.client);
         let hit = self
             .catalogue
-            .get_or_refresh(&key, || async move { client.structure().await })
-            .await
-            .map_err(to_failure)?;
+            // As a `ToolFailure`, which can be shared with every caller waiting on this
+            // refresh: a failure is answered to all of them, not retried by each in turn.
+            .get_or_refresh(&key, || async move {
+                client.structure().await.map_err(to_failure)
+            })
+            .await?;
         Ok((hit.value, hit.freshness.stale_age()))
     }
 
@@ -1022,10 +1025,12 @@ impl InsMcpServer {
         let hit = self
             .dimensions
             .get_or_refresh(&key, || async move {
-                client.dimension_elements(&cube, &dim).await
+                client
+                    .dimension_elements(&cube, &dim)
+                    .await
+                    .map_err(to_failure)
             })
-            .await
-            .map_err(to_failure)?;
+            .await?;
 
         // An unknown dimension id is not an upstream error — it returns an
         // empty dimension with a success status. Saying so beats returning

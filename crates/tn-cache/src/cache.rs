@@ -375,9 +375,11 @@ where
     /// Read a value, refreshing it if it is missing or past its TTL.
     ///
     /// Concurrent callers for the same key produce **one** upstream refresh:
-    /// the rest wait and take its result. That matters against portals that
-    /// answered 502 on ten consecutive attempts — a thundering herd is how a
-    /// flaky portal becomes a down one.
+    /// the rest wait and take its result, a failure included. That matters against
+    /// portals that answered 502 on ten consecutive attempts — a thundering herd is how
+    /// a flaky portal becomes a down one. Until 2026-12-07 only a success was shared:
+    /// each caller queued behind a failing refresh tried the portal again in turn, so
+    /// five callers made five attempts against a portal already known to be failing.
     ///
     /// The refresh runs as a task of its own. A caller that is cancelled, or abandoned at
     /// its deadline, stops waiting for it; the refresh goes on, fills the cache, and the
@@ -404,7 +406,7 @@ where
     where
         F: FnOnce() -> Fut,
         Fut: Future<Output = Result<T, E>> + Send + 'static,
-        E: fmt::Display + Send + 'static,
+        E: fmt::Display + Clone + Send + Sync + 'static,
     {
         if let Some(hit) = self.get(key).await
             && !hit.freshness.is_stale()
@@ -415,11 +417,19 @@ where
         // Serialise refreshes per key. The hold releases the key's gate on every path,
         // a dropped future included.
         let hold = GateHold::new(&self.inner, key);
-        let guard = Arc::clone(&hold.gate).lock_owned().await;
+        let seen = hold.gate.ended();
+        let guard = Arc::clone(&hold.gate.lock).lock_owned().await;
 
         // Whoever was ahead of us may have just filled it.
         if let Some(hit) = self.get(key).await.filter(|hit| !hit.freshness.is_stale()) {
             return Ok(hit);
+        }
+        // Or just failed, while we waited: that failure is our answer too, rather than
+        // another attempt at a portal that has just refused.
+        if let Some(failure) = hold.gate.failed_since::<E>(seen) {
+            drop(guard);
+            drop(hold);
+            return self.fall_back(key, failure).await;
         }
 
         let cache = self.clone();
@@ -432,8 +442,14 @@ where
             let _hold = task_hold;
             let _guard = guard;
             let result = pending.await;
-            if let Ok(value) = &result {
-                let _ = cache.insert_complete(&task_key, value.clone()).await;
+            match &result {
+                Ok(value) => {
+                    let _ = cache.insert_complete(&task_key, value.clone()).await;
+                    _hold.gate.end(None);
+                }
+                // Recorded before the lock is released, so every caller queued behind
+                // this refresh finds it.
+                Err(e) => _hold.gate.end(Some(Arc::new(e.clone()))),
             }
             result
         });
@@ -452,20 +468,74 @@ where
                 value,
                 freshness: crate::Freshness::Fresh,
             }),
-            Err(e) => match self.get(key).await {
-                Some(stale) => {
-                    self.inner.stale_served.fetch_add(1, Ordering::Relaxed);
-                    tracing::warn!(
-                        %key,
-                        error = %e,
-                        age_secs = stale.freshness.age().as_secs(),
-                        "refresh failed; serving the last complete value"
-                    );
-                    Ok(stale)
-                }
-                None => Err(e),
-            },
+            Err(e) => self.fall_back(key, e).await,
         }
+    }
+
+    /// After a failed refresh: the last complete value inside its grace period, marked
+    /// stale, or the failure itself.
+    async fn fall_back<E: fmt::Display>(&self, key: &SafeKey, e: E) -> Result<Cached<T>, E> {
+        match self.get(key).await {
+            Some(stale) => {
+                self.inner.stale_served.fetch_add(1, Ordering::Relaxed);
+                tracing::warn!(
+                    %key,
+                    error = %e,
+                    age_secs = stale.freshness.age().as_secs(),
+                    "refresh failed; serving the last complete value"
+                );
+                Ok(stale)
+            }
+            None => Err(e),
+        }
+    }
+}
+
+/// A key's refresh gate: the lock that serialises refreshes, and how the last one ended.
+struct Flight {
+    lock: Arc<Mutex<()>>,
+    /// How many refreshes under this gate have ended, and the error of the last, if it
+    /// failed. Type-erased because the map is shared by every caller's error type; a
+    /// caller only takes a failure of its own type.
+    ended: std::sync::Mutex<(u64, Option<Arc<dyn std::any::Any + Send + Sync>>)>,
+}
+
+impl Flight {
+    fn new() -> Self {
+        Self {
+            lock: Arc::new(Mutex::new(())),
+            ended: std::sync::Mutex::new((0, None)),
+        }
+    }
+
+    fn state(
+        &self,
+    ) -> std::sync::MutexGuard<'_, (u64, Option<Arc<dyn std::any::Any + Send + Sync>>)> {
+        self.ended
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// How many refreshes have ended so far.
+    fn ended(&self) -> u64 {
+        self.state().0
+    }
+
+    /// Record that a refresh ended, with its error if it failed.
+    fn end(&self, failure: Option<Arc<dyn std::any::Any + Send + Sync>>) {
+        let mut state = self.state();
+        state.0 += 1;
+        state.1 = failure;
+    }
+
+    /// The failure of a refresh that ended after `seen`, if the last one failed with an
+    /// error of this type.
+    fn failed_since<E: Clone + 'static>(&self, seen: u64) -> Option<E> {
+        let state = self.state();
+        if state.0 <= seen {
+            return None;
+        }
+        state.1.as_ref()?.downcast_ref::<E>().cloned()
     }
 }
 
@@ -486,7 +556,7 @@ where
 struct GateHold<T> {
     inner: Arc<Inner<T>>,
     key: SafeKey,
-    gate: Arc<Mutex<()>>,
+    gate: Arc<Flight>,
 }
 
 impl<T> GateHold<T> {
@@ -494,7 +564,7 @@ impl<T> GateHold<T> {
         let mut gates = lock_gates(&inner.refreshing);
         let (gate, holders) = gates
             .entry(key.clone())
-            .or_insert_with(|| (Arc::new(Mutex::new(())), 0));
+            .or_insert_with(|| (Arc::new(Flight::new()), 0));
         *holders += 1;
         Self {
             inner: Arc::clone(inner),
@@ -539,4 +609,4 @@ fn lock_gates(gates: &std::sync::Mutex<Gates>) -> std::sync::MutexGuard<'_, Gate
 }
 
 /// Each key with a refresh in flight or wanted: its gate, and how many hold it.
-type Gates = HashMap<SafeKey, (Arc<Mutex<()>>, usize)>;
+type Gates = HashMap<SafeKey, (Arc<Flight>, usize)>;

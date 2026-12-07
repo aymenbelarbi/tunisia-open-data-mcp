@@ -486,9 +486,14 @@ impl EnvironnementMcpServer {
         let client = Arc::clone(&self.client);
         let hit = self
             .workbooks
-            .get_or_refresh(&key, || async move { client.discover().await })
+            // In an `Arc`, so a failure can be shared with every caller waiting on this
+            // refresh rather than retried by each in turn.
+            .get_or_refresh(
+                &key,
+                || async move { client.discover().await.map_err(Arc::new) },
+            )
             .await
-            .map_err(|e| {
+            .map_err(|e: Arc<CrawlError>| {
                 // The one place a shape change is *observed* rather than
                 // merely reported. Discovery failing to find seven workbooks
                 // does not mean the ministry withdrew them; it means the page
@@ -500,7 +505,7 @@ impl EnvironnementMcpServer {
                     found,
                     expected,
                     ..
-                } = &e
+                } = &*e
                 {
                     tn_observability::DriftSignal::SelectorMatchedNothing {
                         page: OPEN_DATA_PAGE.to_owned(),
@@ -510,7 +515,7 @@ impl EnvironnementMcpServer {
                     }
                     .emit(&self.metrics);
                 }
-                to_failure(e)
+                crate::mcp::to_failure(&e, FINDING_A_SLUG)
             })?;
         let age = hit.freshness.stale_age();
         Ok((hit.value, age))
@@ -547,8 +552,11 @@ pub(crate) use tn_mcp_common::text_caveats;
 /// The classification lives in [`crate::mcp`], shared with the interior server;
 /// only the suggestion naming *this* server's listing is written here.
 fn to_failure(error: CrawlError) -> ToolFailure {
-    crate::mcp::to_failure(&error, "Check the slug against the catalogue listing.")
+    crate::mcp::to_failure(&error, FINDING_A_SLUG)
 }
+
+/// The suggestion this server attaches to a soft 404.
+const FINDING_A_SLUG: &str = "Check the slug against the catalogue listing.";
 
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for EnvironnementMcpServer {

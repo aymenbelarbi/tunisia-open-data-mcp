@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Fixed — callers queued behind a failing refresh no longer each retry the portal (CODE-06)
+
+The cache's single-flight shared only a success. When a refresh failed, each caller queued
+behind it took the lock in turn, found the cache still empty and tried the portal again:
+five callers made five attempts against a portal that had just refused, each with its own
+retries. That is the thundering herd the single-flight exists to prevent, arriving one
+caller at a time.
+
+- **A failure is now shared with the callers already waiting for it.** The refresh records
+  how it ended before it releases the lock, and a caller that queued before it ended takes
+  that failure as its own answer: the last complete value inside its grace period if there
+  is one, otherwise the error. The test sends five concurrent callers at a refresh that
+  fails, and counts one attempt; with the old cache it counted five.
+- **A failure is not cached.** A caller that arrives after the failure ended tries again,
+  so a portal that recovers is used at once. The second test proves it.
+- **The error type now has to be `Clone + Sync`.** The INS server converts its error to a
+  `ToolFailure` inside the refresh, and the environment ministry's server wraps its own in
+  an `Arc`; both answer exactly as before.
+
 ### Fixed — a cancelled call no longer cancels the work other callers wait for, or leaks
 
 The adversarial review also read the call handling that landed with 81392d6, which drops a
