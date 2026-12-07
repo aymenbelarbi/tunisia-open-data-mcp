@@ -141,7 +141,7 @@ pub struct Surface {
     /// Every tool it advertises, sorted by name.
     pub tools: Vec<rmcp::model::Tool>,
     /// What it says about itself at `initialize`.
-    pub info: rmcp::model::ServerInfo,
+    pub info: rmcp::model::ServerConfig,
 }
 
 /// Build all four servers in-process and read their surfaces.

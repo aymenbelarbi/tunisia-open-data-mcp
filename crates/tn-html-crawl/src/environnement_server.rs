@@ -9,7 +9,7 @@ use std::sync::Arc;
 use rmcp::ServerHandler;
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::{Json, Parameters};
-use rmcp::model::ServerInfo;
+use rmcp::model::ServerConfig;
 use rmcp::{tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -582,7 +582,7 @@ impl ServerHandler for EnvironnementMcpServer {
             .map(tn_mcp_common::portable)
     }
 
-    fn get_info(&self) -> ServerInfo {
+    fn get_info(&self) -> ServerConfig {
         ServerIdentity::new("tn-environnement-mcp", env!("CARGO_PKG_VERSION"))
             .with_title("Tunisia environment inventories")
             .with_instructions(INSTRUCTIONS)

@@ -30,9 +30,21 @@ This paragraph used to say "and advertises no other", which was wrong and
 discouraging in the same sentence: a reader on a 2025 client would have
 concluded, from the compatibility policy, not to bother.
 
-Worth recording because it is an easy mistake in the other direction:
-`rmcp::ProtocolVersion::LATEST` is `2025-11-25`, *not* `2026-07-28`. The version
-has to be set explicitly, and the default is wrong for this project.
+Worth recording because it was an easy mistake in the other direction: up to rmcp 3.1,
+`rmcp::ProtocolVersion::LATEST` was `2025-11-25`, *not* `2026-07-28`, and a server that did
+not set the version advertised the older revision. From rmcp 3.12 (adopted 2026-12-07)
+`LATEST` is `2026-07-28`; `ServerIdentity` still sets it explicitly, so the revision this
+family claims moves when this repository does, not when the SDK does.
+
+**`initialize` and `server/discover`.** `2026-07-28` is stateless and has no `initialize`
+handshake. A client on `2025-11-25` or earlier, which is most deployed clients, initializes
+and is answered at its own revision. A `2026-07-28` client probes with `server/discover`. An
+`initialize` that asks for `2026-07-28` is answered at `2025-11-25`, the newest revision that
+has one (rmcp 3.2, "keep initialize on legacy protocol versions"). That is correct and is not
+a downgrade of a modern client, because a modern client does not send it.
+`tests/conformance/tests/client_simulation.rs` connects a client at each of `2024-11-05`,
+`2025-06-18` and `2025-11-25` through `initialize`, and at `2026-07-28` through
+`server/discover`, and runs its whole suite at all four.
 
 Two consequences of that revision shape the code:
 

@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+### Security — the dependency upgrade the Security scan had asked for since September (SEC-03 to SEC-07, MCP-01, CODE-21)
+
+The Security scan failed on every real-runner run from 2026-09-02, reporting 28
+vulnerabilities and 2 denied warnings. Nothing alerted, so nobody acted. Against the advisory
+database of 2026-12-07 the old lockfile reports 31 vulnerabilities and 3 denied warnings,
+including two serde_json IDs and a second calamine one published since the audit. After this
+upgrade `cargo audit --deny warnings` reports one, calamine RUSTSEC-2026-0628, which needs
+calamine 0.39, which needs Rust 1.89; that is the next entry.
+
+- **rmcp 3.1 → 3.12.1.** Closes RUSTSEC-2026-0457, -0461 and -0462, including the unbounded
+  tool-schema cache that remote mode exposed. 3.12 also makes `chrono` optional, so the
+  unmaintained `chrono` (RUSTSEC-2026-0543) leaves the tree. `ServerInfo` and `ClientInfo`
+  are now `ServerConfig` and `ClientConfig`.
+- **calamine 0.36 → 0.38, zip 8 → 9.** Closes RUSTSEC-2026-0436 (a CFB/OLE2 panic and
+  unbounded allocation on the XLS path) and the nine zip IDs. zip 9 now checks each entry
+  against its declared size, so an archive lying about its size is stopped there, before this
+  crate's own budget is reached. Both defences remain, and the test accepts either refusal,
+  provided it is about size.
+- **`cargo update`**, MSRV-aware, so every version builds on 1.88. rustls 0.23.48 and
+  rustls-webpki 0.103.17 close the TLS-stack IDs; url, tokio and the rest move within semver.
+- **`webpki-roots` removed.** It was declared and never used.
+- **One TLS provider.** rustls 0.23.48 deprecated `ring::default_provider` (no post-quantum key
+  exchange). The pinned-TunTrust client now uses aws-lc-rs, the provider reqwest already used
+  for every other host, and `ring` is no longer compiled.
+
+The upgrade also changed what the protocol tests could prove. rmcp 3.2 answers an
+`initialize` that asks for `2026-07-28` at `2025-11-25`, because the stateless revision has no
+`initialize`. The client harness now connects the way a real client of each revision does:
+`initialize` up to `2025-11-25`, and `server/discover` at `2026-07-28`. `client_simulation.rs`
+now runs its whole suite at four revisions, including the first wire-level test of the
+stateless one. `identity.rs` asserts the pin rather than its difference from rmcp's `LATEST`,
+which is now the same version. The README, `COMPATIBILITY.md`, `ARCHITECTURE.md` and the
+handbook name the new versions.
+
 ### Fixed — Windows checked the tree out as CRLF and printed paths with backslashes (CODE-14)
 
 With `--no-fail-fast`, the Windows leg reported every failure at once (run 47817485695): 67 of

@@ -1,20 +1,23 @@
 //! What a server says about itself.
 
-use rmcp::model::{Implementation, ProtocolVersion, ServerCapabilities, ServerInfo};
+use rmcp::model::{Implementation, ProtocolVersion, ServerCapabilities, ServerConfig};
 
 /// Builder for a server's `get_info` response.
 ///
-/// # The protocol version is not the default
+/// # The protocol version is pinned, not inherited
 ///
-/// `rmcp::model::ProtocolVersion::LATEST` is **`2025-11-25`**, not the
-/// `2026-07-28` revision this project targets, and `InitializeResult::new`
-/// uses `LATEST`. A server that does not set the version explicitly therefore
-/// advertises the older revision while its documentation claims the newer one.
+/// [`ServerIdentity`] pins `2026-07-28`. Up to rmcp 3.1 that pin was load-bearing:
+/// `ProtocolVersion::LATEST`, which `ServerConfig::new` uses, was `2025-11-25`, so
+/// a server that did not set the version advertised an older revision than its
+/// documentation claimed. From rmcp 3.12, `LATEST` *is* `2026-07-28`. The pin is
+/// kept anyway, so that the version this family claims moves when this file
+/// does, not when the SDK does.
 ///
-/// [`ServerIdentity`] pins `2026-07-28`. That is only the *preferred* version:
-/// rmcp's default `supported_protocol_versions` returns every known revision,
-/// so older clients still negotiate successfully — which they must, since most
-/// deployed clients are on `2025-11-25` or earlier.
+/// It is the *preferred* version, not a floor. A client on a revision with an
+/// `initialize` handshake (`2025-11-25` and earlier, which is most deployed
+/// clients) is answered at its own revision; a `2026-07-28` client probes with
+/// `server/discover`, because that revision is stateless.
+/// `tests/conformance/tests/client_simulation.rs` connects one of each.
 ///
 /// # Example
 ///
@@ -71,11 +74,11 @@ impl ServerIdentity {
     /// a server does not implement is how a client ends up calling a method
     /// that returns `method not found`.
     #[must_use]
-    pub fn into_server_info(self) -> ServerInfo {
+    pub fn into_server_info(self) -> ServerConfig {
         let mut implementation = Implementation::new(self.name, self.version);
         implementation.title = self.title;
 
-        let mut info = ServerInfo::new(ServerCapabilities::builder().enable_tools().build())
+        let mut info = ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(implementation)
             .with_protocol_version(ProtocolVersion::V_2026_07_28);
         info.instructions = self.instructions;
@@ -90,16 +93,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_advertised_version_is_the_one_the_docs_target_not_latest() {
-        // `ProtocolVersion::LATEST` is 2025-11-25 at rmcp 3.1. If this ever
-        // starts matching LATEST it is because the SDK moved, not because the
-        // pin stopped mattering.
+    fn the_advertised_version_is_the_one_the_docs_target() {
+        // Pinned explicitly. It happens to equal `ProtocolVersion::LATEST` from
+        // rmcp 3.12 on; the assertion is on the pin, so an SDK that moves LATEST
+        // again does not move this family's claimed revision with it.
         let info = ServerIdentity::new("t", "0.1.0").into_server_info();
         assert_eq!(info.protocol_version, ProtocolVersion::V_2026_07_28);
-        assert_ne!(
-            ProtocolVersion::LATEST,
-            ProtocolVersion::V_2026_07_28,
-            "the SDK default changed; re-read the pin's justification"
+        assert!(
+            !info.protocol_version.has_initialize(),
+            "the pinned revision is the stateless one; if it gained an initialize \
+             handshake, the client_simulation split between initialize and \
+             server/discover needs re-reading"
         );
     }
 

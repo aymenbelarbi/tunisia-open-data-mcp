@@ -109,8 +109,8 @@ fn zip_bomb() -> Vec<u8> {
     let mut buf = Vec::new();
     {
         let mut w = zip::ZipWriter::new(std::io::Cursor::new(&mut buf));
-        let opts: zip::write::FileOptions<'_, ()> =
-            zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        let opts = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
         w.start_file("xl/worksheets/sheet1.xml", opts).unwrap();
         // 8 MiB of a single repeated byte compresses to almost nothing.
         let chunk = vec![b'A'; 1024 * 1024];
@@ -293,6 +293,16 @@ fn overwrite_the_declared_sizes(archive: &mut [u8], claim: u32) {
 /// file that expands past the budget is refused. Restoring the declared-size check makes
 /// the second half fail while the first still passes, which is exactly the shape the
 /// defect had.
+///
+/// # Two layers since zip 9
+///
+/// zip 9 checks each entry against its declared size while inflating and fails the read
+/// the moment an entry outgrows its claim, so the lying archive is now stopped by zip
+/// ("File is larger than its declared uncompressed size") before this crate's own budget
+/// is reached, and it surfaces as `Malformed`. That is a second, independent defence, not
+/// a replacement: the budget still measures what honest headers declare. So either refusal
+/// passes, provided it is a refusal *about size*: any other error would mean the archive
+/// was rejected for a reason that a cleaner bomb would not trip.
 #[test]
 fn an_archive_that_lies_about_its_size_is_refused_like_one_that_does_not() {
     // Small enough to be quick, far enough past the budget to be unambiguous.
@@ -318,10 +328,15 @@ fn an_archive_that_lies_about_its_size_is_refused_like_one_that_does_not() {
     assert_ne!(lying, honest, "the rewrite changed nothing");
 
     let refused_lying = parse(&lying, TabularFormat::Xlsx, &limits);
+    let refused_for_size = match &refused_lying {
+        Err(TabularError::DecompressionBomb { .. }) => true,
+        Err(TabularError::Malformed { detail, .. }) => detail.contains("declared"),
+        _ => false,
+    };
     assert!(
-        matches!(refused_lying, Err(TabularError::DecompressionBomb { .. })),
-        "the same bytes, declaring 64, were accepted: {refused_lying:?}. The check is \
-         reading the header's claim instead of expanding the entry."
+        refused_for_size,
+        "the same bytes, declaring 64, were not refused for their size: {refused_lying:?}. \
+         The check is reading the header's claim instead of expanding the entry."
     );
 }
 

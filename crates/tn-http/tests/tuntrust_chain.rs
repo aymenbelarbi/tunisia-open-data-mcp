@@ -107,7 +107,7 @@ fn the_verifier_refuses_the_portals_real_chain_with_no_network_involved() {
 
     let verifier = WebPkiServerVerifier::builder_with_provider(
         Arc::new(roots),
-        Arc::new(rustls::crypto::ring::default_provider()),
+        Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
     )
     .build()
     .expect("verifier builds");
@@ -152,7 +152,7 @@ fn verify_with(constraints: Option<&'static [u8]>, host: &str) -> Result<(), rus
         Arc::new(RootCertStore {
             roots: vec![anchor],
         }),
-        Arc::new(rustls::crypto::ring::default_provider()),
+        Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
     )
     .build()
     .expect("verifier builds");

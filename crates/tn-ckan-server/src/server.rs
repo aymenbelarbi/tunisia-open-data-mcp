@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::{Json, Parameters};
-use rmcp::model::ServerInfo;
+use rmcp::model::ServerConfig;
 use rmcp::{ErrorData, ServerHandler, tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -1243,7 +1243,7 @@ impl ServerHandler for CkanMcpServer {
             .map(tn_mcp_common::portable)
     }
 
-    fn get_info(&self) -> ServerInfo {
+    fn get_info(&self) -> ServerConfig {
         ServerIdentity::new(self.name.clone(), env!("CARGO_PKG_VERSION"))
             .with_title("Tunisia open data")
             .with_instructions(INSTRUCTIONS)

@@ -8,7 +8,7 @@
 //!
 //! - **Stateless core.** No hidden per-connection business state. Where a
 //!   workflow needs continuity, mint an explicit handle with a documented
-//!   expiry and require it back on the next call. rmcp 3.1 has machinery for
+//!   expiry and require it back on the next call. rmcp 3.x has machinery for
 //!   exactly this (SEP-2322 multi-round-trip, `CallToolResponse::InputRequired`
 //!   and `requestState`); nothing in this family needs a second round yet, so
 //!   it is deliberately unused. When something does, note that `requestState`
@@ -45,7 +45,8 @@
 //!   Ten tools wrote `unwrap_or(d).clamp(1, m)` by hand, six distinct literal
 //!   pairs; the numbers should differ per tool, the arithmetic should not.
 //! - [`ServerIdentity`] — `get_info`, with the protocol version pinned to
-//!   `2026-07-28`. It has to be set explicitly: rmcp's `LATEST` is `2025-11-25`.
+//!   `2026-07-28`, set explicitly so the claimed revision moves with this crate
+//!   rather than with the SDK.
 
 /// The MCP SDK, re-exported.
 ///

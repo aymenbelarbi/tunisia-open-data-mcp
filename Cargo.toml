@@ -28,9 +28,12 @@ tn-observability = { version = "0.6.0", path = "crates/tn-observability" }
 tn-mcp-remote = { version = "0.6.0", path = "crates/tn-mcp-remote" }
 
 # --- MCP protocol ----------------------------------------------------------
-# rmcp 3.x is stable: 3.0.0 shipped 2026-07-28 alongside the spec revision,
-# 3.1.0 on 2026-07-31. See docs/07-reference/RECON-2026-08.md.
-rmcp = { version = "3.1", default-features = false }
+# rmcp 3.x is stable: 3.0.0 shipped 2026-07-28 alongside the spec revision.
+# 3.12 is the floor because three advisories against earlier 3.x releases
+# (RUSTSEC-2026-0457, -0461, -0462) reach this family, the unbounded tool-schema
+# cache among them; 3.12 also makes `chrono` optional behind a default feature,
+# which `default-features = false` leaves off. See docs/07-reference/RECON-2026-08.md.
+rmcp = { version = "3.12", default-features = false }
 schemars = "1"
 
 # --- runtime ---------------------------------------------------------------
@@ -67,20 +70,24 @@ reqwest = { version = "0.13", default-features = false, features = [
     "json",
     "stream",
 ] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# aws-lc-rs, the provider reqwest already uses: one provider for every profile.
+# `ring` was requested here as well until rustls 0.23.48 deprecated its provider
+# (no post-quantum key exchange); see crates/tn-http/src/tls.rs.
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 # PEM parsing for the pinned Sectigo intermediate. Not `rustls-pemfile`: that
 # crate is unmaintained (RUSTSEC-2025-0134) and its functionality now lives in
 # rustls-pki-types.
 rustls-pki-types = { version = "1.15", features = ["std"] }
-webpki-roots = "1"
 # `serde` so discovered URLs can be cached alongside their metadata.
 url = { version = "2", features = ["serde"] }
 
 # --- file parsing ----------------------------------------------------------
-calamine = "0.36"
+# 0.38: RUSTSEC-2026-0436 (a CFB/OLE2 panic and unbounded allocation on the XLS
+# path) is fixed there, and 0.38 is what moves to zip 9.
+calamine = "0.38"
 # Used directly to inspect a workbook's central directory *before* decompressing it,
 # which is the only way to catch a zip bomb rather than discover it as an OOM.
-zip = { version = "8", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 # PDF text extraction. Added after measuring: 28 of 29 sampled national-catalog
 # PDFs carry a text layer, so extraction reaches them; the one that does not is
 # refused explicitly rather than returned empty. MIT, pure Rust, no C toolchain.

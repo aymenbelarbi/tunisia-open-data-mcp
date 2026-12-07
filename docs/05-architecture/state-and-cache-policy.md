@@ -22,7 +22,7 @@ Two consequences that are easy to get wrong:
 - **A tool call must be answerable on its own.** Anything a follow-up call needs must be in
   the arguments, not in a session.
 - **Where a workflow genuinely needs continuity**, mint an explicit handle with a
-  documented expiry and require it back. rmcp 3.1 provides the mechanism — SEP-2322
+  documented expiry and require it back. rmcp 3.x provides the mechanism — SEP-2322
   multi-round-trip, `CallToolResponse::InputRequired`, and `requestState`. Nothing in this
   family needs it yet, so it is unused. When something does: **`requestState` is echoed
   back by the client verbatim**, so a stateless server that puts meaning in it must verify

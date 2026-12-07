@@ -114,7 +114,9 @@ The 2026-07-28 spec release updated the Tier 1 SDKs in TypeScript, Python, Go, a
 > characterisation above reflects the state during the beta window (`3.0.0-beta.1` through
 > `beta.5`, 2026-07-23 to 2026-07-28) and is now out of date. This project targets
 > `rmcp` 3.1 with features `server`, `macros`, `schemars`, `transport-io` and
-> `transport-streamable-http-server`.
+> `transport-streamable-http-server`. **Updated 2026-12-07:** the workspace now requires
+> `rmcp` 3.12, because three advisories against earlier 3.x releases reach this family
+> (RUSTSEC-2026-0457, -0461, -0462); see `CHANGELOG.md`.
 
 The Rust SDK repository exposes the `rmcp` core crate and associated macros, with async support built around Tokio.[cite:249][cite:253]
 

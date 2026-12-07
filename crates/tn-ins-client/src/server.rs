@@ -22,7 +22,7 @@ use std::sync::Arc;
 use rmcp::ServerHandler;
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::{Json, Parameters};
-use rmcp::model::ServerInfo;
+use rmcp::model::ServerConfig;
 use rmcp::{tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -1134,7 +1134,7 @@ impl ServerHandler for InsMcpServer {
             .map(tn_mcp_common::portable)
     }
 
-    fn get_info(&self) -> ServerInfo {
+    fn get_info(&self) -> ServerConfig {
         ServerIdentity::new("tn-ins-mcp", env!("CARGO_PKG_VERSION"))
             .with_title("Tunisia statistics (INS)")
             .with_instructions(INSTRUCTIONS)

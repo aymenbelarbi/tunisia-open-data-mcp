@@ -46,6 +46,10 @@ use common::{Client, arguments, connect, text_of};
 const REVISIONS: &[ProtocolVersion] = &[
     ProtocolVersion::V_2024_11_05,
     ProtocolVersion::V_2025_06_18,
+    // The newest revision with an `initialize` handshake, and what most
+    // deployed clients speak.
+    ProtocolVersion::V_2025_11_25,
+    // Stateless: connected through `server/discover`, not `initialize`.
     ProtocolVersion::V_2026_07_28,
 ];
 
@@ -80,7 +84,7 @@ async fn every_server_negotiates_down_to_the_first_revision() {
 ///
 /// One function rather than four blocks because `connect` erases the server
 /// type: whatever it is handed, it returns the same
-/// `RunningService<RoleClient, ClientInfo>`. Every test below iterates this, so
+/// `RunningService<RoleClient, ClientConfig>`. Every test below iterates this, so
 /// a fifth server joins the suite by joining this list.
 async fn clients(version: ProtocolVersion) -> Vec<(&'static str, Client)> {
     vec![

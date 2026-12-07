@@ -21,22 +21,22 @@
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
 use rmcp::model::{
-    CallToolRequestParams, CallToolResult, ClientCapabilities, ClientInfo, Implementation,
+    CallToolRequestParams, CallToolResult, ClientCapabilities, ClientConfig, Implementation,
     ProtocolVersion,
 };
-use rmcp::service::{RunningService, ServiceExt as _};
+use rmcp::service::{ClientLifecycleMode, ClientServiceExt as _, RunningService, ServiceExt as _};
 use rmcp::{RoleClient, ServerHandler};
 
 /// The one client type every server ends up behind.
-pub(crate) type Client = RunningService<RoleClient, ClientInfo>;
+pub(crate) type Client = RunningService<RoleClient, ClientConfig>;
 
 /// A client that asks for exactly one revision.
-pub(crate) fn client_asking_for(version: ProtocolVersion) -> ClientInfo {
-    // `ClientInfo` is `#[non_exhaustive]`, so it is built by mutation rather
+pub(crate) fn client_asking_for(version: ProtocolVersion) -> ClientConfig {
+    // `ClientConfig` is `#[non_exhaustive]`, so it is built by mutation rather
     // than by a struct literal — the same reason `serve.rs` builds
     // `StreamableHttpServerConfig` that way. A field added by a future rmcp
     // keeps its own default here instead of failing to compile.
-    let mut info = ClientInfo::new(
+    let mut info = ClientConfig::new(
         ClientCapabilities::default(),
         Implementation::new("conformance-client", "0"),
     );
@@ -56,10 +56,29 @@ where
         }
     });
 
-    client_asking_for(version)
-        .serve(client_io)
-        .await
-        .expect("the handshake completes")
+    // A client on a revision that has `initialize` performs that handshake. A
+    // client on `2026-07-28` or later does not: that revision is stateless, and
+    // a client of it probes with `server/discover` instead. Connecting each the
+    // way a real client of its revision would is the point of this harness; an
+    // `initialize` at `2026-07-28` is answered at the newest revision that still
+    // has one, which says nothing about the stateless path (rmcp 3.2, "keep
+    // initialize on legacy protocol versions").
+    if version.has_initialize() {
+        client_asking_for(version)
+            .serve(client_io)
+            .await
+            .expect("the initialize handshake completes")
+    } else {
+        client_asking_for(version.clone())
+            .serve_with_lifecycle(
+                client_io,
+                ClientLifecycleMode::Discover {
+                    preferred_versions: vec![version],
+                },
+            )
+            .await
+            .expect("server/discover completes")
+    }
 }
 
 /// One string argument, which is all `search` and `fetch` take.

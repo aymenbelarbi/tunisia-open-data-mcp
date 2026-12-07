@@ -347,7 +347,7 @@ fn tuntrust_client_config() -> Result<rustls::ClientConfig, HttpError> {
     };
     Ok(
         rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(
-            rustls::crypto::ring::default_provider(),
+            rustls::crypto::aws_lc_rs::default_provider(),
         ))
         .with_safe_default_protocol_versions()
         .map_err(|e| {
@@ -412,30 +412,25 @@ pub fn pinned_certificate_expiring_soon() -> bool {
 /// rustls' ordinary webpki verifier — narrower than the platform store, not wider, and
 /// the reason is in [`tuntrust_client_config`].
 ///
-/// # The cryptographic provider differs by profile, and both ship
+/// # One cryptographic provider, for every profile
 ///
-/// Not a defect, and not obvious from anywhere else, so it is written down here.
+/// Every profile verifies with **aws-lc-rs**: [`TlsProfile::Pinned`] and
+/// [`TlsProfile::Standard`] through reqwest's rustls backend, and
+/// [`TlsProfile::TunTrust`] because [`tuntrust_client_config`] names it in
+/// `builder_with_provider`.
 ///
-/// The workspace asks for `rustls` with the `ring` feature, and `reqwest`'s `rustls`
-/// feature resolves to `__rustls-aws-lc-rs`. Both providers are therefore in the
-/// dependency graph of every binary — `cargo tree` shows `ring` and `aws-lc-rs` side by
-/// side — and which one verifies a handshake depends on the profile:
+/// Until 2026-12-07 the TunTrust profile used **ring**: the workspace asked for `rustls`
+/// with the `ring` feature while reqwest's resolved to aws-lc-rs, so both providers shipped
+/// in every binary and which one verified a handshake depended on the host. rustls 0.23.48
+/// deprecated `ring::default_provider` (it offers no post-quantum key exchange), and the
+/// split had only ever been an accident of feature resolution, so the workspace now asks for
+/// aws-lc-rs and `ring` is no longer compiled. One provider means one set of advisories to
+/// read, and no cipher-suite difference between agridata and data.gov.tn.
 ///
-/// | Profile | Provider | Why |
-/// |---|---|---|
-/// | [`TlsProfile::TunTrust`] | **ring** | [`tuntrust_client_config`] names it explicitly in `builder_with_provider` |
-/// | [`TlsProfile::Pinned`], [`TlsProfile::Standard`] | **aws-lc-rs** | reqwest's rustls backend, via its own feature resolution |
-///
-/// The explicit `ring` is not decorative. With both rustls provider features enabled,
-/// `ClientConfig::builder()` has no unambiguous default and panics unless a process-wide
-/// provider has been installed; `builder_with_provider` sidesteps that question rather
-/// than depending on link order or on whichever crate installs one first.
-///
-/// The practical consequences, in the order they would bite: a CVE in either provider
-/// affects these binaries, so neither can be dismissed as unused when reading an
-/// advisory; a cipher-suite or protocol difference between them would show up on
-/// agridata and transport but not on data.gov.tn, or the reverse; and the SBOM lists
-/// both, correctly.
+/// The provider is still named explicitly rather than left to `ClientConfig::builder()`,
+/// which panics unless exactly one provider feature is enabled or one has been installed
+/// process-wide. A dependency enabling `ring` again would make that ambiguous, and naming
+/// the provider keeps this code independent of link order.
 ///
 /// Switching to `tls_certs_only` was considered and rejected: it would make trust identical
 /// across platforms, but at the cost of OS trust policy and revocation, and it would break

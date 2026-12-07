@@ -30,7 +30,7 @@ Not "should be" — is, today, in one place each:
 
 | Invariant | Where it lives | What would break it |
 |---|---|---|
-| Protocol version `2026-07-28` | `ServerIdentity` in `tn-mcp-common` | rmcp's `LATEST` is `2025-11-25`; a server that does not set this explicitly advertises the older revision while its docs claim the newer. `identity.rs` asserts the two are not equal. |
+| Protocol version `2026-07-28` | `ServerIdentity` in `tn-mcp-common` | Set explicitly rather than inherited from rmcp's `LATEST`, which was `2025-11-25` until rmcp 3.12, so the claimed revision moves with this repository, not with the SDK. `identity.rs` asserts the pin. |
 | One result envelope, one caveat vocabulary | `ResultEnvelope` and `Caveat` in `tn-mcp-common` | Six variants, each a condition measured in this corpus. A model learns to read caveats once rather than eight phrasings of "approximately". |
 | One error taxonomy | `ToolErrorKind` in `tn-mcp-common` | Nine kinds, each with a retryability answer, so a client can decide what to do without parsing prose. |
 | One instrumented dispatch | `tn_mcp_common::dispatch` | Every tool call gets metrics, a `call_id` span, and a response-byte budget. A server that bypassed it shipped without any of the three — that is what §0 of #56 was. |
