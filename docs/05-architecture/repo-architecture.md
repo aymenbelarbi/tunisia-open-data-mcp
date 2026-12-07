@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-8 scripts, 7 workflows, 21 conformance suites.
+9 scripts, 7 workflows, 22 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -200,6 +200,7 @@ tests/
         ├── derived_docs_refusal.rs
         ├── documented_counts.rs
         ├── documented_tree.rs
+        ├── drift_report.rs
         ├── instrumentation.rs
         ├── live_gating.rs
         ├── one_implementation.rs
@@ -258,6 +259,7 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 | `check-docs.sh` | Validate the documentation tree. |
 | `check-release-tag.sh` | Answer what release.yml asks about a version: taggable, its notes, its kind. |
 | `ci-local.sh` | Run, on this machine, the steps CI runs: every `run:` step of |
+| `drift-unreachable.sh` | Lists the portal hosts a portal-drift log shows as unreachable, one per line. |
 | `merge-sbom.sh` | Merge the per-crate CycloneDX documents into one that covers the whole archive. |
 | `package-release.sh` | Build and archive the release binaries for one target. |
 | `readme-for-archive.sh` | Rewrite README.md for the copy that ships *inside* a release archive. |

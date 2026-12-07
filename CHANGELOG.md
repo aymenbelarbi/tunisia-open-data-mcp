@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Fixed — the drift report called a portal unreachable when it had answered (CI-04, TOOL-01)
+
+`portal-drift.yml` found unreachable hosts by grepping its log for `contacting <host>` or
+`from <host>`. The `from` half matched the *success* caveat
+`Fetched from www.openculture.gov.tn over plain HTTP`, so openculture was reported unreachable
+on runs where all nine of its pinned resources validated, and #66 was opened on it. Two other
+messages that mean "the host answered", a response over the size cap and a page that was not
+UTF-8, would have produced the same false report. The extraction is now
+`scripts/drift-unreachable.sh`, which counts only `transport failure contacting <host>`.
+`tests/conformance/tests/drift_report.rs` runs it against a fixture log holding every one of
+those line shapes, under the BSD shim as well, and checks that the workflow calls the script.
+Restoring the old pattern reports four hosts where one was unreachable.
+
 ### Added — guards that keep the closed advisories closed (SEC-06, SEC-19, CODE-21)
 
 `tests/conformance/tests/security_floors.rs` fails `cargo test` if `Cargo.lock` goes back

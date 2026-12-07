@@ -175,8 +175,12 @@ jobs:
         if: always()
         run: |
           set -uo pipefail
-          UNREACHABLE=$(grep -oE '(contacting|from) [a-z0-9.-]+\.(tn|gov\.tn)' drift.log \
-            | awk '{print $2}' | sort -u || true)
+          # scripts/drift-unreachable.sh, not an inline grep: the inline pattern
+          # also accepted "from <host>", which matched the *success* caveat
+          # `Fetched from <host> over plain HTTP`, so openculture was reported
+          # unreachable on runs where all nine of its resources validated (CI-04).
+          # The script is held to a fixture log by tests/conformance/tests/drift_report.rs.
+          UNREACHABLE=$(./scripts/drift-unreachable.sh drift.log || true)
           if [ -n "$UNREACHABLE" ]; then
             echo "Portals that did not answer:"
             echo "$UNREACHABLE" | sed 's/^/  /'
