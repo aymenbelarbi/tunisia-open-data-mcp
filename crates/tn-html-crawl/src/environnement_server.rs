@@ -293,8 +293,11 @@ impl EnvironnementMcpServer {
                 let bytes = client.download(&url).await.map_err(to_failure)?;
                 // Both arms produce a `ToolFailure`: the download via
                 // `to_failure`, the parse via tn-tabular's `mcp` feature.
-                tn_tabular::parse(&bytes, TabularFormat::Xlsx, &parse_with)
-                    .map_err(ToolFailure::from)
+                tn_mcp_common::off_the_workers("parsing the workbook", move || {
+                    tn_tabular::parse(&bytes, TabularFormat::Xlsx, &parse_with)
+                        .map_err(ToolFailure::from)
+                })
+                .await
             })
             .await?;
 

@@ -12,6 +12,8 @@ authors.workspace = true
 # `FutureExt::catch_unwind`, so a tool that panics is answered rather than abandoned.
 # Already a workspace dependency (tn-http), so no new crate enters the tree.
 futures.workspace = true
+# The blocking pool, a semaphore and a timeout, for `blocking::off_the_workers`.
+tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
 rmcp = { workspace = true, features = ["server", "macros", "schemars"] }
 schemars.workspace = true
 serde.workspace = true
@@ -27,6 +29,9 @@ thiserror.workspace = true
 tn-mcp-security.workspace = true
 tn-observability.workspace = true
 tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }
 
 [lints]
 workspace = true

@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+### Fixed — parsing no longer holds the async workers, and a call stops when cancelled or too slow (SEC-08, CODE-03, CODE-07)
+
+Every parser this family runs on portal bytes is synchronous: calamine, csv, lopdf, pdf-extract
+and scraper. Each ran inline in an `async fn` and held a Tokio worker for the whole parse. In a
+release build the audit measured 3.04 s for its sparse workbook and 3.49 s for a 1.5 MB PDF.
+The five call sites that parse portal files or pages per call now go through
+`tn_mcp_common::off_the_workers`: the two spreadsheet reads, the PDF read, and the interior
+ministry's listing and dataset pages. It runs the parse on the blocking pool with at most
+two at a time. It answers `budget_exceeded` after 30 s, counting time spent waiting for a
+slot. A parser panic becomes `unsupported_resource`. A thread cannot be killed, so an
+abandoned parse keeps its slot until it actually ends. That bounds how many can pile up, and
+the documents now say so. A guard in `one_implementation.rs` fails if any of those parsers is
+called outside the helper. Unwrapping the interior listing call makes it name the line. The
+environment ministry's single discovery page is still parsed inline in the client layer: it
+is one fixed page, not a file chosen by the caller.
+
+`dispatch` now races each call against the client's cancellation and a deadline, and drops
+the loser. rmcp cancels a request's token when the client sends `notifications/cancelled`,
+but it never drops the handler. Until now a cancelled call ran to its end, downloads and
+parses included, for a client that had gone. The deadline, `TOOL_DEADLINE`, is ten minutes, a
+backstop rather than a promise. One portal request may take five minutes under the retry
+policy (five attempts of up to 60 s), so a shorter deadline would refuse calls that policy
+allows. The value a client can rely on is an owner decision (#68). A call past the deadline
+is a `portal_unavailable` tool error the model can read.
+
+Each new test was run with the defect restored. In `tn-mcp-common`, a 10 ms timer on a
+one-worker runtime fires on time while a 1.5 s parse runs, and took 1.50 s with the parse on
+the async worker. Slow parses are abandoned, a panic returns its slot, and an abandoned parse
+holds its slot until it stops. In `instrumentation.rs`, the test server uses a one-second
+deadline. A ten-second call is answered as too slow, after 10.0 s with the deadline arm
+disabled. A call the client abandons at 200 ms is dropped well inside the deadline, and kept
+running with the cancellation arm disabled.
+
 ### Security — a PDF can no longer abort the server (SEC-02, CODE-02, CODE-20)
 
 `read_pdf_resource` handed the bytes to pdf-extract, which hands them to lopdf. lopdf inflates
@@ -51,8 +84,8 @@ asserts the audit's threshold, under 300 MB.
 
 `lopdf`, `flate2` and `weezl` become direct dependencies of `tn-tabular`. All three were already
 in `Cargo.lock` through pdf-extract, and the lockfile gains three edges and no new crate. CPU
-time is still not bounded: pdf-extract decodes a form again each time it is drawn. That
-needs a per-call deadline, which is open in #70 and recorded in `KNOWN-LIMITATIONS.md`.
+time is not bounded by this change: pdf-extract decodes a form again each time it is drawn.
+The next entry bounds it for the caller.
 
 ### Fixed — a tool that panics is answered instead of abandoned (CODE-05)
 

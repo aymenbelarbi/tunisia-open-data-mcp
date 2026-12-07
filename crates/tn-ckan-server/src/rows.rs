@@ -417,7 +417,10 @@ pub async fn read_tabular(
     let table = cache
         .get_or_refresh(&key, || async move {
             let bytes = download(&fetch_from).await?;
-            tn_tabular::parse(&bytes, format, &parse_with).map_err(ToolFailure::from)
+            tn_mcp_common::off_the_workers("parsing the spreadsheet", move || {
+                tn_tabular::parse(&bytes, format, &parse_with).map_err(ToolFailure::from)
+            })
+            .await
         })
         .await?;
 
@@ -562,19 +565,23 @@ pub async fn read_pdf(
 
     let bytes = download(&url).await?;
     let limits = IngestLimits::default().with_max_rows(pages);
-    let text = tn_tabular::extract_pdf_text(&bytes, &limits).map_err(|e| {
-        // Every one of these is a fact about the document, not a fault in the
-        // request — including the scanned-image case, which is why it reaches
-        // the model as readable text rather than an opaque protocol error. A
-        // document that would expand past the budget is a budget refusal, as
-        // the same thing is for a spreadsheet.
-        let kind = match e {
-            tn_tabular::PdfError::DecompressionBomb { .. } => ToolErrorKind::BudgetExceeded,
-            _ => ToolErrorKind::UnsupportedResource,
-        };
-        ToolFailure::new(kind, e.to_string())
-            .suggesting(format!("The file itself is at {}.", redact_url(&url)))
-    })?;
+    let file_at = redact_url(&url);
+    let text = tn_mcp_common::off_the_workers("reading the PDF", move || {
+        tn_tabular::extract_pdf_text(&bytes, &limits).map_err(|e| {
+            // Every one of these is a fact about the document, not a fault in the
+            // request — including the scanned-image case, which is why it reaches
+            // the model as readable text rather than an opaque protocol error. A
+            // document that would expand past the budget is a budget refusal, as
+            // the same thing is for a spreadsheet.
+            let kind = match e {
+                tn_tabular::PdfError::DecompressionBomb { .. } => ToolErrorKind::BudgetExceeded,
+                _ => ToolErrorKind::UnsupportedResource,
+            };
+            ToolFailure::new(kind, e.to_string())
+                .suggesting(format!("The file itself is at {file_at}."))
+        })
+    })
+    .await?;
 
     let mut caveats = Vec::new();
     if text.truncated {

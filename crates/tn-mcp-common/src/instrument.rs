@@ -46,6 +46,23 @@
 //! have. So the unwind stops here, once, and becomes an
 //! [`ToolErrorKind::Internal`] failure, which is a bug in this process and is
 //! logged at `error`.
+//!
+//! # Why the call races a deadline and the client's cancellation
+//!
+//! rmcp cancels a request's token when the client sends
+//! `notifications/cancelled`, but it never drops the handler: a cancelled call
+//! ran to its end, downloads and parses included, for a client that had gone
+//! (CODE-07). Nothing bounded a call that never ended either. So the call is
+//! raced against both, and the losing future is dropped, which drops whatever
+//! it was waiting on.
+//!
+//! The deadline is [`TOOL_DEADLINE`], ten minutes: a backstop, not a promise.
+//! One portal request may take five minutes under the retry policy (five
+//! attempts of up to 60 s), so a shorter deadline would refuse calls the policy
+//! allows. What a client can rely on is an owner decision (#68); lowering it
+//! means lowering the retry policy with it.
+
+use std::time::Duration;
 
 use futures::FutureExt as _;
 use rmcp::ErrorData;
@@ -82,6 +99,27 @@ pub async fn dispatch<S>(
 where
     S: Send + Sync + 'static,
 {
+    dispatch_within(server, metrics, router, context, TOOL_DEADLINE).await
+}
+
+/// The longest a tool call runs before it is answered as too slow. See the module docs.
+pub const TOOL_DEADLINE: Duration = Duration::from_secs(600);
+
+/// [`dispatch`] with the deadline as a parameter, for tests that cannot wait ten minutes.
+///
+/// # Errors
+///
+/// As [`dispatch`].
+pub async fn dispatch_within<S>(
+    server: &str,
+    metrics: &Metrics,
+    router: &ToolRouter<S>,
+    context: ToolCallContext<'_, S>,
+    deadline: Duration,
+) -> Result<CallToolResponse, ErrorData>
+where
+    S: Send + Sync + 'static,
+{
     let tool = context.name().to_owned();
     // Asked *before* dispatch, and used to keep unrecognised names out of the
     // metrics map — see `Metrics::record_call`. A caller looping over random
@@ -92,12 +130,26 @@ where
     let span = tool_call_span(server, &tool, call);
     let started = std::time::Instant::now();
 
+    let cancelled = context.request_context.ct.clone();
     // `AssertUnwindSafe` is sound here because nothing observes the call's state
     // after a panic: the future is dropped, and the response is built fresh.
-    let result = std::panic::AssertUnwindSafe(router.call(context).instrument(span.clone()))
-        .catch_unwind()
-        .await
-        .unwrap_or_else(|payload| panicked(&tool, payload.as_ref(), &span));
+    let call =
+        std::panic::AssertUnwindSafe(router.call(context).instrument(span.clone())).catch_unwind();
+    let result = tokio::select! {
+        // A client that has said it no longer wants the answer is not made to
+        // wait for it, and neither is anything the call was doing.
+        biased;
+        () = cancelled.cancelled() => {
+            let _entered = span.enter();
+            tracing::info!("tool call cancelled by the client; its work was dropped");
+            Err(ErrorData::internal_error(
+                format!("the call to `{tool}` was cancelled by the client"),
+                None,
+            ))
+        }
+        () = tokio::time::sleep(deadline) => too_slow(&tool, deadline),
+        caught = call => caught.unwrap_or_else(|payload| panicked(&tool, payload.as_ref(), &span)),
+    };
     // Before the outcome is classified, so a refused oversize result is counted
     // as the tool error it becomes rather than as the success it was.
     let result = within_budget(result, &tool, &Budget::default());
@@ -120,6 +172,22 @@ where
     }
 
     result
+}
+
+/// The answer to a tool call that outran the deadline: a tool error the model can read.
+fn too_slow(tool: &str, deadline: Duration) -> Result<CallToolResponse, ErrorData> {
+    ToolFailure::new(
+        ToolErrorKind::PortalUnavailable,
+        format!(
+            "`{tool}` did not finish within {} s and was stopped",
+            deadline.as_secs()
+        ),
+    )
+    .suggesting(
+        "A portal is answering very slowly. Try again later, or ask for less: fewer rows, \
+         one portal rather than several.",
+    )
+    .into_tool_response()
 }
 
 /// The answer to a tool call whose future panicked.

@@ -307,3 +307,81 @@ fn no_tool_reads_a_cache_without_offering_to_refresh_it() {
 const fn american_colon() -> char {
     ':'
 }
+
+/// The synchronous parsers that read portal bytes, as a tool layer calls them.
+///
+/// Each is called from an `async fn` somewhere, and each holds the thread it runs on for as
+/// long as the file takes: 3.04 s for the audit's sparse workbook, 3.49 s for a 1.5 MB PDF.
+const PARSERS: &[&str] = &[
+    "tn_tabular::parse(",
+    "tn_tabular::extract_pdf_text(",
+    "parse_listing(",
+    "parse_detail_in(",
+];
+
+/// Where those parsers are defined: calls inside these files are the parsers themselves
+/// and their synchronous wrappers, not tool code on a worker.
+const PARSERS_DEFINED_IN: &[&str] = &[
+    "crates/tn-tabular/",
+    "crates/tn-html-crawl/src/interieur.rs",
+];
+
+/// Every parse of portal bytes runs through `tn_mcp_common::off_the_workers`.
+///
+/// Until 2026-12-07 every one of them ran inline on a Tokio worker (SEC-08, CODE-03). The
+/// helper moves the parse to the blocking pool, bounds how many run at once, and abandons
+/// one that passes its deadline. That only holds if every call site uses it, so each call
+/// must sit inside an `off_the_workers(` in the same function, a few lines above it.
+#[test]
+fn every_parse_of_portal_bytes_runs_off_the_workers() {
+    let root = root();
+    let mut files = Vec::new();
+    rust_sources(&root, &mut files);
+    let mut checked = 0_usize;
+    let mut unwrapped = Vec::new();
+    for file in &files {
+        let path = tn_conformance::relative(file, &root);
+        if path.starts_with("tests/")
+            || path.contains("/tests/")
+            || PARSERS_DEFINED_IN.iter().any(|d| path.starts_with(d))
+        {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        // The code a server runs, not its unit tests.
+        let code = text.split("#[cfg(test)]").next().unwrap_or(&text);
+        for parser in PARSERS {
+            for (at, _) in code.match_indices(parser) {
+                let line_start = code[..at].rfind('\n').map_or(0, |i| i + 1);
+                let line_end = code[at..].find('\n').map_or(code.len(), |i| at + i);
+                let line = &code[line_start..line_end];
+                let trimmed = line.trim_start();
+                if trimmed.starts_with("//") || line.contains("fn ") {
+                    continue;
+                }
+                checked += 1;
+                let wrapped = code[..at].rfind("off_the_workers(").is_some_and(|w| {
+                    let between = &code[w..at];
+                    at - w < 400 && !between.contains("fn ")
+                });
+                if !wrapped {
+                    let number = code[..at].lines().count();
+                    unwrapped.push(format!("{path}:{number}: `{}`", line.trim()));
+                }
+            }
+        }
+    }
+    assert!(
+        checked >= 5,
+        "found {checked} parse calls in the servers; there are at least five, so the scan is \
+         broken rather than the tree clean"
+    );
+    assert!(
+        unwrapped.is_empty(),
+        "these parse portal bytes on an async worker; wrap them in \
+         tn_mcp_common::off_the_workers:\n{}",
+        unwrapped.join("\n")
+    );
+}

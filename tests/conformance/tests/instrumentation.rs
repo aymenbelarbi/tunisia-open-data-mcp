@@ -131,10 +131,35 @@ mod bloat {
             Json("x".to_owned())
         }
 
+        /// A call that would take ten seconds, against the one-second deadline below.
+        #[tool(name = "outlast_the_deadline", description = "Sleeps ten seconds.")]
+        pub(crate) async fn outlast_the_deadline(&self) -> Json<String> {
+            let _flag = SetOnDrop(&super::DEADLINE_CALL_DROPPED);
+            tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+            Json("finished".to_owned())
+        }
+
+        /// A call the client will give up on before the deadline.
+        #[tool(name = "wait_to_be_cancelled", description = "Sleeps ten seconds.")]
+        pub(crate) async fn wait_to_be_cancelled(&self) -> Json<String> {
+            let _flag = SetOnDrop(&super::CANCELLED_CALL_DROPPED);
+            tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+            Json("finished".to_owned())
+        }
+
         /// A tool with a bug in it: it panics, as a parser on a hostile file can.
         #[tool(name = "panic_on_purpose", description = "Panics.")]
         pub(crate) async fn panic_on_purpose(&self) -> Json<String> {
             panic!("a bug in a tool, standing in for a parser that panicked on a file")
+        }
+    }
+
+    /// Sets its flag when the future holding it is dropped, finished or not.
+    struct SetOnDrop(&'static std::sync::atomic::AtomicBool);
+
+    impl Drop for SetOnDrop {
+        fn drop(&mut self) {
+            self.0.store(true, std::sync::atomic::Ordering::SeqCst);
         }
     }
 
@@ -145,7 +170,15 @@ mod bloat {
             context: rmcp::service::RequestContext<rmcp::RoleServer>,
         ) -> Result<rmcp::model::CallToolResponse, rmcp::ErrorData> {
             let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
-            tn_mcp_common::dispatch("tn-bloat", &self.metrics, &self.tool_router, call).await
+            // One second rather than ten minutes, so the deadline test runs in one.
+            tn_mcp_common::dispatch_within(
+                "tn-bloat",
+                &self.metrics,
+                &self.tool_router,
+                call,
+                std::time::Duration::from_secs(1),
+            )
+            .await
         }
     }
 }
@@ -215,6 +248,75 @@ async fn a_result_inside_the_budget_is_untouched_by_the_same_path() {
     let stats = stats(&metrics, "return_a_little");
     assert_eq!(stats.ok, 1);
     assert_eq!(stats.tool_errors, 0);
+
+    client.cancel().await.ok();
+}
+
+static DEADLINE_CALL_DROPPED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+static CANCELLED_CALL_DROPPED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// A call past the deadline is answered as a tool error, and its work is dropped.
+///
+/// Before CODE-07 nothing bounded a call: one that never finished held its request open
+/// for ever. The deadline here is one second; the family's is ten minutes.
+#[tokio::test]
+async fn a_call_past_its_deadline_is_answered_and_stopped() {
+    let metrics = Arc::new(Metrics::new());
+    let client = connect_bloat(Arc::clone(&metrics)).await;
+
+    let started = std::time::Instant::now();
+    let result = call(&client, "outlast_the_deadline", serde_json::Map::new())
+        .await
+        .expect("a deadline is a tool error, so it arrives as Ok");
+    let elapsed = started.elapsed();
+    assert!(
+        elapsed < std::time::Duration::from_millis(2500),
+        "answered after {elapsed:?}"
+    );
+    assert_eq!(result.is_error, Some(true));
+    let payload = result.structured_content.expect("structured");
+    assert_eq!(
+        payload.get("error").and_then(serde_json::Value::as_str),
+        Some("portal_unavailable"),
+        "{payload}"
+    );
+    assert!(
+        DEADLINE_CALL_DROPPED.load(std::sync::atomic::Ordering::SeqCst),
+        "the call was answered but its work kept running"
+    );
+    assert_eq!(stats(&metrics, "outlast_the_deadline").tool_errors, 1);
+
+    client.cancel().await.ok();
+}
+
+/// A call the client cancels stops: its future is dropped, not run to the end.
+///
+/// rmcp cancels the request's token but does not drop the handler, so before CODE-07 a
+/// cancelled call ran on for a client that had gone. rmcp's client sends
+/// `notifications/cancelled` when a call's future is dropped, which the timeout does here.
+#[tokio::test]
+async fn a_call_the_client_cancels_is_dropped() {
+    let metrics = Arc::new(Metrics::new());
+    let client = connect_bloat(Arc::clone(&metrics)).await;
+
+    let abandoned = tokio::time::timeout(
+        std::time::Duration::from_millis(200),
+        call(&client, "wait_to_be_cancelled", serde_json::Map::new()),
+    )
+    .await;
+    assert!(abandoned.is_err(), "the client gave up first");
+
+    // Well inside the one-second deadline, so only the cancellation can explain a drop.
+    let started = std::time::Instant::now();
+    while !CANCELLED_CALL_DROPPED.load(std::sync::atomic::Ordering::SeqCst) {
+        assert!(
+            started.elapsed() < std::time::Duration::from_millis(600),
+            "the server kept running a call its client had cancelled"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
 
     client.cancel().await.ok();
 }

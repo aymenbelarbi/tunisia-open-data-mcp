@@ -576,7 +576,12 @@ impl InterieurMcpServer {
                         // size it had when page one loaded.
                         pages = stated.div_ceil(ROWS_PER_PAGE).min(MAX_LISTING_PAGES);
                     }
-                    all.extend(parse_listing(&html).map_err(to_failure)?);
+                    all.extend(
+                        tn_mcp_common::off_the_workers("parsing a listing page", move || {
+                            parse_listing(&html).map_err(to_failure)
+                        })
+                        .await?,
+                    );
                 }
                 Ok::<_, ToolFailure>(all)
             })
@@ -629,7 +634,11 @@ impl InterieurMcpServer {
             .await?;
 
         let base = InterieurClient::base().map_err(to_failure)?;
-        let parsed = parse_detail_in(&cached.value, slug, &base, locale).map_err(to_failure)?;
+        let (page, slug_owned) = (cached.value.clone(), slug.to_owned());
+        let parsed = tn_mcp_common::off_the_workers("parsing a dataset page", move || {
+            parse_detail_in(&page, &slug_owned, &base, locale).map_err(to_failure)
+        })
+        .await?;
         Ok((parsed, cached.freshness.stale_age()))
     }
 

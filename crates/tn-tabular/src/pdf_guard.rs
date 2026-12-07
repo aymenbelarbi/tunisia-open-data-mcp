@@ -50,8 +50,9 @@
 //!
 //! CPU time. pdf-extract decodes a form again every time it is drawn, and lopdf re-inflates
 //! an object stream for each compressed object it resolves while loading. Memory stays
-//! within the budget for each of those; the number of repetitions does not. That needs a
-//! deadline on the call, not a byte budget.
+//! within the budget for each of those; the number of repetitions does not. Time is the
+//! caller's concern: `tn_mcp_common::off_the_workers` runs this on the blocking pool and
+//! abandons it after its deadline.
 
 use std::io::Write;
 

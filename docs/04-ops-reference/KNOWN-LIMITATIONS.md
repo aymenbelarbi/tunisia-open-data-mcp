@@ -186,9 +186,13 @@ How many real portal PDFs fall in the third group is **not measured**: the 29-fi
 predates the check, and the national catalog's certificate chain stopped a re-measurement
 on 2026-12-07. Re-run `pdf_survey` (see above) to count them.
 
-What is still not bounded is **CPU time**. pdf-extract decodes a form again each time it is
-drawn, so a file can spend minutes inside the memory budget. That needs a deadline on each
-call, which is open in #70.
+**CPU time is bounded for the caller, not for the process.** pdf-extract decodes a form again
+each time it is drawn, so a file can spend minutes inside the memory budget. Every parse runs
+on the blocking pool, two at a time, and the caller is answered after 30 s
+(`tn_mcp_common::off_the_workers`). A thread cannot be killed, though: the abandoned parse
+runs on, holding one of the two slots, until it ends. While both slots are held, other reads
+are refused after the same 30 s with a message saying so. Ending it outright needs a separate
+process, an owner decision (#68).
 
 ### Most of the national catalog is not row-queryable
 Only **192 of 5,157 resources (3.7%)** on data.gov.tn are `datastore_active` — every resource, enumerated 2026-08-17, superseding a 971-resource sample that read 7.5%. The

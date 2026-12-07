@@ -45,8 +45,8 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 > [roadmap](../../issues/67). The first step, CI green on Linux, macOS and Windows with the
 > security advisories cleared ([M7](../../issues/69)), was reached at commit `9185209`. Next is
 > a server that a hostile file cannot take down ([M8](../../issues/70)): the workbooks and
-> PDFs that aborted it are now refused before they are parsed. A deadline on each call and
-> parsing off the async workers remain. Whether Actions
+> PDFs that aborted it are now refused before they are parsed, and parsing runs off the async
+> workers with a deadline. Fuzzing the parsers remains. Whether Actions
 > runners are available is not written here: it changed four times in three months, and every
 > dated sentence about it went false. The Actions tab is the record, and
 > [`after-pushing.md`](docs/06-runbooks/after-pushing.md) is how to read it.
@@ -1063,6 +1063,7 @@ and Windows test legs still need a CI runner.
 | Edition | 2024, resolver 3 |
 | Lints | `unsafe_code = "forbid"`; `unwrap_used`, `expect_used`, `panic`, `indexing_slicing` denied in production code |
 | Panics | Denied by those lints here, but a dependency can still panic on a hostile file. A tool call that panics is caught at dispatch and answered as an internal error, never left unanswered |
+| Time | Parsers run on the blocking pool, two at a time, and a parse is abandoned after 30 s. A call the client cancels is stopped, and any call is stopped after 10 minutes |
 | Protocol | MCP revision **2026-07-28** via `rmcp` 3.12; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover` |
 | Layout | 11 library crates in `crates/`, 8 binaries in `servers/`, conformance suite in `tests/conformance/` |
 
