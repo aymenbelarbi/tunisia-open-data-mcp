@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Security — a `Retry-After` date can no longer pin a thread for hours (CODE-04)
+
+A 429's `Retry-After` may be an HTTP date, and the conversion to seconds summed the days of
+every year from 1970 to the one the server wrote. The year is the server's to choose:
+`Wed, 21 Oct 99999999999999 07:28:00 GMT` was about 10^14 iterations on a Tokio worker, from
+one response. The test for it did not finish in 30 seconds on the old code. The year is now
+held to RFC 9110's four digits (1970 to 9999), and the day count is closed-form
+(Hinnant's `days_from_civil`), checked against counting on every first of the month from 1970
+to 2400. The same change stops `31 Feb` and `29 Feb 2026` being accepted as dates. Before,
+any day up to 31 passed in any month, and the wait was computed from a date the portal never
+wrote.
+
 ### Security — a 1.5 KB workbook no longer aborts the server (SEC-01, CODE-01)
 
 XLSX sheets were read with calamine's `worksheet_range`, which allocates the dense bounding

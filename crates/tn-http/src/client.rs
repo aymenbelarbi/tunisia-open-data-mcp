@@ -562,6 +562,14 @@ fn parse_retry_after(value: &str) -> Option<Duration> {
 /// RFC 9110 form is accepted — the two obsolete forms are not worth the surface, and an
 /// unparsed value is reported as unparsed rather than guessed at, which is the whole
 /// point of the change.
+///
+/// # The portal writes this header, so it is bounded before it is computed
+///
+/// The year is the server's to choose, and the conversion used to sum the days of every
+/// year from 1970 to it: `99999999999999` was a loop of about 10^14 iterations on a Tokio
+/// worker (CODE-04). The year is now held to RFC 9110's four digits, at most 9999, the day
+/// to the length of its month, and the day count is [`days_from_civil`], which costs the
+/// same for every date.
 fn httpdate_to_unix(value: &str) -> Option<u64> {
     const MONTHS: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -581,27 +589,46 @@ fn httpdate_to_unix(value: &str) -> Option<u64> {
     let hour: u64 = hms.next()?.parse().ok()?;
     let minute: u64 = hms.next()?.parse().ok()?;
     let second: u64 = hms.next()?.parse().ok()?;
-    if hour > 23 || minute > 59 || second > 60 || day == 0 || day > 31 || year < 1970 {
+    if hour > 23 || minute > 59 || second > 60 || !(1970..=9999).contains(&year) {
         return None;
     }
-
-    // Days from the epoch to the start of `year`, then to the start of `month`.
-    let leap = |y: u64| (y.is_multiple_of(4) && !y.is_multiple_of(100)) || y.is_multiple_of(400);
-    let mut days = 0_u64;
-    for y in 1970..year {
-        days += if leap(y) { 366 } else { 365 };
+    if day == 0 || day > days_in_month(year, month)? {
+        return None;
     }
-    const LENGTHS: [u64; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    for m in 1..month {
-        days += LENGTHS
-            .get(usize::try_from(m).ok()?.checked_sub(1)?)
-            .copied()?;
-        if m == 2 && leap(year) {
-            days += 1;
-        }
-    }
-    days += day - 1;
+    let days = days_from_civil(year, month, day);
     Some(((days * 24 + hour) * 60 + minute) * 60 + second)
+}
+
+/// Whether `year` is a Gregorian leap year.
+fn is_leap(year: u64) -> bool {
+    (year.is_multiple_of(4) && !year.is_multiple_of(100)) || year.is_multiple_of(400)
+}
+
+/// How many days `month` (1 to 12) has in `year`.
+fn days_in_month(year: u64, month: u64) -> Option<u64> {
+    const LENGTHS: [u64; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    let length = *LENGTHS.get(usize::try_from(month.checked_sub(1)?).ok()?)?;
+    Some(if month == 2 && is_leap(year) {
+        length + 1
+    } else {
+        length
+    })
+}
+
+/// Days from 1970-01-01 to a date on or after it, in constant time.
+///
+/// Howard Hinnant's `days_from_civil`, restricted to years from 1970, where every
+/// intermediate value is non-negative and unsigned arithmetic is exact. The year is
+/// counted from March, so the leap day falls at the end of a year and needs no special
+/// case: 719,468 is the day number of 1970-01-01 in that count.
+fn days_from_civil(year: u64, month: u64, day: u64) -> u64 {
+    let year = if month <= 2 { year - 1 } else { year };
+    let era = year / 400;
+    let year_of_era = year - era * 400;
+    let month_from_march = if month > 2 { month - 3 } else { month + 9 };
+    let day_of_year = (153 * month_from_march + 2) / 5 + day - 1;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    era * 146_097 + day_of_era - 719_468
 }
 
 #[cfg(test)]
@@ -696,5 +723,67 @@ mod excerpt_tests {
         assert_eq!(httpdate_to_unix("Wed, 21 Oct 2026 25:00:00 GMT"), None);
         assert_eq!(httpdate_to_unix("Wed, 21 Oct 2026 07:28:00 CET"), None);
         assert_eq!(httpdate_to_unix("nonsense"), None);
+    }
+
+    /// A portal chooses the year, so the year cannot choose how long parsing takes.
+    ///
+    /// The conversion summed the days of every year from 1970 to the one given. The
+    /// header is the server's to write, and `Wed, 21 Oct 99999999999999 07:28:00 GMT`
+    /// made that a loop of about 10^14 iterations on a Tokio worker: hours of one thread,
+    /// from one response (CODE-04). The year is now bounded at 9999, where RFC 9110's
+    /// four-digit year ends, and the day count is closed-form.
+    #[test]
+    fn an_absurd_retry_after_year_is_rejected_in_constant_time() {
+        let started = std::time::Instant::now();
+        for value in [
+            "Wed, 21 Oct 99999999999999 07:28:00 GMT",
+            "Wed, 21 Oct 18446744073709551615 07:28:00 GMT",
+            "Wed, 21 Oct 10000 07:28:00 GMT",
+        ] {
+            assert_eq!(parse_retry_after(value), None, "{value}");
+        }
+        assert!(
+            started.elapsed() < Duration::from_millis(50),
+            "three absurd years took {:?}",
+            started.elapsed()
+        );
+        // The last year a four-digit field can name still parses, and to the right second:
+        // 9999-12-31T23:59:59Z is 253,402,300,799 seconds after the epoch.
+        assert_eq!(
+            httpdate_to_unix("Fri, 31 Dec 9999 23:59:59 GMT"),
+            Some(253_402_300_799)
+        );
+    }
+
+    /// The closed form agrees with counting, on every first of the month for 431 years.
+    ///
+    /// Counting is the definition, so it is the oracle: 1970 to 2400 crosses the century
+    /// rule (2100, 2200, 2300 are not leap years) and the 400-year rule (2000 and 2400
+    /// are), which is where a closed form goes wrong if it goes wrong at all.
+    #[test]
+    fn the_day_count_agrees_with_counting_from_1970_to_2400() {
+        let mut counted = 0_u64;
+        for year in 1970..=2400 {
+            for month in 1..=12 {
+                assert_eq!(
+                    days_from_civil(year, month, 1),
+                    counted,
+                    "{year}-{month:02}-01"
+                );
+                counted += days_in_month(year, month).expect("a real month");
+            }
+        }
+    }
+
+    /// A day the month does not have is not a date.
+    ///
+    /// The old conversion accepted any day up to 31 in any month, so `31 Feb` became
+    /// 3 March and the wait was computed from a date the portal never wrote.
+    #[test]
+    fn a_day_past_the_end_of_its_month_is_not_a_date() {
+        assert_eq!(httpdate_to_unix("Tue, 31 Feb 2026 00:00:00 GMT"), None);
+        assert_eq!(httpdate_to_unix("Sun, 29 Feb 2026 00:00:00 GMT"), None);
+        assert_eq!(httpdate_to_unix("Thu, 31 Apr 2026 00:00:00 GMT"), None);
+        assert!(httpdate_to_unix("Sat, 29 Feb 2000 00:00:00 GMT").is_some());
     }
 }
