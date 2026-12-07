@@ -36,7 +36,18 @@
 //! politely declines to apply is not a limit. The rule that remains is
 //! narrower and still holds — **nothing here converts one kind of failure into
 //! another.** Errors pass through untouched.
+//!
+//! # Why a panic is caught here
+//!
+//! A tool that panicked unwound out of the request's task, and nothing answered
+//! the request: the client waited for ever and no counter moved (CODE-05). The
+//! parsers this family runs on portal files are exactly the code that panics on
+//! hostile input, and catching it per tool is a guard the next tool would not
+//! have. So the unwind stops here, once, and becomes an
+//! [`ToolErrorKind::Internal`] failure, which is a bug in this process and is
+//! logged at `error`.
 
+use futures::FutureExt as _;
 use rmcp::ErrorData;
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::tool::ToolCallContext;
@@ -81,7 +92,12 @@ where
     let span = tool_call_span(server, &tool, call);
     let started = std::time::Instant::now();
 
-    let result = router.call(context).instrument(span.clone()).await;
+    // `AssertUnwindSafe` is sound here because nothing observes the call's state
+    // after a panic: the future is dropped, and the response is built fresh.
+    let result = std::panic::AssertUnwindSafe(router.call(context).instrument(span.clone()))
+        .catch_unwind()
+        .await
+        .unwrap_or_else(|payload| panicked(&tool, payload.as_ref(), &span));
     // Before the outcome is classified, so a refused oversize result is counted
     // as the tool error it becomes rather than as the success it was.
     let result = within_budget(result, &tool, &Budget::default());
@@ -104,6 +120,33 @@ where
     }
 
     result
+}
+
+/// The answer to a tool call whose future panicked.
+///
+/// The panic message is logged, at `error` because this is a bug in this process,
+/// and is **not** sent to the caller: it can quote whatever the panicking code was
+/// looking at, which for a parser is the portal's file.
+fn panicked(
+    tool: &str,
+    payload: &(dyn std::any::Any + Send),
+    span: &tracing::Span,
+) -> Result<CallToolResponse, ErrorData> {
+    let detail = payload
+        .downcast_ref::<&str>()
+        .copied()
+        .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+        .unwrap_or("a panic with a non-string payload");
+    let _entered = span.enter();
+    tracing::error!(
+        panic = detail,
+        "tool panicked; answered as an internal error"
+    );
+    ToolFailure::new(
+        ToolErrorKind::Internal,
+        format!("the tool `{tool}` failed unexpectedly; this is a bug in the server"),
+    )
+    .into_tool_response()
 }
 
 /// Refuse a successful result that would not fit in one tool call.

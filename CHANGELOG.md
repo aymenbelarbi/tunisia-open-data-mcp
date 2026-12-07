@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Fixed — a tool that panics is answered instead of abandoned (CODE-05)
+
+A panic inside a tool unwound out of the request's task, and nothing answered the request. The
+client waited for ever, and no metric moved, because the counters are updated after the call
+returns. This family's lints deny `panic` and `unwrap` in its own code, but the parsers it runs
+on portal files are dependencies, and they panic on hostile input: a 638-byte PDF panics inside
+pdf-extract. `tn_mcp_common::dispatch` now catches the unwind for every tool in every server.
+It answers with an `internal` error naming the tool, counts it as a protocol error, and logs the
+panic message at `error`. The message is not sent to the caller, because it can quote the file
+being parsed. `a_panicking_tool_is_answered_and_counted` drives a real client against a tool
+that panics. It gets an answer within a second, the counter moves, and the same connection
+serves the next call. Without the catch, the test times out. `tn-mcp-common` gains a
+dependency on `futures`, which the workspace already used.
+
 ### Security — a `Retry-After` date can no longer pin a thread for hours (CODE-04)
 
 A 429's `Retry-After` may be an HTTP date, and the conversion to seconds summed the days of

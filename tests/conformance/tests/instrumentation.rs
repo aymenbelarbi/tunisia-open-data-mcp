@@ -130,6 +130,12 @@ mod bloat {
         pub(crate) async fn return_a_little(&self) -> Json<String> {
             Json("x".to_owned())
         }
+
+        /// A tool with a bug in it: it panics, as a parser on a hostile file can.
+        #[tool(name = "panic_on_purpose", description = "Panics.")]
+        pub(crate) async fn panic_on_purpose(&self) -> Json<String> {
+            panic!("a bug in a tool, standing in for a parser that panicked on a file")
+        }
     }
 
     impl ServerHandler for Bloat {
@@ -209,6 +215,53 @@ async fn a_result_inside_the_budget_is_untouched_by_the_same_path() {
     let stats = stats(&metrics, "return_a_little");
     assert_eq!(stats.ok, 1);
     assert_eq!(stats.tool_errors, 0);
+
+    client.cancel().await.ok();
+}
+
+/// A tool that panics is answered, counted, and does not take the server with it.
+///
+/// Before CODE-05 the panic unwound out of the request's task and nothing answered the
+/// request: the client waited for ever, and no metric moved, because the counters are
+/// updated after the call returns and it never did. Parsers that panic on hostile files
+/// are this family's ordinary input (a 638-byte PDF panics inside pdf-extract), so the
+/// panic is caught once, here at dispatch, for every tool.
+///
+/// It comes back as an *internal* error, which this family's taxonomy puts on the protocol
+/// side: a panic is a bug in this process, not a property of the portal the model could
+/// act on.
+#[tokio::test]
+async fn a_panicking_tool_is_answered_and_counted() {
+    let metrics = Arc::new(Metrics::new());
+    let client = connect_bloat(Arc::clone(&metrics)).await;
+
+    let answered = tokio::time::timeout(
+        std::time::Duration::from_secs(1),
+        call(&client, "panic_on_purpose", serde_json::Map::new()),
+    )
+    .await
+    .expect("a panicking tool must still be answered, within a second");
+    match answered {
+        Err(ServiceError::McpError(error)) => {
+            assert_eq!(error.code, rmcp::model::ErrorCode::INTERNAL_ERROR);
+            assert!(
+                error.message.contains("panic_on_purpose"),
+                "the error names the tool: {}",
+                error.message
+            );
+        }
+        other => panic!("expected an internal error, got {other:?}"),
+    }
+
+    let recorded = stats(&metrics, "panic_on_purpose");
+    assert_eq!(recorded.protocol_errors, 1);
+    assert_eq!(recorded.ok, 0);
+
+    // The same connection still serves.
+    let after = call(&client, "return_a_little", serde_json::Map::new())
+        .await
+        .expect("the server outlives a panicking tool");
+    assert_ne!(after.is_error, Some(true));
 
     client.cancel().await.ok();
 }

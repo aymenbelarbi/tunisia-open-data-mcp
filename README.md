@@ -1060,6 +1060,7 @@ and Windows test legs still need a CI runner.
 | Toolchain | Pinned to 1.94 in `rust-toolchain.toml`; workspace MSRV **1.89**, checked in CI with `cargo +1.89` |
 | Edition | 2024, resolver 3 |
 | Lints | `unsafe_code = "forbid"`; `unwrap_used`, `expect_used`, `panic`, `indexing_slicing` denied in production code |
+| Panics | Denied by those lints here, but a dependency can still panic on a hostile file. A tool call that panics is caught at dispatch and answered as an internal error, never left unanswered |
 | Protocol | MCP revision **2026-07-28** via `rmcp` 3.12; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover` |
 | Layout | 11 library crates in `crates/`, 8 binaries in `servers/`, conformance suite in `tests/conformance/` |
 

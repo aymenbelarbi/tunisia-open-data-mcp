@@ -2699,6 +2699,7 @@ dependencies = [
 name = "tn-mcp-common"
 version = "0.6.0"
 dependencies = [
+ "futures",
  "rmcp",
  "schemars",
  "serde",

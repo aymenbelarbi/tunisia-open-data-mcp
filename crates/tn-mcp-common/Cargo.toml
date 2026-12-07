@@ -9,6 +9,9 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+# `FutureExt::catch_unwind`, so a tool that panics is answered rather than abandoned.
+# Already a workspace dependency (tn-http), so no new crate enters the tree.
+futures.workspace = true
 rmcp = { workspace = true, features = ["server", "macros", "schemars"] }
 schemars.workspace = true
 serde.workspace = true
