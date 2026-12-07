@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added — Dependabot for Cargo and GitHub Actions (SEC-14, CI-20)
+
+Twenty-eight advisories with published fixes accumulated from September to December, and no
+update was ever proposed. `.github/dependabot.yml` now opens weekly pull requests for both
+ecosystems, with minor and patch bumps grouped into one. Dependabot does not read
+`rust-version`, so a bump that needs a newer compiler fails the MSRV job, and that failure
+means a decision, not a fix. Dependabot *alerts* are a repository setting only the owner can
+enable (owner decision 4 in #68). README § 12 now answers whether dependencies are checked.
+
 ### Added — a failing Security scan files an issue (CI-03, ISS-01)
 
 The scan failed on every run that reached a runner from 2026-09-02, and nothing alerted for

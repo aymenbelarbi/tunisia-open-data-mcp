@@ -1017,6 +1017,7 @@ incident runbooks, and [open an issue](../../issues) with the stderr output.
 | Two portals have no HTTPS — is that hidden? | **No.** `www.openculture.gov.tn` and `dataportal.ins.tn` reset connections on port 443. Traffic to them is plaintext, the configuration must declare it deliberately, and every result carries a `plaintext_transport` caveat. It is never a silent downgrade — including when an HTTPS portal hands you a file that lives on a plain-HTTP sibling, which the national catalog does routinely, and which the caveat now reports by the host actually fetched. |
 | One portal has a broken certificate chain — how is that handled? | `*.data.gov.tn` presents the wrong Sectigo intermediate, so rustls cannot build the chain (unlike browsers, it does not chase AIA). We **pin the correct intermediate**, rather than skipping verification. |
 | Remote deployments? | Bearer-token authentication is mandatory, tokens are compared in constant time, and there is no flag to turn it off. |
+| Are its dependencies checked for known vulnerabilities? | **Yes, on every push to `main` and weekly**: `cargo audit --deny warnings` and `cargo deny` against the RustSec database. A failing scan opens an issue, and Dependabot proposes updates weekly. As of 2026-12-07 neither reports anything; the one accepted notice, an unmaintained font parser reached only through PDF extraction, is recorded with its bounds in `SECURITY-MODEL.md`. |
 
 Threat model and controls in full:
 [`docs/01-program/SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md).
