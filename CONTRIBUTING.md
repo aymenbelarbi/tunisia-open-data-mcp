@@ -74,6 +74,20 @@ cargo +1.88 check --workspace --all-features --locked   # the MSRV, pinned in Ca
 ./scripts/check-docs.sh            # indexes, links, stubs, and the generated regions
 ```
 
+**Or run them all with one command, read from the workflows themselves:**
+
+```sh
+./scripts/ci-local.sh              # every run: step of ci.yml and docs-check.yml, each reported
+./scripts/ci-local.sh --job test   # one job
+./scripts/ci-local.sh --bwk-awk    # under the awk macOS ships (needs `original-awk` on Linux)
+```
+
+`ci-local.sh` keeps no list of its own: it parses the two workflows and runs each step under
+the workflow's `env:`, carrying on past a failure so one cannot hide the next. It runs the
+three *Safety guards* greps too, which no command above does. What it cannot run is the
+macOS and Windows test legs; `--bwk-awk` covers the one macOS difference that has bitten this
+repository so far. `ci_parity.rs` fails if it stops finding a step `ci.yml` runs.
+
 **They are written to match CI exactly, because for a while they did not.** This list used
 to say `cargo test --workspace`, with no `RUSTFLAGS` and no `--all-targets`, and never ran
 the doc tests at all. CI compiles the test targets *without* `--all-features`, so a field

@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+# Run, on this machine, the steps CI runs: every `run:` step of
+# .github/workflows/ci.yml and .github/workflows/docs-check.yml, job by job,
+# under the workflow's own `env:`.
+#
+# Why it reads the workflows instead of listing commands: a list here would be
+# a third copy beside ci.yml and CONTRIBUTING.md, and the failure this exists
+# to prevent is exactly a copy that stopped matching. On 2026-09-03 a documented
+# gauntlet weaker than CI reported green on twelve commits that CI failed on
+# three platforms; on 2026-11-27 a safety-guard step failed CI on a file that no
+# local check had run it against. What runs here is what CI runs.
+#
+# What it cannot do: run the other two operating systems. The test job is a
+# three-OS matrix and runs once here. `--bwk-awk` puts the BWK awk that macOS
+# ships first on PATH (needs `original-awk`, packaged by Debian and Ubuntu),
+# which covers the one macOS difference that has bitten this repository so far.
+# Windows still needs a runner.
+#
+# Usage:
+#   scripts/ci-local.sh                 run every step, report each, exit 1 if any failed
+#   scripts/ci-local.sh --job test      only the named job (repeatable)
+#   scripts/ci-local.sh --list          print the steps that would run, and stop
+#   scripts/ci-local.sh --bwk-awk       run under BWK awk (macOS's awk)
+#
+# Steps run to completion even after one fails, like `cargo test --no-fail-fast`:
+# one failure must not hide the next.
+
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORKFLOWS=(".github/workflows/ci.yml" ".github/workflows/docs-check.yml")
+
+die() { printf 'ci-local: %s\n' "$*" >&2; exit 2; }
+
+LIST=0
+BWK=0
+JOBS=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --list) LIST=1 ;;
+    --bwk-awk) BWK=1 ;;
+    --job) shift; [ $# -gt 0 ] || die "--job needs a job id"; JOBS+=("$1") ;;
+    -h|--help) sed -n '2,30p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) die "unknown option '$1' (see --help)" ;;
+  esac
+  shift
+done
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/ci-local.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+
+# Split each workflow into one script per `run:` step.
+#
+# The parser knows the shapes these two files use and nothing more: a
+# workflow-level `env:` of `KEY: value` pairs, jobs as two-space keys under
+# `jobs:`, steps as `- ` items, and `run:` either on one line or as a `|`
+# block. Steps with `uses:` are setup (checkout, toolchain, cache) and are
+# skipped: this machine is the setup. It is written for POSIX awk, and the
+# values it handles never pass through `-v`, so it behaves the same under the
+# BWK awk macOS ships (AUD-02).
+wfi=0
+for wf in "${WORKFLOWS[@]}"; do
+  wfi=$((wfi + 1))
+  [ -f "$ROOT/$wf" ] || die "missing $wf"
+  WF="$wf" WFI="$wfi" OUT="$WORK" Q="'" awk '
+    function flush_step() {
+      if (cmd != "") {
+        n++
+        file = sprintf("%s/%d-%03d.sh", ENVIRON["OUT"], ENVIRON["WFI"], n)
+        print "# workflow: " ENVIRON["WF"] > file
+        print "# job: " job > file
+        print "# step: " (name != "" ? name : first_line(cmd)) > file
+        print envs > file
+        print cmd > file
+        close(file)
+      }
+      cmd = ""; name = ""
+    }
+    function first_line(s,   i) { i = index(s, "\n"); return i ? substr(s, 1, i - 1) : s }
+    function indent_of(s) { match(s, /^ */); return RLENGTH }
+    function unquote(s,   q) {
+      q = ENVIRON["Q"]
+      gsub(/^[ \t]+|[ \t]+$/, "", s)
+      if ((substr(s, 1, 1) == "\"" || substr(s, 1, 1) == q) && substr(s, length(s), 1) == substr(s, 1, 1)) s = substr(s, 2, length(s) - 2)
+      return s
+    }
+    BEGIN { n = 0; section = ""; envs = ""; job = ""; cmd = ""; name = ""; block = 0 }
+    {
+      line = $0
+      if (block) {
+        if (line ~ /^[ \t]*$/ || indent_of(line) > block_indent) {
+          if (strip < 0 && line !~ /^[ \t]*$/) strip = indent_of(line)
+          cmd = cmd (cmd == "" ? "" : "\n") substr(line, (strip < 0 ? 0 : strip) + 1)
+          next
+        }
+        block = 0
+      }
+      if (line ~ /^[^ #]/) {
+        flush_step()
+        section = line; sub(/:.*/, "", section); job = ""
+        next
+      }
+      if (section == "env" && line ~ /^  [A-Za-z_][A-Za-z0-9_]*:/) {
+        key = line; sub(/^  /, "", key); sub(/:.*/, "", key)
+        val = line; sub(/^[^:]*:/, "", val)
+        envs = envs "export " key "=" ENVIRON["Q"] unquote(val) ENVIRON["Q"] "\n"
+        next
+      }
+      if (section != "jobs") next
+      if (line ~ /^  [A-Za-z0-9_-]+:[ \t]*$/) {
+        flush_step()
+        job = line; gsub(/[ :]/, "", job)
+        next
+      }
+      if (line ~ /^      - /) { flush_step(); sub(/^      - /, "      ", line) }
+      t = line; sub(/^ +/, "", t)
+      if (t ~ /^name:/ && (indent_of(line) == 6 || indent_of(line) == 8)) { name = t; sub(/^name:[ \t]*/, "", name); next }
+      if (t ~ /^run:[ \t]*\|[ \t]*$/) { block = 1; block_indent = indent_of(line); strip = -1; cmd = ""; next }
+      if (t ~ /^run:/) { cmd = t; sub(/^run:[ \t]*/, "", cmd); next }
+    }
+    END { flush_step() }
+  ' "$ROOT/$wf" || die "could not parse $wf"
+done
+
+shopt -s nullglob
+STEPS=("$WORK"/*.sh)
+[ ${#STEPS[@]} -ge 5 ] || die "parsed only ${#STEPS[@]} steps out of ${WORKFLOWS[*]}: the parse is broken, and a runner that runs nothing passes everything"
+
+field() { sed -n "s/^# $1: //p" "$2" | head -n 1; }
+
+selected=()
+for step in "${STEPS[@]}"; do
+  job="$(field job "$step")"
+  if [ ${#JOBS[@]} -gt 0 ]; then
+    keep=0
+    for want in "${JOBS[@]}"; do [ "$want" = "$job" ] && keep=1; done
+    [ $keep -eq 1 ] || continue
+  fi
+  selected+=("$step")
+done
+[ ${#selected[@]} -gt 0 ] || die "no step matched --job ${JOBS[*]}"
+
+if [ $LIST -eq 1 ]; then
+  for step in "${selected[@]}"; do
+    printf '%s\t%s\t%s\n' "$(field workflow "$step")" "$(field job "$step")" "$(field step "$step")"
+    sed '1,3d' "$step" | grep -v '^export ' | sed '/^$/d; s/^/    /'
+  done
+  exit 0
+fi
+
+if [ $BWK -eq 1 ]; then
+  bwk="$(command -v original-awk || true)"
+  if [ -n "$bwk" ]; then
+    mkdir -p "$WORK/bwk"
+    ln -s "$bwk" "$WORK/bwk/awk"
+    export PATH="$WORK/bwk:$PATH"
+    echo "ci-local: awk is $bwk (BWK, as on macOS)"
+  elif [ "$(uname -s)" = "Darwin" ]; then
+    echo "ci-local: on macOS the system awk is already BWK awk"
+  else
+    die "--bwk-awk needs original-awk (apt-get install original-awk)"
+  fi
+fi
+
+cd "$ROOT" || die "cannot enter $ROOT"
+failed=()
+for step in "${selected[@]}"; do
+  label="$(field job "$step") / $(field step "$step")"
+  printf '\n==> %s\n' "$label"
+  start=$(date +%s)
+  if bash -e "$step"; then
+    printf '<== PASS  %s (%ss)\n' "$label" "$(( $(date +%s) - start ))"
+  else
+    printf '<== FAIL  %s (%ss)\n' "$label" "$(( $(date +%s) - start ))"
+    failed+=("$label")
+  fi
+done
+
+printf '\nci-local: %d of %d steps passed.\n' "$(( ${#selected[@]} - ${#failed[@]} ))" "${#selected[@]}"
+if [ ${#failed[@]} -gt 0 ]; then
+  printf '  FAIL  %s\n' "${failed[@]}"
+  exit 1
+fi
+echo "Not covered here: the macOS and Windows test legs (see --bwk-awk), and anything that needs a runner's secrets."

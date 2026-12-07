@@ -1041,13 +1041,16 @@ likely to affect you:
 ## 14. For developers
 
 ```sh
-cargo check --workspace
-cargo test --workspace
-cargo test --workspace --doc
-cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo fmt --all --check
-./scripts/check-docs.sh
+./scripts/ci-local.sh              # what CI runs, read from the workflows: guards, fmt, clippy,
+                                   # tests, rustdoc, the MSRV check and the doc-tree check
+./scripts/ci-local.sh --job test   # one job
+./scripts/ci-local.sh --bwk-awk    # under the awk macOS ships (needs `original-awk` on Linux)
 ```
+
+It runs every `run:` step of `ci.yml` and `docs-check.yml` under the workflows' own settings
+(`RUSTFLAGS="-D warnings"` included), reports each, and does not stop at the first failure.
+The same commands one by one are in [`CONTRIBUTING.md`](CONTRIBUTING.md#workflow). The macOS
+and Windows test legs still need a CI runner.
 
 | | |
 |---|---|

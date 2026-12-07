@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-7 scripts, 7 workflows, 20 conformance suites.
+8 scripts, 7 workflows, 20 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -256,6 +256,7 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 |---|---|
 | `check-docs.sh` | Validate the documentation tree. |
 | `check-release-tag.sh` | Answer what release.yml asks about a version: taggable, its notes, its kind. |
+| `ci-local.sh` | Run, on this machine, the steps CI runs: every `run:` step of |
 | `merge-sbom.sh` | Merge the per-crate CycloneDX documents into one that covers the whole archive. |
 | `package-release.sh` | Build and archive the release binaries for one target. |
 | `readme-for-archive.sh` | Rewrite README.md for the copy that ships *inside* a release archive. |

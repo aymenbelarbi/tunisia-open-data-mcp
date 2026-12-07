@@ -32,7 +32,7 @@
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
-use tn_conformance::{collapse_whitespace, root};
+use tn_conformance::{bash, collapse_whitespace, posix_path, root};
 
 /// The workflow whose invocations are binding, and the document that must carry
 /// them.
@@ -206,7 +206,7 @@ fn the_msrv_job_compiles_with_the_msrv_cargo_toml_declares() {
         .expect("ci.yml has an msrv job");
     let job: String = job
         .lines()
-        .take_while(|line| !(line.starts_with("  ") && !line.starts_with("   ")))
+        .take_while(|line| !line.starts_with("  ") || line.starts_with("   "))
         .collect::<Vec<_>>()
         .join("\n");
     let checks: Vec<String> = cargo_invocations(&job)
@@ -226,4 +226,68 @@ fn the_msrv_job_compiles_with_the_msrv_cargo_toml_declares() {
              declares rust-version = \"{msrv}\"."
         );
     }
+}
+
+/// `scripts/ci-local.sh` finds every step CI runs.
+///
+/// The local runner reads the workflows instead of carrying its own list, so it
+/// cannot drift the way `CONTRIBUTING.md` once did. What it can do is misparse:
+/// a YAML shape its parser does not know would make it skip a step and report
+/// green on fewer checks than CI runs. So every `run:` step in `ci.yml`, by name
+/// or by command, must appear in its `--list` output.
+#[test]
+fn the_local_runner_finds_every_step_ci_runs() {
+    let root = root();
+    let workflow = std::fs::read_to_string(root.join(WORKFLOW)).expect("ci.yml is readable");
+    let out = bash()
+        .arg(posix_path(&root.join("scripts/ci-local.sh")))
+        .arg("--list")
+        .output()
+        .expect("ci-local.sh runs");
+    assert!(
+        out.status.success(),
+        "ci-local.sh --list failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let listed = collapse_whitespace(&String::from_utf8_lossy(&out.stdout));
+
+    let mut expected = Vec::new();
+    let mut name: Option<String> = None;
+    for line in workflow.lines() {
+        let trimmed = line.trim_start().trim_start_matches("- ").trim_start();
+        if let Some(n) = trimmed.strip_prefix("name:") {
+            if line.trim_start().starts_with("- name:") || line.starts_with("        name:") {
+                name = Some(n.trim().to_owned());
+            }
+        } else if let Some(command) = trimmed.strip_prefix("run:") {
+            let command = command.trim();
+            expected.push(if command == "|" {
+                name.clone().unwrap_or_default()
+            } else {
+                command.to_owned()
+            });
+            name = None;
+        } else if line.trim_start().starts_with("- ") {
+            name = None;
+        }
+    }
+    assert!(
+        expected.len() >= 9,
+        "parsed only {} run steps out of {WORKFLOW}: {expected:?}",
+        expected.len()
+    );
+    let missing: Vec<&String> = expected
+        .iter()
+        .filter(|step| step.is_empty() || !listed.contains(&collapse_whitespace(step)))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "scripts/ci-local.sh does not find these steps of {WORKFLOW}, so a local run would \
+         skip them and report green on less than CI checks:\n  {}",
+        missing
+            .iter()
+            .map(|s| s.as_str())
+            .collect::<Vec<_>>()
+            .join("\n  ")
+    );
 }

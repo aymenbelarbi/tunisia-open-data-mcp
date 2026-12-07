@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Added — `scripts/ci-local.sh`: what CI runs, run here
+
+It parses `ci.yml` and `docs-check.yml` and runs every `run:` step locally, job by job, under
+the workflows' own `env:`. That includes the three *Safety guards* greps, which no documented
+command ran. It reports each step and carries on past a failure. It keeps no list of its own,
+because the failure it exists to prevent is a copy that stopped matching: twice, a local
+gauntlet reported green on a tree CI failed. `--job` runs one job, `--list` prints the steps,
+and `--bwk-awk` runs under the awk macOS ships. `ci_parity.rs` fails if it stops finding a
+step `ci.yml` runs (proved by teaching its parser to skip the MSRV step). Its first full run
+caught a clippy lint in the commit before it, before anything was pushed. README § 14 and
+`CONTRIBUTING.md` now point at it; README § 14 previously listed a weaker set of commands than
+CI runs.
+
 ### Fixed — the job named *MSRV (1.88)* compiled with 1.94 (CI-14, CODE-13)
 
 It installed 1.88 and then ran plain `cargo check`, and rustup gives `rust-toolchain.toml`
