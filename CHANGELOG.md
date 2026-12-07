@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Fixed — five documents and a test said there were no runners, seven weeks after they returned (DOC-01, CI-16, ISS-02)
+
+The README banner, `RELEASE.md` (twice), `tag.yml` and `KNOWN-LIMITATIONS.md` said no
+Actions runner had been allocated since 2026-09-14. Runners came back on 2026-10-05 and have
+run every week since, and `archive_readme.rs` held the README and `RELEASE.md` to the same
+false date. Availability changed four times in three months, and every dated sentence about it
+went false, so the documents no longer state it. The README banner points at #55 and the
+roadmap instead. `after-pushing.md` keeps the dated history, including the second recovery and
+the seven weeks nobody noticed it. `KNOWN-LIMITATIONS.md` records what nine weekly drift runs
+actually show. The date-agreement test is replaced by one that fails if any of these documents
+says, in the present tense, that the repository has no runners; restoring the old README
+sentence fails it.
+
 ### Added — `scripts/ci-local.sh`: what CI runs, run here
 
 It parses `ci.yml` and `docs-check.yml` and runs every `run:` step locally, job by job, under

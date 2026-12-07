@@ -276,12 +276,14 @@ CI** — they would produce false failures.
   `resource_map_live` against the 14 pinned ids (9 on openculture, 5 on transport) and
   opens an issue rather than failing CI.
 
-  **Checked 2026-08-06: the series holds zero runs.** The workflow was created on
-  2026-08-04 and fires Mondays at 06:00 UTC, so its first firing was still ahead — and
-  Actions has had no runner assigned since 2026-08-06 10:33 (#45), so it will not fire
-  until that is resolved. This is written down rather than left implied because "now being
-  measured" reads like data is accumulating, and none is. A stability claim from zero runs
-  would be worse than the open question; revisit once at least four have completed.
+  **Checked 2026-08-06: the series held zero runs**, because Actions had stopped assigning
+  runners (#45). **Checked 2026-12-07: it has run every Monday since 2026-10-05**, nine runs
+  to 2026-11-30, each on a real runner (37315530107 to 46479430064). What they show is not
+  stability yet: the openculture map validated intact (9 of 9 on 2026-11-23), and the
+  transport map has been unverifiable since 2026-10-12, because that host resets the
+  connection from GitHub's runners (#66). The workflow's report also listed openculture as
+  unreachable on most of those runs, which was a false positive of its own regex (CI-04 in
+  #69).
 - ~~Rate limits and CORS policy on all portals — not probed.~~ **Measured 2026-08-06**,
   two runs, `fixtures/portals/characterisation-2026-08-06.json`. Four of six portals
   answered and all four served 24 concurrent requests without refusing; one rate rose

@@ -56,8 +56,9 @@ returns `403` for the check-run annotations, the check suite and `/actions/permi
 Runners were absent from 2026-08-06. **They came back.** Every push of 2026-09-03 got a real
 run: real `runner_id`s, full step lists, a CI run that took twelve minutes and forty-three
 seconds. The last job to reach a runner ran on 2026-09-07. By the scheduled scans of
-2026-09-14 they were gone again, with all three signals above. Tracked as **#49**; the
-consequences for releasing are in
+2026-09-14 they were gone again, with all three signals above. **They came back a second
+time on 2026-10-05** and have been allocated every week since. Tracked as **#49**, closed on
+2026-11-27; the consequences for releasing are in
 [`../04-ops-reference/RELEASE.md`](../04-ops-reference/RELEASE.md).
 
 **Neither transition was noticed, and the first one cost more.** Twelve commits went out on
@@ -70,12 +71,16 @@ for two weeks.
 
 So the assumption to distrust is not *"the tests passed locally"* — that one is already on
 this page. It is **"there is no runner, so there is no verdict to read."** That was true for
-four weeks, false on at least 2026-09-03 and 2026-09-07, and true again by 2026-09-14. Which
-one holds today is a question with an answer, and reading it takes a minute.
+four weeks, false on at least 2026-09-03 and 2026-09-07, true again by 2026-09-14, and false
+from 2026-10-05. **The second recovery went unnoticed for seven weeks**, during which the
+Security scan failed on a real runner every Monday and nobody read it. Which state holds
+today is a question with an answer, and reading it takes a minute. Documents in this
+repository no longer state it; `archive_readme.rs` fails if one starts to again.
 
-The local gauntlet is still not a substitute — it is `CONTRIBUTING.md`'s seven commands, now
-written to be the ones `ci.yml` runs, because for two weeks they were weaker and reported
-green on a tree CI was failing. `tests/conformance/tests/ci_parity.rs` holds them to it.
+The local gauntlet is still not a substitute — `./scripts/ci-local.sh` runs the steps
+`ci.yml` and `docs-check.yml` run, read from the workflows, but on one operating system.
+`CONTRIBUTING.md`'s commands were once weaker than CI and reported green on a tree CI was
+failing; `tests/conformance/tests/ci_parity.rs` holds them, and the local runner, to it.
 
 ## Before a release
 

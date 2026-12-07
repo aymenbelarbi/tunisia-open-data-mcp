@@ -15,10 +15,11 @@ name: Tag a release
 # update, which is the request that 403s. Earlier on 2026-08-20 this header
 # briefly claimed the block had lifted, on exactly that mistake.
 #
-# This workflow has still never executed. It needs an Actions runner, and none has
-# been allocated since 2026-09-14; during the window when runners were available —
-# 2026-09-03 to 2026-09-07 — nobody dispatched it. Both routes to a published tag
-# are shut.
+# This workflow has never executed. Runners have been allocated every week since
+# 2026-10-05 (#49, closed), and in the earlier window, 2026-09-03 to 2026-09-07, but
+# nobody has dispatched it. Its push uses the job's token, which by GitHub's design
+# does not start `release.yml`; that is CI-06 in M15 (#77), and the tag route is
+# owner decision 7 in #68.
 #
 # It creates the tag and stops. `release.yml` takes over from the tag push and
 # does the building, signing and publishing.

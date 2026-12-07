@@ -40,13 +40,14 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 > [Option B: build from source](#option-b--build-from-source) is how you install this
 > today. It takes one `rustup` command and a few minutes of compiling.
 >
-> **Why, since the version is prepared:** publishing a release needs a GitHub Actions
-> runner, and **none has been allocated to this repository since 2026-09-14.** Runners were
-> absent from 2026-08-06, came back on 2026-09-03 and last executed a job on 2026-09-07; the
-> scheduled runs on 2026-09-14 finished in three seconds reporting `runner_id: 0` and no
-> steps at all, which is what a job that never reached a runner looks like. Tracked in
-> [#49](../../issues/49); the mechanics are in
-> [`RELEASE.md`](docs/04-ops-reference/RELEASE.md).
+> **What stands between this and a first release** is tracked in the open rather than in
+> this banner: the release prerequisites in [#55](../../issues/55), and the plan in the
+> [roadmap](../../issues/67). First comes a CI run that is green on Linux, macOS and Windows,
+> with the security advisories cleared ([M7](../../issues/69)), then a server that a hostile
+> file cannot take down ([M8](../../issues/70)). Whether Actions runners are available is not
+> written here: it changed four times in three months, and every dated sentence about it went
+> false. The Actions tab is the record, and
+> [`after-pushing.md`](docs/06-runbooks/after-pushing.md) is how to read it.
 >
 > **A red Actions tab here has meant two different things, and it is worth checking which.**
 > A job that never started proves nothing about the tree. A job that ran and failed proves

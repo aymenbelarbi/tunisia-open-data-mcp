@@ -58,7 +58,7 @@ const REPOSITORY_ONLY: &[&str] = &[
     "nothing is published yet, so this path is not open today",
     "this section describes what a release contains",
     "the table below names the files a release will carry",
-    "none has been allocated to this repository since",
+    "what stands between this and a first release",
 ];
 
 /// The list above is only a guard while every entry is a live sentence.
@@ -87,93 +87,59 @@ fn the_archive_readme_makes_no_claim_that_the_release_does_not_exist() {
     }
 }
 
-/// The README and `RELEASE.md` agree on the date runners stopped being allocated.
+/// No document states, in the present tense, that this repository has no Actions runners.
 ///
-/// # A fact worth stating twice is a fact worth guarding
+/// It replaces a guard that held the README and `RELEASE.md` to the same date for when
+/// runners stopped. That guard kept two copies of a claim equal and could not tell that both
+/// had become false: runners came back on 2026-10-05, and for seven weeks five documents and a
+/// test went on saying none had been allocated since 2026-09-14. Availability changed four
+/// times in three months. It belongs in the Actions tab, which is the record, not in prose
+/// that has to be noticed and rewritten each time.
 ///
-/// The release banner explains *why* the Releases page is empty — no Actions runner has been
-/// allocated since a particular date — because a reader looking at an empty page and a red
-/// Actions tab otherwise has to guess, and the likeliest guess is that the code is broken.
-/// `RELEASE.md` already held that date. Putting it in the README as well is a second copy,
-/// which is the thing this repository keeps finding in its own tree, so it arrives with the
-/// check that keeps the two equal rather than without one.
-///
-/// The date is deliberately extracted rather than hard-coded here: a literal in the test
-/// would be a **third** copy, and the guard would then be pinning the two documents to
-/// itself instead of to each other.
+/// Dated history is fine and stays: `after-pushing.md` and the changelog say what happened
+/// when. What this refuses is the present-tense sentence a reader would act on.
 #[test]
-fn the_readme_and_the_release_runbook_agree_on_when_runners_stopped() {
+fn no_document_says_this_repository_has_no_runners() {
     let root = tn_conformance::root();
-    let readme =
-        collapse_whitespace(&std::fs::read_to_string(root.join("README.md")).expect("README"));
-    let runbook = collapse_whitespace(
-        &std::fs::read_to_string(root.join("docs/04-ops-reference/RELEASE.md"))
-            .expect("RELEASE.md"),
-    );
-
-    // The first date within reach of a claim. Whitespace-collapsed input, so a reflow that
-    // moves the date to the next line -- which broke the first version of this -- is nothing.
-    let date_after = |text: &str, claim: &str| -> Vec<String> {
-        text.match_indices(claim)
-            .filter_map(|(at, _)| {
-                let window = text
-                    .get(at..)?
-                    .chars()
-                    .take(claim.len() + 80)
-                    .collect::<String>();
-                first_iso_date(&window)
-            })
-            .collect()
-    };
-
-    let in_readme = date_after(&readme, "allocated to this repository since");
-    // Every copy in the runbook, not the first: it once said this twice, and a guard that read
-    // one let the other drift with a green build. It says it once now and cites itself for
-    // the second; if a date ever comes back there, this holds it equal too.
-    let in_runbook = date_after(&runbook, "been allocated");
-
-    assert_eq!(
-        in_readme.len(),
-        1,
-        "the README banner should say once when runners stopped: {in_readme:?}"
-    );
-    assert!(
-        !in_runbook.is_empty(),
-        "RELEASE.md should say when runners stopped"
-    );
-    let readme_date = in_readme
-        .first()
-        .expect("asserted to hold exactly one above");
-    for date in &in_runbook {
-        assert_eq!(
-            date,
-            readme_date,
-            "the README says runners stopped on {readme_date} and RELEASE.md says {date} in at \
-             least one of its {} statements. One has been updated and another has not, which is \
-             how a reader ends up with two accounts of why there is no release.",
-            in_runbook.len()
-        );
+    let mut files = vec![
+        root.join("README.md"),
+        root.join("CONTRIBUTING.md"),
+        root.join("docs/04-ops-reference/RELEASE.md"),
+        root.join("docs/04-ops-reference/KNOWN-LIMITATIONS.md"),
+    ];
+    if let Ok(entries) = std::fs::read_dir(root.join(".github/workflows")) {
+        files.extend(entries.filter_map(Result::ok).map(|e| e.path()));
     }
-}
-
-/// The first `YYYY-MM-DD` in `text` that is a whole token -- no digit on either side.
-///
-/// Bounded, because the first version accepted `12026-08-061`.
-fn first_iso_date(text: &str) -> Option<String> {
-    let chars: Vec<char> = text.chars().collect();
-    (0..chars.len()).find_map(|i| {
-        let w = chars.get(i..i.checked_add(10)?)?;
-        let shaped = w.get(4) == Some(&'-')
-            && w.get(7) == Some(&'-')
-            && w.iter()
-                .enumerate()
-                .all(|(j, c)| j == 4 || j == 7 || c.is_ascii_digit());
-        let before = i.checked_sub(1).and_then(|k| chars.get(k));
-        let after = i.checked_add(10).and_then(|k| chars.get(k));
-        let bounded =
-            !before.is_some_and(char::is_ascii_digit) && !after.is_some_and(char::is_ascii_digit);
-        (shaped && bounded).then(|| w.iter().collect())
-    })
+    let claims = [
+        "none has been allocated",
+        "has had no runner",
+        "there are no runners",
+        "no runner has been allocated",
+        "needs an actions runner, and none",
+    ];
+    let mut found = Vec::new();
+    for file in &files {
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        let collapsed = collapse_whitespace(&text);
+        for claim in claims {
+            if collapsed.contains(claim) {
+                found.push(format!(
+                    "{}: \"{claim}\"",
+                    file.strip_prefix(&root).unwrap_or(file).display()
+                ));
+            }
+        }
+    }
+    assert!(
+        found.is_empty(),
+        "these documents say, in the present tense, that the repository has no runners:\n  {}\n\n\
+         Runners have been allocated every week since 2026-10-05. Point the reader at the \
+         Actions tab instead of stating availability, and keep dated history in \
+         docs/06-runbooks/after-pushing.md.",
+        found.join("\n  ")
+    );
 }
 
 /// No archive filename in the shipped README names a release other than this one.

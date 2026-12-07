@@ -96,16 +96,12 @@ treating the deleted local tag as a record.
 `v`) and it creates and pushes the tag with `GITHUB_TOKEN`, which the refusing path is not
 in front of.
 
-**But it is currently blocked too**, and by the other problem: it needs an Actions runner,
-and none has been allocated to this repository since 2026-09-14, so it has never once
-executed. Both routes to a published tag are shut — the direct push by the 403, the
-workflow by the runner shortage.
-
-Runners were not absent throughout. They were gone from 2026-08-06, came back for the pushes
-of 2026-09-03, still ran a job on 2026-09-07, and were gone again by the scheduled scans of
-2026-09-14. The workflow was not dispatched during that window, so its status is unchanged
-for a reason that is now nobody's shortage: it has never been tried on a day it could have
-worked.
+**It has never executed.** It needs an Actions runner, and runner availability has changed
+four times: absent from 2026-08-06, back for 2026-09-03 to 2026-09-07, absent again by
+2026-09-14, and allocated every week since 2026-10-05 (#49, closed 2026-11-27). The
+workflow was not dispatched in either window that had runners, so it is untested for a
+reason that is nobody's shortage. Which state holds today is in the Actions tab, not here;
+this file stopped carrying a date for it after the last one stayed false for seven weeks.
 
 The workflow refuses two things, both because a tag is permanent the moment it exists:
 
@@ -123,9 +119,10 @@ repository failing the same way within five seconds. That is Actions refusing to
 allocate at the account level, not a fault in the workflow, but it does mean the
 design has not been exercised. Check billing before assuming otherwise.
 
-**Still untested on 2026-09-17.** Runners were allocated again between 2026-09-03 and
-2026-09-07 and nobody dispatched this workflow while they were, so the gap is no longer
-attributable to the shortage alone.
+**Still untested on 2026-12-07.** Runners were allocated between 2026-09-03 and
+2026-09-07, and every week since 2026-10-05, and nobody has dispatched this workflow, so the
+gap is not attributable to a shortage. The first release is planned in #77 (M15), with a
+pre-release rehearsal before the real tag.
 
 **Dry run first if the workflow itself changed.** `workflow_dispatch` with
 `publish` left off takes a version and runs `verify`, `build` and `sbom` while
@@ -161,11 +158,9 @@ pushed `ghcr.io/…:main`, on the one path that only ever runs when something ha
 already gone wrong. `tests/conformance/tests/release_tag.rs` fails if any of
 that is undone.
 
-**Not yet exercised.** Like everything else in this file, this path needs a
-runner, and none has been allocated for as long as *Cutting a release* above records —
-the date is written once in this file, and the README's banner is held to it by
-`tests/conformance/tests/archive_readme.rs`. What is proven is that the guards hold and
-the YAML parses; what is not proven is a real run.
+**Not yet exercised.** Like everything else in this file, this path needs a runner and a
+tag, and no tag exists yet. What is proven is that the guards hold and the YAML parses; what
+is not proven is a real run.
 
 ## What a release produces
 

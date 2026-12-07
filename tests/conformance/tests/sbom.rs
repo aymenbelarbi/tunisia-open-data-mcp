@@ -31,8 +31,8 @@
 //! scanner most needs kept apart.
 //!
 //! These tests run the real script against synthetic documents, so the union is
-//! measured rather than assumed. There are no runners in this repository, so
-//! `cargo test --workspace` is the only place any of this executes.
+//! measured rather than assumed. The script runs in CI only inside a release, and no
+//! release has run yet, so `cargo test --workspace` is the only place any of this executes.
 
 #![allow(
     clippy::expect_used,
