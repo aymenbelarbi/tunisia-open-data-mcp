@@ -21,8 +21,7 @@
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
 use std::path::PathBuf;
-use std::process::Command;
-use tn_conformance::root;
+use tn_conformance::{bash, posix_path, root};
 
 const ARCHITECTURE: &str = "docs/05-architecture/repo-architecture.md";
 const SHARED_CRATES: &str = "docs/03-build-playbook/RUST-SHARED-CRATES.md";
@@ -59,8 +58,8 @@ fn generator() -> PathBuf {
 
 /// Run the generator, returning (success, stdout, stderr).
 fn run(args: &[&str]) -> (bool, String, String) {
-    let out = Command::new("bash")
-        .arg(generator())
+    let out = bash()
+        .arg(posix_path(&generator()))
         .args(args)
         .output()
         .expect("the generator runs");

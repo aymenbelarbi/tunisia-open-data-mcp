@@ -39,7 +39,7 @@ jobs:
       # would fail on its own definition.
       - name: No TLS verification bypasses
         run: |
-          if grep -rInE --include='*.rs' --exclude-dir='.github' \
+          if grep -rInE --include='*.rs' --exclude-dir='.github' --exclude-dir='target' \
                -e 'danger_accept_invalid_(certs|hostnames)[[:space:]]*\(' \
                -e '\.dangerous\(\)' \
                -e 'impl[[:space:]]+ServerCertVerifier' \
@@ -47,7 +47,7 @@ jobs:
             echo "::error::TLS verification bypass at a call site. Pin the correct intermediate instead — see crates/tn-http and docs/06-runbooks/troubleshooting.md"
             exit 1
           fi
-          if grep -rInE --include='*.sh' --exclude-dir='.github' \
+          if grep -rInE --include='*.sh' --exclude-dir='.github' --exclude-dir='target' \
                -e 'curl[^|]*(--insecure|[[:space:]]-k[[:space:]])' . ; then
             echo "::error::curl invoked with certificate verification disabled."
             exit 1
@@ -77,7 +77,7 @@ jobs:
       # action name has in code, so prose can name them freely.
       - name: No portal write operations
         run: |
-          if grep -rInE --include='*.rs' --exclude='read_only.rs' \
+          if grep -rInE --include='*.rs' --exclude='read_only.rs' --exclude-dir='target' \
                -e '"(package|resource)_(create|update|delete)"' \
                -e '"datastore_(create|upsert|delete)"' \
                -e 'ajax_rating' \
@@ -94,9 +94,18 @@ jobs:
       # This said "returns HTTP 500 upstream" until 2026-08-17, when the
       # endpoint was re-tested and found to work. The ban is unchanged; the
       # reason was always the design one.
+      #
+      # `read_only.rs` is skipped, as its Rust twin skips it and as the write
+      # step above does: it is the list, so it names the action on purpose.
+      # Without the exclusion this step matched read_only.rs:513 and :1013 and
+      # failed the first CI run on main in months (run 46073930763). Every step
+      # of this job is now run against the tree by `cargo test`
+      # (read_only.rs, `every_safety_guard_step_passes_on_this_tree`), so a
+      # step that matches the repository's own guards fails locally first.
       - name: No datastore_search_sql
         run: |
-          if grep -rInE --include='*.rs' -e '"datastore_search_sql"' . ; then
+          if grep -rInE --include='*.rs' --exclude='read_only.rs' --exclude-dir='target' \
+               -e '"datastore_search_sql"' . ; then
             echo "::error::datastore_search_sql is refused by design — arbitrary SQL from a model is an injection surface. Use datastore_search filters."
             exit 1
           fi

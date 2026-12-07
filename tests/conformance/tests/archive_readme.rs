@@ -22,14 +22,12 @@
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
-use std::process::Command;
-use tn_conformance::collapse_whitespace;
-use tn_conformance::root;
+use tn_conformance::{bash, collapse_whitespace, posix_path, root};
 
 /// Run the generator for a version and return the README it produces.
 fn archive_readme(version: &str) -> String {
-    let out = Command::new("bash")
-        .arg(root().join("scripts/readme-for-archive.sh"))
+    let out = bash()
+        .arg(posix_path(&root().join("scripts/readme-for-archive.sh")))
         .arg(version)
         .output()
         .expect("the script runs");
@@ -369,10 +367,10 @@ fn a_readme_without_markers_fails_rather_than_shipping_the_repository_copy() {
     let unmarked = dir.join("README.md");
     std::fs::write(&unmarked, "# No markers here\n\nawaiting its tag\n").expect("write");
 
-    let out = Command::new("bash")
-        .arg(root().join("scripts/readme-for-archive.sh"))
+    let out = bash()
+        .arg(posix_path(&root().join("scripts/readme-for-archive.sh")))
         .arg("0.4.0")
-        .arg(&unmarked)
+        .arg(posix_path(&unmarked))
         .output()
         .expect("the script runs");
 

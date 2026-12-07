@@ -28,6 +28,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use tn_conformance::{bash, posix_path};
 
 /// The script under test.
 fn script() -> PathBuf {
@@ -103,11 +104,11 @@ impl Fixture {
 
     /// As [`Self::check`], with extra arguments.
     fn check_with(&self, version: &str, args: &[&str]) -> (bool, String, String) {
-        let out = Command::new("bash")
-            .arg(script())
+        let out = bash()
+            .arg(posix_path(&script()))
             .arg(version)
             .args(args)
-            .env("TN_RELEASE_ROOT", self.path())
+            .env("TN_RELEASE_ROOT", posix_path(self.path()))
             .output()
             .expect("the script runs");
         (

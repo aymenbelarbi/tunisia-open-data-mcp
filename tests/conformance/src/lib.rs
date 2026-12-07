@@ -222,3 +222,73 @@ pub fn collapse_whitespace(text: &str) -> String {
     }
     out
 }
+
+/// A [`Command`](std::process::Command) that runs `bash`, found the same way on
+/// every platform this suite runs on.
+///
+/// Five suites run a shell script — the archive README generator, the derived-doc
+/// generator, the release-tag check and the SBOM merge — and each called
+/// `Command::new` with the bare name. On Linux and macOS that is the bash on
+/// `PATH`. On Windows it is not: `std::process::Command` searches the system
+/// directory *before* `PATH`, so a bare `bash` can resolve to
+/// `C:\Windows\System32\bash.exe`, the WSL launcher, rather than the Git Bash the
+/// runner provides. On 2026-11-27 (CI run 46073930763, job 140757115846) every
+/// `archive_readme` test that ran a script failed on Windows with an empty
+/// stderr: the script never started.
+///
+/// Resolution order: `TN_BASH` if set (an explicit override for an unusual
+/// machine); on Windows, Git for Windows' bash under `%ProgramFiles%`, then the
+/// first `bash.exe` on `PATH` that is not in the system directory or the Store's
+/// app-alias folder; otherwise `bash`.
+///
+/// Pass every path argument through [`posix_path`]: `root()` is canonicalised,
+/// and on Windows that produces a `\\?\C:\…` path, which Git Bash cannot open.
+#[must_use]
+pub fn bash() -> std::process::Command {
+    std::process::Command::new(bash_program())
+}
+
+fn bash_program() -> PathBuf {
+    if let Some(explicit) = std::env::var_os("TN_BASH") {
+        return PathBuf::from(explicit);
+    }
+    if cfg!(windows) {
+        for base in ["ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"] {
+            if let Some(dir) = std::env::var_os(base) {
+                let candidate = PathBuf::from(dir).join("Git").join("bin").join("bash.exe");
+                if candidate.is_file() {
+                    return candidate;
+                }
+            }
+        }
+        if let Some(path) = std::env::var_os("PATH") {
+            for dir in std::env::split_paths(&path) {
+                let lowered = dir.to_string_lossy().to_lowercase();
+                if lowered.contains("system32") || lowered.contains("windowsapps") {
+                    continue;
+                }
+                let candidate = dir.join("bash.exe");
+                if candidate.is_file() {
+                    return candidate;
+                }
+            }
+        }
+    }
+    PathBuf::from("bash")
+}
+
+/// A path as a POSIX shell on this machine reads it.
+///
+/// Unchanged on Linux and macOS. On Windows the verbatim prefix `canonicalize`
+/// adds (`\\?\C:\…`) is dropped and separators become `/`, which Git Bash accepts
+/// as `C:/…`.
+#[must_use]
+pub fn posix_path(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    if cfg!(windows) {
+        let text = text.strip_prefix(r"\\?\").unwrap_or(&text);
+        text.replace('\\', "/")
+    } else {
+        text.into_owned()
+    }
+}

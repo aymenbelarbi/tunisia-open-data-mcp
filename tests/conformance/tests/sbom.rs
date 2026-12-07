@@ -44,10 +44,9 @@
 )]
 
 use std::path::PathBuf;
-use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use tn_conformance::root;
+use tn_conformance::{bash, posix_path, root};
 
 fn script() -> PathBuf {
     root().join("scripts/merge-sbom.sh")
@@ -112,10 +111,10 @@ impl Fixture {
 
     /// Run the script. Returns (success, stdout, stderr).
     fn merge(&self) -> (bool, String, String) {
-        let out = Command::new("bash")
-            .arg(script())
-            .arg(self.dir.join("in"))
-            .arg(self.out())
+        let out = bash()
+            .arg(posix_path(&script()))
+            .arg(posix_path(&self.dir.join("in")))
+            .arg(posix_path(&self.out()))
             .output()
             .expect("the script runs");
         (

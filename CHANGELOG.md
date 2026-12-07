@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Fixed — a safety-guard step matched its own test, and Windows ran no shell script (CI-01, AUD-03)
+
+`ci.yml`'s *No datastore_search_sql* step grepped every `.rs` file, including
+`read_only.rs`, which names the action on purpose because it is the list. It failed the
+first CI run on `main` in months (run 46073930763). The 2026-09-17 fix for the identical TLS
+self-match had replayed one of the three steps. The step now skips `read_only.rs`, as its
+Rust twin and the write-operation step do, and all three greps skip `target/`, as the Rust
+twins do. `read_only.rs` now runs **every** step of the *Safety guards* job against the tree
+with bash, so a step that matches the repository's own guards fails `cargo test` locally,
+before a runner sees it. Restoring the old step reproduces CI's failure exactly.
+
+Five conformance suites ran their scripts with a bare `bash` and passed them canonicalised
+paths. On Windows, `std::process::Command` searches the system directory before `PATH`, so
+the bare name can resolve to the WSL launcher, and `canonicalize` yields `\\?\C:\…` paths
+that Git Bash cannot open. On 2026-11-27 every `archive_readme` test that ran a script failed
+on Windows with an empty stderr. `tn_conformance::bash()` now finds Git Bash (or `TN_BASH`),
+`tn_conformance::posix_path` converts the paths, and a guard fails on any new bare call.
+
 ### Fixed — a red CI leg reported its first failure and hid the rest (AUD-04)
 
 `ci.yml` ran `cargo test` without `--no-fail-fast`, so cargo stopped at the first test binary

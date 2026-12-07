@@ -42,7 +42,7 @@
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
 use std::path::PathBuf;
-use tn_conformance::{markdown_sources, root, rust_sources};
+use tn_conformance::{bash, markdown_sources, posix_path, root, rust_sources};
 
 /// A string that must not appear in code, and why.
 struct Forbidden {
@@ -1043,5 +1043,151 @@ fn the_reason_datastore_search_sql_is_banned_is_not_a_defect_that_was_fixed() {
          Say why it is actually refused — arbitrary SQL from a model is an injection \
          surface — or record the correction beside the old claim.",
         offenders.join("\n")
+    );
+}
+
+/// The `run: |` blocks of the *Safety guards* job in `ci.yml`, by step name.
+///
+/// A block is every line indented deeper than its `run: |` line, dedented by
+/// the first line's indentation. The job ends at the next two-space-indented
+/// key, which is the next job.
+fn safety_guard_steps(workflow: &str) -> Vec<(String, String)> {
+    let job = workflow
+        .split_once("\n  guards:\n")
+        .map(|(_, rest)| rest)
+        .expect("ci.yml has a `guards` job");
+    let job_end = job
+        .lines()
+        .position(|line| {
+            line.starts_with("  ") && !line.starts_with("   ") && line.trim_end().ends_with(':')
+        })
+        .unwrap_or(usize::MAX);
+    let lines: Vec<&str> = job.lines().take(job_end).collect();
+
+    let mut steps = Vec::new();
+    let mut name = String::new();
+    let mut rest = lines.as_slice();
+    while let Some((line, tail)) = rest.split_first() {
+        rest = tail;
+        let trimmed = line.trim_start();
+        if let Some(n) = trimmed.strip_prefix("- name:") {
+            n.trim().clone_into(&mut name);
+        }
+        if trimmed != "run: |" {
+            continue;
+        }
+        let run_indent = line.len() - trimmed.len();
+        let taken = rest
+            .iter()
+            .take_while(|l| {
+                let content = l.trim_start();
+                content.is_empty() || l.len() - content.len() > run_indent
+            })
+            .count();
+        let (block, after) = rest.split_at(taken);
+        rest = after;
+        let strip = block
+            .iter()
+            .find(|l| !l.trim().is_empty())
+            .map_or(0, |l| l.len() - l.trim_start().len());
+        let script: String = block
+            .iter()
+            .map(|l| l.get(strip..).unwrap_or("").to_owned() + "\n")
+            .collect();
+        steps.push((name.clone(), script));
+    }
+    steps
+}
+
+/// Every step of `ci.yml`'s *Safety guards* job passes on this tree.
+///
+/// Run, not read. The Rust twins above check the same bans, but a twin agreeing
+/// is not the step passing: the step is a grep, and a grep reads comments,
+/// fixtures and this file's own lists as code unless it is told not to. Twice
+/// that difference was the whole failure:
+///
+/// - 2026-09-03 to 2026-09-14: the TLS step matched four lines of this file and
+///   failed every commit, while `no_code_in_this_family_bypasses_tls_verification`
+///   passed on all of them.
+/// - 2026-11-27: the `datastore_search_sql` step matched this file at :513 and
+///   :1013 and failed the first CI run on main in months (run 46073930763). The
+///   2026-09-17 fix had replayed one of the three steps; this replays all of them.
+///
+/// The steps run with bash from the repository root, exactly as written in the
+/// workflow, so a step that the next edit to this file breaks fails here — on a
+/// developer's machine, before a runner is involved.
+#[test]
+fn every_safety_guard_step_passes_on_this_tree() {
+    let root = root();
+    let workflow =
+        std::fs::read_to_string(root.join(".github/workflows/ci.yml")).expect("ci.yml exists");
+    let steps = safety_guard_steps(&workflow);
+    assert!(
+        steps.len() >= 3,
+        "parsed {} shell steps out of ci.yml's guards job — the parse is broken, and a guard \
+         that runs nothing passes everything: {steps:?}",
+        steps.len()
+    );
+
+    let mut failures = Vec::new();
+    for (name, script) in &steps {
+        let out = bash()
+            .arg("-e")
+            .arg("-c")
+            .arg(script)
+            .current_dir(posix_path(&root))
+            .output()
+            .expect("bash runs");
+        if !out.status.success() {
+            failures.push(format!(
+                "step `{name}` failed:\n{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            ));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "these steps of ci.yml's Safety guards job fail on this tree, so CI will fail them \
+         too:\n\n{}",
+        failures.join("\n")
+    );
+}
+
+/// No test runs `bash` by its bare name; they all go through
+/// `tn_conformance::bash()`.
+///
+/// On Windows a bare `bash` can resolve to the WSL launcher in the system
+/// directory, which `std::process::Command` searches before `PATH`. On
+/// 2026-11-27 (job 140757115846) every `archive_readme` test that ran a script
+/// failed on Windows with an empty stderr. The helper finds Git Bash; a sixth
+/// call site that bypassed it would bring the failure back for its suite only.
+#[test]
+fn no_test_runs_bash_by_its_bare_name() {
+    let root = root();
+    let mut files = Vec::new();
+    rust_sources(&root, &mut files);
+    let needle = concat!("Command::new(", "\"bash\")");
+    let mut violations = Vec::new();
+    for file in &files {
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        for (number, line) in text.lines().enumerate() {
+            if line.contains(needle) {
+                violations.push(format!(
+                    "{}:{}",
+                    file.strip_prefix(&root).unwrap_or(file).display(),
+                    number + 1
+                ));
+            }
+        }
+    }
+    assert!(
+        violations.is_empty(),
+        "these lines run bash by its bare name, which on Windows can be the WSL launcher \
+         rather than Git Bash:\n{}\n\nUse `tn_conformance::bash()` and pass paths through \
+         `tn_conformance::posix_path`.",
+        violations.join("\n")
     );
 }

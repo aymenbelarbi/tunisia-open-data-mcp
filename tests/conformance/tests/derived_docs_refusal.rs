@@ -26,8 +26,7 @@
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
-use std::process::Command;
-use tn_conformance::root;
+use tn_conformance::{bash, posix_path, root};
 
 /// The original reproduction, exactly.
 ///
@@ -61,8 +60,10 @@ fn a_refusal_exits_non_zero_rather_than_printing_and_carrying_on() {
     )
     .expect("scratch manifest");
 
-    let out = Command::new("bash")
-        .arg(root().join("scripts/regenerate-inventories.sh"))
+    let out = bash()
+        .arg(posix_path(
+            &root().join("scripts/regenerate-inventories.sh"),
+        ))
         .arg("--stdout")
         .arg("docs/05-architecture/repo-architecture.md")
         .output()
