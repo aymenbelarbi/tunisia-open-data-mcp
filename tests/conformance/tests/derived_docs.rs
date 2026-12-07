@@ -345,7 +345,7 @@ fn no_count_of_a_generated_inventory_is_restated_in_prose() {
 /// § 2's layout tree stays hand-written, so this catches what it omits.
 ///
 /// It is the one inventory in this document deliberately *not* generated. Its
-/// value is the annotations — "workspace: resolver 3, edition 2024, MSRV 1.88",
+/// value is the annotations — "workspace: resolver 3, edition 2024, MSRV 1.89",
 /// "static binaries in a distroless image" — and none of that is in the tree.
 /// Generating the section would trade information for freshness.
 ///

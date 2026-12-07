@@ -69,7 +69,7 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-targets --no-fail-fast
 cargo test --workspace --doc --no-fail-fast
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
-cargo +1.88 check --workspace --all-features --locked   # the MSRV, pinned in Cargo.toml
+cargo +1.89 check --workspace --all-features --locked   # the MSRV, pinned in Cargo.toml
 
 ./scripts/check-docs.sh            # indexes, links, stubs, and the generated regions
 ```

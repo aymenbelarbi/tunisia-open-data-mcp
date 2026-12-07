@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Security — MSRV 1.88 → 1.89, to take calamine's fix for RUSTSEC-2026-0628
+
+RUSTSEC-2026-0628 (high, 7.5; published 2026-11-24) is a denial of service in calamine's XLS,
+XLSB and ODS record parsers: crafted files cause panics and unbounded allocations. Those parsers
+read spreadsheets that government portals serve, the untrusted input this project exists for.
+It is fixed in calamine 0.39, which requires Rust 1.89. The workspace MSRV moves to 1.89, and
+calamine to 0.40. The alternative was an advisory ignore, which this repository does not use
+for vulnerabilities, and since no release has ever been published, no user builds with 1.88.
+`cargo audit --deny warnings` now reports **nothing**, for the first time since September, and
+`cargo deny check advisories bans licenses sources` passes all four. Both were run locally
+before this commit. The rationale and the rule for future raises are in a new
+`COMPATIBILITY.md` section, *Minimum supported Rust version*. The CI job, `CONTRIBUTING.md` and
+the README name 1.89. This was owner decision 30 in #68 (keep 1.88 or move), taken here because
+a security fix forced it.
+
 ### Fixed — a third BSD difference: `sed` brace groups
 
 With awk and `wc` fixed, the next macOS run (47819726393) reached a step that had never run

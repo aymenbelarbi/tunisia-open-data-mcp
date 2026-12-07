@@ -171,16 +171,16 @@ jobs:
       - run: RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 
   msrv:
-    name: MSRV (1.88)
+    name: MSRV (1.89)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@1.88
+      - uses: dtolnay/rust-toolchain@1.89
       - uses: Swatinem/rust-cache@v2
-      # `+1.88`, because without it this job checked with 1.94: rustup gives
+      # `+1.89`, because without the selector this job checked with 1.94: rustup gives
       # `rust-toolchain.toml` precedence over the toolchain the action
       # installs, so a job named for the MSRV never compiled with it. The
       # selector names the toolchain on the command itself, which nothing
       # overrides; `ci_parity.rs` fails if it stops matching Cargo.toml's
       # `rust-version`.
-      - run: cargo +1.88 check --workspace --all-features --locked
+      - run: cargo +1.89 check --workspace --all-features --locked

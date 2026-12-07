@@ -23,7 +23,7 @@ portal servers, tests, fixtures, docs, packaging and release automation.
 
 ```text
 tn-gov-data-mcp/
-├── Cargo.toml            workspace: resolver 3, edition 2024, MSRV 1.88
+├── Cargo.toml            workspace: resolver 3, edition 2024, MSRV 1.89
 ├── Cargo.lock
 ├── rust-toolchain.toml   pins 1.94
 ├── deny.toml             cargo-deny policy

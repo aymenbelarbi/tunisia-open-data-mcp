@@ -411,3 +411,23 @@ the server telling a caller that published data does not exist:
 | `read_tabular_resource` | Only **192 of 5,157** national-catalog resources are row-queryable — **3.7%**, every resource enumerated 2026-08-17. Without this the other 96.3% are unreachable. Guarded by `decisions_live.rs` |
 | `read_pdf_resource` | 419 PDF resources were recorded as a permanent gap. Measuring found **96% carry a text layer** |
 | `list_portals` | Three of the six portals are measurably flaky. A caller needs to know which are answering before believing an empty result |
+
+## Minimum supported Rust version
+
+**1.89**, declared as `rust-version` in `Cargo.toml` and checked in CI with
+`cargo +1.89 check` (a toolchain named on the command, which `rust-toolchain.toml`
+cannot override; `ci_parity.rs` holds the two equal).
+
+It was 1.88, set by `rmcp` 3.x, until 2026-12-07. Then RUSTSEC-2026-0628 was published: a
+high-severity (7.5) denial of service in calamine's XLS, XLSB and ODS record parsers, where
+crafted files cause panics and unbounded allocations. Those parsers read spreadsheets that
+government portals serve, which is the untrusted input this project exists to read. The fix is
+calamine 0.39, and calamine 0.39 requires Rust 1.89. The alternative was an advisory ignore,
+which this repository does not use for vulnerabilities, and no release has been published, so
+no user was building with 1.88.
+
+**How the MSRV moves.** It is raised when a security fix needs it, as here, and otherwise held:
+the resolver is MSRV-aware, so `cargo update` picks versions that build on it. A raise is
+recorded in this section and in `CHANGELOG.md`. Owner decision 30 in #68 covers reverting
+this one, which would mean accepting the advisory instead.
+

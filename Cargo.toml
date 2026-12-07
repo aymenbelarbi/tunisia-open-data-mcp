@@ -5,7 +5,7 @@ members = ["crates/*", "servers/*", "tests/conformance"]
 [workspace.package]
 version = "0.6.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.89"
 license = "Apache-2.0"
 repository = "https://github.com/aymenbelarbi/tn-gov-data-mcp"
 authors = ["tn-gov-data-mcp maintainers"]
@@ -82,9 +82,11 @@ rustls-pki-types = { version = "1.15", features = ["std"] }
 url = { version = "2", features = ["serde"] }
 
 # --- file parsing ----------------------------------------------------------
-# 0.38: RUSTSEC-2026-0436 (a CFB/OLE2 panic and unbounded allocation on the XLS
-# path) is fixed there, and 0.38 is what moves to zip 9.
-calamine = "0.38"
+# 0.40: RUSTSEC-2026-0436 (CFB/OLE2 panic and unbounded allocation, fixed in
+# 0.38) and RUSTSEC-2026-0628 (panics and unbounded allocation in the XLS, XLSB
+# and ODS record parsers, fixed in 0.39). 0.39 is what raised the MSRV to 1.89;
+# see docs/01-program/COMPATIBILITY.md, "Minimum supported Rust version".
+calamine = "0.40"
 # Used directly to inspect a workbook's central directory *before* decompressing it,
 # which is the only way to catch a zip bomb rather than discover it as an OOM.
 zip = { version = "9", default-features = false, features = ["deflate"] }
