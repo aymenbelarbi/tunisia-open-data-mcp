@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Fixed — Windows checked the tree out as CRLF and printed paths with backslashes (CODE-14)
+
+With `--no-fail-fast`, the Windows leg reported every failure at once (run 47817485695): 67 of
+74 test binaries passed, and nine tests failed across seven, for two causes. There was no
+`.gitattributes`, so the checkout converted to CRLF, and the suites that parse this
+repository's own files (`ci.yml`'s jobs, `release.yml`'s jobs, a derived document compared
+byte for byte) found nothing to parse. `.gitattributes` now stores and checks out every text
+file as LF. Recorded portal fixtures are exempt, because they are evidence and eleven of them
+have the portal's own mixed line endings; `git add --renormalize` changes no file. Four ledger
+checks also compared `crates\…` against ledgers written as `crates/…`.
+`tn_conformance::relative()` now gives `/`-separated paths on every platform, and those suites
+use it.
+
 ### Fixed — BSD `wc` padding broke the derived-docs generator on macOS
 
 With the awk fix in place, the next macOS run (47817485695) failed in `derived_docs` on a

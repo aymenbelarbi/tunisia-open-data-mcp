@@ -66,11 +66,7 @@ fn accent_folding_has_one_implementation() {
     let allowed: Vec<&str> = ALLOWED.iter().map(|(path, _)| *path).collect();
     let mut copies = Vec::new();
     for file in &files {
-        let relative = file
-            .strip_prefix(&root)
-            .unwrap_or(file)
-            .display()
-            .to_string();
+        let relative = tn_conformance::relative(file, &root);
         if allowed.contains(&relative.as_str()) {
             continue;
         }
@@ -239,11 +235,7 @@ fn no_tool_reads_a_cache_without_offering_to_refresh_it() {
     let in_scope: Vec<(String, String)> = sources
         .iter()
         .map(|path| {
-            let relative = path
-                .strip_prefix(&root)
-                .unwrap_or(path)
-                .display()
-                .to_string();
+            let relative = tn_conformance::relative(path, &root);
             let text = std::fs::read_to_string(path).expect("the file reads");
             (relative, text)
         })

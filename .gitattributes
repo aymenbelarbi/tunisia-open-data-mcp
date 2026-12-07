@@ -1,0 +1,18 @@
+# Line endings. Every text file is stored and checked out with LF, on Windows
+# too. Without this, a Windows checkout converts to CRLF, and the conformance
+# suites that parse this repository's own files (`"\n  msrv:\n"`, a derived
+# document compared byte for byte) failed there and nowhere else: five of the
+# nine Windows test failures in CI run 47817485695.
+* text=auto eol=lf
+
+# Recorded portal responses are evidence. Their bytes are kept exactly as the
+# portal served them, mixed CRLF and LF included, on every platform.
+fixtures/** -text
+crates/*/fixtures/** -text
+
+# Binary by content; never converted, never diffed as text.
+*.xlsx binary
+*.xls binary
+*.pdf binary
+*.der binary
+*.png binary

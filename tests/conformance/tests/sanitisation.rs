@@ -772,11 +772,7 @@ fn every_conversion_is_in_the_ledger() {
             // counting that sentence as a conversion is exactly the mistake the live-suite
             // scheduling guard made twice.
             if line.starts_with("impl From<") && line.contains("> for ToolFailure") {
-                let relative = entry
-                    .strip_prefix(repo_path(""))
-                    .unwrap_or(&entry)
-                    .to_string_lossy()
-                    .into_owned();
+                let relative = tn_conformance::relative(&entry, &repo_path(""));
                 found.insert(relative);
             }
         }

@@ -126,11 +126,7 @@ fn every_cache_site_surfaces_staleness() {
 fn every_get_or_refresh_is_in_the_ledger() {
     let mut found: BTreeSet<String> = BTreeSet::new();
     for entry in walk(&repo_path("crates")) {
-        let relative = entry
-            .strip_prefix(repo_path(""))
-            .unwrap_or(&entry)
-            .to_string_lossy()
-            .into_owned();
+        let relative = tn_conformance::relative(&entry, &repo_path(""));
         // `tn-cache` defines it; the rule is about the callers.
         if relative.starts_with("crates/tn-cache/") {
             continue;

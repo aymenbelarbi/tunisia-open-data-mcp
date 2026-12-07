@@ -349,3 +349,20 @@ pub fn bsd_tools_path() -> Option<std::ffi::OsString> {
         None
     }
 }
+
+/// `path` relative to `root`, with `/` separators on every platform.
+///
+/// The ledgers in these suites name files the way the repository does, as
+/// `crates/tn-cache/src/lib.rs`. `Path::display` and `to_string_lossy` use the
+/// platform separator, so on Windows the same file came out as
+/// `crates\tn-cache\src\lib.rs`, matched no ledger entry, and four ledger
+/// checks failed there and nowhere else (CI run 47817485695). Compare through
+/// this instead.
+#[must_use]
+pub fn relative(path: &Path, root: &Path) -> String {
+    let rel = path.strip_prefix(root).unwrap_or(path);
+    rel.components()
+        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+        .collect::<Vec<_>>()
+        .join("/")
+}
