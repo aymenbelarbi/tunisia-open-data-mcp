@@ -29,10 +29,11 @@ tn-mcp-remote = { version = "0.6.0", path = "crates/tn-mcp-remote" }
 
 # --- MCP protocol ----------------------------------------------------------
 # rmcp 3.x is stable: 3.0.0 shipped 2026-07-28 alongside the spec revision.
-# 3.12 is the floor because three advisories against earlier 3.x releases
-# (RUSTSEC-2026-0457, -0461, -0462) reach this family, the unbounded tool-schema
-# cache among them; 3.12 also makes `chrono` optional behind a default feature,
-# which `default-features = false` leaves off. See docs/07-reference/RECON-2026-08.md.
+# 3.12 is the floor: it closes three advisories against earlier 3.x releases
+# (RUSTSEC-2026-0457, -0461, -0462), of which -0461, an unbounded tool-schema
+# cache, was reachable in remote mode; and it makes `chrono` optional behind a
+# default feature, which `default-features = false` leaves off.
+# See docs/07-reference/RECON-2026-08.md.
 rmcp = { version = "3.12", default-features = false }
 schemars = "1"
 

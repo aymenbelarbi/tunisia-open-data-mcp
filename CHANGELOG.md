@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Documentation — what was flagged, what reached this code, and what closed it (SEC-07)
+
+`SECURITY-MODEL.md` gains *Advisories closed on 2026-12-07*: all 31, by crate, with the audit's
+reachability verdict and the version that closed each. The reachable ones were calamine on the
+XLS path, rmcp's tool-schema cache in remote mode, and rustls-webpki where the host trust store
+still carries the distrusted roots. On 2026-12-07 the Security scan ran green on a real runner
+for the first time since September: run 47822272981, with cargo-audit, cargo-deny and the SBOM
+all passing. A `Cargo.toml` comment that said all three rmcp advisories reached this family is
+corrected to the one the audit showed, and the upgrade entry below now gives the zip count from
+the database (eight).
+
 ### Fixed — the drift report called a portal unreachable when it had answered (CI-04, TOOL-01)
 
 `portal-drift.yml` found unreachable hosts by grepping its log for `contacting <host>` or
@@ -89,7 +100,7 @@ calamine 0.39, which needs Rust 1.89; that is the next entry.
   unmaintained `chrono` (RUSTSEC-2026-0543) leaves the tree. `ServerInfo` and `ClientInfo`
   are now `ServerConfig` and `ClientConfig`.
 - **calamine 0.36 → 0.38, zip 8 → 9.** Closes RUSTSEC-2026-0436 (a CFB/OLE2 panic and
-  unbounded allocation on the XLS path) and the nine zip IDs. zip 9 now checks each entry
+  unbounded allocation on the XLS path) and the eight zip IDs. zip 9 now checks each entry
   against its declared size, so an archive lying about its size is stopped there, before this
   crate's own budget is reached. Both defences remain, and the test accepts either refusal,
   provided it is about size.

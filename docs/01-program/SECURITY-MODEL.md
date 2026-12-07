@@ -108,6 +108,33 @@ that commit and stayed red for six more. Local gates were run and CI was not
 looked at. The `portal-drift` and `security-scan` workflows are only useful if
 someone reads them.
 
+
+## Advisories closed on 2026-12-07
+
+The Security scan reported these from 2026-09-02 and nobody read it for seven weeks
+(CI-03, now an issue on failure). Two commits closed every one: the dependency upgrade
+and the MSRV raise to 1.89 that calamine's second fix needed. Reachability is the
+audit's verdict of 2026-11-27 (`docs/07-reference/AUDIT-2026-11-27.md`, SEC-03 to SEC-07).
+`tests/conformance/tests/security_floors.rs` fails if `Cargo.lock` goes back below any
+fix.
+
+| Crate | Advisories | Reachable here | Closed by |
+|---|---|---|---|
+| `calamine` | RUSTSEC-2026-0436, -0628 | **Yes**: the XLS path parses portal files | 0.40 (0.39 needs Rust 1.89) |
+| `rmcp` | RUSTSEC-2026-0457, -0461, -0462 | **-0461 yes**, the tool-schema cache in remote mode | 3.12.1 |
+| `rustls-webpki` | RUSTSEC-2026-0382 | **Yes**, where the host trust store still carries the distrusted roots | 0.103.17 |
+| `rustls` | RUSTSEC-2026-0285, -0346, -0348, -0349 | Low (-0285, -0349); -0346 not called; -0348 not compiled | 0.23.48 |
+| `zip` | RUSTSEC-2026-0367 to -0369, -0429, -0545 to -0548 | No: only `ZipArchive::new`, `by_index` and `read` are used | 9.7.3 |
+| `quinn-proto`, `quinn-udp` | RUSTSEC-2026-0338 to -0342, -0523, -0524, -0538 | Not compiled (a weak reqwest feature) | `cargo update` |
+| `serde_json` | RUSTSEC-2026-0649, -0650 | Published after the audit; not assessed | 1.0.157 |
+| `tokio` | RUSTSEC-2026-0386 (unsound) | No `AsyncFd` here | 1.54.1 |
+| `url` | RUSTSEC-2026-0592 | No `.origin()` call | 2.5.9 |
+| `webpki-root-certs` | RUSTSEC-2026-0383 | wasm32 only | 1.0.12 |
+| `webpki-roots` | RUSTSEC-2026-0381 | Declared, never used | removed |
+| `chrono` | RUSTSEC-2026-0543 (unmaintained) | Through rmcp only | removed; banned in `deny.toml` |
+
+"Not reachable" was the reason to upgrade without urgency, never a reason not to: an
+upgrade is cheaper than re-proving reachability on every change.
 ## Transport confidentiality
 
 Two portals serve no HTTPS at all — `www.openculture.gov.tn` and `dataportal.ins.tn`
