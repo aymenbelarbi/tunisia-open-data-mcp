@@ -6,6 +6,13 @@ yanked = "deny"
 
 # Accepted advisories. Each entry needs a reason, a date, and a way out —
 # an empty list is the goal, a silent list is the failure mode.
+# The whole tree, as `cargo audit --deny warnings` reads it. cargo-deny's default
+# scope for these two is the workspace's direct dependencies only, so until
+# 2026-12-07 it never examined `ttf-parser`, two levels down, and reported the
+# ignore below as "advisory-not-detected" (SEC-19). Held by
+# tests/conformance/tests/security_floors.rs.
+unmaintained = "all"
+unsound = "all"
 ignore = [
     # RUSTSEC-2026-0192 — `ttf-parser` is unmaintained. Accepted 2026-08-04.
     #
@@ -39,7 +46,7 @@ ignore = [
     # Re-check when `pdf-extract` publishes past 0.12, or if this advisory is
     # ever upgraded from informational to a vulnerability. Recorded in
     # `docs/01-program/SECURITY-MODEL.md` § Accepted advisories.
-    "RUSTSEC-2026-0192",
+    { id = "RUSTSEC-2026-0192", reason = "ttf-parser is unmaintained, not vulnerable; reached only through pdf-extract and lopdf, which pin it; bounded and argued in docs/01-program/SECURITY-MODEL.md" },
 ]
 
 [licenses]
@@ -67,6 +74,9 @@ wildcards = "deny"
 # and the fix is a pinned intermediate — not a different TLS backend, and never
 # disabled verification. Pulling in native-tls would fragment that decision.
 deny = [
+    # Unmaintained (RUSTSEC-2026-0543). It arrived only through rmcp < 3.12, which
+    # made it optional; nothing here needs it, so it does not come back quietly.
+    { name = "chrono" },
     { name = "openssl" },
     { name = "openssl-sys" },
     { name = "native-tls" },

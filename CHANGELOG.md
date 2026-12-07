@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Added — guards that keep the closed advisories closed (SEC-06, SEC-19, CODE-21)
+
+`tests/conformance/tests/security_floors.rs` fails `cargo test` if `Cargo.lock` goes back
+below the first release that fixed any of the 31 advisories closed on 2026-12-07. Each floor
+is the advisory's own `patched` bound from the RustSec database. The test also fails if
+`chrono` or `webpki-roots` comes back, and `deny.toml` now bans `chrono` outright. A lockfile
+regression fails the commit that makes it, not a weekly scan. The same file checks that both
+scanners accept the same advisories, and that `SECURITY-MODEL.md` argues each one. That check
+found a drift the moment it ran: cargo-deny's default `unmaintained` scope is direct
+dependencies only, so it had never examined the accepted `ttf-parser` notice two levels down
+and reported the acceptance as "advisory-not-detected". `deny.toml` now reads the whole tree
+for unmaintained and unsound crates, as `cargo audit --deny warnings` does, and the acceptance
+carries its reason in a structured `{ id, reason }` entry. `cargo deny check` passes all four
+checks with no advisory warnings.
+
 ### Added — Dependabot for Cargo and GitHub Actions (SEC-14, CI-20)
 
 Twenty-eight advisories with published fixes accumulated from September to December, and no

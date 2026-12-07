@@ -1,0 +1,221 @@
+//! `Cargo.lock` never goes back below the versions that closed an advisory.
+//!
+//! On 2026-12-07 two commits closed every advisory the Security scan had reported
+//! since 2026-09-02: 31 vulnerabilities and 3 denied warnings by that day's
+//! database, and `cargo audit --deny warnings` reported nothing afterwards. The scan is weekly
+//! and, for seven weeks, nobody read it. A lockfile that slipped back under a
+//! fixed version, through a careless `cargo update -p … --precise`, a merge that
+//! took the wrong side of `Cargo.lock`, or a dependency pinning an old release,
+//! should fail `cargo test` on the commit that does it, not a scan a week later.
+//!
+//! Each floor is the first release that fixed the advisories named beside it, and
+//! each absence is a crate removed because nothing should depend on it again.
+//! The versions are read from `Cargo.lock`; no network is involved.
+
+#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+use tn_conformance::root;
+
+/// (crate, first release without the advisories, the advisories it closed)
+///
+/// Each floor is the advisory's own `patched` bound on the version line this
+/// workspace uses, read from the RustSec database on 2026-12-07, not a version
+/// that merely happened to be locked that day.
+const FLOORS: &[(&str, &str, &str)] = &[
+    ("calamine", "0.39.0", "RUSTSEC-2026-0436, -0628"),
+    (
+        "quinn-proto",
+        "0.11.19",
+        "RUSTSEC-2026-0338..0342, -0523, -0524",
+    ),
+    ("quinn-udp", "0.5.16", "RUSTSEC-2026-0538"),
+    ("rmcp", "3.9.0", "RUSTSEC-2026-0457, -0461, -0462"),
+    (
+        "rustls",
+        "0.23.46",
+        "RUSTSEC-2026-0285, -0346, -0348, -0349",
+    ),
+    ("rustls-webpki", "0.103.16", "RUSTSEC-2026-0382"),
+    ("serde_json", "1.0.157", "RUSTSEC-2026-0649, -0650"),
+    ("tokio", "1.53.3", "RUSTSEC-2026-0386"),
+    ("url", "2.5.9", "RUSTSEC-2026-0592"),
+    ("webpki-root-certs", "1.0.10", "RUSTSEC-2026-0383"),
+    (
+        "zip",
+        "9.0.5",
+        "RUSTSEC-2026-0367..0369, -0429, -0545..0548",
+    ),
+];
+
+/// Crates removed on purpose, with the reason they must not come back unnoticed.
+const ABSENT: &[(&str, &str)] = &[
+    (
+        "chrono",
+        "unmaintained (RUSTSEC-2026-0543); it arrived only through rmcp < 3.12, and deny.toml bans it",
+    ),
+    (
+        "webpki-roots",
+        "declared and never used (RUSTSEC-2026-0381); trust comes from the platform store and the pins",
+    ),
+];
+
+/// Every `(name, version)` in `Cargo.lock`.
+fn locked() -> Vec<(String, String)> {
+    let lock = std::fs::read_to_string(root().join("Cargo.lock")).expect("Cargo.lock reads");
+    let mut out = Vec::new();
+    let mut name: Option<String> = None;
+    for line in lock.lines() {
+        if let Some(n) = line.strip_prefix("name = ") {
+            name = Some(n.trim_matches('"').to_owned());
+        } else if let Some(v) = line.strip_prefix("version = ")
+            && let Some(n) = name.take()
+        {
+            out.push((n, v.trim_matches('"').to_owned()));
+        }
+    }
+    assert!(
+        out.len() > 100,
+        "parsed only {} packages from Cargo.lock; the parse is broken",
+        out.len()
+    );
+    out
+}
+
+/// A version as numbers, pre-release suffix dropped. Enough for these floors,
+/// which are all plain releases.
+fn numbers(version: &str) -> Vec<u64> {
+    version
+        .split(['-', '+'])
+        .next()
+        .unwrap_or(version)
+        .split('.')
+        .map(|part| part.parse().unwrap_or(0))
+        .collect()
+}
+
+#[test]
+fn no_locked_version_is_below_the_release_that_fixed_its_advisory() {
+    let locked = locked();
+    let mut below = Vec::new();
+    for (krate, floor, closed) in FLOORS {
+        let versions: Vec<&String> = locked
+            .iter()
+            .filter(|(n, _)| n == krate)
+            .map(|(_, v)| v)
+            .collect();
+        assert!(
+            !versions.is_empty(),
+            "{krate} is not in Cargo.lock; if it was removed on purpose, move it from \
+             FLOORS to ABSENT and say why"
+        );
+        for version in versions {
+            if numbers(version) < numbers(floor) {
+                below.push(format!("{krate} {version} < {floor} ({closed})"));
+            }
+        }
+    }
+    assert!(
+        below.is_empty(),
+        "Cargo.lock has gone back below a fixed release:\n  {}\n\nRun `cargo update -p <crate>` \
+         and find what pinned the old version.",
+        below.join("\n  ")
+    );
+}
+
+#[test]
+fn crates_removed_on_purpose_have_not_come_back() {
+    let locked = locked();
+    let back: Vec<String> = ABSENT
+        .iter()
+        .filter(|(krate, _)| locked.iter().any(|(n, _)| n == krate))
+        .map(|(krate, why)| format!("{krate}: {why}"))
+        .collect();
+    assert!(
+        back.is_empty(),
+        "these crates are in Cargo.lock again:\n  {}\n\n`cargo tree -i <crate>` names what \
+         brought each one back.",
+        back.join("\n  ")
+    );
+}
+
+/// The advisory IDs an acceptance list names.
+fn ids_in(text: &str) -> std::collections::BTreeSet<String> {
+    let mut ids = std::collections::BTreeSet::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("RUSTSEC-") {
+        let id: String = rest
+            .get(at..)
+            .unwrap_or("")
+            .chars()
+            .take("RUSTSEC-0000-0000".len())
+            .collect();
+        if id.len() == "RUSTSEC-0000-0000".len()
+            && id
+                .chars()
+                .skip("RUSTSEC-".len())
+                .all(|c| c.is_ascii_digit() || c == '-')
+        {
+            ids.insert(id);
+        }
+        rest = rest.get(at + "RUSTSEC-".len()..).unwrap_or("");
+    }
+    ids
+}
+
+/// The two scanners accept the same advisories, and the security model records them.
+///
+/// cargo-audit reads `.cargo/audit.toml` and cargo-deny reads `deny.toml`; they share no
+/// config, and `docs/01-program/SECURITY-MODEL.md` is where an acceptance is argued. Three
+/// lists of one decision drift unless something compares them, and they had: on 2026-12-07
+/// cargo-deny's default `unmaintained` scope covered only direct dependencies, so the
+/// accepted `ttf-parser` notice, two levels down, was never even examined by it
+/// ("advisory-not-detected"), while cargo-audit applied it to the whole tree (SEC-19).
+#[test]
+fn both_scanners_accept_the_same_advisories_and_the_security_model_records_them() {
+    let read = |p: &str| std::fs::read_to_string(root().join(p)).expect(p);
+    let ignore_block = |text: &str| -> String {
+        text.split_once("ignore = [")
+            .and_then(|(_, rest)| rest.split_once("\n]"))
+            .map(|(block, _)| block.to_owned())
+            .unwrap_or_default()
+    };
+    let audit = ids_in(&ignore_block(&read(".cargo/audit.toml")));
+    let deny_text = read("deny.toml");
+    let deny = ids_in(&ignore_block(&deny_text));
+    let model = read("docs/01-program/SECURITY-MODEL.md");
+    let accepted = model
+        .split_once("## Accepted advisories")
+        .map(|(_, rest)| rest.split("\n## ").next().unwrap_or(rest).to_owned())
+        .expect("SECURITY-MODEL.md has an Accepted advisories section");
+    let recorded = ids_in(&accepted);
+
+    assert!(
+        !audit.is_empty(),
+        "no ids parsed out of .cargo/audit.toml's ignore list"
+    );
+    assert_eq!(
+        audit, deny,
+        ".cargo/audit.toml and deny.toml accept different advisories"
+    );
+    for id in &audit {
+        assert!(
+            recorded.contains(id),
+            "{id} is accepted by both scanners and not argued in SECURITY-MODEL.md's \
+             Accepted advisories section"
+        );
+    }
+    for (setting, why) in [
+        (
+            "unmaintained = \"all\"",
+            "an unmaintained crate anywhere in the tree",
+        ),
+        ("unsound = \"all\"", "an unsound crate anywhere in the tree"),
+    ] {
+        assert!(
+            deny_text.contains(setting),
+            "deny.toml lacks `{setting}`, so cargo-deny does not report {why}, while \
+             cargo-audit --deny warnings does: the two scanners would disagree about what \
+             counts"
+        );
+    }
+}
