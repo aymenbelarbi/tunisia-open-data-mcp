@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Security — remote mode closes silent and slow connections, and caps how many it holds (SEC-17)
+
+The remote edge had no limit on open connections and no timeout on a connection that sent
+nothing or sent its headers a byte at a time: the audit opened fifty that never spoke, and
+forty seconds later all fifty were still open — one client, no token needed, spending the
+process's file descriptors and memory.
+
+- **At most 512 connections** (`MAX_CONNECTIONS`); one more is closed as soon as it is
+  accepted, with a warning. A deployment behind a proxy holds far fewer.
+- **Ten seconds to speak** (`SLOW_CLIENT_TIMEOUT`): a connection that sends no byte is closed,
+  and a request's headers must arrive within that time. hyper applies its header timeout only
+  with a timer, and none was set; and it learns the protocol from the first bytes, so a client
+  sending none was held before any timeout of hyper's could start. The first byte is now
+  awaited in the connection's own task, so a silent client holds up no other.
+- Both are constants, carried on `RemoteConfig` so tests can shorten them, not environment
+  variables: a limit that has to be found and set is one most deployments would not have.
+- **Edge tests over a real socket**: a silent connection is closed; headers that stop arriving
+  are cut off; a third connection past a limit of two is closed at once while the two are
+  kept; a client behind a silent one is answered in time. Each fails against the code it
+  guards removed — the header test against the original builder, which had neither timer nor
+  timeout. `DEPLOYMENT.md` and `SECURITY-MODEL.md` describe the limits.
+
 ### Security — remote mode refuses a browser page it was not told about (SEC-18, MCP-08)
 
 The transport specification says a server MUST validate the `Origin` header and MUST answer

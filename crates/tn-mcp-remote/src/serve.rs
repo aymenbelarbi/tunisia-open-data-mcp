@@ -270,7 +270,16 @@ where
         }
     }
 
-    let builder = ConnectionBuilder::new(TokioExecutor::new());
+    let mut builder = ConnectionBuilder::new(TokioExecutor::new());
+    // A request's headers must arrive within the slow-client timeout. hyper applies
+    // `header_read_timeout` only with a timer, and none was set, so a client sending its
+    // headers a byte at a time held its connection for ever (SEC-17).
+    builder
+        .http1()
+        .timer(hyper_util::rt::TokioTimer::new())
+        .header_read_timeout(config.slow_client_timeout);
+    // At most this many connections at once, each holding a permit until it closes.
+    let open = Arc::new(tokio::sync::Semaphore::new(config.max_connections));
     let graceful = GracefulShutdown::new();
     let mut shutdown = std::pin::pin!(shutdown_signal());
 
@@ -287,18 +296,46 @@ where
             () = &mut shutdown => break,
         };
 
+        // Past the limit, the connection is closed as soon as it is accepted: refusing one
+        // client beats letting it spend what every other client needs.
+        let Ok(permit) = Arc::clone(&open).try_acquire_owned() else {
+            tracing::warn!(
+                %peer,
+                limit = config.max_connections,
+                "connection limit reached; closing a new connection"
+            );
+            drop(stream);
+            continue;
+        };
         let edge = edge.clone();
-        let connection = builder.serve_connection_with_upgrades(
-            TokioIo::new(stream),
-            hyper::service::service_fn(move |request| {
-                let edge = edge.clone();
-                async move { Ok::<_, Infallible>(route(edge, request).await) }
-            }),
-        );
-        let watched = graceful.watch(connection.into_owned());
-
+        let builder = builder.clone();
+        let watcher = graceful.watcher();
+        let silence = config.slow_client_timeout;
         tokio::spawn(async move {
-            if let Err(e) = watched.await {
+            // Held for the life of the connection.
+            let _permit = permit;
+            // A connection that sends nothing is closed. hyper's own header timeout starts
+            // only once it knows the protocol, which it learns from the first bytes, so a
+            // client that sends none was held indefinitely. Waited for here, in the
+            // connection's own task: in the accept loop, one silent client would hold up
+            // every other.
+            //
+            // `peek` rather than `readable`: readiness can be reported with no byte to
+            // read, and then hyper waits for the protocol with no timeout at all.
+            let mut first = [0_u8; 1];
+            let spoke = tokio::time::timeout(silence, stream.peek(&mut first)).await;
+            if !matches!(spoke, Ok(Ok(read)) if read > 0) {
+                tracing::debug!(%peer, "connection sent nothing in time; closed");
+                return;
+            }
+            let connection = builder.serve_connection_with_upgrades(
+                TokioIo::new(stream),
+                hyper::service::service_fn(move |request| {
+                    let edge = edge.clone();
+                    async move { Ok::<_, Infallible>(route(edge, request).await) }
+                }),
+            );
+            if let Err(e) = watcher.watch(connection.into_owned()).await {
                 tracing::debug!(%peer, error = %e, "connection ended");
             }
         });

@@ -119,6 +119,16 @@ described under [Public mode](#public-mode) below.
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` | Oversized POSTs get `413` |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Grace period for in-flight requests |
 
+Two limits are fixed rather than set, because a limit that has to be found and set is one
+most deployments do not have:
+
+- **At most 512 connections at once.** One more is closed as soon as it is accepted, and a
+  warning says so. A deployment behind a proxy holds far fewer: the proxy pools them.
+- **Ten seconds to speak.** A connection that sends nothing for ten seconds is closed, and
+  so is a request whose headers take longer than that to arrive — the slow-loris pattern.
+  Until 2026-12-08 neither had a limit: fifty connections that never spoke were all still
+  open forty seconds later, held by a client with no token (SEC-17).
+
 Two defaults are worth explaining:
 
 - **The bind is loopback.** Exposing the port to a network should be something

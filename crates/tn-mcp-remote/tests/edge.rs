@@ -515,3 +515,113 @@ async fn a_listed_origin_is_served_and_no_other() {
         reqwest::StatusCode::FORBIDDEN
     );
 }
+
+/// `config` with the slow-client timeout and connection limit set for a test.
+fn limited(timeout: std::time::Duration, connections: usize) -> RemoteConfig {
+    let mut config = config(&[]);
+    config.slow_client_timeout = timeout;
+    config.max_connections = connections;
+    config
+}
+
+/// Whether the server closes `socket` within `within`, reading and discarding anything
+/// it sends first (a `408` before closing counts as closing).
+async fn closed_within(socket: &mut tokio::net::TcpStream, within: std::time::Duration) -> bool {
+    use tokio::io::AsyncReadExt as _;
+    let mut buffer = [0_u8; 1024];
+    tokio::time::timeout(within, async {
+        loop {
+            match socket.read(&mut buffer).await {
+                Ok(0) | Err(_) => return,
+                Ok(_) => {}
+            }
+        }
+    })
+    .await
+    .is_ok()
+}
+
+fn address(url: &str) -> String {
+    url.trim_start_matches("http://").to_owned()
+}
+
+/// SEC-17: a connection that never speaks was held for ever; the audit opened fifty, and
+/// forty seconds later all fifty were open.
+#[tokio::test]
+async fn a_connection_that_sends_nothing_is_closed() {
+    let (url, _) = start(limited(std::time::Duration::from_millis(300), 16)).await;
+    let mut silent = tokio::net::TcpStream::connect(address(&url))
+        .await
+        .expect("connect");
+    assert!(
+        closed_within(&mut silent, std::time::Duration::from_secs(3)).await,
+        "a connection that sent nothing was still open after ten timeouts"
+    );
+}
+
+/// The slow-loris pattern: headers that start and never finish.
+#[tokio::test]
+async fn headers_that_stop_arriving_are_cut_off() {
+    use tokio::io::AsyncWriteExt as _;
+    let (url, _) = start(limited(std::time::Duration::from_millis(300), 16)).await;
+    let mut slow = tokio::net::TcpStream::connect(address(&url))
+        .await
+        .expect("connect");
+    slow.write_all(b"POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\n")
+        .await
+        .expect("write");
+    assert!(
+        closed_within(&mut slow, std::time::Duration::from_secs(3)).await,
+        "a request whose headers never finished held its connection"
+    );
+}
+
+/// One connection past the limit is closed as soon as it is accepted, and the ones within
+/// it are untouched.
+#[tokio::test]
+async fn a_connection_past_the_limit_is_closed_at_once() {
+    let (url, _) = start(limited(std::time::Duration::from_secs(5), 2)).await;
+    let mut held = Vec::new();
+    for _ in 0..2 {
+        held.push(
+            tokio::net::TcpStream::connect(address(&url))
+                .await
+                .expect("connect"),
+        );
+    }
+    // Let the server accept both before the third arrives.
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    let mut third = tokio::net::TcpStream::connect(address(&url))
+        .await
+        .expect("connect");
+    assert!(
+        closed_within(&mut third, std::time::Duration::from_secs(1)).await,
+        "a connection past the limit of two was kept"
+    );
+    for socket in &mut held {
+        assert!(
+            !closed_within(socket, std::time::Duration::from_millis(200)).await,
+            "a connection within the limit was closed"
+        );
+    }
+}
+
+/// A silent client waits in its own task: it must not hold up the next client's request.
+#[tokio::test]
+async fn a_silent_client_does_not_hold_up_the_next_one() {
+    let (url, _) = start(limited(std::time::Duration::from_secs(5), 16)).await;
+    let _silent = tokio::net::TcpStream::connect(address(&url))
+        .await
+        .expect("connect");
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    let asked = std::time::Instant::now();
+    assert_eq!(
+        post(&url, Some(TOKEN)).await.status(),
+        reqwest::StatusCode::OK
+    );
+    assert!(
+        asked.elapsed() < std::time::Duration::from_secs(2),
+        "a client waited {:?} behind a silent one",
+        asked.elapsed()
+    );
+}

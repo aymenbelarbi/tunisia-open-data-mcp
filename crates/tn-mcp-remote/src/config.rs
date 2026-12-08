@@ -138,7 +138,31 @@ pub struct RemoteConfig {
     pub allowed_origins: Vec<String>,
     /// How long to let in-flight requests finish after a shutdown signal.
     pub drain_timeout: Duration,
+    /// How many connections may be open at once; one more is closed as soon as it is
+    /// accepted. [`MAX_CONNECTIONS`] unless a test changes it.
+    pub max_connections: usize,
+    /// How long a new connection may stay silent before it is closed, and how long the
+    /// headers of a request may take to arrive. [`SLOW_CLIENT_TIMEOUT`] unless a test
+    /// changes it.
+    pub slow_client_timeout: Duration,
 }
+
+/// How many connections remote mode keeps open at once.
+///
+/// Until 2026-12-08 there was no limit, and no timeout on a connection that sent nothing:
+/// the audit opened fifty that never spoke, and forty seconds later all fifty were still
+/// held (SEC-17). One client could spend the file descriptors and memory of the process
+/// without a token. 512 is far above what a deployment behind a proxy holds — the proxy
+/// pools its connections — and far below what exhausts a process. Not an environment
+/// variable: a limit that has to be found and set is a limit most deployments do not
+/// have.
+pub const MAX_CONNECTIONS: usize = 512;
+
+/// How long a connection may send nothing, and how long a request's headers may take.
+///
+/// Ten seconds: a client that has opened a connection sends its request at once, and
+/// one dribbling headers a byte at a time is the slow-loris pattern, not a slow network.
+pub const SLOW_CLIENT_TIMEOUT: Duration = Duration::from_secs(10);
 
 impl std::fmt::Debug for RemoteConfig {
     /// Never prints the tokens.
@@ -156,6 +180,8 @@ impl std::fmt::Debug for RemoteConfig {
             .field("allowed_hosts", &self.allowed_hosts)
             .field("allowed_origins", &self.allowed_origins)
             .field("drain_timeout", &self.drain_timeout)
+            .field("max_connections", &self.max_connections)
+            .field("slow_client_timeout", &self.slow_client_timeout)
             .finish()
     }
 }
@@ -266,6 +292,8 @@ impl RemoteConfig {
                 "TN_MCP_DRAIN_SECONDS",
                 20_u32,
             )?)),
+            max_connections: MAX_CONNECTIONS,
+            slow_client_timeout: SLOW_CLIENT_TIMEOUT,
         })
     }
 
