@@ -34,6 +34,12 @@ with an actionable message. Neither was right.
   cleanup or the emptying, their tests failed.
 - **The documents.** `state-and-cache-policy.md` §2, the startup runbook and the INS server
   specification now describe the lock the code takes.
+- **A guard that disagreed with its own documentation.** The conformance test that ties every
+  `TN_*` variable to README § 10 and `DEPLOYMENT.md` says it scans shipped code only, but it
+  walked every `crates/*/tests` except `tn-http`'s, so the test-only `TN_CACHE_TEST_HOLD_DIR`
+  above failed it as an undocumented server setting. It now scans each package's `src` as
+  shipped and its `tests` as harness, as documented; a variable added to shipped code
+  without documentation still fails it.
 
 ### Fixed — the CKAN servers answer at once, and a portal that comes back is used again (CODE-08, TOOL-09, DOC-05)
 

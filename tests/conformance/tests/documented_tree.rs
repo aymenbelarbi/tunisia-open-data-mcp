@@ -80,11 +80,14 @@ fn env_names_in(text: &str) -> BTreeSet<String> {
 /// # Scope: shipped code only
 ///
 /// Only `crates/*/src` and `servers/*/src` — the code that runs when someone starts a
-/// server. Test harnesses are deliberately out of scope, and there is a real one:
+/// server. Test harnesses, every `crates/*/tests` and `servers/*/tests`, are deliberately
+/// out of scope, and there are real ones:
 /// `TN_CHARACTERISE_PORTALS` narrows the concurrency ladder in
 /// `crates/tn-http/tests/portal_characterisation.rs` and is set by a workflow. It configures
-/// a measurement, not a server, and demanding it appear in a user-facing configuration table
-/// would push this guard toward the exemption list that makes such rules rot.
+/// a measurement, not a server; `TN_CACHE_TEST_HOLD_DIR` turns a cache test binary into
+/// the lock holder another test kills. Demanding either appear in a user-facing
+/// configuration table would push this guard toward the exemption list that makes such
+/// rules rot.
 ///
 /// So a `tests/` variable is **neither required nor forbidden** here: it need not appear, and
 /// documenting one anyway is tolerated rather than an error. Both directions skip the harness
@@ -97,11 +100,22 @@ fn env_names_in(text: &str) -> BTreeSet<String> {
 #[test]
 fn every_environment_variable_the_code_reads_is_documented() {
     let root = tn_conformance::root();
-    let mut read_by_code = env_names_under(&root.join("crates"));
-    read_by_code.append(&mut env_names_under(&root.join("servers")));
-    // `crates/*/tests` are walked by the above; drop anything only a harness reads.
-    let harness = env_names_under(&root.join("crates/tn-http/tests"));
-    let read_by_code: BTreeSet<String> = read_by_code.difference(&harness).cloned().collect();
+    // Scanned the way the doc comment says: each package's `src` is shipped, each
+    // package's `tests` is harness. This walked all of `crates/` and exempted only
+    // `crates/tn-http/tests` until 2026-12-08, so the first harness variable anywhere
+    // else — `TN_CACHE_TEST_HOLD_DIR`, which makes a test binary hold a cache lock in
+    // a child process — was reported as an undocumented server setting.
+    let mut read_by_code = BTreeSet::new();
+    let mut harness = BTreeSet::new();
+    for parent in ["crates", "servers"] {
+        let Ok(packages) = std::fs::read_dir(root.join(parent)) else {
+            continue;
+        };
+        for package in packages.flatten() {
+            read_by_code.append(&mut env_names_under(&package.path().join("src")));
+            harness.append(&mut env_names_under(&package.path().join("tests")));
+        }
+    }
 
     assert!(
         !read_by_code.is_empty(),
