@@ -80,6 +80,26 @@ impl Sanitiser {
         out
     }
 
+    /// Clean a portal-authored identifier — a dataset or resource id, a dataset's name —
+    /// that a caller will pass back.
+    ///
+    /// Only hidden formatting and control characters are removed, and nothing is cut
+    /// short. No real CKAN identifier contains one: an id is a UUID and a name is lowercase
+    /// letters, digits, `-` and `_`. So a real identifier comes back unchanged, and works,
+    /// while one a hostile portal forged comes back without what it was hiding, recorded as
+    /// a change like any other (SEC-10). Identifiers were returned exactly as the portal
+    /// wrote them, on the reasoning that a mangled one is a broken call: true of a real
+    /// identifier, which this never mangles, and no defence for a forged one.
+    #[must_use]
+    pub fn identifier(&mut self, raw: &str) -> String {
+        let out: String = raw
+            .chars()
+            .filter(|c| !crate::is_hidden_format(*c) && !c.is_control())
+            .collect();
+        self.changed |= out.len() != raw.len();
+        out
+    }
+
     /// Clean an optional field, keeping `None` as `None`.
     ///
     /// A blank field is not the same as an absent one, so an empty string that

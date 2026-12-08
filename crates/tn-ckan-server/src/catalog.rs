@@ -388,9 +388,10 @@ fn summarise(package: &Package, clean: &mut Sanitiser) -> DatasetSummary {
 
     DatasetSummary {
         // `name` and `id` are identifiers the caller passes back to
-        // `get_dataset_metadata`; a cleaned one would be a failed lookup.
-        name: package.name.clone(),
-        id: package.id.clone(),
+        // `get_dataset_metadata`: cleaned only of what no real identifier contains,
+        // so a real one is unchanged and a forged one loses what it hid (SEC-10).
+        name: clean.identifier(&package.name),
+        id: clean.identifier(&package.id),
         title: clean.text(&package.title),
         // The Arabic fields matter most here, not least: a right-to-left
         // override in text that is already right-to-left is the case a reader
@@ -706,13 +707,28 @@ fn access_hint(resource: &Resource, clean: &mut Sanitiser) -> String {
     }
 }
 
+/// A resource's link, as the model reads it: re-serialised by the URL parser.
+///
+/// The link is not cleaned like text, because removing a character from it breaks it.
+/// It was returned exactly as the portal wrote it, on the reasoning that the host
+/// allowlist bounds what is fetched — which is true, and says nothing about what the
+/// model reads: a bidi override or a tag-encoded sentence in a path is read either way
+/// (SEC-10). Serialised by `url`, every such character is percent-encoded, so what the
+/// model sees is ASCII and the link still works. A link the parser refuses is not a
+/// link, and is cleaned as text.
+pub(crate) fn link(raw: &str, clean: &mut Sanitiser) -> String {
+    match url::Url::parse(raw.trim()) {
+        Ok(parsed) => parsed.to_string(),
+        Err(_) => clean.text(raw),
+    }
+}
+
 /// Summarise a resource.
 pub(crate) fn summarise_resource(resource: &Resource, clean: &mut Sanitiser) -> ResourceSummary {
     ResourceSummary {
-        // Not cleaned: `id` is a UUID the caller passes back, and `url` is a
-        // link. A character removed from either is a broken call, not safer
-        // text — and `url` is bounded by the host allowlist before use.
-        id: resource.id.clone(),
+        // An identifier the caller passes back: cleaned only of what no real UUID
+        // contains, so a real one works and a forged one loses what it hid.
+        id: clean.identifier(&resource.id),
         name: clean.optional(resource.name.as_deref()),
         format: resource
             .format
@@ -722,7 +738,7 @@ pub(crate) fn summarise_resource(resource: &Resource, clean: &mut Sanitiser) -> 
             .map(|f| clean.text(f).to_ascii_uppercase()),
         datastore_active: resource.datastore_active,
         size_bytes: resource.size_bytes(),
-        url: resource.url.clone(),
+        url: link(&resource.url, clean),
         access: access_hint(resource, clean),
     }
 }
@@ -762,6 +778,34 @@ mod tests {
     )]
 
     use super::*;
+
+    /// SEC-10: a resource link went to the model exactly as the portal wrote it. It
+    /// cannot be cleaned like text without breaking it; re-serialised, it is ASCII.
+    #[test]
+    fn a_resource_link_reaches_the_model_as_ascii() {
+        let mut clean = Sanitiser::new(Budget::default());
+        let hostile =
+            "https://catalog.data.gov.tn/files/\u{202E}fdp.exe\u{E0049}/donn\u{e9}es 2024.csv";
+        let link = link(hostile, &mut clean);
+        assert!(link.is_ascii(), "{link:?}");
+        assert_eq!(
+            link,
+            "https://catalog.data.gov.tn/files/%E2%80%AEfdp.exe%F3%A0%81%89/donn%C3%A9es%202024.csv"
+        );
+        // Still the same link: it parses back to the same place.
+        assert_eq!(
+            url::Url::parse(&link).unwrap().host_str(),
+            Some("catalog.data.gov.tn")
+        );
+
+        // Not a link at all, so cleaned as text.
+        assert_eq!(link_of("not a url \u{202E}at all"), "not a url at all");
+    }
+
+    fn link_of(raw: &str) -> String {
+        let mut clean = Sanitiser::new(Budget::default());
+        link(raw, &mut clean)
+    }
 
     #[test]
     fn search_datasets_documents_the_window_it_applies() {

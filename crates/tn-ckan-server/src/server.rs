@@ -648,9 +648,10 @@ impl CkanMcpServer {
 
         let detail = DatasetDetail {
             portal: id,
-            // `name` and `id` are identifiers the caller passes back.
-            name: package.name.clone(),
-            id: package.id.clone(),
+            // `name` and `id` are identifiers the caller passes back, cleaned only of
+            // what no real identifier contains (SEC-10).
+            name: clean.identifier(&package.name),
+            id: clean.identifier(&package.id),
             title: clean.text(&package.title),
             title_ar: clean.optional(package.title_ar.as_deref()),
             notes: notes.filter(|n| !n.is_empty()),
@@ -1045,8 +1046,8 @@ impl CkanMcpServer {
             text.push_str(&cells.join(" | "));
         }
 
-        let mut clean = Sanitiser::new(Budget::default());
-        let _ = clean.text("");
+        // Everything here came out of `read_tabular`, which has already cleaned the
+        // cells, the column names and the sheet name, and dated and caveated the answer.
         Ok(tn_mcp_common::FetchedDocument {
             id: id.to_string(),
             title,
@@ -1689,24 +1690,6 @@ mod tests {
         tn_ckan_client::CkanClient::over(http, config, tn_ckan_client::Capabilities::default())
     }
 
-    /// Hands each portal the client prepared for it.
-    struct Prepared(std::collections::BTreeMap<PortalId, tn_ckan_client::CkanClient>);
-
-    impl crate::registry::Connector for Prepared {
-        fn connect(
-            &self,
-            profile: PortalProfile,
-            _observer: Arc<dyn tn_http::TransportObserver>,
-        ) -> crate::registry::Attempt {
-            let client = self
-                .0
-                .get(&profile.id)
-                .cloned()
-                .ok_or_else(|| format!("no client prepared for {}", profile.id));
-            Box::pin(async move { client })
-        }
-    }
-
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn search_asks_every_portal_at_once_and_keeps_the_ones_that_answer() {
         // TOOL-09, through `search` itself. Three of four portals accept the
@@ -1727,12 +1710,7 @@ mod tests {
         ]
         .into_iter()
         .collect();
-        let registry = PortalRegistry::start_with(
-            &PortalId::ALL,
-            Arc::new(Prepared(clients)),
-            crate::registry::Watchers::default(),
-            false,
-        );
+        let registry = PortalRegistry::from_clients(clients);
         crate::registry::tests::settle(&registry).await;
         let mut server = CkanMcpServer::new("test", Arc::new(registry));
         let budget = std::time::Duration::from_millis(400);
@@ -1785,12 +1763,7 @@ mod tests {
         ]
         .into_iter()
         .collect();
-        let registry = Arc::new(PortalRegistry::start_with(
-            &[PortalId::DataGovTn, PortalId::Agridata],
-            Arc::new(Prepared(clients)),
-            crate::registry::Watchers::default(),
-            false,
-        ));
+        let registry = Arc::new(PortalRegistry::from_clients(clients));
         crate::registry::tests::settle(&registry).await;
         let mut server = CkanMcpServer::new("test", Arc::clone(&registry));
         let budget = std::time::Duration::from_millis(300);

@@ -339,7 +339,9 @@ fn not_queryable(
                      this family are files."
                 .to_owned(),
             format,
-            download_url: resource.url.clone(),
+            // As a link the model reads: re-serialised, so whatever a hostile portal
+            // hid in it is percent-encoded (SEC-10).
+            download_url: crate::catalog::link(&resource.url, &mut clean),
             next_step,
         },
     };

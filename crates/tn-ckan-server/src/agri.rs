@@ -443,9 +443,9 @@ pub async fn find_tables(
             dataset: clean.text(dataset),
             title: clean.text(title),
             organization: clean.optional(organization.as_deref()),
-            // Not cleaned: a UUID that had a character removed would be a
-            // broken query rather than safer text.
-            resource_id: resource_id.to_owned(),
+            // Cleaned only of what no real UUID contains, so a real one is an
+            // unchanged query and a forged one loses what it hid (SEC-10).
+            resource_id: clean.identifier(resource_id),
             rows,
             columns,
             year_column,

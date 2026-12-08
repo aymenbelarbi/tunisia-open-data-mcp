@@ -200,11 +200,20 @@ impl ToolFailure {
     /// [`ErrorData`] when — and only when — [`ToolErrorKind::is_protocol_error`]
     /// is true for this failure's kind.
     pub fn into_tool_response(self) -> Result<CallToolResponse, ErrorData> {
+        // Cleaned here, once, for every error any tool returns (SEC-10). A failure's
+        // message quotes what went wrong, and what went wrong is often the portal's own
+        // words: a format it declared, a CKAN error message, a 4xx body. Each site used
+        // to decide whether to clean what it quoted, and several did not.
+        let clean = |text: &str| tn_mcp_security::Budget::default().sanitize_text(text).0;
+        let message = clean(&self.message);
+        let suggestion = self.suggestion.as_deref().map(clean);
+        let retryable = self.is_retryable();
+
         if self.kind.is_protocol_error() {
             return Err(match self.kind {
-                ToolErrorKind::InvalidArguments => ErrorData::invalid_params(self.message, None),
-                ToolErrorKind::UnknownTool => ErrorData::invalid_request(self.message, None),
-                _ => ErrorData::internal_error(self.message, None),
+                ToolErrorKind::InvalidArguments => ErrorData::invalid_params(message, None),
+                ToolErrorKind::UnknownTool => ErrorData::invalid_request(message, None),
+                _ => ErrorData::internal_error(message, None),
             });
         }
 
@@ -213,10 +222,10 @@ impl ToolFailure {
         // so a client that only reads content still sees it.
         let mut payload = serde_json::json!({
             "error": self.kind.as_str(),
-            "message": self.message,
-            "retryable": self.is_retryable(),
+            "message": message,
+            "retryable": retryable,
         });
-        if let Some(suggestion) = self.suggestion
+        if let Some(suggestion) = suggestion
             && let Some(obj) = payload.as_object_mut()
         {
             obj.insert("suggestion".to_owned(), serde_json::Value::from(suggestion));
@@ -358,6 +367,35 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// SEC-10: a failure's message quotes the portal — a declared format, CKAN's own
+    /// error — and each site decided whether to clean what it quoted. Now every error is
+    /// cleaned once, on its way out, whichever side of the protocol line it lands on.
+    #[test]
+    fn a_failures_words_are_cleaned_on_the_way_out() {
+        let hostile = "resource is `\u{202E}fdp.exe\u{E0049}\u{E0047}`, not a PDF";
+        let tool_error = ToolFailure::new(ToolErrorKind::UnsupportedResource, hostile)
+            .suggesting("try \u{2066}another\u{2069} resource")
+            .into_tool_response()
+            .expect("a tool error");
+        let rmcp::model::CallToolResponse::Complete(tool_error) = tool_error else {
+            panic!("a tool error is a complete result")
+        };
+        let text = serde_json::to_string(&tool_error).expect("serialises");
+        let protocol = ToolFailure::new(ToolErrorKind::InvalidArguments, hostile)
+            .into_tool_response()
+            .expect_err("a protocol error")
+            .message
+            .to_string();
+        for out in [&text, &protocol] {
+            assert!(
+                !out.chars().any(tn_mcp_security::is_hidden_format),
+                "a hidden character reached the model: {out:?}"
+            );
+            assert!(out.contains("fdp.exe"), "the words are kept: {out:?}");
+        }
+        assert!(text.contains("try another resource"), "{text}");
+    }
 
     // ------------------------------------------------------ cause chains
 

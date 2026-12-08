@@ -205,6 +205,20 @@ impl fmt::Debug for Watchers {
     }
 }
 
+/// Hands each portal the client prepared for it. See [`PortalRegistry::from_clients`].
+struct Prepared(BTreeMap<PortalId, CkanClient>);
+
+impl Connector for Prepared {
+    fn connect(&self, profile: PortalProfile, _observer: Arc<dyn TransportObserver>) -> Attempt {
+        let client = self
+            .0
+            .get(&profile.id)
+            .cloned()
+            .ok_or_else(|| format!("no client prepared for {}", profile.id));
+        Box::pin(async move { client })
+    }
+}
+
 /// What a check needs besides the portal it checks.
 #[derive(Clone)]
 struct Checker {
@@ -628,6 +642,29 @@ impl PortalRegistry {
     #[must_use]
     pub fn start_watched(ids: &[PortalId], watchers: Watchers) -> Self {
         Self::start_with(ids, Arc::new(Network), watchers, true)
+    }
+
+    /// A registry over clients the caller has built: for a test serving a portal of its
+    /// own, or a program embedding the server with a client configured differently.
+    ///
+    /// Each portal in `clients` is checked once, by being handed its client, so it is
+    /// available as soon as the check task has run (await [`Self::client`] or watch
+    /// [`Self::snapshot`]). Nothing re-checks it on a timer. The clients' requests are not
+    /// watched for a portal that stops answering, because the registry did not build
+    /// them; [`Self::went_unanswered`] still counts.
+    ///
+    /// # Panics
+    ///
+    /// Outside a Tokio runtime, as [`start`](Self::start).
+    #[must_use]
+    pub fn from_clients(clients: BTreeMap<PortalId, CkanClient>) -> Self {
+        let ids: Vec<PortalId> = clients.keys().copied().collect();
+        Self::start_with(
+            &ids,
+            Arc::new(Prepared(clients)),
+            Watchers::default(),
+            false,
+        )
     }
 
     /// The constructor the others share, with the network and the timer

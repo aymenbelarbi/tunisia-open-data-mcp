@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+### Security — portal text is checked by behaviour, and errors and links are cleaned too (SEC-10, CODE-25)
+
+The sanitisation guard passed a tool if the module assembling its result mentioned
+`Sanitiser` — one mention covered every tool in a file, and `fetch` carried a
+`clean.text("")` whose only effect was to be found by it. Error messages and links were
+outside it altogether, and reached the model as the portal wrote them.
+
+- **Every tool error is cleaned once**, in `ToolFailure::into_tool_response`: its message and
+  its suggestion, on both sides of the protocol line. A failure quoting the portal — a format
+  it declared, a CKAN error — no longer depends on its own call site remembering to clean.
+- **Links are re-serialised** by the URL parser (`catalog::link`) wherever a resource's URL
+  is returned — resource summaries and `query_tabular_dataset`'s `download_url` — so anything
+  hidden in them is percent-encoded and the link still works. A string the parser refuses is
+  cleaned as text.
+- **Identifiers are cleaned of what no real one contains.** `Sanitiser::identifier` removes
+  hidden and control characters only, and never truncates: a real CKAN id or name is
+  unchanged, a forged one loses what it hid, and the change is reported like any other. Dataset
+  ids and names in search results and metadata, resource ids, and the agriculture tools'
+  resource ids use it.
+- **The no-op is gone.**
+- **A behavioural test**, `sanitisation_behaviour.rs`: a loopback portal answers every CKAN
+  action with the repository's recorded fixtures, every string ending in a right-to-left
+  override and a tag character; the real CKAN server is connected to it through the new
+  `PortalRegistry::from_clients`; every tool it lists — twenty — is called with arguments built
+  from its input schema; and no result, tool error or protocol error may contain either
+  character. It also requires the portal to have been asked and the visible word after the
+  hidden characters to reach the model in at least five answers (nineteen requests and nine
+  tools on the day). Its first run found the leaks the bullets above fix: identifiers in
+  `search_tunisian_open_data` and `get_dataset_metadata`, and `download_url`. Switching off
+  the central error cleaning fails it on `read_pdf_resource`; every `url` it serves points
+  outside the download allowlist, so nothing leaves the machine.
+
 ### Security — hidden text is stripped from portal text, by one definition on both roads (SEC-09, CODE-22)
 
 A sentence encoded in Unicode tag characters (U+E0000–U+E007F) is invisible to a person
