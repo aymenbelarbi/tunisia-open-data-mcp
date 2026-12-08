@@ -2533,6 +2533,7 @@ dependencies = [
  "tn-mcp-security",
  "tokio",
  "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

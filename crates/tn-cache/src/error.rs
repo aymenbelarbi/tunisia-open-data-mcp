@@ -13,13 +13,14 @@ pub enum CacheError {
     /// failure with a fix in the message, instead of two writers interleaving
     /// atomic swaps and producing an index that belongs to neither.
     #[error(
-        "cache directory {dir} is already owned by {owner}; \
-         run one process per cache, or remove {lock} if that process is gone"
+        "cache directory {dir} is in use by {owner}, which holds {lock}; \
+         run one process per cache directory"
     )]
     AlreadyOwned {
         /// The contested directory.
         dir: PathBuf,
-        /// The lock file to remove if the owner really is gone.
+        /// The lock file the owner holds. It is released when that process ends,
+        /// however it ends, so there is nothing to delete by hand.
         lock: PathBuf,
         /// Whatever the existing owner recorded about itself.
         owner: String,

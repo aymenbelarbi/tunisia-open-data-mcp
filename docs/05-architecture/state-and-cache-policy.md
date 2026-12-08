@@ -34,12 +34,24 @@ Caches are the exception, and they are exceptions with owners.
 ## 2. Every stateful cache has exactly one owner
 
 Two processes sharing a cache directory is a configuration error, not a deployment mode.
-It is enforced, not documented: `tn_cache::Cache::open` takes a lock file with an exclusive
-create, and a second opener gets `CacheError::AlreadyOwned` naming the file to remove.
+It is enforced, not documented: `tn_cache::Cache::open` takes an operating-system lock on
+`.owner.lock` (`File::try_lock`), and a second opener gets `CacheError::AlreadyOwned`
+naming the process that holds it.
 
-The lock is released on drop, so a clean restart works. A process that dies without
-dropping leaves the lock behind and the next start fails with an actionable message — a
-stale lock is a question for an operator, not something to steal silently.
+The kernel releases the lock when the process ends, however it ends, so a crash leaves
+nothing behind to clear. Until 2026-12-07 ownership was the lock file's *existence*,
+removed on drop, and this section promised that a crash would make the next start fail
+with an actionable message. The code did something quieter and worse: `tn-ins-mcp` fell
+back to memory with a warning on every later start, and its catalogue was never persisted
+again until someone deleted the file (CODE-29). Now the file is never deleted — deleting
+it would let two processes lock two different files at the same path — and a clean close
+empties it, so a file that still names a process when the lock is taken was left by one
+that crashed. That takeover is logged at `info`.
+
+Each write stages to a file of its own, is synced, and is renamed over the entry, and on
+Unix the directory is synced after it. Two writes of one key used to share one staging
+file, and one could rename the other's half-written file away. Staging files an
+interrupted write left behind are deleted when the directory is opened.
 
 Consequences for deployment:
 

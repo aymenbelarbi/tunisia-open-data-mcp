@@ -9,9 +9,10 @@ server will not come up.
 1. **Config parses.** Base URL, action path prefix, rate limit, cache directory, log level.
 2. **Cache directory exists and is writable** — only when one is configured. `tn-ins-mcp`
    uses `TN_INS_CACHE_DIR`; the other servers cache in memory. A stateful cache must have
-   exactly one owner, and `DiskStore::open` takes a lockfile with `create_new(true)`, so a
-   second process gets `CacheError::AlreadyOwned` naming the file to remove rather than
-   silently corrupting the first one's state.
+   exactly one owner, and `DiskStore::open` holds an operating-system lock on
+   `.owner.lock`, so a second process gets `CacheError::AlreadyOwned` rather than silently
+   corrupting the first one's state. The kernel releases the lock when its process ends,
+   however it ends, so a crash leaves nothing to delete by hand.
 3. **Upstream reachable.** One cheap call per portal:
    - CKAN portals → `status_show`
    - INS → `GET /WebApi/GetStructure` (expect `Method not allowed` — no POST needed)

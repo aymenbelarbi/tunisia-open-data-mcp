@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+### Fixed — one crash no longer turns the INS disk cache off for good (CODE-29)
+
+The disk cache's ownership was the lock file's *existence*: created exclusively at open,
+deleted on drop. `Drop` does not run when a process is killed — `SIGKILL`, an OOM kill, an
+abort — so one crash left `.owner.lock` behind, and every later start of `tn-ins-mcp` found
+its `TN_INS_CACHE_DIR` "owned" by a process that no longer existed. It fell back to memory
+with a warning, and the catalogue was never persisted again until someone deleted the file
+by hand. The policy document promised something louder: that the next start would fail
+with an actionable message. Neither was right.
+
+- **Ownership is now an operating-system lock** (`File::try_lock`, stable since Rust 1.89,
+  this workspace's MSRV). The kernel releases it when the process ends, however it ends, so
+  a crash leaves nothing to clear. A second live process is still refused with
+  `CacheError::AlreadyOwned`, whose message no longer tells anyone to delete the file.
+- **The lock file is never deleted.** Deleting it on drop would let one process lock the old
+  file while another created and locked a new one at the same path, and both would own the
+  directory. A clean close empties it instead, so a file that still names a process when the
+  lock is taken was left by one that crashed, and that takeover is logged at `info`.
+- **Writes are synced and staged separately.** Each write goes to a staging file of its own,
+  is synced, and is renamed over the entry; on Unix the directory is synced after it. Two
+  writes of one key shared `<key>.json.tmp`, so one could rename the other's file away and
+  that write was lost, with a warning. Staging files an interrupted write left behind are
+  deleted at open.
+- **Tests** (`crates/tn-cache/tests/disk.rs`). One re-runs its own test binary as a child that
+  takes the lock, kills it outright, and reopens the directory: refused while the child
+  lives, taken over once it is killed. Others cover a lock file left by hand, a clean restart
+  that is not called a takeover, 32 concurrent writes of one key that must all persist, and
+  stray staging files. With the old ownership restored, the two takeover tests failed; with
+  the shared staging name, the concurrent test failed three runs out of three; without the
+  cleanup or the emptying, their tests failed.
+- **The documents.** `state-and-cache-policy.md` §2, the startup runbook and the INS server
+  specification now describe the lock the code takes.
+
 ### Fixed — the CKAN servers answer at once, and a portal that comes back is used again (CODE-08, TOOL-09, DOC-05)
 
 The bundled server awaited every portal's `status_show`, retries included, before it read

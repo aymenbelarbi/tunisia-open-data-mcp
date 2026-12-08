@@ -20,6 +20,8 @@ tn-mcp-security.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
+# `disk.rs` reads what the cache logged, to see a takeover being reported.
+tracing-subscriber.workspace = true
 
 [lints]
 workspace = true

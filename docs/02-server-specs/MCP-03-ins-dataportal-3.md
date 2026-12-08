@@ -175,4 +175,5 @@ the rate limit is a portal profile in `tn-http`, and the cache path became
 - Cache directory **optional**, via `TN_INS_CACHE_DIR`. Without it the catalogue is
   fetched on each start — 67 KB, plus 2.3 MB for the indicator dictionary on first use.
 - First run creates the directory and its lockfile; a second process against the same
-  directory fails at startup with `CacheError::AlreadyOwned` rather than corrupting it.
+  directory gets `CacheError::AlreadyOwned` rather than corrupting it, and falls back to
+  memory. The lock is the operating system's, so a crashed server leaves nothing to clear.

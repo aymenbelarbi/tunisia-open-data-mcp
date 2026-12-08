@@ -1,6 +1,9 @@
 //! The on-disk layer: one JSON file per key, one owner per directory.
 
+use std::fs::{File, OpenOptions, TryLockError};
+use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -19,19 +22,37 @@ const LOCK_FILE: &str = ".owner.lock";
 /// Suffix for entry files.
 const ENTRY_SUFFIX: &str = ".json";
 
-/// Suffix for the write-then-rename staging file.
+/// Suffix for the write-then-rename staging files.
 const TEMP_SUFFIX: &str = ".json.tmp";
+
+/// Numbers each staging file, so two writes of one key never share one.
+static WRITES: AtomicU64 = AtomicU64::new(0);
 
 /// A cache directory this process owns.
 ///
-/// Ownership is taken at [`open`](DiskStore::open) with an exclusive create and
-/// released on drop. A process that dies without dropping leaves the lock
-/// behind; the next start then fails with a message naming the file to remove,
-/// which is the intended outcome — a stale lock is a question for an operator,
-/// not something to silently steal.
+/// # Ownership is an operating-system lock
+///
+/// Taken at [`open`](DiskStore::open) with [`File::try_lock`] on `.owner.lock`, and
+/// held for as long as the store holds the file. The kernel releases it when the
+/// process ends, however it ends.
+///
+/// Until 2026-12-07 ownership was the lock file's *existence*, created exclusively
+/// and removed on drop. `Drop` does not run on `SIGKILL`, an OOM kill or an abort, so
+/// one crash left the file behind, and every later start found the directory
+/// "owned" by a process that no longer existed: the INS server fell back to memory
+/// with a warning, and its catalogue was never persisted again until someone deleted
+/// the file by hand (CODE-29).
+///
+/// The file is never deleted. Deleting it on drop would let a second process lock
+/// the old file while a third created and locked a new one at the same path, and
+/// both would own the directory. Instead a clean drop empties it: a file that still
+/// names a process when the lock is taken was left by one that did not end cleanly,
+/// and that is logged.
 #[derive(Debug)]
 pub(crate) struct DiskStore {
     dir: PathBuf,
+    /// Holding it holds the lock.
+    lock: File,
 }
 
 impl DiskStore {
@@ -45,44 +66,11 @@ impl DiskStore {
                 source,
             })?;
 
-        let lock = dir.join(LOCK_FILE);
-        let marker = format!("pid {}", std::process::id());
-
-        match tokio::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&lock)
-            .await
-        {
-            Ok(mut file) => {
-                use tokio::io::AsyncWriteExt as _;
-                file.write_all(marker.as_bytes())
-                    .await
-                    .map_err(|source| CacheError::Io {
-                        path: lock.clone(),
-                        source,
-                    })?;
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                let owner = tokio::fs::read_to_string(&lock)
-                    .await
-                    .unwrap_or_else(|_| "an unidentified process".to_owned());
-                return Err(CacheError::AlreadyOwned {
-                    dir,
-                    lock,
-                    owner: if owner.trim().is_empty() {
-                        "an unidentified process".to_owned()
-                    } else {
-                        owner.trim().to_owned()
-                    },
-                });
-            }
-            Err(source) => {
-                return Err(CacheError::Io { path: lock, source });
-            }
-        }
-
-        Ok(Self { dir })
+        // Local, small and once per process: done in place rather than handed to
+        // a blocking thread.
+        let lock = take_ownership(&dir)?;
+        remove_stray_staging_files(&dir);
+        Ok(Self { dir, lock })
     }
 
     /// Path of an entry file.
@@ -107,22 +95,44 @@ impl DiskStore {
             source,
         })?;
 
-        let temp = self.dir.join(format!("{key}{TEMP_SUFFIX}"));
+        // A name of its own per write. Two concurrent writes of one key used to
+        // share `<key>.json.tmp`, so one could rename the other's half-written file.
+        let temp = self.dir.join(format!(
+            "{key}.{}{TEMP_SUFFIX}",
+            WRITES.fetch_add(1, Ordering::Relaxed)
+        ));
         let final_path = self.entry_path(key);
 
-        tokio::fs::write(&temp, &encoded)
-            .await
-            .map_err(|source| CacheError::Io {
-                path: temp.clone(),
-                source,
-            })?;
+        // Synced before the rename. Without it, a power cut after the rename can
+        // leave the new name pointing at a file whose contents never reached the
+        // disk — an empty entry where a complete one stood.
+        let written = async {
+            use tokio::io::AsyncWriteExt as _;
+            let mut file = tokio::fs::File::create(&temp).await?;
+            file.write_all(&encoded).await?;
+            file.sync_all().await
+        }
+        .await;
+        if let Err(source) = written {
+            let _ = tokio::fs::remove_file(&temp).await;
+            return Err(CacheError::Io { path: temp, source });
+        }
 
-        tokio::fs::rename(&temp, &final_path)
-            .await
-            .map_err(|source| CacheError::Io {
+        if let Err(source) = tokio::fs::rename(&temp, &final_path).await {
+            let _ = tokio::fs::remove_file(&temp).await;
+            return Err(CacheError::Io {
                 path: final_path,
                 source,
-            })
+            });
+        }
+
+        // And the directory, so the rename itself is durable. Unix only: Windows
+        // cannot open a directory as a file, and commits renames on its own.
+        #[cfg(unix)]
+        if let Err(e) = async { tokio::fs::File::open(&self.dir).await?.sync_all().await }.await {
+            tracing::debug!(dir = %self.dir.display(), error = %e, "could not sync the cache directory");
+        }
+        Ok(())
     }
 
     /// Delete an entry, succeeding if it was already absent.
@@ -165,8 +175,8 @@ impl DiskStore {
             let Some(file_name) = path.file_name().and_then(|n| n.to_str()) else {
                 continue;
             };
-            // Skips the lock, any stray `.tmp` from an interrupted write, and
-            // anything a human dropped in the directory.
+            // Skips the lock, any staging file, and anything a human dropped in
+            // the directory.
             let Some(stem) = file_name.strip_suffix(ENTRY_SUFFIX) else {
                 continue;
             };
@@ -201,9 +211,80 @@ impl DiskStore {
 
 impl Drop for DiskStore {
     fn drop(&mut self) {
-        // Best effort, and synchronous because `Drop` cannot await. Failing to
-        // release only means the next start reports the directory as owned,
-        // which is the same actionable error as a crash would leave.
-        let _ = std::fs::remove_file(self.dir.join(LOCK_FILE));
+        // Emptied, not deleted — see the type's documentation. The lock itself is
+        // released when the file closes, just after this.
+        let _ = self.lock.set_len(0);
+    }
+}
+
+/// Lock `dir`'s ownership file, or say who holds it.
+fn take_ownership(dir: &Path) -> Result<File, CacheError> {
+    let path = dir.join(LOCK_FILE);
+    let io = |source| CacheError::Io {
+        path: path.clone(),
+        source,
+    };
+
+    let mut file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(&path)
+        .map_err(io)?;
+
+    match file.try_lock() {
+        Ok(()) => {}
+        Err(TryLockError::WouldBlock) => {
+            // On Windows the holder's lock also blocks this read, so the owner may
+            // stay unnamed there.
+            let mut owner = String::new();
+            let _ = file.read_to_string(&mut owner);
+            let owner = owner.trim();
+            return Err(CacheError::AlreadyOwned {
+                dir: dir.to_path_buf(),
+                lock: path,
+                owner: if owner.is_empty() {
+                    "another process".to_owned()
+                } else {
+                    owner.to_owned()
+                },
+            });
+        }
+        Err(TryLockError::Error(source)) => return Err(io(source)),
+    }
+
+    let mut previous = String::new();
+    let _ = file.read_to_string(&mut previous);
+    let previous = previous.trim();
+    if !previous.is_empty() {
+        tracing::info!(
+            dir = %dir.display(),
+            previous,
+            "took over a cache directory whose last owner ended without closing it"
+        );
+    }
+
+    file.set_len(0).map_err(io)?;
+    file.seek(SeekFrom::Start(0)).map_err(io)?;
+    write!(file, "pid {}", std::process::id()).map_err(io)?;
+    Ok(file)
+}
+
+/// Delete staging files an interrupted write left behind. Safe only because this
+/// process now owns the directory, so no write of anyone else's is in flight.
+fn remove_stray_staging_files(dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.ends_with(TEMP_SUFFIX))
+        {
+            let _ = std::fs::remove_file(&path);
+        }
     }
 }
