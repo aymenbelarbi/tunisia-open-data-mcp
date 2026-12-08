@@ -33,6 +33,25 @@ interleave and the log stops distinguishing "the portal was slow" from
 `call_id` is `<pid>-<sequence>`. The pid disambiguates the case that actually
 happens: an operator running two servers and tailing both into one file.
 
+### What a call and a retry log
+
+Each call ends with one line inside its span. A success is `tool call` at `info`; a call
+the client withdrew is `info` with `outcome: cancelled`; a failure is `tool call failed` at
+`warn`, with:
+
+| Field | What it holds |
+|---|---|
+| `outcome` | `tool_error` (the model read it) or `protocol_error` (the client was refused) |
+| `kind` | The error tag the model read — `portal_unavailable`, `budget_exceeded`, `not_found`, … — or `protocol_<code>` for a JSON-RPC error, or `unstructured` for a tool error without this family's payload (rmcp's own refusal of arguments it cannot deserialise) |
+| `reason` | The message the model read, cut at 300 characters |
+| `duration_ms` | How long the call ran |
+
+Each retry of a portal request is `retrying portal request` at `info`, with `host`,
+`attempt`, `delay_ms` and `error`. Retries are bounded by the retry policy — five attempts
+for most hosts — so this cannot flood, and it is how a portal answering on its fourth
+attempt is told apart from one answering on its first. Until 2026-12-08 the failure line
+had no `kind` or `reason`, and retries were logged at `debug`, below the default filter.
+
 ### What is never logged
 
 Secrets, and full raw untrusted payloads. Portal text reaches the model through
