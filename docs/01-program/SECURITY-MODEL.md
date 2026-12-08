@@ -127,7 +127,7 @@ fix.
 | Crate | Advisories | Reachable here | Closed by |
 |---|---|---|---|
 | `calamine` | RUSTSEC-2026-0436, -0628 | **Yes**: the XLS path parses portal files | 0.40 (0.39 needs Rust 1.89) |
-| `rmcp` | RUSTSEC-2026-0457, -0461, -0462 | **-0461 yes**, the tool-schema cache in remote mode | 3.12.1 |
+| `rmcp` | RUSTSEC-2026-0457, -0461, -0462 | **-0461 yes**, the tool-schema cache in remote mode | 3.12.1; `crates/tn-mcp-remote/tests/unknown_tools.rs` sends 300 unknown names of 16 KB over HTTP and fails if the server keeps them |
 | `rustls-webpki` | RUSTSEC-2026-0382 | **Yes**, where the host trust store still carries the distrusted roots | 0.103.17 |
 | `rustls` | RUSTSEC-2026-0285, -0346, -0348, -0349 | Low (-0285, -0349); -0346 not called; -0348 not compiled | 0.23.48 |
 | `zip` | RUSTSEC-2026-0367 to -0369, -0429, -0545 to -0548 | No: only `ZipArchive::new`, `by_index` and `read` are used | 9.7.3 |

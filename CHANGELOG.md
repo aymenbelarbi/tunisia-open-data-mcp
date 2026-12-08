@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Added — a remote server is checked not to keep the tool names it is asked for (SEC-04)
+
+RUSTSEC-2026-0461 was an rmcp cache of tool schemas, keyed by name and never emptied, that
+filled for names that did not exist: a remote deployment could be grown until it was killed
+by asking for tools with fresh names, behind any token or, in public mode, behind none.
+rmcp 3.12 closed it on 2026-12-07; nothing checked that it stayed closed.
+`crates/tn-mcp-remote/tests/unknown_tools.rs` now sends 300 `tools/call` requests, each for
+a different made-up tool sixteen kilobytes long, over a real socket to the real edge, after
+checking that such a request reaches the handler and is answered as an unknown tool. The
+resident set must grow by less than half of the 4.7 MiB that keeping the names would hold;
+it grew by nothing in three runs. A positive control then holds the same amount in the test
+and requires the measurement to see it, and a handler that keeps every name it is asked for
+fails the test, having grown the server by 4.9 MB. Linux only, in a binary of its own, on one
+thread. The audit asked for this test to fail on rmcp 3.1; that version no longer builds
+against this tree, so the leaky handler stands in for it. `SECURITY-MODEL.md`'s advisory
+table names the test.
+
 ### Added — the weekly scan reports updates the MSRV holds back (SEC-28)
 
 The resolver is MSRV-aware: `cargo update` keeps each crate at the newest version that
