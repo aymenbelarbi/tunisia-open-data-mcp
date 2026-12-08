@@ -11,7 +11,6 @@ authors.workspace = true
 [dependencies]
 anyhow.workspace = true
 tn-ckan-server.workspace = true
-tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-std"] }
 
 [dev-dependencies]
 # `first_response.rs` reads the binary's JSON-RPC answers.

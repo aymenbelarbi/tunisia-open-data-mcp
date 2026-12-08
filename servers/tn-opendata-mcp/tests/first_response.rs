@@ -197,17 +197,21 @@ fn first_response_does_not_wait_for_the_portal_probe() {
         .map(|portal| portal["reachability"].as_str().unwrap_or("absent"))
         .collect();
     assert_eq!(reachability.len(), 4, "{portals}");
-    if swallowed.load(Ordering::SeqCst) > 0 {
-        assert_eq!(
-            reachability, ["connecting"; 4],
-            "every portal is behind the blackhole: {portals}"
-        );
-    } else {
-        // The proxy variables were not honoured here, so the portals were
-        // asked directly and some may have answered. The latency claim above
-        // still stands; this one cannot be made.
-        eprintln!("note: the proxy was not used on this platform; reachability not checked");
-    }
+    // The test proves nothing unless the portals were really behind the
+    // blackhole: asked directly, healthy ones answer in under two seconds, and
+    // the first answer would arrive in time even with the old wait restored. It
+    // used to print a note and pass here; it now fails, so a client that stops
+    // honouring the proxy variables cannot quietly turn this into a test of
+    // nothing (found by review, 2026-12-08).
+    assert!(
+        swallowed.load(Ordering::SeqCst) > 0,
+        "the blackhole proxy was never used, so the portals were not unreachable and \
+         this test proved nothing"
+    );
+    assert_eq!(
+        reachability, ["connecting"; 4],
+        "every portal is behind the blackhole: {portals}"
+    );
 
     // Closing stdin ends the session, and the process with it, without
     // waiting for the checks still running in the background.
@@ -253,7 +257,28 @@ fn a_piped_check_that_closes_stdin_still_gets_its_answer() {
         .as_array()
         .map_or(0, Vec::len);
     assert_eq!(reports, 4, "{portals}");
-    if swallowed.load(Ordering::SeqCst) == 0 {
-        eprintln!("note: the proxy was not used on this platform");
-    }
+    assert!(
+        swallowed.load(Ordering::SeqCst) > 0,
+        "the blackhole proxy was never used, so this test proved nothing"
+    );
+}
+
+#[test]
+fn a_refused_start_says_why() {
+    // CODE-10. The binary flattened its startup error with `anyhow!("{e}")`, which
+    // keeps the top line only: a remote start without a token said "remote mode
+    // configuration" and not what was wrong with it.
+    let output = Command::new(env!("CARGO_BIN_EXE_tn-opendata-mcp"))
+        .env("TN_MCP_TRANSPORT", "http")
+        .env_remove("TN_MCP_TOKEN")
+        .env_remove("TN_MCP_AUTH")
+        .stdin(Stdio::null())
+        .output()
+        .expect("the binary runs");
+    assert!(!output.status.success(), "it started without a token");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("remote mode configuration") && stderr.contains("TN_MCP_TOKEN"),
+        "the cause did not reach the operator:\n{stderr}"
+    );
 }

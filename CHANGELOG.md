@@ -42,6 +42,12 @@ exactly like one that answered on its first.
   its query string, which this family strips from everything a model sees.
 - **Retries are logged at `info`**, with host, attempt, delay and error. They are bounded by
   the retry policy, so this cannot flood.
+- **A binary that will not start says why.** The five CKAN binaries flattened their startup
+  error with `anyhow!("{e}")`, which keeps the top line only, so a remote start without a
+  token printed "remote mode configuration" and nothing else. `serve` now returns
+  `StartupError` and the binaries take it with `?`, so every cause prints; a test starts the
+  real binary without a token and reads its stderr, and failed with the flattening
+  restored.
 - **Tests.** A real request against a listener that never answers must reach the model with
   "timed out" and without its query string; the old `to_string()` failed the first check,
   and walking reqwest's layer failed the second. Two conformance tests capture what a failed
@@ -86,6 +92,10 @@ with an actionable message. Neither was right.
 - **Upgrading.** A binary from before this change holds no operating-system lock, so an
   upgraded `tn-ins-mcp` started beside a running old one takes the shared directory over.
   Stop every server using a cache directory before starting the upgraded one.
+- **A refusal is retried for a second before it is believed.** Windows releases a killed
+  process's locks after a delay that depends on system load, so a server restarted right
+  after a crash could be refused by the process it replaced and run from memory until its
+  next restart. Found by review; Windows-only, and not reproducible here.
 - **Found by review afterwards: a failed write was reported as written.** The staging write
   used `tokio::fs::File`, whose `write_all` returns before its background write finishes
   and whose `sync_all` stores that write's error instead of returning it. On a full disk a
@@ -144,8 +154,9 @@ for weeks after it came back.
   before; a call waiting for a check, but only ten seconds; five concurrent calls starting
   one check; a check that panics leaving the portal unavailable rather than `checking` for
   ever; and the observer. Seven were run with the line they guard removed, and failed. A
-  test with one portal that never answers shows `search` costing exactly its budget, 20 s,
-  where asking in turn cost 30.
+  test of the helper `search` uses, with one job that never answers, shows it costing
+  exactly its budget, 20 s, where asking in turn cost 30. (Until the review below, this
+  line said a test showed `search` itself doing so; none did.)
 - **The documents.** The startup runbook said per-portal binaries "should exit non-zero";
   they never did, and it now says what they do. README, `examples/cli`, the deployment,
   observability and endpoint references, and the security model no longer say the
@@ -154,6 +165,41 @@ for weeks after it came back.
 Not done here: noticing that a portal which answered has since stopped. It stays
 available until it answers again, and its calls fail with the transport's own error. That
 needs the HTTP client to report its failures, which is CODE-09's work.
+
+**Found by an adversarial review of this change (2026-12-08), and fixed:**
+
+- **A silent portal was re-checked back to back, and every call to it waited ten
+  seconds.** Re-checks were paced from when a check *started*. A portal that accepts
+  connections and never answers takes about five minutes a check — five attempts of 60 s —
+  so the next check was due the moment one ended, and every call, and every `search`,
+  waited the full ten seconds for whichever check was running. Re-checks are now paced from
+  when a check *ended*, and a call waits ten seconds only for a portal's first check, three
+  seconds (`WAIT_FOR_RECHECK`) for a re-check it started itself, and not at all for one
+  someone else started. Each was tested by restoring the old behaviour: paced from the
+  start, a portal whose checks take four minutes was checked again within six; waiting for
+  every check, a second call waited ten seconds.
+- **`search` had no test of its own.** It now has one: four portals on local sockets, three
+  of which accept the connection and never answer, and one that serves a recorded
+  `package_search` answer. With a 400 ms budget it answered in about 450 ms with the
+  answering portal's datasets; asking in turn, it took 1.2 s and failed.
+- **A check stopped by a panic left `checked_at` unset and logged nothing.** It now records
+  the time, as any ended check does, and warns.
+- **Claiming a check is now tested on eight threads at once.** The concurrency test ran on
+  one thread, where no check-then-set could interleave; the new one fails against a claim
+  that reads and then writes.
+- **The binary test passed quietly when the proxy was not used**, and then proved nothing: a
+  portal asked directly answers in under two seconds, inside the five allowed. It now fails
+  if the blackhole never saw a connection.
+- **A process could stay open after its session for the resolver's timeout.** Dropping the
+  runtime joins its blocking pool, where portal checks resolve host names, so on a network
+  that drops DNS queries the README's piped check printed its answer only 10 to 20 s later.
+  The five CKAN binaries now run through `tn_ckan_server::run_binary`, which shuts the
+  runtime down with a one-second limit. Not covered by a test: none here can make a
+  resolver hang.
+- **Documents.** `tn-ckan-client` still said capabilities were detected once at startup;
+  `ENDPOINT-REFERENCE.md`'s request counts did not mention the re-check a call can start;
+  and `examples/cli` and the README said every entry carries `unavailable_reason`, which a
+  portal still `connecting` does not.
 
 ### Fixed — callers queued behind a failing refresh no longer each retry the portal (CODE-06)
 

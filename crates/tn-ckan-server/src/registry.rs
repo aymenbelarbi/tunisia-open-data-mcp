@@ -17,12 +17,26 @@
 //!
 //! Now [`PortalRegistry::start`] returns at once. Each portal is checked in a
 //! task of its own and reported as [`PortalStatus::Connecting`] until that check
-//! finishes. A portal that did not answer is checked again [`RECHECK_EVERY`],
-//! on a timer, and by the first call that needs it once that long has passed.
-//! A call to a portal whose check is running waits for it, up to
-//! [`WAIT_FOR_CHECK`]: the first call after launch is then answered rather than
-//! refused while a healthy portal is still saying hello, and a portal that is
-//! not answering costs a call ten seconds rather than its whole retry budget.
+//! finishes. A portal that did not answer is checked again [`RECHECK_EVERY`]
+//! after its last check *ended*, on a timer, and by the first call that needs it
+//! once that long has passed.
+//!
+//! How long a call waits depends on whose check is running:
+//!
+//! - a portal's **first** check, up to [`WAIT_FOR_CHECK`]: the first call after
+//!   launch is answered rather than refused while a healthy portal is still
+//!   saying hello, and a portal that is not answering costs it ten seconds rather
+//!   than its whole retry budget;
+//! - a **re-check this call started**, up to [`WAIT_FOR_RECHECK`]: long enough for
+//!   a portal that has come back to be used at once;
+//! - a re-check someone else started, not at all: the portal is already known to
+//!   be down, and the call is told so immediately.
+//!
+//! Until review on 2026-12-08, re-checks were paced from when a check *started*
+//! and every call waited for any running check. A portal that accepts connections
+//! and never answers takes about five minutes per check (five attempts of 60 s),
+//! so its checks ran back to back, and every call to it — and every `search` —
+//! waited the full ten seconds.
 //!
 //! What this does not do yet is notice that a portal which answered has since
 //! stopped. Such a portal stays available here, and its calls fail with the
@@ -44,20 +58,28 @@ use tokio::time::Instant;
 
 use crate::profile::{PortalId, PortalProfile};
 
-/// How long after a check started that failed the portal is checked again.
+/// How long after a failed check ended the portal is checked again.
 ///
 /// Five minutes: often enough that a portal back from an outage is used within
 /// minutes, rarely enough that a portal down for weeks — openculture was, from
 /// October — costs it one `status_show` series per five minutes per process.
 pub const RECHECK_EVERY: Duration = Duration::from_secs(5 * 60);
 
-/// How long a call waits for a check that is already running.
+/// How long a call waits for a portal's first check.
 ///
 /// Long enough for a healthy portal's `status_show`, which takes about a second;
 /// short against the two minutes and more a portal that does not answer takes
 /// to run out of retries. A call that waits this long is answered with
 /// `portal_unavailable`, which is retryable.
 pub const WAIT_FOR_CHECK: Duration = Duration::from_secs(10);
+
+/// How long a call waits for a re-check it started itself.
+///
+/// The portal is already known to be down, so this is only long enough for one
+/// that has come back to answer — the healthy portals answered their checks in
+/// 1.2 to 1.8 s on 2026-12-07 — and short, because most re-checks find the
+/// portal still down.
+pub const WAIT_FOR_RECHECK: Duration = Duration::from_secs(3);
 
 /// The longest one check may run.
 ///
@@ -70,7 +92,7 @@ const CHECK_BUDGET: Duration = Duration::from_secs(10 * 60);
 /// How often the timer looks for portals that are due a check.
 ///
 /// A fifth of [`RECHECK_EVERY`], so a portal is checked again between five and
-/// six minutes after its last check started, give or take the jitter.
+/// six minutes after its last check ended, give or take the jitter.
 const TIMER_TICK: Duration = Duration::from_secs(60);
 
 /// Whether a portal is answering, as last checked.
@@ -165,10 +187,11 @@ struct Live {
     checked_at: Option<u64>,
     /// Whether a check is running now.
     checking: bool,
-    /// When the last check started. Re-checks are paced from here, so a check
-    /// that took two minutes to fail is not followed by another three minutes
-    /// later.
+    /// When the last check started, for "has been running for N s".
     started: Instant,
+    /// When the last check ended. Re-checks are paced from here, so a portal whose
+    /// checks take five minutes to fail is not checked back to back.
+    finished: Instant,
 }
 
 impl Slot {
@@ -182,12 +205,13 @@ impl Slot {
                 checked_at: None,
                 checking: true,
                 started: now,
+                finished: now,
             }),
         }
     }
 
     /// Claim a check if this portal is unavailable, not being checked, and its
-    /// last check started at least [`RECHECK_EVERY`] ago.
+    /// last check ended at least [`RECHECK_EVERY`] ago.
     ///
     /// Atomic: of two callers that both find a portal due, one gets `true` and
     /// starts the check, and the other waits for it.
@@ -195,7 +219,7 @@ impl Slot {
         self.live.send_if_modified(|live| {
             let due = matches!(live.status, PortalStatus::Unavailable(_))
                 && !live.checking
-                && now.saturating_duration_since(live.started) >= RECHECK_EVERY;
+                && now.saturating_duration_since(live.finished) >= RECHECK_EVERY;
             if due {
                 live.checking = true;
                 live.started = now;
@@ -221,14 +245,26 @@ impl Drop for Unanswered<'_> {
         if self.answered {
             return;
         }
+        let mut was_connecting = false;
         self.slot.live.send_modify(|live| {
             live.checking = false;
+            live.finished = Instant::now();
+            // Recorded as a check that ended, like any other: `checked_at` is absent
+            // only while a first check runs, which is what its documentation says.
+            live.checked_at = Some(SystemClock.now_unix());
             if matches!(live.status, PortalStatus::Connecting) {
+                was_connecting = true;
                 live.status = PortalStatus::Unavailable(
                     "the check stopped before the portal answered".into(),
                 );
             }
         });
+        if was_connecting {
+            tracing::warn!(
+                portal = %self.slot.profile.id,
+                "portal unavailable: its first check stopped before it answered; checking again in five minutes"
+            );
+        }
     }
 }
 
@@ -262,6 +298,7 @@ async fn check(slot: Arc<Slot>, checker: Checker) {
                 live.client = Some(Arc::new(client));
                 live.checked_at = Some(checked_at);
                 live.checking = false;
+                live.finished = Instant::now();
             });
             unanswered.answered = true;
 
@@ -290,6 +327,7 @@ async fn check(slot: Arc<Slot>, checker: Checker) {
                 live.client = None;
                 live.checked_at = Some(checked_at);
                 live.checking = false;
+                live.finished = Instant::now();
             });
             unanswered.answered = true;
 
@@ -534,8 +572,10 @@ impl PortalRegistry {
 
     /// The client for a portal.
     ///
-    /// Waits up to [`WAIT_FOR_CHECK`] if the portal is being checked, and starts
-    /// a check first if it is unavailable and due one.
+    /// Starts a check first if the portal is unavailable and due one. Waits up to
+    /// [`WAIT_FOR_CHECK`] for a portal's first check, and up to
+    /// [`WAIT_FOR_RECHECK`] for a re-check this call started; a re-check someone
+    /// else started is not waited for. See the module documentation.
     ///
     /// # Errors
     ///
@@ -553,16 +593,24 @@ impl PortalRegistry {
             )
         })?;
 
-        if slot.claim_check_if_due(Instant::now()) {
+        let claimed = slot.claim_check_if_due(Instant::now());
+        if claimed {
             tokio::spawn(check(Arc::clone(slot), self.checker.clone()));
         }
 
         let mut receiver = slot.live.subscribe();
-        if receiver.borrow().checking {
+        let wait = {
+            let live = receiver.borrow();
+            match (&live.status, live.checking) {
+                (PortalStatus::Connecting, true) => Some(WAIT_FOR_CHECK),
+                (_, true) if claimed => Some(WAIT_FOR_RECHECK),
+                _ => None,
+            }
+        };
+        if let Some(limit) = wait {
             // Bounded, and either way the answer is read below: a check that
             // finished in time is used, and one still running is reported.
-            let _ = tokio::time::timeout(WAIT_FOR_CHECK, receiver.wait_for(|live| !live.checking))
-                .await;
+            let _ = tokio::time::timeout(limit, receiver.wait_for(|live| !live.checking)).await;
         }
 
         let (client, status, checked_at, checking, started) = {
@@ -694,6 +742,9 @@ pub(crate) mod tests {
     pub(crate) enum Outcome {
         Up,
         Down,
+        /// Fails after this many seconds, as a portal does that accepts the
+        /// connection and lets every attempt time out.
+        DownAfter(u64),
         /// Never answers.
         Hang,
         Panic,
@@ -734,6 +785,10 @@ pub(crate) mod tests {
                             .map_err(|e| e.to_string())
                     }
                     Outcome::Down => Err("connection refused".to_owned()),
+                    Outcome::DownAfter(seconds) => {
+                        tokio::time::sleep(Duration::from_secs(seconds)).await;
+                        Err("operation timed out".to_owned())
+                    }
                     Outcome::Hang => std::future::pending().await,
                     Outcome::Panic => panic!("a connector that panics"),
                 }
@@ -781,6 +836,7 @@ pub(crate) mod tests {
                         checked_at: Some(0),
                         checking: false,
                         started: now,
+                        finished: now,
                     }),
                 };
                 (*id, Arc::new(slot))
@@ -995,6 +1051,10 @@ pub(crate) mod tests {
             reg.snapshot()[0].status,
             PortalStatus::Unavailable(_)
         ));
+        assert!(
+            reg.snapshot()[0].checked_at.is_some(),
+            "a check that ended, however it ended, has a time"
+        );
 
         // Not stuck: it is due again after the interval, like any failure.
         let asked = Instant::now();
@@ -1002,6 +1062,101 @@ pub(crate) mod tests {
         assert_eq!(asked.elapsed(), Duration::ZERO, "nothing left to wait for");
         tokio::time::sleep(RECHECK_EVERY).await;
         assert!(reg.client(PortalId::Agridata).await.is_ok());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_portal_whose_checks_take_minutes_is_not_checked_back_to_back() {
+        // Found by review: re-checks were paced from when a check started, and a
+        // portal that lets five 60 s attempts time out takes five minutes a check,
+        // so the next was due the moment one ended. Paced from the end, the next
+        // check starts five minutes after the last one gave up.
+        let connector = Scripted::new(&[Outcome::DownAfter(4 * 60)]);
+        let reg = scripted(&[PortalId::Transport], &connector, true);
+        tokio::time::timeout(Duration::from_secs(5 * 60), reg.settled())
+            .await
+            .expect("the first check ends after four minutes");
+        assert_eq!(connector.asked(), 1);
+
+        // Four minutes for the first check, then nearly five idle ones.
+        tokio::time::sleep(RECHECK_EVERY - Duration::from_secs(30)).await;
+        assert_eq!(
+            connector.asked(),
+            1,
+            "checked again before five minutes had passed since the last check ended"
+        );
+        tokio::time::sleep(TIMER_TICK * 2).await;
+        assert_eq!(connector.asked(), 2, "checked again once due");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_call_waits_for_its_own_recheck_briefly_and_for_no_one_elses() {
+        // Found by review: every call waited for any running check, so while a
+        // known-down portal was being re-checked, each call to it — and every
+        // `search` — waited the full ten seconds.
+        let connector = Scripted::new(&[Outcome::Down, Outcome::Hang]);
+        let reg = scripted(&[PortalId::Transport], &connector, false);
+        settle(&reg).await;
+        tokio::time::sleep(RECHECK_EVERY).await;
+
+        let first = Instant::now();
+        let err = reg.client(PortalId::Transport).await.unwrap_err();
+        assert_eq!(
+            first.elapsed(),
+            WAIT_FOR_RECHECK,
+            "the caller that started it"
+        );
+        assert!(
+            err.message().contains("being checked again"),
+            "{}",
+            err.message()
+        );
+
+        let second = Instant::now();
+        let err = reg.client(PortalId::Transport).await.unwrap_err();
+        assert_eq!(second.elapsed(), Duration::ZERO, "someone else's re-check");
+        assert!(
+            err.message().contains("connection refused"),
+            "{}",
+            err.message()
+        );
+        assert_eq!(connector.asked(), 2, "one re-check, not one per call");
+    }
+
+    #[test]
+    fn claiming_a_check_is_atomic_across_threads() {
+        // The other concurrency test runs on one thread, where no check-then-set
+        // could interleave. Here eight threads claim at once, released together.
+        let long_ago = Instant::now()
+            .checked_sub(RECHECK_EVERY * 2)
+            .expect("the clock goes back ten minutes");
+        let slot = Arc::new(Slot {
+            profile: PortalProfile::of(PortalId::Transport),
+            live: watch::Sender::new(Live {
+                status: PortalStatus::Unavailable("connection refused".to_owned()),
+                client: None,
+                checked_at: Some(0),
+                checking: false,
+                started: long_ago,
+                finished: long_ago,
+            }),
+        });
+        let start = Arc::new(std::sync::Barrier::new(8));
+        let claims: Vec<_> = (0..8)
+            .map(|_| {
+                let slot = Arc::clone(&slot);
+                let start = Arc::clone(&start);
+                std::thread::spawn(move || {
+                    start.wait();
+                    slot.claim_check_if_due(Instant::now())
+                })
+            })
+            .collect();
+        let won = claims
+            .into_iter()
+            .map(|claim| claim.join().expect("joined"))
+            .filter(|won| *won)
+            .count();
+        assert_eq!(won, 1);
     }
 
     #[tokio::test(start_paused = true)]

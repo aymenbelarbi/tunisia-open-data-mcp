@@ -10,13 +10,10 @@
 //! Everything of substance is in `tn-ckan-server`. This binary chooses a portal.
 
 use anyhow::Result;
-use tn_ckan_server::{PortalId, init_tracing, serve};
+use tn_ckan_server::{PortalId, init_tracing, run_binary};
 
-#[tokio::main]
-async fn main() -> Result<()> {
+fn main() -> Result<()> {
     init_tracing();
-
-    serve("tn-openculture-mcp", &[PortalId::Openculture])
-        .await
-        .map_err(|e| anyhow::anyhow!("{e}"))
+    run_binary("tn-openculture-mcp", &[PortalId::Openculture])?;
+    Ok(())
 }

@@ -98,7 +98,10 @@ impl CkanClient {
     /// Connect and detect capabilities by calling `status_show`.
     ///
     /// Capability detection happens here rather than lazily so a misconfigured portal
-    /// fails at startup with a clear message instead of at first tool call.
+    /// fails here, with a clear message, rather than at a tool call. A server does this
+    /// in the background — `tn-ckan-server`'s portal registry — so a failure is
+    /// reported by `list_portals` and the portal is checked again later; it does not
+    /// stop the server starting.
     ///
     /// # Errors
     ///
@@ -139,6 +142,27 @@ impl CkanClient {
             capabilities,
             portal,
         })
+    }
+
+    /// Build a client over an HTTP client the caller configured itself.
+    ///
+    /// [`Self::with_known_capabilities`] derives the transport from the portal's host,
+    /// which is what every server wants. This is for the callers that must not have
+    /// that: tests that serve a portal from a local socket in plain HTTP, and a
+    /// measurement harness whose rate is deliberately not the host's.
+    #[must_use]
+    pub fn over(http: PortalClient, config: CkanClientConfig, capabilities: Capabilities) -> Self {
+        let portal = config
+            .base_url
+            .host_str()
+            .unwrap_or("<unknown host>")
+            .to_owned();
+        Self {
+            http,
+            config,
+            capabilities,
+            portal,
+        }
     }
 
     /// Detected capabilities. Prefer these over any version comparison.

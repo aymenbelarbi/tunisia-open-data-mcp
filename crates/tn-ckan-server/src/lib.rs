@@ -75,6 +75,7 @@ pub use places::{
 pub use profile::{DatastoreCoverage, PortalId, PortalProfile};
 pub use registry::{
     OnAvailable, PortalRegistry, PortalSnapshot, PortalStatus, RECHECK_EVERY, WAIT_FOR_CHECK,
+    WAIT_FOR_RECHECK,
 };
 pub use resource_map::{
     MapError, MappedResource, ResourceHealth, ResourceMap, Validation, validate,
@@ -83,7 +84,7 @@ pub use rows::{
     PdfArgs, PdfResult, QueryArgs, QueryColumn, QueryOutcome, QueryResult, ReadArgs, TabularColumn,
     TabularResult, parsed_file_cache, read_pdf, read_tabular,
 };
-pub use runtime::{init_tracing, serve};
+pub use runtime::{RunError, init_tracing, run_binary, serve};
 pub use server::{
     CkanMcpServer, DatasetArgs, DatasetDetail, OrganizationList, PortalArgs, PortalReport,
     Reachability, ResourceArgs, ResourceSchema, SchemaField, ThemeList,

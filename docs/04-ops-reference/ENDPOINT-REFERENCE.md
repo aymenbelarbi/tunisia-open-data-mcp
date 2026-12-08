@@ -63,6 +63,12 @@ The table a maintainer actually needs when a portal changes, verified against th
 2026-08-04. **Requests** is what one call costs at default arguments — the column that
 says which tools are cheap to retry and which are not.
 
+Not counted below: a call to a portal that is unavailable, and has not been checked for
+five minutes, first starts a `status_show` re-check of it (up to five attempts) and waits
+up to three seconds for it. That happens at most once per five minutes per portal,
+whichever call or timer gets there first; every other call to a down portal costs nothing
+and is answered at once.
+
 | Tool | Endpoints | Requests |
 |---|---|---|
 | `list_portals` | none — reports each portal as last checked; waits up to 3 s for portals still on their first check | 0 |

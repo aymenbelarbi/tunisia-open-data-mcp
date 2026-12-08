@@ -25,6 +25,11 @@ const ENTRY_SUFFIX: &str = ".json";
 /// Suffix for the write-then-rename staging files.
 const TEMP_SUFFIX: &str = ".json.tmp";
 
+/// How many times a held lock is tried again before the refusal is believed, and
+/// how long apart. A second in all; see [`DiskStore::open`].
+const LOCK_RETRIES: u32 = 10;
+const LOCK_RETRY_PAUSE: std::time::Duration = std::time::Duration::from_millis(100);
+
 /// Numbers each staging file, so two writes of one key never share one.
 static WRITES: AtomicU64 = AtomicU64::new(0);
 
@@ -68,7 +73,23 @@ impl DiskStore {
 
         // Local, small and once per process: done in place rather than handed to
         // a blocking thread.
-        let lock = take_ownership(&dir)?;
+        //
+        // A refusal is tried again for up to a second before it is believed. Windows
+        // releases a killed process's locks after a delay that "depends upon available
+        // system resources", so a server restarted right after a crash could be
+        // refused by the process it replaced, and run from memory until its next
+        // restart (found by review, 2026-12-08). A live owner costs the second opener
+        // that second, once, at startup.
+        let mut refusals = 0;
+        let lock = loop {
+            match take_ownership(&dir) {
+                Err(CacheError::AlreadyOwned { .. }) if refusals < LOCK_RETRIES => {
+                    refusals += 1;
+                    tokio::time::sleep(LOCK_RETRY_PAUSE).await;
+                }
+                taken => break taken?,
+            }
+        };
         remove_stray_staging_files(&dir);
         Ok(Self { dir, lock })
     }

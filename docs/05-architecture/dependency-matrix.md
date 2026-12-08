@@ -30,7 +30,7 @@ checking it until the count guard was widened past the README.
 
 ```mermaid
 flowchart TD
-    BIN["servers/tn-*-mcp<br/><i>8 binaries, 26–59 lines each</i>"]
+    BIN["servers/tn-*-mcp<br/><i>8 binaries, 19–44 lines each</i>"]
 
     BIN --> CKS["tn-ckan-server<br/><i>20 tools</i>"]
     BIN --> INS["tn-ins-client<br/><i>6 tools</i>"]
@@ -55,6 +55,7 @@ flowchart TD
     CACHE --> SEC["tn-mcp-security"]
 
     HTTP --> COMMON["tn-mcp-common<br/><i>owns and re-exports rmcp</i>"]
+    HTTP --> OBS
     TAB --> COMMON
     COMMON --> OBS["tn-observability"]
     COMMON --> SEC
@@ -77,7 +78,7 @@ explicitly because an unstated boundary is how the last one was missed.
 | `tn-cache` | `tn-mcp-security` | Keys become filenames, so they are validated rather than trusted. |
 | `tn-mcp-remote` | `tn-observability` | Streamable HTTP, edge auth, health probes. Transport only — no tools. |
 | `tn-tabular` | `tn-mcp-common`, `tn-mcp-security` *(both feature `mcp`)* | Parsing only. Takes bytes, returns a table; never fetches. The security edge is for the error path: a parser message quotes the file it failed on. |
-| `tn-http` | `tn-mcp-common` *(feature `mcp`)* | The only crate that opens a socket to a portal. |
+| `tn-http` | `tn-mcp-common` *(feature `mcp`)*, `tn-observability` | The only crate that opens a socket to a portal. The observability edge is for the transport observer: `Metrics` counts the retries and failures a client reports. |
 | `tn-ckan-client` | `tn-http`, `tn-mcp-common`, `tn-mcp-security` *(the last two, feature `mcp`)* | CKAN Action API, capability-detected. The security edge is for the error path: CKAN's own message reaches the model. |
 | `tn-ins-client` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` | Six tools over the INS SDMX portal. |
 | `tn-html-crawl` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Two servers: four tools for environment, five for interior. |
@@ -104,8 +105,8 @@ that would exist only for symmetry; each has exactly one consumer.
 3. **Only `tn-cache` writes to disk.** Release tooling writes to `dist/`, which is not
    committed and is outside the crate graph.
 4. **Nothing depends on `servers/`.** Anything two binaries need moves down into a crate;
-   that is how `tn-ckan-server` came to exist, and it is why five binaries are 26 lines
-   long. Note the distinction from the crate *named* `tn-ckan-server`, which lives in
+   that is how `tn-ckan-server` came to exist, and it is why five binaries are about 20
+   lines long. Note the distinction from the crate *named* `tn-ckan-server`, which lives in
    `crates/` precisely so that it can be depended upon — the rule is about the `servers/`
    directory, not about the word "server".
 5. **No cycles**, including through features. `tn-http/mcp` enables `tn-mcp-common`, so

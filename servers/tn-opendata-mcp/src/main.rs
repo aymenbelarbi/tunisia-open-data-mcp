@@ -13,13 +13,10 @@
 //! Streamable HTTP; see `docs/04-ops-reference/DEPLOYMENT.md`.
 
 use anyhow::Result;
-use tn_ckan_server::{PortalId, init_tracing, serve};
+use tn_ckan_server::{PortalId, init_tracing, run_binary};
 
-#[tokio::main]
-async fn main() -> Result<()> {
+fn main() -> Result<()> {
     init_tracing();
-
-    serve("tn-opendata-mcp", &PortalId::ALL)
-        .await
-        .map_err(|e| anyhow::anyhow!("{e}"))
+    run_binary("tn-opendata-mcp", &PortalId::ALL)?;
+    Ok(())
 }

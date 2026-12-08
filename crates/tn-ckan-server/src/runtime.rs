@@ -57,7 +57,7 @@ use crate::server::CkanMcpServer;
 pub async fn serve(
     name: &'static str,
     portals: &[PortalId],
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<(), tn_mcp_remote::StartupError> {
     // Before touching the network, and a no-op unless remote mode was asked
     // for. See `tn_mcp_remote::preflight`.
     tn_mcp_remote::preflight()?;
@@ -94,6 +94,50 @@ pub async fn serve(
 
     tn_mcp_remote::run(name, server, metrics, health).await?;
     Ok(())
+}
+
+/// Run [`serve`] on a runtime of its own until it ends, then shut the runtime
+/// down without waiting long for what is still running. What each CKAN binary's
+/// `main` calls.
+///
+/// # Why the runtime is not simply dropped
+///
+/// Dropping it — which is what `#[tokio::main]` does on the way out — joins the
+/// blocking pool, and the portal checks run in the background resolve host names
+/// there. On a network that drops DNS queries a check still resolving held the
+/// process open for the resolver's timeout after its session had ended, so the
+/// README's piped check printed its answer only then. Found by review on
+/// 2026-12-08; not covered by a test, because no test here can make a resolver
+/// hang.
+///
+/// # Errors
+///
+/// [`RunError`]: as [`serve`], plus a runtime that could not be built.
+pub fn run_binary(name: &'static str, portals: &[PortalId]) -> Result<(), RunError> {
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(RunError::Runtime)?;
+    let served = runtime.block_on(serve(name, portals));
+    runtime.shutdown_timeout(std::time::Duration::from_secs(1));
+    Ok(served?)
+}
+
+/// Why a CKAN binary stopped with an error.
+///
+/// A type of its own, with its causes as sources, so a `main` returning
+/// `anyhow::Result` takes it with `?` and prints every cause. The five `main`s used
+/// to flatten the error with `anyhow!("{e}")`, which kept only the top line, so a
+/// rejected token was reported as "remote mode configuration" and nothing more
+/// (CODE-10).
+#[derive(Debug, thiserror::Error)]
+pub enum RunError {
+    /// The async runtime could not be built.
+    #[error("could not start the async runtime")]
+    Runtime(#[source] std::io::Error),
+    /// Starting or running the MCP service failed.
+    #[error(transparent)]
+    Startup(#[from] tn_mcp_remote::StartupError),
 }
 
 /// Compare each portal's CKAN extensions against the last run, as it is found

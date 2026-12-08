@@ -5,7 +5,8 @@
 //! The family spans CKAN 2.5.3 (openculture, 2016-era), 2.9.7 (data.gov.tn) and 2.10.4
 //! (agridata) — and **two of the four portals omit `ckan_version` from `status_show`
 //! entirely**. A version number is not reliably available to branch on, so behaviour keys
-//! off the `extensions` list observed at startup instead. See [`Capabilities`].
+//! off the `extensions` list that `status_show` reports instead, read each time a client
+//! connects. See [`Capabilities`].
 //!
 //! The differences are not cosmetic. `dcat_json_interface`, which serves
 //! standards-compliant DCAT metadata, is present on three portals and **absent on

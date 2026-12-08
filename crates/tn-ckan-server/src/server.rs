@@ -190,6 +190,8 @@ pub struct CkanMcpServer {
     /// Per-tool counters, shared so a bundled process reports one set of
     /// numbers rather than one per portal.
     metrics: Arc<tn_observability::Metrics>,
+    /// What `search` gives each portal: [`SEARCH_BUDGET`], shortened in tests.
+    search_budget: std::time::Duration,
     tool_router: ToolRouter<Self>,
 }
 
@@ -225,6 +227,7 @@ impl CkanMcpServer {
             parsed_files: rows::parsed_file_cache(),
             name: name.into(),
             metrics,
+            search_budget: SEARCH_BUDGET,
             tool_router: Self::tool_router(),
         }
     }
@@ -836,7 +839,7 @@ impl CkanMcpServer {
                 (profile, job)
             })
             .collect();
-        let (answered, missed) = each_within(jobs, SEARCH_BUDGET).await;
+        let (answered, missed) = each_within(jobs, self.search_budget).await;
 
         // One portal being down must not empty the whole answer. The remaining
         // portals still answer, which is this family's rule everywhere else.
@@ -1576,6 +1579,127 @@ mod tests {
             "{caveats}"
         );
         assert!(caveats.contains("every five minutes"), "{caveats}");
+    }
+
+    /// A portal on a local socket: answers every request with `body` as JSON, or,
+    /// with `None`, accepts every connection and never answers.
+    async fn fake_portal(body: Option<&'static str>) -> String {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let address = listener.local_addr().expect("address");
+        tokio::spawn(async move {
+            let mut held = Vec::new();
+            while let Ok((mut socket, _)) = listener.accept().await {
+                match body {
+                    None => held.push(socket),
+                    Some(body) => {
+                        tokio::spawn(async move {
+                            let mut request = vec![0_u8; 8192];
+                            let _ = socket.read(&mut request).await;
+                            let response = format!(
+                                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\
+                                 Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                                body.len()
+                            );
+                            let _ = socket.write_all(response.as_bytes()).await;
+                            let _ = socket.shutdown().await;
+                        });
+                    }
+                }
+            }
+        });
+        format!("http://{address}")
+    }
+
+    /// A CKAN client for a portal on a local socket, in plain HTTP, never retrying.
+    fn loopback_client(base: &str) -> tn_ckan_client::CkanClient {
+        let allowlist = tn_http::HostAllowlist::from_hosts(["127.0.0.1"]);
+        let http = tn_http::PortalClient::with_profile(
+            tn_http::TlsProfile::PlaintextHttp,
+            allowlist.clone(),
+            tn_http::PortalClientConfig {
+                request_timeout: std::time::Duration::from_secs(30),
+                retry: tn_http::RetryPolicy::none(),
+                ..tn_http::PortalClientConfig::default()
+            },
+        )
+        .expect("client builds");
+        let mut config = tn_ckan_client::CkanClientConfig::new(base).expect("base URL");
+        config.allowlist = allowlist;
+        tn_ckan_client::CkanClient::over(http, config, tn_ckan_client::Capabilities::default())
+    }
+
+    /// Hands each portal the client prepared for it.
+    struct Prepared(std::collections::BTreeMap<PortalId, tn_ckan_client::CkanClient>);
+
+    impl crate::registry::Connector for Prepared {
+        fn connect(&self, profile: PortalProfile) -> crate::registry::Attempt {
+            let client = self
+                .0
+                .get(&profile.id)
+                .cloned()
+                .ok_or_else(|| format!("no client prepared for {}", profile.id));
+            Box::pin(async move { client })
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn search_asks_every_portal_at_once_and_keeps_the_ones_that_answer() {
+        // TOOL-09, through `search` itself. Three of four portals accept the
+        // connection and never answer. Asked together, each under the budget, the
+        // search costs one budget; asked in turn, as `search` did until
+        // 2026-12-07, it would cost three — and without a budget, three request
+        // timeouts. The answering portal's datasets come back either way.
+        let silent = fake_portal(None).await;
+        let answering = fake_portal(Some(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_search_rows1.json"
+        )))
+        .await;
+        let clients = [
+            (PortalId::DataGovTn, loopback_client(&answering)),
+            (PortalId::Agridata, loopback_client(&silent)),
+            (PortalId::Transport, loopback_client(&silent)),
+            (PortalId::Openculture, loopback_client(&silent)),
+        ]
+        .into_iter()
+        .collect();
+        let registry =
+            PortalRegistry::start_with(&PortalId::ALL, Arc::new(Prepared(clients)), None, false);
+        crate::registry::tests::settle(&registry).await;
+        let mut server = CkanMcpServer::new("test", Arc::new(registry));
+        let budget = std::time::Duration::from_millis(400);
+        server.search_budget = budget;
+
+        let asked = std::time::Instant::now();
+        let Json(hits) = tokio::time::timeout(
+            std::time::Duration::from_secs(10),
+            server.search(Parameters(DeepSearchArgs {
+                query: "eau".to_owned(),
+            })),
+        )
+        .await
+        .expect("search ended")
+        .expect("search answers");
+        let took = asked.elapsed();
+
+        assert!(
+            took >= budget,
+            "the silent portals were not waited for: {took:?}"
+        );
+        assert!(
+            took < budget * 2,
+            "the portals were asked in turn, not together: {took:?}"
+        );
+        assert!(!hits.results.is_empty(), "the answering portal was dropped");
+        assert!(
+            hits.results
+                .iter()
+                .all(|hit| hit.id.contains("data-gov-tn")),
+            "{:?}",
+            hits.results.iter().map(|hit| &hit.id).collect::<Vec<_>>()
+        );
     }
 
     #[tokio::test(start_paused = true)]

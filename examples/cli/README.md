@@ -27,14 +27,17 @@ printf '%s\n' \
   | tn-opendata-mcp 2>/dev/null | tail -1
 ```
 
-This answers even when every portal is down — that is the degradation contract,
-and `unavailable_reason` on each entry is the actual diagnosis.
+This answers even when every portal is down — that is the degradation contract.
+`reachability` on each entry says where it stands, and for an `unavailable` one,
+`unavailable_reason` is the actual diagnosis.
 
 It takes up to three seconds. The server checks the portals in the background once it
 is running, and `list_portals` gives those first checks three seconds before it answers:
-a healthy portal answers in under two. A portal still `connecting` after that is not
-answering at all, and is waiting out its timeouts; the reason, once its check gives up,
-is logged to stderr. To see it, keep stdin open for a minute and read the log instead:
+a healthy portal answers in under two. A portal still `connecting` after that has not
+answered its check: it is slow, or failing and retrying — a timeout, a refused
+connection, an error page — and it has no `unavailable_reason` yet, because its check has
+not given up. Those reasons are logged to stderr when it does, usually within a minute.
+To see them, keep stdin open for a minute and read the log instead:
 
 ```sh
 { printf '%s\n' \

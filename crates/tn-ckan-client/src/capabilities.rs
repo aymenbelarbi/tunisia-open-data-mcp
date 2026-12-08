@@ -55,7 +55,10 @@ pub struct StatusShow {
     pub error_emails_to: Option<String>,
 }
 
-/// What a portal can actually do, detected once at startup.
+/// What a portal can actually do, detected from `status_show` when a client connects.
+///
+/// A server connects at startup, and again whenever a portal that did not answer is
+/// checked again, so these can be detected well after startup.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Capabilities {
     /// Reported CKAN version, when the portal bothers to report one.
