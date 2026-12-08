@@ -151,7 +151,15 @@ and CI fails any change that reintroduces a bypass.
 
 **The rule: plaintext is disclosed, never silent.** Every result that crossed the network
 in the clear carries a `plaintext_transport` caveat naming the host, plus the sentence
-form in `warnings`.
+form in `warnings`, and the first client built for each plaintext host logs it.
+
+**And it can be refused.** `TN_REFUSE_PLAINTEXT=1` makes every client refuse a plaintext
+request before it is sent (`HttpError::PlaintextRefused`), on the caller's URL and on every
+redirect hop, so the two portals above cannot be reached at all. An opt-out, so a deployment
+that never set it behaves as before; `SECURITY.md` had described an opt-*in* that did not
+exist until 2026-12-08 (DOC-21). `crates/tn-http/tests/plaintext_refusal.rs` shows the
+refused request never reaching a loopback server that the same client, without the switch,
+reaches.
 
 **The rule is about the host actually reached, not the portal that named it.** This is
 the distinction that was got wrong. `read_tabular_resource` keyed the caveat off the

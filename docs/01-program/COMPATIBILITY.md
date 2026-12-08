@@ -195,6 +195,16 @@ unauthenticated; an unrecognised `TN_MCP_TRANSPORT` falls back to stdio rather
 than opening a port. A new variable whose default is the dangerous case would be
 a breaking change even if nothing else about it changed.
 
+**One variable is the deliberate exception, and says so.** `TN_REFUSE_PLAINTEXT`,
+added 2026-12-08, refuses plaintext when set to `1`; its absence keeps the two
+portals that serve no HTTPS reachable in plaintext. That is not the strictest
+outcome, and it was chosen anyway: it is the behaviour every deployment already
+had, disclosed on every affected result by the `plaintext_transport` caveat and
+now logged once per host, while the strict default would take `tn-ins-mcp` and
+the openculture portal offline for every deployment on upgrade — a breaking change
+by the rule above. `TN_LOG_UNTRUSTED`, added the same day, follows the rule: unset
+is the safe outcome.
+
 ### Fourteen variables the specs asked for and this family does not offer
 
 Four specs' § 8 named per-portal overrides for endpoint, request rate, cache lifetime and

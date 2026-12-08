@@ -52,6 +52,59 @@ pub struct PortalClientConfig {
     /// default; a server sets it so its counters see the retries and its portal
     /// registry sees a portal stop answering. See [`crate::TransportObserver`].
     pub observer: Option<std::sync::Arc<dyn crate::TransportObserver>>,
+    /// Refuse every plaintext `http` request, to the two portals that serve no HTTPS
+    /// included, with [`HttpError::PlaintextRefused`]. Defaults to whether the operator
+    /// set `TN_REFUSE_PLAINTEXT=1` — see [`plaintext_refused`] — so every client in the
+    /// process follows one decision; a test sets it directly.
+    pub refuse_plaintext: bool,
+}
+
+/// Whether a `TN_REFUSE_PLAINTEXT` value refuses plaintext: only exactly `1`.
+///
+/// Opt-out rather than opt-in, so a deployment that never heard of the variable keeps
+/// reaching the two plaintext portals as before — the rule `COMPATIBILITY.md` sets for a
+/// new variable. Only `1`, so the decision is the operator's and unambiguous.
+#[must_use]
+pub fn refuses_plaintext(value: Option<&str>) -> bool {
+    value == Some("1")
+}
+
+/// Whether this process refuses plaintext, read from `TN_REFUSE_PLAINTEXT` once.
+#[must_use]
+pub fn plaintext_refused() -> bool {
+    static REFUSED: LazyLock<bool> =
+        LazyLock::new(|| refuses_plaintext(std::env::var("TN_REFUSE_PLAINTEXT").ok().as_deref()));
+    *REFUSED
+}
+
+/// Hosts whose plaintext has already been logged, so each is said once per process
+/// rather than once per client built for it.
+static PLAINTEXT_LOGGED: LazyLock<Mutex<std::collections::BTreeSet<String>>> =
+    LazyLock::new(|| Mutex::new(std::collections::BTreeSet::new()));
+
+/// Say once, at the first client built for it, that `host` is reached in plaintext — or,
+/// with plaintext refused, that it will not be reached at all.
+fn log_plaintext_host(host: &str, refused: bool) {
+    let first = PLAINTEXT_LOGGED
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(host.to_ascii_lowercase());
+    if !first {
+        return;
+    }
+    if refused {
+        tracing::warn!(
+            host,
+            "this portal serves no HTTPS and TN_REFUSE_PLAINTEXT=1 refuses plaintext, so \
+             every request to it will be refused"
+        );
+    } else {
+        tracing::info!(
+            host,
+            "this portal serves no HTTPS: requests to it, queries included, travel in \
+             plaintext. TN_REFUSE_PLAINTEXT=1 refuses them"
+        );
+    }
 }
 
 impl Default for PortalClientConfig {
@@ -66,6 +119,7 @@ impl Default for PortalClientConfig {
             retry: RetryPolicy::default(),
             user_agent: concat!("tn-gov-data-mcp/", env!("CARGO_PKG_VERSION")).to_owned(),
             observer: None,
+            refuse_plaintext: plaintext_refused(),
         }
     }
 }
@@ -164,6 +218,9 @@ impl PortalClient {
         config: PortalClientConfig,
     ) -> Result<Self, HttpError> {
         let tls_profile = TlsProfile::for_host(host);
+        if tls_profile.is_plaintext() {
+            log_plaintext_host(host, config.refuse_plaintext);
+        }
         let config = crate::rate::RateProfile::for_host(host).apply(config);
         // Retry is per-host too, and separately from rate: the rate profile answers
         // "how fast may this portal be addressed", the retry policy answers "how long
@@ -213,6 +270,7 @@ impl PortalClient {
             config.request_timeout,
             &config.user_agent,
             &allowlist,
+            config.refuse_plaintext,
         )?;
         let limiter = limiter.unwrap_or_else(|| Arc::new(RateLimiter::direct(quota(&config))));
 
@@ -356,6 +414,11 @@ impl PortalClient {
         // twice. A caller's URL and a hop the portal chose are the identical question —
         // "does this move the exchange into the clear" — and this crate has already been
         // bitten once by a fact kept in two places that stopped agreeing.
+        // The operator's refusal first: it covers the two hosts that serve no HTTPS too,
+        // which the per-host rule below permits.
+        if self.config.refuse_plaintext && url.scheme() == "http" {
+            return Err(HttpError::PlaintextRefused { host });
+        }
         if tls::would_downgrade(url.scheme(), &host, self.tls_profile) {
             return Err(HttpError::PlaintextNotPermitted { host });
         }

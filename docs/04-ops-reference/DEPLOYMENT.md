@@ -64,6 +64,7 @@ Shared by both modes:
 |---|---|---|
 | `RUST_LOG` | `info` | Log filter |
 | `TN_LOG_FORMAT` | terminal-dependent | `json` or `human` |
+| `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plaintext request, so the two portals that serve no HTTPS (openculture, INS) cannot be reached. Unset, they are reached in plaintext and every affected result says so |
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at `debug`, portal text included; unset, it stops at `info` whatever `RUST_LOG` says. See [OBSERVABILITY.md](OBSERVABILITY.md) |
 | `TN_DRIFT_BASELINE` | platform state directory | Where portal fingerprints persist; see `OBSERVABILITY.md` |
 | `TN_INS_CACHE_DIR` | unset | `tn-ins-mcp` only: persist the 78-cube catalogue across restarts |

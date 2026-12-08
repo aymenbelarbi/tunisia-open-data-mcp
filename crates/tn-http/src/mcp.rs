@@ -63,7 +63,8 @@ impl From<HttpError> for ToolFailure {
             | HttpError::AddressNotPublic { .. }
             | HttpError::RedirectedOffAllowlist { .. }
             | HttpError::RedirectDowngradedToPlaintext { .. }
-            | HttpError::PlaintextNotPermitted { .. } => ToolErrorKind::HostNotAllowed,
+            | HttpError::PlaintextNotPermitted { .. }
+            | HttpError::PlaintextRefused { .. } => ToolErrorKind::HostNotAllowed,
 
             HttpError::ResponseTooLarge { .. } => ToolErrorKind::BudgetExceeded,
 
@@ -107,6 +108,11 @@ impl From<HttpError> for ToolFailure {
                 "This resource redirects from HTTPS into plaintext HTTP, so it was not \
                  fetched. Retrying will not help. Try another resource on the same \
                  dataset, or read the dataset's metadata for a direct link.",
+            ),
+            HttpError::PlaintextRefused { .. } => failure.suggesting(
+                "This deployment refuses plaintext HTTP, and this portal serves no HTTPS, so \
+                 it cannot be reached here. Retrying will not help. The national catalog \
+                 at catalog.data.gov.tn, reached over HTTPS, harvests many sector portals.",
             ),
             HttpError::PortNotAllowed { .. } => failure.suggesting(
                 "This resource's URL names a non-standard port, and portals are contacted \
@@ -218,6 +224,40 @@ mod tests {
             rendered.contains("Retrying will not help"),
             "the caller needs to be told a retry is pointless; got {rendered}"
         );
+    }
+
+    /// The three refusals SEC-22 and DOC-21 added: each is this family declining, not a
+    /// portal failing, and each tells the model a retry will not help.
+    #[test]
+    fn port_address_and_plaintext_refusals_say_a_retry_will_not_help() {
+        for error in [
+            HttpError::PortNotAllowed {
+                host: "catalog.data.gov.tn".to_owned(),
+                port: 22,
+            },
+            HttpError::AddressNotPublic {
+                host: "www.openculture.gov.tn".to_owned(),
+                addresses: "127.0.0.1".to_owned(),
+            },
+            HttpError::PlaintextRefused {
+                host: "dataportal.ins.tn".to_owned(),
+            },
+        ] {
+            assert!(
+                !error.is_transient() && !error.is_portal_failure(),
+                "{error}"
+            );
+            let failure: ToolFailure = error.into();
+            assert_eq!(failure.kind(), ToolErrorKind::HostNotAllowed);
+            assert!(!failure.kind().is_retryable());
+            assert!(
+                failure
+                    .suggestion()
+                    .is_some_and(|s| s.contains("Retrying will not help")),
+                "{:?}",
+                failure.suggestion()
+            );
+        }
     }
 
     #[test]

@@ -110,6 +110,20 @@ pub enum HttpError {
         host: String,
     },
 
+    /// Plain HTTP was attempted while the operator refuses it (`TN_REFUSE_PLAINTEXT=1`).
+    ///
+    /// Distinct from [`Self::PlaintextNotPermitted`], which is this family's own rule and
+    /// still lets the two hosts that serve no HTTPS through: this is a deployment's
+    /// decision to reach no host in the clear, those two included, so the reason and
+    /// the remedy differ.
+    #[error(
+        "plaintext HTTP to `{host}` is refused by this deployment (TN_REFUSE_PLAINTEXT=1), and the host serves no HTTPS"
+    )]
+    PlaintextRefused {
+        /// The host that would have been contacted over plain HTTP.
+        host: String,
+    },
+
     /// The portal answered, and this client refused its certificate.
     ///
     /// # Why this is not [`Self::Transport`]

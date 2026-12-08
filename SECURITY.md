@@ -49,9 +49,15 @@ repaired, the pin can be removed.
 
 **Two portals serve no HTTPS at all.** `www.openculture.gov.tn` and `dataportal.ins.tn`
 reset connections on port 443. Traffic to them — including query parameters — is
-plaintext, and is subject to interception and tampering by anyone on the path. Operators
-must opt into this explicitly; it is surfaced in configuration and logs and never applied
-silently.
+plaintext, and is subject to interception and tampering by anyone on the path. Plaintext is
+declared per host in the compiled portal profiles, never negotiated, and never applied
+silently: every result that crossed the network in the clear carries a
+`plaintext_transport` caveat naming the host, and the first client built for each such host
+logs it. A deployment that must send nothing in the clear sets `TN_REFUSE_PLAINTEXT=1`:
+every plaintext request is then refused before it is sent, so those two portals cannot be
+reached at all. Until 2026-12-08 this paragraph said operators had to opt *in* to
+plaintext; no such switch existed, and plaintext was the default (DOC-21). The default is
+unchanged; the switch is the opt-out.
 
 **One host answers every path with HTTP 200 and an HTML body.** `www.agridata.tn` cannot be
 distinguished from a working API by status code alone, which is why it is excluded from the

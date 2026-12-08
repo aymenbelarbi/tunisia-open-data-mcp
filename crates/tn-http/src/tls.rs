@@ -335,6 +335,18 @@ pub(crate) fn would_downgrade(scheme: &str, host: &str, client_profile: TlsProfi
     }
 }
 
+/// Whether a redirect hop moves the exchange into the clear, for a client that may also
+/// refuse plaintext outright (`TN_REFUSE_PLAINTEXT=1`): then any `http` hop does,
+/// including one to a host that serves no HTTPS.
+pub(crate) fn hop_downgrades(
+    scheme: &str,
+    host: &str,
+    client_profile: TlsProfile,
+    refuse_plaintext: bool,
+) -> bool {
+    (refuse_plaintext && scheme == "http") || would_downgrade(scheme, host, client_profile)
+}
+
 /// How many redirects to follow before giving up, unchanged from `Policy::limited(5)`.
 ///
 /// The count was never the weak part; see `build_client`.
@@ -443,6 +455,7 @@ pub(crate) fn build_client(
     request_timeout: Duration,
     user_agent: &str,
     allowlist: &crate::HostAllowlist,
+    refuse_plaintext: bool,
 ) -> Result<reqwest::Client, HttpError> {
     // Every hop is checked, not just the first.
     //
@@ -475,10 +488,11 @@ pub(crate) fn build_client(
         // supplied, so it never runs on a hop. The first version of this policy checked
         // the host alone and let that through.
         let permitted = redirect_allowlist.check(attempt.url()).is_ok();
-        let downgraded = would_downgrade(
+        let downgraded = hop_downgrades(
             attempt.url().scheme(),
             attempt.url().host_str().unwrap_or_default(),
             redirect_profile,
+            refuse_plaintext,
         );
         if permitted && !downgraded {
             return attempt.follow();
@@ -864,7 +878,36 @@ mod tests {
             Duration::from_secs(5),
             "test",
             &crate::HostAllowlist::portal_family(),
+            false,
         )
         .expect("the TunTrust client must build");
+    }
+
+    /// DOC-21: with plaintext refused, every `http` hop is a downgrade, to the two hosts
+    /// that serve no HTTPS as well; without it, the per-host rule stands unchanged.
+    #[test]
+    fn a_refusing_client_treats_every_plaintext_hop_as_a_downgrade() {
+        for host in ["www.openculture.gov.tn", "dataportal.ins.tn"] {
+            assert!(
+                !hop_downgrades("http", host, TlsProfile::PlaintextHttp, false),
+                "{host}"
+            );
+            assert!(
+                hop_downgrades("http", host, TlsProfile::PlaintextHttp, true),
+                "{host}"
+            );
+        }
+        assert!(hop_downgrades(
+            "http",
+            "catalog.data.gov.tn",
+            TlsProfile::Pinned,
+            false
+        ));
+        assert!(!hop_downgrades(
+            "https",
+            "catalog.data.gov.tn",
+            TlsProfile::Pinned,
+            true
+        ));
     }
 }

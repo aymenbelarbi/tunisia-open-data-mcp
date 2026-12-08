@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Security — `TN_REFUSE_PLAINTEXT=1` refuses every plaintext request; `SECURITY.md` corrected (DOC-21)
+
+`SECURITY.md` said operators had to opt into plaintext HTTP and that it was surfaced in
+configuration and logs. No switch existed and nothing was logged: plaintext to the two
+portals that serve no HTTPS (`www.openculture.gov.tn`, `dataportal.ins.tn`) was simply the
+default, disclosed per result by the `plaintext_transport` caveat.
+
+- **An opt-out that exists.** `TN_REFUSE_PLAINTEXT=1` (exactly `1`) sets the new
+  `PortalClientConfig::refuse_plaintext`, which every client defaults from, and a plaintext
+  request is then refused before it is sent with the new `HttpError::PlaintextRefused` — on
+  the caller's URL and on every redirect hop. Those two portals cannot be reached at all;
+  the error says why and that a retry will not help. Unset, nothing changes: an opt-out,
+  because refusing by default would take `tn-ins-mcp` and the openculture portal offline
+  for every deployment on upgrade. `COMPATIBILITY.md` records it as the one variable whose
+  absence is the permissive outcome, and why.
+- **The log line the paragraph promised.** The first client built for each plaintext host
+  logs it once per process: at `info` saying its traffic travels in the clear and how to
+  refuse it, or at `warn` that it will be refused.
+- **`SECURITY.md` says what is true**, and the README, `SECURITY-MODEL.md`, `DEPLOYMENT.md`,
+  the startup runbook and the hosted env example describe the variable.
+
+Tests: `crates/tn-http/tests/plaintext_refusal.rs` — a refusing client never reaches a
+loopback plaintext server that the same client without the switch reaches, and only exactly
+`1` refuses; `tls::tests::a_refusing_client_treats_every_plaintext_hop_as_a_downgrade`; and
+a mapping test that the port, address and plaintext refusals are not retryable and say so.
+Removing the request gate or the redirect rule fails its test.
+
 ### Security — debug logging no longer writes portal payloads (SEC-26)
 
 At `debug`, rmcp logs every request it receives and every result it sends, whole, so
