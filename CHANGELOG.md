@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Fixed — one rate limit per portal, and no client for a refused host (CODE-16)
+
+- **A portal's API calls and file downloads spend from one token bucket.** The bucket lived
+  in each HTTP client, and a portal had two clients: the CKAN client and the download client
+  for the resource files on the same host. Mixed metadata and file traffic could reach twice
+  the rate `rate.rs` measured and recorded for that portal, which is what those
+  evidence-based profiles exist to prevent. `PortalClient::for_host` now takes the host's
+  bucket from a process-wide map in `tn-http`, so every client built for a host shares it.
+  Only allowlisted hosts enter the map, which keeps it as small as the allowlist.
+  `PortalClient::with_profile` still gets a bucket of its own, because the characterisation
+  harness measures what a host's limit should be and cannot be bound by it.
+- **A download from a host off the allowlist is refused before a client is built.** It was
+  refused only when the request was sent, after a client had been built and kept for that
+  host, so the download-client map grew with every host portal metadata named, refused ones
+  included.
+- **Tests.** Two clients for one host share a bucket, two hosts do not, a refused host never
+  enters the map, and a profile-built client keeps its own; a refused download host gets
+  `host_not_allowed` and no client. With the sharing removed, the allowlist gate removed or
+  the early refusal removed, the matching test failed.
+
 ### Fixed — a failure says why, to the operator and to the model (CODE-10)
 
 A failed call was logged as `tool call failed` and nothing else. The model was told

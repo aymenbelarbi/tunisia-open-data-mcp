@@ -710,6 +710,10 @@ async fn download(url: &Url) -> Result<Vec<u8>, ToolFailure> {
 ///
 /// Keyed by host because that is what the limiter is keyed by, and held for the process
 /// because a rate limit that resets is not a rate limit.
+///
+/// Since 2026-12-08 the token bucket is the host's in `tn-http`, shared with the CKAN
+/// client for the same portal, so a second client here would no longer reset the rate.
+/// The map still saves the connection pool and the TLS setup a new client pays for.
 static DOWNLOAD_CLIENTS: LazyLock<Mutex<BTreeMap<String, Arc<PortalClient>>>> =
     LazyLock::new(|| Mutex::new(BTreeMap::new()));
 
@@ -722,7 +726,19 @@ fn download_allowlist() -> HostAllowlist {
 }
 
 /// The shared client for a host, building it on first use.
+///
+/// A host off the allowlist is refused here, before a client is built or kept. It used
+/// to be refused only when the request was sent, after a client for it had been built
+/// and cached, so the map grew with every host portal metadata named, refused ones
+/// included (CODE-16).
 fn download_client(host: &str) -> Result<Arc<PortalClient>, ToolFailure> {
+    if !download_allowlist().permits(host) {
+        return Err(tn_http::HttpError::HostNotAllowed {
+            host: host.to_owned(),
+        }
+        .into());
+    }
+
     // Poisoning is recovered rather than propagated: the map holds clients and nothing
     // else, so a panic elsewhere cannot have left it inconsistent, and refusing every
     // subsequent download over it would turn one unrelated panic into a dead server.
@@ -1233,6 +1249,21 @@ mod tests {
         assert!(
             !Arc::ptr_eq(&first, &other),
             "two hosts shared one client, so they share a rate limit that is per-host"
+        );
+    }
+
+    #[test]
+    fn a_refused_host_gets_no_client_and_is_not_kept() {
+        // CODE-16. Portal metadata names hosts; a refused one used to get a client
+        // built and cached before the request was refused.
+        let failure = download_client("evil.example").expect_err("off the allowlist");
+        assert_eq!(failure.kind(), ToolErrorKind::HostNotAllowed);
+        assert!(
+            !DOWNLOAD_CLIENTS
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .contains_key("evil.example"),
+            "a client was kept for a host that will always be refused"
         );
     }
 

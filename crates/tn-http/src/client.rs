@@ -4,10 +4,14 @@
 //! per-portal facts. Sharing a client across portals would mean sharing a token bucket,
 //! and — worse — trusting the pinned Sectigo intermediate on hosts that have no business
 //! with it.
+//!
+//! The token bucket is the host's rather than the client's: every client
+//! [`PortalClient::for_host`] builds for one host spends from one bucket, so API calls
+//! and file downloads to a portal share its rate. See `HOST_LIMITERS`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::num::NonZeroU32;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use futures::StreamExt as _;
@@ -64,6 +68,45 @@ impl Default for PortalClientConfig {
             observer: None,
         }
     }
+}
+
+/// The token bucket a configuration asks for.
+fn quota(config: &PortalClientConfig) -> Quota {
+    let rps = NonZeroU32::new(config.requests_per_second).unwrap_or(NonZeroU32::MIN);
+    let burst =
+        NonZeroU32::new(config.burst.max(config.requests_per_second)).unwrap_or(NonZeroU32::MIN);
+    Quota::per_second(rps).allow_burst(burst)
+}
+
+/// One token bucket per host, for the whole process.
+///
+/// # Why per host and not per client
+///
+/// The bucket used to live in each [`PortalClient`], and a host had two: the CKAN
+/// client's, for API calls, and the download client's, for the resource files on the
+/// same host. Mixed metadata and file traffic could reach twice the rate `rate.rs`
+/// measured and recorded for that portal, which is the opposite of what those
+/// evidence-based profiles exist for (CODE-16). [`PortalClient::for_host`] now takes
+/// the host's bucket from here, so every client built for a host spends from one.
+///
+/// Keyed by host, lowercased, and holding only hosts on the asking client's
+/// allowlist, so it is as small as the allowlist. The first client built for a host
+/// sets its quota; [`RateProfile::for_host`](crate::RateProfile::for_host) gives every
+/// client for one host the same quota, so there is nothing for a later one to disagree
+/// with.
+static HOST_LIMITERS: LazyLock<Mutex<HashMap<String, Arc<DefaultDirectRateLimiter>>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// The process's bucket for `host`, made with `quota` if it has none yet.
+fn shared_limiter(host: &str, quota: Quota) -> Arc<DefaultDirectRateLimiter> {
+    // Poisoning is recovered: the map holds buckets and nothing else, so a panic
+    // elsewhere cannot have left it inconsistent.
+    let mut limiters = HOST_LIMITERS.lock().unwrap_or_else(PoisonError::into_inner);
+    Arc::clone(
+        limiters
+            .entry(host.to_ascii_lowercase())
+            .or_insert_with(|| Arc::new(RateLimiter::direct(quota))),
+    )
 }
 
 /// A rate-limited, retrying, allowlisted HTTP client for one portal.
@@ -131,7 +174,13 @@ impl PortalClient {
             retry: RetryPolicy::for_host(host),
             ..config
         };
-        Self::with_profile(tls_profile, allowlist, config)
+        // One bucket per host for the whole process, shared by every client built
+        // for it — but only for a host on the client's allowlist, which keeps the
+        // map as small as the allowlist. See `HOST_LIMITERS`.
+        let limiter = allowlist
+            .permits(host)
+            .then(|| shared_limiter(host, quota(&config)));
+        Self::build(tls_profile, allowlist, config, limiter)
     }
 
     /// Build a client with an explicit TLS profile.
@@ -139,10 +188,24 @@ impl PortalClient {
     /// # Errors
     ///
     /// As [`Self::for_host`].
+    ///
+    /// The client gets a token bucket of its own, not the host's shared one: this is
+    /// the constructor for a caller whose rate is deliberately not the host's — the
+    /// characterisation harness — and for tests.
     pub fn with_profile(
         tls_profile: TlsProfile,
         allowlist: HostAllowlist,
         config: PortalClientConfig,
+    ) -> Result<Self, HttpError> {
+        Self::build(tls_profile, allowlist, config, None)
+    }
+
+    /// Build with `limiter`, or with a bucket of the client's own when `None`.
+    fn build(
+        tls_profile: TlsProfile,
+        allowlist: HostAllowlist,
+        config: PortalClientConfig,
+        limiter: Option<Arc<DefaultDirectRateLimiter>>,
     ) -> Result<Self, HttpError> {
         let inner = tls::build_client(
             tls_profile,
@@ -151,15 +214,11 @@ impl PortalClient {
             &config.user_agent,
             &allowlist,
         )?;
-
-        let rps = NonZeroU32::new(config.requests_per_second).unwrap_or(NonZeroU32::MIN);
-        let burst = NonZeroU32::new(config.burst.max(config.requests_per_second))
-            .unwrap_or(NonZeroU32::MIN);
-        let quota = Quota::per_second(rps).allow_burst(burst);
+        let limiter = limiter.unwrap_or_else(|| Arc::new(RateLimiter::direct(quota(&config))));
 
         Ok(Self {
             inner,
-            limiter: Arc::new(RateLimiter::direct(quota)),
+            limiter,
             allowlist,
             config,
             tls_profile,
@@ -650,6 +709,62 @@ fn days_from_civil(year: u64, month: u64, day: u64) -> u64 {
     let day_of_year = (153 * month_from_march + 2) / 5 + day - 1;
     let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
     era * 146_097 + day_of_era - 719_468
+}
+
+#[cfg(test)]
+mod limiter_tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used)]
+
+    use super::*;
+
+    fn family_client(host: &str) -> PortalClient {
+        PortalClient::for_host(
+            host,
+            HostAllowlist::portal_family(),
+            PortalClientConfig::default(),
+        )
+        .expect("client builds")
+    }
+
+    #[test]
+    fn two_clients_for_one_host_spend_from_one_bucket() {
+        // CODE-16: the CKAN client and the download client for a portal had a bucket
+        // each, so together they could reach twice the portal's measured rate.
+        let api = family_client("catalog.agridata.tn");
+        let downloads = family_client("catalog.agridata.tn");
+        assert!(Arc::ptr_eq(&api.limiter, &downloads.limiter));
+    }
+
+    #[test]
+    fn different_hosts_keep_their_own_buckets() {
+        let one = family_client("catalog.agridata.tn");
+        let other = family_client("catalogue-data.transport.tn");
+        assert!(!Arc::ptr_eq(&one.limiter, &other.limiter));
+    }
+
+    #[test]
+    fn a_host_off_the_allowlist_gets_no_shared_bucket() {
+        // Keeps the process-wide map as small as the allowlist: a host a portal's
+        // metadata names, and the allowlist refuses, never enters it.
+        let refused = family_client("evil.example");
+        let again = family_client("evil.example");
+        assert!(!Arc::ptr_eq(&refused.limiter, &again.limiter));
+        assert!(!HOST_LIMITERS.lock().unwrap().contains_key("evil.example"));
+    }
+
+    #[test]
+    fn a_profile_built_client_keeps_its_own_bucket() {
+        // The characterisation harness measures what a host's limit should be, so it
+        // cannot be bound by that limit.
+        let shared = family_client("catalog.data.gov.tn");
+        let own = PortalClient::with_profile(
+            TlsProfile::for_host("catalog.data.gov.tn"),
+            HostAllowlist::portal_family(),
+            PortalClientConfig::default(),
+        )
+        .expect("client builds");
+        assert!(!Arc::ptr_eq(&shared.limiter, &own.limiter));
+    }
 }
 
 #[cfg(test)]

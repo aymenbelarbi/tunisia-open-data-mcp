@@ -99,7 +99,10 @@ have a schema shared with nothing else.
 Both are bounded by the portal client's rate limiter rather than by hope, and both report
 what they did not reach rather than truncating silently.
 
-**The limiter is per portal, and as of 2026-08-06 four of the six were measured.**
+**The limiter is per portal, and as of 2026-08-06 four of the six were measured.** It is
+one bucket per host for the whole process: the API calls and the file downloads to a portal
+spend from the same one. Until 2026-12-08 each had its own, so together they could reach
+twice the rates below.
 
 | Portal | rps | Evidence |
 |---|---|---|
