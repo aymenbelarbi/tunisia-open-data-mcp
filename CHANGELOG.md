@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Added — the weekly scan reports updates the MSRV holds back (SEC-28)
+
+The resolver is MSRV-aware: `cargo update` keeps each crate at the newest version that
+builds on `rust-version`, and a security fix published only above it would sit there
+unseen, since cargo-audit sees a vulnerability only once it is in the advisory database.
+The weekly Security scan now has a job, *Held back by the MSRV*, that lists every version
+`cargo update --dry-run --verbose` reports as needing a newer Rust and keeps one issue
+labelled `msrv-held-back` open while there are any, closing it when there are none. It
+reports and never fails the scan. On 2026-12-08 nothing was held back. The job's script was
+run against a mocked GitHub client in its four states (nothing held back with and without an
+open issue, something held back with and without one); `ci_parity.rs` fails if the job
+loses its schedule, its query, its permission, or either half of its issue handling.
+`COMPATIBILITY.md` and `SECURITY-MODEL.md` describe it.
+
 ### Fixed — a cache hit no longer copies the value, and parsed files are bounded in bytes (CODE-15)
 
 Every cache hit cloned the whole value: paging through a parsed spreadsheet copied the

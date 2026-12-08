@@ -110,7 +110,9 @@ permanent exemption.
 the advisory had been published on 2026-06-28; the security workflow went red on
 that commit and stayed red for six more. Local gates were run and CI was not
 looked at. The `portal-drift` and `security-scan` workflows are only useful if
-someone reads them.
+someone reads them, which is why both now file an issue for what they find: a failing scan
+opens one labelled `security-scan`, and a dependency update the minimum Rust version holds
+back opens one labelled `msrv-held-back` (see `COMPATIBILITY.md`).
 
 
 ## Advisories closed on 2026-12-07

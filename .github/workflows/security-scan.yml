@@ -145,3 +145,77 @@ jobs:
                 labels: ['security-scan', 'area:security', 'priority:P0', 'type:bug'],
               });
             }
+
+  # Updates the minimum supported Rust version holds back (SEC-28).
+  #
+  # The resolver is MSRV-aware: `cargo update` keeps every crate at the newest
+  # version that builds on `rust-version`, and says so when a newer one exists that
+  # does not. A security fix published only above our MSRV would sit there unseen,
+  # because cargo-audit flags a vulnerability only once it is in the advisory
+  # database, and an MSRV-held update may be the fix for one that is not yet. So
+  # on the schedule this lists what the MSRV holds back, files one issue while the
+  # list is not empty, and closes it when the list empties. It never fails the
+  # scan: being held back is a decision to make, not a defect.
+  msrv-held-back:
+    name: Held back by the MSRV
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Updates that need a newer Rust
+        id: held
+        run: |
+          cargo update --dry-run --verbose 2>&1 | tee update.txt
+          held=$(grep -E 'requires Rust' update.txt | sed -E 's/^ *Unchanged +//' | sort -u || true)
+          {
+            echo 'held<<HELD_EOF'
+            echo "$held"
+            echo 'HELD_EOF'
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/github-script@v7
+        env:
+          HELD: ${{ steps.held.outputs.held }}
+        with:
+          script: |
+            const held = (process.env.HELD || '').split('\n').map((l) => l.trim()).filter(Boolean);
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const { data: open } = await github.rest.issues.listForRepo({
+              ...context.repo, state: 'open', labels: 'msrv-held-back', per_page: 10,
+            });
+            const existing = open[0];
+            if (held.length === 0) {
+              if (existing) {
+                await github.rest.issues.createComment({
+                  ...context.repo, issue_number: existing.number,
+                  body: `Nothing is held back by the MSRV any more: ${run}`,
+                });
+                await github.rest.issues.update({
+                  ...context.repo, issue_number: existing.number,
+                  state: 'closed', state_reason: 'completed',
+                });
+              }
+              return;
+            }
+            const body = [
+              `\`cargo update\` keeps ${held.length} crate(s) below their newest version because that version needs a newer Rust than this workspace's \`rust-version\`:`,
+              '',
+              ...held.map((line) => `- \`${line}\``),
+              '',
+              'Read each one\'s changelog for a security fix. If one carries a fix this project needs, raise `rust-version` and record why in docs/01-program/COMPATIBILITY.md (Minimum supported Rust version) and CHANGELOG.md, as on 2026-12-07 for calamine 0.39. Otherwise leave it: this issue closes itself when nothing is held back.',
+              '',
+              `Run: ${run}`,
+            ].join('\n');
+            if (existing) {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: existing.number, body });
+            } else {
+              await github.rest.issues.create({
+                ...context.repo,
+                title: 'Updates held back by the MSRV',
+                body,
+                labels: ['msrv-held-back', 'area:security', 'priority:P3'],
+              });
+            }

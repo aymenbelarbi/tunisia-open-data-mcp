@@ -344,3 +344,58 @@ fn a_failing_security_scan_files_an_issue() {
         "the report job must run on the schedule; that is when nobody is watching"
     );
 }
+
+/// A security fix published only above this workspace's `rust-version` is reported (SEC-28).
+///
+/// The resolver is MSRV-aware, so `cargo update` quietly keeps a crate below a version
+/// that needs a newer Rust, and cargo-audit sees a vulnerability only once it is in the
+/// advisory database. A scheduled job lists what is held back and keeps one issue open
+/// while anything is; this keeps it doing that.
+#[test]
+fn updates_the_msrv_holds_back_are_reported() {
+    let workflow = std::fs::read_to_string(root().join(".github/workflows/security-scan.yml"))
+        .expect("security-scan.yml");
+    assert!(
+        workflow.contains("\n  schedule:\n"),
+        "security-scan.yml must run on a schedule, or the check below never runs"
+    );
+    let job: String = workflow
+        .split_once("\n  msrv-held-back:\n")
+        .map(|(_, rest)| rest)
+        .expect("security-scan.yml has an `msrv-held-back` job")
+        .lines()
+        .take_while(|line| !line.starts_with("  ") || line.starts_with("   "))
+        .collect::<Vec<_>>()
+        .join("\n");
+    for (needle, why) in [
+        (
+            "cargo update --dry-run --verbose",
+            "the resolver's dry run is what names the held-back versions",
+        ),
+        (
+            "requires Rust",
+            "that is the phrase the resolver uses for a version the MSRV holds back",
+        ),
+        (
+            "github.event_name == 'schedule'",
+            "it must run on the schedule, when nobody is watching",
+        ),
+        (
+            "issues: write",
+            "it cannot file an issue without the permission",
+        ),
+        (
+            "github.rest.issues.create(",
+            "it must open an issue when none is open",
+        ),
+        (
+            "state: 'closed'",
+            "it must close the issue once nothing is held back",
+        ),
+    ] {
+        assert!(
+            job.contains(needle),
+            "security-scan.yml's msrv-held-back job lacks `{needle}`: {why}.\n\n{job}"
+        );
+    }
+}

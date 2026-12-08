@@ -455,3 +455,13 @@ the resolver is MSRV-aware, so `cargo update` picks versions that build on it. A
 recorded in this section and in `CHANGELOG.md`. Owner decision 30 in #68 covers reverting
 this one, which would mean accepting the advisory instead.
 
+**What it holds back is watched.** Holding the MSRV has a cost the resolver does not
+announce: a crate kept below a version that needs a newer Rust may be kept below a security
+fix, and cargo-audit only sees a vulnerability once it is in the advisory database. So the
+weekly Security scan has a job, *Held back by the MSRV*, that runs `cargo update --dry-run
+--verbose`, lists every version it reports as needing a newer Rust, and keeps one issue
+labelled `msrv-held-back` open while the list is not empty, closing it when the list
+empties. It does not fail the scan: whether to raise the MSRV is a decision, made as above.
+On 2026-12-08 nothing was held back. `ci_parity.rs` fails if the job stops doing this
+(SEC-28).
+
