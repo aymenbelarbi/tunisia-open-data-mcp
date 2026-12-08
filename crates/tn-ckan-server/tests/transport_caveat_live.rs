@@ -19,7 +19,9 @@
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::print_stdout)]
 
 use tn_ckan_client::CkanClient;
-use tn_ckan_server::{PortalId, PortalProfile, ReadArgs, parsed_file_cache, read_tabular};
+use tn_ckan_server::{
+    Downloads, PortalId, PortalProfile, ReadArgs, parsed_file_cache, read_tabular,
+};
 
 /// A dataset on the HTTPS national catalog whose file lives on plain-HTTP
 /// openculture. Verified 2026-08-03; if it disappears the test says so rather
@@ -36,10 +38,12 @@ async fn a_harvested_file_fetched_over_plain_http_carries_the_caveat() {
     };
 
     let cache = parsed_file_cache();
+    let downloads = std::sync::Arc::new(Downloads::default());
     let envelope = read_tabular(
         &client,
         &profile,
         &cache,
+        &downloads,
         &ReadArgs {
             portal: Some(PortalId::DataGovTn),
             resource_id: HARVESTED_XLSX.to_owned(),

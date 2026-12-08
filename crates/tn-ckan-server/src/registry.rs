@@ -38,10 +38,16 @@
 //! so its checks ran back to back, and every call to it — and every `search` —
 //! waited the full ten seconds.
 //!
-//! What this does not do yet is notice that a portal which answered has since
-//! stopped. Such a portal stays available here, and its calls fail with the
-//! transport's own error until it answers again. Seeing that needs the HTTP
-//! client to report its failures, which is CODE-09's work.
+//! # A portal that stops answering
+//!
+//! Each portal's client reports its requests to a [`Silence`] watcher through
+//! `tn-http`'s transport observer. [`STOPPED_AFTER`] requests in a row that fail
+//! for good — their retries spent on timeouts, refused connections or 5xx
+//! answers — mark the portal unavailable, with the last failure as the reason,
+//! and it is checked again like any other. One answered request resets the
+//! count. Until 2026-12-08 a portal that answered its check and then stopped
+//! stayed available for the life of the process, and every call to it waited
+//! out its retries.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -52,6 +58,7 @@ use std::time::Duration;
 
 use tn_cache::{Clock as _, SystemClock};
 use tn_ckan_client::{Capabilities, CkanClient};
+use tn_http::{HttpError, Observers, TransportObserver};
 use tn_mcp_common::{ToolErrorKind, ToolFailure};
 use tokio::sync::watch;
 use tokio::time::Instant;
@@ -88,6 +95,19 @@ pub const WAIT_FOR_RECHECK: Duration = Duration::from_secs(3);
 /// reach cannot keep a portal `checking` for ever, which would stop it being
 /// checked again.
 const CHECK_BUDGET: Duration = Duration::from_secs(10 * 60);
+
+/// How many requests in a row must fail for good before a portal that answered is
+/// marked unavailable.
+///
+/// "For good" is after the client's retries, and only for failures that mean the
+/// portal did not answer: a transport failure, or a 5xx that outlasted its retries. A
+/// 404, a malformed body or a refused host came from a portal that answered, and
+/// resets nothing and counts nothing. An answer of any kind resets the count.
+///
+/// Three: one failed request is a flaky afternoon on these portals, and each one
+/// that fails has already spent its five attempts. Three in a row, with nothing
+/// answered between them, is a portal that has stopped.
+pub const STOPPED_AFTER: u32 = 3;
 
 /// How often the timer looks for portals that are due a check.
 ///
@@ -150,16 +170,36 @@ pub(crate) type Attempt = Pin<Box<dyn Future<Output = Result<CkanClient, String>
 /// How a portal is reached: over the network in production, by a stand-in in
 /// tests.
 pub(crate) trait Connector: Send + Sync + 'static {
-    /// Try to reach `profile`'s portal, flattening any failure into a reason.
-    fn connect(&self, profile: PortalProfile) -> Attempt;
+    /// Try to reach `profile`'s portal, flattening any failure into a reason. The
+    /// client it returns reports every request to `observer`.
+    fn connect(&self, profile: PortalProfile, observer: Arc<dyn TransportObserver>) -> Attempt;
 }
 
 /// The real thing: `status_show` over the network.
 struct Network;
 
 impl Connector for Network {
-    fn connect(&self, profile: PortalProfile) -> Attempt {
-        Box::pin(async move { connect_one(&profile).await })
+    fn connect(&self, profile: PortalProfile, observer: Arc<dyn TransportObserver>) -> Attempt {
+        Box::pin(async move { connect_one(&profile, observer).await })
+    }
+}
+
+/// What a registry reports to.
+#[derive(Clone, Default)]
+pub struct Watchers {
+    /// Told each time a portal is found available.
+    pub on_available: Option<OnAvailable>,
+    /// Told about every request the portals' clients make: in a server, its
+    /// `Metrics`, which count the retries and the failures.
+    pub transport: Option<Arc<dyn TransportObserver>>,
+}
+
+impl fmt::Debug for Watchers {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Watchers")
+            .field("on_available", &self.on_available.is_some())
+            .field("transport", &self.transport)
+            .finish()
     }
 }
 
@@ -167,7 +207,71 @@ impl Connector for Network {
 #[derive(Clone)]
 struct Checker {
     connector: Arc<dyn Connector>,
-    on_available: Option<OnAvailable>,
+    watchers: Watchers,
+}
+
+/// Watches one portal's client for a portal that has stopped answering.
+///
+/// Counts requests that failed for good — [`HttpError::Transport`] or
+/// [`HttpError::UpstreamServerError`], after their retries — with nothing answered
+/// between them. At [`STOPPED_AFTER`] it marks the portal unavailable. Other
+/// failures are not silence: a 404, an off-allowlist host or a malformed body all
+/// came from a portal that answered.
+///
+/// Holds the slot weakly, so a client outliving its registry flips nothing.
+#[derive(Debug)]
+struct Silence {
+    slot: Weak<Slot>,
+    in_a_row: std::sync::atomic::AtomicU32,
+}
+
+impl TransportObserver for Silence {
+    fn answered(&self, _host: &str) {
+        self.in_a_row.store(0, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    fn gave_up(&self, _host: &str, error: &HttpError) {
+        if !matches!(
+            error,
+            HttpError::Transport { .. } | HttpError::UpstreamServerError { .. }
+        ) {
+            return;
+        }
+        let in_a_row = self
+            .in_a_row
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+            .saturating_add(1);
+        if in_a_row < STOPPED_AFTER {
+            return;
+        }
+        self.in_a_row.store(0, std::sync::atomic::Ordering::Relaxed);
+        let Some(slot) = self.slot.upgrade() else {
+            return;
+        };
+        let reason = format!(
+            "stopped answering: {in_a_row} requests in a row failed after their retries, \
+             the last with {error}"
+        );
+        let flipped = slot.live.send_if_modified(|live| {
+            // Only an available portal can stop answering; one already being
+            // re-checked, or already down, is left to its check.
+            if !live.status.is_available() || live.checking {
+                return false;
+            }
+            live.status = PortalStatus::Unavailable(reason.clone());
+            live.client = None;
+            live.checked_at = Some(SystemClock.now_unix());
+            live.finished = Instant::now();
+            true
+        });
+        if flipped {
+            tracing::warn!(
+                portal = %slot.profile.id,
+                reason,
+                "portal unavailable: it stopped answering; checking again in five minutes"
+            );
+        }
+    }
 }
 
 /// One portal's connection and what is known about it.
@@ -276,14 +380,27 @@ async fn check(slot: Arc<Slot>, checker: Checker) {
     };
     let id = slot.profile.id;
 
-    let outcome = tokio::time::timeout(CHECK_BUDGET, checker.connector.connect(slot.profile))
-        .await
-        .unwrap_or_else(|_| {
-            Err(format!(
-                "no answer within {} minutes",
-                CHECK_BUDGET.as_secs() / 60
-            ))
-        });
+    // The client this check builds reports to the server's counters, if any, and
+    // to a watcher of its own for this portal falling silent.
+    let silence: Arc<dyn TransportObserver> = Arc::new(Silence {
+        slot: Arc::downgrade(&slot),
+        in_a_row: std::sync::atomic::AtomicU32::new(0),
+    });
+    let observer: Arc<dyn TransportObserver> = match &checker.watchers.transport {
+        Some(transport) => Arc::new(Observers::new().with(Arc::clone(transport)).with(silence)),
+        None => silence,
+    };
+    let outcome = tokio::time::timeout(
+        CHECK_BUDGET,
+        checker.connector.connect(slot.profile, observer),
+    )
+    .await
+    .unwrap_or_else(|_| {
+        Err(format!(
+            "no answer within {} minutes",
+            CHECK_BUDGET.as_secs() / 60
+        ))
+    });
     let checked_at = SystemClock.now_unix();
 
     let mut previous = PortalStatus::Connecting;
@@ -316,7 +433,7 @@ async fn check(slot: Arc<Slot>, checker: Checker) {
                     "portal available"
                 );
             }
-            if let Some(observe) = &checker.on_available {
+            if let Some(observe) = &checker.watchers.on_available {
                 observe(&slot.profile, &capabilities);
             }
         }
@@ -466,18 +583,18 @@ impl PortalRegistry {
     /// Outside a Tokio runtime: the checks are spawned onto the current one.
     #[must_use]
     pub fn start(ids: &[PortalId]) -> Self {
-        Self::start_observed(ids, None)
+        Self::start_watched(ids, Watchers::default())
     }
 
-    /// As [`start`](Self::start), calling `on_available` each time a portal is
-    /// found available.
+    /// As [`start`](Self::start), reporting to `watchers`: portals found available,
+    /// and every request the portals' clients make.
     ///
     /// # Panics
     ///
     /// Outside a Tokio runtime, as [`start`](Self::start).
     #[must_use]
-    pub fn start_observed(ids: &[PortalId], on_available: Option<OnAvailable>) -> Self {
-        Self::start_with(ids, Arc::new(Network), on_available, true)
+    pub fn start_watched(ids: &[PortalId], watchers: Watchers) -> Self {
+        Self::start_with(ids, Arc::new(Network), watchers, true)
     }
 
     /// The constructor the others share, with the network and the timer
@@ -485,12 +602,12 @@ impl PortalRegistry {
     pub(crate) fn start_with(
         ids: &[PortalId],
         connector: Arc<dyn Connector>,
-        on_available: Option<OnAvailable>,
+        watchers: Watchers,
         timer: bool,
     ) -> Self {
         let checker = Checker {
             connector,
-            on_available,
+            watchers,
         };
         let now = Instant::now();
         let slots: BTreeMap<PortalId, Arc<Slot>> = ids
@@ -700,7 +817,10 @@ impl PortalRegistry {
 }
 
 /// Connect to one portal, flattening every failure into a readable reason.
-async fn connect_one(profile: &PortalProfile) -> Result<CkanClient, String> {
+async fn connect_one(
+    profile: &PortalProfile,
+    observer: Arc<dyn TransportObserver>,
+) -> Result<CkanClient, String> {
     // `describe_with_causes`, not `to_string()`. This string is what
     // `list_portals` reports as `unavailable_reason`, and that tool exists to
     // answer *why* a portal cannot be reached. `to_string()` on a `thiserror`
@@ -708,9 +828,10 @@ async fn connect_one(profile: &PortalProfile) -> Result<CkanClient, String> {
     // "transport failure contacting catalog.agridata.tn after 5 attempt(s)" —
     // a restatement of the question — while the captured `#[source]` said
     // "invalid peer certificate: NameConstraintViolation", which is actionable.
-    let config = profile
+    let mut config = profile
         .client_config()
         .map_err(|e| tn_mcp_common::describe_with_causes(&e))?;
+    config.http.observer = Some(observer);
     CkanClient::connect(config)
         .await
         .map_err(|e| tn_mcp_common::describe_with_causes(&e))
@@ -735,6 +856,9 @@ pub(crate) mod tests {
     pub(crate) struct Scripted {
         outcomes: Mutex<Vec<Outcome>>,
         pub(crate) asked: AtomicUsize,
+        /// The observer each check handed over, newest last, so a test can play
+        /// the client's part.
+        pub(crate) observers: Mutex<Vec<Arc<dyn TransportObserver>>>,
     }
 
     /// One scripted answer.
@@ -758,7 +882,13 @@ pub(crate) mod tests {
             Arc::new(Self {
                 outcomes: Mutex::new(outcomes),
                 asked: AtomicUsize::new(0),
+                observers: Mutex::new(Vec::new()),
             })
+        }
+
+        /// The observer the latest check handed over.
+        pub(crate) fn observer(&self) -> Arc<dyn TransportObserver> {
+            Arc::clone(self.observers.lock().unwrap().last().expect("a check ran"))
         }
 
         pub(crate) fn asked(&self) -> usize {
@@ -767,8 +897,9 @@ pub(crate) mod tests {
     }
 
     impl Connector for Scripted {
-        fn connect(&self, profile: PortalProfile) -> Attempt {
+        fn connect(&self, profile: PortalProfile, observer: Arc<dyn TransportObserver>) -> Attempt {
             self.asked.fetch_add(1, Ordering::SeqCst);
+            self.observers.lock().unwrap().push(Arc::clone(&observer));
             let outcome = {
                 let mut outcomes = self.outcomes.lock().unwrap();
                 if outcomes.len() > 1 {
@@ -780,7 +911,8 @@ pub(crate) mod tests {
             Box::pin(async move {
                 match outcome {
                     Outcome::Up => {
-                        let config = profile.client_config().map_err(|e| e.to_string())?;
+                        let mut config = profile.client_config().map_err(|e| e.to_string())?;
+                        config.http.observer = Some(observer);
                         CkanClient::with_known_capabilities(config, Capabilities::default())
                             .map_err(|e| e.to_string())
                     }
@@ -804,7 +936,7 @@ pub(crate) mod tests {
         timer: bool,
     ) -> PortalRegistry {
         let connector: Arc<dyn Connector> = connector.clone();
-        PortalRegistry::start_with(ids, connector, None, timer)
+        PortalRegistry::start_with(ids, connector, Watchers::default(), timer)
     }
 
     /// Wait for every portal's first check, failing rather than hanging if one
@@ -846,7 +978,7 @@ pub(crate) mod tests {
             slots,
             checker: Checker {
                 connector: Scripted::new(&[Outcome::Down]),
-                on_available: None,
+                watchers: Watchers::default(),
             },
         }
     }
@@ -1159,6 +1291,122 @@ pub(crate) mod tests {
         assert_eq!(won, 1);
     }
 
+    fn timed_out() -> HttpError {
+        HttpError::UpstreamServerError {
+            host: "catalogue-data.transport.tn".to_owned(),
+            status: 504,
+            attempts: 5,
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_portal_that_stops_answering_is_marked_unavailable_and_checked_again() {
+        // TOOL-09's remainder. A portal that answered its check and then stopped
+        // stayed available for the life of the process, and every call to it
+        // waited out its retries.
+        let connector = Scripted::new(&[Outcome::Up]);
+        let reg = scripted(&[PortalId::Transport], &connector, false);
+        settle(&reg).await;
+        let client = connector.observer();
+
+        for _ in 1..STOPPED_AFTER {
+            client.gave_up("catalogue-data.transport.tn", &timed_out());
+        }
+        assert!(
+            reg.snapshot()[0].status.is_available(),
+            "fewer than {STOPPED_AFTER} failures is a flaky portal, not a stopped one"
+        );
+
+        client.gave_up("catalogue-data.transport.tn", &timed_out());
+        let PortalStatus::Unavailable(reason) = &reg.snapshot()[0].status else {
+            panic!("still available after {STOPPED_AFTER} failures in a row");
+        };
+        assert!(reason.contains("stopped answering"), "{reason}");
+        let err = reg.client(PortalId::Transport).await.unwrap_err();
+        assert!(
+            err.message().contains("stopped answering"),
+            "{}",
+            err.message()
+        );
+
+        // And it is checked again like any portal that is down.
+        tokio::time::sleep(RECHECK_EVERY).await;
+        assert!(reg.client(PortalId::Transport).await.is_ok());
+        assert_eq!(connector.asked(), 2);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_answer_in_between_resets_the_count() {
+        let connector = Scripted::new(&[Outcome::Up]);
+        let reg = scripted(&[PortalId::Transport], &connector, false);
+        settle(&reg).await;
+        let client = connector.observer();
+
+        for _ in 0..3 {
+            for _ in 1..STOPPED_AFTER {
+                client.gave_up("catalogue-data.transport.tn", &timed_out());
+            }
+            client.answered("catalogue-data.transport.tn");
+        }
+        assert!(reg.snapshot()[0].status.is_available());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_portal_that_answers_with_errors_has_not_stopped() {
+        // A 404 came from a portal that answered. So did a refusal of a host off
+        // the allowlist, which is this client's decision and not the portal's.
+        let connector = Scripted::new(&[Outcome::Up]);
+        let reg = scripted(&[PortalId::Agridata], &connector, false);
+        settle(&reg).await;
+        let client = connector.observer();
+
+        for _ in 0..STOPPED_AFTER * 3 {
+            client.gave_up(
+                "catalog.agridata.tn",
+                &HttpError::UpstreamClientError {
+                    host: "catalog.agridata.tn".to_owned(),
+                    status: 404,
+                    body_excerpt: String::new(),
+                },
+            );
+            client.gave_up(
+                "evil.example",
+                &HttpError::HostNotAllowed {
+                    host: "evil.example".to_owned(),
+                },
+            );
+        }
+        assert!(reg.snapshot()[0].status.is_available());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_servers_counters_hear_what_the_portal_clients_do() {
+        // CODE-09: the registry's clients report to the server's counters as well
+        // as to their own watcher.
+        let metrics = Arc::new(tn_observability::Metrics::new());
+        let transport: Arc<dyn TransportObserver> = metrics.clone();
+        let connector = Scripted::new(&[Outcome::Up]);
+        let reg = PortalRegistry::start_with(
+            &[PortalId::Transport],
+            connector.clone(),
+            Watchers {
+                transport: Some(transport),
+                ..Watchers::default()
+            },
+            false,
+        );
+        settle(&reg).await;
+        let client = connector.observer();
+        client.retrying("catalogue-data.transport.tn", 1, &timed_out());
+        client.gave_up("catalogue-data.transport.tn", &timed_out());
+
+        let counted = metrics.snapshot();
+        assert_eq!(
+            (counted.upstream_retries, counted.upstream_failures),
+            (1, 1)
+        );
+    }
+
     #[tokio::test(start_paused = true)]
     async fn a_portal_that_recovers_is_reported_to_the_observer() {
         let connector: Arc<dyn Connector> = Scripted::new(&[Outcome::Down, Outcome::Up]);
@@ -1169,8 +1417,15 @@ pub(crate) mod tests {
                 seen.fetch_add(1, Ordering::SeqCst);
             })
         };
-        let reg =
-            PortalRegistry::start_with(&[PortalId::Agridata], connector, Some(observer), true);
+        let reg = PortalRegistry::start_with(
+            &[PortalId::Agridata],
+            connector,
+            Watchers {
+                on_available: Some(observer),
+                ..Watchers::default()
+            },
+            true,
+        );
         settle(&reg).await;
         assert_eq!(seen.load(Ordering::SeqCst), 0);
 

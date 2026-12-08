@@ -69,7 +69,7 @@ one-portal server crate that would exist only for symmetry.
 |---|---|---|
 | `tn-mcp-security` | Payload caps, portal-text sanitisation, cache-key validation and log redaction. Security decisions live here, never in the model. | — |
 | `tn-observability` | Structured logging to stderr, per-tool metrics, call identifiers, and the portal-drift signals a server emits when a portal changes under it. | — |
-| `tn-cache` | Memory and disk caches with a single-owner refresh lock, complete-versus-partial publication, and explicit staleness rules. | `tn-mcp-security` |
+| `tn-cache` | Memory and disk caches with a single-owner refresh lock, complete-versus-partial publication, and explicit staleness rules. | `tn-mcp-security`, `tn-observability` |
 | `tn-mcp-common` | Shared MCP glue for the Tunisia open-data servers: the protocol-versus-tool error taxonomy, result envelopes and caveats, server identity, accent folding for portal text, and the instrumented dispatch every tool call passes through. | `tn-mcp-security`, `tn-observability` |
 | `tn-mcp-remote` | Streamable HTTP transport for the Tunisia open-data MCP servers: bearer authentication at the edge, health probes and graceful drain. | `tn-observability` |
 | `tn-http` | Shared HTTP client: host allowlist, pinned TLS intermediates, retry with backoff, per-portal rate limiting. | `tn-mcp-common`, `tn-observability` |

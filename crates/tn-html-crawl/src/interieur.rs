@@ -759,6 +759,12 @@ pub struct InterieurClient {
 }
 
 impl InterieurClient {
+    /// The HTTP client underneath, for tests that check what it reports to.
+    #[cfg(test)]
+    pub(crate) fn portal_client(&self) -> &PortalClient {
+        &self.http
+    }
+
     /// Build a client for the interior ministry's host.
     ///
     /// # Errors

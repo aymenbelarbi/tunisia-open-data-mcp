@@ -55,10 +55,11 @@ flowchart TD
     CACHE --> SEC["tn-mcp-security"]
 
     HTTP --> COMMON["tn-mcp-common<br/><i>owns and re-exports rmcp</i>"]
-    HTTP --> OBS
     TAB --> COMMON
     COMMON --> OBS["tn-observability"]
     COMMON --> SEC
+    HTTP --> OBS
+    CACHE --> OBS
     REM --> OBS
 ```
 
@@ -75,7 +76,7 @@ explicitly because an unstated boundary is how the last one was missed.
 | `tn-observability` | — | **The only true leaf.** Logging, metrics, drift signals. Everything may depend on it; it depends on nothing. |
 | `tn-mcp-security` | — | Validators, redaction, output budgets. No async, no I/O. |
 | `tn-mcp-common` | `tn-observability`, `tn-mcp-security` | Owns and re-exports `rmcp`. Deliberately knows nothing about CKAN, HTTP or spreadsheets. Both dependencies are leaves, so this stays acyclic; the security edge is what lets `dispatch` enforce the response-byte budget once for the whole family. |
-| `tn-cache` | `tn-mcp-security` | Keys become filenames, so they are validated rather than trusted. |
+| `tn-cache` | `tn-mcp-security`, `tn-observability` | Keys become filenames, so they are validated rather than trusted. The observability edge is for `Cache::counted_in`: hits, misses, stale answers and discarded refreshes reach the process counters. |
 | `tn-mcp-remote` | `tn-observability` | Streamable HTTP, edge auth, health probes. Transport only — no tools. |
 | `tn-tabular` | `tn-mcp-common`, `tn-mcp-security` *(both feature `mcp`)* | Parsing only. Takes bytes, returns a table; never fetches. The security edge is for the error path: a parser message quotes the file it failed on. |
 | `tn-http` | `tn-mcp-common` *(feature `mcp`)*, `tn-observability` | The only crate that opens a socket to a portal. The observability edge is for the transport observer: `Metrics` counts the retries and failures a client reports. |

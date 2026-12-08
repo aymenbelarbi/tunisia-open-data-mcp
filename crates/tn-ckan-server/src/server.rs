@@ -192,6 +192,8 @@ pub struct CkanMcpServer {
     metrics: Arc<tn_observability::Metrics>,
     /// What `search` gives each portal: [`SEARCH_BUDGET`], shortened in tests.
     search_budget: std::time::Duration,
+    /// The clients resource files are downloaded through, reporting to `metrics`.
+    downloads: Arc<rows::Downloads>,
     tool_router: ToolRouter<Self>,
 }
 
@@ -224,7 +226,10 @@ impl CkanMcpServer {
     ) -> Self {
         Self {
             registry,
-            parsed_files: rows::parsed_file_cache(),
+            parsed_files: Arc::new(rows::parsed_files().counted_in(Arc::clone(&metrics))),
+            downloads: Arc::new(rows::Downloads::new(Some(
+                Arc::clone(&metrics) as Arc<dyn tn_http::TransportObserver>
+            ))),
             name: name.into(),
             metrics,
             search_budget: SEARCH_BUDGET,
@@ -283,7 +288,9 @@ impl CkanMcpServer {
         let id = catalog::portal_or_default(args.portal);
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
-        Ok(Json(rows::read_pdf(client, profile, &args).await?))
+        Ok(Json(
+            rows::read_pdf(client, profile, &self.downloads, &args).await?,
+        ))
     }
 
     /// Find public transport stops.
@@ -789,7 +796,7 @@ impl CkanMcpServer {
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
         Ok(Json(
-            rows::read_tabular(client, profile, &self.parsed_files, &args).await?,
+            rows::read_tabular(client, profile, &self.parsed_files, &self.downloads, &args).await?,
         ))
     }
 
@@ -1011,7 +1018,8 @@ impl CkanMcpServer {
             limit: None,
             offset: None,
         };
-        let envelope = rows::read_tabular(client, profile, &self.parsed_files, &args).await?;
+        let envelope =
+            rows::read_tabular(client, profile, &self.parsed_files, &self.downloads, &args).await?;
         let table = &envelope.data;
 
         let title = table
@@ -1399,6 +1407,32 @@ mod tests {
     use super::*;
 
     #[tokio::test]
+    async fn every_cache_and_the_client_report_to_this_servers_counters() {
+        // CODE-09. The counters the shutdown snapshot and `/readyz` publish were never
+        // fed: each cache and client here must report into this server's own.
+        let server = CkanMcpServer::new("test", Arc::new(PortalRegistry::connect(&[]).await));
+        let key = tn_mcp_common::cache_key("counted").unwrap();
+        server.parsed_files.record_incomplete(&key, "a test");
+        server
+            .downloads
+            .observer()
+            .expect("the client reports to someone")
+            .retrying(
+                "catalog.data.gov.tn",
+                1,
+                &tn_http::HttpError::UpstreamServerError {
+                    host: "catalog.data.gov.tn".to_owned(),
+                    status: 503,
+                    attempts: 1,
+                },
+            );
+
+        let counted = server.metrics.snapshot();
+        assert_eq!(counted.cache_incomplete_refreshes, 1);
+        assert_eq!(counted.upstream_retries, 1);
+    }
+
+    #[tokio::test]
     async fn the_tool_catalog_is_sorted_and_stable() {
         let server = CkanMcpServer::new("test", Arc::new(PortalRegistry::connect(&[]).await));
         let first: Vec<String> = server
@@ -1635,7 +1669,11 @@ mod tests {
     struct Prepared(std::collections::BTreeMap<PortalId, tn_ckan_client::CkanClient>);
 
     impl crate::registry::Connector for Prepared {
-        fn connect(&self, profile: PortalProfile) -> crate::registry::Attempt {
+        fn connect(
+            &self,
+            profile: PortalProfile,
+            _observer: Arc<dyn tn_http::TransportObserver>,
+        ) -> crate::registry::Attempt {
             let client = self
                 .0
                 .get(&profile.id)
@@ -1665,8 +1703,12 @@ mod tests {
         ]
         .into_iter()
         .collect();
-        let registry =
-            PortalRegistry::start_with(&PortalId::ALL, Arc::new(Prepared(clients)), None, false);
+        let registry = PortalRegistry::start_with(
+            &PortalId::ALL,
+            Arc::new(Prepared(clients)),
+            crate::registry::Watchers::default(),
+            false,
+        );
         crate::registry::tests::settle(&registry).await;
         let mut server = CkanMcpServer::new("test", Arc::new(registry));
         let budget = std::time::Duration::from_millis(400);

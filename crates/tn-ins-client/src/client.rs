@@ -61,6 +61,12 @@ pub struct InsClient {
 }
 
 impl InsClient {
+    /// The HTTP client underneath, for tests that check what it reports to.
+    #[cfg(test)]
+    pub(crate) fn portal_client(&self) -> &PortalClient {
+        &self.http
+    }
+
     /// Transport settings tuned for this portal specifically.
     ///
     /// The workspace defaults are wrong here in both directions, and both were

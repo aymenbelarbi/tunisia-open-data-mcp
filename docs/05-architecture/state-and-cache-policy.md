@@ -186,5 +186,7 @@ ever collide with it, without a runtime check.
 
 TTL expiry, an operator command, or a **drift signal** — a mapped `resource_id` that no
 longer resolves, a resource that stops being `datastore_active`, a scraper whose selectors
-match zero elements, or a rising `Cache::incomplete_records()` count. Each means the cache
-is describing a world that no longer exists.
+match zero elements, or a rising count of discarded partial refreshes —
+`Cache::incomplete_records()` for one cache, and `cache_incomplete_refreshes` in the process
+counters, which `/readyz` reports. Each means the cache is describing a world that no
+longer exists.

@@ -231,6 +231,12 @@ impl PortalClient {
         self.tls_profile
     }
 
+    /// Who this client reports its requests to, if anyone.
+    #[must_use]
+    pub fn observer(&self) -> Option<&Arc<dyn crate::TransportObserver>> {
+        self.config.observer.as_ref()
+    }
+
     /// GET a URL and deserialise the body as JSON.
     ///
     /// # Errors

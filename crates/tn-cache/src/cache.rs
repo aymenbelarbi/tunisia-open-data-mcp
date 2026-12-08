@@ -58,6 +58,9 @@ struct Inner<T> {
     refreshing: std::sync::Mutex<Gates>,
     incomplete: AtomicU64,
     stale_served: AtomicU64,
+    /// The process's counters, when a server has asked for them to be fed. See
+    /// [`Cache::counted_in`].
+    metrics: std::sync::OnceLock<Arc<tn_observability::Metrics>>,
 }
 
 impl<T> fmt::Debug for Cache<T> {
@@ -77,6 +80,27 @@ impl<T> Cache<T>
 where
     T: Clone + Send + Sync + 'static,
 {
+    /// Feed this cache's hits, misses, stale answers and discarded partial
+    /// refreshes into `metrics`, the process's counters.
+    ///
+    /// Until 2026-12-08 nothing did: `cache_hits` and `cache_misses` were published
+    /// at shutdown and on `/readyz` and were always zero, so the hit ratio an
+    /// operator read was empty however well the cache was working (CODE-09). Every
+    /// server calls this on every cache it builds; a guard in the conformance suite
+    /// fails if one does not.
+    ///
+    /// Set once: a second call, on this cache or a clone of it, is ignored.
+    #[must_use]
+    pub fn counted_in(self, metrics: Arc<tn_observability::Metrics>) -> Self {
+        let _ = self.inner.metrics.set(metrics);
+        self
+    }
+
+    /// The counters this cache feeds, if any.
+    fn metrics(&self) -> Option<&tn_observability::Metrics> {
+        self.inner.metrics.get().map(Arc::as_ref)
+    }
+
     /// A cache that lives only as long as the process.
     #[must_use]
     pub fn in_memory(policy: CachePolicy) -> Self {
@@ -106,6 +130,7 @@ where
                 refreshing: std::sync::Mutex::new(HashMap::new()),
                 incomplete: AtomicU64::new(0),
                 stale_served: AtomicU64::new(0),
+                metrics: std::sync::OnceLock::new(),
             }),
         }
     }
@@ -164,6 +189,9 @@ where
     /// one is strictly better.
     pub fn record_incomplete(&self, key: &SafeKey, reason: &str) {
         self.inner.incomplete.fetch_add(1, Ordering::Relaxed);
+        if let Some(metrics) = self.metrics() {
+            metrics.record_cache_incomplete_refresh();
+        }
         tracing::warn!(
             %key,
             reason,
@@ -411,7 +439,16 @@ where
         if let Some(hit) = self.get(key).await
             && !hit.freshness.is_stale()
         {
+            // A hit is an answer that did not wait on the portal. Everything below
+            // waited on a refresh — its own or another caller's — and is a miss,
+            // whether the refresh succeeded or not.
+            if let Some(metrics) = self.metrics() {
+                metrics.record_cache_hit();
+            }
             return Ok(hit);
+        }
+        if let Some(metrics) = self.metrics() {
+            metrics.record_cache_miss();
         }
 
         // Serialise refreshes per key. The hold releases the key's gate on every path,
@@ -478,6 +515,9 @@ where
         match self.get(key).await {
             Some(stale) => {
                 self.inner.stale_served.fetch_add(1, Ordering::Relaxed);
+                if let Some(metrics) = self.metrics() {
+                    metrics.record_cache_stale_served();
+                }
                 tracing::warn!(
                     %key,
                     error = %e,

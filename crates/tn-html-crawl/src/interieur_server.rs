@@ -350,11 +350,21 @@ impl InterieurMcpServer {
     ///
     /// [`CrawlError`] if the HTTP client cannot be built.
     pub fn new() -> Result<Self, CrawlError> {
+        // First, so the client and both caches can report into it (CODE-09).
+        let metrics = Arc::new(tn_observability::Metrics::new());
+        let observer: Arc<dyn tn_http::TransportObserver> = metrics.clone();
         Ok(Self {
-            client: Arc::new(InterieurClient::new()?),
-            index: Arc::new(Cache::in_memory(presets::crawl_index())),
-            pages: Arc::new(Cache::in_memory(presets::parsed_files())),
-            metrics: Arc::new(tn_observability::Metrics::new()),
+            client: Arc::new(InterieurClient::with_config(tn_http::PortalClientConfig {
+                observer: Some(observer),
+                ..tn_http::PortalClientConfig::default()
+            })?),
+            index: Arc::new(
+                Cache::in_memory(presets::crawl_index()).counted_in(Arc::clone(&metrics)),
+            ),
+            pages: Arc::new(
+                Cache::in_memory(presets::parsed_files()).counted_in(Arc::clone(&metrics)),
+            ),
+            metrics,
             tool_router: Self::tool_router(),
         })
     }
@@ -1427,6 +1437,34 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    #[tokio::test]
+    async fn every_cache_and_the_client_report_to_this_servers_counters() {
+        // CODE-09. The counters the shutdown snapshot and `/readyz` publish were never
+        // fed: each cache and client here must report into this server's own.
+        let server = InterieurMcpServer::new().expect("server");
+        let key = tn_mcp_common::cache_key("counted").unwrap();
+        server.index.record_incomplete(&key, "a test");
+        server.pages.record_incomplete(&key, "a test");
+        server
+            .client
+            .portal_client()
+            .observer()
+            .expect("the client reports to someone")
+            .retrying(
+                "opendata.interieur.gov.tn",
+                1,
+                &tn_http::HttpError::UpstreamServerError {
+                    host: "opendata.interieur.gov.tn".to_owned(),
+                    status: 503,
+                    attempts: 1,
+                },
+            );
+
+        let counted = server.metrics.snapshot();
+        assert_eq!(counted.cache_incomplete_refreshes, 2);
+        assert_eq!(counted.upstream_retries, 1);
+    }
 
     const COUNTED_PAGE: &str =
         include_str!("../fixtures/interieur-delegations-counted-2026-08-17.html");

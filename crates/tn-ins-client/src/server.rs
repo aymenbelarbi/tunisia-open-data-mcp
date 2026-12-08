@@ -386,19 +386,29 @@ impl InsMcpServer {
     ///
     /// [`InsError`] if the HTTP client cannot be built.
     pub fn with_catalogue_cache(catalogue: Cache<Catalogue>) -> Result<Self, InsError> {
+        // First, so the client and both caches can report into it: retries,
+        // failures, hits and misses (CODE-09).
+        let metrics = Arc::new(tn_observability::Metrics::new());
+        let observer: Arc<dyn tn_http::TransportObserver> = metrics.clone();
         Ok(Self {
-            client: Arc::new(InsClient::new()?),
+            client: Arc::new(InsClient::with_config(tn_http::PortalClientConfig {
+                observer: Some(observer),
+                ..InsClient::portal_config()
+            })?),
             // The catalogue changes on the scale of months; the runbook allows
             // 24 hours with a long grace period, and this portal's flakiness is
             // exactly what a grace period is for.
-            catalogue: Arc::new(catalogue),
+            catalogue: Arc::new(catalogue.counted_in(Arc::clone(&metrics))),
             // Dimensions are large — 2.3 MB for the indicator tree — and just
             // as stable, so they get the same policy rather than being refetched.
-            dimensions: Arc::new(Cache::in_memory(CachePolicy::new(
-                std::time::Duration::from_secs(24 * 60 * 60),
-                std::time::Duration::from_secs(12 * 60 * 60),
-            ))),
-            metrics: Arc::new(tn_observability::Metrics::new()),
+            dimensions: Arc::new(
+                Cache::in_memory(CachePolicy::new(
+                    std::time::Duration::from_secs(24 * 60 * 60),
+                    std::time::Duration::from_secs(12 * 60 * 60),
+                ))
+                .counted_in(Arc::clone(&metrics)),
+            ),
+            metrics,
             tool_router: Self::tool_router(),
         })
     }
@@ -1194,6 +1204,34 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    #[tokio::test]
+    async fn every_cache_and_the_client_report_to_this_servers_counters() {
+        // CODE-09. The counters the shutdown snapshot and `/readyz` publish were never
+        // fed: each cache and client here must report into this server's own.
+        let server = InsMcpServer::new().expect("server");
+        let key = tn_mcp_common::cache_key("counted").unwrap();
+        server.catalogue.record_incomplete(&key, "a test");
+        server.dimensions.record_incomplete(&key, "a test");
+        server
+            .client
+            .portal_client()
+            .observer()
+            .expect("the client reports to someone")
+            .retrying(
+                "dataportal.ins.tn",
+                1,
+                &tn_http::HttpError::UpstreamServerError {
+                    host: "dataportal.ins.tn".to_owned(),
+                    status: 503,
+                    attempts: 1,
+                },
+            );
+
+        let counted = server.metrics.snapshot();
+        assert_eq!(counted.cache_incomplete_refreshes, 2);
+        assert_eq!(counted.upstream_retries, 1);
+    }
 
     #[test]
     fn search_ins_indicators_documents_the_window_it_applies() {

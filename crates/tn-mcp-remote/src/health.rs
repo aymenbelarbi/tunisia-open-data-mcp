@@ -122,6 +122,35 @@ pub struct HealthReport {
     pub drift_signals: u64,
     /// Tool calls served, by outcome.
     pub calls: CallCounts,
+    /// Portal requests retried, and failed for good, since startup.
+    pub upstream: UpstreamCounts,
+    /// Cache lookups since startup.
+    pub cache: CacheCounts,
+}
+
+/// Portal-request totals.
+///
+/// Read from the same counters the shutdown snapshot logs. They were never fed
+/// until 2026-12-08, which is why this report did not carry them (CODE-09).
+#[derive(Debug, Clone, Copy, Default, Serialize)]
+pub struct UpstreamCounts {
+    /// Requests retried. A portal answering on its fourth attempt shows here.
+    pub retries: u64,
+    /// Requests that failed for good, after their retries.
+    pub failures: u64,
+}
+
+/// Cache totals.
+#[derive(Debug, Clone, Copy, Default, Serialize)]
+pub struct CacheCounts {
+    /// Lookups answered from a fresh entry, without waiting on a portal.
+    pub hits: u64,
+    /// Lookups that needed a refresh.
+    pub misses: u64,
+    /// Answers served from an entry past its age because a refresh failed.
+    pub stale_served: u64,
+    /// Refreshes that came back partial and were discarded.
+    pub incomplete_refreshes: u64,
 }
 
 /// Tool-call totals, flattened for a dashboard.
@@ -170,6 +199,16 @@ impl HealthReport {
             portals,
             drift_signals: snapshot.drift_signals,
             calls,
+            upstream: UpstreamCounts {
+                retries: snapshot.upstream_retries,
+                failures: snapshot.upstream_failures,
+            },
+            cache: CacheCounts {
+                hits: snapshot.cache_hits,
+                misses: snapshot.cache_misses,
+                stale_served: snapshot.cache_stale_served,
+                incomplete_refreshes: snapshot.cache_incomplete_refreshes,
+            },
         }
     }
 
@@ -192,6 +231,38 @@ mod tests {
     use tn_observability::{Metrics, Outcome};
 
     use super::*;
+
+    #[test]
+    fn the_portal_and_cache_counters_are_in_the_report() {
+        // CODE-09: these were counted for the shutdown snapshot only, and in remote
+        // mode a process that runs for weeks never shuts down to log it.
+        let metrics = Metrics::new();
+        metrics.record_upstream_retry();
+        metrics.record_upstream_failure();
+        metrics.record_cache_hit();
+        metrics.record_cache_miss();
+        metrics.record_cache_stale_served();
+        metrics.record_cache_incomplete_refresh();
+
+        let json: serde_json::Value = serde_json::from_str(
+            &HealthReport::build("tn-opendata-mcp", "bearer", &metrics, Vec::new()).to_json(),
+        )
+        .expect("JSON");
+        for pointer in [
+            "/upstream/retries",
+            "/upstream/failures",
+            "/cache/hits",
+            "/cache/misses",
+            "/cache/stale_served",
+            "/cache/incomplete_refreshes",
+        ] {
+            assert_eq!(
+                json.pointer(pointer),
+                Some(&1.into()),
+                "{pointer} in {json}"
+            );
+        }
+    }
 
     fn portals() -> Vec<PortalHealth> {
         vec![

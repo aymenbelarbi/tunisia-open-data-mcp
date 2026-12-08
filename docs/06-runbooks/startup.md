@@ -53,6 +53,12 @@ and by the first call that needs it once five minutes have passed since its last
 One that comes back is used without a restart, logged as `portal recovered`, and
 compared with the capability baseline then, as it would have been at startup.
 
+**A portal that stops answering is noticed.** Three requests in a row that fail after their
+retries — timeouts, refused connections, 5xx answers — with nothing answered between them
+mark an available portal unavailable, with the last failure as the reason, and it is
+checked again five minutes later like any other. A 404 or a malformed body does not count:
+those came from a portal that answered.
+
 ## Expected startup failures and what they mean
 
 | Symptom | Cause | Action |

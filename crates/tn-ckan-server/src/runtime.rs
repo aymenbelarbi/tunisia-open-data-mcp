@@ -24,7 +24,7 @@ use tn_ckan_client::Capabilities;
 use tn_observability::{Baseline, DriftSignal, Metrics};
 
 use crate::profile::{PortalId, PortalProfile};
-use crate::registry::{OnAvailable, PortalRegistry};
+use crate::registry::{OnAvailable, PortalRegistry, Watchers};
 use crate::server::CkanMcpServer;
 
 /// Start connecting to `portals`, then serve MCP on whichever transport the
@@ -65,9 +65,15 @@ pub async fn serve(
     let metrics = Arc::new(Metrics::new());
     check_pinned_certificate(&metrics);
 
-    let registry = Arc::new(PortalRegistry::start_observed(
+    // The registry's clients report to the counters too: their retries, and the
+    // failures that stood (CODE-09).
+    let transport: Arc<dyn tn_http::TransportObserver> = metrics.clone();
+    let registry = Arc::new(PortalRegistry::start_watched(
         portals,
-        capability_drift(&metrics),
+        Watchers {
+            on_available: capability_drift(&metrics),
+            transport: Some(transport),
+        },
     ));
 
     // Read each time the readiness probe asks, because the statuses change.

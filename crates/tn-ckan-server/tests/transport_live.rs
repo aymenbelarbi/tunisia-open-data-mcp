@@ -344,7 +344,14 @@ async fn a_pdf_with_a_text_layer_reads_and_a_scan_is_refused_with_a_reason() {
             resource_id: resource_id.clone(),
             pages: Some(2),
         };
-        match tn_ckan_server::read_pdf(&client, &profile, &args).await {
+        match tn_ckan_server::read_pdf(
+            &client,
+            &profile,
+            &tn_ckan_server::Downloads::default(),
+            &args,
+        )
+        .await
+        {
             Ok(envelope) => {
                 let text = &envelope.data;
                 let chars: usize = text.pages.iter().map(String::len).sum();

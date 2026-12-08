@@ -134,7 +134,7 @@ Two defaults are worth explaining:
 |---|---|---|
 | `POST/GET/DELETE /mcp` | required, unless [public mode](#public-mode) | The MCP endpoint |
 | `GET /healthz` | none | Liveness |
-| `GET /readyz` | none | Readiness, plus auth mode, portal and call detail |
+| `GET /readyz` | none | Readiness, plus auth mode, portal, call, upstream-request and cache detail |
 
 Probes are unauthenticated and unthrottled on purpose: an orchestrator does not
 carry a bearer token, and a rate-limited liveness probe will eventually restart
@@ -156,6 +156,14 @@ without a `checked_at`; one that is down is checked again every five minutes, an
 `/readyz` shows it available again once it answers. Before 2026-12-07 the list was
 taken once at startup, and a portal down then was reported down until the process
 restarted.
+
+The body also carries the process-wide counters from
+[`OBSERVABILITY.md`](OBSERVABILITY.md#metrics), as they stand when the probe asks: `calls`
+by outcome, `upstream` (`retries`, `failures`) and `cache` (`hits`, `misses`,
+`stale_served`, `incomplete_refreshes`). A rising `upstream.failures` with every portal
+reported available is a portal failing calls between its checks; a portal that fails three
+requests in a row is marked unavailable for that reason, and checked again five minutes
+later.
 
 ### Token rotation
 

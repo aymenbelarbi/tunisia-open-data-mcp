@@ -9,6 +9,8 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+# The process's counters, which `Cache::counted_in` feeds.
+tn-observability.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

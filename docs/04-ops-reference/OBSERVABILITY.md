@@ -59,14 +59,31 @@ Secrets, and full raw untrusted payloads. Portal text reaches the model through
 
 ## Metrics
 
-Counters live in-process and are **logged as one structured event on shutdown** —
-`"metrics snapshot"`, with the whole snapshot as JSON. In stdio mode there is no
-port to scrape, so a session that answered two hundred calls would otherwise
-take its latency distribution to the grave.
+Counters live in-process. They are **logged as one structured event on shutdown** —
+`"metrics snapshot"`, with the whole snapshot as JSON — because in stdio mode there is no
+port to scrape, and a session that answered two hundred calls would otherwise take its
+latency distribution to the grave. In remote mode `/readyz` also reports them while the
+process runs (see [`DEPLOYMENT.md`](DEPLOYMENT.md)).
 
 Per tool: `ok`, `tool_errors`, `protocol_errors`, `cancelled`, `total_micros`, `max_micros`,
-and a bucketed latency histogram. Process-wide: `upstream_retries`,
-`cache_hits`, `cache_misses`, `drift_signals`, `uptime_seconds`.
+and a bucketed latency histogram. Process-wide:
+
+| Counter | Counts | Fed by |
+|---|---|---|
+| `upstream_retries` | portal requests retried | every HTTP client a server builds, through `tn-http`'s transport observer |
+| `upstream_failures` | portal requests that failed for good, after their retries | the same |
+| `cache_hits` | cache lookups answered from a fresh entry, without waiting on a portal | every cache a server builds, through `Cache::counted_in` |
+| `cache_misses` | cache lookups that needed a refresh, whether or not it succeeded | the same |
+| `cache_stale_served` | answers served from an entry past its age because its refresh failed; each carried a `Stale` caveat | the same |
+| `cache_incomplete_refreshes` | refreshes that came back partial and were discarded, keeping the last complete value | the same; today the environment ministry's discovery, when the page lists fewer workbooks than expected |
+| `drift_signals` | drift signals emitted (below) | the drift detectors |
+| `uptime_seconds` | — | — |
+
+**Until 2026-12-08 the upstream and cache counters were never fed** (CODE-09). They were
+published at shutdown and, in remote mode, the readiness report said nothing of them; the
+hit ratio an operator read was always empty and the retry count always zero, against
+portals that retry constantly. Each server now hands its `Metrics` to every client and cache
+it builds, and a test per server fails if one of them does not report.
 
 Three deliberate choices:
 
@@ -86,8 +103,8 @@ Three deliberate choices:
   random strings exhaust memory in a process that runs for days.
 
 No `metrics` crate and no Prometheus exporter: with stdio there is no socket to
-mount a scrape endpoint on. `MetricsSnapshot` is a plain serialisable value so
-remote mode can render it into whatever surface it grows.
+mount a scrape endpoint on. `MetricsSnapshot` is a plain serialisable value, and remote
+mode renders its process-wide counters into `/readyz`.
 
 ## Portal drift
 

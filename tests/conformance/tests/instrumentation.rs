@@ -535,6 +535,72 @@ async fn logged<F: std::future::Future>(run: F) -> (F::Output, String) {
     (output, text)
 }
 
+#[tokio::test]
+async fn counters_move_when_their_events_happen() {
+    // CODE-09. `upstream_retries`, `cache_hits` and `cache_misses` were published at
+    // shutdown and on `/readyz`, and nothing incremented them. Here each is driven by
+    // the real thing — a portal answering 503 then 200 on a local socket, and a
+    // cache asked twice — into one registry, the way a server wires them.
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+
+    let metrics = Arc::new(Metrics::new());
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let address = listener.local_addr().expect("address");
+    tokio::spawn(async move {
+        for answer in [
+            "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}",
+        ] {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                return;
+            };
+            let mut request = [0_u8; 2048];
+            let _ = socket.read(&mut request).await;
+            let _ = socket.write_all(answer.as_bytes()).await;
+            let _ = socket.shutdown().await;
+        }
+    });
+    let client = tn_http::PortalClient::with_profile(
+        tn_http::TlsProfile::PlaintextHttp,
+        tn_http::HostAllowlist::from_hosts(["127.0.0.1"]),
+        tn_http::PortalClientConfig {
+            retry: tn_http::RetryPolicy {
+                initial_backoff: std::time::Duration::from_millis(10),
+                ..tn_http::RetryPolicy::default()
+            },
+            observer: Some(Arc::clone(&metrics) as Arc<dyn tn_http::TransportObserver>),
+            ..tn_http::PortalClientConfig::default()
+        },
+    )
+    .expect("client");
+    let url = url::Url::parse(&format!("http://{address}/api")).expect("url");
+    client
+        .get_bytes(&url)
+        .await
+        .expect("answered on the second attempt");
+
+    let cache: tn_cache::Cache<String> = tn_cache::Cache::in_memory(tn_cache::CachePolicy::new(
+        std::time::Duration::from_secs(60),
+        std::time::Duration::from_secs(600),
+    ))
+    .counted_in(Arc::clone(&metrics));
+    let key = tn_mcp_common::cache_key("counted").expect("key");
+    for _ in 0..2 {
+        cache
+            .get_or_refresh(&key, || async { Ok::<_, String>("value".to_owned()) })
+            .await
+            .expect("refreshed, then served");
+    }
+
+    let counted = metrics.snapshot();
+    assert!(counted.upstream_retries > 0, "{counted:?}");
+    assert!(counted.cache_misses > 0, "{counted:?}");
+    assert!(counted.cache_hits > 0, "{counted:?}");
+}
+
 /// The one `tool call failed` line in `log`, as JSON.
 fn failure_line(log: &str) -> serde_json::Value {
     log.lines()

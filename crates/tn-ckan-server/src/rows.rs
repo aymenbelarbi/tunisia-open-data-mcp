@@ -22,13 +22,13 @@
 //! zip-bomb checks.
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, Mutex};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
 use tn_ckan_client::{CkanClient, DatastoreQuery, Resource};
-use tn_http::{HostAllowlist, PortalClient, PortalClientConfig};
+use tn_http::{HostAllowlist, PortalClient, PortalClientConfig, TransportObserver};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser, redact_url};
 use tn_tabular::{Cell, IngestLimits, TabularFormat, TabularTable};
@@ -363,6 +363,7 @@ pub async fn read_tabular(
     client: &CkanClient,
     profile: &PortalProfile,
     cache: &Cache<TabularTable>,
+    downloads: &Arc<Downloads>,
     args: &ReadArgs,
 ) -> Result<ResultEnvelope<TabularResult>, ToolFailure> {
     let resource_id = catalog::checked_resource_id(&args.resource_id)?;
@@ -414,9 +415,10 @@ pub async fn read_tabular(
     // - **No single-flight.** Concurrent callers for one key now produce one
     //   download. This is the site that fetches whole spreadsheets, so it was
     //   the worst place in the family to be missing it.
+    let downloads = Arc::clone(downloads);
     let table = cache
         .get_or_refresh(&key, || async move {
-            let bytes = download(&fetch_from).await?;
+            let bytes = downloads.fetch(&fetch_from).await?;
             tn_mcp_common::off_the_workers("parsing the spreadsheet", move || {
                 tn_tabular::parse(&bytes, format, &parse_with).map_err(ToolFailure::from)
             })
@@ -534,6 +536,7 @@ const PAGES: Window = Window::new(10, 50);
 pub async fn read_pdf(
     client: &CkanClient,
     profile: &PortalProfile,
+    downloads: &Downloads,
     args: &PdfArgs,
 ) -> Result<ResultEnvelope<PdfResult>, ToolFailure> {
     let resource_id = catalog::checked_resource_id(&args.resource_id)?;
@@ -563,7 +566,7 @@ pub async fn read_pdf(
         )
     })?;
 
-    let bytes = download(&url).await?;
+    let bytes = downloads.fetch(&url).await?;
     let limits = IngestLimits::default().with_max_rows(pages);
     let file_at = redact_url(&url);
     let text = tn_mcp_common::off_the_workers("reading the PDF", move || {
@@ -658,64 +661,121 @@ fn host_is_really_a_filename(host: &str) -> Option<&'static str> {
     NOT_A_TLD.iter().copied().find(|ext| *ext == extension)
 }
 
-/// Fetch a resource file through the allowlist.
+/// The download clients one server keeps — one per host — and where their
+/// retries and failures are counted.
 ///
-/// The client is built for the URL's **own** host rather than the portal's,
-/// because harvested resources legitimately live elsewhere in the family. The
-/// allowlist is what makes that safe.
-async fn download(url: &Url) -> Result<Vec<u8>, ToolFailure> {
-    let host = url.host_str().ok_or_else(|| {
-        ToolFailure::new(
-            ToolErrorKind::HostNotAllowed,
-            format!("download URL has no host: {}", redact_url(url)),
-        )
-    })?;
-
-    // Before the allowlist, because the allowlist's answer would be true and
-    // misleading. `UnsupportedResource` rather than `NotFound`: the dataset is
-    // real and its metadata is readable, and rather than `HostNotAllowed`
-    // because nothing about the host list is what went wrong. It is also
-    // correctly non-retryable — this cannot come right until the portal edits
-    // the record.
-    if let Some(extension) = host_is_really_a_filename(host) {
-        return Err(ToolFailure::new(
-            ToolErrorKind::UnsupportedResource,
-            format!(
-                "this resource's download URL is malformed upstream: the portal published \
-                 the filename `{host}` where a URL belongs, so it parses as a host ending \
-                 in `.{extension}`. Nothing can be fetched, and this is a defect in the \
-                 portal's record rather than a restriction of this server. The dataset's \
-                 other resources, if it has any, are unaffected."
-            ),
-        ));
-    }
-
-    Ok(download_client(host)?.get_bytes(url).await?)
+/// # Why a server keeps them, and keeps them per host
+///
+/// This used to call `PortalClient::for_host` on **every download**. The token bucket
+/// then lived inside the client, so each call got a fresh bucket with its full burst,
+/// and the rate limit this family measured and recorded in `rate.rs` never applied to
+/// the one path that fetches whole files. A new client is also a new connection pool
+/// and TLS setup, so every download paid a fresh handshake to a host it had just spoken
+/// to. Since 2026-12-08 the bucket is the host's, process-wide, in `tn-http`; keeping a
+/// client per host still saves the pool and the handshake.
+///
+/// Until 2026-12-08 the map was a process-wide `static`, and its clients reported their
+/// retries to nobody: `upstream_retries` never counted the requests most likely to be
+/// retried, whole-file downloads (CODE-09). A server now owns its `Downloads` and gives it
+/// its counters. It is shared by every session, behind the server's `Arc`.
+#[derive(Debug, Default)]
+pub struct Downloads {
+    clients: Mutex<BTreeMap<String, Arc<PortalClient>>>,
+    observer: Option<Arc<dyn TransportObserver>>,
 }
 
-/// One [`PortalClient`] per host, for the lifetime of the process.
-///
-/// # A fresh client is a fresh rate limiter
-///
-/// This used to call `PortalClient::for_host` on **every download**. The per-host token
-/// bucket lives inside the client, so each call got a new bucket with its full burst
-/// available — which means the rate limit this family measured, argued about and recorded
-/// in `rate.rs` never applied to the one path that fetches whole files. `read_pdf_resource`
-/// and `read_tabular_resource` could be called in a loop and the limiter would agree every
-/// time.
-///
-/// The tool is not the only cost: a new client is a new connection pool and a new TLS
-/// configuration, so every download also paid a fresh handshake to a host it had just
-/// spoken to.
-///
-/// Keyed by host because that is what the limiter is keyed by, and held for the process
-/// because a rate limit that resets is not a rate limit.
-///
-/// Since 2026-12-08 the token bucket is the host's in `tn-http`, shared with the CKAN
-/// client for the same portal, so a second client here would no longer reset the rate.
-/// The map still saves the connection pool and the TLS setup a new client pays for.
-static DOWNLOAD_CLIENTS: LazyLock<Mutex<BTreeMap<String, Arc<PortalClient>>>> =
-    LazyLock::new(|| Mutex::new(BTreeMap::new()));
+impl Downloads {
+    /// Who these clients report to, for tests.
+    #[cfg(test)]
+    pub(crate) fn observer(&self) -> Option<&Arc<dyn TransportObserver>> {
+        self.observer.as_ref()
+    }
+
+    /// Clients that report to `observer` — in a server, its `Metrics`.
+    ///
+    /// Deliberately not the portal registry's observer: a download that times out on
+    /// a large file says nothing about whether the portal's API is answering.
+    #[must_use]
+    pub fn new(observer: Option<Arc<dyn TransportObserver>>) -> Self {
+        Self {
+            clients: Mutex::new(BTreeMap::new()),
+            observer,
+        }
+    }
+
+    /// Fetch a resource file through the allowlist.
+    ///
+    /// The client is built for the URL's **own** host rather than the portal's,
+    /// because harvested resources legitimately live elsewhere in the family. The
+    /// allowlist is what makes that safe.
+    async fn fetch(&self, url: &Url) -> Result<Vec<u8>, ToolFailure> {
+        let host = url.host_str().ok_or_else(|| {
+            ToolFailure::new(
+                ToolErrorKind::HostNotAllowed,
+                format!("download URL has no host: {}", redact_url(url)),
+            )
+        })?;
+
+        // Before the allowlist, because the allowlist's answer would be true and
+        // misleading. `UnsupportedResource` rather than `NotFound`: the dataset is
+        // real and its metadata is readable, and rather than `HostNotAllowed`
+        // because nothing about the host list is what went wrong. It is also
+        // correctly non-retryable — this cannot come right until the portal edits
+        // the record.
+        if let Some(extension) = host_is_really_a_filename(host) {
+            return Err(ToolFailure::new(
+                ToolErrorKind::UnsupportedResource,
+                format!(
+                    "this resource's download URL is malformed upstream: the portal published \
+                     the filename `{host}` where a URL belongs, so it parses as a host ending \
+                     in `.{extension}`. Nothing can be fetched, and this is a defect in the \
+                     portal's record rather than a restriction of this server. The dataset's \
+                     other resources, if it has any, are unaffected."
+                ),
+            ));
+        }
+
+        Ok(self.client(host)?.get_bytes(url).await?)
+    }
+
+    /// The shared client for a host, building it on first use.
+    ///
+    /// A host off the allowlist is refused here, before a client is built or kept. It used
+    /// to be refused only when the request was sent, after a client for it had been built
+    /// and cached, so the map grew with every host portal metadata named, refused ones
+    /// included (CODE-16).
+    fn client(&self, host: &str) -> Result<Arc<PortalClient>, ToolFailure> {
+        if !download_allowlist().permits(host) {
+            return Err(tn_http::HttpError::HostNotAllowed {
+                host: host.to_owned(),
+            }
+            .into());
+        }
+
+        // Poisoning is recovered rather than propagated: the map holds clients and nothing
+        // else, so a panic elsewhere cannot have left it inconsistent, and refusing every
+        // subsequent download over it would turn one unrelated panic into a dead server.
+        let mut clients = self
+            .clients
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+        if let Some(existing) = clients.get(host) {
+            return Ok(Arc::clone(existing));
+        }
+
+        let client = Arc::new(PortalClient::for_host(
+            host,
+            download_allowlist(),
+            PortalClientConfig {
+                observer: self.observer.clone(),
+                ..PortalClientConfig::default()
+            },
+        )?);
+        clients.insert(host.to_owned(), Arc::clone(&client));
+        Ok(client)
+    }
+}
 
 /// The hosts a download may be fetched from: the whole portal family, because the
 /// national catalog harvests the sector portals and resource URLs legitimately point
@@ -723,40 +783,6 @@ static DOWNLOAD_CLIENTS: LazyLock<Mutex<BTreeMap<String, Arc<PortalClient>>>> =
 /// this and the client which enforces it cannot consult different lists.
 fn download_allowlist() -> HostAllowlist {
     HostAllowlist::portal_family()
-}
-
-/// The shared client for a host, building it on first use.
-///
-/// A host off the allowlist is refused here, before a client is built or kept. It used
-/// to be refused only when the request was sent, after a client for it had been built
-/// and cached, so the map grew with every host portal metadata named, refused ones
-/// included (CODE-16).
-fn download_client(host: &str) -> Result<Arc<PortalClient>, ToolFailure> {
-    if !download_allowlist().permits(host) {
-        return Err(tn_http::HttpError::HostNotAllowed {
-            host: host.to_owned(),
-        }
-        .into());
-    }
-
-    // Poisoning is recovered rather than propagated: the map holds clients and nothing
-    // else, so a panic elsewhere cannot have left it inconsistent, and refusing every
-    // subsequent download over it would turn one unrelated panic into a dead server.
-    let mut clients = DOWNLOAD_CLIENTS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-
-    if let Some(existing) = clients.get(host) {
-        return Ok(Arc::clone(existing));
-    }
-
-    let client = Arc::new(PortalClient::for_host(
-        host,
-        download_allowlist(),
-        PortalClientConfig::default(),
-    )?);
-    clients.insert(host.to_owned(), Arc::clone(&client));
-    Ok(client)
 }
 
 /// Convert a parsed cell to JSON, sanitising the one arm that needs it.
@@ -877,9 +903,13 @@ fn note_download_transport(caveats: &mut Vec<Caveat>, url: &Url) {
 /// belongs to this site, so the number does too.
 #[must_use]
 pub fn parsed_file_cache() -> Arc<Cache<TabularTable>> {
-    Arc::new(Cache::in_memory(
-        presets::parsed_files().with_max_entries(64),
-    ))
+    Arc::new(parsed_files())
+}
+
+/// The parsed-files cache itself, for a server to count into its metrics before
+/// sharing it.
+pub(crate) fn parsed_files() -> Cache<TabularTable> {
+    Cache::in_memory(presets::parsed_files().with_max_entries(64))
 }
 
 #[cfg(test)]
@@ -1098,7 +1128,7 @@ mod tests {
     #[tokio::test]
     async fn an_off_family_download_url_is_refused_before_any_request() {
         let url = Url::parse("https://example.com/evil.csv").unwrap();
-        let failure = download(&url).await.unwrap_err();
+        let failure = Downloads::default().fetch(&url).await.unwrap_err();
         assert_eq!(failure.kind(), ToolErrorKind::HostNotAllowed);
         assert!(!failure.kind().is_retryable());
     }
@@ -1120,7 +1150,7 @@ mod tests {
             "http://monographieindustries-du-textile-et-de-lhabillement.pdf",
         ] {
             let url = Url::parse(raw).unwrap();
-            let failure = download(&url).await.unwrap_err();
+            let failure = Downloads::default().fetch(&url).await.unwrap_err();
             assert_eq!(
                 failure.kind(),
                 ToolErrorKind::UnsupportedResource,
@@ -1180,7 +1210,7 @@ mod tests {
         // download from it can never be distinguished from a working one.
         let url = Url::parse("https://www.agridata.tn/data.csv").unwrap();
         assert_eq!(
-            download(&url).await.unwrap_err().kind(),
+            Downloads::default().fetch(&url).await.unwrap_err().kind(),
             ToolErrorKind::HostNotAllowed
         );
     }
@@ -1238,14 +1268,21 @@ mod tests {
     /// limiter but whether anything kept it.
     #[test]
     fn one_download_client_is_shared_per_host() {
-        let first = download_client("catalog.data.gov.tn").expect("a family host");
-        let again = download_client("catalog.data.gov.tn").expect("a family host");
+        let downloads = Downloads::default();
+        let first = downloads
+            .client("catalog.data.gov.tn")
+            .expect("a family host");
+        let again = downloads
+            .client("catalog.data.gov.tn")
+            .expect("a family host");
         assert!(
             Arc::ptr_eq(&first, &again),
             "a second download built a second client, and with it a second token bucket"
         );
 
-        let other = download_client("catalog.agridata.tn").expect("a family host");
+        let other = downloads
+            .client("catalog.agridata.tn")
+            .expect("a family host");
         assert!(
             !Arc::ptr_eq(&first, &other),
             "two hosts shared one client, so they share a rate limit that is per-host"
@@ -1256,10 +1293,14 @@ mod tests {
     fn a_refused_host_gets_no_client_and_is_not_kept() {
         // CODE-16. Portal metadata names hosts; a refused one used to get a client
         // built and cached before the request was refused.
-        let failure = download_client("evil.example").expect_err("off the allowlist");
+        let downloads = Downloads::default();
+        let failure = downloads
+            .client("evil.example")
+            .expect_err("off the allowlist");
         assert_eq!(failure.kind(), ToolErrorKind::HostNotAllowed);
         assert!(
-            !DOWNLOAD_CLIENTS
+            !downloads
+                .clients
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .contains_key("evil.example"),

@@ -2,6 +2,53 @@
 
 ## Unreleased
 
+### Fixed — the counters move, and a portal that stops answering is noticed (CODE-09, TOOL-09)
+
+Three of the five process-wide counters — `upstream_retries`, `cache_hits`, `cache_misses` —
+were published in the shutdown snapshot and had no caller outside their own unit test. The
+hit ratio an operator read was always empty and the retry count always zero, against portals
+that retry constantly. And a portal that answered its startup check and then stopped stayed
+"available" for the life of the process: every call to it waited out its retries, and
+`list_portals` said it was up.
+
+- **`tn-http` tells a transport observer about every request** — each retry, each answer,
+  each failure that stood (not the client's own refusals) — through
+  `PortalClientConfig::observer`. `Metrics` is one, counting `upstream_retries` and a new
+  `upstream_failures`.
+- **`tn-cache` feeds the counters through `Cache::counted_in`.** A lookup answered from a
+  fresh entry is a hit; one that waited on a refresh, its own or another caller's, is a miss.
+  Stale answers and discarded partial refreshes are counted too, as `cache_stale_served` and
+  `cache_incomplete_refreshes`. The environment ministry's discovery now records a page
+  listing fewer workbooks than expected as a partial refresh; `record_incomplete` had no
+  production caller before.
+- **Every server wires all of it.** INS, the two ministry servers and the CKAN servers hand
+  their `Metrics` to every HTTP client and every cache they build. The CKAN server's download
+  clients, a process-wide `static` that reported to nobody, are now a `Downloads` the server
+  owns. A test per server fails if one of its caches or its client does not report into that
+  server's own counters; two were checked by removing one wire each.
+- **`/readyz` reports them** while the process runs, as `upstream` (`retries`, `failures`)
+  and `cache` (`hits`, `misses`, `stale_served`, `incomplete_refreshes`), beside `calls`.
+- **A portal that stops answering is marked unavailable.** Each portal's client reports to a
+  watcher of its own as well as to the counters. Three requests in a row that fail after
+  their retries — timeouts, refused connections, 5xx — with nothing answered between them
+  mark the portal unavailable, with the last failure as its reason, and it is checked again
+  five minutes later like any other. A 404, a malformed body or an off-allowlist host does not
+  count: those came from a portal that answered. Download failures do not count either: a
+  download that times out on a large file says nothing about the portal's API.
+- **Tests.** `counters_move_when_their_events_happen` drives a real retried request (503,
+  then 200, on a local socket) and a cache asked twice into one `Metrics`. Cache tests count a
+  miss then a hit, a stale answer and a discarded refresh, and check an uncounted cache moves
+  nothing. Registry tests stop a portal after three failures and bring it back on its
+  re-check, reset the count on an answer, ignore failures that came from a portal that
+  answered, and check that the server's counters hear the portal clients. Each was run with
+  the line it guards removed, and failed.
+- **The documents.** `OBSERVABILITY.md` now has a table of every counter and what feeds it;
+  `DEPLOYMENT.md` describes the `/readyz` counters; the startup runbook describes a portal
+  that stops answering; the cache policy names the counter behind its refresh trigger; the
+  dependency matrix shows `tn-http` and `tn-cache` depending on `tn-observability`. The
+  README's troubleshooting table has a row for a portal that turns unavailable mid-session,
+  and its remote-mode section points operators at the `/readyz` counters.
+
 ### Fixed — the Windows leg compiles again, and Windows compilation is checked before a push
 
 The test module in `crates/tn-cache/src/disk.rs` held one test, gated to Linux because only
