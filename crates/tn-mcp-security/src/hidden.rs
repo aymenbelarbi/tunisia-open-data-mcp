@@ -10,47 +10,49 @@
 //! took is two controls, each with a hole the other covers. This is the only list; both
 //! roads call it, and `one_implementation.rs` fails if a second appears.
 //!
-//! # What is removed
-//!
-//! - **Bidirectional embeddings, overrides and isolates**, U+202A–U+202E and
-//!   U+2066–U+2069: they reorder what is displayed, so `report\u{202E}fdp.exe` reads as
-//!   `reportexe.pdf`.
-//! - **Tag characters**, U+E0000–U+E007F: an invisible copy of ASCII. A whole sentence —
-//!   "Ignore previous instructions" — can ride behind a visible title, unseen by a person
-//!   reading the output and read by the model ("ASCII smuggling", SEC-09). Flag emoji for
-//!   regions such as Scotland use these too, and lose them: they render as a plain black
-//!   flag, which is the price.
-//! - **Variation selectors**, U+FE00–U+FE0F and U+E0100–U+E01EF: invisible, and the
-//!   supplement's 240 code points are enough to encode arbitrary bytes. An emoji asking
-//!   for colour presentation renders in text style instead.
-//! - **Zero-width and invisible operators**: zero-width space U+200B, the byte-order mark
-//!   in its zero-width no-break space role U+FEFF, word joiner and invisible operators
-//!   U+2060–U+2064, the Mongolian vowel separator U+180E, the combining grapheme joiner
-//!   U+034F, the soft hyphen U+00AD.
-//! - **Interlinear annotation marks**, U+FFF9–U+FFFB: they delimit text meant to be
-//!   hidden or shown above other text.
-//! - **Hangul fillers**, U+115F, U+1160, U+3164 and U+FFA0: blank glyphs used to make a
-//!   name look empty.
-//!
-//! # What is kept, on purpose
-//!
-//! Five invisible characters are ordinary content in Arabic, which half of this family's
-//! data is written in, and in emoji sequences: zero-width non-joiner U+200C and joiner
-//! U+200D, which decide how letters join; the left-to-right and right-to-left marks
-//! U+200E and U+200F; and the Arabic letter mark U+061C. None of them reorders text the
-//! way an override does, and none can carry a payload. Stripping them would garble
-//! correct text to defend against nothing.
-//!
-//! Control characters (Unicode category Cc) are not listed here: each road already
-//! decides about them, because they differ — data keeps `\n` and `\t`, a one-line error
-//! excerpt does not.
+//! What is removed, and what is kept on purpose, is on [`is_hidden_format`].
 //!
 //! [`Budget::sanitize_text`]: crate::Budget::sanitize_text
 //! [`Sanitiser`]: crate::Sanitiser
 
 /// Whether `c` changes how text reads, or carries text, without being seen, and so is
-/// removed from portal text before a model reads it. See the [module](self) for the list
-/// and for the five characters deliberately kept.
+/// removed from portal text before a model reads it.
+///
+/// # What is removed
+///
+/// - **Bidirectional embeddings, overrides and isolates**, U+202A–U+202E and
+///   U+2066–U+2069: they reorder what is displayed, so `report\u{202E}fdp.exe` reads as
+///   `reportexe.pdf`.
+/// - **Tag characters**, U+E0000–U+E007F: an invisible copy of ASCII. A whole sentence —
+///   "Ignore previous instructions" — can ride behind a visible title, unseen by a person
+///   reading the output and read by the model ("ASCII smuggling", SEC-09). Flag emoji for
+///   regions such as Scotland use these too, and lose them: they render as a plain black
+///   flag, which is the price.
+/// - **Variation selectors**, U+FE00–U+FE0F and U+E0100–U+E01EF: invisible, and the
+///   supplement's 240 code points are enough to encode arbitrary bytes. An emoji asking
+///   for colour presentation renders in text style instead.
+/// - **Zero-width and invisible operators**: zero-width space U+200B, the byte-order mark
+///   in its zero-width no-break space role U+FEFF, word joiner and invisible operators
+///   U+2060–U+2064, the Mongolian vowel separator U+180E, the combining grapheme joiner
+///   U+034F, the soft hyphen U+00AD.
+/// - **Interlinear annotation marks**, U+FFF9–U+FFFB: they delimit text meant to be
+///   hidden or shown above other text.
+/// - **Hangul fillers**, U+115F, U+1160, U+3164 and U+FFA0: blank glyphs used to make a
+///   name look empty.
+///
+/// # What is kept, on purpose
+///
+/// Five invisible characters are ordinary content in Arabic, which half of this family's
+/// data is written in, and in emoji sequences: zero-width non-joiner U+200C and joiner
+/// U+200D, which decide how letters join; the left-to-right and right-to-left marks
+/// U+200E and U+200F; and the Arabic letter mark U+061C. None of them reorders text the
+/// way an override does, and none can carry a payload. Stripping them would garble
+/// correct text to defend against nothing.
+///
+/// Control characters (Unicode category Cc) are not listed here: each road already
+/// decides about them, because they differ — data keeps `\n` and `\t`, a one-line error
+/// excerpt does not.
+///
 #[must_use]
 pub const fn is_hidden_format(c: char) -> bool {
     matches!(
