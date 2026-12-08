@@ -2591,6 +2591,8 @@ dependencies = [
  "tn-mcp-common",
  "tn-observability",
  "tokio",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

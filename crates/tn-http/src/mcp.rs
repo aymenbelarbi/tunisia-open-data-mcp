@@ -11,9 +11,37 @@ use tn_mcp_common::{ToolErrorKind, ToolFailure};
 
 use crate::error::HttpError;
 
+/// The message a model reads: the failure, then what caused it.
+///
+/// Until 2026-12-08 this was `error.to_string()`, and `thiserror` prints one level,
+/// so a model was told "transport failure contacting catalogue-data.transport.tn
+/// after 5 attempt(s)" — a restatement of the question — while the `#[source]` it
+/// dropped said "operation timed out" or "connection refused", which is the answer
+/// (CODE-10). `list_portals` had been fixed the same way, once, for itself.
+///
+/// reqwest's own layer is skipped: it prints the whole request URL, query string
+/// included, and this family strips query strings from everything a model sees.
+/// Its causes do not carry the URL.
+fn message_for(error: &HttpError) -> String {
+    let top = error.to_string();
+    let Some(source) = std::error::Error::source(error) else {
+        return top;
+    };
+    let causes = match source.downcast_ref::<reqwest::Error>() {
+        Some(request) => {
+            std::error::Error::source(request).map(tn_mcp_common::describe_with_causes)
+        }
+        None => Some(tn_mcp_common::describe_with_causes(source)),
+    };
+    match causes {
+        Some(causes) if !causes.is_empty() && !top.contains(&causes) => format!("{top}: {causes}"),
+        _ => top,
+    }
+}
+
 impl From<HttpError> for ToolFailure {
     fn from(error: HttpError) -> Self {
-        let message = error.to_string();
+        let message = message_for(&error);
         let kind = match &error {
             // The model can act on these: try a sibling portal, or wait.
             HttpError::Transport { .. }
@@ -93,6 +121,58 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    /// A request that times out, made for real against a listener that never
+    /// answers, so the error chain is reqwest's own rather than a hand-built one.
+    async fn a_timed_out_request() -> HttpError {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let address = listener.local_addr().expect("address");
+        tokio::spawn(async move {
+            // Accept and hold, never answer.
+            let mut held = Vec::new();
+            while let Ok((socket, _)) = listener.accept().await {
+                held.push(socket);
+            }
+        });
+        let client = crate::PortalClient::with_profile(
+            crate::TlsProfile::PlaintextHttp,
+            crate::HostAllowlist::from_hosts(["127.0.0.1"]),
+            crate::PortalClientConfig {
+                request_timeout: std::time::Duration::from_millis(200),
+                retry: crate::RetryPolicy::none(),
+                ..crate::PortalClientConfig::default()
+            },
+        )
+        .expect("client");
+        let url = url::Url::parse(&format!(
+            "http://{address}/api/3/action/package_search?q=secret-looking-query"
+        ))
+        .expect("url");
+        client
+            .get_bytes(&url)
+            .await
+            .expect_err("nothing ever answers")
+    }
+
+    #[tokio::test]
+    async fn a_timeout_reaches_the_model_with_its_cause_and_without_the_query() {
+        // CODE-10. The cause is the part a model can act on; the query string is
+        // the part this family never shows it.
+        let error = a_timed_out_request().await;
+        assert!(matches!(error, HttpError::Transport { .. }), "{error:?}");
+
+        let failure: ToolFailure = error.into();
+        let message = failure.message();
+        assert!(message.contains("after 1 attempt(s)"), "{message}");
+        assert!(
+            message.contains("timed out"),
+            "the cause is missing: {message}"
+        );
+        assert!(!message.contains("secret-looking-query"), "{message}");
+        assert!(!message.contains("http://"), "{message}");
+    }
 
     /// A redirect refused by the allowlist is our decision, and must read as one.
     ///

@@ -184,12 +184,77 @@ where
         // is a fault of this process, and an unreachable portal is a normal
         // Tuesday for this corpus. Reserving `error` for our own bugs keeps it
         // meaningful.
+        //
+        // With the kind and the reason. Until 2026-12-08 the line said only "tool call
+        // failed", so an operator could not tell a portal timing out from a bad
+        // argument without asking the model what it had been told (CODE-10).
         Outcome::ToolError | Outcome::ProtocolError => {
-            tracing::warn!(outcome = outcome.as_str(), duration_ms, "tool call failed");
+            let (kind, reason) = described(&result);
+            tracing::warn!(
+                outcome = outcome.as_str(),
+                duration_ms,
+                kind,
+                reason,
+                "tool call failed"
+            );
         }
     }
 
     result
+}
+
+/// The longest reason a failure log line carries, in characters.
+///
+/// A reason is a sentence this server wrote, but it can quote a portal's URL or a
+/// value the model sent, and a log line is not the place for either at length.
+const REASON_CHARS: usize = 300;
+
+/// A failed answer's kind and reason, as its log line reports them: the tag and
+/// message a model reads for a tool error, the JSON-RPC code and message for a
+/// protocol error.
+///
+/// A tool error without the family's structured payload is reported as
+/// `unstructured`, with its text as the reason. rmcp 3.12 answers arguments it
+/// cannot deserialise that way — "failed to deserialize parameters: unknown
+/// variant …" — before any tool of ours runs.
+fn described(result: &Result<CallToolResponse, ErrorData>) -> (String, String) {
+    let (kind, reason) = match result {
+        Err(error) => (
+            format!("protocol_{}", error.code.0),
+            error.message.to_string(),
+        ),
+        Ok(CallToolResponse::Complete(complete)) => {
+            let field = |name: &str| {
+                complete
+                    .structured_content
+                    .as_ref()
+                    .and_then(|payload| payload.get(name))
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_owned)
+            };
+            let text = || {
+                complete
+                    .content
+                    .iter()
+                    .find_map(|content| content.as_text().map(|text| text.text.clone()))
+                    .unwrap_or_default()
+            };
+            match field("error") {
+                Some(kind) => (kind, field("message").unwrap_or_default()),
+                None => ("unstructured".to_owned(), text()),
+            }
+        }
+        Ok(_) => ("unstructured".to_owned(), String::new()),
+    };
+    (kind, clipped(&reason, REASON_CHARS))
+}
+
+/// `text`, cut to `limit` characters with an ellipsis if it was longer.
+fn clipped(text: &str, limit: usize) -> String {
+    match text.char_indices().nth(limit) {
+        Some((cut, _)) => format!("{}…", text.get(..cut).unwrap_or(text)),
+        None => text.to_owned(),
+    }
 }
 
 /// The answer to a tool call that outran the deadline: a tool error the model can read.
@@ -370,6 +435,40 @@ mod tests {
     use rmcp::model::CallToolResult;
 
     use super::*;
+
+    #[test]
+    fn a_failure_is_described_by_its_kind_and_its_reason() {
+        let tool_error = ToolFailure::new(
+            ToolErrorKind::PortalUnavailable,
+            "portal `transport` did not answer: operation timed out",
+        )
+        .into_tool_response();
+        assert_eq!(
+            described(&tool_error),
+            (
+                "portal_unavailable".to_owned(),
+                "portal `transport` did not answer: operation timed out".to_owned()
+            )
+        );
+
+        let protocol_error = Err(ErrorData::invalid_params("missing field `query`", None));
+        let (kind, reason) = described(&protocol_error);
+        assert_eq!(kind, "protocol_-32602");
+        assert_eq!(reason, "missing field `query`");
+    }
+
+    #[test]
+    fn a_long_reason_is_clipped_on_a_character_boundary() {
+        let arabic = "ب".repeat(REASON_CHARS + 50);
+        let clipped = clipped(&arabic, REASON_CHARS);
+        assert_eq!(
+            clipped.chars().count(),
+            REASON_CHARS + 1,
+            "the cut plus an ellipsis"
+        );
+        assert!(clipped.ends_with('…'));
+        assert_eq!(super::clipped("short", REASON_CHARS), "short");
+    }
 
     #[test]
     fn an_err_is_a_protocol_error_because_the_model_never_sees_it() {

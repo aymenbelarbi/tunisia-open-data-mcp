@@ -332,7 +332,11 @@ impl PortalClient {
                     if let Some(observer) = observer {
                         observer.retrying(&host, attempt, &err);
                     }
-                    tracing::debug!(
+                    // `info`, not `debug`: under the default filter a retry used to be
+                    // invisible, and a portal that answered on its fourth attempt looked
+                    // exactly like one that answered on its first (CODE-10). Bounded by
+                    // the retry policy, so this cannot flood: at most a handful a request.
+                    tracing::info!(
                         host = %host,
                         attempt,
                         delay_ms = delay.as_millis(),

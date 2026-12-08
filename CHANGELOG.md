@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Fixed — a failure says why, to the operator and to the model (CODE-10)
+
+A failed call was logged as `tool call failed` and nothing else. The model was told
+"transport failure contacting catalogue-data.transport.tn after 5 attempt(s)", which
+restates the question, because `thiserror` prints one level and the cause underneath —
+"operation timed out", "connection refused" — was dropped. And a retry was a `debug` line,
+invisible under the default filter, so a portal that answered on its fourth attempt looked
+exactly like one that answered on its first.
+
+- **The failure log carries `kind` and `reason`.** For a tool error, the tag and message
+  the model reads; for a protocol error, the JSON-RPC code and message. The reason is cut
+  at 300 characters, on a character boundary. A tool error without the family's payload is
+  logged as `unstructured` with its text: rmcp 3.12 answers arguments it cannot deserialise
+  that way, before any tool of ours runs.
+- **The model reads the cause.** A transport failure's message now ends with what caused
+  it, for example "transport failure contacting 127.0.0.1 after 1 attempt(s): operation
+  timed out". reqwest's own layer is skipped, because it prints the whole request URL with
+  its query string, which this family strips from everything a model sees.
+- **Retries are logged at `info`**, with host, attempt, delay and error. They are bounded by
+  the retry policy, so this cannot flood.
+- **Tests.** A real request against a listener that never answers must reach the model with
+  "timed out" and without its query string; the old `to_string()` failed the first check,
+  and walking reqwest's layer failed the second. Two conformance tests capture what a failed
+  call logs over a real MCP pipe, one structured and one not; with the fields removed, both
+  failed. Writing the second showed that an older test had misread its own scenario: it
+  said a call failed because no portal was configured, when rmcp had refused the argument
+  `datagovtn`. Its comment now says what happens.
+
 ### Fixed — one crash no longer turns the INS disk cache off for good (CODE-29)
 
 The disk cache's ownership was the lock file's *existence*: created exclusively at open,

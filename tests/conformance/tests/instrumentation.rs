@@ -472,10 +472,12 @@ async fn an_unknown_tool_is_a_protocol_error_folded_into_one_bucket() {
 
 #[tokio::test]
 async fn a_tool_error_is_counted_separately_from_a_protocol_error() {
-    // With no portals configured, `get_dataset_metadata` answers the model with
-    // an error it can read rather than failing the protocol. Counting the two
-    // together would hide a broken client behind ordinary portal flakiness —
-    // which, for this corpus, is most days.
+    // `datagovtn` is not a portal id — `data-gov-tn` is — and rmcp 3.12 answers
+    // arguments it cannot deserialise as an error the model can read rather than
+    // failing the protocol. This comment used to say the call failed because no
+    // portal was configured; the failure-log test below showed what it really
+    // was. Counting tool and protocol errors together would hide a broken client
+    // behind ordinary portal flakiness — which, for this corpus, is most days.
     let metrics = Arc::new(Metrics::new());
     let client = connect(Arc::clone(&metrics)).await;
 
@@ -485,7 +487,7 @@ async fn a_tool_error_is_counted_separately_from_a_protocol_error() {
 
     let result = call(&client, "get_dataset_metadata", arguments)
         .await
-        .expect("an unreachable portal is a tool error, not a protocol error");
+        .expect("an argument rmcp cannot read is a tool error, not a protocol error");
     assert_eq!(result.is_error, Some(true));
 
     let recorded = stats(&metrics, "get_dataset_metadata");
@@ -494,6 +496,108 @@ async fn a_tool_error_is_counted_separately_from_a_protocol_error() {
     assert_eq!(recorded.ok, 0);
 
     client.cancel().await.ok();
+}
+
+/// Everything logged while `run` runs, as JSON lines.
+///
+/// The test runtime is single-threaded, so the server's tasks run on this thread
+/// and log through the subscriber set here.
+async fn logged<F: std::future::Future>(run: F) -> (F::Output, String) {
+    #[derive(Clone, Default)]
+    struct Sink(Arc<std::sync::Mutex<Vec<u8>>>);
+    impl std::io::Write for Sink {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let sink = Sink::default();
+    let writer = sink.clone();
+    let subscriber = tracing_subscriber::fmt()
+        .json()
+        .with_writer(move || writer.clone())
+        .finish();
+    let _guard = tracing::subscriber::set_default(subscriber);
+    let output = run.await;
+    let text = String::from_utf8_lossy(
+        &sink
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner),
+    )
+    .into_owned();
+    (output, text)
+}
+
+/// The one `tool call failed` line in `log`, as JSON.
+fn failure_line(log: &str) -> serde_json::Value {
+    log.lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .find(|event| event.pointer("/fields/message") == Some(&"tool call failed".into()))
+        .unwrap_or_else(|| panic!("no failure line was logged:\n{log}"))
+}
+
+fn logged_field<'a>(event: &'a serde_json::Value, name: &str) -> &'a str {
+    event
+        .pointer(&format!("/fields/{name}"))
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_else(|| panic!("no `{name}` in {event}"))
+}
+
+#[tokio::test]
+async fn a_failed_call_is_logged_with_its_kind_and_reason() {
+    // CODE-10. The line said "tool call failed" and nothing else, so an operator
+    // could not tell a portal timing out from a bad argument without asking the
+    // model what it had been told.
+    let metrics = Arc::new(Metrics::new());
+    let ((), log) = logged(async {
+        let client = connect_bloat(Arc::clone(&metrics)).await;
+        let result = call(&client, "return_too_much", serde_json::Map::new())
+            .await
+            .expect("a tool error");
+        assert_eq!(result.is_error, Some(true));
+        client.cancel().await.ok();
+    })
+    .await;
+
+    let failure = failure_line(&log);
+    assert_eq!(logged_field(&failure, "kind"), "budget_exceeded");
+    assert!(
+        logged_field(&failure, "reason").contains("return_too_much"),
+        "{failure}"
+    );
+}
+
+#[tokio::test]
+async fn a_failure_without_the_family_payload_is_still_logged_with_its_text() {
+    // rmcp answers arguments it cannot deserialise before any tool of ours runs,
+    // as a tool error with plain text. The log says so rather than going blank.
+    let metrics = Arc::new(Metrics::new());
+    let ((), log) = logged(async {
+        let client = connect(Arc::clone(&metrics)).await;
+        let mut arguments = serde_json::Map::new();
+        arguments.insert("portal".into(), "datagovtn".into());
+        arguments.insert("dataset".into(), "anything".into());
+        let result = call(&client, "get_dataset_metadata", arguments)
+            .await
+            .expect("a tool error");
+        assert_eq!(result.is_error, Some(true));
+        client.cancel().await.ok();
+    })
+    .await;
+
+    let failure = failure_line(&log);
+    assert_eq!(logged_field(&failure, "kind"), "unstructured");
+    assert!(
+        logged_field(&failure, "reason").contains("unknown variant `datagovtn`"),
+        "{failure}"
+    );
 }
 
 #[tokio::test]
