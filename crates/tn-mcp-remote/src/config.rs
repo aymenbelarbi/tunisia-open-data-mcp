@@ -131,8 +131,10 @@ pub struct RemoteConfig {
     /// say so, which is the right way round: forgetting produces a refusal to
     /// serve, not an open relay.
     pub allowed_hosts: Vec<String>,
-    /// Browser origins accepted. Empty disables the check, which is correct for
-    /// a server no browser talks to directly.
+    /// Browser origins accepted. A request carrying an `Origin` not listed here is
+    /// refused with `403`; empty refuses every one, which is right for a server no
+    /// browser page talks to directly. A request without an `Origin` — any client that
+    /// is not a browser page — is not affected.
     pub allowed_origins: Vec<String>,
     /// How long to let in-flight requests finish after a shutdown signal.
     pub drain_timeout: Duration,

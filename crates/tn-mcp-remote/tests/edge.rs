@@ -462,3 +462,56 @@ async fn a_request_for_an_unlisted_host_is_refused() {
         "an off-allowlist Host reached the protocol"
     );
 }
+
+/// `initialize` with a valid token and the given `Origin`.
+async fn post_from(url: &str, origin: &str) -> reqwest::Response {
+    client()
+        .post(format!("{url}/mcp"))
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json, text/event-stream")
+        .header("Authorization", format!("Bearer {TOKEN}"))
+        .header("Origin", origin)
+        .json(&initialize())
+        .send()
+        .await
+        .expect("request")
+}
+
+/// The transport specification: a server MUST validate `Origin`, and MUST answer an
+/// invalid one with 403. Until 2026-12-08 an unset `TN_MCP_ALLOWED_ORIGINS` disabled the
+/// check, and a page on any site could reach a deployment whose host it could resolve
+/// (SEC-18, MCP-08). A token does not change that: a browser holding one is still a page
+/// from somewhere.
+#[tokio::test]
+async fn an_origin_nobody_listed_is_refused_with_403() {
+    let (url, _) = start(config(&[])).await;
+    for origin in ["https://evil.example", "null", "http://localhost:3000"] {
+        assert_eq!(
+            post_from(&url, origin).await.status(),
+            reqwest::StatusCode::FORBIDDEN,
+            "Origin `{origin}` was served with no origins configured"
+        );
+    }
+    // The control: no Origin, which is every client that is not a browser page.
+    assert_eq!(
+        post(&url, Some(TOKEN)).await.status(),
+        reqwest::StatusCode::OK
+    );
+}
+
+#[tokio::test]
+async fn a_listed_origin_is_served_and_no_other() {
+    let (url, _) = start(config(&[(
+        "TN_MCP_ALLOWED_ORIGINS",
+        "https://app.example.com:443",
+    )]))
+    .await;
+    assert_eq!(
+        post_from(&url, "https://app.example.com").await.status(),
+        reqwest::StatusCode::OK
+    );
+    assert_eq!(
+        post_from(&url, "https://evil.example").await.status(),
+        reqwest::StatusCode::FORBIDDEN
+    );
+}

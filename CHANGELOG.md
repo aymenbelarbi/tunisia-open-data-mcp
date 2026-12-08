@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Security — remote mode refuses a browser page it was not told about (SEC-18, MCP-08)
+
+The transport specification says a server MUST validate the `Origin` header and MUST answer
+an invalid one with `403`. rmcp skips the check when the allowed list is empty, and an unset
+`TN_MCP_ALLOWED_ORIGINS` left it empty: a page on any site could call a deployment whose
+host it could reach, `Origin: https://evil.example` and `Origin: null` included, and was
+answered `200`. Remote mode now always validates. Unset, every request carrying an `Origin`
+is refused with `403`; listed origins are served. A request without an `Origin` — desktop
+clients, other servers, `curl`, everything that is not a browser page — is unaffected.
+
+**A deployment that a browser page calls directly must now name that page's origin** in
+`TN_MCP_ALLOWED_ORIGINS`, with its port or `:*`. Edge tests over a real socket: unlisted
+origins, `null` and a localhost page are refused by default while a request without an
+origin is served, and a listed origin is served while another is refused; without the
+enforcement the first fails. DEPLOYMENT.md, the README and `examples/hosted/env.example`
+say so.
+
 ### Security — portal text is checked by behaviour, and errors and links are cleaned too (SEC-10, CODE-25)
 
 The sanitisation guard passed a tool if the module assembling its result mentioned

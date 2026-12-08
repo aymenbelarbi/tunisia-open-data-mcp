@@ -191,6 +191,13 @@ where
     http.cancellation_token = cancellation.clone();
     http.allowed_hosts = config.allowed_hosts.clone();
     http.allowed_origins = config.allowed_origins.clone();
+    // Origin is validated always, against an empty list when none is configured. The
+    // transport specification says a server MUST validate it and MUST answer an invalid
+    // one with 403; rmcp skips the check for an empty list unless told otherwise, and
+    // until 2026-12-08 an unset TN_MCP_ALLOWED_ORIGINS left every Origin accepted
+    // (SEC-18, MCP-08). A request without an Origin — every client that is not a browser
+    // page — is unaffected.
+    let mut http = http.enforce_origin_validation();
     http.max_request_body_bytes = config.max_body_bytes;
 
     let mcp = StreamableHttpService::new(factory, Arc::new(LocalSessionManager::default()), http);

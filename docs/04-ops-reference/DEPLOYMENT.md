@@ -113,7 +113,7 @@ described under [Public mode](#public-mode) below.
 | `TN_MCP_PUBLIC_ACK` | unset | Must be `yes-serve-unauthenticated`; refused alone |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Loopback until you say otherwise |
 | `TN_MCP_ALLOWED_HOSTS` | loopback only | `Host` allowlist; DNS-rebinding protection |
-| `TN_MCP_ALLOWED_ORIGINS` | none | `Origin` check, off unless set |
+| `TN_MCP_ALLOWED_ORIGINS` | none | Browser origins accepted. A request carrying any other `Origin` is refused with `403`, so with none set every browser page is refused; a request without an `Origin` (every client that is not a browser page) is not affected. Entries carry a scheme and a port, or `:*`: `https://app.example.org:443`. Until 2026-12-08 an unset list switched the check off |
 | `TN_MCP_RPS` | `10` | Global requests per second |
 | `TN_MCP_BURST` | `20` | Requests allowed at once |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` | Oversized POSTs get `413` |

@@ -937,7 +937,7 @@ stdio mode.
 | `TN_MCP_BURST` | `20` | Burst allowance |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` (4 MiB) | Maximum request body |
 | `TN_MCP_ALLOWED_HOSTS` | loopback only | `Host` header allowlist (DNS-rebinding defence) |
-| `TN_MCP_ALLOWED_ORIGINS` | *(none — check disabled)* | `Origin` header allowlist |
+| `TN_MCP_ALLOWED_ORIGINS` | *(none — every browser `Origin` refused)* | Browser origins accepted, e.g. `https://app.example.org:443`. A request with any other `Origin` gets `403`; one without an `Origin` (any client that is not a browser page) is unaffected |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Graceful-shutdown drain window |
 
 | Mode | Transport | Use |
