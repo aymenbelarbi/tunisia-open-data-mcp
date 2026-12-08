@@ -10,7 +10,8 @@
 //!   `Content-Length` or a chunked encoding does not get past it. `413`.
 //! - **DNS-rebinding protection.** `Host` must be on the allowlist, which
 //!   defaults to loopback.
-//! - **`Origin` validation**, when origins are configured.
+//! - **`Origin` validation**, always: a request carrying an `Origin` that is not
+//!   listed is refused with `403`, so with none listed every browser page is.
 //! - **Statelessness.** Per SEP-2567, `2026-07-28` requests are always served
 //!   without a session.
 //!
@@ -232,6 +233,9 @@ where
         tokens = edge.authenticator.len(),
         rps = config.requests_per_second,
         endpoint = MCP_PATH,
+        // The effective policy, so an operator who forgot the variable sees it here
+        // rather than in a browser's console.
+        origins = %origin_policy(&config.allowed_origins),
         "remote mode listening"
     );
     if config.public {
@@ -274,10 +278,21 @@ where
     // A request's headers must arrive within the slow-client timeout. hyper applies
     // `header_read_timeout` only with a timer, and none was set, so a client sending its
     // headers a byte at a time held its connection for ever (SEC-17).
+    // The same timer also closes an HTTP/1 keep-alive connection that stays idle that
+    // long between requests: hyper starts it whenever it waits for a request's head.
     builder
         .http1()
         .timer(hyper_util::rt::TokioTimer::new())
         .header_read_timeout(config.slow_client_timeout);
+    // HTTP/2 has no header timer to lean on once its first frame has arrived, so a peer
+    // that went quiet, or away, held its connection (and a permit) for ever. A ping after
+    // two timeouts of quiet, unanswered within one more, closes it. A live client answers
+    // pings and is kept, as it should be: the connection limit bounds those.
+    builder
+        .http2()
+        .timer(hyper_util::rt::TokioTimer::new())
+        .keep_alive_interval(Some(config.slow_client_timeout.saturating_mul(2)))
+        .keep_alive_timeout(config.slow_client_timeout);
     // At most this many connections at once, each holding a permit until it closes.
     let open = Arc::new(tokio::sync::Semaphore::new(config.max_connections));
     let graceful = GracefulShutdown::new();
@@ -464,6 +479,15 @@ fn retry_after(seconds: u64) -> Response<ServedBody> {
     response
 }
 
+/// The `Origin` policy in force, as the startup line prints it.
+fn origin_policy(allowed: &[String]) -> String {
+    if allowed.is_empty() {
+        "every browser Origin refused (none listed)".to_owned()
+    } else {
+        format!("only {} served", allowed.join(", "))
+    }
+}
+
 /// A rate of at least one.
 ///
 /// Zero would mean "serve nothing", which nobody configures on purpose and
@@ -513,6 +537,21 @@ mod tests {
     fn a_zero_rate_becomes_one_rather_than_nothing() {
         assert_eq!(positive(0), NonZeroU32::MIN);
         assert_eq!(positive(7).get(), 7);
+    }
+
+    #[test]
+    fn the_startup_line_says_which_origins_are_served() {
+        assert_eq!(
+            origin_policy(&[]),
+            "every browser Origin refused (none listed)"
+        );
+        assert_eq!(
+            origin_policy(&[
+                "https://a.example".to_owned(),
+                "https://b.example".to_owned()
+            ]),
+            "only https://a.example, https://b.example served"
+        );
     }
 
     #[test]

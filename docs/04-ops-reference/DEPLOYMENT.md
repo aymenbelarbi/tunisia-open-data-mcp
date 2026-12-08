@@ -126,8 +126,12 @@ most deployments do not have:
   warning says so. A deployment behind a proxy holds far fewer: the proxy pools them.
 - **Ten seconds to speak.** A connection that sends nothing for ten seconds is closed, and
   so is a request whose headers take longer than that to arrive — the slow-loris pattern.
-  Until 2026-12-08 neither had a limit: fifty connections that never spoke were all still
-  open forty seconds later, held by a client with no token (SEC-17).
+  An HTTP/1 keep-alive connection idle for ten seconds between requests is closed the same
+  way; the client simply opens another. An HTTP/2 connection is pinged after twenty seconds
+  of quiet and closed if the ping goes unanswered for ten more, so a peer that went away
+  does not keep its place. Until 2026-12-08 none of these had a limit: fifty connections
+  that never spoke were all still open forty seconds later, held by a client with no token
+  (SEC-17).
 
 Two defaults are worth explaining:
 

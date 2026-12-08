@@ -218,7 +218,7 @@ impl RemoteConfig {
     /// | `TN_MCP_BURST` | `20` |
     /// | `TN_MCP_MAX_BODY_BYTES` | `4194304` |
     /// | `TN_MCP_ALLOWED_HOSTS` | loopback only |
-    /// | `TN_MCP_ALLOWED_ORIGINS` | none, check disabled |
+    /// | `TN_MCP_ALLOWED_ORIGINS` | none: every request carrying an `Origin` is refused |
     /// | `TN_MCP_DRAIN_SECONDS` | `20` |
     ///
     /// # Errors

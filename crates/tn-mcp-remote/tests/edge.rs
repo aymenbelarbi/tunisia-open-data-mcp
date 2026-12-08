@@ -625,3 +625,56 @@ async fn a_silent_client_does_not_hold_up_the_next_one() {
         asked.elapsed()
     );
 }
+
+/// An HTTP/1 keep-alive connection that goes idle after a request is closed too: hyper
+/// starts the header timer whenever it waits for a request's head, the next one included.
+#[tokio::test]
+async fn an_idle_keep_alive_connection_is_closed() {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    let (url, _) = start(limited(std::time::Duration::from_millis(300), 16)).await;
+    let mut socket = tokio::net::TcpStream::connect(address(&url))
+        .await
+        .expect("connect");
+    socket
+        .write_all(b"GET /healthz HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+        .await
+        .expect("write");
+    // The answer arrives before the connection goes idle; it is kept alive afterwards.
+    let mut answer = [0_u8; 512];
+    let read = tokio::time::timeout(std::time::Duration::from_secs(2), socket.read(&mut answer))
+        .await
+        .expect("an answer in time")
+        .expect("read");
+    assert!(
+        answer
+            .get(..read)
+            .is_some_and(|head| head.starts_with(b"HTTP/1.1 200")),
+        "the probe was not answered"
+    );
+    assert!(
+        closed_within(&mut socket, std::time::Duration::from_secs(3)).await,
+        "an idle keep-alive connection was still open after ten timeouts"
+    );
+}
+
+/// An HTTP/2 connection that sends its preface and then nothing, answering no ping, is
+/// closed: past its first frame no header timer applies, and without keep-alive pings it
+/// held its connection and its permit for ever.
+#[tokio::test]
+async fn a_quiet_http2_connection_is_closed() {
+    use tokio::io::AsyncWriteExt as _;
+    let (url, _) = start(limited(std::time::Duration::from_millis(300), 16)).await;
+    let mut socket = tokio::net::TcpStream::connect(address(&url))
+        .await
+        .expect("connect");
+    // The client preface, then an empty SETTINGS frame: length 0, type 4, no flags,
+    // stream 0. Nothing after it, not even the SETTINGS acknowledgement.
+    socket
+        .write_all(b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n\x00\x00\x00\x04\x00\x00\x00\x00\x00")
+        .await
+        .expect("write");
+    assert!(
+        closed_within(&mut socket, std::time::Duration::from_secs(4)).await,
+        "an HTTP/2 connection that answered no ping was still open"
+    );
+}

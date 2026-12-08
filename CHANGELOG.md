@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+### Security — idle keep-alive and quiet HTTP/2 connections are closed; the startup line names the Origin policy
+
+Follow-ups to SEC-17 and SEC-18 found while recording them on #72.
+
+- **HTTP/2 keep-alive pings.** Once an HTTP/2 connection has sent its first frame, no header
+  timer applies, so a peer that sent its preface and went quiet, or went away, held its
+  connection and one of the 512 permits for ever. The server now pings after twice
+  `SLOW_CLIENT_TIMEOUT` of quiet (20 s) and closes the connection if the ping is unanswered
+  within one more (10 s). A live client answers and is kept; the connection limit bounds
+  those. Edge test `a_quiet_http2_connection_is_closed` sends the preface and an empty
+  SETTINGS frame over a raw socket and fails without the pings.
+- **Idle HTTP/1 keep-alive connections** were already closed after ten seconds — hyper starts
+  its header timer whenever it waits for a request's head — but nothing said so or tested it.
+  Edge test `an_idle_keep_alive_connection_is_closed` does, and fails without the header
+  timeout.
+- **The startup line names the Origin policy** (`origins="every browser Origin refused (none
+  listed)"`, or the list served), so an operator who forgot `TN_MCP_ALLOWED_ORIGINS` sees it
+  in the log rather than in a browser console. Not on `/readyz`: what an anonymous probe may
+  see is an open owner question (SEC-25).
+- **Two stale sentences corrected**: the `from_env` table in `config.rs` still said an unset
+  `TN_MCP_ALLOWED_ORIGINS` disabled the check, and the `serve.rs` module comment said Origin
+  was validated only when origins were configured. `DEPLOYMENT.md` and `SECURITY-MODEL.md`
+  describe the idle and ping limits.
+
 ### Security — remote mode closes silent and slow connections, and caps how many it holds (SEC-17)
 
 The remote edge had no limit on open connections and no timeout on a connection that sent

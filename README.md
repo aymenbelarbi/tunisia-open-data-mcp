@@ -940,6 +940,11 @@ stdio mode.
 | `TN_MCP_ALLOWED_ORIGINS` | *(none — every browser `Origin` refused)* | Browser origins accepted, e.g. `https://app.example.org:443`. A request with any other `Origin` gets `403`; one without an `Origin` (any client that is not a browser page) is unaffected |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Graceful-shutdown drain window |
 
+Two limits are fixed, not set: **at most 512 open connections**, and **ten seconds to
+speak** — a connection that sends nothing, sends its headers too slowly, idles that long
+between HTTP/1 requests, or leaves an HTTP/2 ping unanswered is closed. See
+[DEPLOYMENT.md](docs/04-ops-reference/DEPLOYMENT.md) for the details.
+
 | Mode | Transport | Use |
 |---|---|---|
 | Local desktop | stdio | Claude Desktop, Cursor, local CLI — **the default** |
