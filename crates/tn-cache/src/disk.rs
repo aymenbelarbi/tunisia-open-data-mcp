@@ -103,17 +103,7 @@ impl DiskStore {
         ));
         let final_path = self.entry_path(key);
 
-        // Synced before the rename. Without it, a power cut after the rename can
-        // leave the new name pointing at a file whose contents never reached the
-        // disk — an empty entry where a complete one stood.
-        let written = async {
-            use tokio::io::AsyncWriteExt as _;
-            let mut file = tokio::fs::File::create(&temp).await?;
-            file.write_all(&encoded).await?;
-            file.sync_all().await
-        }
-        .await;
-        if let Err(source) = written {
+        if let Err(source) = stage(&temp, encoded).await {
             let _ = tokio::fs::remove_file(&temp).await;
             return Err(CacheError::Io { path: temp, source });
         }
@@ -217,6 +207,29 @@ impl Drop for DiskStore {
     }
 }
 
+/// Write `bytes` to `path` and sync them, reporting any failure of either.
+///
+/// Synced because without it a power cut after the rename can leave the entry's name
+/// pointing at a file whose contents never reached the disk: an empty entry where a
+/// complete one stood.
+///
+/// Done with `std::fs` on the blocking pool, deliberately not with `tokio::fs::File`.
+/// Tokio's `write_all` returns before its background write finishes, and its
+/// `sync_all` stores that write's error rather than returning it, then returns
+/// fsync's result. So a full disk produced a truncated staging file, reported as
+/// written, renamed over the complete entry — and the directory sync made the loss
+/// durable. Found by review on 2026-12-08; `a_write_that_fails_is_reported` is the test.
+async fn stage(path: &Path, bytes: Vec<u8>) -> std::io::Result<()> {
+    let path = path.to_path_buf();
+    tokio::task::spawn_blocking(move || {
+        let mut file = File::create(&path)?;
+        file.write_all(&bytes)?;
+        file.sync_all()
+    })
+    .await
+    .unwrap_or_else(|stopped| Err(std::io::Error::other(stopped)))
+}
+
 /// Lock `dir`'s ownership file, or say who holds it.
 fn take_ownership(dir: &Path) -> Result<File, CacheError> {
     let path = dir.join(LOCK_FILE);
@@ -286,5 +299,23 @@ fn remove_stray_staging_files(dir: &Path) {
         {
             let _ = std::fs::remove_file(&path);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used)]
+
+    use super::*;
+
+    /// `/dev/full` accepts the open and fails every write with `ENOSPC`, which is a full
+    /// disk on demand. The staging write must say so; tokio's `write_all` followed by
+    /// `sync_all` said it had succeeded.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_write_that_fails_is_reported() {
+        let failed = stage(Path::new("/dev/full"), vec![b'x'; 64 * 1024]).await;
+        let error = failed.expect_err("a full disk must not read as a write that landed");
+        assert_eq!(error.raw_os_error(), Some(28), "ENOSPC: {error}");
     }
 }

@@ -81,7 +81,19 @@ with an actionable message. Neither was right.
   the shared staging name, the concurrent test failed three runs out of three; without the
   cleanup or the emptying, their tests failed.
 - **The documents.** `state-and-cache-policy.md` §2, the startup runbook and the INS server
-  specification now describe the lock the code takes.
+  specification now describe the lock the code takes, including that on Windows the refusal
+  cannot name the holder, because the lock blocks reading the file.
+- **Upgrading.** A binary from before this change holds no operating-system lock, so an
+  upgraded `tn-ins-mcp` started beside a running old one takes the shared directory over.
+  Stop every server using a cache directory before starting the upgraded one.
+- **Found by review afterwards: a failed write was reported as written.** The staging write
+  used `tokio::fs::File`, whose `write_all` returns before its background write finishes
+  and whose `sync_all` stores that write's error instead of returning it. On a full disk a
+  truncated staging file was reported as written and renamed over the complete entry, and
+  the directory sync made the loss durable. The write now runs with `std::fs` on the
+  blocking pool, where both calls report. A test writes through the same function to
+  `/dev/full` (Linux), which fails every write with `ENOSPC`; with tokio's path restored,
+  it reported success.
 - **A guard that disagreed with its own documentation.** The conformance test that ties every
   `TN_*` variable to README § 10 and `DEPLOYMENT.md` says it scans shipped code only, but it
   walked every `crates/*/tests` except `tn-http`'s, so the test-only `TN_CACHE_TEST_HOLD_DIR`
@@ -161,6 +173,14 @@ caller at a time.
 - **The error type now has to be `Clone + Sync`.** The INS server converts its error to a
   `ToolFailure` inside the refresh, and the environment ministry's server wraps its own in
   an `Arc`; both answer exactly as before.
+- **Found by review afterwards.** The environment ministry's server emitted its "page
+  redesigned" drift signal where each caller's error was converted, so once a failure was
+  shared with every waiting caller, one redesign observed once was counted once per caller.
+  It is now emitted inside the refresh, which runs once per fetch of the page. No test
+  covers it: the server's client cannot be pointed at a fake page. And the rule that a
+  caller arriving after a failure tries again was untestable through the cache's public
+  API, so `failed_since` now has a unit test of its own; with its `seen` comparison
+  removed, it failed.
 
 ### Fixed — a cancelled call no longer cancels the work other callers wait for, or leaks
 

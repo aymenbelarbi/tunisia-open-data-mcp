@@ -35,8 +35,10 @@ Caches are the exception, and they are exceptions with owners.
 
 Two processes sharing a cache directory is a configuration error, not a deployment mode.
 It is enforced, not documented: `tn_cache::Cache::open` takes an operating-system lock on
-`.owner.lock` (`File::try_lock`), and a second opener gets `CacheError::AlreadyOwned`
-naming the process that holds it.
+`.owner.lock` (`File::try_lock`), and a second opener gets `CacheError::AlreadyOwned`.
+On Linux and macOS the error names the process that holds the lock, read from the file. On
+Windows it says only "another process": the holder's lock covers the file's bytes, and
+Windows refuses other handles' reads of a locked range.
 
 The kernel releases the lock when the process ends, however it ends, so a crash leaves
 nothing behind to clear. Until 2026-12-07 ownership was the lock file's *existence*,
@@ -47,6 +49,12 @@ again until someone deleted the file (CODE-29). Now the file is never deleted �
 it would let two processes lock two different files at the same path — and a clean close
 empties it, so a file that still names a process when the lock is taken was left by one
 that crashed. That takeover is logged at `info`.
+
+**Upgrading over a shared directory.** A binary from before 2026-12-08 marks ownership by
+the file's existence and holds no operating-system lock, so a new binary started beside a
+running old one takes the directory over — logging it as a crash — and both write to it.
+Stop every running server that uses a cache directory before starting the upgraded one.
+This matters only during the upgrade: two binaries of the new kind refuse each other.
 
 Each write stages to a file of its own, is synced, and is renamed over the entry, and on
 Unix the directory is synced after it. Two writes of one key used to share one staging

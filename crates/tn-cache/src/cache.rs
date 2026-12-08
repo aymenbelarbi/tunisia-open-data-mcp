@@ -610,3 +610,46 @@ fn lock_gates(gates: &std::sync::Mutex<Gates>) -> std::sync::MutexGuard<'_, Gate
 
 /// Each key with a refresh in flight or wanted: its gate, and how many hold it.
 type Gates = HashMap<SafeKey, (Arc<Flight>, usize)>;
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use super::Flight;
+
+    /// The rule `failed_since` exists for, checked directly. The integration tests cannot
+    /// reach the case that needs the `seen` comparison — a caller arriving after a
+    /// failure while queued callers still hold the gate — because the gate is gone by the
+    /// time a test can start one (found by review, 2026-12-08).
+    #[test]
+    fn a_failure_is_shared_only_with_callers_that_were_waiting_when_it_ended() {
+        let flight = Flight::new();
+        let waiting = flight.ended();
+        flight.end(Some(Arc::new("refused".to_owned())));
+        let late = flight.ended();
+
+        assert_eq!(
+            flight.failed_since::<String>(waiting),
+            Some("refused".to_owned())
+        );
+        assert_eq!(
+            flight.failed_since::<String>(late),
+            None,
+            "a caller that arrived after the failure must try the portal again"
+        );
+
+        flight.end(None);
+        assert_eq!(
+            flight.failed_since::<String>(waiting),
+            None,
+            "a success since then is not a failure to share"
+        );
+
+        flight.end(Some(Arc::new(7_u32)));
+        assert_eq!(
+            flight.failed_since::<String>(waiting),
+            None,
+            "an error of another caller's type is not this caller's answer"
+        );
+    }
+}

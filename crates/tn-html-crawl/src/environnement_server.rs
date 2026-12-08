@@ -484,28 +484,30 @@ impl EnvironnementMcpServer {
     async fn workbooks(&self) -> Result<(Vec<Workbook>, Option<std::time::Duration>), ToolFailure> {
         let key = tn_mcp_common::cache_key("env-workbooks")?;
         let client = Arc::clone(&self.client);
+        let metrics = Arc::clone(&self.metrics);
         let hit = self
             .workbooks
             // In an `Arc`, so a failure can be shared with every caller waiting on this
             // refresh rather than retried by each in turn.
-            .get_or_refresh(
-                &key,
-                || async move { client.discover().await.map_err(Arc::new) },
-            )
-            .await
-            .map_err(|e: Arc<CrawlError>| {
-                // The one place a shape change is *observed* rather than
-                // merely reported. Discovery failing to find seven workbooks
-                // does not mean the ministry withdrew them; it means the page
-                // was redesigned and this server is now blind to data that is
-                // still published. That is a drift signal, and it is only
-                // visible here.
-                if let CrawlError::ShapeChanged {
+            .get_or_refresh(&key, || async move {
+                let discovered = client.discover().await;
+                // The one place a shape change is *observed* rather than merely
+                // reported. Discovery failing to find seven workbooks does not mean
+                // the ministry withdrew them; it means the page was redesigned and
+                // this server is now blind to data that is still published. That is
+                // a drift signal.
+                //
+                // Emitted here, inside the refresh, which runs once per fetch of the
+                // page. It was emitted where each caller's error is converted, and
+                // once a failure began to be shared with every caller waiting on it,
+                // one redesign observed once counted once per caller (found by
+                // review, 2026-12-08).
+                if let Err(CrawlError::ShapeChanged {
                     selector,
                     found,
                     expected,
                     ..
-                } = &*e
+                }) = &discovered
                 {
                     tn_observability::DriftSignal::SelectorMatchedNothing {
                         page: OPEN_DATA_PAGE.to_owned(),
@@ -513,10 +515,12 @@ impl EnvironnementMcpServer {
                         expected: *expected,
                         found: *found,
                     }
-                    .emit(&self.metrics);
+                    .emit(&metrics);
                 }
-                crate::mcp::to_failure(&e, FINDING_A_SLUG)
-            })?;
+                discovered.map_err(Arc::new)
+            })
+            .await
+            .map_err(|e: Arc<CrawlError>| crate::mcp::to_failure(&e, FINDING_A_SLUG))?;
         let age = hit.freshness.stale_age();
         Ok((hit.value, age))
     }
