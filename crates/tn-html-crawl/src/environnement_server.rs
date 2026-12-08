@@ -299,6 +299,7 @@ impl EnvironnementMcpServer {
         // that was applied, and it cannot read it back off the table.
         let limits = IngestLimits::default();
         let parse_with = limits.clone();
+        tn_mcp_common::progress::phase("downloading and parsing the workbook");
         let table = self
             .parsed
             .get_or_refresh(&key, || async move {
@@ -499,6 +500,7 @@ impl EnvironnementMcpServer {
         let metrics = Arc::clone(&self.metrics);
         let cache = (*self.workbooks).clone();
         let refreshed_key = key.clone();
+        tn_mcp_common::progress::phase("finding the ministry's workbooks");
         let hit = self
             .workbooks
             // In an `Arc`, so a failure can be shared with every caller waiting on this

@@ -552,6 +552,7 @@ impl InterieurMcpServer {
         let key = tn_mcp_common::cache_key("interieur-index")?;
         let client = Arc::clone(&self.client);
 
+        tn_mcp_common::progress::phase("reading the ministry's dataset list");
         let cached = self
             .index
             .get_or_refresh(&key, || async move {
@@ -633,6 +634,7 @@ impl InterieurMcpServer {
         let key = tn_mcp_common::cache_key(&format!("interieur-{}-{slug}", locale.path()))?;
         let client = Arc::clone(&self.client);
         let wanted = slug.to_owned();
+        tn_mcp_common::progress::phase("reading the dataset's page");
         let cached = self
             .pages
             .get_or_refresh(&key, || async move {

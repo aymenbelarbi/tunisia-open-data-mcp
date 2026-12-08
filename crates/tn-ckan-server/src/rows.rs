@@ -416,6 +416,7 @@ pub async fn read_tabular(
     //   download. This is the site that fetches whole spreadsheets, so it was
     //   the worst place in the family to be missing it.
     let downloads = Arc::clone(downloads);
+    tn_mcp_common::progress::phase("downloading and parsing the file");
     let table = cache
         .get_or_refresh(&key, || async move {
             let bytes = downloads.fetch(&fetch_from).await?;
@@ -566,9 +567,11 @@ pub async fn read_pdf(
         )
     })?;
 
+    tn_mcp_common::progress::phase("downloading the PDF");
     let bytes = downloads.fetch(&url).await?;
     let limits = IngestLimits::default().with_max_rows(pages);
     let file_at = redact_url(&url);
+    tn_mcp_common::progress::phase("extracting the PDF's text");
     let text = tn_mcp_common::off_the_workers("reading the PDF", move || {
         tn_tabular::extract_pdf_text(&bytes, &limits).map_err(|e| {
             // Every one of these is a fact about the document, not a fault in the

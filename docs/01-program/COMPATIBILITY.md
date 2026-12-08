@@ -121,6 +121,30 @@ about *evidence*, not about quality:
 | A deep-research client | either | either | **Expected to work.** Every server offers `search` and `fetch` with the single string argument that contract fixes |
 | An HTTP+SSE-only client | HTTP+SSE | — | **Not supported**, and will not be. See below |
 
+### Long calls: progress, cancellation, and a deadline
+
+Reading a file off a portal can take minutes: a download of up to 64 MB from a host that may
+need five attempts, then a parse. Three things keep a client informed and in control while it
+does, the same for every tool because all three live in `tn_mcp_common::dispatch`:
+
+- **Progress.** A request that carries `_meta.progressToken` is sent
+  `notifications/progress` every five seconds until it is answered: `progress` counts the
+  notifications, and `message` says what the call is doing ("downloading and parsing the
+  file (35 s so far)"), in this server's own words, never in text a portal sent. A call that
+  answers within five seconds sends none. A client that resets its request timeout on
+  progress — the TypeScript SDK's `resetTimeoutOnProgress`, rmcp's
+  `reset_timeout_on_progress` — therefore waits as long as the call is working, and one that
+  does not still has to allow for the slowest call. Before 2026-12-08 nothing was sent, and
+  a client with the TypeScript SDK's sixty-second default gave up on calls that were working.
+- **Cancellation.** `notifications/cancelled` stops the call: its future is dropped, and with
+  it the download or retry it was waiting on. A dropped connection does the same.
+- **A deadline.** A call still running after ten minutes is answered as unavailable and
+  stopped, whatever the client asked.
+
+`tests/conformance/tests/instrumentation.rs` checks all three over a real client and server:
+a slow call reports progress with the phase it set, a quick one reports nothing, a cancelled
+one is dropped, and one past its deadline is answered.
+
 ### Two boundaries, stated rather than discovered
 
 **No OAuth 2.1.** [`auth.rs`](../../crates/tn-mcp-remote/src/auth.rs) explains

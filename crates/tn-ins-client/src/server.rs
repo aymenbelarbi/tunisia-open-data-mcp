@@ -1009,6 +1009,7 @@ impl InsMcpServer {
     async fn catalogue(&self) -> Result<(Catalogue, Option<std::time::Duration>), ToolFailure> {
         let key = tn_mcp_common::cache_key("ins-catalogue")?;
         let client = Arc::clone(&self.client);
+        tn_mcp_common::progress::phase("fetching the INS catalogue");
         let hit = self
             .catalogue
             // As a `ToolFailure`, which can be shared with every caller waiting on this
@@ -1032,6 +1033,7 @@ impl InsMcpServer {
 
         let client = Arc::clone(&self.client);
         let (cube, dim) = (cube_id.to_owned(), dimension_id.to_owned());
+        tn_mcp_common::progress::phase("fetching the dimension from INS");
         let hit = self
             .dimensions
             .get_or_refresh(&key, || async move {

@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Added — a long call says it is still working (MCP-09)
+
+Reading a file off a portal can take minutes, and until now a client heard nothing until the
+end: one with a request timeout — the TypeScript SDK's default is sixty seconds — gave up on
+calls that were working, and one without could not tell a slow portal from a hung server.
+
+- **`notifications/progress` every five seconds**, to a request that carried
+  `_meta.progressToken`, until it is answered. `progress` counts the notifications; `message`
+  says what the call is doing and for how long, e.g. "downloading and parsing the file (35 s
+  so far)". A call that answers sooner sends none. It runs in `tn_mcp_common::dispatch`
+  beside the deadline and the cancellation, so every tool of every server has it.
+- **Tools name their slow steps** through `tn_mcp_common::progress::phase`: downloading and
+  parsing a spreadsheet or workbook, downloading and extracting a PDF, fetching the INS
+  catalogue or a dimension, finding the environment ministry's workbooks, reading the
+  interior ministry's dataset list and pages. Phases are `&'static str`, so a progress
+  message is never built from portal text.
+- **Tests.** Over a real client and server, a 1.5 s call with a 200 ms heartbeat reports at
+  least three times before its result, with one token, rising progress and the phase the
+  tool set; a quick call reports nothing. Without the heartbeat the first test hears none;
+  without the phase in scope its message is the generic one.
+- **Documents.** `COMPATIBILITY.md` has a section on long calls (progress, cancellation and
+  the ten-minute deadline), and the README's troubleshooting table a row for a client that
+  gives up after a minute. Cancellation itself was already in place (CODE-07); MCP-09's
+  other half needed no change.
+
 ### Fixed — the counters move, and a portal that stops answering is noticed (CODE-09, TOOL-09)
 
 Three of the five process-wide counters — `upstream_retries`, `cache_hits`, `cache_misses` —

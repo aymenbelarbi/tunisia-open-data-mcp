@@ -64,6 +64,13 @@
 //! attempts: a call still retrying either after ten minutes is answered as
 //! unavailable, and the retry policy loses. Holding a client for fifteen minutes
 //! would be worse. What a client can rely on is an owner decision (#68).
+//!
+//! # Why a long call reports progress
+//!
+//! A client that sent a progress token is told every five seconds that its call is still
+//! running, and what it is doing, until the call is answered (MCP-09). The heartbeat is the
+//! fourth arm of the same race, never ready, and dropped with the rest when the call ends;
+//! why, and how a tool names its phase, is in [`crate::progress`].
 
 use std::time::Duration;
 
@@ -77,6 +84,7 @@ use tn_observability::{CallId, Metrics, Outcome, tool_call_span};
 use tracing::Instrument as _;
 
 use crate::error::{ToolErrorKind, ToolFailure};
+use crate::progress;
 
 /// Dispatch a tool call through `router`, recording timing and outcome and
 /// refusing a result that exceeds the response budget.
@@ -123,6 +131,49 @@ pub async fn dispatch_within<S>(
 where
     S: Send + Sync + 'static,
 {
+    let pacing = Pacing {
+        deadline,
+        ..Pacing::default()
+    };
+    dispatch_paced(server, metrics, router, context, pacing).await
+}
+
+/// How long a call may run, and how often it says it still is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pacing {
+    /// The longest a call runs before it is answered as too slow. [`TOOL_DEADLINE`].
+    pub deadline: Duration,
+    /// How often a running call that came with a progress token reports.
+    /// [`PROGRESS_EVERY`](crate::progress::PROGRESS_EVERY).
+    pub progress_every: Duration,
+}
+
+impl Default for Pacing {
+    fn default() -> Self {
+        Self {
+            deadline: TOOL_DEADLINE,
+            progress_every: crate::progress::PROGRESS_EVERY,
+        }
+    }
+}
+
+/// [`dispatch`] with its [`Pacing`] as a parameter, for tests that cannot wait for the
+/// real one.
+///
+/// # Errors
+///
+/// As [`dispatch`].
+pub async fn dispatch_paced<S>(
+    server: &str,
+    metrics: &Metrics,
+    router: &ToolRouter<S>,
+    context: ToolCallContext<'_, S>,
+    pacing: Pacing,
+) -> Result<CallToolResponse, ErrorData>
+where
+    S: Send + Sync + 'static,
+{
+    let deadline = pacing.deadline;
     let tool = context.name().to_owned();
     // Asked *before* dispatch, and used to keep unrecognised names out of the
     // metrics map — see `Metrics::record_call`. A caller looping over random
@@ -134,10 +185,22 @@ where
     let started = std::time::Instant::now();
 
     let cancelled = context.request_context.ct.clone();
+    // Taken before `context` is handed to the router, which consumes it.
+    let phase = progress::new_phase();
+    let heartbeat = progress::Heartbeat::for_call(
+        &context.request_context.peer,
+        context.request_context.meta.get_progress_token(),
+        &tool,
+        pacing.progress_every,
+        &phase,
+    );
     // `AssertUnwindSafe` is sound here because nothing observes the call's state
     // after a panic: the future is dropped, and the response is built fresh.
-    let call =
-        std::panic::AssertUnwindSafe(router.call(context).instrument(span.clone())).catch_unwind();
+    let call = std::panic::AssertUnwindSafe(progress::with_phase(
+        phase,
+        router.call(context).instrument(span.clone()),
+    ))
+    .catch_unwind();
     let mut withdrawn = false;
     let result = tokio::select! {
         // A client that has said it no longer wants the answer is not made to
@@ -154,6 +217,9 @@ where
         }
         () = tokio::time::sleep(deadline) => too_slow(&tool, deadline),
         caught = call => caught.unwrap_or_else(|payload| panicked(&tool, payload.as_ref(), &span)),
+        // Never ready: it reports until one of the arms above ends the call, and is
+        // dropped with the rest.
+        never = progress::Heartbeat::run(heartbeat) => match never {},
     };
     // Before the outcome is classified, so a refused oversize result is counted
     // as the tool error it becomes rather than as the success it was.

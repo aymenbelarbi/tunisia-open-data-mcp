@@ -147,6 +147,15 @@ mod bloat {
             Json("finished".to_owned())
         }
 
+        /// A call slow enough to be heard from: it says what it is doing, then takes a
+        /// second and a half, against the 200 ms heartbeat below.
+        #[tool(name = "take_a_while", description = "Sleeps a second and a half.")]
+        pub(crate) async fn take_a_while(&self) -> Json<String> {
+            tn_mcp_common::progress::phase("standing in for a download");
+            tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+            Json("finished".to_owned())
+        }
+
         /// A tool with a bug in it: it panics, as a parser on a hostile file can.
         #[tool(name = "panic_on_purpose", description = "Panics.")]
         pub(crate) async fn panic_on_purpose(&self) -> Json<String> {
@@ -171,19 +180,29 @@ mod bloat {
         ) -> Result<rmcp::model::CallToolResponse, rmcp::ErrorData> {
             // One second rather than ten minutes, so the deadline test runs in one. The
             // tool the client cancels gets a minute, far past the test's window, so only
-            // the cancellation can explain its call being dropped.
-            let deadline = if request.name == "wait_to_be_cancelled" {
+            // the cancellation can explain its call being dropped; so does the slow call
+            // that reports progress, which has to finish.
+            let deadline = if matches!(
+                request.name.as_ref(),
+                "wait_to_be_cancelled" | "take_a_while"
+            ) {
                 std::time::Duration::from_secs(60)
             } else {
                 std::time::Duration::from_secs(1)
             };
+            // Every 200 ms rather than every five seconds, so a call of a second and a
+            // half is heard from several times.
+            let pacing = tn_mcp_common::Pacing {
+                deadline,
+                progress_every: std::time::Duration::from_millis(200),
+            };
             let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
-            tn_mcp_common::dispatch_within(
+            tn_mcp_common::dispatch_paced(
                 "tn-bloat",
                 &self.metrics,
                 &self.tool_router,
                 call,
-                deadline,
+                pacing,
             )
             .await
         }
@@ -294,6 +313,111 @@ async fn a_call_past_its_deadline_is_answered_and_stopped() {
         "the call was answered but its work kept running"
     );
     assert_eq!(stats(&metrics, "outlast_the_deadline").tool_errors, 1);
+
+    client.cancel().await.ok();
+}
+
+/// A client that keeps every `notifications/progress` it is sent.
+#[derive(Debug, Clone, Default)]
+struct HearsProgress {
+    heard: Arc<std::sync::Mutex<Vec<rmcp::model::ProgressNotificationParam>>>,
+}
+
+impl rmcp::ClientHandler for HearsProgress {
+    async fn on_progress(
+        &self,
+        params: rmcp::model::ProgressNotificationParam,
+        _context: rmcp::service::NotificationContext<RoleClient>,
+    ) {
+        self.heard.lock().expect("not poisoned").push(params);
+    }
+}
+
+/// A client of the oversize-result server that listens for progress.
+async fn connect_listening(
+    metrics: Arc<Metrics>,
+    client: HearsProgress,
+) -> RunningService<RoleClient, HearsProgress> {
+    let (server_io, client_io) = tokio::io::duplex(64 * 1024);
+    let server = bloat::Bloat::new(metrics);
+    tokio::spawn(async move {
+        if let Ok(running) = server.serve(server_io).await {
+            let _ = running.waiting().await;
+        }
+    });
+    client.serve(client_io).await.expect("client handshake")
+}
+
+/// A call that runs a while tells a client that asked for progress that it is still
+/// running, and what it is doing (MCP-09).
+///
+/// rmcp's client puts a progress token on every request, so this one asked. The heartbeat
+/// is every 200 ms here and the call takes 1.5 s: before MCP-09 nothing at all arrived
+/// before the result, and a client with a request timeout gave up on calls that were
+/// working.
+#[tokio::test]
+async fn a_long_call_reports_progress_before_its_result() {
+    let metrics = Arc::new(Metrics::new());
+    let listener = HearsProgress::default();
+    let heard = Arc::clone(&listener.heard);
+    let client = connect_listening(Arc::clone(&metrics), listener).await;
+
+    let result = client
+        .call_tool(CallToolRequestParams::new("take_a_while"))
+        .await
+        .expect("dispatches");
+    assert_ne!(result.is_error, Some(true));
+    // Notifications and the response travel the same pipe in order, so everything sent
+    // before the result has been handled by the time it is read; this is the copy as it
+    // stood then.
+    let heard = heard.lock().expect("not poisoned").clone();
+
+    assert!(
+        heard.len() >= 3,
+        "a 1.5 s call with a 200 ms heartbeat sent {} progress notifications",
+        heard.len()
+    );
+    let first = heard.first().expect("counted above");
+    let token = &first.progress_token;
+    assert!(
+        heard.iter().all(|n| &n.progress_token == token),
+        "every notification names the request it is about: {heard:?}"
+    );
+    assert!(
+        heard
+            .iter()
+            .zip(heard.iter().skip(1))
+            .all(|(before, after)| after.progress > before.progress),
+        "progress only goes up: {heard:?}"
+    );
+    let message = first.message.as_deref().unwrap_or_default();
+    assert!(
+        message.starts_with("standing in for a download"),
+        "the message is the phase the tool set: {message:?}"
+    );
+
+    client.cancel().await.ok();
+}
+
+/// The control: a call that ends before the first heartbeat sends nothing.
+#[tokio::test]
+async fn a_quick_call_sends_no_progress() {
+    let metrics = Arc::new(Metrics::new());
+    let listener = HearsProgress::default();
+    let heard = Arc::clone(&listener.heard);
+    let client = connect_listening(Arc::clone(&metrics), listener).await;
+
+    let result = client
+        .call_tool(CallToolRequestParams::new("return_a_little"))
+        .await
+        .expect("dispatches");
+    assert_ne!(result.is_error, Some(true));
+    // Long enough for a heartbeat that outlived its call to be heard.
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    assert!(
+        heard.lock().expect("not poisoned").is_empty(),
+        "a call that had already answered went on reporting progress"
+    );
 
     client.cancel().await.ok();
 }

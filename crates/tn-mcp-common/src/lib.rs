@@ -64,6 +64,7 @@ pub mod error;
 pub mod id;
 pub mod instrument;
 pub mod portable;
+pub mod progress;
 
 mod envelope;
 mod identity;
@@ -76,7 +77,7 @@ pub use envelope::{Caveat, Provenance, ResultEnvelope, truncate};
 pub use error::{ToolErrorKind, ToolFailure, cache_key, describe_with_causes};
 pub use id::{DocumentId, DocumentKind};
 pub use identity::ServerIdentity;
-pub use instrument::{TOOL_DEADLINE, dispatch, dispatch_within};
+pub use instrument::{Pacing, TOOL_DEADLINE, dispatch, dispatch_paced, dispatch_within};
 pub use portable::portable;
 pub use text::{accent_variants, fold, text_caveats};
 pub use window::{Window, documented, next_offset};
