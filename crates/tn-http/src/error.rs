@@ -197,6 +197,26 @@ impl HttpError {
         )
     }
 
+    /// Whether this failure means the portal did not serve the request: it could not be
+    /// reached, kept answering with server errors or "too many requests" past the retries,
+    /// or presented a certificate this client will not accept.
+    ///
+    /// What `upstream_failures` counts. Not a 4xx, which is the portal answering that the
+    /// request was wrong — a dataset id a model guessed, a filter on a column that does
+    /// not exist — and not a redirect this client refused or a response too large to
+    /// take: in each of those the portal served, and an operator reading the counter as
+    /// "portals failing" would be misled by them.
+    #[must_use]
+    pub fn is_portal_failure(&self) -> bool {
+        matches!(
+            self,
+            Self::Transport { .. }
+                | Self::UpstreamServerError { .. }
+                | Self::RateLimited { .. }
+                | Self::CertificateRejected { .. }
+        )
+    }
+
     /// Read a request failure as a certificate rejection, if that is what it is.
     ///
     /// # Why this digs through the error chain instead of matching a string

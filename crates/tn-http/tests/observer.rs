@@ -147,3 +147,58 @@ async fn the_clients_own_refusal_is_not_blamed_on_the_portal() {
     );
     assert!(told.0.lock().unwrap().is_empty());
 }
+
+const NOT_FOUND: &str = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+
+#[tokio::test]
+async fn an_answer_the_caller_was_wrong_to_ask_for_is_not_a_portal_failure() {
+    // A review finding on CODE-09: every request that gave up was counted in
+    // `upstream_failures`, so a model guessing dataset ids made a healthy portal read on
+    // `/readyz` as one failing. The observer is still told — the portal answered, and a
+    // watcher for silence needs to know that — but the counter is not moved.
+    let url = serve(vec![NOT_FOUND]).await;
+    let told = Arc::new(Told::default());
+    let metrics = Arc::new(Metrics::new());
+    let observers = Observers::new()
+        .with(told.clone())
+        .with(metrics.clone() as Arc<dyn TransportObserver>);
+
+    let result = client(Arc::new(observers), 3).get_bytes(&url).await;
+    assert!(
+        matches!(
+            result,
+            Err(HttpError::UpstreamClientError { status: 404, .. })
+        ),
+        "{result:?}"
+    );
+    assert_eq!(*told.0.lock().unwrap(), ["gave up on 127.0.0.1"]);
+    let counted = metrics.snapshot();
+    assert_eq!(
+        (counted.upstream_retries, counted.upstream_failures),
+        (0, 0)
+    );
+}
+
+#[tokio::test]
+async fn a_refused_redirect_is_not_retried_or_counted_as_a_failing_portal() {
+    // The portal answered, with a redirect this client will not follow. Retrying asks
+    // the same question and gets the same redirect.
+    let url = serve(vec![
+        "HTTP/1.1 302 Found\r\nLocation: http://192.0.2.1/elsewhere\r\nContent-Length: 0\r\n\
+         Connection: close\r\n\r\n",
+    ])
+    .await;
+    let told = Arc::new(Told::default());
+    let metrics = Arc::new(Metrics::new());
+    let observers = Observers::new()
+        .with(told.clone())
+        .with(metrics.clone() as Arc<dyn TransportObserver>);
+
+    let result = client(Arc::new(observers), 3).get_bytes(&url).await;
+    assert!(
+        matches!(result, Err(HttpError::RedirectedOffAllowlist { .. })),
+        "{result:?}"
+    );
+    assert_eq!(*told.0.lock().unwrap(), ["gave up on 127.0.0.1"]);
+    assert_eq!(metrics.snapshot().upstream_failures, 0);
+}

@@ -852,8 +852,14 @@ impl CkanMcpServer {
         // portals still answer, which is this family's rule everywhere else.
         // The contract leaves no field to say which portal was left out, so it
         // is said in the log.
-        for (profile, reason) in &missed {
-            tracing::info!(portal = %profile.id, reason, "search went on without a portal");
+        for (profile, why) in &missed {
+            tracing::info!(portal = %profile.id, reason = %why, "search went on without a portal");
+            // Cut off before its client could give up, so its client will never say it
+            // got no answer: said here instead, or a portal that only `search` asks is
+            // never noticed to have stopped.
+            if let Missed::OutOfTime(waited) = why {
+                self.registry.went_unanswered(profile.id, *waited);
+            }
         }
 
         let mut results = Vec::new();
@@ -1128,12 +1134,30 @@ const FIRST_CHECKS_WAIT: std::time::Duration = std::time::Duration::from_secs(3)
 /// retrying, which is the only kind that takes longer.
 const SEARCH_BUDGET: std::time::Duration = std::time::Duration::from_secs(20);
 
+/// Why a job in [`each_within`] has no answer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Missed {
+    /// It ended with this error.
+    Failed(String),
+    /// It was still waiting when the budget ran out, and was dropped.
+    OutOfTime(std::time::Duration),
+}
+
+impl std::fmt::Display for Missed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Failed(reason) => f.write_str(reason),
+            Self::OutOfTime(budget) => write!(f, "no answer within {} s", budget.as_secs()),
+        }
+    }
+}
+
 /// Run every job at once, each under `budget`, and split what answered in time
 /// from what did not, keeping the order given.
 async fn each_within<K, T, E, F>(
     jobs: Vec<(K, F)>,
     budget: std::time::Duration,
-) -> (Vec<(K, T)>, Vec<(K, String)>)
+) -> (Vec<(K, T)>, Vec<(K, Missed)>)
 where
     F: std::future::Future<Output = Result<T, E>>,
     E: std::fmt::Display,
@@ -1149,8 +1173,8 @@ where
     for (key, outcome) in outcomes {
         match outcome {
             Ok(Ok(value)) => answered.push((key, value)),
-            Ok(Err(e)) => missed.push((key, e.to_string())),
-            Err(_) => missed.push((key, format!("no answer within {} s", budget.as_secs()))),
+            Ok(Err(e)) => missed.push((key, Missed::Failed(e.to_string()))),
+            Err(_) => missed.push((key, Missed::OutOfTime(budget))),
         }
     }
     (answered, missed)
@@ -1744,6 +1768,69 @@ mod tests {
         );
     }
 
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_portal_that_never_answers_search_is_marked_unavailable() {
+        // A review finding on TOOL-09. `search` drops a portal at its budget, long
+        // before the portal's client gives up, so the client never reported it and
+        // the stop-answering watcher never heard. A client that only searched got
+        // every search held for the budget, for ever.
+        let silent = fake_portal(None).await;
+        let answering = fake_portal(Some(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_search_rows1.json"
+        )))
+        .await;
+        let clients = [
+            (PortalId::DataGovTn, loopback_client(&answering)),
+            (PortalId::Agridata, loopback_client(&silent)),
+        ]
+        .into_iter()
+        .collect();
+        let registry = Arc::new(PortalRegistry::start_with(
+            &[PortalId::DataGovTn, PortalId::Agridata],
+            Arc::new(Prepared(clients)),
+            crate::registry::Watchers::default(),
+            false,
+        ));
+        crate::registry::tests::settle(&registry).await;
+        let mut server = CkanMcpServer::new("test", Arc::clone(&registry));
+        let budget = std::time::Duration::from_millis(300);
+        server.search_budget = budget;
+        let search = || {
+            server.search(Parameters(DeepSearchArgs {
+                query: "eau".to_owned(),
+            }))
+        };
+
+        for _ in 0..crate::registry::STOPPED_AFTER {
+            let Json(hits) = search().await.expect("search answers");
+            assert!(!hits.results.is_empty(), "the answering portal was dropped");
+        }
+
+        let agridata = registry
+            .snapshot()
+            .into_iter()
+            .find(|portal| portal.profile.id == PortalId::Agridata)
+            .expect("configured");
+        let reason = match &agridata.status {
+            crate::registry::PortalStatus::Unavailable(reason) => reason.clone(),
+            other => format!("still {other:?}"),
+        };
+        assert!(
+            reason.contains("stopped answering") && reason.contains("abandoned"),
+            "a portal that never answered {} searches: {reason}",
+            crate::registry::STOPPED_AFTER
+        );
+
+        // And the next search does not wait for it.
+        let asked = std::time::Instant::now();
+        search().await.expect("search answers");
+        assert!(
+            asked.elapsed() < budget,
+            "a portal marked unavailable still held the search: {:?}",
+            asked.elapsed()
+        );
+    }
+
     #[tokio::test(start_paused = true)]
     async fn one_hanging_portal_costs_search_its_budget_not_more() {
         // TOOL-09. The portals are asked together and each is cut off at the
@@ -1781,9 +1868,13 @@ mod tests {
         assert_eq!(
             missed,
             [
-                ("hangs", "no answer within 20 s".to_owned()),
-                ("refuses", "connection refused".to_owned()),
+                ("hangs", Missed::OutOfTime(SEARCH_BUDGET)),
+                ("refuses", Missed::Failed("connection refused".to_owned())),
             ]
+        );
+        assert_eq!(
+            missed.first().map(|(_, why)| why.to_string()).as_deref(),
+            Some("no answer within 20 s")
         );
     }
 }

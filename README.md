@@ -953,8 +953,9 @@ the refusal never mentions hostnames. `/readyz` still answers and the log stays 
 it reads exactly like a routing problem.
 
 **`/readyz` is also the place to watch a running deployment.** Besides each portal's status
-and when it was last checked, it carries the process's counters: calls by outcome, requests
-to the portals that were retried or failed, and cache hits, misses and stale answers. The
+and when it was last checked, it carries the process's counters: calls by outcome, retries
+of requests to the portals and requests they did not serve, and cache hits, misses and stale
+answers. The
 fields and what a rising one means are in
 [`DEPLOYMENT.md`](docs/04-ops-reference/DEPLOYMENT.md#endpoints) and
 [`OBSERVABILITY.md`](docs/04-ops-reference/OBSERVABILITY.md#metrics).
@@ -984,7 +985,7 @@ deprecated upstream and deliberately not implemented.
 | Tools appear but every call fails | No network, or a proxy is in the way | Ask "which portals can you reach?" — `list_portals` reports each portal's live status, and for one that is `unavailable`, the reason. In the first minute after launch a failing portal may still show `connecting`, with no reason yet |
 | A call says a portal "has not answered yet", or `list_portals` shows it `connecting` | Portals are checked in the background after launch, and this one has not answered its first check: it is slow, or failing and retrying | Ask again in a minute. A call gives a portal's first check ten seconds before saying so; the reason it failed, once its check gives up, is in `list_portals` and in the log |
 | One portal is always unavailable | That portal is genuinely down; several are flaky | Use `tn-opendata-mcp`, which can often answer from the national catalog instead. No restart is needed when it comes back: an unavailable portal is checked again every five minutes, and by the first call that needs it after that |
-| A portal that was working turns `unavailable` mid-session, and `list_portals` says it "stopped answering" | Three requests to it in a row failed after their retries: the connection failed, timed out, or the portal answered with a server error. Refusals such as "not found" do not count | Nothing to do. It is checked again five minutes later, like any unavailable portal, and used again once it answers |
+| A portal that was working turns `unavailable` mid-session, and `list_portals` says it "stopped answering" | Three requests to it in a row got no answer: each failed after its retries (the connection failed, timed out, or the portal answered with a server error), or a search gave up waiting for it. Any answer in between, even "not found", starts the count again | Nothing to do. It is checked again five minutes later, like any unavailable portal, and used again once it answers |
 | A search returns nothing for an obvious term | Titles are in French and Arabic | Try the French term (`sites archéologiques`, not `archaeological sites`) |
 | `query_tabular_dataset` says the resource isn't queryable | Normal — only 3.7% of the national catalog is | Use `read_tabular_resource` on the same `resource_id` |
 | A PDF resource cannot be read | It is a scan — a photograph of a page, with no text layer. `read_pdf_resource` refuses it rather than returning empty | None: extracting text from an image needs OCR, which is not implemented. Most national-catalog PDFs *do* have a text layer (23 of 35 sampled on 2026-12-07), so try another resource |

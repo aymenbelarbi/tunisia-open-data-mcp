@@ -160,10 +160,14 @@ restarted.
 The body also carries the process-wide counters from
 [`OBSERVABILITY.md`](OBSERVABILITY.md#metrics), as they stand when the probe asks: `calls`
 by outcome, `upstream` (`retries`, `failures`) and `cache` (`hits`, `misses`,
-`stale_served`, `incomplete_refreshes`). A rising `upstream.failures` with every portal
-reported available is a portal failing calls between its checks; a portal that fails three
-requests in a row is marked unavailable for that reason, and checked again five minutes
-later.
+`stale_served`, `incomplete_refreshes`). `upstream.failures` counts requests a portal did
+not serve — unreachable, server errors or rate limiting past the retries, a refused
+certificate — and not a 404 for an id a model guessed, which is the portal answering. A
+rising count with every portal reported available is a portal failing calls between its
+checks. A portal with three requests in a row that got no answer, and no answer between
+them, is marked unavailable for that reason and checked again five minutes later.
+`upstream.retries` counts retries, not requests: one answered on its fourth attempt adds
+three.
 
 ### Token rotation
 

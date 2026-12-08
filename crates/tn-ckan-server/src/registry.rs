@@ -41,13 +41,14 @@
 //! # A portal that stops answering
 //!
 //! Each portal's client reports its requests to a [`Silence`] watcher through
-//! `tn-http`'s transport observer. [`STOPPED_AFTER`] requests in a row that fail
-//! for good — their retries spent on timeouts, refused connections or 5xx
-//! answers — mark the portal unavailable, with the last failure as the reason,
-//! and it is checked again like any other. One answered request resets the
-//! count. Until 2026-12-08 a portal that answered its check and then stopped
-//! stayed available for the life of the process, and every call to it waited
-//! out its retries.
+//! `tn-http`'s transport observer. [`STOPPED_AFTER`] requests in a row that got no
+//! answer — their retries spent on timeouts, refused connections or 5xx answers,
+//! or cut off by `search` at its own budget through
+//! [`PortalRegistry::went_unanswered`] — mark the portal unavailable, with the last
+//! failure and its cause as the reason, and it is checked again like any other.
+//! Any answer between them, a 404 included, starts the count again. Until
+//! 2026-12-08 a portal that answered its check and then stopped stayed available
+//! for the life of the process, and every call to it waited out its retries.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -100,9 +101,10 @@ const CHECK_BUDGET: Duration = Duration::from_secs(10 * 60);
 /// marked unavailable.
 ///
 /// "For good" is after the client's retries, and only for failures that mean the
-/// portal did not answer: a transport failure, or a 5xx that outlasted its retries. A
-/// 404, a malformed body or a refused host came from a portal that answered, and
-/// resets nothing and counts nothing. An answer of any kind resets the count.
+/// portal did not answer: a transport failure, a 5xx that outlasted its retries, or a
+/// request a tool abandoned at its own budget. An answer of any kind starts the count
+/// again: a success, and equally a 404, a 409, a redirect this client refused or a
+/// body over its cap, each of which came from a portal that answered.
 ///
 /// Three: one failed request is a flaky afternoon on these portals, and each one
 /// that fails has already spent its five attempts. Three in a row, with nothing
@@ -212,11 +214,13 @@ struct Checker {
 
 /// Watches one portal's client for a portal that has stopped answering.
 ///
-/// Counts requests that failed for good — [`HttpError::Transport`] or
-/// [`HttpError::UpstreamServerError`], after their retries — with nothing answered
-/// between them. At [`STOPPED_AFTER`] it marks the portal unavailable. Other
-/// failures are not silence: a 404, an off-allowlist host or a malformed body all
-/// came from a portal that answered.
+/// Counts requests that got no answer — a [`HttpError::Transport`] or
+/// [`HttpError::UpstreamServerError`] after their retries, or a request a tool
+/// abandoned at its own budget (see [`PortalRegistry::went_unanswered`]) — with
+/// nothing answered between them. At [`STOPPED_AFTER`] it marks the portal
+/// unavailable. Any other failure came from a portal that answered — a 404, a 409, a
+/// redirect this client refused, a body over its cap — and resets the count, as a
+/// success does.
 ///
 /// Holds the slot weakly, so a client outliving its registry flips nothing.
 #[derive(Debug)]
@@ -225,18 +229,22 @@ struct Silence {
     in_a_row: std::sync::atomic::AtomicU32,
 }
 
-impl TransportObserver for Silence {
-    fn answered(&self, _host: &str) {
+impl Silence {
+    fn new(slot: &Arc<Slot>) -> Self {
+        Self {
+            slot: Arc::downgrade(slot),
+            in_a_row: std::sync::atomic::AtomicU32::new(0),
+        }
+    }
+
+    /// The portal answered something: whatever was counted is not a run any more.
+    fn heard(&self) {
         self.in_a_row.store(0, std::sync::atomic::Ordering::Relaxed);
     }
 
-    fn gave_up(&self, _host: &str, error: &HttpError) {
-        if !matches!(
-            error,
-            HttpError::Transport { .. } | HttpError::UpstreamServerError { .. }
-        ) {
-            return;
-        }
+    /// One more request without an answer; `last` says how it ended, completing "the
+    /// last …". At [`STOPPED_AFTER`] in a row, the portal is marked unavailable.
+    fn unanswered(&self, last: &str) {
         let in_a_row = self
             .in_a_row
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
@@ -244,13 +252,12 @@ impl TransportObserver for Silence {
         if in_a_row < STOPPED_AFTER {
             return;
         }
-        self.in_a_row.store(0, std::sync::atomic::Ordering::Relaxed);
+        self.heard();
         let Some(slot) = self.slot.upgrade() else {
             return;
         };
         let reason = format!(
-            "stopped answering: {in_a_row} requests in a row failed after their retries, \
-             the last with {error}"
+            "stopped answering: {in_a_row} requests in a row got no answer, the last {last}"
         );
         let flipped = slot.live.send_if_modified(|live| {
             // Only an available portal can stop answering; one already being
@@ -260,6 +267,7 @@ impl TransportObserver for Silence {
             }
             live.status = PortalStatus::Unavailable(reason.clone());
             live.client = None;
+            live.silence = None;
             live.checked_at = Some(SystemClock.now_unix());
             live.finished = Instant::now();
             true
@@ -270,6 +278,27 @@ impl TransportObserver for Silence {
                 reason,
                 "portal unavailable: it stopped answering; checking again in five minutes"
             );
+        }
+    }
+}
+
+impl TransportObserver for Silence {
+    fn answered(&self, _host: &str) {
+        self.heard();
+    }
+
+    fn gave_up(&self, _host: &str, error: &HttpError) {
+        if matches!(
+            error,
+            HttpError::Transport { .. } | HttpError::UpstreamServerError { .. }
+        ) {
+            // With its causes: "transport failure contacting X after 5 attempt(s)"
+            // alone does not say whether that was a timeout, a refusal or DNS, and
+            // the operator reading this reason has nothing else to go on.
+            let cause = tn_mcp_common::describe_with_causes(error);
+            self.unanswered(&format!("failed after its retries: {cause}"));
+        } else {
+            self.heard();
         }
     }
 }
@@ -287,6 +316,9 @@ struct Live {
     status: PortalStatus,
     /// Present exactly when `status` is `Available`.
     client: Option<Arc<CkanClient>>,
+    /// The watcher `client` reports to, so a request abandoned before its client gave
+    /// up can be counted too. Present exactly when `client` is.
+    silence: Option<Arc<Silence>>,
     /// When the last check finished, Unix seconds.
     checked_at: Option<u64>,
     /// Whether a check is running now.
@@ -306,6 +338,7 @@ impl Slot {
             live: watch::Sender::new(Live {
                 status: PortalStatus::Connecting,
                 client: None,
+                silence: None,
                 checked_at: None,
                 checking: true,
                 started: now,
@@ -382,13 +415,11 @@ async fn check(slot: Arc<Slot>, checker: Checker) {
 
     // The client this check builds reports to the server's counters, if any, and
     // to a watcher of its own for this portal falling silent.
-    let silence: Arc<dyn TransportObserver> = Arc::new(Silence {
-        slot: Arc::downgrade(&slot),
-        in_a_row: std::sync::atomic::AtomicU32::new(0),
-    });
+    let silence = Arc::new(Silence::new(&slot));
+    let watching: Arc<dyn TransportObserver> = Arc::clone(&silence) as Arc<dyn TransportObserver>;
     let observer: Arc<dyn TransportObserver> = match &checker.watchers.transport {
-        Some(transport) => Arc::new(Observers::new().with(Arc::clone(transport)).with(silence)),
-        None => silence,
+        Some(transport) => Arc::new(Observers::new().with(Arc::clone(transport)).with(watching)),
+        None => watching,
     };
     let outcome = tokio::time::timeout(
         CHECK_BUDGET,
@@ -413,6 +444,7 @@ async fn check(slot: Arc<Slot>, checker: Checker) {
                     PortalStatus::Available(Box::new(capabilities.clone())),
                 );
                 live.client = Some(Arc::new(client));
+                live.silence = Some(Arc::clone(&silence));
                 live.checked_at = Some(checked_at);
                 live.checking = false;
                 live.finished = Instant::now();
@@ -442,6 +474,7 @@ async fn check(slot: Arc<Slot>, checker: Checker) {
                 previous =
                     std::mem::replace(&mut live.status, PortalStatus::Unavailable(reason.clone()));
                 live.client = None;
+                live.silence = None;
                 live.checked_at = Some(checked_at);
                 live.checking = false;
                 live.finished = Instant::now();
@@ -685,6 +718,33 @@ impl PortalRegistry {
             .values()
             .filter(|slot| slot.live.borrow().status.is_available())
             .count()
+    }
+
+    /// Count a request to `id` that a tool abandoned, after `waited`, before it was
+    /// answered, towards marking the portal as one that has stopped answering.
+    ///
+    /// For a tool with a budget of its own. `search` asks every portal at once and gives
+    /// each twenty seconds; a portal that accepts the connection and never answers is cut
+    /// off there, long before its client's retries run out, and the client never reports
+    /// a failure. Before this, a client that only searched never got such a portal marked
+    /// unavailable, and every search waited out its budget for it. Counted like a request
+    /// that failed after its retries, against the same [`STOPPED_AFTER`], and reset by the
+    /// same answers.
+    ///
+    /// Does nothing for a portal that is not available: there is no client to count for.
+    pub fn went_unanswered(&self, id: PortalId, waited: Duration) {
+        let Some(slot) = self.slots.get(&id) else {
+            return;
+        };
+        // Cloned out first: counting can mark the slot unavailable, which writes to the
+        // channel this borrow reads.
+        let silence = slot.live.borrow().silence.clone();
+        if let Some(silence) = silence {
+            silence.unanswered(&format!(
+                "was abandoned after {} s without an answer",
+                waited.as_secs()
+            ));
+        }
     }
 
     /// The client for a portal.
@@ -965,6 +1025,7 @@ pub(crate) mod tests {
                     live: watch::Sender::new(Live {
                         status,
                         client: None,
+                        silence: None,
                         checked_at: Some(0),
                         checking: false,
                         started: now,
@@ -1258,14 +1319,19 @@ pub(crate) mod tests {
     fn claiming_a_check_is_atomic_across_threads() {
         // The other concurrency test runs on one thread, where no check-then-set
         // could interleave. Here eight threads claim at once, released together.
-        let long_ago = Instant::now()
-            .checked_sub(RECHECK_EVERY * 2)
-            .expect("the clock goes back ten minutes");
+        //
+        // The claims are made ten minutes in the future rather than the check ten
+        // minutes in the past: on Windows `Instant` counts from boot, and a CI runner
+        // booted less than ten minutes ago cannot go back that far. That failed `main`
+        // on 2026-12-08.
+        let long_ago = Instant::now();
+        let due = long_ago + RECHECK_EVERY * 2;
         let slot = Arc::new(Slot {
             profile: PortalProfile::of(PortalId::Transport),
             live: watch::Sender::new(Live {
                 status: PortalStatus::Unavailable("connection refused".to_owned()),
                 client: None,
+                silence: None,
                 checked_at: Some(0),
                 checking: false,
                 started: long_ago,
@@ -1279,7 +1345,7 @@ pub(crate) mod tests {
                 let start = Arc::clone(&start);
                 std::thread::spawn(move || {
                     start.wait();
-                    slot.claim_check_if_due(Instant::now())
+                    slot.claim_check_if_due(due)
                 })
             })
             .collect();
@@ -1377,6 +1443,104 @@ pub(crate) mod tests {
             );
         }
         assert!(reg.snapshot()[0].status.is_available());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_answer_between_failures_breaks_the_run() {
+        // A review finding: a 404 is the portal answering, so it ends a run of
+        // failures as a success does. It used to leave the count where it was, and
+        // timeout, 404, timeout, 409, timeout marked a portal that had answered twice
+        // as one that had stopped.
+        let connector = Scripted::new(&[Outcome::Up]);
+        let reg = scripted(&[PortalId::Agridata], &connector, false);
+        settle(&reg).await;
+        let client = connector.observer();
+        let not_found = HttpError::UpstreamClientError {
+            host: "catalog.agridata.tn".to_owned(),
+            status: 404,
+            body_excerpt: String::new(),
+        };
+
+        for _ in 0..STOPPED_AFTER * 2 {
+            for _ in 1..STOPPED_AFTER {
+                client.gave_up("catalog.agridata.tn", &timed_out());
+            }
+            client.gave_up("catalog.agridata.tn", &not_found);
+        }
+        assert!(reg.snapshot()[0].status.is_available());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_request_abandoned_unanswered_counts_like_one_that_failed() {
+        // `search` cuts a portal off at its budget, before the client gives up, so the
+        // registry is told directly; both kinds of silence make one run.
+        let connector = Scripted::new(&[Outcome::Up]);
+        let reg = scripted(&[PortalId::Agridata], &connector, false);
+        settle(&reg).await;
+        let client = connector.observer();
+
+        reg.went_unanswered(PortalId::Agridata, Duration::from_secs(20));
+        client.gave_up("catalog.agridata.tn", &timed_out());
+        assert!(reg.snapshot()[0].status.is_available());
+        reg.went_unanswered(PortalId::Agridata, Duration::from_secs(20));
+
+        let PortalStatus::Unavailable(reason) = &reg.snapshot()[0].status else {
+            panic!("three requests in a row without an answer left the portal available");
+        };
+        assert!(
+            reason.contains("stopped answering") && reason.contains("abandoned after 20 s"),
+            "{reason}"
+        );
+        // Unknown and unavailable portals are ignored rather than counted.
+        reg.went_unanswered(PortalId::Transport, Duration::from_secs(20));
+        reg.went_unanswered(PortalId::Agridata, Duration::from_secs(20));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_reason_says_what_the_last_failure_was_underneath() {
+        // A review finding: `HttpError::Transport`'s message names the host and the
+        // attempts, and its cause — the timeout, the refusal — is in its source.
+        // A real one, from a real refused connection: the cause is a `reqwest` error,
+        // which nothing outside `reqwest` can build.
+        let closed = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let url = url::Url::parse(&format!("http://{}/", closed.local_addr().expect("addr")))
+            .expect("url");
+        drop(closed);
+        let refused = tn_http::PortalClient::with_profile(
+            tn_http::TlsProfile::PlaintextHttp,
+            tn_http::HostAllowlist::from_hosts(["127.0.0.1"]),
+            tn_http::PortalClientConfig {
+                retry: tn_http::RetryPolicy {
+                    max_attempts: 1,
+                    ..tn_http::RetryPolicy::default()
+                },
+                ..tn_http::PortalClientConfig::default()
+            },
+        )
+        .expect("client")
+        .get_bytes(&url)
+        .await
+        .expect_err("nothing listens there");
+        assert!(matches!(refused, HttpError::Transport { .. }), "{refused}");
+
+        let connector = Scripted::new(&[Outcome::Up]);
+        let reg = scripted(&[PortalId::Agridata], &connector, false);
+        settle(&reg).await;
+        let client = connector.observer();
+        for _ in 0..STOPPED_AFTER {
+            client.gave_up("127.0.0.1", &refused);
+        }
+        let PortalStatus::Unavailable(reason) = &reg.snapshot()[0].status else {
+            panic!("not marked unavailable");
+        };
+        let top = refused.to_string();
+        let after_top = reason.find(&top).map_or(0, |at| at + top.len());
+        assert!(
+            reason.len() > after_top + 2,
+            "the reason stops at the top-level message, without its cause: {reason}"
+        );
     }
 
     #[tokio::test(start_paused = true)]

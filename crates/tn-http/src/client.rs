@@ -432,10 +432,11 @@ impl PortalClient {
         };
 
         let response = request.send().await.map_err(|source| {
-            // A redirect refused by the allowlist policy is our decision, not the
-            // portal's failure. Reported as itself so a caller can tell "this portal
-            // tried to send us somewhere we do not go" from "this portal is down" —
-            // and so it is not retried, because retrying will refuse it again.
+            // A redirect refused by the redirect policy — off the allowlist, or into
+            // plain HTTP — is our decision, not the portal's failure. Reported as itself
+            // so a caller can tell "this portal tried to send us somewhere we do not go"
+            // from "this portal is down", and so it is not retried, because retrying
+            // will refuse it again.
             if let Some(refusal) = source
                 .is_redirect()
                 .then(|| redirect_refusal(&source))
@@ -566,23 +567,36 @@ impl PortalClient {
     }
 }
 
-/// Recover the allowlist refusal a redirect policy raised, if that is what happened.
+/// Recover the refusal a redirect policy raised, if that is what happened.
 ///
 /// `reqwest` wraps whatever the policy returned, so the variant is one level down the
 /// error chain. Downcast rather than match on the formatted text, for the reason
 /// `HttpError::certificate_rejection` gives at length: a string match stops working the
 /// day the wrapper is reworded, and starts matching the day a portal serves a body that
 /// happens to contain the word.
+///
+/// Both of the policy's refusals. Until 2026-12-08 only the allowlist one was recovered,
+/// so a redirect from HTTPS into plain HTTP came back as `Transport`: retried four more
+/// times against a portal that would only redirect again, reported as a portal that
+/// could not be reached, and counted towards marking it as one that had stopped
+/// answering.
 fn redirect_refusal(source: &reqwest::Error) -> Option<HttpError> {
     let mut next: Option<&(dyn std::error::Error + 'static)> = std::error::Error::source(source);
     while let Some(err) = next {
-        if let Some(HttpError::RedirectedOffAllowlist { from, to }) =
-            err.downcast_ref::<HttpError>()
-        {
-            return Some(HttpError::RedirectedOffAllowlist {
-                from: from.clone(),
-                to: to.clone(),
-            });
+        match err.downcast_ref::<HttpError>() {
+            Some(HttpError::RedirectedOffAllowlist { from, to }) => {
+                return Some(HttpError::RedirectedOffAllowlist {
+                    from: from.clone(),
+                    to: to.clone(),
+                });
+            }
+            Some(HttpError::RedirectDowngradedToPlaintext { from, to }) => {
+                return Some(HttpError::RedirectDowngradedToPlaintext {
+                    from: from.clone(),
+                    to: to.clone(),
+                });
+            }
+            _ => {}
         }
         next = std::error::Error::source(err);
     }
@@ -770,6 +784,87 @@ mod limiter_tests {
         )
         .expect("client builds");
         assert!(!Arc::ptr_eq(&shared.limiter, &own.limiter));
+    }
+}
+
+#[cfg(test)]
+mod redirect_tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+
+    /// What `reqwest` returns when a redirect policy refuses a hop with `refusal`.
+    ///
+    /// A downgrade can only be refused on a redirect from HTTPS, and a loopback HTTPS
+    /// server would need a certificate this client trusts. The policy is what decides;
+    /// what is under test is that the refusal is recovered from the `reqwest` error it
+    /// comes back wrapped in, so a plain-HTTP redirect and a policy that raises the
+    /// downgrade are enough.
+    async fn refused_with(refusal: fn() -> HttpError) -> reqwest::Error {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let address = listener.local_addr().expect("address");
+        tokio::spawn(async move {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                return;
+            };
+            let mut buffer = [0_u8; 1024];
+            let _ = socket.read(&mut buffer).await;
+            let _ = socket
+                .write_all(
+                    b"HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1/next\r\n\
+                      Content-Length: 0\r\nConnection: close\r\n\r\n",
+                )
+                .await;
+        });
+        let client = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::custom(move |attempt| {
+                attempt.error(refusal())
+            }))
+            .build()
+            .expect("client");
+        client
+            .get(format!("http://{address}/start"))
+            .send()
+            .await
+            .expect_err("the policy refuses every redirect")
+    }
+
+    #[tokio::test]
+    async fn a_redirect_into_plain_http_is_recovered_as_itself() {
+        // A review finding on CODE-09: only the allowlist refusal was recovered, so
+        // this one came back as `Transport`, was retried, and was counted towards
+        // marking a portal that had answered as one that had stopped.
+        let error = refused_with(|| HttpError::RedirectDowngradedToPlaintext {
+            from: "catalog.data.gov.tn".to_owned(),
+            to: "catalog.data.gov.tn".to_owned(),
+        })
+        .await;
+        assert!(
+            matches!(
+                redirect_refusal(&error),
+                Some(HttpError::RedirectDowngradedToPlaintext { .. })
+            ),
+            "{error:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_redirect_off_the_allowlist_is_still_recovered() {
+        let error = refused_with(|| HttpError::RedirectedOffAllowlist {
+            from: "catalog.data.gov.tn".to_owned(),
+            to: "169.254.169.254".to_owned(),
+        })
+        .await;
+        assert!(
+            matches!(
+                redirect_refusal(&error),
+                Some(HttpError::RedirectedOffAllowlist { .. })
+            ),
+            "{error:?}"
+        );
     }
 }
 

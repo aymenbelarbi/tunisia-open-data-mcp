@@ -134,9 +134,11 @@ pub struct HealthReport {
 /// until 2026-12-08, which is why this report did not carry them (CODE-09).
 #[derive(Debug, Clone, Copy, Default, Serialize)]
 pub struct UpstreamCounts {
-    /// Requests retried. A portal answering on its fourth attempt shows here.
+    /// Retries: one per attempt that failed and was tried again, so a request answered
+    /// on its fourth attempt adds three.
     pub retries: u64,
-    /// Requests that failed for good, after their retries.
+    /// Requests the portal did not serve, after their retries: unreachable, server
+    /// errors, rate limiting, a refused certificate. Not a 4xx, which is an answer.
     pub failures: u64,
 }
 

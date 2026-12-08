@@ -65,15 +65,9 @@ pub async fn serve(
     let metrics = Arc::new(Metrics::new());
     check_pinned_certificate(&metrics);
 
-    // The registry's clients report to the counters too: their retries, and the
-    // failures that stood (CODE-09).
-    let transport: Arc<dyn tn_http::TransportObserver> = metrics.clone();
     let registry = Arc::new(PortalRegistry::start_watched(
         portals,
-        Watchers {
-            on_available: capability_drift(&metrics),
-            transport: Some(transport),
-        },
+        watchers_for(&metrics),
     ));
 
     // Read each time the readiness probe asks, because the statuses change.
@@ -156,6 +150,19 @@ pub enum RunError {
 /// is observed when it comes back, which before 2026-12-07 it never was.
 ///
 /// `None` when there is no state directory to keep a baseline in.
+/// What the registry tells this server's `metrics`: its clients' retries and the
+/// failures that stood (CODE-09), and each portal's capabilities when it answers a check.
+///
+/// A function of its own so a test can check what `serve` wires. The portal clients make
+/// most of a CKAN server's requests, and nothing else connects them to the counters.
+fn watchers_for(metrics: &Arc<Metrics>) -> Watchers {
+    let transport: Arc<dyn tn_http::TransportObserver> = metrics.clone();
+    Watchers {
+        on_available: capability_drift(metrics),
+        transport: Some(transport),
+    }
+}
+
 fn capability_drift(metrics: &Arc<Metrics>) -> Option<OnAvailable> {
     let Some(path) = Baseline::default_path() else {
         tracing::debug!(
@@ -225,3 +232,34 @@ fn check_pinned_certificate(metrics: &Metrics) {
 /// `tn-observability` so that all eight binaries share one; this re-export
 /// keeps the call site in each `main` unchanged.
 pub use tn_observability::init as init_tracing;
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used)]
+
+    use super::*;
+
+    #[test]
+    fn the_portal_clients_report_to_the_servers_counters() {
+        // A review finding on CODE-09: the per-server tests covered the caches and the
+        // download clients, and nothing failed if `serve` stopped handing its counters
+        // to the registry, whose clients make most of the requests.
+        let metrics = Arc::new(Metrics::new());
+        let transport = watchers_for(&metrics)
+            .transport
+            .expect("the portal clients are watched");
+        let failed = tn_http::HttpError::UpstreamServerError {
+            host: "catalog.data.gov.tn".to_owned(),
+            status: 503,
+            attempts: 5,
+        };
+        transport.retrying("catalog.data.gov.tn", 1, &failed);
+        transport.gave_up("catalog.data.gov.tn", &failed);
+
+        let counted = metrics.snapshot();
+        assert_eq!(
+            (counted.upstream_retries, counted.upstream_failures),
+            (1, 1)
+        );
+    }
+}

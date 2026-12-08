@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+### Fixed — what the review of CODE-09 found
+
+An adversarial review of the counters and the stop-answering watcher confirmed fourteen
+findings (three more were refuted); all are fixed, each with a test that fails without it.
+
+- **An answer between failures starts the count again.** A 404 or 409 is the portal
+  answering, but it left the run where it was, so timeout, 404, timeout, 409, timeout marked
+  a portal that had answered twice as one that had stopped. Every failure that came with an
+  answer — a 4xx, a refused redirect, a body over its cap — now resets it, as a success does.
+- **A portal that only `search` asks is noticed too.** `search` cuts each portal off at
+  twenty seconds, long before its client's retries end, so the client never reported it and
+  a portal that accepted connections and never answered was searched, and waited for, for
+  ever. A portal cut off at the budget is now counted against the same three
+  (`PortalRegistry::went_unanswered`); after three searches it is skipped, and the next
+  search does not wait for it.
+- **A redirect from HTTPS into plain HTTP is refused as itself.** Only the allowlist refusal
+  was recovered from `reqwest`'s error, so this one came back as a transport failure: retried
+  four more times, reported as an unreachable portal, and counted towards marking it as one
+  that had stopped.
+- **`upstream_failures` counts the portal failing, not the caller being wrong.** Every
+  request that gave up was counted, 404s for ids a model guessed included, so a healthy portal
+  read on `/readyz` as a failing one. `HttpError::is_portal_failure` now decides: unreachable,
+  server errors or rate limiting past the retries, a refused certificate.
+- **`upstream_retries` is documented as what it counts**: retries, not requests — one
+  answered on its fourth attempt adds three. The observer's contract says which requests it
+  hears (every one that was sent, refused redirects and 4xx included).
+- **The stop-answering reason keeps its cause.** "transport failure contacting X after 5
+  attempt(s)" did not say whether that was a timeout, a refusal or DNS; the reason now carries
+  the causes.
+- **The CKAN servers' portal clients are proved to report.** `serve` handed its counters to
+  the registry with nothing checking it; the wiring is now a function with a test of its own.
+- **A test that could not run on a freshly booted Windows runner.** It stepped `Instant` ten
+  minutes into the past, and on Windows `Instant` counts from boot. It failed `main`'s Windows
+  leg on b0492eb; it now steps forward instead.
+
 ### Added — a long call says it is still working (MCP-09)
 
 Reading a file off a portal can take minutes, and until now a client heard nothing until the
@@ -36,8 +71,8 @@ that retry constantly. And a portal that answered its startup check and then sto
 "available" for the life of the process: every call to it waited out its retries, and
 `list_portals` said it was up.
 
-- **`tn-http` tells a transport observer about every request** — each retry, each answer,
-  each failure that stood (not the client's own refusals) — through
+- **`tn-http` tells a transport observer about every request it sends** — each retry, each
+  answer, each failure that stood — through
   `PortalClientConfig::observer`. `Metrics` is one, counting `upstream_retries` and a new
   `upstream_failures`.
 - **`tn-cache` feeds the counters through `Cache::counted_in`.** A lookup answered from a

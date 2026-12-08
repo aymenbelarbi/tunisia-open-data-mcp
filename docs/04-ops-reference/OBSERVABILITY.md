@@ -70,8 +70,8 @@ and a bucketed latency histogram. Process-wide:
 
 | Counter | Counts | Fed by |
 |---|---|---|
-| `upstream_retries` | portal requests retried | every HTTP client a server builds, through `tn-http`'s transport observer |
-| `upstream_failures` | portal requests that failed for good, after their retries | the same |
+| `upstream_retries` | retries of portal requests: one per attempt that failed and was tried again, so a request answered on its fourth attempt adds three | every HTTP client a server builds, through `tn-http`'s transport observer |
+| `upstream_failures` | portal requests the portal did not serve, after their retries: unreachable, a server error or "too many requests" every time, or a certificate this client refuses. Not a 4xx — a dataset id a model guessed is the portal answering — and not a redirect this client refused | the same |
 | `cache_hits` | cache lookups answered from a fresh entry, without waiting on a portal | every cache a server builds, through `Cache::counted_in` |
 | `cache_misses` | cache lookups that needed a refresh, whether or not it succeeded | the same |
 | `cache_stale_served` | answers served from an entry past its age because its refresh failed; each carried a `Stale` caveat | the same |

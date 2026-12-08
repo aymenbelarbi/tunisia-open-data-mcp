@@ -28,29 +28,37 @@ pub trait TransportObserver: Send + Sync + fmt::Debug {
         let _ = (host, attempt, error);
     }
 
-    /// A request to `host` was answered, and the answer accepted.
+    /// A request to `host` was answered with a success status. The body has been read
+    /// within its size cap; whether it then parses is the caller's business.
     fn answered(&self, host: &str) {
         let _ = host;
     }
 
-    /// A request to `host` failed for good: its retries ran out, or the failure was
-    /// not one a retry could fix.
+    /// A request to `host` that was sent failed for good: its retries ran out, or the
+    /// failure was not one a retry could fix — a 4xx, a redirect the policy refused, a
+    /// body over its cap. [`HttpError::is_portal_failure`] tells the ones that mean the
+    /// portal did not serve from the ones where it answered.
     ///
-    /// Not called for the client's own refusals — a host off the allowlist, a
-    /// downgrade to plain HTTP — which say nothing about the portal.
+    /// Not called when nothing was sent: a URL off the allowlist, or one that would go
+    /// out in plain HTTP, is refused before any request, and says nothing about the
+    /// portal.
     fn gave_up(&self, host: &str, error: &HttpError) {
         let _ = (host, error);
     }
 }
 
-/// The process-wide counters: retries, and failures that stood.
+/// The process-wide counters: retries, and portal failures that stood.
 impl TransportObserver for tn_observability::Metrics {
     fn retrying(&self, _host: &str, _attempt: u32, _error: &HttpError) {
         self.record_upstream_retry();
     }
 
-    fn gave_up(&self, _host: &str, _error: &HttpError) {
-        self.record_upstream_failure();
+    /// Only failures that mean the portal did not serve. A 404 for a dataset id a model
+    /// guessed is the portal working; counted, it read on `/readyz` as a portal failing.
+    fn gave_up(&self, _host: &str, error: &HttpError) {
+        if error.is_portal_failure() {
+            self.record_upstream_failure();
+        }
     }
 }
 

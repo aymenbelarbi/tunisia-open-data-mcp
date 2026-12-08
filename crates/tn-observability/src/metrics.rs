@@ -141,10 +141,13 @@ pub struct MetricsSnapshot {
     pub uptime_seconds: u64,
     /// Per-tool statistics, keyed by tool name.
     pub tools: BTreeMap<String, ToolStats>,
-    /// Upstream requests retried by `tn-http`.
+    /// Retries of upstream requests by `tn-http`: one per attempt that failed and was
+    /// tried again, so a request answered on its fourth attempt adds three.
     pub upstream_retries: u64,
-    /// Upstream requests that failed for good: their retries ran out, or the
-    /// failure was not one a retry could fix.
+    /// Upstream requests the portal did not serve, for good: unreachable, or still
+    /// answering with a server error or "too many requests" after the retries, or
+    /// presenting a certificate this client refuses. A 4xx is the portal answering, and
+    /// is not counted.
     pub upstream_failures: u64,
     /// Cache lookups answered from a fresh entry, without waiting on the portal.
     pub cache_hits: u64,
@@ -238,13 +241,14 @@ impl Metrics {
             .record(outcome, elapsed);
     }
 
-    /// An upstream request was retried. Called by `tn-http`'s transport observer.
+    /// An attempt at an upstream request failed and is being retried. Called by
+    /// `tn-http`'s transport observer.
     pub fn record_upstream_retry(&self) {
         self.upstream_retries.fetch_add(1, Ordering::Relaxed);
     }
 
-    /// An upstream request failed for good. Called by `tn-http`'s transport
-    /// observer.
+    /// The portal did not serve an upstream request, for good. Called by `tn-http`'s
+    /// transport observer, which leaves out the failures where the portal answered.
     pub fn record_upstream_failure(&self) {
         self.upstream_failures.fetch_add(1, Ordering::Relaxed);
     }
