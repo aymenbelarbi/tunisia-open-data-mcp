@@ -765,16 +765,21 @@ impl InterieurClient {
     ///
     /// [`CrawlError::Http`] if the client cannot be built.
     pub fn new() -> Result<Self, CrawlError> {
+        // The default 5 rps stands: this portal has never been characterised, so
+        // the guessed rate is the honest one. It is also a small government CMS,
+        // and the crawl below is the heaviest thing this family does to any host.
+        Self::with_config(PortalClientConfig::default())
+    }
+
+    /// Build a client with explicit transport settings — in practice, the default
+    /// ones with the server's observer attached, so its retries are counted.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::new`].
+    pub fn with_config(config: PortalClientConfig) -> Result<Self, CrawlError> {
         Ok(Self {
-            http: PortalClient::for_host(
-                HOST,
-                HostAllowlist::portal_family(),
-                // The default 5 rps stands: this portal has never been
-                // characterised, so the guessed rate is the honest one. It is
-                // also a small government CMS, and the crawl below is the
-                // heaviest thing this family does to any host.
-                PortalClientConfig::default(),
-            )?,
+            http: PortalClient::for_host(HOST, HostAllowlist::portal_family(), config)?,
         })
     }
 

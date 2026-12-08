@@ -2648,6 +2648,7 @@ dependencies = [
  "serde_json",
  "thiserror",
  "tn-mcp-common",
+ "tn-observability",
  "tokio",
  "tracing",
  "url",

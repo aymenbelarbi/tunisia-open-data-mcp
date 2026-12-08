@@ -44,6 +44,10 @@ pub struct PortalClientConfig {
     pub retry: RetryPolicy,
     /// Value sent in `User-Agent`.
     pub user_agent: String,
+    /// Told about each retry, each answer and each failure that stood. `None` by
+    /// default; a server sets it so its counters see the retries and its portal
+    /// registry sees a portal stop answering. See [`crate::TransportObserver`].
+    pub observer: Option<std::sync::Arc<dyn crate::TransportObserver>>,
 }
 
 impl Default for PortalClientConfig {
@@ -57,6 +61,7 @@ impl Default for PortalClientConfig {
             max_response_bytes: DEFAULT_MAX_RESPONSE_BYTES,
             retry: RetryPolicy::default(),
             user_agent: concat!("tn-gov-data-mcp/", env!("CARGO_PKG_VERSION")).to_owned(),
+            observer: None,
         }
     }
 }
@@ -300,21 +305,33 @@ impl PortalClient {
                 .until_ready_with_jitter(Jitter::up_to(Duration::from_millis(50)))
                 .await;
 
+            let observer = self.config.observer.as_deref();
             match self.attempt(url, &host, attempt, body.as_ref()).await {
-                Ok(out) => return Ok(out),
-                Err(err) => {
-                    if !err.is_transient() || !self.config.retry.should_retry(attempt) {
-                        return Err(err);
+                Ok(out) => {
+                    if let Some(observer) = observer {
+                        observer.answered(&host);
                     }
+                    return Ok(out);
+                }
+                Err(err) => {
                     let delay = match &err {
-                        HttpError::RateLimited { retry_after, .. } => {
-                            if *retry_after > self.config.retry.max_retry_after {
-                                return Err(err);
-                            }
-                            *retry_after
+                        _ if !err.is_transient() || !self.config.retry.should_retry(attempt) => {
+                            None
                         }
-                        _ => self.config.retry.backoff_for(attempt),
+                        HttpError::RateLimited { retry_after, .. } => (*retry_after
+                            <= self.config.retry.max_retry_after)
+                            .then_some(*retry_after),
+                        _ => Some(self.config.retry.backoff_for(attempt)),
                     };
+                    let Some(delay) = delay else {
+                        if let Some(observer) = observer {
+                            observer.gave_up(&host, &err);
+                        }
+                        return Err(err);
+                    };
+                    if let Some(observer) = observer {
+                        observer.retrying(&host, attempt, &err);
+                    }
                     tracing::debug!(
                         host = %host,
                         attempt,

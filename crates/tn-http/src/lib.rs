@@ -55,6 +55,7 @@
 mod allowlist;
 mod client;
 mod error;
+mod observe;
 mod rate;
 mod retry;
 mod tls;
@@ -66,6 +67,7 @@ mod mcp;
 pub use allowlist::{HostAllowlist, api_hosts, resource_hosts};
 pub use client::{DEFAULT_MAX_RESPONSE_BYTES, PortalClient, PortalClientConfig};
 pub use error::HttpError;
+pub use observe::{Observers, TransportObserver};
 pub use rate::{
     CONSERVATIVE_BURST, CONSERVATIVE_RPS, RateEvidence, RateProfile, unmeasured_on_purpose,
     why_unmeasured,

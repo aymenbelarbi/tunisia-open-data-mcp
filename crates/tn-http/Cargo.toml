@@ -20,6 +20,8 @@ all-features = true
 
 [dependencies]
 tn-mcp-common = { workspace = true, optional = true }
+# For `impl TransportObserver for Metrics`: the process-wide retry counter.
+tn-observability.workspace = true
 futures.workspace = true
 governor.workspace = true
 reqwest.workspace = true

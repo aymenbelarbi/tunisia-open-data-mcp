@@ -143,10 +143,21 @@ pub struct MetricsSnapshot {
     pub tools: BTreeMap<String, ToolStats>,
     /// Upstream requests retried by `tn-http`.
     pub upstream_retries: u64,
-    /// Cache lookups that found a usable entry.
+    /// Upstream requests that failed for good: their retries ran out, or the
+    /// failure was not one a retry could fix.
+    pub upstream_failures: u64,
+    /// Cache lookups answered from a fresh entry, without waiting on the portal.
     pub cache_hits: u64,
-    /// Cache lookups that had to go upstream.
+    /// Cache lookups that needed a refresh, whether or not it succeeded.
     pub cache_misses: u64,
+    /// Answers served from an entry past its age because the refresh failed.
+    /// Each carried a stale caveat; this is how often the portals made that
+    /// necessary.
+    pub cache_stale_served: u64,
+    /// Refreshes that produced a partial result and were discarded, keeping the
+    /// previous complete value. A rising count means a portal's shape is
+    /// changing under a crawl.
+    pub cache_incomplete_refreshes: u64,
     /// Distinct drift signals emitted since startup. Any non-zero value here
     /// deserves a look; see [`crate::drift`].
     pub drift_signals: u64,
@@ -175,8 +186,11 @@ pub struct Metrics {
     started: std::time::Instant,
     tools: Mutex<BTreeMap<String, ToolStats>>,
     upstream_retries: AtomicU64,
+    upstream_failures: AtomicU64,
     cache_hits: AtomicU64,
     cache_misses: AtomicU64,
+    cache_stale_served: AtomicU64,
+    cache_incomplete_refreshes: AtomicU64,
     drift_signals: AtomicU64,
 }
 
@@ -194,8 +208,11 @@ impl Metrics {
             started: std::time::Instant::now(),
             tools: Mutex::new(BTreeMap::new()),
             upstream_retries: AtomicU64::new(0),
+            upstream_failures: AtomicU64::new(0),
             cache_hits: AtomicU64::new(0),
             cache_misses: AtomicU64::new(0),
+            cache_stale_served: AtomicU64::new(0),
+            cache_incomplete_refreshes: AtomicU64::new(0),
             drift_signals: AtomicU64::new(0),
         }
     }
@@ -221,19 +238,37 @@ impl Metrics {
             .record(outcome, elapsed);
     }
 
-    /// An upstream request was retried.
+    /// An upstream request was retried. Called by `tn-http`'s transport observer.
     pub fn record_upstream_retry(&self) {
         self.upstream_retries.fetch_add(1, Ordering::Relaxed);
     }
 
-    /// A cache lookup resolved without going upstream.
+    /// An upstream request failed for good. Called by `tn-http`'s transport
+    /// observer.
+    pub fn record_upstream_failure(&self) {
+        self.upstream_failures.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// A cache lookup was answered from a fresh entry. Called by `tn-cache`.
     pub fn record_cache_hit(&self) {
         self.cache_hits.fetch_add(1, Ordering::Relaxed);
     }
 
-    /// A cache lookup had to go upstream.
+    /// A cache lookup needed a refresh. Called by `tn-cache`.
     pub fn record_cache_miss(&self) {
         self.cache_misses.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// A stale entry was served because its refresh failed. Called by `tn-cache`.
+    pub fn record_cache_stale_served(&self) {
+        self.cache_stale_served.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// A refresh produced a partial result that was discarded. Called by
+    /// `tn-cache`.
+    pub fn record_cache_incomplete_refresh(&self) {
+        self.cache_incomplete_refreshes
+            .fetch_add(1, Ordering::Relaxed);
     }
 
     /// A drift signal was emitted. Called by [`crate::drift::DriftSignal::emit`].
@@ -253,8 +288,11 @@ impl Metrics {
             uptime_seconds: self.started.elapsed().as_secs(),
             tools,
             upstream_retries: self.upstream_retries.load(Ordering::Relaxed),
+            upstream_failures: self.upstream_failures.load(Ordering::Relaxed),
             cache_hits: self.cache_hits.load(Ordering::Relaxed),
             cache_misses: self.cache_misses.load(Ordering::Relaxed),
+            cache_stale_served: self.cache_stale_served.load(Ordering::Relaxed),
+            cache_incomplete_refreshes: self.cache_incomplete_refreshes.load(Ordering::Relaxed),
             drift_signals: self.drift_signals.load(Ordering::Relaxed),
         }
     }
@@ -398,9 +436,15 @@ mod tests {
         let metrics = Metrics::new();
         metrics.record_call("list_themes", true, Outcome::Ok, Duration::from_millis(12));
         metrics.record_upstream_retry();
+        metrics.record_upstream_failure();
+        metrics.record_cache_stale_served();
+        metrics.record_cache_incomplete_refresh();
 
         let json = serde_json::to_value(metrics.snapshot()).expect("serialises");
         assert_eq!(json.pointer("/upstream_retries"), Some(&1.into()));
+        assert_eq!(json.pointer("/upstream_failures"), Some(&1.into()));
+        assert_eq!(json.pointer("/cache_stale_served"), Some(&1.into()));
+        assert_eq!(json.pointer("/cache_incomplete_refreshes"), Some(&1.into()));
         assert_eq!(json.pointer("/tools/list_themes/ok"), Some(&1.into()));
     }
 }

@@ -79,12 +79,18 @@ impl EnvironnementClient {
     ///
     /// [`CrawlError::Http`] if the client cannot be built.
     pub fn new() -> Result<Self, CrawlError> {
+        Self::with_config(PortalClientConfig::default())
+    }
+
+    /// Build a client with explicit transport settings — in practice, the default
+    /// ones with the server's observer attached, so its retries are counted.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::new`].
+    pub fn with_config(config: PortalClientConfig) -> Result<Self, CrawlError> {
         Ok(Self {
-            http: PortalClient::for_host(
-                HOST,
-                HostAllowlist::portal_family(),
-                PortalClientConfig::default(),
-            )?,
+            http: PortalClient::for_host(HOST, HostAllowlist::portal_family(), config)?,
         })
     }
 
