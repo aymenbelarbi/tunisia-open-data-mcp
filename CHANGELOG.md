@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+### Fixed — a cache hit no longer copies the value, and parsed files are bounded in bytes (CODE-15)
+
+Every cache hit cloned the whole value: paging through a parsed spreadsheet copied the
+entire table to return fifty rows, on every page. And the only bound on the parsed-files
+cache was a count — sixty-four tables, each of up to five million cells — so its worst case
+was tens of gigabytes.
+
+- **Values are shared.** A cache stores each value once in an `Arc`, and `get` and
+  `get_or_refresh` hand out that `Arc`: a hit costs a reference count. `Cache<T>` no longer
+  requires `T: Clone`, so it cannot copy a value at all. The on-disk format is unchanged
+  (serde's `rc` feature writes the `Arc` as its value), and INS's persisted catalogues load
+  as before.
+- **Byte budgets.** `ByteBudget` weighs each value as it is stored, on the blocking pool,
+  and the oldest entries go until the rest fit; a value heavier than the whole budget is
+  kept alone, so paging through a large table does not re-download it for every page. The
+  CKAN servers' parsed tables, the environment ministry's workbooks and the interior
+  ministry's pages have 256 MiB each (`presets::PARSED_FILES_BYTES`), and INS dimensions
+  128 MiB. `TabularTable::approximate_bytes` and `DimensionElements::approximate_bytes` do
+  the weighing; `Cache::held_bytes` reports the total.
+- **Ties break in insertion order.** Ages are whole seconds and the map's order is random,
+  so of two entries written in the same second the one evicted was a coin flip, and could be
+  the entry just written. They now go oldest-written first.
+- **Tests.** Two reads of one key return pointer-equal `Arc`s; a budget drops the oldest
+  until the rest fit; an oversize value is kept alone and goes when the next arrives;
+  same-second entries go in order, over twenty fresh caches; the two weighers grow with what
+  they hold, the indicator tree's nested levels included; and each of the four budgeted
+  caches is built with its budget. Each guard was run with its line removed, and failed.
+- **Documents.** `state-and-cache-policy.md` §4 has a table of every cache's entry and byte
+  bounds and says why values are shared; the shared-crates playbook and the policy's own
+  documentation say the same. The cache's documentation had two accessors' comments run
+  together; they are separated.
+
 ### Fixed — what the review of CODE-09 found
 
 An adversarial review of the counters and the stop-answering watcher confirmed fourteen

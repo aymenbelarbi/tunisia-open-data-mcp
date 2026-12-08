@@ -26,7 +26,7 @@ use rmcp::model::ServerConfig;
 use rmcp::{tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use tn_cache::{Cache, CachePolicy, Clock as _, SystemClock, policy::presets};
+use tn_cache::{ByteBudget, Cache, CachePolicy, Clock as _, SystemClock, policy::presets};
 use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
 
@@ -401,11 +401,19 @@ impl InsMcpServer {
             catalogue: Arc::new(catalogue.counted_in(Arc::clone(&metrics))),
             // Dimensions are large — 2.3 MB for the indicator tree — and just
             // as stable, so they get the same policy rather than being refetched.
+            // Keyed on cube and dimension, so bounded in bytes as well as in count
+            // (CODE-15).
             dimensions: Arc::new(
-                Cache::in_memory(CachePolicy::new(
-                    std::time::Duration::from_secs(24 * 60 * 60),
-                    std::time::Duration::from_secs(12 * 60 * 60),
-                ))
+                Cache::in_memory_within(
+                    CachePolicy::new(
+                        std::time::Duration::from_secs(24 * 60 * 60),
+                        std::time::Duration::from_secs(12 * 60 * 60),
+                    ),
+                    ByteBudget::new(
+                        presets::INS_DIMENSIONS_BYTES,
+                        DimensionElements::approximate_bytes,
+                    ),
+                )
                 .counted_in(Arc::clone(&metrics)),
             ),
             metrics,
@@ -1006,7 +1014,11 @@ impl InsMcpServer {
     /// complete structure when the portal will not answer — and this portal is the
     /// slowest and least reliable in the family, so that path is not rare. Without it
     /// every INS answer stamped itself with *now* and said nothing.
-    async fn catalogue(&self) -> Result<(Catalogue, Option<std::time::Duration>), ToolFailure> {
+    ///
+    /// Shared with the cache rather than copied out of it: 78 cubes, on every call.
+    async fn catalogue(
+        &self,
+    ) -> Result<(Arc<Catalogue>, Option<std::time::Duration>), ToolFailure> {
         let key = tn_mcp_common::cache_key("ins-catalogue")?;
         let client = Arc::clone(&self.client);
         tn_mcp_common::progress::phase("fetching the INS catalogue");
@@ -1026,7 +1038,7 @@ impl InsMcpServer {
         &self,
         cube_id: &str,
         dimension_id: &str,
-    ) -> Result<(DimensionElements, Option<std::time::Duration>), ToolFailure> {
+    ) -> Result<(Arc<DimensionElements>, Option<std::time::Duration>), ToolFailure> {
         // Ids come from the catalogue, but they become a cache filename, so
         // they are validated rather than trusted.
         let key = tn_mcp_common::cache_key(&format!("ins-dim-{cube_id}-{dimension_id}"))?;
@@ -1233,6 +1245,27 @@ mod tests {
         let counted = server.metrics.snapshot();
         assert_eq!(counted.cache_incomplete_refreshes, 2);
         assert_eq!(counted.upstream_retries, 1);
+    }
+
+    #[tokio::test]
+    async fn the_dimension_cache_is_bounded_in_bytes() {
+        // CODE-15. Keyed on cube and dimension, with the indicator tree at 2.3 MB: a
+        // cache without a budget weighs nothing, so a weight here means it has one.
+        let server = InsMcpServer::new().expect("server");
+        let key = tn_mcp_common::cache_key("weighed").unwrap();
+        let dimension = DimensionElements {
+            id: Some("indicator".to_owned()),
+            name: Some("x".repeat(10_000)),
+            attributes: Vec::new(),
+            roots: Vec::new(),
+        };
+        let weight = dimension.approximate_bytes();
+        server
+            .dimensions
+            .insert_complete(&key, dimension)
+            .await
+            .unwrap();
+        assert_eq!(server.dimensions.held_bytes().await, weight);
     }
 
     #[test]

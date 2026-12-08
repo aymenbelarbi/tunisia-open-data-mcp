@@ -42,7 +42,7 @@ use rmcp::model::ServerConfig;
 use rmcp::{tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
+use tn_cache::{ByteBudget, Cache, Clock as _, SystemClock, policy::presets};
 use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
 
@@ -361,8 +361,13 @@ impl InterieurMcpServer {
             index: Arc::new(
                 Cache::in_memory(presets::crawl_index()).counted_in(Arc::clone(&metrics)),
             ),
+            // Keyed on a dataset's slug, so bounded in bytes as well as in count.
             pages: Arc::new(
-                Cache::in_memory(presets::parsed_files()).counted_in(Arc::clone(&metrics)),
+                Cache::in_memory_within(
+                    presets::parsed_files(),
+                    ByteBudget::new(presets::PARSED_FILES_BYTES, String::capacity),
+                )
+                .counted_in(Arc::clone(&metrics)),
             ),
             metrics,
             tool_router: Self::tool_router(),
@@ -548,7 +553,7 @@ impl InterieurMcpServer {
     /// every tool downstream of it stamp `retrieved_at` with *now* and attach no
     /// `Caveat::Stale`. The whole interior catalogue can be a day old and the answer said
     /// it had just been read.
-    async fn catalogue(&self) -> Result<tn_cache::Cached<Vec<DatasetSummary>>, ToolFailure> {
+    async fn catalogue(&self) -> Result<tn_cache::Cached<Arc<Vec<DatasetSummary>>>, ToolFailure> {
         let key = tn_mcp_common::cache_key("interieur-index")?;
         let client = Arc::clone(&self.client);
 
@@ -1466,6 +1471,17 @@ mod tests {
         let counted = server.metrics.snapshot();
         assert_eq!(counted.cache_incomplete_refreshes, 2);
         assert_eq!(counted.upstream_retries, 1);
+    }
+
+    #[tokio::test]
+    async fn the_page_cache_is_bounded_in_bytes() {
+        // CODE-15. Keyed on a dataset's slug; a cache without a budget weighs nothing.
+        let server = InterieurMcpServer::new().expect("server");
+        let key = tn_mcp_common::cache_key("weighed").unwrap();
+        let page = COUNTED_PAGE.to_owned();
+        let weight = page.capacity();
+        server.pages.insert_complete(&key, page).await.unwrap();
+        assert_eq!(server.pages.held_bytes().await, weight);
     }
 
     const COUNTED_PAGE: &str =

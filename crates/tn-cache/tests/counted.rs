@@ -30,12 +30,12 @@ async fn a_miss_then_a_hit_are_counted_as_such() {
         .get_or_refresh(&key, || async { Ok::<_, String>("v1".to_owned()) })
         .await
         .unwrap();
-    assert_eq!(first.value, "v1");
+    assert_eq!(*first.value, "v1");
     let second = cache
         .get_or_refresh(&key, || async { Ok::<_, String>("never asked".to_owned()) })
         .await
         .unwrap();
-    assert_eq!(second.value, "v1");
+    assert_eq!(*second.value, "v1");
 
     let counted = metrics.snapshot();
     assert_eq!((counted.cache_misses, counted.cache_hits), (1, 1));

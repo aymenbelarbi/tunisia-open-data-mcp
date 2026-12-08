@@ -12,6 +12,7 @@ use serde::de::DeserializeOwned;
 use tn_mcp_security::SafeKey;
 use tokio::sync::{Mutex, RwLock};
 
+use crate::budget::ByteBudget;
 use crate::clock::{Clock, SystemClock};
 use crate::entry::{Cached, StoredEntry};
 use crate::error::CacheError;
@@ -30,6 +31,20 @@ use crate::policy::CachePolicy;
 /// served during refresh; a partial cache must never be presented as
 /// complete"* — expressed as an API rather than a comment. There is no method
 /// that stores a partial value, so no caller can accidentally serve one.
+///
+/// # Shared values
+///
+/// A value is stored once, in an `Arc`, and every hit hands out that `Arc`: reading a
+/// cached table costs a reference count, not a copy of the table. Until 2026-12-08 every
+/// hit cloned the whole value, so paging through a five-million-cell spreadsheet copied
+/// all of it to return fifty rows, on every page (CODE-15).
+///
+/// # Bounded in bytes, where it matters
+///
+/// A cache built with a [`ByteBudget`] weighs each value as it is stored and drops the
+/// oldest until the total is back under the budget, as well as keeping to the policy's
+/// entry count. Every cache keyed on something a caller chooses and holding large
+/// values has one.
 ///
 /// # Cloning
 ///
@@ -58,6 +73,10 @@ struct Inner<T> {
     refreshing: std::sync::Mutex<Gates>,
     incomplete: AtomicU64,
     stale_served: AtomicU64,
+    /// The most the values may weigh together, when there is a ceiling.
+    budget: Option<ByteBudget<T>>,
+    /// The next entry's place in insertion order. See `StoredEntry::order`.
+    order: AtomicU64,
     /// The process's counters, when a server has asked for them to be fed. See
     /// [`Cache::counted_in`].
     metrics: std::sync::OnceLock<Arc<tn_observability::Metrics>>,
@@ -78,7 +97,7 @@ impl<T> fmt::Debug for Cache<T> {
 
 impl<T> Cache<T>
 where
-    T: Clone + Send + Sync + 'static,
+    T: Send + Sync + 'static,
 {
     /// Feed this cache's hits, misses, stale answers and discarded partial
     /// refreshes into `metrics`, the process's counters.
@@ -104,7 +123,23 @@ where
     /// A cache that lives only as long as the process.
     #[must_use]
     pub fn in_memory(policy: CachePolicy) -> Self {
-        Self::with_parts(policy, None, Arc::new(SystemClock))
+        Self::with_parts(policy, None, Arc::new(SystemClock), None)
+    }
+
+    /// An in-memory cache whose values may weigh at most `budget` together.
+    #[must_use]
+    pub fn in_memory_within(policy: CachePolicy, budget: ByteBudget<T>) -> Self {
+        Self::with_parts(policy, None, Arc::new(SystemClock), Some(budget))
+    }
+
+    /// [`in_memory_within`](Self::in_memory_within) with an injected clock.
+    #[must_use]
+    pub fn in_memory_within_with_clock(
+        policy: CachePolicy,
+        budget: ByteBudget<T>,
+        clock: Arc<dyn Clock>,
+    ) -> Self {
+        Self::with_parts(policy, None, clock, Some(budget))
     }
 
     /// An in-memory cache with an injected clock.
@@ -113,13 +148,14 @@ where
     /// shortening the TTL until the test no longer covers the real policy.
     #[must_use]
     pub fn in_memory_with_clock(policy: CachePolicy, clock: Arc<dyn Clock>) -> Self {
-        Self::with_parts(policy, None, clock)
+        Self::with_parts(policy, None, clock, None)
     }
 
     fn with_parts(
         policy: CachePolicy,
         disk: Option<crate::disk::DiskStore>,
         clock: Arc<dyn Clock>,
+        budget: Option<ByteBudget<T>>,
     ) -> Self {
         Self {
             inner: Arc::new(Inner {
@@ -130,6 +166,8 @@ where
                 refreshing: std::sync::Mutex::new(HashMap::new()),
                 incomplete: AtomicU64::new(0),
                 stale_served: AtomicU64::new(0),
+                budget,
+                order: AtomicU64::new(0),
                 metrics: std::sync::OnceLock::new(),
             }),
         }
@@ -151,8 +189,6 @@ where
         self.inner.incomplete.load(Ordering::Relaxed)
     }
 
-    /// How many times a stale value was served because a refresh failed.
-    #[must_use]
     /// How many entries the in-memory map holds.
     ///
     /// Exposed because "does this grow without bound" is a question about a long-running
@@ -161,11 +197,21 @@ where
         self.inner.memory.read().await.len()
     }
 
-    /// How many per-key refresh gates are still held.
+    /// What the values held weigh together against the cache's [`ByteBudget`]; zero for a
+    /// cache without one.
+    pub async fn held_bytes(&self) -> usize {
+        self.inner
+            .memory
+            .read()
+            .await
+            .values()
+            .fold(0, |total, entry| total.saturating_add(entry.weight))
+    }
+
+    /// How many per-key refresh gates are held: how many refreshes are in flight now.
     ///
     /// Should be zero whenever no refresh is in flight. It was equal to the number of
     /// distinct keys ever refreshed, because nothing removed from that map at all.
-    /// How many refreshes are in flight right now.
     ///
     /// For tests and diagnostics. The herd guard is what makes this interesting: a
     /// hundred callers asking for one cold key produce **one** upstream fetch, so this
@@ -204,7 +250,7 @@ where
     /// Returns `None` for a miss, for a value past
     /// [`CachePolicy::max_age`], and always when the policy is
     /// [`CachePolicy::never`].
-    pub async fn get(&self, key: &SafeKey) -> Option<Cached<T>> {
+    pub async fn get(&self, key: &SafeKey) -> Option<Cached<Arc<T>>> {
         if !self.inner.policy.is_enabled() {
             return None;
         }
@@ -213,7 +259,7 @@ where
         let entry = memory.get(key)?;
         let freshness = entry.freshness(now, &self.inner.policy)?;
         Some(Cached {
-            value: entry.value.clone(),
+            value: Arc::clone(&entry.value),
             freshness,
         })
     }
@@ -234,7 +280,7 @@ where
 
 impl<T> Cache<T>
 where
-    T: Clone + Send + Sync + Serialize + DeserializeOwned + 'static,
+    T: Send + Sync + Serialize + DeserializeOwned + 'static,
 {
     /// Open a cache persisted under `dir`, taking sole ownership of it.
     ///
@@ -261,14 +307,15 @@ where
     ) -> Result<Self, CacheError> {
         let disk = crate::disk::DiskStore::open(dir).await?;
         let loaded = disk.load_all::<T>().await?;
-        let cache = Self::with_parts(policy, Some(disk), clock);
+        let cache = Self::with_parts(policy, Some(disk), clock, None);
 
         let now = cache.inner.clock.now_unix();
         let mut memory = cache.inner.memory.write().await;
         let mut kept = 0_usize;
         let mut expired = 0_usize;
-        for (key, entry) in loaded {
+        for (key, mut entry) in loaded {
             if entry.freshness(now, &policy).is_some() {
+                entry.order = cache.next_order();
                 memory.insert(key, entry);
                 kept += 1;
             } else {
@@ -298,14 +345,21 @@ where
     ///
     /// Never returns an error today; the signature is `Result` so that a future
     /// stricter durability mode does not become a breaking change.
-    pub async fn insert_complete(&self, key: &SafeKey, value: T) -> Result<(), CacheError> {
+    pub async fn insert_complete(
+        &self,
+        key: &SafeKey,
+        value: impl Into<Arc<T>>,
+    ) -> Result<(), CacheError> {
         if !self.inner.policy.is_enabled() {
             return Ok(());
         }
+        let value = value.into();
 
         let entry = StoredEntry {
             cached_at_unix: self.inner.clock.now_unix(),
+            weight: self.weigh(&value).await,
             value,
+            order: self.next_order(),
         };
 
         if let Some(disk) = &self.inner.disk
@@ -323,7 +377,32 @@ where
         Ok(())
     }
 
-    /// Drop what can no longer be served, then what is oldest if still over the bound.
+    /// What `value` weighs against the budget, or zero without one.
+    ///
+    /// On the blocking pool: weighing a parsed table walks every cell, up to five
+    /// million of them, which is not work for an async worker.
+    async fn weigh(&self, value: &Arc<T>) -> usize {
+        let Some(budget) = self.inner.budget else {
+            return 0;
+        };
+        let value = Arc::clone(value);
+        match tokio::task::spawn_blocking(move || budget.weigh(&value)).await {
+            Ok(weight) => weight,
+            Err(join) => std::panic::resume_unwind(if join.is_panic() {
+                join.into_panic()
+            } else {
+                Box::new("weighing a cache value was cancelled: the runtime is shutting down")
+            }),
+        }
+    }
+
+    /// The next place in insertion order.
+    fn next_order(&self) -> u64 {
+        self.inner.order.fetch_add(1, Ordering::Relaxed)
+    }
+
+    /// Drop what can no longer be served, then what is oldest while still over the entry
+    /// bound or the byte budget.
     ///
     /// # Nothing used to be removed at all
     ///
@@ -359,27 +438,42 @@ where
         });
 
         let max = policy.max_entries();
-        if memory.len() <= max {
+        let budget = self.inner.budget.map(|budget| budget.max_bytes());
+        let mut weight = memory
+            .values()
+            .fold(0_usize, |total, entry| total.saturating_add(entry.weight));
+        let over = |len: usize, weight: usize| {
+            len > max || budget.is_some_and(|budget| weight > budget && len > 1)
+        };
+        if !over(memory.len(), weight) {
             return dropped;
         }
 
-        // Oldest first. `sort_unstable_by_key` over the ages rather than a heap: this runs
-        // only when the map is over its bound, and the bound is small.
-        let mut by_age: Vec<(SafeKey, u64)> = memory
+        // Oldest first, by write time and then by insertion order, so that of two
+        // entries written in the same second the earlier goes. `sort_unstable_by_key`
+        // over the ages rather than a heap: this runs only when the map is over a bound,
+        // and the bound is small.
+        let mut by_age: Vec<(SafeKey, (u64, u64))> = memory
             .iter()
-            .map(|(key, entry)| (key.clone(), entry.cached_at_unix))
+            .map(|(key, entry)| (key.clone(), (entry.cached_at_unix, entry.order)))
             .collect();
-        by_age.sort_unstable_by_key(|(_, cached_at)| *cached_at);
+        by_age.sort_unstable_by_key(|(_, age)| *age);
 
-        let excess = memory.len().saturating_sub(max);
-        for (key, _) in by_age.into_iter().take(excess) {
-            memory.remove(&key);
-            dropped.push(key);
+        let before = memory.len();
+        for (key, _) in by_age {
+            if !over(memory.len(), weight) {
+                break;
+            }
+            if let Some(gone) = memory.remove(&key) {
+                weight = weight.saturating_sub(gone.weight);
+                dropped.push(key);
+            }
         }
         tracing::debug!(
-            evicted = excess,
+            evicted = before.saturating_sub(memory.len()),
             remaining = memory.len(),
-            "cache over its entry bound; dropped the oldest"
+            weight,
+            "cache over its entry or byte bound; dropped the oldest"
         );
         dropped
     }
@@ -430,7 +524,11 @@ where
     ///
     /// When `refresh` panics, the panic is resumed here, in the caller, as if the refresh
     /// had run inline: the dispatch layer turns it into a readable error.
-    pub async fn get_or_refresh<F, Fut, E>(&self, key: &SafeKey, refresh: F) -> Result<Cached<T>, E>
+    pub async fn get_or_refresh<F, Fut, E>(
+        &self,
+        key: &SafeKey,
+        refresh: F,
+    ) -> Result<Cached<Arc<T>>, E>
     where
         F: FnOnce() -> Fut,
         Fut: Future<Output = Result<T, E>> + Send + 'static,
@@ -478,10 +576,11 @@ where
             // the key's gate.
             let _hold = task_hold;
             let _guard = guard;
-            let result = pending.await;
+            let result = pending.await.map(Arc::new);
             match &result {
+                // The same `Arc` goes into the cache and back to the caller: no copy.
                 Ok(value) => {
-                    let _ = cache.insert_complete(&task_key, value.clone()).await;
+                    let _ = cache.insert_complete(&task_key, Arc::clone(value)).await;
                     _hold.gate.end(None);
                 }
                 // Recorded before the lock is released, so every caller queued behind
@@ -511,7 +610,7 @@ where
 
     /// After a failed refresh: the last complete value inside its grace period, marked
     /// stale, or the failure itself.
-    async fn fall_back<E: fmt::Display>(&self, key: &SafeKey, e: E) -> Result<Cached<T>, E> {
+    async fn fall_back<E: fmt::Display>(&self, key: &SafeKey, e: E) -> Result<Cached<Arc<T>>, E> {
         match self.get(key).await {
             Some(stale) => {
                 self.inner.stale_served.fetch_add(1, Ordering::Relaxed);

@@ -26,7 +26,7 @@ use std::sync::{Arc, Mutex};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
+use tn_cache::{ByteBudget, Cache, Clock as _, SystemClock, policy::presets};
 use tn_ckan_client::{CkanClient, DatastoreQuery, Resource};
 use tn_http::{HostAllowlist, PortalClient, PortalClientConfig, TransportObserver};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure, Window};
@@ -904,6 +904,15 @@ fn note_download_transport(caveats: &mut Vec<Caveat>, url: &Url) {
 /// default bound because its other two callers — 210 interior pages, seven environment
 /// workbooks — fit inside it whole and would only thrash under a smaller one. The shape
 /// belongs to this site, so the number does too.
+///
+/// # And in bytes
+///
+/// Sixty-four was the only bound until 2026-12-08, and a table can hold five million
+/// cells, so sixty-four of them could take tens of gigabytes (CODE-15). The tables now
+/// weigh in at [`TabularTable::approximate_bytes`] against
+/// [`presets::PARSED_FILES_BYTES`], 256 MiB, and the oldest go first; a table heavier
+/// than the whole budget is kept alone, so paging through it does not download and parse
+/// the file again for every page.
 #[must_use]
 pub fn parsed_file_cache() -> Arc<Cache<TabularTable>> {
     Arc::new(parsed_files())
@@ -912,7 +921,10 @@ pub fn parsed_file_cache() -> Arc<Cache<TabularTable>> {
 /// The parsed-files cache itself, for a server to count into its metrics before
 /// sharing it.
 pub(crate) fn parsed_files() -> Cache<TabularTable> {
-    Cache::in_memory(presets::parsed_files().with_max_entries(64))
+    Cache::in_memory_within(
+        presets::parsed_files().with_max_entries(64),
+        ByteBudget::new(presets::PARSED_FILES_BYTES, TabularTable::approximate_bytes),
+    )
 }
 
 #[cfg(test)]
@@ -925,6 +937,31 @@ mod tests {
     )]
 
     use super::*;
+
+    #[tokio::test]
+    async fn the_parsed_files_cache_shares_tables_and_weighs_them() {
+        // CODE-15. `read_tabular` reads its table out of this cache: every page of a large
+        // spreadsheet was a copy of the whole table, and sixty-four tables was the only
+        // bound. Now a hit is the stored `Arc` — `Cache` has no `Clone` bound left, so it
+        // cannot copy — and the cache weighs what it holds.
+        let cache = parsed_files();
+        let key = tn_mcp_common::cache_key("tabular-weighed").unwrap();
+        let table = tn_tabular::parse(
+            b"name,value\nwater,1\nair,2\n",
+            TabularFormat::Csv,
+            &IngestLimits::default(),
+        )
+        .unwrap();
+        let weight = table.approximate_bytes();
+        cache.insert_complete(&key, table).await.unwrap();
+
+        let first = cache.get(&key).await.expect("held");
+        let second = cache.get(&key).await.expect("held");
+        assert!(std::sync::Arc::ptr_eq(&first.value, &second.value));
+        assert_eq!(std::sync::Arc::strong_count(&first.value), 3);
+        assert_eq!(cache.held_bytes().await, weight);
+        assert_eq!(cache.policy().max_entries(), 64);
+    }
 
     #[test]
     fn both_row_tools_document_the_window_they_apply() {

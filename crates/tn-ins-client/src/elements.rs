@@ -136,6 +136,54 @@ pub struct DimensionElements {
     pub roots: Vec<Element>,
 }
 
+impl DimensionElements {
+    /// About how many bytes this dimension holds in memory: every element's strings,
+    /// inline and on the heap.
+    ///
+    /// For a cache's byte budget (CODE-15). An estimate — allocator overhead is not
+    /// counted — that grows with the tree: the indicator dictionary is 2.3 MB on the wire.
+    /// Walked with a stack rather than recursion, so a deep tree cannot exhaust ours.
+    #[must_use]
+    pub fn approximate_bytes(&self) -> usize {
+        use std::mem::size_of;
+
+        fn text(value: Option<&String>) -> usize {
+            value.map_or(0, String::capacity)
+        }
+
+        let mut total = size_of::<Self>()
+            .saturating_add(text(self.id.as_ref()))
+            .saturating_add(text(self.name.as_ref()))
+            .saturating_add(self.attributes.iter().fold(0_usize, |sum, name| {
+                sum.saturating_add(size_of::<String>())
+                    .saturating_add(name.capacity())
+            }))
+            .saturating_add(self.roots.capacity().saturating_mul(size_of::<Element>()));
+        let mut pending: Vec<&Element> = self.roots.iter().collect();
+        while let Some(element) = pending.pop() {
+            let about = &element.attribution;
+            total = total
+                .saturating_add(element.key.capacity())
+                .saturating_add(element.name.capacity())
+                .saturating_add(text(element.full_name.as_ref()))
+                .saturating_add(text(element.iso.as_ref()))
+                .saturating_add(text(about.sources.as_ref()))
+                .saturating_add(text(about.unit.as_ref()))
+                .saturating_add(text(about.methodology.as_ref()))
+                .saturating_add(text(about.comment.as_ref()))
+                .saturating_add(text(about.timestamp.as_ref()))
+                .saturating_add(
+                    element
+                        .children
+                        .capacity()
+                        .saturating_mul(size_of::<Element>()),
+                );
+            pending.extend(element.children.iter());
+        }
+        total
+    }
+}
+
 /// A page of search hits, and how many there were in total.
 ///
 /// The count is why this is a type rather than a bare `Vec`. `search` ranks every node in
@@ -397,6 +445,50 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    #[test]
+    fn a_dimensions_weight_counts_every_level_of_its_tree() {
+        // CODE-15: the dimension cache's byte budget weighs with this, and the indicator
+        // tree is nested; a weigher that read only the roots would call it nearly free.
+        fn element(name: &str, children: Vec<super::Element>) -> super::Element {
+            super::Element {
+                key: "1".to_owned(),
+                name: name.to_owned(),
+                full_name: None,
+                iso: None,
+                attribution: super::Attribution {
+                    sources: None,
+                    unit: None,
+                    methodology: None,
+                    comment: None,
+                    timestamp: None,
+                },
+                children,
+            }
+        }
+        let leaves = |n: usize| {
+            (0..n)
+                .map(|_| element(&"leaf".repeat(250), vec![]))
+                .collect()
+        };
+        let dimension = |roots| super::DimensionElements {
+            id: None,
+            name: None,
+            attributes: Vec::new(),
+            roots,
+        };
+        let shallow = dimension(vec![element("root", vec![])]).approximate_bytes();
+        let deep = dimension(vec![element(
+            "root",
+            vec![
+                element("branch", leaves(100)),
+                element("branch", leaves(100)),
+            ],
+        )])
+        .approximate_bytes();
+        // Two hundred leaves of a thousand bytes each, two levels down.
+        assert!(deep >= shallow + 200_000, "{shallow} -> {deep}");
+    }
 
     /// A truncated search says how much it left out.
     ///

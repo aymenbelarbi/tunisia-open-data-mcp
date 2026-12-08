@@ -114,6 +114,36 @@ The invariant behind every row: **metadata outlives rows.**
 writes are dropped, so a surface that must never be cached can be routed through the same
 code path as everything else and still behave live.
 
+### How much a cache may hold
+
+Expiry alone does not bound memory: a burst of distinct reads inside one TTL is all fresh
+and all resident. So every cache has an entry count, and every cache keyed on something a
+caller chooses and holding large values has a byte budget as well.
+
+| Cache | Entries | Bytes | Why the bytes |
+|---|---|---|---|
+| CKAN servers' parsed files (resource id) | 64 | 256 MiB | Tens of thousands of resource ids, and a table can hold five million cells. |
+| Environment ministry's parsed workbooks | 256 | 256 MiB | Seven workbooks, but each parses to a full table. |
+| Interior ministry's dataset pages (slug) | 256 | 256 MiB | 210 pages of a few kilobytes; the budget is a ceiling, not a constraint. |
+| INS dimensions (cube and dimension) | 256 | 128 MiB | 78 cubes; the indicator tree is 2.3 MB on the wire. |
+| Single-key caches: INS catalogue, crawl indices | 256 | — | One value each. |
+
+A budgeted cache weighs each value as it is stored — `TabularTable::approximate_bytes`,
+`DimensionElements::approximate_bytes`, a page's length — on the blocking pool, since
+weighing a table walks every cell. When the total passes the budget the oldest entries go
+first, ordered by write time and then by insertion order so that the entry just written
+is never the one dropped. A value heavier than the whole budget is kept alone: refusing it
+would make paging through a large table download and parse the file again for every page,
+and the parser's ingest limits already bound how large one value can be. The ceiling is
+therefore the larger of the budget and the largest single value. Weights are estimates:
+they count what a value's strings and vectors hold, not the allocator's overhead.
+
+**Values are shared, not copied.** A cache stores each value once in an `Arc` and every
+hit hands out that `Arc`; `Cache<T>` no longer requires `T: Clone`, so it cannot copy one.
+Until 2026-12-08 every hit cloned the whole value, and paging through a large spreadsheet
+copied the entire table to return fifty rows, on every page, while sixty-four tables were
+the only bound (CODE-15).
+
 ### Why these constants live in a shared crate
 
 `RUST-SHARED-CRATES.md` says shared crates must not contain portal-specific business rules.

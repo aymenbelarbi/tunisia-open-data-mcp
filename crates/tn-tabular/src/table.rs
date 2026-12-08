@@ -164,6 +164,37 @@ impl TabularTable {
         self.columns.iter().position(|c| c.name == name)
     }
 
+    /// About how many bytes this table holds in memory: every cell, row and column name,
+    /// inline and on the heap.
+    ///
+    /// For a cache's byte budget (CODE-15). An estimate, not an accounting — allocator
+    /// overhead is not counted — but it grows with what the table really holds, which a
+    /// count of tables did not: one table can hold five million cells. It walks every
+    /// cell, so it is not for a hot path.
+    #[must_use]
+    pub fn approximate_bytes(&self) -> usize {
+        use std::mem::size_of;
+
+        let rows = self.rows.iter().fold(0_usize, |total, row| {
+            let text = row.iter().fold(0_usize, |sum, cell| match cell {
+                Cell::Text(text) => sum.saturating_add(text.capacity()),
+                _ => sum,
+            });
+            total
+                .saturating_add(row.capacity().saturating_mul(size_of::<Cell>()))
+                .saturating_add(text)
+        });
+        let columns = self.columns.iter().fold(0_usize, |total, column| {
+            total.saturating_add(column.name.capacity())
+        });
+        size_of::<Self>()
+            .saturating_add(self.rows.capacity().saturating_mul(size_of::<Vec<Cell>>()))
+            .saturating_add(rows)
+            .saturating_add(self.columns.capacity().saturating_mul(size_of::<Column>()))
+            .saturating_add(columns)
+            .saturating_add(self.sheet_name.as_ref().map_or(0, String::capacity))
+    }
+
     /// Whether the caller should treat this result as provisional.
     ///
     /// True when rows were dropped or the header is uncertain — either way the table is
@@ -237,6 +268,41 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    /// A table of `rows` rows, each of `width` text cells of `cell` bytes.
+    fn table(rows: usize, width: usize, cell: usize) -> TabularTable {
+        TabularTable {
+            columns: (0..width)
+                .map(|i| Column {
+                    name: format!("column {i}"),
+                    inferred_type: ColumnType::Text,
+                })
+                .collect(),
+            rows: (0..rows)
+                .map(|_| (0..width).map(|_| Cell::Text("x".repeat(cell))).collect())
+                .collect(),
+            truncated: false,
+            dropped_columns: false,
+            header_confidence: HeaderConfidence::High,
+            sheet_name: None,
+        }
+    }
+
+    #[test]
+    fn a_tables_weight_grows_with_what_it_holds() {
+        // CODE-15: a cache's byte budget weighs tables with this, so it has to see the
+        // text in the cells, not only how many cells there are.
+        let small = table(10, 4, 10).approximate_bytes();
+        let more_rows = table(1_000, 4, 10).approximate_bytes();
+        let longer_text = table(10, 4, 1_000).approximate_bytes();
+        let text_bytes = 10 * 4 * 1_000;
+
+        assert!(more_rows > small * 50, "{small} -> {more_rows}");
+        assert!(longer_text >= text_bytes, "{longer_text} < {text_bytes}");
+        // An estimate, but not a wild one: the inline cells and row vectors are all the
+        // overhead there is.
+        assert!(longer_text < text_bytes * 2, "{longer_text}");
+    }
 
     #[test]
     fn text_that_looks_numeric_still_reads_as_a_number() {

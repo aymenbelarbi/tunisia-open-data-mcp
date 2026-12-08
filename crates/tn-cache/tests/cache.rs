@@ -89,7 +89,7 @@ async fn a_stale_but_complete_value_is_served_when_a_refresh_fails() {
         .await
         .expect("a stale complete value should be served rather than an error");
 
-    assert_eq!(hit.value, "complete index");
+    assert_eq!(*hit.value, "complete index");
     assert!(hit.freshness.is_stale());
     assert_eq!(hit.freshness.age(), Duration::from_secs(120));
     assert_eq!(cache.stale_served(), 1, "serving stale must be counted");
@@ -126,7 +126,7 @@ async fn recording_an_incomplete_refresh_leaves_the_previous_value_intact() {
 
     let hit = cache.get(&key).await.expect("the old value should survive");
     assert_eq!(
-        hit.value, full,
+        *hit.value, full,
         "a partial crawl must not replace a complete one"
     );
     assert_eq!(
@@ -168,7 +168,7 @@ async fn entries_survive_a_reopen() {
         .get(&key)
         .await
         .expect("a persisted entry should load");
-    assert_eq!(hit.value, vec![1, 2, 3]);
+    assert_eq!(*hit.value, vec![1, 2, 3]);
     assert!(!hit.freshness.is_stale());
 
     drop(reopened);
@@ -193,7 +193,7 @@ async fn an_entry_that_no_longer_decodes_is_skipped_rather_than_fatal() {
 
     let key = validate::cache_key("fresh").unwrap();
     cache.insert_complete(&key, vec![7]).await.unwrap();
-    assert_eq!(cache.get(&key).await.unwrap().value, vec![7]);
+    assert_eq!(*cache.get(&key).await.unwrap().value, vec![7]);
 
     drop(cache);
     clean(&dir);
@@ -263,7 +263,7 @@ async fn concurrent_misses_collapse_into_one_upstream_refresh() {
 
     for task in tasks {
         let hit = task.await.unwrap().unwrap();
-        assert_eq!(hit.value, 7);
+        assert_eq!(*hit.value, 7);
     }
 
     assert_eq!(
@@ -292,7 +292,7 @@ async fn a_fresh_hit_never_calls_the_refresher() {
         })
         .await
         .unwrap();
-    assert_eq!(hit.value, 1);
+    assert_eq!(*hit.value, 1);
 }
 
 /// A stale hit refreshes; it is not simply served.
@@ -324,7 +324,7 @@ async fn a_stale_hit_is_refreshed_rather_than_served_when_the_portal_answers() {
         .await
         .expect("still inside the grace period");
     assert!(stale.freshness.is_stale());
-    assert_eq!(stale.value, 1, "and `get` would have served it");
+    assert_eq!(*stale.value, 1, "and `get` would have served it");
 
     let calls = Arc::new(AtomicUsize::new(0));
     let counter = Arc::clone(&calls);
@@ -337,7 +337,7 @@ async fn a_stale_hit_is_refreshed_rather_than_served_when_the_portal_answers() {
         .unwrap();
 
     assert_eq!(calls.load(Ordering::SeqCst), 1, "the portal was asked");
-    assert_eq!(hit.value, 2, "and its answer is what the caller gets");
+    assert_eq!(*hit.value, 2, "and its answer is what the caller gets");
     assert!(
         !hit.freshness.is_stale(),
         "a value that was just refreshed is not stale, and must not carry the caveat"
@@ -367,7 +367,7 @@ async fn a_never_policy_stores_nothing_and_always_refetches() {
             })
             .await
             .unwrap();
-        assert_eq!(hit.value, 99);
+        assert_eq!(*hit.value, 99);
     }
     assert_eq!(
         calls.load(Ordering::SeqCst),
@@ -639,7 +639,7 @@ async fn a_herd_leaves_no_gate_behind_once_it_has_dispersed() {
             }));
         }
         for task in tasks {
-            assert_eq!(task.await.unwrap().unwrap().value, 7);
+            assert_eq!(*task.await.unwrap().unwrap().value, 7);
         }
     }
 
@@ -706,7 +706,7 @@ async fn a_caller_dropped_mid_refresh_leaves_no_gate_and_its_refresh_still_lands
     let value = tokio::time::timeout(Duration::from_secs(5), landed)
         .await
         .expect("the abandoned caller's refresh still filled the cache");
-    assert_eq!(value, 7);
+    assert_eq!(*value, 7);
 
     let released = async {
         while cache.in_flight_count().await > 0 {
@@ -746,7 +746,7 @@ async fn a_waiter_behind_an_abandoned_refresh_is_answered_by_it() {
     first.abort();
 
     let answer = second.await.unwrap().unwrap();
-    assert_eq!(answer.value, 9);
+    assert_eq!(*answer.value, 9);
     assert_eq!(
         runs.load(Ordering::SeqCst),
         1,
@@ -835,5 +835,5 @@ async fn a_failure_is_shared_with_waiters_but_not_cached() {
         .get_or_refresh(&key, || async { Ok::<u32, String>(4) })
         .await
         .unwrap();
-    assert_eq!(recovered.value, 4);
+    assert_eq!(*recovered.value, 4);
 }

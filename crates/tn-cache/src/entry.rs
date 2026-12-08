@@ -1,5 +1,6 @@
 //! What a cache holds, and what a caller gets back.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -94,13 +95,23 @@ impl<T> Cached<T> {
 /// A stored value with the timestamp used to age it.
 ///
 /// Serialized to disk as-is, so the on-disk format is a single flat object per
-/// key. Only ever constructed for **complete** values.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// key — the `Arc` is written as the value it holds. Only ever constructed for
+/// **complete** values.
+#[derive(Debug, Serialize, Deserialize)]
 pub(crate) struct StoredEntry<T> {
     /// When the value was written, in epoch seconds.
     pub(crate) cached_at_unix: u64,
-    /// The value.
-    pub(crate) value: T,
+    /// The value, shared: every hit hands out this `Arc`, not a copy (CODE-15).
+    pub(crate) value: Arc<T>,
+    /// What the value weighs against the cache's byte budget; zero without one. Not
+    /// persisted: only an in-memory cache takes a budget.
+    #[serde(skip)]
+    pub(crate) weight: usize,
+    /// When it was stored relative to the others, to tell apart entries written in the
+    /// same second when the oldest has to go. Not persisted; entries read back from disk
+    /// are numbered as they load.
+    #[serde(skip)]
+    pub(crate) order: u64,
 }
 
 impl<T> StoredEntry<T> {
@@ -134,7 +145,9 @@ mod tests {
     fn entry(at: u64) -> StoredEntry<&'static str> {
         StoredEntry {
             cached_at_unix: at,
-            value: "v",
+            value: Arc::new("v"),
+            weight: 0,
+            order: 0,
         }
     }
 

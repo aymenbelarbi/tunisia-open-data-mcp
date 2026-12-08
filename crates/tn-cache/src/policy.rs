@@ -50,10 +50,11 @@ impl CachePolicy {
     /// Expiry alone does not bound it, which is why there is a count as well: a burst of
     /// distinct reads inside one TTL is all fresh, all servable, and all resident.
     ///
-    /// # It is a count, not a byte budget
+    /// # It is a count; bytes are a [`ByteBudget`](crate::ByteBudget)
     ///
     /// 256 is chosen against the key spaces this family actually has, not against a memory
-    /// figure. The interior portal publishes 210 datasets and the environment ministry
+    /// figure. A cache whose values vary in size by orders of magnitude takes a byte budget
+    /// as well, at construction; see `state-and-cache-policy.md` §4 for which do. The interior portal publishes 210 datasets and the environment ministry
     /// seven workbooks, so both fit whole; the INS dimension cache keys on
     /// `{cube}-{dimension}` over 78 cubes and can exceed it, and evicts the oldest when it
     /// does. Only one key space is genuinely unbounded — the national catalog's resource
@@ -168,6 +169,21 @@ pub mod presets {
             Duration::from_secs(24 * 60 * 60),
         )
     }
+
+    /// The most the parsed files a cache holds may weigh together: 256 MiB.
+    ///
+    /// For a cache keyed on something a caller chooses — a resource id, a workbook, a
+    /// page — whose values are parsed files. Sixty-four parsed tables was the old bound,
+    /// and a table can hold five million cells, so the count alone allowed tens of
+    /// gigabytes (CODE-15). A table heavier than this is kept alone rather than not at all;
+    /// see [`ByteBudget`](crate::ByteBudget).
+    pub const PARSED_FILES_BYTES: usize = 256 * 1024 * 1024;
+
+    /// The most INS dimensions a cache holds may weigh together: 128 MiB.
+    ///
+    /// Keyed on cube and dimension, 78 cubes and up to 256 entries, and the indicator
+    /// tree alone is 2.3 MB on the wire.
+    pub const INS_DIMENSIONS_BYTES: usize = 128 * 1024 * 1024;
 
     /// The INS catalogue of 78 cubes — 24 hours.
     ///

@@ -13,7 +13,7 @@ use rmcp::model::ServerConfig;
 use rmcp::{tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use tn_cache::{Cache, Clock as _, SystemClock, policy::presets};
+use tn_cache::{ByteBudget, Cache, Clock as _, SystemClock, policy::presets};
 use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
 use tn_tabular::{Cell, IngestLimits, TabularFormat, TabularTable};
@@ -191,8 +191,14 @@ impl EnvironnementMcpServer {
             workbooks: Arc::new(
                 Cache::in_memory(presets::crawl_index()).counted_in(Arc::clone(&metrics)),
             ),
+            // Bounded in bytes as well as in count: a workbook parses to a table that can
+            // hold five million cells (CODE-15).
             parsed: Arc::new(
-                Cache::in_memory(presets::parsed_files()).counted_in(Arc::clone(&metrics)),
+                Cache::in_memory_within(
+                    presets::parsed_files(),
+                    ByteBudget::new(presets::PARSED_FILES_BYTES, TabularTable::approximate_bytes),
+                )
+                .counted_in(Arc::clone(&metrics)),
             ),
             metrics,
             tool_router: Self::tool_router(),
@@ -494,7 +500,9 @@ impl EnvironnementMcpServer {
     /// ministry publishes — so a stale one means the answer lists the workbooks that
     /// existed when the page last loaded, which is exactly the fact a caller asking what
     /// is published needs to know.
-    async fn workbooks(&self) -> Result<(Vec<Workbook>, Option<std::time::Duration>), ToolFailure> {
+    async fn workbooks(
+        &self,
+    ) -> Result<(Arc<Vec<Workbook>>, Option<std::time::Duration>), ToolFailure> {
         let key = tn_mcp_common::cache_key("env-workbooks")?;
         let client = Arc::clone(&self.client);
         let metrics = Arc::clone(&self.metrics);
@@ -702,6 +710,23 @@ mod tests {
         let counted = server.metrics.snapshot();
         assert_eq!(counted.cache_incomplete_refreshes, 2);
         assert_eq!(counted.upstream_retries, 1);
+    }
+
+    #[tokio::test]
+    async fn the_parsed_workbook_cache_is_bounded_in_bytes() {
+        // CODE-15. A cache without a budget weighs nothing.
+        let server = EnvironnementMcpServer::new().expect("server");
+        let key = tn_mcp_common::cache_key("weighed").unwrap();
+        let table = tn_tabular::parse(
+            b"name,value\nwater,1\nair,2\n",
+            TabularFormat::Csv,
+            &IngestLimits::default(),
+        )
+        .unwrap();
+        let weight = table.approximate_bytes();
+        server.parsed.insert_complete(&key, table).await.unwrap();
+        assert!(weight > 0);
+        assert_eq!(server.parsed.held_bytes().await, weight);
     }
 
     #[test]

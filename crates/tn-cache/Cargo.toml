@@ -1,6 +1,6 @@
 [package]
 name = "tn-cache"
-description = "Memory and disk caches with a single-owner refresh lock, complete-versus-partial publication, and explicit staleness rules."
+description = "Memory and disk caches with a single-owner refresh lock, complete-versus-partial publication, and explicit staleness rules. Values are shared, never copied, and a cache can be bounded in bytes as well as in entries."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,7 +11,9 @@ authors.workspace = true
 [dependencies]
 # The process's counters, which `Cache::counted_in` feeds.
 tn-observability.workspace = true
-serde.workspace = true
+# `rc` so an `Arc<T>` is written to disk as the `T` it holds: the on-disk format is
+# unchanged by storing shared values (CODE-15).
+serde = { workspace = true, features = ["rc"] }
 serde_json.workspace = true
 thiserror.workspace = true
 # `io-util` for the ownership lock marker; `fs` and `sync` for everything else.

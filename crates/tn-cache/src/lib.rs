@@ -54,6 +54,7 @@
 //! # async fn fetch_dataset_names() -> Result<Vec<String>, std::io::Error> { todo!() }
 //! ```
 
+mod budget;
 mod cache;
 mod clock;
 mod disk;
@@ -61,6 +62,7 @@ mod entry;
 mod error;
 pub mod policy;
 
+pub use budget::ByteBudget;
 pub use cache::Cache;
 pub use clock::{Clock, ManualClock, SystemClock};
 pub use entry::{Cached, Freshness};
