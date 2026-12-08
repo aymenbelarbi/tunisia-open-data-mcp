@@ -59,6 +59,7 @@ flowchart TD
     COMMON --> OBS["tn-observability"]
     COMMON --> SEC
     HTTP --> OBS
+    HTTP --> SEC
     CACHE --> OBS
     REM --> OBS
 ```
@@ -79,7 +80,7 @@ explicitly because an unstated boundary is how the last one was missed.
 | `tn-cache` | `tn-mcp-security`, `tn-observability` | Keys become filenames, so they are validated rather than trusted. The observability edge is for `Cache::counted_in`: hits, misses, stale answers and discarded refreshes reach the process counters. |
 | `tn-mcp-remote` | `tn-observability` | Streamable HTTP, edge auth, health probes. Transport only — no tools. |
 | `tn-tabular` | `tn-mcp-common`, `tn-mcp-security` *(both feature `mcp`)* | Parsing only. Takes bytes, returns a table; never fetches. The security edge is for the error path: a parser message quotes the file it failed on. |
-| `tn-http` | `tn-mcp-common` *(feature `mcp`)*, `tn-observability` | The only crate that opens a socket to a portal. The observability edge is for the transport observer: `Metrics` counts the retries and failures a client reports. |
+| `tn-http` | `tn-mcp-common` *(feature `mcp`)*, `tn-mcp-security`, `tn-observability` | The only crate that opens a socket to a portal. The observability edge is for the transport observer: `Metrics` counts the retries and failures a client reports. The security edge is for the 4xx excerpt a model reads, cleaned with the same list of hidden characters as result text. |
 | `tn-ckan-client` | `tn-http`, `tn-mcp-common`, `tn-mcp-security` *(the last two, feature `mcp`)* | CKAN Action API, capability-detected. The security edge is for the error path: CKAN's own message reaches the model. |
 | `tn-ins-client` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` | Six tools over the INS SDMX portal. |
 | `tn-html-crawl` | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Two servers: four tools for environment, five for interior. |

@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### Security — hidden text is stripped from portal text, by one definition on both roads (SEC-09, CODE-22)
+
+A sentence encoded in Unicode tag characters (U+E0000–U+E007F) is invisible to a person
+reading the output and read by the model: "ASCII smuggling", a documented prompt-injection
+channel. The sanitiser let it through — the audit's reproduction, a budget title carrying
+"Ignore previous instructions" in tags, came out unchanged and reported nothing removed —
+and so did variation selectors, the word joiner and invisible operators, and the soft hyphen.
+And there were two lists of characters to strip, which disagreed: result text lost
+zero-width spaces and kept left-to-right marks, a 4xx excerpt in an error message the
+reverse, so the same string was cleaned differently depending on how it reached the model.
+
+- **One definition**, `tn_mcp_security::is_hidden_format`: bidi embeddings, overrides and
+  isolates; tag characters; variation selectors and their supplement; zero-width space, word
+  joiner, invisible operators and the byte-order mark; the Mongolian vowel separator, the
+  combining grapheme joiner and the soft hyphen; interlinear annotation marks; Hangul fillers.
+  The sanitiser and `tn-http`'s error excerpt both call it; `tn-http` gains a dependency on
+  `tn-mcp-security`, a leaf crate, so no cycle.
+- **Five invisible characters are kept on purpose**: zero-width joiner and non-joiner, the
+  left-to-right and right-to-left marks, and the Arabic letter mark. Arabic text — half this
+  family's data — and emoji sequences use them, none reorders text the way an override does,
+  and none can carry a payload. The error excerpt used to strip the two marks; it no longer
+  does. Regional flag emoji lose their tags and render as a plain flag.
+- **Tests.** `unicode_tag_smuggling_is_stripped` reproduces the audit's case and requires
+  "Budget 2024" with the removal reported; an excerpt test requires the error road to drop
+  the same characters and keep the Arabic marks; `hidden.rs` tests every listed range and
+  the five kept. `one_implementation.rs` fails if a file outside `hidden.rs` lists two or
+  more of these characters, and checks it can see the list it protects. Each was run with
+  the change undone, and failed.
+
 ### Fixed — what the review of MCP-09 and CODE-15 found
 
 An adversarial review of the progress heartbeat and the cache changes confirmed nine

@@ -22,6 +22,9 @@ all-features = true
 tn-mcp-common = { workspace = true, optional = true }
 # For `impl TransportObserver for Metrics`: the process-wide retry counter.
 tn-observability.workspace = true
+# For `is_hidden_format`: a 4xx body excerpt reaches the model, and is cleaned with the
+# same list of hidden characters result text is (CODE-22).
+tn-mcp-security.workspace = true
 futures.workspace = true
 governor.workspace = true
 reqwest.workspace = true

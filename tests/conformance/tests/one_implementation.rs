@@ -90,6 +90,74 @@ fn accent_folding_has_one_implementation() {
     );
 }
 
+/// Hidden formatting characters — bidi overrides, zero-width spaces, tag characters —
+/// are defined once, in `tn-mcp-security`'s `hidden.rs` (CODE-22).
+///
+/// Two lists existed: the result sanitiser stripped zero-width spaces and kept
+/// left-to-right marks, `tn-http`'s error excerpt did the reverse, and neither stripped
+/// the tag characters that hide a whole sentence behind a visible one (SEC-09). A string
+/// was cleaned differently depending on whether it reached the model as data or as an
+/// error. A file holding two or more of these code points as quoted `char` literals is
+/// a list of them; test strings, which spell them inside `"…"`, are not counted.
+#[test]
+fn hidden_characters_have_one_definition() {
+    const ONE_DEFINITION: &str = "crates/tn-mcp-security/src/hidden.rs";
+    const MARKERS: &[&str] = &[
+        "'\\u{202a}'",
+        "'\\u{202e}'",
+        "'\\u{2066}'",
+        "'\\u{2069}'",
+        "'\\u{200b}'",
+        "'\\u{feff}'",
+        "'\\u{2060}'",
+        "'\\u{fe00}'",
+        "'\\u{fe0f}'",
+        "'\\u{e0000}'",
+        "'\\u{e007f}'",
+    ];
+    let listed = |text: &str| {
+        let text = text.to_lowercase();
+        MARKERS
+            .iter()
+            .filter(|marker| text.contains(**marker))
+            .count()
+            >= 2
+    };
+
+    let root = root();
+    let mut files = Vec::new();
+    rust_sources(&root, &mut files);
+    assert!(
+        files.len() > 50,
+        "only {} Rust files found — the walk is broken",
+        files.len()
+    );
+    // The detector must see the definition it protects, or it sees nothing.
+    let definition = std::fs::read_to_string(root.join(ONE_DEFINITION)).expect("hidden.rs");
+    assert!(
+        listed(&definition),
+        "{ONE_DEFINITION} no longer reads as a list of hidden characters to this guard: the \
+         markers are out of date, and the guard passes whatever anyone writes"
+    );
+
+    let mut copies: Vec<String> = files
+        .iter()
+        .map(|file| tn_conformance::relative(file, &root))
+        .filter(|relative| relative != ONE_DEFINITION)
+        .filter(|relative| {
+            std::fs::read_to_string(root.join(relative)).is_ok_and(|text| listed(&text))
+        })
+        .collect();
+    copies.sort();
+    assert!(
+        copies.is_empty(),
+        "these files carry their own list of hidden characters:\n  {}\n\n\
+         Call `tn_mcp_security::is_hidden_format`. Two lists existed and disagreed, so a \
+         string was cleaned one way as data and another as an error (CODE-22).",
+        copies.join("\n  ")
+    );
+}
+
 /// Every exemption must name a file that exists and does contain the pattern.
 ///
 /// An exemption for a file that has been deleted or has stopped matching is an
