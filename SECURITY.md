@@ -64,7 +64,9 @@ allowlist and why responses are validated by content type and payload shape, not
 - Format allowlist for file parsing; no macro or formula evaluation
 - XXE-safe XML parsing
 - Rate limiting per portal
-- Log redaction; no secrets and no raw untrusted payloads in logs
+- Log redaction; no secrets and no raw untrusted payloads in logs (the MCP library, which
+  logs whole tool results at `debug`, is held at `info` unless an operator sets
+  `TN_LOG_UNTRUSTED=1`)
 - No write operations anywhere in the codebase
 - Dependency scanning, SBOM generation and signed release artifacts
 

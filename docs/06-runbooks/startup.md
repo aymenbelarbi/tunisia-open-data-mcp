@@ -87,7 +87,8 @@ What an operator actually sets:
 | `TN_LOG_FORMAT` | human-readable | `json` for structured logs. Always stderr. |
 | `TN_DRIFT_BASELINE` | platform state directory | Where portal-shape baselines are recorded |
 | `TN_INS_CACHE_DIR` | unset (memory) | `tn-ins-mcp` only. Persists the catalogue and indicator dictionary. |
-| `RUST_LOG` | `info` | Standard `tracing` filter |
+| `RUST_LOG` | `info` | Standard `tracing` filter. The MCP library stays at `info` whatever it says |
+| `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at `debug`, portal text included. For a protocol diagnosis only |
 
 Remote mode adds `TN_MCP_TOKEN` (required), `TN_MCP_BIND`, `TN_MCP_RPS`, `TN_MCP_BURST`,
 `TN_MCP_MAX_BODY_BYTES`, `TN_MCP_ALLOWED_HOSTS`, `TN_MCP_ALLOWED_ORIGINS` and

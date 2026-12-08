@@ -59,5 +59,7 @@ pub mod metrics;
 
 pub use correlation::{CallId, tool_call_span};
 pub use drift::{Baseline, BaselineError, DriftSignal};
-pub use logging::{LogFormat, init, init_with, log_startup};
+pub use logging::{
+    LogFormat, RMCP_CEILING, init, init_with, log_startup, untrusted_payloads_allowed,
+};
 pub use metrics::{Metrics, MetricsSnapshot, Outcome, ToolStats};

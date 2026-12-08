@@ -16,11 +16,26 @@ set.
 |---|---|---|
 | `RUST_LOG` | any `tracing` filter | `info` |
 | `TN_LOG_FORMAT` | `json`, `human` (aliases `text`, `pretty`) | `human` on a terminal, `json` otherwise |
+| `TN_LOG_UNTRUSTED` | `1`, or unset | unset: rmcp held at `info` |
 
 The default follows the destination: an operator watching a terminal gets
 readable lines, a container gets parseable ones, and neither has to configure
 anything. Under `json`, structured fields survive as real keys — which is what
 makes the alert rule below possible.
+
+### rmcp is held at `info`
+
+At `debug`, the MCP library logs every request it receives and every result it sends,
+whole — and a tool result is portal text, untrusted and possibly carrying control
+characters. Until 2026-12-08, `RUST_LOG=debug` for a diagnosis wrote those payloads into
+the logs (SEC-26). A second filter now sits beside `RUST_LOG`, and a line is written only
+when both allow it: the `rmcp` targets stop at `info` however `RUST_LOG` is spelled —
+`debug`, `rmcp=trace`, `rmcp::service=debug`, a span filter. This family's own targets
+follow `RUST_LOG` as before.
+
+`TN_LOG_UNTRUSTED=1` (exactly `1`) lifts the ceiling, for a protocol diagnosis that needs
+rmcp's own detail; the server logs a warning at startup while it is set. Decide where those
+logs go before setting it, and unset it afterwards.
 
 ### Correlation
 

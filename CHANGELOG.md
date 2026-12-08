@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Security — debug logging no longer writes portal payloads (SEC-26)
+
+At `debug`, rmcp logs every request it receives and every result it sends, whole, so
+`RUST_LOG=debug` for a diagnosis wrote untrusted portal text — control characters and all —
+into the log pipeline, while `SECURITY.md` promised no raw untrusted payloads in logs.
+
+The shared logging setup in `tn-observability` now writes a line only when two filters both
+allow it: `RUST_LOG` as written, and a ceiling that holds the `rmcp` targets at `info`.
+Beside `RUST_LOG` rather than a directive inside it, so no spelling lifts it — `debug`,
+`trace`, `rmcp=debug`, `rmcp::service=trace`, `debug,rmcp=trace`, a span filter.
+`TN_LOG_UNTRUSTED=1` (exactly `1`) lifts it for a protocol diagnosis, with a warning at
+startup. This family's own targets follow `RUST_LOG` as before.
+
+`logging::tests::debug_logging_does_not_write_rmcp_payloads` installs the real setup over a
+captured writer and emits rmcp's payload line, an rmcp `info` line and one of this family's
+`debug` lines inside an rmcp span, for six spellings of `RUST_LOG`; without the ceiling
+each spelling fails on its own. `the_opt_in_lets_rmcp_debug_through` is its control.
+`OBSERVABILITY.md`, `DEPLOYMENT.md`, the README and `SECURITY.md` describe the variable.
+
 ### Security — portals are contacted on their standard port, and a name that resolves to a private address is refused (SEC-22)
 
 The outbound allowlist compared host names and nothing else. Two gaps sat below it:

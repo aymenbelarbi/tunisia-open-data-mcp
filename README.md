@@ -922,6 +922,7 @@ stdio mode.
 |---|---|---|
 | `TN_MCP_TRANSPORT` | `stdio` | `http` switches to Streamable HTTP for shared deployments. Anything unrecognised falls back to `stdio` — the mode that cannot be exposed to a network by accident. |
 | `TN_LOG_FORMAT` | human-readable | `json` for structured logs. Logs always go to **stderr**, never stdout — stdout carries the JSON-RPC stream. |
+| `TN_LOG_UNTRUSTED` | *(unset)* | `1` lets the MCP library log whole requests and tool results at `debug`, portal text included. Unset, it stops at `info` whatever `RUST_LOG` says, so turning on debug logging does not write portal payloads. |
 | `TN_DRIFT_BASELINE` | platform state directory | File recording portal-shape baselines, used to detect upstream drift. |
 | `TN_INS_CACHE_DIR` | *(unset — in-memory)* | `tn-ins-mcp` only. Persists the 67 KB catalogue and 2.3 MB indicator dictionary to disk. Opt-in so a desktop-spawned server does not scatter state through your home directory. |
 
