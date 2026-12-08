@@ -14,13 +14,24 @@
 # three-OS matrix and runs once here. `--bsd-tools` puts the BSD userland that
 # macOS ships first on PATH: BWK awk (needs `original-awk`, packaged by Debian and
 # Ubuntu) and a `wc` that pads its counts as BSD's does. Those are the two macOS
-# differences that have failed this repository so far. Windows still needs a runner.
+# differences that have failed this repository so far.
+#
+# Windows tests still need a runner, but Windows compilation does not. When the
+# `x86_64-pc-windows-gnu` target and a MinGW C compiler are installed, the test job
+# also compiles every target for Windows under CI's `RUSTFLAGS`. Code that is gated
+# by platform compiles differently there: on 2026-12-08 a test module whose only test
+# was Linux-only left `use super::*` unused, and `-D warnings` failed the Windows leg
+# of main's CI after every local check had passed. Install with
+#   rustup target add x86_64-pc-windows-gnu
+#   apt-get install gcc-mingw-w64-x86-64     (aws-lc-sys builds C for the target)
 #
 # Usage:
 #   scripts/ci-local.sh                 run every step, report each, exit 1 if any failed
 #   scripts/ci-local.sh --job test      only the named job (repeatable)
 #   scripts/ci-local.sh --list          print the steps that would run, and stop
 #   scripts/ci-local.sh --bsd-tools     run under macOS's awk and wc
+#   scripts/ci-local.sh --windows       fail, instead of skipping, when the Windows
+#                                       compile cannot run here
 #
 # Steps run to completion even after one fails, like `cargo test --no-fail-fast`:
 # one failure must not hide the next.
@@ -34,13 +45,15 @@ die() { printf 'ci-local: %s\n' "$*" >&2; exit 2; }
 
 LIST=0
 BWK=0
+WINDOWS=0
 JOBS=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --list) LIST=1 ;;
     --bsd-tools|--bwk-awk) BWK=1 ;;
+    --windows) WINDOWS=1 ;;
     --job) shift; [ $# -gt 0 ] || die "--job needs a job id"; JOBS+=("$1") ;;
-    -h|--help) sed -n '2,30p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "unknown option '$1' (see --help)" ;;
   esac
   shift
@@ -182,9 +195,42 @@ for step in "${selected[@]}"; do
   fi
 done
 
-printf '\nci-local: %d of %d steps passed.\n' "$(( ${#selected[@]} - ${#failed[@]} ))" "${#selected[@]}"
+# The Windows compile belongs to the test job: it runs whenever that job does.
+ran=${#selected[@]}
+windows_note="the Windows tests themselves"
+wants_test=1
+if [ ${#JOBS[@]} -gt 0 ]; then
+  wants_test=0
+  for want in "${JOBS[@]}"; do [ "$want" = "test" ] && wants_test=1; done
+fi
+if [ $wants_test -eq 1 ]; then
+  win_target=x86_64-pc-windows-gnu
+  missing=""
+  rustup target list --installed 2>/dev/null | grep -qx "$win_target" || missing="the $win_target target (rustup target add $win_target)"
+  command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1 || missing="${missing:+$missing and }a MinGW C compiler (apt-get install gcc-mingw-w64-x86-64)"
+  if [ -z "$missing" ]; then
+    label="test / compile every target for Windows"
+    printf '\n==> %s\n' "$label"
+    start=$(date +%s)
+    ran=$((ran + 1))
+    # CI's workflow-level env carries RUSTFLAGS; a cross target keeps it off build
+    # scripts and proc macros, so the host artefacts are not rebuilt.
+    if RUSTFLAGS="-D warnings" cargo check --quiet --target "$win_target" --workspace --all-targets; then
+      printf '<== PASS  %s (%ss)\n' "$label" "$(( $(date +%s) - start ))"
+    else
+      printf '<== FAIL  %s (%ss)\n' "$label" "$(( $(date +%s) - start ))"
+      failed+=("$label")
+    fi
+  elif [ $WINDOWS -eq 1 ]; then
+    failed+=("test / compile every target for Windows: needs $missing")
+  else
+    windows_note="the Windows compile (needs $missing; --windows makes that a failure) and the Windows tests"
+  fi
+fi
+
+printf '\nci-local: %d of %d steps passed.\n' "$(( ran - ${#failed[@]} ))" "$ran"
 if [ ${#failed[@]} -gt 0 ]; then
   printf '  FAIL  %s\n' "${failed[@]}"
   exit 1
 fi
-echo "Not covered here: the macOS and Windows test legs (see --bsd-tools), and anything that needs a runner's secrets."
+echo "Not covered here: the macOS test leg (see --bsd-tools), $windows_note, and anything that needs a runner's secrets."

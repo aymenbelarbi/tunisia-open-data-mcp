@@ -323,7 +323,10 @@ fn remove_stray_staging_files(dir: &Path) {
     }
 }
 
-#[cfg(test)]
+// Only Linux has `/dev/full`; the module is gated as a whole so that no other platform
+// compiles a test module with nothing in it (an unused `use super::*` is an error there
+// under `-D warnings`).
+#[cfg(all(test, target_os = "linux"))]
 mod tests {
     #![allow(clippy::expect_used)]
 
@@ -332,7 +335,6 @@ mod tests {
     /// `/dev/full` accepts the open and fails every write with `ENOSPC`, which is a full
     /// disk on demand. The staging write must say so; tokio's `write_all` followed by
     /// `sync_all` said it had succeeded.
-    #[cfg(target_os = "linux")]
     #[tokio::test]
     async fn a_write_that_fails_is_reported() {
         let failed = stage(Path::new("/dev/full"), vec![b'x'; 64 * 1024]).await;

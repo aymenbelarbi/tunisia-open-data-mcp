@@ -79,6 +79,9 @@ repository no longer state it; `archive_readme.rs` fails if one starts to again.
 
 The local gauntlet is still not a substitute — `./scripts/ci-local.sh` runs the steps
 `ci.yml` and `docs-check.yml` run, read from the workflows, but on one operating system.
+It compiles for Windows when the cross target is installed (`CONTRIBUTING.md` says how),
+which is what a Windows leg most often fails on; the Windows and macOS tests themselves
+need a runner.
 `CONTRIBUTING.md`'s commands were once weaker than CI and reported green on a tree CI was
 failing; `tests/conformance/tests/ci_parity.rs` holds them, and the local runner, to it.
 

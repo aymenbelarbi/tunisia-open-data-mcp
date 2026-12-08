@@ -80,6 +80,7 @@ cargo +1.89 check --workspace --all-features --locked   # the MSRV, pinned in Ca
 ./scripts/ci-local.sh              # every run: step of ci.yml and docs-check.yml, each reported
 ./scripts/ci-local.sh --job test   # one job
 ./scripts/ci-local.sh --bsd-tools  # under macOS's awk and wc (needs `original-awk` on Linux)
+./scripts/ci-local.sh --windows    # fail if the Windows compile cannot run here
 ```
 
 `ci-local.sh` keeps no list of its own: it parses the two workflows and runs each step under
@@ -87,6 +88,21 @@ the workflow's `env:`, carrying on past a failure so one cannot hide the next. I
 three *Safety guards* greps too, which no command above does. What it cannot run is the
 macOS and Windows test legs; `--bsd-tools` covers the two macOS differences that have bitten
 this repository so far (BWK awk, and the padding BSD `wc` adds). `ci_parity.rs` fails if it stops finding a step `ci.yml` runs.
+
+**Windows compiles here, even though its tests cannot run.** When the `x86_64-pc-windows-gnu`
+target and a MinGW C compiler are installed, the test job adds one step: every target of the
+workspace compiled for Windows, under CI's `RUSTFLAGS`. That is the cheap half of the Windows
+leg, and the half that has failed. Code gated by platform compiles differently there; on
+2026-12-08 a test module whose only test was Linux-only left `use super::*` unused, and
+`-D warnings` turned that into a red Windows leg on `main` after every local check had passed.
+Without the two tools the step is skipped and the summary says so; `--windows` makes that a
+failure.
+
+```sh
+rustup target add x86_64-pc-windows-gnu
+sudo apt-get install gcc-mingw-w64-x86-64   # aws-lc-sys compiles C for the target
+RUSTFLAGS="-D warnings" cargo check --target x86_64-pc-windows-gnu --workspace --all-targets
+```
 
 **It needs disk.** The test step links a debug binary for every test target — about two hundred
 of them — and a change to a crate everything depends on, such as `tn-http`, relinks them all.

@@ -1056,10 +1056,13 @@ likely to affect you:
                                    # tests, rustdoc, the MSRV check and the doc-tree check
 ./scripts/ci-local.sh --job test   # one job
 ./scripts/ci-local.sh --bsd-tools  # under macOS's awk and wc (needs `original-awk` on Linux)
+./scripts/ci-local.sh --windows    # fail if the Windows compile cannot run here
 ```
 
 It runs every `run:` step of `ci.yml` and `docs-check.yml` under the workflows' own settings
 (`RUSTFLAGS="-D warnings"` included), reports each, and does not stop at the first failure.
+With the `x86_64-pc-windows-gnu` target and a MinGW C compiler installed it also compiles
+every target for Windows, which catches what platform-gated code breaks there.
 The same commands one by one are in [`CONTRIBUTING.md`](CONTRIBUTING.md#workflow). The macOS
 and Windows test legs still need a CI runner.
 

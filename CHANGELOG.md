@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Fixed — the Windows leg compiles again, and Windows compilation is checked before a push
+
+The test module in `crates/tn-cache/src/disk.rs` held one test, gated to Linux because only
+Linux has `/dev/full`. On Windows and macOS the module compiled empty, its `use super::*` was
+unused, and CI's `RUSTFLAGS="-D warnings"` made that an error: `main`'s Windows leg failed on
+2a740a2 (run 48160702487) after the local gauntlet had passed every step. The module is now
+gated as a whole.
+
+The local gauntlet could not have seen it, so `scripts/ci-local.sh` now compiles every target
+of the workspace for `x86_64-pc-windows-gnu` under CI's `RUSTFLAGS` whenever that target and a
+MinGW C compiler are installed. Without them the step is skipped and the summary names what
+is missing; `--windows` makes that a failure. Put back the old gate and the step fails with
+the `unused import: super::*` CI reported. `CONTRIBUTING.md`, the README and the
+after-pushing runbook say how to install the two tools.
+
 ### Fixed — one rate limit per portal, and no client for a refused host (CODE-16)
 
 - **A portal's API calls and file downloads spend from one token bucket.** The bucket lived
