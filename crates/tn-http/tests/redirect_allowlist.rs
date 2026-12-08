@@ -75,6 +75,15 @@ async fn serve_once(response: String) -> (Url, tokio::sync::oneshot::Receiver<St
     )
 }
 
+/// The `host:port` entry that permits the loopback server behind `url`, and no other port.
+fn address(url: &Url) -> String {
+    format!(
+        "{}:{}",
+        url.host_str().expect("host"),
+        url.port().expect("a loopback test URL names its port")
+    )
+}
+
 fn client(allowlist: HostAllowlist) -> PortalClient {
     PortalClient::with_profile(
         TlsProfile::PlaintextHttp,
@@ -102,7 +111,7 @@ async fn a_redirect_off_the_allowlist_is_refused_before_the_request_is_sent() {
     )
     .await;
 
-    let allowlist = HostAllowlist::from_hosts(["127.0.0.1"]);
+    let allowlist = HostAllowlist::from_hosts([address(&start)]);
     let result = client(allowlist).get_bytes(&start).await;
 
     match result {
@@ -150,7 +159,7 @@ async fn a_redirect_that_stays_on_the_allowlist_is_still_followed() {
         serve_once("HTTP/1.1 302 Found\r\nLocation: /next\r\nContent-Length: 0\r\n\r\n".to_owned())
             .await;
 
-    let allowlist = HostAllowlist::from_hosts(["127.0.0.1"]);
+    let allowlist = HostAllowlist::from_hosts([address(&start)]);
     let result = client(allowlist).get_bytes(&start).await;
 
     if let Err(HttpError::RedirectedOffAllowlist { to, .. }) = &result {
@@ -213,4 +222,107 @@ async fn a_plaintext_client_may_not_fetch_a_tls_host_in_the_clear() {
     // asserted in `src/tls.rs`, against the host table itself. It cannot be asserted here
     // without actually contacting `dataportal.ins.tn`, and an offline suite that reaches a
     // portal is a live test wearing the wrong gate.
+}
+
+/// A listener that answers `200 OK` to whatever connects, and counts the connections.
+///
+/// The count is the evidence: a refusal reported after the request was sent would still
+/// show one here.
+async fn counting_listener() -> (
+    std::net::SocketAddr,
+    std::sync::Arc<std::sync::atomic::AtomicUsize>,
+) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    let contacted = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counter = std::sync::Arc::clone(&contacted);
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let mut buf = [0_u8; 1024];
+            let _ = socket.read(&mut buf).await;
+            let _ = socket
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok")
+                .await;
+            let _ = socket.shutdown().await;
+        }
+    });
+    (addr, contacted)
+}
+
+/// SEC-22: a redirect that stays on the host and moves to another port is refused before
+/// the other port is contacted. The host is on the list, so a check of the host alone —
+/// all there was until 2026-12-08 — followed it.
+#[tokio::test]
+async fn a_redirect_to_another_port_on_the_same_host_is_refused_before_it_is_sent() {
+    let (other, contacted) = counting_listener().await;
+    let (start, asked) = serve_once(format!(
+        "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{}/elsewhere\r\n\
+         Content-Length: 0\r\n\r\n",
+        other.port()
+    ))
+    .await;
+
+    let result = client(HostAllowlist::from_hosts([address(&start)]))
+        .get_bytes(&start)
+        .await;
+
+    match result {
+        Err(HttpError::RedirectedOffAllowlist { to, .. }) => assert_eq!(
+            to,
+            format!("127.0.0.1:{}", other.port()),
+            "the refusal should name the port it refused"
+        ),
+        other => panic!("expected the redirect to another port to be refused, got {other:?}"),
+    }
+    let seen = tokio::time::timeout(Duration::from_secs(3), asked)
+        .await
+        .expect("the server reports what it was asked for")
+        .expect("channel");
+    assert!(!seen.contains("elsewhere"), "followed: {seen}");
+    assert_eq!(
+        contacted.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "the other port was contacted"
+    );
+}
+
+/// SEC-22: a name on the allowlist whose answer is loopback is not connected to.
+/// `localhost` stands in for a family name with a poisoned answer: every machine resolves
+/// it to loopback, with no network. The control beside it reaches the same server by its
+/// address, which shows the refusal is the resolver's and not a dead server.
+#[tokio::test]
+async fn a_permitted_name_that_resolves_to_loopback_is_never_contacted() {
+    let (server, contacted) = counting_listener().await;
+
+    let by_name = Url::parse(&format!("http://localhost:{}/x", server.port())).expect("url");
+    let result = client(HostAllowlist::from_hosts([format!(
+        "localhost:{}",
+        server.port()
+    )]))
+    .get_bytes(&by_name)
+    .await;
+    match result {
+        Err(HttpError::AddressNotPublic { host, addresses }) => {
+            assert_eq!(host, "localhost");
+            assert!(
+                addresses.contains("127.0.0.1") || addresses.contains("::1"),
+                "{addresses}"
+            );
+        }
+        other => panic!("expected the loopback answer to be refused, got {other:?}"),
+    }
+    assert_eq!(
+        contacted.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "the server was contacted through a name that resolves to loopback"
+    );
+
+    let by_address = Url::parse(&format!("http://{server}/x")).expect("url");
+    let body = client(HostAllowlist::from_hosts([server.to_string()]))
+        .get_bytes(&by_address)
+        .await
+        .expect("the same server, named by its address, answers");
+    assert_eq!(body, b"ok");
+    assert_eq!(contacted.load(std::sync::atomic::Ordering::SeqCst), 1);
 }

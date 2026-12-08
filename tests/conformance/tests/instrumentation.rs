@@ -689,7 +689,7 @@ async fn counters_move_when_their_events_happen() {
     });
     let client = tn_http::PortalClient::with_profile(
         tn_http::TlsProfile::PlaintextHttp,
-        tn_http::HostAllowlist::from_hosts(["127.0.0.1"]),
+        tn_http::HostAllowlist::from_hosts([address.to_string()]),
         tn_http::PortalClientConfig {
             retry: tn_http::RetryPolicy {
                 initial_backoff: std::time::Duration::from_millis(10),

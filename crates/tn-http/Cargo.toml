@@ -1,6 +1,6 @@
 [package]
 name = "tn-http"
-description = "Shared HTTP client: host allowlist, pinned TLS intermediates, retry with backoff, per-portal rate limiting."
+description = "Shared HTTP client: host and port allowlist, public-address check on resolution, pinned TLS intermediates, retry with backoff, per-portal rate limiting."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -59,6 +59,8 @@ impl From<HttpError> for ToolFailure {
             // health. Explicitly **not** `PortalUnavailable` — that kind's suggestion
             // tells the model to retry, and a retry refuses again for the same reason.
             HttpError::HostNotAllowed { .. }
+            | HttpError::PortNotAllowed { .. }
+            | HttpError::AddressNotPublic { .. }
             | HttpError::RedirectedOffAllowlist { .. }
             | HttpError::RedirectDowngradedToPlaintext { .. }
             | HttpError::PlaintextNotPermitted { .. } => ToolErrorKind::HostNotAllowed,
@@ -106,6 +108,16 @@ impl From<HttpError> for ToolFailure {
                  fetched. Retrying will not help. Try another resource on the same \
                  dataset, or read the dataset's metadata for a direct link.",
             ),
+            HttpError::PortNotAllowed { .. } => failure.suggesting(
+                "This resource's URL names a non-standard port, and portals are contacted \
+                 on their standard port only, so it was not fetched. Retrying will not \
+                 help. Try another resource on the same dataset.",
+            ),
+            HttpError::AddressNotPublic { .. } => failure.suggesting(
+                "The portal's name resolved to a local or private address, which this \
+                 server never contacts: a broken or tampered DNS answer. Retrying will not \
+                 help until it is corrected; try another portal meanwhile.",
+            ),
             HttpError::RedirectedOffAllowlist { .. } => failure.suggesting(
                 "This resource redirects to a host outside the Tunisian open-data family, \
                  so it was not fetched. Retrying will not help. Try another resource on \
@@ -138,7 +150,7 @@ mod tests {
         });
         let client = crate::PortalClient::with_profile(
             crate::TlsProfile::PlaintextHttp,
-            crate::HostAllowlist::from_hosts(["127.0.0.1"]),
+            crate::HostAllowlist::from_hosts([address.to_string()]),
             crate::PortalClientConfig {
                 request_timeout: std::time::Duration::from_millis(200),
                 retry: crate::RetryPolicy::none(),

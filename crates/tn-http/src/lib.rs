@@ -2,7 +2,9 @@
 //!
 //! Every portal client in the family goes through here, so four decisions are made once
 //! rather than drifting apart across eight servers: which certificates to trust, how to
-//! retry, how fast to go, and which hosts may be contacted at all.
+//! retry, how fast to go, and which hosts may be contacted at all — on which port, and at
+//! which addresses: a family name that resolves only to non-public addresses is refused
+//! before a connection is made.
 //!
 //! # The pinned intermediate
 //!
@@ -57,6 +59,7 @@ mod client;
 mod error;
 mod observe;
 mod rate;
+mod resolve;
 mod retry;
 mod tls;
 

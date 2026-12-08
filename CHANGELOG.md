@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+### Security — portals are contacted on their standard port, and a name that resolves to a private address is refused (SEC-22)
+
+The outbound allowlist compared host names and nothing else. Two gaps sat below it:
+
+- **Ports.** `https://catalog.data.gov.tn:22/` or `http://www.openculture.gov.tn:6379/`
+  in a resource record passed the check and would have been fetched. A family host is now
+  contacted on its scheme's default port only — 443 for `https`, 80 for `http` — and any
+  other is refused with the new `HttpError::PortNotAllowed`, on the caller's URL and on
+  every redirect hop. No recorded resource URL in the family names another port.
+- **Resolved addresses.** A poisoned or split-horizon DNS answer, or anyone on the path to
+  the two plaintext hosts, could point a family name at loopback or `169.254.169.254`, and
+  the request went there. Every `PortalClient` now resolves through a filter (`resolve.rs`)
+  that drops loopback, private, link-local, shared, unique-local, documentation,
+  benchmarking, multicast, reserved and unspecified addresses — an IPv6 address carrying an
+  IPv4 one is judged by the IPv4 one — from the answer for every name on its allowlist,
+  and refuses the name with the new `HttpError::AddressNotPublic` when none is left. It is
+  reported as itself and not retried. Names not on the allowlist (in practice the HTTP
+  proxy's, commonly private) resolve unfiltered; behind a proxy the proxy resolves portal
+  names, so the check is the proxy's.
+
+**`HostAllowlist::from_hosts` entries may now be `host:port`**, permitting that one port;
+a bare host is permitted on its default port only. The tests that serve a fake portal on a
+loopback port say which port. IP literals need no change: the production lists hold names
+only, and a unit test keeps it so.
+
+Tests: `allowlist::tests::a_non_default_port_is_refused` (the audit's two URLs and three
+more), `resolve::tests::a_family_name_resolving_to_loopback_is_refused` and the address
+tables with their positive control, and two over real sockets in
+`crates/tn-http/tests/redirect_allowlist.rs` — a `302` to another port on the same address leaves that
+port uncontacted, and a permitted name resolving to loopback is refused while the same
+server, named by its address, answers. Removing the port check, the resolver, or the
+recovery of the resolver's refusal fails them. `SECURITY-MODEL.md`, `SECURITY.md` and the
+README say so.
+
 ### Security — idle keep-alive and quiet HTTP/2 connections are closed; the startup line names the Origin policy
 
 Follow-ups to SEC-17 and SEC-18 found while recording them on #72.

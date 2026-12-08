@@ -444,6 +444,11 @@ impl PortalClient {
             {
                 return refusal;
             }
+            // Likewise a name the resolver refused for resolving only to non-public
+            // addresses: this client's decision, and the same answer comes back on a retry.
+            if let Some(refusal) = address_refusal(&source) {
+                return refusal;
+            }
             // A rejected certificate is separated out here, before the failure
             // is called transport. It is not retried and it does not describe
             // the portal — see `HttpError::CertificateRejected`.
@@ -597,6 +602,26 @@ fn redirect_refusal(source: &reqwest::Error) -> Option<HttpError> {
                 });
             }
             _ => {}
+        }
+        next = std::error::Error::source(err);
+    }
+    None
+}
+
+/// Recover the refusal the resolver raised, if that is what happened.
+///
+/// Several layers down: `reqwest` wraps the connector's error, which wraps the resolver's.
+/// Downcast for the reason [`redirect_refusal`] gives.
+fn address_refusal(source: &reqwest::Error) -> Option<HttpError> {
+    let mut next: Option<&(dyn std::error::Error + 'static)> = std::error::Error::source(source);
+    while let Some(err) = next {
+        if let Some(HttpError::AddressNotPublic { host, addresses }) =
+            err.downcast_ref::<HttpError>()
+        {
+            return Some(HttpError::AddressNotPublic {
+                host: host.clone(),
+                addresses: addresses.clone(),
+            });
         }
         next = std::error::Error::source(err);
     }

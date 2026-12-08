@@ -125,10 +125,33 @@ pub fn resource_hosts() -> &'static [&'static str] {
 /// code, so it is excluded outright rather than merely "not added".
 const DENIED_HOSTS: &[&str] = &["www.agridata.tn", "agridata.tn"];
 
-/// The set of hosts this process may contact.
+/// The set of hosts this process may contact, and on which ports.
+///
+/// # Ports
+///
+/// A host is contacted on its scheme's default port — 443 for `https`, 80 for `http` —
+/// and on no other. Until 2026-12-08 only the host was checked, so a resource URL from
+/// portal metadata such as `https://catalog.data.gov.tn:22/` or
+/// `http://www.openculture.gov.tn:6379/` would have been fetched, on a port no portal
+/// serves (SEC-22). No recorded resource URL in this family names another port.
+///
+/// The one exception is spelled out in the entry: [`Self::from_hosts`] accepts
+/// `host:port`, which permits that port on that host and nothing more. It is what a test
+/// serving a fake portal on a loopback port needs, and the production lists have no such
+/// entry.
+///
+/// # Addresses
+///
+/// The check here is on the URL. What a permitted name *resolves* to is checked when the
+/// connection is made, by the resolver every [`crate::PortalClient`] is built with: a name
+/// on the allowlist that resolves only to loopback, private, link-local or other
+/// non-public addresses is not contacted. See `resolve.rs`.
 #[derive(Debug, Clone)]
 pub struct HostAllowlist {
+    /// Hosts permitted on their scheme's default port.
     hosts: BTreeSet<String>,
+    /// Host and port pairs permitted exactly, from `host:port` entries.
+    ports: BTreeSet<(String, u16)>,
 }
 
 impl HostAllowlist {
@@ -137,6 +160,7 @@ impl HostAllowlist {
     pub fn api_only() -> Self {
         Self {
             hosts: API_HOSTS.iter().map(|h| (*h).to_owned()).collect(),
+            ports: BTreeSet::new(),
         }
     }
 
@@ -152,21 +176,36 @@ impl HostAllowlist {
                 .chain(RESOURCE_HOSTS.iter())
                 .map(|h| (*h).to_owned())
                 .collect(),
+            ports: BTreeSet::new(),
         }
     }
 
-    /// Build from an explicit host list, for tests and for narrowly scoped clients.
+    /// Build from an explicit list, for tests and for narrowly scoped clients.
+    ///
+    /// An entry is a host, permitted on its scheme's default port, or `host:port`
+    /// (`[::1]:8080` for an IPv6 address), permitting that port on that host and no other
+    /// — a test's fake portal listening on `127.0.0.1:41234` is `"127.0.0.1:41234"`, and
+    /// a redirect to another port on the same address is refused.
     pub fn from_hosts<I, S>(hosts: I) -> Self
     where
         I: IntoIterator<Item = S>,
         S: AsRef<str>,
     {
-        Self {
-            hosts: hosts
-                .into_iter()
-                .map(|h| h.as_ref().trim_end_matches('.').to_ascii_lowercase())
-                .collect(),
+        let mut list = Self {
+            hosts: BTreeSet::new(),
+            ports: BTreeSet::new(),
+        };
+        for entry in hosts {
+            match split_port(entry.as_ref()) {
+                (host, Some(port)) => {
+                    list.ports.insert((normalise(host), port));
+                }
+                (host, None) => {
+                    list.hosts.insert(normalise(host));
+                }
+            }
         }
+        list
     }
 
     /// Permit an additional host.
@@ -180,34 +219,79 @@ impl HostAllowlist {
         self
     }
 
-    /// Whether a host may be contacted.
+    /// Whether a host may be contacted, on some port.
+    ///
+    /// The host alone: [`Self::check`] is the full decision for a URL, port included.
     #[must_use]
     pub fn permits(&self, host: &str) -> bool {
         let host = normalise(host);
-        !is_denied(&host) && self.hosts.contains(&host)
+        !is_denied(&host)
+            && (self.hosts.contains(&host) || self.ports.iter().any(|(h, _)| *h == host))
+    }
+
+    /// Every host name on the list, normalised: the names whose resolved addresses the
+    /// client's resolver checks.
+    pub(crate) fn names(&self) -> impl Iterator<Item = &str> {
+        self.hosts
+            .iter()
+            .map(String::as_str)
+            .chain(self.ports.iter().map(|(h, _)| h.as_str()))
     }
 
     /// Check a URL, returning its host on success.
     ///
     /// # Errors
     ///
-    /// [`HttpError::UrlMissingHost`] when the URL has no host at all, and
-    /// [`HttpError::HostNotAllowed`] when the host is outside the family.
+    /// [`HttpError::UrlMissingHost`] when the URL has no host at all,
+    /// [`HttpError::HostNotAllowed`] when the host is outside the family, and
+    /// [`HttpError::PortNotAllowed`] when it names a port other than its scheme's default
+    /// that no `host:port` entry permits.
     pub fn check(&self, url: &Url) -> Result<String, HttpError> {
         let host = url.host_str().ok_or_else(|| HttpError::UrlMissingHost {
             url: url.to_string(),
         })?;
         let host = normalise(host);
-        if self.permits(&host) {
-            Ok(host)
-        } else {
-            Err(HttpError::HostNotAllowed { host })
+        if !self.permits(&host) {
+            return Err(HttpError::HostNotAllowed { host });
         }
+        // `Url::port` is `None` for the scheme's default port, written or not:
+        // `https://host:443/` parses to the same URL as `https://host/`.
+        let permitted = match url.port() {
+            None => self.hosts.contains(&host),
+            Some(port) => self.ports.contains(&(host.clone(), port)),
+        };
+        if permitted {
+            return Ok(host);
+        }
+        Err(HttpError::PortNotAllowed {
+            port: url.port_or_known_default().unwrap_or_default(),
+            host,
+        })
     }
 }
 
 fn normalise(host: &str) -> String {
     host.trim().trim_end_matches('.').to_ascii_lowercase()
+}
+
+/// An entry split into its host and, when it names one, its port.
+///
+/// `[::1]:8080` keeps its brackets, because that is how [`Url::host_str`] spells an IPv6
+/// host, and the two have to compare equal. A bare IPv6 address has more than one colon
+/// and no brackets, and is a host with no port.
+fn split_port(entry: &str) -> (&str, Option<u16>) {
+    let entry = entry.trim();
+    let Some((host, port)) = entry.rsplit_once(':') else {
+        return (entry, None);
+    };
+    let bracketed = host.starts_with('[') && host.ends_with(']');
+    if host.contains(':') && !bracketed {
+        return (entry, None);
+    }
+    match port.parse::<u16>() {
+        Ok(port) => (host, Some(port)),
+        Err(_) => (entry, None),
+    }
 }
 
 fn is_denied(host: &str) -> bool {
@@ -216,7 +300,7 @@ fn is_denied(host: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::expect_used, clippy::unwrap_used)]
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
 
@@ -278,5 +362,90 @@ mod tests {
 
         let err = list.check(&url("data:text/plain,hello")).unwrap_err();
         assert!(matches!(err, HttpError::UrlMissingHost { .. }));
+    }
+
+    /// SEC-22: the audit's two examples, a family host on SSH's port and a plaintext one on
+    /// Redis's. Both used to pass, because only the host was compared.
+    #[test]
+    fn a_non_default_port_is_refused() {
+        let list = HostAllowlist::portal_family();
+        for (raw, port) in [
+            ("https://catalog.data.gov.tn:22/", 22),
+            ("http://www.openculture.gov.tn:6379/", 6379),
+            ("https://catalog.agridata.tn:8443/dataset/x.csv", 8443),
+            // The other scheme's default is not this scheme's default.
+            ("https://catalog.data.gov.tn:80/", 80),
+            ("http://www.openculture.gov.tn:443/", 443),
+        ] {
+            match list.check(&url(raw)) {
+                Err(HttpError::PortNotAllowed {
+                    host,
+                    port: refused,
+                }) => {
+                    assert_eq!(refused, port, "{raw}");
+                    assert!(list.permits(&host), "{raw}: the host itself is on the list");
+                }
+                other => panic!("{raw} should be refused for its port, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn the_default_port_written_out_is_still_the_default() {
+        let list = HostAllowlist::portal_family();
+        for raw in [
+            "https://catalog.data.gov.tn:443/api/3/action/status_show",
+            "http://www.openculture.gov.tn:80/api/3/action/status_show",
+            "https://opendata.interieur.gov.tn:443/fr/catalog",
+        ] {
+            assert!(list.check(&url(raw)).is_ok(), "{raw}");
+        }
+    }
+
+    #[test]
+    fn a_host_and_port_entry_permits_that_port_and_no_other() {
+        let list = HostAllowlist::from_hosts(["127.0.0.1:41234", "[::1]:41234", "localhost"]);
+        assert!(list.check(&url("http://127.0.0.1:41234/x")).is_ok());
+        assert!(list.check(&url("http://[::1]:41234/x")).is_ok());
+        assert!(matches!(
+            list.check(&url("http://127.0.0.1:41235/x")),
+            Err(HttpError::PortNotAllowed { port: 41235, .. })
+        ));
+        // A port entry does not open the default port on the same host.
+        assert!(matches!(
+            list.check(&url("http://127.0.0.1/x")),
+            Err(HttpError::PortNotAllowed { port: 80, .. })
+        ));
+        // A host entry opens the default port only.
+        assert!(list.check(&url("http://localhost/x")).is_ok());
+        assert!(matches!(
+            list.check(&url("http://localhost:8080/x")),
+            Err(HttpError::PortNotAllowed { port: 8080, .. })
+        ));
+        assert!(list.permits("127.0.0.1") && list.permits("[::1]"));
+    }
+
+    #[test]
+    fn entries_split_on_a_port_only_where_there_is_one() {
+        assert_eq!(split_port("127.0.0.1:8080"), ("127.0.0.1", Some(8080)));
+        assert_eq!(split_port("[::1]:8080"), ("[::1]", Some(8080)));
+        assert_eq!(split_port("example.tn"), ("example.tn", None));
+        assert_eq!(split_port("::1"), ("::1", None));
+        assert_eq!(split_port("example.tn:http"), ("example.tn:http", None));
+    }
+
+    /// The resolver check is only as good as the list being names: an IP literal is
+    /// connected to without any lookup, and a port entry permits a port. The production
+    /// lists have neither, and this keeps it so.
+    #[test]
+    fn the_production_lists_are_names_on_default_ports() {
+        for host in API_HOSTS.iter().chain(RESOURCE_HOSTS.iter()) {
+            assert!(
+                matches!(url::Host::parse(host), Ok(url::Host::Domain(_))),
+                "`{host}` is not a domain name"
+            );
+        }
+        assert!(HostAllowlist::portal_family().ports.is_empty());
+        assert!(HostAllowlist::api_only().ports.is_empty());
     }
 }

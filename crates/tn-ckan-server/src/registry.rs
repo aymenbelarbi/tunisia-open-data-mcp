@@ -1547,7 +1547,10 @@ pub(crate) mod tests {
         drop(closed);
         let refused = tn_http::PortalClient::with_profile(
             tn_http::TlsProfile::PlaintextHttp,
-            tn_http::HostAllowlist::from_hosts(["127.0.0.1"]),
+            tn_http::HostAllowlist::from_hosts([format!(
+                "127.0.0.1:{}",
+                url.port().expect("port")
+            )]),
             tn_http::PortalClientConfig {
                 retry: tn_http::RetryPolicy {
                     max_attempts: 1,

@@ -1035,7 +1035,7 @@ incident runbooks, and [open an issue](../../issues) with the stderr output.
 | Can it change government data? | **No.** No write operation exists in the code. |
 | Does it need credentials? | **No.** The portals are public and keyless. |
 | Does my data leave my machine? | Only your question's search terms, and only to the government portal being queried. There is no telemetry and no service of ours involved. |
-| Can it fetch any URL? | **No.** Outbound hosts are allowlisted, even though resource URLs come from portal metadata and legitimately point at sibling portals. |
+| Can it fetch any URL? | **No.** Outbound hosts are allowlisted, even though resource URLs come from portal metadata and legitimately point at sibling portals. Every redirect hop is checked too; only a host's standard port is contacted; and a portal name that resolves to a local or private address is refused. |
 | Is portal data trusted? | **No.** Metadata, rows and downloaded files are treated as untrusted input, validated at the boundary, size-capped, and labelled with `portal_sourced_text` wherever portal prose reaches the answer — whether or not anything was altered. |
 | Is TLS verification ever disabled? | **Never.** CI fails the build if a bypass appears anywhere in the tree. |
 | Two portals have no HTTPS — is that hidden? | **No.** `www.openculture.gov.tn` and `dataportal.ins.tn` reset connections on port 443. Traffic to them is plaintext, the configuration must declare it deliberately, and every result carries a `plaintext_transport` caveat. It is never a silent downgrade — including when an HTTPS portal hands you a file that lives on a plain-HTTP sibling, which the national catalog does routinely, and which the caveat now reports by the host actually fetched. |

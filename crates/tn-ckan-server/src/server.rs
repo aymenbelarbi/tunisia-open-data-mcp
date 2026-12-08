@@ -1674,7 +1674,7 @@ mod tests {
 
     /// A CKAN client for a portal on a local socket, in plain HTTP, never retrying.
     fn loopback_client(base: &str) -> tn_ckan_client::CkanClient {
-        let allowlist = tn_http::HostAllowlist::from_hosts(["127.0.0.1"]);
+        let allowlist = tn_http::HostAllowlist::from_hosts([base.trim_start_matches("http://")]);
         let http = tn_http::PortalClient::with_profile(
             tn_http::TlsProfile::PlaintextHttp,
             allowlist.clone(),

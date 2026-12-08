@@ -21,6 +21,41 @@ pub enum HttpError {
         host: String,
     },
 
+    /// The URL's host is on the allowlist, but it names a port other than its scheme's
+    /// default.
+    ///
+    /// Portals are contacted on 443 for `https` and 80 for `http` and on nothing else, so
+    /// that a resource URL from portal metadata cannot aim a request at another service on
+    /// a family host — `https://catalog.data.gov.tn:22/`, `http://www.openculture.gov.tn:6379/`.
+    /// Until 2026-12-08 only the host was compared, and both would have been fetched
+    /// (SEC-22).
+    #[error(
+        "port {port} on `{host}` is not in the portal allowlist; portals are contacted on their scheme's default port only"
+    )]
+    PortNotAllowed {
+        /// The host, which is on the allowlist.
+        host: String,
+        /// The port the URL named.
+        port: u16,
+    },
+
+    /// A host on the allowlist resolved only to addresses this client does not contact:
+    /// loopback, private, link-local, shared, documentation, multicast or reserved.
+    ///
+    /// A portal's name resolving to `127.0.0.1` or `169.254.169.254` is a broken or
+    /// tampered DNS answer, not a portal, and connecting would send the request to a
+    /// service on this machine or its network. Refused before the connection is made
+    /// (SEC-22). Not retried: the same answer comes back.
+    #[error(
+        "`{host}` resolved only to addresses that are not public ({addresses}), so it was not contacted"
+    )]
+    AddressNotPublic {
+        /// The host name that was resolved.
+        host: String,
+        /// The addresses the answer held, comma-separated.
+        addresses: String,
+    },
+
     /// A portal answered with a redirect leaving the allowlist.
     ///
     /// The allowlist is checked on the URL a caller supplies, and that check is worth

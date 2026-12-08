@@ -489,7 +489,13 @@ pub(crate) fn build_client(
             .last()
             .and_then(|u| u.host_str().map(str::to_owned))
             .unwrap_or_else(|| "the request".to_owned());
-        let to = attempt.url().host_str().unwrap_or("<no host>").to_owned();
+        // With the port when the hop names one, so a redirect refused for its port does
+        // not read as a refusal of a host that is on the list.
+        let to = match (attempt.url().host_str(), attempt.url().port()) {
+            (Some(host), Some(port)) => format!("{host}:{port}"),
+            (Some(host), None) => host.to_owned(),
+            (None, _) => "<no host>".to_owned(),
+        };
         if downgraded {
             return attempt.error(HttpError::RedirectDowngradedToPlaintext { from, to });
         }
@@ -500,7 +506,12 @@ pub(crate) fn build_client(
         .user_agent(user_agent)
         .connect_timeout(connect_timeout)
         .timeout(request_timeout)
-        .redirect(redirect);
+        .redirect(redirect)
+        // A name on the allowlist that resolves only to loopback, private or other
+        // non-public addresses is not connected to (SEC-22). See `resolve.rs`.
+        .dns_resolver(std::sync::Arc::new(
+            crate::resolve::PublicOnly::for_allowlist(allowlist),
+        ));
 
     let builder = match profile {
         TlsProfile::Pinned => {

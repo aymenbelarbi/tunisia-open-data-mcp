@@ -71,10 +71,15 @@ impl TransportObserver for Told {
     }
 }
 
-fn client(observer: Arc<dyn TransportObserver>, attempts: u32) -> PortalClient {
+/// A client for the loopback portal at `portal`, permitted that address and port only.
+fn client(observer: Arc<dyn TransportObserver>, attempts: u32, portal: &Url) -> PortalClient {
     PortalClient::with_profile(
         TlsProfile::PlaintextHttp,
-        HostAllowlist::from_hosts(["127.0.0.1"]),
+        HostAllowlist::from_hosts([format!(
+            "{}:{}",
+            portal.host_str().expect("host"),
+            portal.port().expect("port")
+        )]),
         PortalClientConfig {
             connect_timeout: Duration::from_secs(2),
             request_timeout: Duration::from_secs(5),
@@ -100,7 +105,7 @@ async fn a_retry_is_told_and_counted() {
         .with(told.clone())
         .with(metrics.clone() as Arc<dyn TransportObserver>);
 
-    let body = client(Arc::new(observers), 3).get_bytes(&url).await;
+    let body = client(Arc::new(observers), 3, &url).get_bytes(&url).await;
     assert!(body.is_ok(), "{body:?}");
 
     assert_eq!(
@@ -119,7 +124,7 @@ async fn a_failure_that_stands_is_told_once() {
         .with(told.clone())
         .with(metrics.clone() as Arc<dyn TransportObserver>);
 
-    let result = client(Arc::new(observers), 2).get_bytes(&url).await;
+    let result = client(Arc::new(observers), 2, &url).get_bytes(&url).await;
     assert!(
         matches!(result, Err(HttpError::UpstreamServerError { .. })),
         "{result:?}"
@@ -140,7 +145,8 @@ async fn the_clients_own_refusal_is_not_blamed_on_the_portal() {
     // Off the allowlist: nothing was asked of any portal, so there is nothing to tell.
     let told = Arc::new(Told::default());
     let elsewhere = Url::parse("http://192.0.2.1/api").expect("url");
-    let result = client(told.clone(), 2).get_bytes(&elsewhere).await;
+    let portal = Url::parse("http://127.0.0.1:9/api").expect("url");
+    let result = client(told.clone(), 2, &portal).get_bytes(&elsewhere).await;
     assert!(
         matches!(result, Err(HttpError::HostNotAllowed { .. })),
         "{result:?}"
@@ -163,7 +169,7 @@ async fn an_answer_the_caller_was_wrong_to_ask_for_is_not_a_portal_failure() {
         .with(told.clone())
         .with(metrics.clone() as Arc<dyn TransportObserver>);
 
-    let result = client(Arc::new(observers), 3).get_bytes(&url).await;
+    let result = client(Arc::new(observers), 3, &url).get_bytes(&url).await;
     assert!(
         matches!(
             result,
@@ -194,7 +200,7 @@ async fn a_refused_redirect_is_not_retried_or_counted_as_a_failing_portal() {
         .with(told.clone())
         .with(metrics.clone() as Arc<dyn TransportObserver>);
 
-    let result = client(Arc::new(observers), 3).get_bytes(&url).await;
+    let result = client(Arc::new(observers), 3, &url).get_bytes(&url).await;
     assert!(
         matches!(result, Err(HttpError::RedirectedOffAllowlist { .. })),
         "{result:?}"

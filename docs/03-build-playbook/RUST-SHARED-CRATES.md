@@ -17,7 +17,7 @@ edges is in [`repo-architecture.md`](../05-architecture/repo-architecture.md).
 | `tn-cache` | Memory and disk caches with a single-owner refresh lock, complete-versus-partial publication, and explicit staleness rules. Values are shared, never copied, and a cache can be bounded in bytes as well as in entries. |
 | `tn-mcp-common` | Shared MCP glue for the Tunisia open-data servers: the protocol-versus-tool error taxonomy, result envelopes and caveats, server identity, accent folding for portal text, and the instrumented dispatch every tool call passes through. |
 | `tn-mcp-remote` | Streamable HTTP transport for the Tunisia open-data MCP servers: bearer authentication at the edge, health probes and graceful drain. |
-| `tn-http` | Shared HTTP client: host allowlist, pinned TLS intermediates, retry with backoff, per-portal rate limiting. |
+| `tn-http` | Shared HTTP client: host and port allowlist, public-address check on resolution, pinned TLS intermediates, retry with backoff, per-portal rate limiting. |
 | `tn-tabular` | Safe XLSX/XLS/CSV ingestion with inferred column types and header confidence. Reaches the ~92% of catalog resources DataStore does not index. |
 | `tn-ckan-client` | CKAN Action API client spanning versions 2.5.3 through 2.10.4 with runtime capability detection. |
 | `tn-html-crawl` | HTML discovery and crawling for the Tunisian portals that expose no API (CakePHP, Django, TYPO3), and the environment and interior MCP servers built on them. |

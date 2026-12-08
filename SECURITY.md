@@ -19,7 +19,9 @@ In scope:
 - Parser vulnerabilities — XLSX/XLS/CSV ingestion and XML parsing handle untrusted files
   and are the highest-risk surface in the project
 - Path traversal, zip-bomb or resource-exhaustion vectors in file handling
-- SSRF — bypassing the outbound host allowlist to reach an unintended host
+- SSRF — bypassing the outbound host allowlist to reach an unintended host, port or
+  address (a family host is contacted on its scheme's default port only, and a family
+  name that resolves only to non-public addresses is not connected to)
 - Prompt injection or tool poisoning reaching a model through portal-supplied content
 - TLS handling, including anything that weakens certificate verification
 - Supply-chain issues in dependencies or release artifacts
