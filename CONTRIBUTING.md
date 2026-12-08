@@ -88,6 +88,14 @@ three *Safety guards* greps too, which no command above does. What it cannot run
 macOS and Windows test legs; `--bsd-tools` covers the two macOS differences that have bitten
 this repository so far (BWK awk, and the padding BSD `wc` adds). `ci_parity.rs` fails if it stops finding a step `ci.yml` runs.
 
+**It needs disk.** The test step links a debug binary for every test target — about two hundred
+of them — and a change to a crate everything depends on, such as `tn-http`, relinks them all.
+On 2026-12-08 `target/` reached 53 GB in a day and the run failed with "No space left on
+device" and a linker bus error, which read like a test failure and were not. Two things keep
+it in bounds: `CARGO_INCREMENTAL=0 ./scripts/ci-local.sh`, which drops the incremental cache
+(about 12 GB here, and no help to a full run), and deleting the superseded test executables
+in `target/debug/deps` — every one but the newest of each name — or simply `cargo clean`.
+
 **They are written to match CI exactly, because for a while they did not.** This list used
 to say `cargo test --workspace`, with no `RUSTFLAGS` and no `--all-targets`, and never ran
 the doc tests at all. CI compiles the test targets *without* `--all-features`, so a field
