@@ -8,8 +8,8 @@ use std::fmt;
 ///
 /// [`CachePolicy::max_entries`](crate::CachePolicy::max_entries) bounds how many values a
 /// cache holds, not how much memory they take, and the values this family caches differ by
-/// six orders of magnitude: a parsed spreadsheet can hold five million cells, a ministry
-/// page is a few kilobytes. Sixty-four of the first is tens of gigabytes, and a count of
+/// four orders of magnitude: a parsed spreadsheet can hold five million cells, a ministry
+/// page is tens to a few hundred kilobytes of HTML. Sixty-four of the first is tens of gigabytes, and a count of
 /// sixty-four allowed it (CODE-15). A budget weighs each value as it is stored and drops
 /// the oldest until the total is back under it.
 ///

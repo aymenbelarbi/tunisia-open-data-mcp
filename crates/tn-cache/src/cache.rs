@@ -313,6 +313,10 @@ where
         let mut memory = cache.inner.memory.write().await;
         let mut kept = 0_usize;
         let mut expired = 0_usize;
+        // Numbered oldest first, so the order entries were written in survives the
+        // restart: files come back in whatever order the directory lists them.
+        let mut loaded = loaded;
+        loaded.sort_by_key(|(_, entry)| entry.cached_at_unix);
         for (key, mut entry) in loaded {
             if entry.freshness(now, &policy).is_some() {
                 entry.order = cache.next_order();
@@ -354,12 +358,15 @@ where
             return Ok(());
         }
         let value = value.into();
+        // Weighed before anything else is read: weighing a large table takes long enough
+        // for another insert to start and finish meanwhile.
+        let weight = self.weigh(&value).await;
 
-        let entry = StoredEntry {
+        let mut entry = StoredEntry {
             cached_at_unix: self.inner.clock.now_unix(),
-            weight: self.weigh(&value).await,
+            weight,
             value,
-            order: self.next_order(),
+            order: 0,
         };
 
         if let Some(disk) = &self.inner.disk
@@ -370,6 +377,10 @@ where
 
         let evicted = {
             let mut memory = self.inner.memory.write().await;
+            // Numbered under the lock, so the order is the order entries reached the map:
+            // the entry inserted here is the newest when eviction runs, whatever other
+            // inserts did while this one was weighing or writing to disk.
+            entry.order = self.next_order();
             memory.insert(key.clone(), entry);
             self.evict(&mut memory)
         };
@@ -449,15 +460,17 @@ where
             return dropped;
         }
 
-        // Oldest first, by write time and then by insertion order, so that of two
-        // entries written in the same second the earlier goes. `sort_unstable_by_key`
-        // over the ages rather than a heap: this runs only when the map is over a bound,
-        // and the bound is small.
-        let mut by_age: Vec<(SafeKey, (u64, u64))> = memory
+        // Oldest first, in the order entries reached the map: numbered under the write
+        // lock, so the entry just inserted is always the newest. Write time is not used:
+        // it is whole seconds, and it is read before a value is weighed, so a large table
+        // stored after a small one could carry the earlier time (a review finding on
+        // CODE-15). `sort_unstable_by_key` rather than a heap: this runs only when the map
+        // is over a bound, and the bound is small.
+        let mut by_age: Vec<(SafeKey, u64)> = memory
             .iter()
-            .map(|(key, entry)| (key.clone(), (entry.cached_at_unix, entry.order)))
+            .map(|(key, entry)| (key.clone(), entry.order))
             .collect();
-        by_age.sort_unstable_by_key(|(_, age)| *age);
+        by_age.sort_unstable_by_key(|(_, order)| *order);
 
         let before = memory.len();
         for (key, _) in by_age {

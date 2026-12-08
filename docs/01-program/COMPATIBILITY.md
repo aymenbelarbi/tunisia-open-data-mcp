@@ -123,8 +123,8 @@ about *evidence*, not about quality:
 
 ### Long calls: progress, cancellation, and a deadline
 
-Reading a file off a portal can take minutes: a download of up to 64 MB from a host that may
-need five attempts, then a parse. Three things keep a client informed and in control while it
+Reading a file off a portal can take minutes: a download of up to 32 MiB (the HTTP client's
+cap on any response) from a host that may need five attempts, then a parse. Three things keep a client informed and in control while it
 does, the same for every tool because all three live in `tn_mcp_common::dispatch`:
 
 - **Progress.** A request that carries `_meta.progressToken` is sent
@@ -136,10 +136,17 @@ does, the same for every tool because all three live in `tn_mcp_common::dispatch
   `reset_timeout_on_progress` — therefore waits as long as the call is working, and one that
   does not still has to allow for the slowest call. Before 2026-12-08 nothing was sent, and
   a client with the TypeScript SDK's sixty-second default gave up on calls that were working.
-- **Cancellation.** `notifications/cancelled` stops the call: its future is dropped, and with
-  it the download or retry it was waiting on. A dropped connection does the same.
+- **Cancellation.** Over stdio, `notifications/cancelled` stops the call: its future is
+  dropped, and with it whatever it was waiting on — except a refresh of a shared cache. A
+  spreadsheet, workbook or catalogue being fetched into a cache is fetched by a task of its
+  own, which other callers may be waiting on too: it runs to its end, bounded by the HTTP
+  client's timeouts and retries, and fills the cache, so the next caller asking for the same
+  file is answered from it. A closed connection does the same as the notification. In remote mode a call is stopped by closing the HTTP connection that carries it, whether
+  it has answered nothing yet or is streaming progress; rmcp cancels it on disconnect either
+  way. A `notifications/cancelled` sent there arrives as a request of its own, which the
+  stateless transport cannot tie to a call: it is answered `202` and otherwise ignored.
 - **A deadline.** A call still running after ten minutes is answered as unavailable and
-  stopped, whatever the client asked.
+  stopped, whatever the client asked, with the same exception for a cache refresh in flight.
 
 `tests/conformance/tests/instrumentation.rs` checks all three over a real client and server:
 a slow call reports progress with the phase it set, a quick one reports nothing, a cancelled

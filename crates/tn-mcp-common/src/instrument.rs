@@ -50,11 +50,15 @@
 //! # Why the call races a deadline and the client's cancellation
 //!
 //! rmcp cancels a request's token when the client sends
-//! `notifications/cancelled`, but it never drops the handler: a cancelled call
+//! `notifications/cancelled` — over stdio; over the stateless HTTP transport, when the
+//! client closes the connection, since a notification there cannot be tied to a call —
+//! but it never drops the handler: a cancelled call
 //! ran to its end, downloads and parses included, for a client that had gone
 //! (CODE-07). Nothing bounded a call that never ended either. So the call is
 //! raced against both, and the losing future is dropped, which drops whatever
-//! it was waiting on.
+//! it was waiting on — except a refresh of a shared cache, which `tn-cache` runs as a
+//! task of its own so that the other callers waiting on it are answered, and which runs
+//! to its end within the HTTP client's own bounds.
 //!
 //! The deadline is [`TOOL_DEADLINE`], ten minutes: a backstop, not a promise.
 //! Most portal requests may take five minutes under the retry policy (five
@@ -69,8 +73,9 @@
 //!
 //! A client that sent a progress token is told every five seconds that its call is still
 //! running, and what it is doing, until the call is answered (MCP-09). The heartbeat is the
-//! fourth arm of the same race, never ready, and dropped with the rest when the call ends;
-//! why, and how a tool names its phase, is in [`crate::progress`].
+//! fourth arm of the same race: when a notification is due it is sent inside that arm, with
+//! nothing else polled, so it is written before the answer can be; why, and how a tool names
+//! its phase, is in [`crate::progress`].
 
 use std::time::Duration;
 
@@ -187,7 +192,7 @@ where
     let cancelled = context.request_context.ct.clone();
     // Taken before `context` is handed to the router, which consumes it.
     let phase = progress::new_phase();
-    let heartbeat = progress::Heartbeat::for_call(
+    let mut heartbeat = progress::Heartbeat::for_call(
         &context.request_context.peer,
         context.request_context.meta.get_progress_token(),
         &tool,
@@ -201,25 +206,36 @@ where
         router.call(context).instrument(span.clone()),
     ))
     .catch_unwind();
+    let mut call = std::pin::pin!(call);
+    let too_late = tokio::time::sleep(deadline);
+    let mut too_late = std::pin::pin!(too_late);
     let mut withdrawn = false;
-    let result = tokio::select! {
-        // A client that has said it no longer wants the answer is not made to
-        // wait for it, and neither is anything the call was doing.
-        biased;
-        () = cancelled.cancelled() => {
-            withdrawn = true;
-            // rmcp sends nothing for a cancelled request, so this answer goes nowhere;
-            // it exists only to give the handler something to return.
-            Err(ErrorData::internal_error(
-                format!("the call to `{tool}` was cancelled"),
-                None,
-            ))
+    let result = loop {
+        tokio::select! {
+            // A client that has said it no longer wants the answer is not made to
+            // wait for it, and neither is anything the call was doing.
+            biased;
+            () = cancelled.cancelled() => {
+                withdrawn = true;
+                // rmcp sends nothing for a cancelled request, so this answer goes nowhere;
+                // it exists only to give the handler something to return.
+                break Err(ErrorData::internal_error(
+                    format!("the call to `{tool}` was cancelled"),
+                    None,
+                ));
+            }
+            () = &mut too_late => break too_slow(&tool, deadline),
+            caught = &mut call => {
+                break caught.unwrap_or_else(|payload| panicked(&tool, payload.as_ref(), &span));
+            }
+            // Never ready without a progress token. Sent here, with nothing else polled,
+            // so a notification is written before the call's answer can be.
+            () = progress::Heartbeat::due(&mut heartbeat) => {
+                if let Some(beat) = heartbeat.as_mut() {
+                    beat.send().await;
+                }
+            }
         }
-        () = tokio::time::sleep(deadline) => too_slow(&tool, deadline),
-        caught = call => caught.unwrap_or_else(|payload| panicked(&tool, payload.as_ref(), &span)),
-        // Never ready: it reports until one of the arms above ends the call, and is
-        // dropped with the rest.
-        never = progress::Heartbeat::run(heartbeat) => match never {},
     };
     // Before the outcome is classified, so a refused oversize result is counted
     // as the tool error it becomes rather than as the success it was.

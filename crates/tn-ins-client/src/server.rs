@@ -717,6 +717,10 @@ impl InsMcpServer {
             .suggesting("Ask for a window inside the declared range, or omit the years."));
         }
 
+        // The slow part of this tool: up to 32 MiB of XML from the family's slowest
+        // portal. Named here, or every progress notification during it would still say
+        // the catalogue, which came from the cache a moment ago.
+        tn_mcp_common::progress::phase("fetching the observations from INS");
         let series = self
             .client
             .data(&selection, period)
@@ -766,6 +770,7 @@ impl InsMcpServer {
         // the difference between "widen your window" and "that indicator does
         // not exist", which the model cannot infer from an empty result.
         let outcome = if series.is_empty() {
+            tn_mcp_common::progress::phase("asking INS which years the indicator covers");
             let borders = self
                 .client
                 .data_borders(&selection)

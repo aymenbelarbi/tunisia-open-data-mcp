@@ -132,6 +132,35 @@ async fn of_two_entries_written_in_the_same_second_the_earlier_goes() {
 }
 
 #[tokio::test]
+async fn the_entry_just_stored_is_never_the_one_dropped() {
+    // A review finding on CODE-15: eviction sorted by write time, which is read before a
+    // value is weighed, so a large table stored just after a small one could carry the
+    // earlier time and be evicted the moment it arrived. Here the second entry's write
+    // time is set earlier outright, as that race produced; it must still be kept.
+    let clock = Arc::new(ManualClock::new(2_000));
+    let cache: Cache<String> = Cache::in_memory_within_with_clock(
+        policy(),
+        ByteBudget::new(100, String::len),
+        Arc::clone(&clock) as Arc<dyn tn_cache::Clock>,
+    );
+    cache
+        .insert_complete(&key("first"), "a".repeat(60))
+        .await
+        .expect("stored");
+    clock.set(1_990);
+    cache
+        .insert_complete(&key("second"), "b".repeat(60))
+        .await
+        .expect("stored");
+
+    assert!(
+        cache.get(&key("second")).await.is_some(),
+        "the entry just stored was dropped for carrying an earlier write time"
+    );
+    assert!(cache.get(&key("first")).await.is_none());
+}
+
+#[tokio::test]
 async fn a_cache_without_a_budget_weighs_nothing() {
     let cache: Cache<String> = Cache::in_memory(policy());
     cache

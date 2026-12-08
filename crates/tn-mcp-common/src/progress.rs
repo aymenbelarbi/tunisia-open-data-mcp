@@ -2,7 +2,7 @@
 //!
 //! # Why every call gets a heartbeat
 //!
-//! Reading a spreadsheet off a national-catalog portal is a download of up to 64 MB from a
+//! Reading a spreadsheet off a national-catalog portal is a download of up to 32 MiB from a
 //! host that may take five attempts, then a parse. That can take minutes, and until
 //! 2026-12-08 the client heard nothing until the end. A client with a request timeout
 //! (the TypeScript SDK's default is sixty seconds) gave up on a call that was working,
@@ -32,7 +32,6 @@
 //! from anything a portal sent. A phase set from a task the call spawned is not seen —
 //! the phase belongs to the call's own task — and is ignored rather than misattributed.
 
-use std::convert::Infallible;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -79,12 +78,21 @@ pub(crate) async fn with_phase<F: Future>(phase: Phase, call: F) -> F::Output {
 }
 
 /// The heartbeat for one call, when its client asked for progress.
+///
+/// Driven by dispatch, which waits for [`Heartbeat::due`] beside the call and then
+/// awaits [`Heartbeat::send`] with nothing else polled. That order is the point: a
+/// notification is written before the call's answer can be. Run as a future of its own
+/// and dropped when the call ended, a notification still being written could reach the
+/// wire after the response, naming a request that had already been answered (a review
+/// finding on MCP-09).
 pub(crate) struct Heartbeat {
     peer: Peer<RoleServer>,
     token: ProgressToken,
     tool: String,
-    every: Duration,
     phase: Phase,
+    started: tokio::time::Instant,
+    ticks: tokio::time::Interval,
+    sent: u32,
 }
 
 impl Heartbeat {
@@ -97,43 +105,48 @@ impl Heartbeat {
         every: Duration,
         phase: &Phase,
     ) -> Option<Self> {
+        let started = tokio::time::Instant::now();
+        let mut ticks = tokio::time::interval_at(started + every, every);
+        // A notification that could not be sent on time is not owed later: the next one
+        // says the same thing with a larger number.
+        ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         Some(Self {
             peer: peer.clone(),
             token: token?,
             tool: tool.to_owned(),
-            every,
             phase: Arc::clone(phase),
+            started,
+            ticks,
+            sent: 0,
         })
     }
 
-    /// Report every `every` until dropped, or for ever when there is nothing to report
-    /// to. Never returns: the call it beats for ends it, by finishing.
-    pub(crate) async fn run(heartbeat: Option<Self>) -> Infallible {
-        let Some(this) = heartbeat else {
-            return std::future::pending().await;
-        };
-        let started = tokio::time::Instant::now();
-        let mut ticks = tokio::time::interval_at(started + this.every, this.every);
-        // A notification that could not be sent on time is not owed later: the next one
-        // says the same thing with a larger number.
-        ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-        let mut sent: u32 = 0;
-        loop {
-            ticks.tick().await;
-            sent = sent.saturating_add(1);
-            let seconds = started.elapsed().as_secs();
-            let doing = this.phase.lock().ok().and_then(|phase| *phase);
-            let message = match doing {
-                Some(doing) => format!("{doing} ({seconds} s so far)"),
-                None => format!("`{}` is still running ({seconds} s so far)", this.tool),
-            };
-            let notification = ProgressNotificationParam::new(this.token.clone(), f64::from(sent))
-                .with_message(message);
-            // A client that has gone, or a full pipe, is not the call's problem: the call
-            // goes on, and its result says the rest.
-            if let Err(error) = this.peer.notify_progress(notification).await {
-                tracing::debug!(%error, "progress notification not sent");
+    /// Ready when the next notification is due; never, when there is no heartbeat.
+    pub(crate) async fn due(heartbeat: &mut Option<Self>) {
+        match heartbeat {
+            Some(this) => {
+                this.ticks.tick().await;
             }
+            None => std::future::pending().await,
+        }
+    }
+
+    /// Send the notification that is due, and return once it has been written or has
+    /// failed.
+    pub(crate) async fn send(&mut self) {
+        self.sent = self.sent.saturating_add(1);
+        let seconds = self.started.elapsed().as_secs();
+        let doing = self.phase.lock().ok().and_then(|phase| *phase);
+        let message = match doing {
+            Some(doing) => format!("{doing} ({seconds} s so far)"),
+            None => format!("`{}` is still running ({seconds} s so far)", self.tool),
+        };
+        let notification = ProgressNotificationParam::new(self.token.clone(), f64::from(self.sent))
+            .with_message(message);
+        // A client that has gone, or a closed pipe, is not the call's problem: the call
+        // goes on, and its result says the rest.
+        if let Err(error) = self.peer.notify_progress(notification).await {
+            tracing::debug!(%error, "progress notification not sent");
         }
     }
 }

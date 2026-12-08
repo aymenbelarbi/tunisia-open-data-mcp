@@ -124,7 +124,7 @@ caller chooses and holding large values has a byte budget as well.
 |---|---|---|---|
 | CKAN servers' parsed files (resource id) | 64 | 256 MiB | Tens of thousands of resource ids, and a table can hold five million cells. |
 | Environment ministry's parsed workbooks | 256 | 256 MiB | Seven workbooks, but each parses to a full table. |
-| Interior ministry's dataset pages (slug) | 256 | 256 MiB | 210 pages of a few kilobytes; the budget is a ceiling, not a constraint. |
+| Interior ministry's dataset pages (slug) | 256 | 256 MiB | 210 pages of 40 to 250 KB of HTML each, 10 to 20 MB if every one is cached; the budget is a ceiling, not a constraint. |
 | INS dimensions (cube and dimension) | 256 | 128 MiB | 78 cubes; the indicator tree is 2.3 MB on the wire. |
 | Single-key caches: INS catalogue, crawl indices | 256 | — | One value each. |
 

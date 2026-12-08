@@ -107,9 +107,9 @@ pub(crate) struct StoredEntry<T> {
     /// persisted: only an in-memory cache takes a budget.
     #[serde(skip)]
     pub(crate) weight: usize,
-    /// When it was stored relative to the others, to tell apart entries written in the
-    /// same second when the oldest has to go. Not persisted; entries read back from disk
-    /// are numbered as they load.
+    /// Its place in the order entries reached the in-memory map, numbered under the write
+    /// lock: what eviction means by oldest. Not persisted; entries read back from disk are
+    /// numbered as they load, oldest write first.
     #[serde(skip)]
     pub(crate) order: u64,
 }

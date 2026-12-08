@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Fixed — what the review of MCP-09 and CODE-15 found
+
+An adversarial review of the progress heartbeat and the cache changes confirmed nine
+findings and refuted one; all nine are fixed.
+
+- **The entry just stored is never the one evicted.** Eviction sorted by write time, read
+  before a value was weighed, so a large table stored just after a small one could carry the
+  earlier time and be dropped the moment it arrived. Entries are now aged by the order they
+  reached the map, numbered under the write lock; entries read back from disk are numbered
+  oldest write first. A test stores the second of two entries with an earlier clock and
+  requires it kept; sorting by write time again fails it.
+- **A progress notification is never written after its call's answer.** The heartbeat ran as
+  a future of its own and was dropped when the call ended, possibly with a notification still
+  being written, which rmcp could then put on the wire after the response. Notifications are
+  now sent inside dispatch's race, with nothing else polled, so each is written before the
+  answer can be. This is an ordering guarantee by construction, not one a test can provoke.
+- **INS says what it is waiting on.** `get_ins_observations` reported "fetching the INS
+  catalogue" for the whole of its observation download, because the catalogue, answered from
+  the cache, had set the phase last. The download and the coverage query name themselves.
+- **The documents say what cancellation and the deadline stop.** A call's own work stops; a
+  refresh of a shared cache — a spreadsheet, a workbook, a catalogue — runs to its end in a
+  task of its own, since other callers may be waiting on it, and fills the cache. Over
+  Streamable HTTP, `notifications/cancelled` cannot be tied to a call and is answered `202`;
+  closing the connection is what stops a remote call. `COMPATIBILITY.md`, the README and the
+  dispatch documentation said otherwise.
+- **Figures corrected.** Downloads stop at 32 MiB, the HTTP client's cap on any response, not
+  64 MB; the interior ministry's pages are 40 to 250 KB of HTML, not a few kilobytes.
+
 ### Added — a remote server is checked not to keep the tool names it is asked for (SEC-04)
 
 RUSTSEC-2026-0461 was an rmcp cache of tool schemas, keyed by name and never emptied, that
