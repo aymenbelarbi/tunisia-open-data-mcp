@@ -42,11 +42,25 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 >
 > **What stands between this and a first release** is tracked in the open rather than in
 > this banner: the release prerequisites in [#55](../../issues/55), and the plan in the
-> [roadmap](../../issues/67). The first step, CI green on Linux, macOS and Windows with the
-> security advisories cleared ([M7](../../issues/69)), was reached at commit `9185209`. Next is
-> a server that a hostile file cannot take down ([M8](../../issues/70)): the workbooks and
-> PDFs that aborted it are now refused before they are parsed, parsing runs off the async
-> workers with a deadline, and the file, XML and HTML parsers have fuzz targets. Whether Actions
+> [roadmap](../../issues/67). Done so far, each milestone but for items only the owner can
+> act on:
+>
+> - **CI green on Linux, macOS and Windows**, security advisories cleared
+>   ([M7](../../issues/69), reached at `9185209`).
+> - **A hostile file cannot take a server down** ([M8](../../issues/70)): the workbooks and
+>   PDFs that aborted it are refused before they are parsed, parsing runs off the async
+>   workers with a deadline, and every parser of portal bytes has a fuzz target.
+> - **Runtime robustness** ([M9](../../issues/71)): the server answers at once and checks
+>   portals in the background, notices one that stops answering, reports progress on long
+>   calls, and bounds its caches in bytes.
+> - **Output safety and a remote edge that meets the transport rules**
+>   ([M10](../../issues/72)): hidden characters are removed from everything a portal wrote,
+>   on every server, proved by running every tool against a hostile upstream; outbound
+>   requests are held to the family's hosts, standard ports and public addresses; remote
+>   mode validates `Origin` and closes connections that stop making progress.
+>
+> Next is protocol correctness on MCP 2026-07-28, proved on the wire
+> ([M11](../../issues/73)). Whether Actions
 > runners are available is not written here: it changed four times in three months, and every
 > dated sentence about it went false. The Actions tab is the record, and
 > [`after-pushing.md`](docs/06-runbooks/after-pushing.md) is how to read it.
@@ -648,6 +662,18 @@ read an unfamiliar one as "something is qualified about this result that I do no
 understand", which is the safe reading. See
 [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md).
 
+**What is removed from portal text.** Everything a portal wrote — titles, descriptions,
+rows, column names, identifiers, links, the reason a portal is down, error messages and the
+caveats that quote any of them — loses its control characters and every invisible
+formatting character Unicode calls *default-ignorable*: bidi overrides that reorder what is
+displayed, the tag characters that can hide a whole sentence behind a visible title,
+zero-width spaces, variation selectors. Five are kept because Arabic text and emoji need
+them (the joiner and non-joiner, the two direction marks and the Arabic letter mark).
+Identifiers lose only those characters and are never cut short, so a real one always works
+when passed back; links are re-serialised, which percent-encodes anything hidden in them.
+Free text is also capped in length. When anything was removed, the result says so with a
+`partial_coverage` caveat.
+
 ---
 
 ## 7. The tools
@@ -922,7 +948,7 @@ stdio mode.
 |---|---|---|
 | `TN_MCP_TRANSPORT` | `stdio` | `http` switches to Streamable HTTP for shared deployments. Anything unrecognised falls back to `stdio` — the mode that cannot be exposed to a network by accident. |
 | `TN_LOG_FORMAT` | human-readable | `json` for structured logs. Logs always go to **stderr**, never stdout — stdout carries the JSON-RPC stream. |
-| `TN_REFUSE_PLAINTEXT` | *(unset)* | `1` refuses every plaintext request before it is sent: `www.openculture.gov.tn` and `dataportal.ins.tn`, which serve no HTTPS, can then not be reached. `tn-ins-mcp` refuses every call that needs the portal (a catalogue it persisted earlier with `TN_INS_CACHE_DIR` is still served), and `list_portals` reports openculture as refused. Unset, they are reached in plaintext with a `plaintext_transport` caveat on every result. |
+| `TN_REFUSE_PLAINTEXT` | *(unset)* | `1` refuses every plaintext request before it is sent: `www.openculture.gov.tn` and `dataportal.ins.tn`, which serve no HTTPS, can then not be reached. `tn-ins-mcp` refuses every call that needs the portal (a catalogue it persisted earlier with `TN_INS_CACHE_DIR` is still served), and `list_portals` reports openculture as unavailable, refused by this deployment. Unset, they are reached in plaintext with a `plaintext_transport` caveat on every result. |
 | `TN_LOG_UNTRUSTED` | *(unset)* | `1` lets the MCP library log whole requests and tool results at `debug`, portal text included. Unset, it stops at `info` whatever `RUST_LOG` says, so turning on debug logging does not write portal payloads. |
 | `TN_DRIFT_BASELINE` | platform state directory | File recording portal-shape baselines, used to detect upstream drift. |
 | `TN_INS_CACHE_DIR` | *(unset — in-memory)* | `tn-ins-mcp` only. Persists the 67 KB catalogue and 2.3 MB indicator dictionary to disk. Opt-in so a desktop-spawned server does not scatter state through your home directory. |
@@ -1003,7 +1029,11 @@ deprecated upstream and deliberately not implemented.
 | A PDF page comes back empty, and the answer says it was not read | Reading it would take more than 256 MB: about 600 bytes per drawing operation, counting the forms it draws and its fonts' maps; usually a map or a drawing. Images cost only their size | The other pages are read as normal. The skipped page is in the file at the download URL |
 | The assistant gives up on a slow call after about a minute, though the server is still working | The client has a request timeout. Reading a large file can take minutes: a download of up to 32 MiB, possibly retried, then a parse | Nothing on the server side: it reports progress every five seconds to a client that asks for it, and a client that resets its timeout on progress waits. If yours does not, raise its timeout, or ask again: a spreadsheet goes on downloading into the cache after the client gives up, so a second request for it is often answered at once. A call is answered after ten minutes in any case |
 | Statistics server is slow on first call | The INS portal is slow and the dictionary is 2.3 MB | Set `TN_INS_CACHE_DIR` so it is fetched once, not per start |
-| Remote mode refuses to start | `TN_MCP_TOKEN` unset or too short | `export TN_MCP_TOKEN=$(openssl rand -hex 32)` |
+| A resource is refused as `host_not_allowed`: a non-standard port, an address that is not public, or a redirect into plaintext | The resource's URL, or a redirect it answered with, points somewhere this family does not go: another port on a portal's host, a portal name that resolved to a private or local address, or an HTTPS download redirected to plain HTTP | Nothing to fix on your side, and retrying gives the same answer. Try another resource of the same dataset. If a portal's name resolves to a private address for every call, check the machine's DNS |
+| `list_portals` shows openculture unavailable, "refused by this deployment", and `tn-ins-mcp` refuses every call that needs its portal | `TN_REFUSE_PLAINTEXT=1` is set, and those two portals serve no HTTPS | Expected under that setting. Unset it to reach them over plain HTTP, with a `plaintext_transport` caveat on every result |
+| `RUST_LOG=debug` shows no MCP requests or results | The MCP library is held at `info` so that portal text does not land in logs | Set `TN_LOG_UNTRUSTED=1` for a protocol diagnosis, and unset it afterwards |
+| Remote mode refuses to start | `TN_MCP_TOKEN` unset or too short, or an entry in `TN_MCP_ALLOWED_ORIGINS` that is not `null` or a scheme, host and port | `export TN_MCP_TOKEN=$(openssl rand -hex 32)`; write origins as `https://app.example.org:443`, or `:*` for any port |
+| Remote mode closes a client's connection after ten seconds | The connection made no request in that time, or stopped sending a request or reading a response for that long | A real MCP client does not do this. A browser page calling the server also needs a proxy that answers CORS preflights, which the server does not |
 
 ### Where the logs are
 
@@ -1019,7 +1049,10 @@ started the process:
 | You, from a terminal | Your terminal — run the binary directly and it prints as it goes |
 | Remote mode | The container or service manager's log stream, as usual for a long-running process |
 
-`TN_LOG_FORMAT=json` switches to structured lines if you want to filter them. Running the
+`TN_LOG_FORMAT=json` switches to structured lines if you want to filter them.
+`RUST_LOG=debug` turns on this family's own debug lines, but never the MCP library's dump of
+whole requests and results, which carry portal text: that needs `TN_LOG_UNTRUSTED=1` as
+well. Running the
 binary yourself is the fastest way to see a startup failure, because a client that cannot
 start a server often reports only that it disconnected:
 
@@ -1041,11 +1074,12 @@ incident runbooks, and [open an issue](../../issues) with the stderr output.
 | Does it need credentials? | **No.** The portals are public and keyless. |
 | Does my data leave my machine? | Only your question's search terms, and only to the government portal being queried. There is no telemetry and no service of ours involved. |
 | Can it fetch any URL? | **No.** Outbound hosts are allowlisted, even though resource URLs come from portal metadata and legitimately point at sibling portals. Every redirect hop is checked too; only a host's standard port is contacted; and a portal name that resolves to a local or private address is refused. |
-| Is portal data trusted? | **No.** Metadata, rows and downloaded files are treated as untrusted input, validated at the boundary, size-capped, and labelled with `portal_sourced_text` wherever portal prose reaches the answer — whether or not anything was altered. |
+| Is portal data trusted? | **No.** Metadata, rows and downloaded files are treated as untrusted input, validated at the boundary, size-capped, stripped of hidden characters (see [What every response carries](#what-every-response-carries)), and labelled with `portal_sourced_text` wherever portal prose reaches the answer — whether or not anything was altered. A test serves every server a portal whose every string hides a bidi override, a tag character and a zero-width space, calls every tool, and fails if one comes back. |
+| Does it log what portals send? | **Not wholesale, unless you ask.** The MCP library, which logs whole requests and results at debug level, is held at `info` whatever `RUST_LOG` says, unless `TN_LOG_UNTRUSTED=1`. What this family logs itself quotes a portal only briefly — the first 200 characters of an error body, a drifted column's name — and cleans it first, like any result. |
 | Is TLS verification ever disabled? | **Never.** CI fails the build if a bypass appears anywhere in the tree. |
 | Two portals have no HTTPS — is that hidden? | **No.** `www.openculture.gov.tn` and `dataportal.ins.tn` reset connections on port 443. Traffic to them is plaintext, declared per host in the compiled portal profiles, logged once per host at startup, and every result carries a `plaintext_transport` caveat. A deployment that must send nothing in the clear sets `TN_REFUSE_PLAINTEXT=1`, and those two portals are then refused. It is never a silent downgrade: a redirect from HTTPS into plaintext is refused, whatever the host — including when an HTTPS portal hands you a file that lives on a plain-HTTP sibling, which the national catalog does routinely, and which the caveat now reports by the host actually fetched. |
 | One portal has a broken certificate chain — how is that handled? | `*.data.gov.tn` presents the wrong Sectigo intermediate, so rustls cannot build the chain (unlike browsers, it does not chase AIA). We **pin the correct intermediate**, rather than skipping verification. |
-| Remote deployments? | Bearer-token authentication is mandatory, tokens are compared in constant time, and there is no flag to turn it off. |
+| Remote deployments? | Bearer-token authentication is mandatory unless you deliberately enable [public mode](docs/04-ops-reference/DEPLOYMENT.md#public-mode) with two agreeing variables; tokens are compared in constant time. Browser `Origin`s are refused unless listed, at most 512 connections are held, and one that stops making progress for ten seconds is closed. |
 | Are its dependencies checked for known vulnerabilities? | **Yes, on every push to `main` and weekly**: `cargo audit --deny warnings` and `cargo deny` against the RustSec database. A failing scan opens an issue, so does an update the minimum Rust version holds back, and Dependabot proposes updates weekly. As of 2026-12-07 neither reports anything; the one accepted notice, an unmaintained font parser reached only through PDF extraction, is recorded with its bounds in `SECURITY-MODEL.md`. |
 
 Threat model and controls in full:
@@ -1092,6 +1126,7 @@ and Windows test legs still need a CI runner.
 | Edition | 2024, resolver 3 |
 | Lints | `unsafe_code = "forbid"`; `unwrap_used`, `expect_used`, `panic`, `indexing_slicing` denied in production code |
 | Panics | Denied by those lints here, but a dependency can still panic on a hostile file. A tool call that panics is caught at dispatch and answered as an internal error, never left unanswered |
+| Output safety | `sanitisation_behaviour.rs` and `sanitisation_behaviour_others.rs` in `tests/conformance` serve every server a poisoned upstream from loopback and check every byte of every tool's answer; a new tool is covered without being named |
 | Time | Parsers run on the blocking pool, two at a time: a parse waits at most 30 s for a slot, then runs at most 30 s before it is abandoned. A call the client cancels is stopped, and any call is stopped after 10 minutes, which can cut short an INS request still retrying |
 | Protocol | MCP revision **2026-07-28** via `rmcp` 3.12; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover` |
 | Layout | 11 library crates in `crates/`, 8 binaries in `servers/`, conformance suite in `tests/conformance/` |
