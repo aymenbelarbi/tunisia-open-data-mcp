@@ -326,6 +326,12 @@ pub(crate) fn would_downgrade(scheme: &str, host: &str, client_profile: TlsProfi
     if scheme != "http" {
         return false;
     }
+    // Spelled as the allowlist spells it. A redirect to `http://catalog.data.gov.tn./`
+    // passed the allowlist, which ignores a trailing dot, and then missed this table, which
+    // did not: the family's own pinned host was treated as an unknown one and followed into
+    // the clear (M10 review).
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    let host = host.as_str();
     let known = crate::allowlist::api_hosts().contains(&host)
         || crate::allowlist::resource_hosts().contains(&host);
     if known {
@@ -881,6 +887,30 @@ mod tests {
             false,
         )
         .expect("the TunTrust client must build");
+    }
+
+    /// M10 review: the allowlist ignores a trailing dot and case, so the downgrade check must
+    /// too, or a redirect to `http://catalog.data.gov.tn./` passes the one and misses the
+    /// other.
+    #[test]
+    fn a_redirect_to_a_tls_hosts_dotted_name_is_still_a_downgrade() {
+        // A plaintext client following a hop to a TLS host's dotted or capitalised name.
+        for spelled in [
+            "catalog.data.gov.tn.",
+            "CATALOG.data.gov.TN",
+            "catalog.data.gov.tn..",
+        ] {
+            assert!(
+                hop_downgrades("http", spelled, TlsProfile::PlaintextHttp, false),
+                "{spelled}"
+            );
+        }
+        // And the two plaintext hosts stay reachable however they are spelled.
+        assert!(!would_downgrade(
+            "http",
+            "WWW.openculture.gov.tn.",
+            TlsProfile::PlaintextHttp
+        ));
     }
 
     /// DOC-21: with plaintext refused, every `http` hop is a downgrade, to the two hosts

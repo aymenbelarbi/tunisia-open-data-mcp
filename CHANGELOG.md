@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Security — three gaps in the outbound checks closed (SEC-22 follow-up, M10 review)
+
+- **Two IPv6 ranges IANA marks not globally reachable were taken for public**: the local-use
+  NAT64 prefix 64:ff9b:1::/48 (RFC 8215), through which a local translator can reach private
+  IPv4 destinations — `64:ff9b:1::a9fe:a9fe` is the metadata address — and the SRv6
+  segment-identifier block 5f00::/16 (RFC 9602). Both are refused now, with the dummy
+  prefix 100:0:0:1::/64 (RFC 9780).
+- **A redirect to a TLS host's dotted name escaped the downgrade check.** The allowlist
+  ignores a trailing dot and letter case; the table deciding which hosts may be reached in
+  plaintext compared exactly. So a plaintext client redirected to
+  `http://catalog.data.gov.tn./` passed the first, missed the second, and followed the
+  family's own pinned host into the clear. The check now spells the host as the allowlist
+  does.
+- **A `host:port` entry naming the scheme's own port permitted nothing**: `localhost:80`
+  refused `http://localhost/`, because the URL parser drops a default port. It is permitted
+  now, for that scheme only.
+
+Each has a test that fails with its fix removed.
+
 ### Security — every invisible default-ignorable character is removed; the kept marks' risk is stated (M10 review)
 
 `is_hidden_format` named the well-known invisible characters and left others that are

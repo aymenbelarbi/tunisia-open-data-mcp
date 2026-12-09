@@ -256,8 +256,15 @@ impl HostAllowlist {
         }
         // `Url::port` is `None` for the scheme's default port, written or not:
         // `https://host:443/` parses to the same URL as `https://host/`.
+        // A `host:port` entry naming the scheme's own default port (`localhost:80`)
+        // permits it too, however the URL spells it.
         let permitted = match url.port() {
-            None => self.hosts.contains(&host),
+            None => {
+                self.hosts.contains(&host)
+                    || url
+                        .port_or_known_default()
+                        .is_some_and(|port| self.ports.contains(&(host.clone(), port)))
+            }
             Some(port) => self.ports.contains(&(host.clone(), port)),
         };
         if permitted {
@@ -423,6 +430,14 @@ mod tests {
             Err(HttpError::PortNotAllowed { port: 8080, .. })
         ));
         assert!(list.permits("127.0.0.1") && list.permits("[::1]"));
+        // An entry naming the scheme's default port permits it, written or not, and only
+        // for that scheme.
+        let defaulted = HostAllowlist::from_hosts(["localhost:80", "example.tn:443"]);
+        assert!(defaulted.check(&url("http://localhost/")).is_ok());
+        assert!(defaulted.check(&url("http://localhost:80/")).is_ok());
+        assert!(defaulted.check(&url("https://example.tn/")).is_ok());
+        assert!(defaulted.check(&url("https://localhost/")).is_err());
+        assert!(defaulted.check(&url("http://example.tn/")).is_err());
     }
 
     #[test]

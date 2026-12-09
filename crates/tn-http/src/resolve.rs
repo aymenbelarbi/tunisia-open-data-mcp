@@ -181,8 +181,16 @@ fn is_public_v6(ip: Ipv6Addr) -> bool {
         return carried(2).is_some_and(is_public_v4);
     }
     let refused =
+        // 64:ff9b:1::/48, local-use NAT64 (RFC 8215): refused outright, because where the
+        // IPv4 address sits depends on the operator's prefix length, and a local
+        // translator may reach private IPv4 destinations through it.
+        (s0 == 0x0064 && s1 == 0xff9b && segments.get(2) == Some(&0x0001))
+        // 5f00::/16, SRv6 segment identifiers (RFC 9602).
+        || s0 == 0x5f00
+        // 100:0:0:1::/64, the dummy prefix (RFC 9780).
+        || (s0 == 0x0100 && segments.get(1..4) == Some(&[0, 0, 1][..]))
         // fc00::/7, unique local.
-        (s0 & 0xfe00) == 0xfc00
+        || (s0 & 0xfe00) == 0xfc00
         // fe80::/10, link-local; fec0::/10, the deprecated site-local.
         || (s0 & 0xffc0) == 0xfe80
         || (s0 & 0xffc0) == 0xfec0
@@ -246,6 +254,12 @@ mod tests {
             "3fff:fff::1",
             "100::1",
             "2001::1",
+            // Found by the M10 review: listed by IANA as not globally reachable, and taken
+            // for public until 2026-12-09.
+            "64:ff9b:1::a9fe:a9fe",
+            "64:ff9b:1:ffff::1",
+            "5f00::1",
+            "100:0:0:1::1",
         ] {
             assert!(!is_public(ip(refused)), "{refused} was taken for public");
         }
@@ -272,6 +286,10 @@ mod tests {
             "2002:0808:0808::",
             "3fff:1000::1",
             "3ff0::1",
+            // Beside the new ranges, and public.
+            "64:ff9b:2::1",
+            "5f01::1",
+            "100:0:0:2::1",
         ] {
             assert!(is_public(ip(public)), "{public} was refused");
         }
