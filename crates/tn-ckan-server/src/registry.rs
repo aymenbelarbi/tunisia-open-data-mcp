@@ -128,6 +128,13 @@ pub enum PortalStatus {
     /// operator — or the model — can tell "portal is down" from "we are
     /// misconfigured".
     Unavailable(String),
+    /// Not contacted, because this deployment refuses what reaching it would take:
+    /// the portal serves no HTTPS and `TN_REFUSE_PLAINTEXT=1` refuses plaintext. Decided
+    /// once, at start, and never checked again — the answer could not change while the
+    /// process runs. Until 2026-12-09 such a portal was checked like any other, failed
+    /// at once, was reported as one that "did not answer", and was re-checked and logged
+    /// every five minutes for the life of the process (M10 review).
+    Refused(String),
 }
 
 impl PortalStatus {
@@ -142,7 +149,7 @@ impl PortalStatus {
     pub fn capabilities(&self) -> Option<&Capabilities> {
         match self {
             Self::Available(caps) => Some(caps),
-            Self::Connecting | Self::Unavailable(_) => None,
+            Self::Connecting | Self::Unavailable(_) | Self::Refused(_) => None,
         }
     }
 }
@@ -641,7 +648,13 @@ impl PortalRegistry {
     /// Outside a Tokio runtime, as [`start`](Self::start).
     #[must_use]
     pub fn start_watched(ids: &[PortalId], watchers: Watchers) -> Self {
-        Self::start_with(ids, Arc::new(Network), watchers, true)
+        Self::start_refusing(
+            ids,
+            Arc::new(Network),
+            watchers,
+            true,
+            tn_http::plaintext_refused(),
+        )
     }
 
     /// A registry over clients the caller has built: for a test serving a portal of its
@@ -668,12 +681,25 @@ impl PortalRegistry {
     }
 
     /// The constructor the others share, with the network and the timer
-    /// replaceable for tests.
+    /// replaceable for tests. Plaintext is not refused: see [`Self::start_refusing`].
     pub(crate) fn start_with(
         ids: &[PortalId],
         connector: Arc<dyn Connector>,
         watchers: Watchers,
         timer: bool,
+    ) -> Self {
+        Self::start_refusing(ids, connector, watchers, timer, false)
+    }
+
+    /// As [`Self::start_with`], with `refuse_plaintext` deciding whether a portal that
+    /// serves no HTTPS is refused rather than checked. [`Self::start`] passes the
+    /// process's `TN_REFUSE_PLAINTEXT`; a test passes what it is testing.
+    pub(crate) fn start_refusing(
+        ids: &[PortalId],
+        connector: Arc<dyn Connector>,
+        watchers: Watchers,
+        timer: bool,
+        refuse_plaintext: bool,
     ) -> Self {
         let checker = Checker {
             connector,
@@ -687,6 +713,22 @@ impl PortalRegistry {
 
         if !slots.is_empty() {
             for slot in slots.values() {
+                if refuse_plaintext && slot.profile.is_plaintext() {
+                    tracing::warn!(
+                        portal = %slot.profile.id,
+                        "this portal serves no HTTPS and TN_REFUSE_PLAINTEXT=1 refuses \
+                         plaintext: it will not be contacted"
+                    );
+                    slot.live.send_modify(|live| {
+                        live.status = PortalStatus::Refused(
+                            "this portal serves no HTTPS, and this deployment refuses \
+                             plaintext HTTP (TN_REFUSE_PLAINTEXT=1)"
+                                .to_owned(),
+                        );
+                        live.checking = false;
+                    });
+                    continue;
+                }
                 tokio::spawn(check(Arc::clone(slot), checker.clone()));
             }
             tokio::spawn(report_when_settled(
@@ -863,6 +905,16 @@ impl PortalRegistry {
                         "portal `{id}` did not answer when last checked{when}: {reason}. {next}"
                     ),
                 ))
+            }
+            // This family's own refusal, not the portal's state: not retryable, and said
+            // as the same refusal a request to it would get.
+            (None, PortalStatus::Refused(_)) => {
+                let host =
+                    url::Url::parse(self.slots.get(&id).map_or("", |slot| slot.profile.base_url))
+                        .ok()
+                        .and_then(|base| base.host_str().map(str::to_owned))
+                        .unwrap_or_else(|| id.to_string());
+                Err(tn_http::HttpError::PlaintextRefused { host }.into())
             }
             // Unreachable in practice: a portal is Available exactly when it
             // has a client. Reported rather than asserted so a future edit that
@@ -1609,6 +1661,62 @@ pub(crate) mod tests {
             (counted.upstream_retries, counted.upstream_failures),
             (1, 1)
         );
+    }
+
+    /// M10 review: with plaintext refused, the portal that serves no HTTPS is refused at
+    /// start — never checked, never due again — and a call to it gets the refusal itself,
+    /// which is not retryable, rather than "did not answer, checked again in five minutes".
+    /// The HTTPS portal beside it is checked as usual.
+    #[tokio::test(start_paused = true)]
+    async fn a_refused_plaintext_portal_is_never_checked_and_says_why() {
+        let connector = Scripted::new(&[Outcome::Up]);
+        let reg = PortalRegistry::start_refusing(
+            &[PortalId::Openculture, PortalId::Transport],
+            connector.clone(),
+            Watchers::default(),
+            true,
+            true,
+        );
+        settle(&reg).await;
+        assert_eq!(connector.asked(), 1, "only the HTTPS portal is checked");
+        let snapshot = reg.snapshot();
+        let openculture = snapshot
+            .iter()
+            .find(|portal| portal.profile.id == PortalId::Openculture)
+            .expect("openculture");
+        assert!(matches!(openculture.status, PortalStatus::Refused(_)));
+
+        let refusal = reg
+            .client(PortalId::Openculture)
+            .await
+            .expect_err("a refused portal has no client");
+        assert_eq!(refusal.kind(), ToolErrorKind::HostNotAllowed);
+        assert!(!refusal.kind().is_retryable());
+        assert!(
+            refusal.message().contains("TN_REFUSE_PLAINTEXT"),
+            "{}",
+            refusal.message()
+        );
+
+        // Never due: an hour on, the timer would have re-checked an unavailable portal
+        // twelve times.
+        tokio::time::advance(Duration::from_secs(3600)).await;
+        let slot = reg.slots.get(&PortalId::Openculture).expect("slot");
+        assert!(!slot.claim_check_if_due(Instant::now()));
+        assert_eq!(connector.asked(), 1);
+
+        // The control: not refusing, the same portal is checked like any other.
+        let connector = Scripted::new(&[Outcome::Up]);
+        let reg = PortalRegistry::start_refusing(
+            &[PortalId::Openculture],
+            connector.clone(),
+            Watchers::default(),
+            false,
+            false,
+        );
+        settle(&reg).await;
+        assert_eq!(connector.asked(), 1);
+        assert!(reg.snapshot()[0].status.is_available());
     }
 
     #[tokio::test(start_paused = true)]

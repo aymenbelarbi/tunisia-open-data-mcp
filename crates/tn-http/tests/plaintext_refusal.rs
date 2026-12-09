@@ -101,3 +101,24 @@ fn only_exactly_one_refuses() {
         assert!(!tn_http::refuses_plaintext(value), "{value:?}");
     }
 }
+
+/// A plaintext URL to a host that serves HTTPS is refused as one, by the family's own rule,
+/// before the operator's switch is consulted: saying "refused by this deployment" there
+/// would hide that no deployment may fetch it in the clear (M10 review).
+#[tokio::test]
+async fn a_plaintext_url_to_a_tls_host_is_refused_by_the_family_rule_first() {
+    let client = PortalClient::for_host(
+        "catalog.data.gov.tn",
+        HostAllowlist::portal_family(),
+        PortalClientConfig {
+            refuse_plaintext: true,
+            ..PortalClientConfig::default()
+        },
+    )
+    .expect("client builds");
+    let url = Url::parse("http://catalog.data.gov.tn/api/3/action/status_show").expect("url");
+    match client.get_bytes(&url).await {
+        Err(HttpError::PlaintextNotPermitted { host }) => assert_eq!(host, "catalog.data.gov.tn"),
+        other => panic!("expected the family's own refusal, got {other:?}"),
+    }
+}

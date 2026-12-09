@@ -41,8 +41,16 @@ fn message_for(error: &HttpError) -> String {
 
 impl From<HttpError> for ToolFailure {
     fn from(error: HttpError) -> Self {
-        let message = message_for(&error);
-        let kind = match &error {
+        Self::from(&error)
+    }
+}
+
+/// By reference, for a caller that holds the error inside one of its own: the crawl
+/// servers' `CrawlError::Http`, which they map from a borrow.
+impl From<&HttpError> for ToolFailure {
+    fn from(error: &HttpError) -> Self {
+        let message = message_for(error);
+        let kind = match error {
             // The model can act on these: try a sibling portal, or wait.
             HttpError::Transport { .. }
             | HttpError::UpstreamServerError { .. }
@@ -88,7 +96,7 @@ impl From<HttpError> for ToolFailure {
         };
 
         let failure = Self::new(kind, message);
-        match &error {
+        match error {
             HttpError::Transport { .. }
             | HttpError::UpstreamServerError { .. }
             | HttpError::RateLimited { .. } => failure.suggesting(
@@ -115,9 +123,9 @@ impl From<HttpError> for ToolFailure {
                  at catalog.data.gov.tn, reached over HTTPS, harvests many sector portals.",
             ),
             HttpError::PortNotAllowed { .. } => failure.suggesting(
-                "This resource's URL names a non-standard port, and portals are contacted \
-                 on their standard port only, so it was not fetched. Retrying will not \
-                 help. Try another resource on the same dataset.",
+                "This resource's URL, or a redirect it answered with, names a non-standard \
+                 port, and portals are contacted on their standard port only, so it was not \
+                 fetched. Retrying will not help. Try another resource on the same dataset.",
             ),
             HttpError::AddressNotPublic { .. } => failure.suggesting(
                 "The portal's name resolved to a local or private address, which this \

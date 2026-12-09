@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+### Security — refusals are said as refusals; no redirect steps down from HTTPS (DOC-21 and SEC-22 follow-up, M10 review)
+
+- **The INS and ministry servers told the model to retry what cannot succeed.** Every
+  transport error became "portal unavailable — wait and retry", retryable: a plaintext
+  refusal under `TN_REFUSE_PLAINTEXT=1`, a forged port, a name resolving to a private
+  address, a redirect off the family, a rejected certificate. Now only a transient failure
+  gets the portal's own retry advice; anything else is mapped by `tn-http`, which says it
+  was this family's decision and that a retry will not help.
+- **A refused plaintext portal was reported as down.** Under `TN_REFUSE_PLAINTEXT=1` the CKAN
+  registry checked openculture like any other portal, failed at once, called it one that
+  "did not answer", told the model it would be checked again in five minutes — and did,
+  logging, for the life of the process, though the answer could not change. It now has a
+  terminal `Refused` status decided at start: never checked, never due, one warning; a call
+  to it gets the plaintext refusal, not retryable; `list_portals` reports it unavailable,
+  with the reason and a caveat of its own.
+- **No redirect steps down from HTTPS.** A hop from an HTTPS family host to
+  `http://www.openculture.gov.tn/…` was followed, because openculture may be reached in
+  plaintext — and the result was caveated for the HTTPS host asked, saying nothing of the
+  plaintext leg. A chain that started encrypted now stays encrypted
+  (`RedirectDowngradedToPlaintext`); a plaintext host is reached in plaintext only when asked
+  for directly, which is what its caveat describes. This also covers `TN_REFUSE_PLAINTEXT`'s
+  redirects without a rule of its own, so that parameter is gone from the client builder.
+- **A same-host redirect to another port is refused as `PortNotAllowed`**, with a suggestion
+  that says so, not as a redirect "outside the Tunisian open-data family".
+- **A plaintext URL to a host that serves HTTPS** is refused by the family's own rule
+  (`PlaintextNotPermitted`) before the operator's switch is consulted, so the error no longer
+  claims that host serves no HTTPS; the `PlaintextRefused` message no longer claims it of
+  any host.
+- `troubleshooting.md`, `KNOWN-LIMITATIONS.md` and the README no longer describe plaintext as
+  something runtime configuration declares, and the README says what `tn-ins-mcp` still
+  serves under the switch.
+
+Tests for each, each failing with its fix removed: the registry never checks a refused
+portal and its refusal is not retryable, with a control that checks the same portal when
+not refusing; the INS and crawl mappings, with a transient control; an encrypted chain never
+steps down; the port redirect is `PortNotAllowed`; a plaintext URL to a TLS host gets the
+family's refusal under the switch.
+
 ### Security — three gaps in the outbound checks closed (SEC-22 follow-up, M10 review)
 
 - **Two IPv6 ranges IANA marks not globally reachable were taken for public**: the local-use
@@ -87,9 +125,10 @@ default, disclosed per result by the `plaintext_transport` caveat.
 
 - **An opt-out that exists.** `TN_REFUSE_PLAINTEXT=1` (exactly `1`) sets the new
   `PortalClientConfig::refuse_plaintext`, which every client defaults from, and a plaintext
-  request is then refused before it is sent with the new `HttpError::PlaintextRefused` — on
-  the caller's URL and on every redirect hop. Those two portals cannot be reached at all;
-  the error says why and that a retry will not help. Unset, nothing changes: an opt-out,
+  request is then refused before it is sent with the new `HttpError::PlaintextRefused`.
+  Those two portals cannot be reached at all; the error says why and that a retry will not
+  help. (Redirect hops are covered by the rule added the next day: no hop steps down from
+  HTTPS, so under the switch, where every request starts as HTTPS, none reaches plaintext.) Unset, nothing changes: an opt-out,
   because refusing by default would take `tn-ins-mcp` and the openculture portal offline
   for every deployment on upgrade. `COMPATIBILITY.md` records it as the one variable whose
   absence is the permissive outcome, and why.
@@ -101,9 +140,8 @@ default, disclosed per result by the `plaintext_transport` caveat.
 
 Tests: `crates/tn-http/tests/plaintext_refusal.rs` — a refusing client never reaches a
 loopback plaintext server that the same client without the switch reaches, and only exactly
-`1` refuses; `tls::tests::a_refusing_client_treats_every_plaintext_hop_as_a_downgrade`; and
-a mapping test that the port, address and plaintext refusals are not retryable and say so.
-Removing the request gate or the redirect rule fails its test.
+`1` refuses; and a mapping test that the port, address and plaintext refusals are not
+retryable and say so. Removing the request gate fails its test.
 
 ### Security — debug logging no longer writes portal payloads (SEC-26)
 
@@ -120,7 +158,7 @@ startup. This family's own targets follow `RUST_LOG` as before.
 
 `logging::tests::debug_logging_does_not_write_rmcp_payloads` installs the real setup over a
 captured writer and emits rmcp's payload line, an rmcp `info` line and one of this family's
-`debug` lines inside an rmcp span, for six spellings of `RUST_LOG`; without the ceiling
+`debug` lines inside an rmcp span, for seven spellings of `RUST_LOG`; without the ceiling
 each spelling fails on its own. `the_opt_in_lets_rmcp_debug_through` is its control.
 `OBSERVABILITY.md`, `DEPLOYMENT.md`, the README and `SECURITY.md` describe the variable.
 

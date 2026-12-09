@@ -29,8 +29,11 @@ design refusal, not an upstream defect, and it should never have been filed here
 
 ### Two portals serve no HTTPS at all
 `www.openculture.gov.tn` and `dataportal.ins.tn` reset connections on port 443. All
-traffic to them is plaintext. This must be explicit in configuration and logs and visible
-to operators — never a silent downgrade.
+traffic to them is plaintext. It is declared per host in the compiled portal profiles, logged
+once per host when the first client for it is built, and caveated on every result — never a
+silent downgrade. There is no runtime switch to enable it; `TN_REFUSE_PLAINTEXT=1` refuses it,
+and those two portals are then unreachable. A redirect from HTTPS into plaintext is refused
+whatever the host.
 
 **It reaches further than those two portals.** The national catalog is HTTPS but harvests
 the sector portals, so a resource listed on `catalog.data.gov.tn` frequently downloads

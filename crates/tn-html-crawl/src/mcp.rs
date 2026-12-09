@@ -49,6 +49,9 @@ pub(crate) fn to_failure(error: &CrawlError, finding_a_slug: &str) -> ToolFailur
     let cleaned = Sanitiser::new(Budget::default()).text(&error.to_string());
     let message = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
     match error {
+        // Only a transient failure is worth retrying; anything else the transport refused
+        // is this family's decision, which `tn-http` describes, not retryable (M10 review).
+        CrawlError::Http(http) if !http.is_transient() => ToolFailure::from(http),
         CrawlError::Http(_) => ToolFailure::new(ToolErrorKind::PortalUnavailable, message)
             .suggesting("The ministry's site is intermittently slow. Retry shortly."),
 
@@ -109,6 +112,32 @@ mod tests {
             other.message(),
             "the message describes the condition and must not vary by caller"
         );
+    }
+
+    /// M10 review: the transport's own refusals are not the ministry's site being slow.
+    /// A transient failure still is, and is still told to retry.
+    #[test]
+    fn a_refusal_is_not_told_to_retry_shortly() {
+        let refused = to_failure(
+            &CrawlError::Http(tn_http::HttpError::PortNotAllowed {
+                host: "opendata.interieur.gov.tn".to_owned(),
+                port: 8443,
+            }),
+            "",
+        );
+        assert_eq!(refused.kind(), ToolErrorKind::HostNotAllowed);
+        assert!(!refused.kind().is_retryable());
+
+        let slow = to_failure(
+            &CrawlError::Http(tn_http::HttpError::UpstreamServerError {
+                host: "opendata.interieur.gov.tn".to_owned(),
+                status: 503,
+                attempts: 3,
+            }),
+            "",
+        );
+        assert_eq!(slow.kind(), ToolErrorKind::PortalUnavailable);
+        assert!(slow.kind().is_retryable());
     }
 
     #[test]

@@ -160,8 +160,11 @@ Check in order:
 **Expected** for `www.openculture.gov.tn` and `dataportal.ins.tn` — neither serves HTTPS at
 all. This is not a TLS trust failure; the port is closed.
 
-Confirm the configuration declares plaintext for that host deliberately. If a config change
-accidentally forced HTTPS on these portals, this is the symptom.
+Plaintext for these two hosts is declared in the compiled portal profiles
+(`TlsProfile::for_host`), not in runtime configuration, and the first client built for each
+logs it once. If a code change forced HTTPS on them, this is the symptom. A deployment that
+must not use plaintext sets `TN_REFUSE_PLAINTEXT=1`, and these portals are then refused
+rather than reset.
 
 `agridata.tn` (apex, no `www.`) fails differently — its certificate covers `www.` only.
 

@@ -21,7 +21,8 @@ tn-mcp-security.workspace = true
 tn-tabular = { workspace = true, features = ["mcp"] }
 tokio = { workspace = true, features = ["rt", "sync", "macros"] }
 thiserror.workspace = true
-tn-http.workspace = true
+# `mcp`: the transport's own refusals become tool failures that say a retry will not help.
+tn-http = { workspace = true, features = ["mcp"] }
 tracing.workspace = true
 url.workspace = true
 

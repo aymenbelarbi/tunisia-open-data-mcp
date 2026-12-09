@@ -1156,6 +1156,15 @@ fn to_failure(error: InsError) -> ToolFailure {
     if let InsError::NotParsed(failure) = error {
         return failure;
     }
+    // Only a transient failure is this portal's slowness, worth waiting out. Anything else
+    // the transport refused — plaintext under `TN_REFUSE_PLAINTEXT=1`, a forged port or
+    // address, a redirect off the family — is this family's decision, and `tn-http` says
+    // so and that a retry will not help. Until 2026-12-09 every one of them was told to
+    // "wait and retry" and marked retryable (M10 review).
+    let error = match error {
+        InsError::Http(http) if !http.is_transient() => return ToolFailure::from(http),
+        other => other,
+    };
     let message = error.to_string();
     let kind = match &error {
         InsError::Http(_) => ToolErrorKind::PortalUnavailable,
@@ -1523,6 +1532,36 @@ mod tests {
         assert_eq!(failure.kind(), ToolErrorKind::PortalUnavailable);
         assert!(failure.kind().is_retryable());
         assert!(!failure.kind().is_protocol_error());
+    }
+
+    /// M10 review: a refusal by this family's own transport is not the portal being slow,
+    /// and must not be advertised as worth retrying.
+    #[test]
+    fn a_refusal_is_not_told_to_wait_and_retry() {
+        for error in [
+            tn_http::HttpError::PlaintextRefused {
+                host: "dataportal.ins.tn".to_owned(),
+            },
+            tn_http::HttpError::AddressNotPublic {
+                host: "dataportal.ins.tn".to_owned(),
+                addresses: "127.0.0.1".to_owned(),
+            },
+            tn_http::HttpError::RedirectedOffAllowlist {
+                from: "dataportal.ins.tn".to_owned(),
+                to: "169.254.169.254".to_owned(),
+            },
+        ] {
+            let failure = to_failure(InsError::Http(error));
+            assert_eq!(failure.kind(), ToolErrorKind::HostNotAllowed);
+            assert!(!failure.kind().is_retryable());
+            assert!(
+                failure
+                    .suggestion()
+                    .is_some_and(|s| s.contains("Retrying will not help")),
+                "{:?}",
+                failure.suggestion()
+            );
+        }
     }
 
     #[test]

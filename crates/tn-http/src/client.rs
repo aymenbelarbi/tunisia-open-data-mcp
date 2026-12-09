@@ -270,7 +270,6 @@ impl PortalClient {
             config.request_timeout,
             &config.user_agent,
             &allowlist,
-            config.refuse_plaintext,
         )?;
         let limiter = limiter.unwrap_or_else(|| Arc::new(RateLimiter::direct(quota(&config))));
 
@@ -414,13 +413,14 @@ impl PortalClient {
         // twice. A caller's URL and a hop the portal chose are the identical question —
         // "does this move the exchange into the clear" — and this crate has already been
         // bitten once by a fact kept in two places that stopped agreeing.
-        // The operator's refusal first: it covers the two hosts that serve no HTTPS too,
-        // which the per-host rule below permits.
-        if self.config.refuse_plaintext && url.scheme() == "http" {
-            return Err(HttpError::PlaintextRefused { host });
-        }
         if tls::would_downgrade(url.scheme(), &host, self.tls_profile) {
             return Err(HttpError::PlaintextNotPermitted { host });
+        }
+        // Then the operator's refusal, which covers what the rule above permits: the two
+        // hosts that serve no HTTPS. In this order, a plaintext URL to a host that does
+        // serve HTTPS is refused as such, not as a host with no HTTPS (M10 review).
+        if self.config.refuse_plaintext && url.scheme() == "http" {
+            return Err(HttpError::PlaintextRefused { host });
         }
 
         let mut attempt: u32 = 0;
@@ -662,6 +662,12 @@ fn redirect_refusal(source: &reqwest::Error) -> Option<HttpError> {
                 return Some(HttpError::RedirectDowngradedToPlaintext {
                     from: from.clone(),
                     to: to.clone(),
+                });
+            }
+            Some(HttpError::PortNotAllowed { host, port }) => {
+                return Some(HttpError::PortNotAllowed {
+                    host: host.clone(),
+                    port: *port,
                 });
             }
             _ => {}

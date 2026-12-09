@@ -116,9 +116,7 @@ pub enum HttpError {
     /// still lets the two hosts that serve no HTTPS through: this is a deployment's
     /// decision to reach no host in the clear, those two included, so the reason and
     /// the remedy differ.
-    #[error(
-        "plaintext HTTP to `{host}` is refused by this deployment (TN_REFUSE_PLAINTEXT=1), and the host serves no HTTPS"
-    )]
+    #[error("plaintext HTTP to `{host}` is refused by this deployment (TN_REFUSE_PLAINTEXT=1)")]
     PlaintextRefused {
         /// The host that would have been contacted over plain HTTP.
         host: String,

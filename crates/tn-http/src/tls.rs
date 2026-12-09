@@ -341,16 +341,26 @@ pub(crate) fn would_downgrade(scheme: &str, host: &str, client_profile: TlsProfi
     }
 }
 
-/// Whether a redirect hop moves the exchange into the clear, for a client that may also
-/// refuse plaintext outright (`TN_REFUSE_PLAINTEXT=1`): then any `http` hop does,
-/// including one to a host that serves no HTTPS.
+/// Whether a redirect hop moves the exchange into the clear.
+///
+/// Two ways. The hop's own host may serve TLS ([`would_downgrade`]); or the exchange was
+/// encrypted and the hop is not, whatever the host. The second is new: a hop from an HTTPS
+/// family host to `http://www.openculture.gov.tn/…` was followed, because openculture may
+/// be reached in plaintext — and the result was caveated for the HTTPS host the caller
+/// asked, so it said nothing of the plaintext leg (M10 review). A chain that started
+/// encrypted stays encrypted; a plaintext host is reached in plaintext only when it is
+/// asked for directly, which is what the caveat describes.
+///
+/// It also makes `TN_REFUSE_PLAINTEXT=1` whole on hops without a rule of its own: under it,
+/// every request starts as HTTPS, so every plaintext hop is a step down from HTTPS.
 pub(crate) fn hop_downgrades(
+    from_scheme: Option<&str>,
     scheme: &str,
     host: &str,
     client_profile: TlsProfile,
-    refuse_plaintext: bool,
 ) -> bool {
-    (refuse_plaintext && scheme == "http") || would_downgrade(scheme, host, client_profile)
+    (from_scheme == Some("https") && scheme == "http")
+        || would_downgrade(scheme, host, client_profile)
 }
 
 /// How many redirects to follow before giving up, unchanged from `Policy::limited(5)`.
@@ -461,7 +471,6 @@ pub(crate) fn build_client(
     request_timeout: Duration,
     user_agent: &str,
     allowlist: &crate::HostAllowlist,
-    refuse_plaintext: bool,
 ) -> Result<reqwest::Client, HttpError> {
     // Every hop is checked, not just the first.
     //
@@ -493,15 +502,21 @@ pub(crate) fn build_client(
         // `PlaintextNotPermitted` gate in `client.rs` sees only the URL the caller
         // supplied, so it never runs on a hop. The first version of this policy checked
         // the host alone and let that through.
-        let permitted = redirect_allowlist.check(attempt.url()).is_ok();
+        let checked = redirect_allowlist.check(attempt.url());
         let downgraded = hop_downgrades(
+            attempt.previous().last().map(url::Url::scheme),
             attempt.url().scheme(),
             attempt.url().host_str().unwrap_or_default(),
             redirect_profile,
-            refuse_plaintext,
         );
-        if permitted && !downgraded {
+        if checked.is_ok() && !downgraded {
             return attempt.follow();
+        }
+        // A hop to a family host on another port is refused for its port, and said so: it
+        // is not a host outside the family, which is what the model would otherwise be
+        // told (M10 review).
+        if let Err(refusal @ HttpError::PortNotAllowed { .. }) = checked {
+            return attempt.error(refusal);
         }
         // Read both hosts out before consuming `attempt`.
         let from = attempt
@@ -884,7 +899,6 @@ mod tests {
             Duration::from_secs(5),
             "test",
             &crate::HostAllowlist::portal_family(),
-            false,
         )
         .expect("the TunTrust client must build");
     }
@@ -901,7 +915,7 @@ mod tests {
             "catalog.data.gov.tn..",
         ] {
             assert!(
-                hop_downgrades("http", spelled, TlsProfile::PlaintextHttp, false),
+                hop_downgrades(Some("http"), "http", spelled, TlsProfile::PlaintextHttp),
                 "{spelled}"
             );
         }
@@ -913,31 +927,31 @@ mod tests {
         ));
     }
 
-    /// DOC-21: with plaintext refused, every `http` hop is a downgrade, to the two hosts
-    /// that serve no HTTPS as well; without it, the per-host rule stands unchanged.
+    /// M10 review: a chain that started encrypted never steps down, even onto a host that
+    /// may be reached in plaintext; a plaintext host asked for directly still is.
     #[test]
-    fn a_refusing_client_treats_every_plaintext_hop_as_a_downgrade() {
+    fn an_encrypted_chain_never_steps_down_to_plaintext() {
         for host in ["www.openculture.gov.tn", "dataportal.ins.tn"] {
             assert!(
-                !hop_downgrades("http", host, TlsProfile::PlaintextHttp, false),
-                "{host}"
+                hop_downgrades(Some("https"), "http", host, TlsProfile::Pinned),
+                "{host} from HTTPS"
             );
             assert!(
-                hop_downgrades("http", host, TlsProfile::PlaintextHttp, true),
-                "{host}"
+                !hop_downgrades(Some("http"), "http", host, TlsProfile::PlaintextHttp),
+                "{host} from plaintext"
             );
         }
         assert!(hop_downgrades(
+            Some("http"),
             "http",
             "catalog.data.gov.tn",
-            TlsProfile::Pinned,
-            false
+            TlsProfile::PlaintextHttp
         ));
         assert!(!hop_downgrades(
+            Some("https"),
             "https",
             "catalog.data.gov.tn",
-            TlsProfile::Pinned,
-            true
+            TlsProfile::Pinned
         ));
     }
 }

@@ -267,12 +267,17 @@ async fn a_redirect_to_another_port_on_the_same_host_is_refused_before_it_is_sen
         .get_bytes(&start)
         .await;
 
+    // Refused for its port, and said so: the host is on the list, and a model told the
+    // redirect left the family would be told something false.
     match result {
-        Err(HttpError::RedirectedOffAllowlist { to, .. }) => assert_eq!(
-            to,
-            format!("127.0.0.1:{}", other.port()),
-            "the refusal should name the port it refused"
-        ),
+        Err(HttpError::PortNotAllowed { host, port }) => {
+            assert_eq!(host, "127.0.0.1");
+            assert_eq!(
+                port,
+                other.port(),
+                "the refusal should name the port it refused"
+            );
+        }
         other => panic!("expected the redirect to another port to be refused, got {other:?}"),
     }
     let seen = tokio::time::timeout(Duration::from_secs(3), asked)

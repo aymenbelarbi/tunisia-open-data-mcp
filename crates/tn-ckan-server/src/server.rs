@@ -112,11 +112,15 @@ impl PortalReport {
             reachability: match status {
                 PortalStatus::Connecting => Reachability::Connecting,
                 PortalStatus::Available(_) => Reachability::Available,
-                PortalStatus::Unavailable(_) => Reachability::Unavailable,
+                PortalStatus::Unavailable(_) | PortalStatus::Refused(_) => {
+                    Reachability::Unavailable
+                }
             },
             checked_at: portal.checked_at,
             unavailable_reason: match status {
-                PortalStatus::Unavailable(reason) => Some(clean.text(reason)),
+                PortalStatus::Unavailable(reason) | PortalStatus::Refused(reason) => {
+                    Some(clean.text(reason))
+                }
                 PortalStatus::Connecting | PortalStatus::Available(_) => None,
             },
             ckan_version: capabilities.and_then(|c| clean.optional(c.ckan_version.as_deref())),
@@ -500,6 +504,19 @@ impl CkanMcpServer {
         };
         let down = named(|status| matches!(status, PortalStatus::Unavailable(_)));
         let connecting = named(|status| matches!(status, PortalStatus::Connecting));
+        let refused = named(|status| matches!(status, PortalStatus::Refused(_)));
+        if !refused.is_empty() {
+            envelope = envelope.with_caveat(Caveat::PartialCoverage {
+                detail: format!(
+                    "{} of {} portals are refused by this deployment ({}): they serve no \
+                     HTTPS, and plaintext HTTP is refused here (TN_REFUSE_PLAINTEXT=1), so \
+                     their datasets cannot be reached. Asking again will not change that.",
+                    refused.len(),
+                    portals.len(),
+                    refused.join(", ")
+                ),
+            });
+        }
         if !down.is_empty() {
             envelope = envelope.with_caveat(Caveat::PartialCoverage {
                 detail: format!(
