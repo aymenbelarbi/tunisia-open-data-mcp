@@ -69,6 +69,7 @@ pub mod config;
 pub mod health;
 pub mod runtime;
 pub mod serve;
+mod slow;
 
 pub use auth::{AuthFailure, Authenticator};
 pub use config::{

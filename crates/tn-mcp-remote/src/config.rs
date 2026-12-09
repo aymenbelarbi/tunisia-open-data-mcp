@@ -53,6 +53,17 @@ pub enum ConfigError {
         /// What was supplied.
         value: String,
     },
+    /// An entry in `TN_MCP_ALLOWED_ORIGINS` is not an origin the edge can match.
+    #[error(
+        "TN_MCP_ALLOWED_ORIGINS has `{value}`, which is not an origin: write `null`, or a \
+         scheme, host and port such as `https://app.example.org:443`, or `:*` for any port. \
+         Refused rather than ignored: an entry the edge cannot read would be dropped, every \
+         page it named refused, and the startup line would still say it was served."
+    )]
+    BadOrigin {
+        /// What was supplied.
+        value: String,
+    },
     /// Public mode was asked for without the acknowledgement.
     #[error(
         "TN_MCP_AUTH=public also requires TN_MCP_PUBLIC_ACK={PUBLIC_ACKNOWLEDGEMENT}. \
@@ -131,10 +142,11 @@ pub struct RemoteConfig {
     /// say so, which is the right way round: forgetting produces a refusal to
     /// serve, not an open relay.
     pub allowed_hosts: Vec<String>,
-    /// Browser origins accepted. A request carrying an `Origin` not listed here is
-    /// refused with `403`; empty refuses every one, which is right for a server no
+    /// Browser origins accepted. A request to `/mcp` carrying an `Origin` not listed here
+    /// is refused with `403`; empty refuses every one, which is right for a server no
     /// browser page talks to directly. A request without an `Origin` — any client that
-    /// is not a browser page — is not affected.
+    /// is not a browser page — is not affected. Each entry has been checked to be one the
+    /// edge can match (see `origins`).
     pub allowed_origins: Vec<String>,
     /// How long to let in-flight requests finish after a shutdown signal.
     pub drain_timeout: Duration,
@@ -286,7 +298,7 @@ impl RemoteConfig {
             burst: number(&get, "TN_MCP_BURST", DEFAULT_BURST)?,
             max_body_bytes: number(&get, "TN_MCP_MAX_BODY_BYTES", DEFAULT_MAX_BODY_BYTES)?,
             allowed_hosts,
-            allowed_origins: split_list(get("TN_MCP_ALLOWED_ORIGINS").as_deref()),
+            allowed_origins: origins(get("TN_MCP_ALLOWED_ORIGINS").as_deref())?,
             drain_timeout: Duration::from_secs(u64::from(number(
                 &get,
                 "TN_MCP_DRAIN_SECONDS",
@@ -360,6 +372,54 @@ fn split_list(raw: Option<&str>) -> Vec<String> {
         .collect()
 }
 
+/// `TN_MCP_ALLOWED_ORIGINS`, each entry checked.
+///
+/// The edge's matcher (rmcp's) silently drops an entry it cannot parse — `app.example.org`
+/// with no scheme, `*` — so a typo refused every page it meant to allow while the startup
+/// line printed it as served (M10 review). An entry must be `null`, or
+/// `http(s)://host:port`, or `http(s)://host:*`. The port is required: without one rmcp
+/// matches any port, which is not what an entry that looks exact should mean, and the
+/// documentation has always asked for it.
+fn origins(raw: Option<&str>) -> Result<Vec<String>, ConfigError> {
+    let entries = split_list(raw);
+    for entry in &entries {
+        if !is_origin(entry) {
+            return Err(ConfigError::BadOrigin {
+                value: entry.clone(),
+            });
+        }
+    }
+    Ok(entries)
+}
+
+/// Whether `entry` is `null`, or a scheme, a host and a port (or `*`).
+fn is_origin(entry: &str) -> bool {
+    if entry == "null" {
+        return true;
+    }
+    let Some((scheme, rest)) = entry.split_once("://") else {
+        return false;
+    };
+    if scheme != "http" && scheme != "https" {
+        return false;
+    }
+    let Some((host, port)) = rest.rsplit_once(':') else {
+        return false;
+    };
+    let host_ok = if let Some(inner) = host.strip_prefix('[') {
+        inner.strip_suffix(']').is_some_and(|v6| {
+            !v6.is_empty() && v6.chars().all(|c| c.is_ascii_hexdigit() || c == ':')
+        })
+    } else {
+        !host.is_empty()
+            && host
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
+    };
+    let port_ok = port == "*" || port.parse::<u16>().is_ok_and(|p| p > 0);
+    host_ok && port_ok
+}
+
 /// Parse a numeric variable, or keep the default when it is absent.
 fn number<T>(
     get: &impl Fn(&str) -> Option<String>,
@@ -393,6 +453,45 @@ mod tests {
             .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
             .collect();
         move |key| owned.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone())
+    }
+
+    /// M10 review: an entry rmcp would silently drop is refused at start instead.
+    #[test]
+    fn an_origin_the_edge_cannot_read_is_refused() {
+        for good in [
+            "https://app.example.org:443",
+            "http://localhost:3000",
+            "https://app.example.org:*",
+            "http://[::1]:8080",
+            "null",
+            "https://a.example:443, http://b.example:*",
+        ] {
+            let config = RemoteConfig::resolve(env(&[
+                ("TN_MCP_TOKEN", GOOD),
+                ("TN_MCP_ALLOWED_ORIGINS", good),
+            ]));
+            assert!(config.is_ok(), "{good} was refused");
+        }
+        for bad in [
+            "app.example.org",
+            "*",
+            "https://app.example.org",
+            "https://app.example.org/",
+            "https://app.example.org:443/path",
+            "ftp://app.example.org:21",
+            "https://:443",
+            "https://app.example.org:0",
+            "https://app.example.org:99999",
+            "https://ok.example:443, oops",
+        ] {
+            match RemoteConfig::resolve(env(&[
+                ("TN_MCP_TOKEN", GOOD),
+                ("TN_MCP_ALLOWED_ORIGINS", bad),
+            ])) {
+                Err(ConfigError::BadOrigin { .. }) => {}
+                other => panic!("{bad} was not refused as an origin: {other:?}"),
+            }
+        }
     }
 
     #[test]

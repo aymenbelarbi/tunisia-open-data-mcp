@@ -103,6 +103,8 @@ struct Edge<S> {
     metrics: Arc<Metrics>,
     portals: PortalReporter,
     mcp: StreamableHttpService<S, LocalSessionManager>,
+    /// How long a request body may go without a frame arriving.
+    slow_client_timeout: std::time::Duration,
 }
 
 /// Derived `Clone` would demand `S: Clone`, which no server type needs to be —
@@ -116,6 +118,7 @@ impl<S> Clone for Edge<S> {
             metrics: Arc::clone(&self.metrics),
             portals: self.portals.clone(),
             mcp: self.mcp.clone(),
+            slow_client_timeout: self.slow_client_timeout,
         }
     }
 }
@@ -220,6 +223,7 @@ where
         metrics: Arc::clone(&metrics),
         portals,
         mcp,
+        slow_client_timeout: config.slow_client_timeout,
     };
 
     // The listener's own address, not the configured one: they differ whenever
@@ -329,28 +333,44 @@ where
         tokio::spawn(async move {
             // Held for the life of the connection.
             let _permit = permit;
-            // A connection that sends nothing is closed. hyper's own header timeout starts
-            // only once it knows the protocol, which it learns from the first bytes, so a
-            // client that sends none was held indefinitely. Waited for here, in the
-            // connection's own task: in the accept loop, one silent client would hold up
-            // every other.
-            //
-            // `peek` rather than `readable`: readiness can be reported with no byte to
-            // read, and then hyper waits for the protocol with no timeout at all.
-            let mut first = [0_u8; 1];
-            let spoke = tokio::time::timeout(silence, stream.peek(&mut first)).await;
-            if !matches!(spoke, Ok(Ok(read)) if read > 0) {
-                tracing::debug!(%peer, "connection sent nothing in time; closed");
-                return;
-            }
+            // Set by the first request this connection makes.
+            let asked = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let marker = Arc::clone(&asked);
+            // Writes that make no progress for the slow-client timeout fail: a client that
+            // stopped reading its response is let go (M10 review).
+            let io = crate::slow::WriteDeadline::new(stream, silence);
             let connection = builder.serve_connection_with_upgrades(
-                TokioIo::new(stream),
+                TokioIo::new(io),
                 hyper::service::service_fn(move |request| {
+                    marker.store(true, std::sync::atomic::Ordering::Relaxed);
                     let edge = edge.clone();
                     async move { Ok::<_, Infallible>(route(edge, request).await) }
                 }),
             );
-            if let Err(e) = watcher.watch(connection.into_owned()).await {
+            // Watched from the start, so a shutdown closes it at once rather than after
+            // its silence runs out.
+            let watched = watcher.watch(connection.into_owned());
+            let mut watched = std::pin::pin!(watched);
+            // A connection that has made no request within the slow-client timeout is
+            // closed, whatever it sent. The first version of this waited for one byte;
+            // hyper then waits for as many as 24 to tell HTTP/1 from HTTP/2, with no timer
+            // of its own, so a client that sent `P` — the start of the HTTP/2 preface —
+            // held its connection for ever (M10 review). This covers that, a client that
+            // sends nothing, and an HTTP/2 connection that never opens a stream.
+            tokio::select! {
+                ended = &mut watched => {
+                    if let Err(e) = ended {
+                        tracing::debug!(%peer, error = %e, "connection ended");
+                    }
+                    return;
+                }
+                () = tokio::time::sleep(silence) => {}
+            }
+            if !asked.load(std::sync::atomic::Ordering::Relaxed) {
+                tracing::debug!(%peer, "connection made no request in time; closed");
+                return;
+            }
+            if let Err(e) = watched.await {
                 tracing::debug!(%peer, error = %e, "connection ended");
             }
         });
@@ -432,8 +452,11 @@ where
         return retry_after(after);
     }
 
+    // The body is timed from here: headers arrived in time, which is all hyper checks,
+    // and a client that then sends nothing held its connection for ever (M10 review).
+    let limit = edge.slow_client_timeout;
     edge.mcp
-        .call(request)
+        .call(request.map(|body| crate::slow::TimedBody::new(body, limit)))
         .await
         .unwrap_or_else(|never| match never {})
 }

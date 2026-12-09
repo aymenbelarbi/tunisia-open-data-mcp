@@ -939,12 +939,15 @@ stdio mode.
 | `TN_MCP_BURST` | `20` | Burst allowance |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` (4 MiB) | Maximum request body |
 | `TN_MCP_ALLOWED_HOSTS` | loopback only | `Host` header allowlist (DNS-rebinding defence) |
-| `TN_MCP_ALLOWED_ORIGINS` | *(none — every browser `Origin` refused)* | Browser origins accepted, e.g. `https://app.example.org:443`. A request with any other `Origin` gets `403`; one without an `Origin` (any client that is not a browser page) is unaffected |
+| `TN_MCP_ALLOWED_ORIGINS` | *(none — every browser `Origin` refused)* | Browser origins accepted, e.g. `https://app.example.org:443`; the server refuses to start on an entry that is not `null` or a scheme, host and port (or `:*`). A request to `/mcp` with any other `Origin` gets `403`; one without an `Origin` (any client that is not a browser page) is unaffected. A page on another origin also needs a proxy that answers CORS preflights, which this server does not |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Graceful-shutdown drain window |
 
-Two limits are fixed, not set: **at most 512 open connections**, and **ten seconds to
-speak** — a connection that sends nothing, sends its headers too slowly, idles that long
-between HTTP/1 requests, or leaves an HTTP/2 ping unanswered is closed. See
+Two limits are fixed, not set: **at most 512 open connections**, and **ten seconds to make
+progress** — a connection that has made no request that long after opening, sends its
+headers or body too slowly, stops reading its response, idles that long between HTTP/1
+requests, or leaves an HTTP/2 ping unanswered is closed. A client that keeps making
+progress can still hold the 512; put a proxy with per-client limits in front of a server
+the internet can reach. See
 [DEPLOYMENT.md](docs/04-ops-reference/DEPLOYMENT.md) for the details.
 
 | Mode | Transport | Use |

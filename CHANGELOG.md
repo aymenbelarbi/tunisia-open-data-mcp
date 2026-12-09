@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+### Security — no connection is held by a client that stops making progress (SEC-17 follow-up, M10 review)
+
+The first fix waited for one byte, timed the headers, and stopped there. Three ways through
+it remained, each holding a connection — one of the 512 — for ever:
+
+- **A partial HTTP/2 preface.** hyper reads up to 24 bytes to tell HTTP/1 from HTTP/2, with
+  no timer of its own, so a client that sent `P` and nothing more was past the one-byte
+  wait and before every timer. The wait is now for a *request*: a connection that has made
+  none within the slow-client timeout is closed, whatever it sent. That also closes an
+  HTTP/2 connection that never opens a stream, and the connection is watched for shutdown
+  from the moment it is accepted, so a silent one no longer delays a graceful stop.
+- **A body that never arrives.** Complete headers announcing `Content-Length: 1000`, then
+  nothing: hyper's header timer had ended, and nothing timed the body. A request body now
+  fails when no frame arrives within the timeout of the last one.
+- **A response nobody reads.** A write that makes no progress for the timeout now fails,
+  so a client that stops reading is let go.
+
+Each limit is on progress, not on the whole, so a tool call that runs for minutes is
+unaffected. Edge tests over a real socket: `a_partial_http2_preface_is_closed` (one byte, then
+the first line) and `a_body_that_never_arrives_is_cut_off`, each failing with its guard
+removed; unit tests in `slow.rs` for both wrappers, with controls — a body that arrives is
+read whole, a reader that keeps reading every nine seconds is served in full.
+
+Also from the review:
+
+- **`TN_MCP_ALLOWED_ORIGINS` entries are checked at start.** The edge's matcher drops an
+  entry it cannot parse — `app.example.org` with no scheme, `*` — without a word, so a typo
+  refused every page it meant to allow while the startup line said it was served. The server
+  now refuses to start on anything but `null` or a scheme, host and port (or `:*`).
+- **The docs say what Origin does not do**: the `403` is `/mcp`'s, after the token check;
+  and listing an origin is not enough for a page on another origin, because the edge
+  answers no CORS preflight — a proxy in front must.
+- **The residual risk is stated**: a client that keeps its connections making progress can
+  still hold the 512, the probes' included, and only a proxy with per-client limits stops
+  that (`DEPLOYMENT.md`, `SECURITY-MODEL.md`, README).
+
+Not changed, after the review's own skeptic refuted them: checking Origin before the rate
+limiter would not stop a page draining it (a no-cors request carries no Origin), and the
+warning per connection refused at the cap adds nothing an unauthenticated flood could not
+already cause through the 401 line.
+
 ### Security — refusals are said as refusals; no redirect steps down from HTTPS (DOC-21 and SEC-22 follow-up, M10 review)
 
 - **The INS and ministry servers told the model to retry what cannot succeed.** Every

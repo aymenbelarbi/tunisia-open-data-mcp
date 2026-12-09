@@ -115,7 +115,7 @@ described under [Public mode](#public-mode) below.
 | `TN_MCP_PUBLIC_ACK` | unset | Must be `yes-serve-unauthenticated`; refused alone |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Loopback until you say otherwise |
 | `TN_MCP_ALLOWED_HOSTS` | loopback only | `Host` allowlist; DNS-rebinding protection |
-| `TN_MCP_ALLOWED_ORIGINS` | none | Browser origins accepted. A request carrying any other `Origin` is refused with `403`, so with none set every browser page is refused; a request without an `Origin` (every client that is not a browser page) is not affected. Entries carry a scheme and a port, or `:*`: `https://app.example.org:443`. Until 2026-12-08 an unset list switched the check off |
+| `TN_MCP_ALLOWED_ORIGINS` | none | Browser origins accepted. A request to `/mcp` carrying any other `Origin` is refused with `403` (after the token check: without a valid token it is `401` first), so with none set every browser page is refused; a request without an `Origin` (every client that is not a browser page) is not affected, and the probes do not check it. Each entry must be `null` or a scheme, host and port, or `:*` for any port — `https://app.example.org:443` — and the server refuses to start on any other, which the edge would otherwise drop without a word. **Listing an origin is necessary, not sufficient**: the edge answers no CORS preflight, so a page on another origin also needs a proxy in front that does. Until 2026-12-08 an unset list switched the check off |
 | `TN_MCP_RPS` | `10` | Global requests per second |
 | `TN_MCP_BURST` | `20` | Requests allowed at once |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` | Oversized POSTs get `413` |
@@ -126,14 +126,24 @@ most deployments do not have:
 
 - **At most 512 connections at once.** One more is closed as soon as it is accepted, and a
   warning says so. A deployment behind a proxy holds far fewer: the proxy pools them.
-- **Ten seconds to speak.** A connection that sends nothing for ten seconds is closed, and
-  so is a request whose headers take longer than that to arrive — the slow-loris pattern.
-  An HTTP/1 keep-alive connection idle for ten seconds between requests is closed the same
-  way; the client simply opens another. An HTTP/2 connection is pinged after twenty seconds
-  of quiet and closed if the ping goes unanswered for ten more, so a peer that went away
-  does not keep its place. Until 2026-12-08 none of these had a limit: fifty connections
-  that never spoke were all still open forty seconds later, held by a client with no token
-  (SEC-17).
+- **Ten seconds to make progress.** A connection that has made no request ten seconds after
+  it opened is closed, whatever it sent — nothing, a few bytes of the HTTP/2 preface, an
+  HTTP/2 preface with no stream. So is a request whose headers take longer than that to
+  arrive (the slow-loris pattern), a request body that goes ten seconds without a byte, and
+  a response the client goes ten seconds without reading. An HTTP/1 keep-alive connection
+  idle for ten seconds between requests is closed the same way; the client simply opens
+  another. An HTTP/2 connection is pinged after twenty seconds of quiet and closed if the
+  ping goes unanswered for ten more. A tool call that runs for minutes is unaffected: none
+  of these waits on the client while the server works. Until 2026-12-08 none of these had a
+  limit, and until 2026-12-09 a partial preface, a body that never came and a response
+  nobody read still held their connection for ever (SEC-17, M10 review).
+
+**What the limits do not stop.** A client that does make progress — a request every few
+seconds on each of its connections, or HTTP/2 connections whose streams it keeps open —
+can still hold all 512, and the probes share them: an orchestrator's health check is
+refused while they are full. Without a token that takes public mode, or the probes, which
+are open by design. A deployment reachable from the internet needs a proxy in front that
+limits connections per client; this server cannot tell clients apart behind one.
 
 Two defaults are worth explaining:
 

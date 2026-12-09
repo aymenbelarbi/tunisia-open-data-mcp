@@ -678,3 +678,51 @@ async fn a_quiet_http2_connection_is_closed() {
         "an HTTP/2 connection that answered no ping was still open"
     );
 }
+
+/// M10 review: one byte of the HTTP/2 preface, then nothing. hyper waits for up to 24 bytes
+/// to tell the protocols apart, with no timer of its own, and the first fix waited for one
+/// byte only — so this held its connection, and a permit, for ever.
+#[tokio::test]
+async fn a_partial_http2_preface_is_closed() {
+    use tokio::io::AsyncWriteExt as _;
+    let (url, _) = start(limited(std::time::Duration::from_millis(300), 16)).await;
+    for partial in [&b"P"[..], &b"PRI * HTTP/2.0\r\n"[..]] {
+        let mut socket = tokio::net::TcpStream::connect(address(&url))
+            .await
+            .expect("connect");
+        socket.write_all(partial).await.expect("write");
+        assert!(
+            closed_within(&mut socket, std::time::Duration::from_secs(3)).await,
+            "a connection that sent {:?} of the HTTP/2 preface was still open",
+            String::from_utf8_lossy(partial)
+        );
+    }
+}
+
+/// M10 review: complete, authenticated headers announcing a body that never comes. hyper's
+/// header timer ends when the headers are in, and nothing timed the body, so this held its
+/// connection for ever.
+#[tokio::test]
+async fn a_body_that_never_arrives_is_cut_off() {
+    use tokio::io::AsyncWriteExt as _;
+    let (url, _) = start(limited(std::time::Duration::from_millis(300), 16)).await;
+    let host = address(&url);
+    let mut socket = tokio::net::TcpStream::connect(&host)
+        .await
+        .expect("connect");
+    socket
+        .write_all(
+            format!(
+                "POST /mcp HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer {TOKEN}\r\n\
+                 Accept: application/json, text/event-stream\r\n\
+                 Content-Type: application/json\r\nContent-Length: 1000\r\n\r\n"
+            )
+            .as_bytes(),
+        )
+        .await
+        .expect("write");
+    assert!(
+        closed_within(&mut socket, std::time::Duration::from_secs(3)).await,
+        "a request whose body never arrived held its connection"
+    );
+}
