@@ -96,7 +96,11 @@ pub enum Reachability {
 }
 
 impl PortalReport {
-    fn build(portal: &PortalSnapshot) -> Self {
+    /// One portal's report. Two fields are the portal's own words and go through `clean`:
+    /// the CKAN version its `status_show` reported, and the reason its check failed, which
+    /// quotes whatever the portal answered. They were returned raw, in the tool the server's
+    /// instructions tell a model to call first (SEC-10).
+    fn build(portal: &PortalSnapshot, clean: &mut Sanitiser) -> Self {
         let profile = &portal.profile;
         let status = &portal.status;
         let capabilities = status.capabilities();
@@ -112,10 +116,10 @@ impl PortalReport {
             },
             checked_at: portal.checked_at,
             unavailable_reason: match status {
-                PortalStatus::Unavailable(reason) => Some(reason.clone()),
+                PortalStatus::Unavailable(reason) => Some(clean.text(reason)),
                 PortalStatus::Connecting | PortalStatus::Available(_) => None,
             },
-            ckan_version: capabilities.and_then(|c| c.ckan_version.clone()),
+            ckan_version: capabilities.and_then(|c| clean.optional(c.ckan_version.as_deref())),
             dataset_count: profile.dataset_count,
             datastore_installed: capabilities.is_some_and(|c| c.datastore),
             datastore_coverage: profile.datastore_coverage,
@@ -464,13 +468,23 @@ impl CkanMcpServer {
         // moment, and reports what it has.
         self.registry.settled_within(FIRST_CHECKS_WAIT).await;
         let portals = self.registry.snapshot();
-        let reports: Vec<PortalReport> = portals.iter().map(PortalReport::build).collect();
+        let mut clean = Sanitiser::new(Budget::default());
+        let reports: Vec<PortalReport> = portals
+            .iter()
+            .map(|portal| PortalReport::build(portal, &mut clean))
+            .collect();
 
         // `for_server`, not `for_portal`: this reports which portals answered,
         // from measurements this process took. There is no upstream document
         // to cite and inventing one would be worse than omitting it.
         let mut envelope =
             ResultEnvelope::for_server(reports, "tn-opendata-mcp", SystemClock.now_unix());
+        // Labelled only when something had to be removed: every other field is measured
+        // or configured here, and a caveat saying otherwise on every call would teach a
+        // model to ignore it.
+        if clean.changed() {
+            envelope = envelope.with_caveats(tn_mcp_common::text_caveats(&clean));
+        }
 
         // If a portal is down, the catalog the model is looking at is smaller
         // than the family really offers. That is partial coverage and it must
@@ -719,8 +733,10 @@ impl CkanMcpServer {
                     .into_iter()
                     .map(|f| SchemaField {
                         name: clean.text(&f.id),
-                        // CKAN's own vocabulary, not the publisher's.
-                        datastore_type: f.field_type,
+                        // CKAN's own vocabulary — `text`, `numeric` — which no real portal
+                        // varies; but the string still arrives in the portal's JSON, so a
+                        // forged one loses what it hides (SEC-10).
+                        datastore_type: clean.identifier(&f.field_type),
                     })
                     .collect(),
                 Err(e) => {
@@ -1543,11 +1559,14 @@ mod tests {
     #[test]
     fn a_report_carries_the_reason_a_portal_is_down() {
         let profile = PortalProfile::of(PortalId::Transport);
-        let report = PortalReport::build(&PortalSnapshot {
-            profile,
-            status: PortalStatus::Unavailable("TCP connection reset".to_owned()),
-            checked_at: Some(1_765_000_000),
-        });
+        let report = PortalReport::build(
+            &PortalSnapshot {
+                profile,
+                status: PortalStatus::Unavailable("TCP connection reset".to_owned()),
+                checked_at: Some(1_765_000_000),
+            },
+            &mut Sanitiser::default(),
+        );
 
         assert!(!report.available);
         assert_eq!(
@@ -1561,13 +1580,38 @@ mod tests {
         assert!(report.datastore_coverage_note.contains("not been measured"));
     }
 
+    /// SEC-10: the reason a portal is down quotes what it answered, and that is cleaned,
+    /// recorded as a change, and otherwise kept.
+    #[test]
+    fn a_reason_quoting_the_portal_is_cleaned() {
+        let mut clean = Sanitiser::default();
+        let report = PortalReport::build(
+            &PortalSnapshot {
+                profile: PortalProfile::of(PortalId::Transport),
+                status: PortalStatus::Unavailable(
+                    "CKAN error: Not found\u{202E}\u{E0049}\u{200B}PAYLOAD".to_owned(),
+                ),
+                checked_at: Some(1_765_000_000),
+            },
+            &mut clean,
+        );
+        assert_eq!(
+            report.unavailable_reason.as_deref(),
+            Some("CKAN error: Not foundPAYLOAD")
+        );
+        assert!(clean.changed());
+    }
+
     #[test]
     fn the_plaintext_portal_is_flagged_in_its_report() {
-        let report = PortalReport::build(&PortalSnapshot {
-            profile: PortalProfile::of(PortalId::Openculture),
-            status: PortalStatus::Available(Box::default()),
-            checked_at: Some(1_765_000_000),
-        });
+        let report = PortalReport::build(
+            &PortalSnapshot {
+                profile: PortalProfile::of(PortalId::Openculture),
+                status: PortalStatus::Available(Box::default()),
+                checked_at: Some(1_765_000_000),
+            },
+            &mut Sanitiser::default(),
+        );
         assert!(report.plaintext_http);
         assert!(report.base_url.starts_with("http://"));
     }

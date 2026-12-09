@@ -181,13 +181,24 @@ impl EnvironnementMcpServer {
         // First, so the client and both caches can report into it (CODE-09).
         let metrics = Arc::new(tn_observability::Metrics::new());
         let observer: Arc<dyn tn_http::TransportObserver> = metrics.clone();
-        Ok(Self {
-            client: Arc::new(EnvironnementClient::with_config(
-                tn_http::PortalClientConfig {
-                    observer: Some(observer),
-                    ..tn_http::PortalClientConfig::default()
-                },
-            )?),
+        let client = EnvironnementClient::with_config(tn_http::PortalClientConfig {
+            observer: Some(observer),
+            ..tn_http::PortalClientConfig::default()
+        })?;
+        Ok(Self::assemble(client, metrics))
+    }
+
+    /// Build over a client the caller configured itself, such as one for a page served
+    /// from a local socket ([`EnvironnementClient::over`]). The server's counters see its
+    /// caches but not that client's retries.
+    #[must_use]
+    pub fn over(client: EnvironnementClient) -> Self {
+        Self::assemble(client, Arc::new(tn_observability::Metrics::new()))
+    }
+
+    fn assemble(client: EnvironnementClient, metrics: Arc<tn_observability::Metrics>) -> Self {
+        Self {
+            client: Arc::new(client),
             workbooks: Arc::new(
                 Cache::in_memory(presets::crawl_index()).counted_in(Arc::clone(&metrics)),
             ),
@@ -202,7 +213,7 @@ impl EnvironnementMcpServer {
             ),
             metrics,
             tool_router: Self::tool_router(),
-        })
+        }
     }
 
     /// This server's counters.

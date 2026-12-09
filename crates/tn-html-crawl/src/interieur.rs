@@ -91,6 +91,9 @@ pub const HOST: &str = "opendata.interieur.gov.tn";
 /// The catalogue's French listing.
 pub const LISTING_PAGE: &str = "https://opendata.interieur.gov.tn/fr/datas/index";
 
+/// [`LISTING_PAGE`]'s path, which the client joins onto its root.
+const LISTING_PATH: &str = "/fr/datas/index";
+
 /// Datasets the portal publishes, as the portal itself states.
 ///
 /// Measured 2026-08-15: the paginator says 210 on the first page, the last
@@ -756,6 +759,9 @@ pub fn parse_detail_in(
 #[derive(Debug)]
 pub struct InterieurClient {
     http: PortalClient,
+    /// Where listing and dataset pages are fetched from: the portal's root, or a test's
+    /// local copy of it.
+    root: Url,
 }
 
 impl InterieurClient {
@@ -786,7 +792,20 @@ impl InterieurClient {
     pub fn with_config(config: PortalClientConfig) -> Result<Self, CrawlError> {
         Ok(Self {
             http: PortalClient::for_host(HOST, HostAllowlist::portal_family(), config)?,
+            root: Self::base()?,
         })
+    }
+
+    /// Build a client over an HTTP client and root the caller chose.
+    ///
+    /// For a test that serves the ministry's pages from a local socket in plain HTTP, as
+    /// `CkanClient::over` is for the CKAN servers. Listing and dataset pages are fetched
+    /// from the same paths under `root` as under the portal's. File links are still
+    /// resolved against [`Self::base`], the portal's own host: they are returned, never
+    /// fetched.
+    #[must_use]
+    pub fn over(http: PortalClient, root: Url) -> Self {
+        Self { http, root }
     }
 
     /// Fetch one listing page, one-based.
@@ -800,10 +819,12 @@ impl InterieurClient {
     pub async fn listing_page(&self, page: usize) -> Result<String, CrawlError> {
         // GET, never HEAD: this server resets HEAD requests. Recorded in
         // issue #33 and unchanged since.
+        // Path-absolute, so they replace the root's path: a relative `page:2` would
+        // parse as a URL with the scheme `page`.
         let url = if page <= 1 {
-            Url::parse(LISTING_PAGE)?
+            self.root.join(LISTING_PATH)?
         } else {
-            Url::parse(&format!("{LISTING_PAGE}/page:{page}"))?
+            self.root.join(&format!("{LISTING_PATH}/page:{page}"))?
         };
         self.text(&url).await
     }
@@ -828,7 +849,9 @@ impl InterieurClient {
     ///
     /// As [`dataset_page`](Self::dataset_page).
     pub async fn dataset_page_in(&self, locale: Locale, slug: &str) -> Result<String, CrawlError> {
-        let url = Url::parse(&format!("https://{HOST}/{}/catalog/{slug}", locale.path()))?;
+        let url = self
+            .root
+            .join(&format!("/{}/catalog/{slug}", locale.path()))?;
         self.text(&url).await
     }
 
@@ -855,6 +878,19 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// The client builds listing URLs from its root and [`LISTING_PATH`]; against the
+    /// portal's root that must be exactly the published [`LISTING_PAGE`].
+    #[test]
+    fn the_listing_path_is_the_listing_pages_path() {
+        let joined = InterieurClient::base().unwrap().join(LISTING_PATH).unwrap();
+        assert_eq!(joined.as_str(), LISTING_PAGE);
+        let second = InterieurClient::base()
+            .unwrap()
+            .join(&format!("{LISTING_PATH}/page:2"))
+            .unwrap();
+        assert_eq!(second.as_str(), format!("{LISTING_PAGE}/page:2"));
+    }
 
     const LISTING: &str = include_str!("../fixtures/interieur-listing-2026-08-15.html");
     const DETAIL: &str = include_str!("../fixtures/interieur-detail-2026-08-15.html");

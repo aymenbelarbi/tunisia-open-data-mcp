@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+### Security — every server's tools are checked against a hostile upstream; ten more leaks closed (SEC-10, M10)
+
+The behavioural sanitisation test covered the CKAN server only, and even there it never
+reached the DataStore: its clients had default capabilities and its one resource was not
+loaded, so every row, column and field-type path stopped at "not queryable" before asking
+the portal. And it rendered protocol errors with `Debug`, which escapes a hidden character
+into `\u{202e}` — a form its check did not look for — so a protocol error could carry one
+and pass.
+
+- **All four kinds of server.** `tests/conformance/tests/sanitisation_behaviour_others.rs`
+  builds the INS server, the interior ministry server and the environment ministry server
+  against loopback upstreams serving this repository's recorded fixtures — the INS XML,
+  the ministry's HTML pages, the environment page and its workbook rebuilt in memory —
+  with a right-to-left override, a tag character and a zero-width space appended to every
+  text node and every attribute the parsers do not key on. Every tool each server lists is
+  called, plus calls that reach the deeper paths (a forged cube id, the French placeholder
+  that falls back to the Arabic page, delegation names), and every byte that comes back is
+  checked. Each server gained an `over` constructor taking a client the caller configured,
+  as `CkanClient::over` already allowed; `InterieurClient` and `EnvironnementClient` gained
+  the root and page they fetch from, which `with_config` sets to the portal's as before.
+- **The CKAN test reaches the DataStore**: its clients' capabilities come from the hostile
+  portal's own `status_show`, the recorded resource is marked as loaded, a second pass
+  serves every DataStore resource empty, and the test fails unless the DataStore was asked
+  at least five times. Errors are checked by their message, not their `Debug` form.
+- **Ten leaks it found, fixed**: INS cube, dimension and indicator ids (now cleaned as
+  identifiers, which no real one is changed by), and the name and id of a dimension
+  observations are split across, in a field and in a caveat; interior dataset slugs, and the
+  governorate named in a count disagreement; DataStore field types in `query_tabular_dataset`
+  and `get_resource_schema`; the drifted column a place-finder names in
+  `resources_unavailable` (and in its log line); the CKAN version and the failure reason in
+  `list_portals` — the one tool the lexical check exempted, now exempt no longer; and empty
+  taxi resources named in a caveat.
+- **Caveats are cleaned centrally** in `ResultEnvelope::with_caveat`, as errors are in
+  `into_tool_response`: a caveat's detail quotes the portal often, and each site used to
+  decide. Nothing is cut short.
+
+Each fix fails its test when reverted; the taxi names and the INS stratification caveat are
+caught by either their own cleaning or the central caveat cleaning, and fail only with both
+removed, which the envelope's own test covers. Several of these were found by an adversarial
+review of the milestone. `SECURITY-MODEL.md` describes the coverage.
+
 ### Security — `TN_REFUSE_PLAINTEXT=1` refuses every plaintext request; `SECURITY.md` corrected (DOC-21)
 
 `SECURITY.md` said operators had to opt into plaintext HTTP and that it was surfaced in

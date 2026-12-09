@@ -58,6 +58,9 @@ url.workspace = true
 # `instrumentation.rs` reads what a failed call logged, to check it says why.
 tracing.workspace = true
 tracing-subscriber.workspace = true
+# `sanitisation_behaviour_others.rs` rebuilds the recorded workbook with poisoned strings.
+# Already in the tree through `tn-tabular`; no new crate enters `Cargo.lock`.
+zip.workspace = true
 
 [lints]
 workspace = true

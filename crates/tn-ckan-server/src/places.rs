@@ -460,8 +460,13 @@ pub async fn find_in(
                 let live: Vec<String> = page.fields.iter().map(|f| f.id.clone()).collect();
                 let verdict = validate(resource, Some(&live));
                 if !verdict.health.is_usable() {
-                    tracing::warn!(dataset = %resource.dataset, "{}", verdict.describe());
-                    unavailable.push(verdict.describe());
+                    // The verdict names the column the portal now serves, in the portal's
+                    // own spelling, so it is cleaned before a model or a log reads it
+                    // (SEC-10). What is removed is invisible, so the name an operator
+                    // needs to update the map is still there.
+                    let described = clean.text(&verdict.describe());
+                    tracing::warn!(dataset = %resource.dataset, "{described}");
+                    unavailable.push(described);
                     continue 'resources;
                 }
                 read.push(resource.dataset.clone());

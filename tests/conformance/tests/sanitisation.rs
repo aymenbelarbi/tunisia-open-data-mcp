@@ -140,16 +140,17 @@ const ASSEMBLERS: &[Assembler] = &[
         }],
         portal_text: true,
     },
-    // The one genuine exemption on this server: a portal report is availability,
-    // capabilities and a host — every field of it is measured or configured
-    // here, and none of it is a string the portal chose.
+    // Exempt until 2026-12-09, on the reasoning that a portal report is availability,
+    // capabilities and a host, all measured or configured here. Two fields are not: the
+    // CKAN version the portal reported, and the reason its check failed, which quotes what
+    // it answered. Both reached the model raw; `sanitisation_behaviour.rs` found the first.
     Assembler {
         tool: "list_portals",
         modules: &[Module {
             path: "crates/tn-ckan-server/src/server.rs",
             source: include_str!("../../../crates/tn-ckan-server/src/server.rs"),
         }],
-        portal_text: false,
+        portal_text: true,
     },
     Assembler {
         tool: "query_tabular_dataset",
@@ -508,13 +509,13 @@ fn a_tool_exempt_from_cleaning_returns_nothing_the_portal_wrote() {
         .map(|a| a.tool)
         .collect();
 
-    assert_eq!(
-        exempt,
-        ["list_portals"],
-        "the set of tools claiming to return no portal-authored text has changed. \
-         Each one is a promise that every field of its result was measured or \
-         configured in this repository. Re-read the tool and update this test \
-         deliberately."
+    // Empty since 2026-12-09: the one exemption, `list_portals`, turned out to return two
+    // strings the portal wrote.
+    assert!(
+        exempt.is_empty(),
+        "{exempt:?} now claim to return no portal-authored text. Each claim is a promise \
+         that every field of the result was measured or configured in this repository; the \
+         last one was wrong. Re-read the tool and update this test deliberately."
     );
 }
 

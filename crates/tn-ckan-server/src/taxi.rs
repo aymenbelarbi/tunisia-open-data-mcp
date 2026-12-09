@@ -285,7 +285,8 @@ pub async fn find_lines(
         }
 
         if page.records.is_empty() {
-            empty.push(title.clone());
+            // Named in a caveat, so cleaned like every other copy of the title (SEC-10).
+            empty.push(clean.text(title));
             continue;
         }
         if page.records.len() as u32 >= ROWS_PER_RESOURCE {

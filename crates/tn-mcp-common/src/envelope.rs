@@ -79,6 +79,38 @@ pub enum Caveat {
 }
 
 impl Caveat {
+    /// This caveat with hidden formatting and control characters removed from its text.
+    ///
+    /// A caveat's `detail` is written by the server, and often quotes the portal: a
+    /// dimension's name, a header the parser doubted. Each site decided whether to clean
+    /// what it quoted, and one INS caveat did not (SEC-10). So
+    /// [`ResultEnvelope::with_caveat`] passes every caveat through this, the way
+    /// `ToolFailure::into_tool_response` cleans every error. Nothing is cut short: a
+    /// caveat is the server's own sentence, and the length budget is for portal text.
+    #[must_use]
+    pub fn scrubbed(self) -> Self {
+        let scrub = |text: String| {
+            tn_mcp_security::Budget {
+                max_text_chars: usize::MAX,
+                ..tn_mcp_security::Budget::default()
+            }
+            .sanitize_text(&text)
+            .0
+        };
+        match self {
+            Self::UncertainHeader { detail } => Self::UncertainHeader {
+                detail: scrub(detail),
+            },
+            Self::PartialCoverage { detail } => Self::PartialCoverage {
+                detail: scrub(detail),
+            },
+            Self::PlaintextTransport { host } => Self::PlaintextTransport { host: scrub(host) },
+            other @ (Self::Stale { .. } | Self::Truncated { .. } | Self::PortalSourcedText) => {
+                other
+            }
+        }
+    }
+
     /// A sentence a model can act on.
     #[must_use]
     pub fn describe(&self) -> String {
@@ -321,8 +353,12 @@ impl<T> ResultEnvelope<T> {
     }
 
     /// Attach a caveat, keeping the sentence form in step.
+    ///
+    /// Cleaned on the way in ([`Caveat::scrubbed`]), so neither the caveat nor its
+    /// sentence carries a hidden character, whoever built it.
     #[must_use]
     pub fn with_caveat(mut self, caveat: Caveat) -> Self {
+        let caveat = caveat.scrubbed();
         self.warnings.push(caveat.describe());
         self.caveats.push(caveat);
         self
@@ -392,6 +428,37 @@ mod tests {
         assert_eq!(rfc3339_utc(1_767_225_600), "2026-01-01T00:00:00Z");
         // And an arbitrary recent instant with a non-zero time of day.
         assert_eq!(rfc3339_utc(1_785_000_000), "2026-07-25T17:20:00Z");
+    }
+
+    /// SEC-10: a caveat quoting the portal cannot carry a hidden character into either
+    /// the caveat or its sentence, whoever built it, and nothing else in it changes.
+    #[test]
+    fn a_caveat_is_cleaned_on_the_way_in() {
+        let quoted = "split across `UNITS` (\u{202E}\u{E0049}\u{200B}Échelle\u{7}, 2 values)";
+        let envelope = ResultEnvelope::new((), Provenance::new("ins", 0))
+            .with_caveat(Caveat::PartialCoverage {
+                detail: quoted.to_owned(),
+            })
+            .with_caveat(Caveat::UncertainHeader {
+                detail: quoted.to_owned(),
+            });
+        let serialised = serde_json::to_string(&envelope).unwrap();
+        for hidden in "\u{202E}\u{E0049}\u{200B}\u{7}".chars() {
+            assert!(
+                !serialised.contains(hidden)
+                    && !envelope.warnings.iter().any(|w| w.contains(hidden)),
+                "{hidden:?} survived: {serialised}"
+            );
+        }
+        assert!(envelope.warnings.iter().all(|w| w.contains("Échelle")));
+        // A long sentence is the server's own, and is not cut short.
+        let long = "x".repeat(10_000);
+        let kept = ResultEnvelope::new((), Provenance::new("ins", 0)).with_caveat(
+            Caveat::PartialCoverage {
+                detail: long.clone(),
+            },
+        );
+        assert_eq!(kept.caveats, vec![Caveat::PartialCoverage { detail: long }]);
     }
 
     #[test]

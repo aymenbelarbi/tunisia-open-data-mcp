@@ -353,11 +353,24 @@ impl InterieurMcpServer {
         // First, so the client and both caches can report into it (CODE-09).
         let metrics = Arc::new(tn_observability::Metrics::new());
         let observer: Arc<dyn tn_http::TransportObserver> = metrics.clone();
-        Ok(Self {
-            client: Arc::new(InterieurClient::with_config(tn_http::PortalClientConfig {
-                observer: Some(observer),
-                ..tn_http::PortalClientConfig::default()
-            })?),
+        let client = InterieurClient::with_config(tn_http::PortalClientConfig {
+            observer: Some(observer),
+            ..tn_http::PortalClientConfig::default()
+        })?;
+        Ok(Self::assemble(client, metrics))
+    }
+
+    /// Build over a client the caller configured itself, such as one for pages served
+    /// from a local socket ([`InterieurClient::over`]). The server's counters see its
+    /// caches but not that client's retries.
+    #[must_use]
+    pub fn over(client: InterieurClient) -> Self {
+        Self::assemble(client, Arc::new(tn_observability::Metrics::new()))
+    }
+
+    fn assemble(client: InterieurClient, metrics: Arc<tn_observability::Metrics>) -> Self {
+        Self {
+            client: Arc::new(client),
             index: Arc::new(
                 Cache::in_memory(presets::crawl_index()).counted_in(Arc::clone(&metrics)),
             ),
@@ -371,7 +384,7 @@ impl InterieurMcpServer {
             ),
             metrics,
             tool_router: Self::tool_router(),
-        })
+        }
     }
 
     /// This server's counters.
@@ -722,9 +735,11 @@ impl InterieurMcpServer {
             .skip(offset)
             .take(limit)
             .map(|row| InteriorDataset {
-                // Not cleaned: the slug is the key the caller passes back, and
-                // a truncated one would not resolve.
-                slug: row.slug.clone(),
+                // The key the caller passes back, so never cut short: only hidden and
+                // control characters go, which no real slug (`[a-z0-9-]`) has. It used to
+                // be returned as the listing's href had it, and an href is the ministry
+                // CMS's text like any other (SEC-10).
+                slug: clean.identifier(&row.slug),
                 title: clean.text(&row.title),
                 dataset_type: clean.optional(row.dataset_type.as_deref()),
                 category: clean.optional(row.category.as_deref()),
@@ -928,7 +943,8 @@ impl InterieurMcpServer {
                 .disagreements
                 .iter()
                 .map(|d| CountDisagreement {
-                    subject: d.subject.clone(),
+                    // Names a governorate as the ministry's table spells it (SEC-10).
+                    subject: clean.text(&d.subject),
                     figures: d
                         .figures
                         .iter()

@@ -29,20 +29,71 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
 
 use rmcp::model::CallToolRequestParams;
-use rmcp::service::ServiceExt as _;
+use rmcp::service::{ServiceError, ServiceExt as _};
 use serde_json::{Map, Value, json};
 use tn_ckan_server::{CkanMcpServer, PortalId, PortalRegistry};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::TcpListener;
 
 /// What a hostile portal appends to every string it serves: a right-to-left override, a
-/// tag character spelling `I`, and a visible word.
-const HOSTILE: &str = "\u{202E}\u{E0049}PAYLOAD";
+/// tag character spelling `I`, a zero-width space, and a visible word.
+const HOSTILE: &str = "\u{202E}\u{E0049}\u{200B}PAYLOAD";
+
+/// Whether `text` carries any of the three hidden characters, raw or in any escaped form a
+/// JSON serialiser or a `Debug` rendering would give it.
+fn leaks(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    // The characters themselves, taken from what the upstream appends rather than listed
+    // again: `one_implementation.rs` allows one list of hidden characters, and this is a
+    // detector, not a second definition.
+    HOSTILE
+        .chars()
+        .filter(|c| !c.is_ascii())
+        .any(|c| text.contains(c))
+        || [
+            "\\u202e",
+            "\\udb40",
+            "\\u200b",
+            "\\u{202e}",
+            "\\u{e0049}",
+            "\\u{200b}",
+        ]
+        .iter()
+        .any(|escaped| lower.contains(escaped))
+}
+
+/// Every resource in `value` marked as loaded into the DataStore, so the tools that read
+/// rows, columns and field types reach the portal's DataStore rather than stopping at
+/// "not queryable". The recorded resource is not, and until 2026-12-09 that kept every
+/// DataStore path out of this test.
+fn in_the_datastore(value: Value) -> Value {
+    match value {
+        Value::Array(items) => Value::Array(items.into_iter().map(in_the_datastore).collect()),
+        Value::Object(fields) => Value::Object(
+            fields
+                .into_iter()
+                .map(|(key, field)| {
+                    let field = if key == "datastore_active" {
+                        Value::Bool(true)
+                    } else {
+                        in_the_datastore(field)
+                    };
+                    (key, field)
+                })
+                .collect(),
+        ),
+        other => other,
+    }
+}
 
 /// Append [`HOSTILE`] to every string in `value`, and point every link out of reach.
+///
+/// Except `status_show`'s list of extensions, which decides what the client believes the
+/// portal can do: poisoned, `datastore` would not be recognised, and every DataStore path
+/// would be skipped as unsupported.
 fn poisoned(value: Value) -> Value {
     match value {
         Value::String(text) => Value::String(format!("{text}{HOSTILE}")),
@@ -51,7 +102,9 @@ fn poisoned(value: Value) -> Value {
             fields
                 .into_iter()
                 .map(|(key, field)| {
-                    let field = if key == "url" {
+                    let field = if key == "extensions" {
+                        field
+                    } else if key == "url" {
                         // TEST-NET-1: never routed, and not in the download allowlist.
                         Value::String(format!("http://192.0.2.1/resource.csv{HOSTILE}"))
                     } else {
@@ -66,8 +119,9 @@ fn poisoned(value: Value) -> Value {
 }
 
 /// The `result` a real CKAN portal would give for `action`, from this repository's
-/// recorded fixtures where there is one.
-fn result_for(action: &str) -> Option<Value> {
+/// recorded fixtures where there is one. With `empty_datastore`, every DataStore resource
+/// holds no rows, which is the path that reports empty resources by name.
+fn result_for(action: &str, empty_datastore: bool) -> Option<Value> {
     let fixture = |name: &str| -> Value {
         let path = tn_conformance::root().join(format!("fixtures/ckan/data-gov-tn/{name}"));
         let text = std::fs::read_to_string(&path).expect("fixture");
@@ -75,18 +129,20 @@ fn result_for(action: &str) -> Option<Value> {
         parsed.get("result").cloned().unwrap_or(parsed)
     };
     let package = || {
-        fixture("package_search_rows1.json")
-            .get("results")
-            .and_then(|results| results.get(0))
-            .cloned()
-            .expect("the fixture has a package")
+        in_the_datastore(
+            fixture("package_search_rows1.json")
+                .get("results")
+                .and_then(|results| results.get(0))
+                .cloned()
+                .expect("the fixture has a package"),
+        )
     };
     Some(match action {
         // With `count` equal to what is returned: the recorded count is the portal's
         // whole catalogue, and a tool paging towards it would ask this portal, one
         // result at a time, for hundreds of pages it does not have.
         "package_search" => {
-            let mut search = fixture("package_search_rows1.json");
+            let mut search = in_the_datastore(fixture("package_search_rows1.json"));
             let returned = search
                 .get("results")
                 .and_then(Value::as_array)
@@ -111,27 +167,29 @@ fn result_for(action: &str) -> Option<Value> {
             "package_count": 3
         }]),
         "datastore_search" => json!({
-            "total": 1,
+            "total": if empty_datastore { 0 } else { 1 },
             "fields": [
                 {"id": "_id", "type": "int"},
                 {"id": "nom", "type": "text"},
                 {"id": "Gouvernorat", "type": "text"},
                 {"id": "valeur", "type": "text"}
             ],
-            "records": [
-                {"_id": 1, "nom": "Station", "Gouvernorat": "Tunis", "valeur": "12"}
-            ]
+            "records": if empty_datastore {
+                json!([])
+            } else {
+                json!([{"_id": 1, "nom": "Station", "Gouvernorat": "Tunis", "valeur": "12"}])
+            }
         }),
         _ => return None,
     })
 }
 
 /// A portal that answers every CKAN action with poisoned data, and an unknown one with a
-/// poisoned CKAN error. Returns its base URL and a count of the requests it answered.
-async fn hostile_portal() -> (String, Arc<AtomicUsize>) {
+/// poisoned CKAN error. Returns its base URL and the actions it was asked for.
+async fn hostile_portal(empty_datastore: bool) -> (String, Arc<Mutex<Vec<String>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let base = format!("http://{}", listener.local_addr().expect("address"));
-    let asked = Arc::new(AtomicUsize::new(0));
+    let asked = Arc::new(Mutex::new(Vec::new()));
     let counter = Arc::clone(&asked);
     tokio::spawn(async move {
         while let Ok((mut socket, _)) = listener.accept().await {
@@ -163,7 +221,6 @@ async fn hostile_portal() -> (String, Arc<AtomicUsize>) {
                         }
                     }
                 }
-                counter.fetch_add(1, Ordering::SeqCst);
                 let head = String::from_utf8_lossy(&request);
                 let path = head.split_whitespace().nth(1).unwrap_or_default();
                 let action = path
@@ -173,7 +230,8 @@ async fn hostile_portal() -> (String, Arc<AtomicUsize>) {
                     .rsplit('/')
                     .next()
                     .unwrap_or_default();
-                let (status, body) = match result_for(action) {
+                counter.lock().unwrap().push(action.to_owned());
+                let (status, body) = match result_for(action, empty_datastore) {
                     Some(result) => (
                         "200 OK",
                         json!({"success": true, "result": poisoned(result)}),
@@ -204,21 +262,42 @@ async fn hostile_portal() -> (String, Arc<AtomicUsize>) {
 }
 
 /// A CKAN client for the loopback portal, with no retries: every answer is final.
-fn loopback_client(base: &str) -> tn_ckan_client::CkanClient {
+///
+/// Its capabilities are read from the portal's own `status_show`, as `CkanClient::connect`
+/// reads them, so the DataStore is known to be there and the poisoned CKAN version is what
+/// `list_portals` reports. With default capabilities, as until 2026-12-09, every row,
+/// column and field-type path was skipped as unsupported before it reached the portal.
+async fn loopback_client(base: &str) -> tn_ckan_client::CkanClient {
     let allowlist = tn_http::HostAllowlist::from_hosts([base.trim_start_matches("http://")]);
-    let http = tn_http::PortalClient::with_profile(
-        tn_http::TlsProfile::PlaintextHttp,
-        allowlist.clone(),
-        tn_http::PortalClientConfig {
-            request_timeout: std::time::Duration::from_secs(10),
-            retry: tn_http::RetryPolicy::none(),
-            ..tn_http::PortalClientConfig::default()
-        },
-    )
-    .expect("client builds");
+    let http = || {
+        tn_http::PortalClient::with_profile(
+            tn_http::TlsProfile::PlaintextHttp,
+            allowlist.clone(),
+            tn_http::PortalClientConfig {
+                request_timeout: std::time::Duration::from_secs(10),
+                retry: tn_http::RetryPolicy::none(),
+                refuse_plaintext: false,
+                ..tn_http::PortalClientConfig::default()
+            },
+        )
+        .expect("client builds")
+    };
     let mut config = tn_ckan_client::CkanClientConfig::new(base).expect("base URL");
-    config.allowlist = allowlist;
-    tn_ckan_client::CkanClient::over(http, config, tn_ckan_client::Capabilities::default())
+    config.allowlist = allowlist.clone();
+    let status = tn_ckan_client::CkanClient::over(
+        http(),
+        config.clone(),
+        tn_ckan_client::Capabilities::default(),
+    )
+    .status_show()
+    .await
+    .expect("the hostile portal answers status_show");
+    let capabilities = tn_ckan_client::Capabilities::from_status(&status);
+    assert!(
+        capabilities.supports_row_queries(),
+        "the portal's DataStore was not recognised, so the DataStore paths would be skipped"
+    );
+    tn_ckan_client::CkanClient::over(http(), config, capabilities)
 }
 
 /// A resource id shaped like the portal's: the first resource in the recorded fixture.
@@ -296,13 +375,20 @@ fn arguments_for(tool: &str, schema: &Map<String, Value>) -> Map<String, Value> 
     arguments
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal() {
-    let (base, asked) = hostile_portal().await;
-    let clients: BTreeMap<PortalId, tn_ckan_client::CkanClient> = PortalId::ALL
-        .iter()
-        .map(|id| (*id, loopback_client(&base)))
-        .collect();
+/// What one sweep over every tool found.
+struct Sweep {
+    leaked: Vec<String>,
+    carried: Vec<String>,
+    asked: Vec<String>,
+}
+
+/// Connect the real CKAN server to a hostile portal and call every tool it lists.
+async fn sweep(empty_datastore: bool) -> Sweep {
+    let (base, asked) = hostile_portal(empty_datastore).await;
+    let mut clients: BTreeMap<PortalId, tn_ckan_client::CkanClient> = BTreeMap::new();
+    for id in PortalId::ALL {
+        clients.insert(id, loopback_client(&base).await);
+    }
     let registry = Arc::new(PortalRegistry::from_clients(clients));
     for id in PortalId::ALL {
         registry.client(id).await.expect("the portal is available");
@@ -331,38 +417,78 @@ async fn no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal() {
         )
         .await
         .unwrap_or_else(|_| panic!("`{}` did not answer within 30 s", tool.name));
+        // A protocol error's own message, not its `Debug` rendering: `Debug` escapes a
+        // hidden character into `\u{202e}`, which the check used to miss entirely, so a
+        // protocol error could carry one and pass.
         let text = match answer {
             Ok(result) => serde_json::to_string(&result).expect("serialises"),
-            Err(error) => format!("{error:?}"),
+            Err(ServiceError::McpError(error)) => format!(
+                "{} {}",
+                error.message,
+                error.data.map(|data| data.to_string()).unwrap_or_default()
+            ),
+            Err(other) => format!("{other}"),
         };
-        if text.contains('\u{202E}')
-            || text.contains('\u{E0049}')
-            || text.to_ascii_lowercase().contains("\\u202e")
-            || text.to_ascii_lowercase().contains("\\udb40")
-        {
+        if leaks(&text) {
             leaked.push(format!("{} {arguments:?}: {text}", tool.name));
         }
         if text.contains("PAYLOAD") {
             carried_text.push(tool.name.to_string());
         }
     }
-
-    assert!(
-        leaked.is_empty(),
-        "these tools returned a hidden character a portal sent them:\n\n{}",
-        leaked.join("\n\n")
-    );
-    assert!(
-        asked.load(Ordering::SeqCst) >= 5,
-        "the hostile portal was asked {} times: the tools never reached it, and their \
-         silence proves nothing",
-        asked.load(Ordering::SeqCst)
-    );
-    assert!(
-        carried_text.len() >= 5,
-        "portal text reached the model through only {carried_text:?}: too few answers \
-         carried it for their cleanliness to mean anything"
-    );
-
     client.cancel().await.ok();
+    let asked = asked.lock().unwrap().clone();
+    Sweep {
+        leaked,
+        carried: carried_text,
+        asked,
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal() {
+    // Twice: with a row in every DataStore resource, and with none, which is the path that
+    // names the empty resources.
+    for empty_datastore in [false, true] {
+        let found = sweep(empty_datastore).await;
+        assert!(
+            found.leaked.is_empty(),
+            "these tools returned a hidden character a portal sent them (empty DataStore: \
+             {empty_datastore}):\n\n{}",
+            found.leaked.join("\n\n")
+        );
+        assert!(
+            found.asked.len() >= 5,
+            "the hostile portal was asked {} times: the tools never reached it, and their \
+             silence proves nothing",
+            found.asked.len()
+        );
+        // The DataStore paths must have been reached: rows, columns, field types and the
+        // drift checks of the pinned resources all start there.
+        let datastore = found
+            .asked
+            .iter()
+            .filter(|action| action.as_str() == "datastore_search")
+            .count();
+        assert!(
+            datastore >= 5,
+            "the DataStore was asked {datastore} times, so the tools that read rows were not \
+             exercised"
+        );
+        assert!(
+            found.carried.len() >= 5,
+            "portal text reached the model through only {:?}: too few answers carried it for \
+             their cleanliness to mean anything",
+            found.carried
+        );
+    }
+}
+
+/// The leak check itself, against every form a hidden character takes in an answer.
+#[test]
+fn the_leak_check_sees_raw_json_and_debug_forms() {
+    assert!(leaks("a\u{202E}b") && leaks("a\u{E0049}b") && leaks("a\u{200B}b"));
+    assert!(leaks("\\u202E") && leaks("\\udb40\\udc49") && leaks("\\u200b"));
+    assert!(leaks("\\u{202e}") && leaks("\\u{e0049}") && leaks("\\u{200b}"));
+    assert!(!leaks("PAYLOAD \\u00e9"));
 }

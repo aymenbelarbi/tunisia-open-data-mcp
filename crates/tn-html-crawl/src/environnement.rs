@@ -70,6 +70,8 @@ impl Workbook {
 #[derive(Debug, Clone)]
 pub struct EnvironnementClient {
     http: PortalClient,
+    /// The open-data page: [`OPEN_DATA_PAGE`], or a test's local copy of it.
+    page: Url,
 }
 
 impl EnvironnementClient {
@@ -97,7 +99,19 @@ impl EnvironnementClient {
     pub fn with_config(config: PortalClientConfig) -> Result<Self, CrawlError> {
         Ok(Self {
             http: PortalClient::for_host(HOST, HostAllowlist::portal_family(), config)?,
+            page: Url::parse(OPEN_DATA_PAGE)?,
         })
+    }
+
+    /// Build a client over an HTTP client and open-data page the caller chose.
+    ///
+    /// For a test that serves the ministry's page from a local socket in plain HTTP, as
+    /// `CkanClient::over` is for the CKAN servers. Workbook links on the page resolve
+    /// against `page`, so a page with path-absolute links keeps every download on that
+    /// socket.
+    #[must_use]
+    pub fn over(http: PortalClient, page: Url) -> Self {
+        Self { http, page }
     }
 
     /// Discover the published workbooks.
@@ -110,7 +124,7 @@ impl EnvironnementClient {
     /// keeps the existing cache, because zero links means the page shape
     /// changed rather than that the ministry deleted its data.
     pub async fn discover(&self) -> Result<Vec<Workbook>, CrawlError> {
-        let page_url = Url::parse(OPEN_DATA_PAGE)?;
+        let page_url = self.page.clone();
         let bytes = self.http.get_bytes(&page_url).await?;
         let html = String::from_utf8(bytes).map_err(|_| CrawlError::NotText {
             host: HOST.to_owned(),

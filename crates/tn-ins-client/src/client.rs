@@ -116,6 +116,17 @@ impl InsClient {
         Ok(Self { http, base })
     }
 
+    /// Build a client over an HTTP client and base URL the caller chose.
+    ///
+    /// [`Self::with_config`] derives both from [`BASE_URL`], which is what the server
+    /// wants. This is for a test that serves the portal from a local socket in plain
+    /// HTTP, as `CkanClient::over` is for the CKAN servers. Requests go to
+    /// `{base}/WebApi/{operation}` exactly as they would against the portal.
+    #[must_use]
+    pub fn over(http: PortalClient, base: Url) -> Self {
+        Self { http, base }
+    }
+
     /// Send a `QueryMessage` and return the response body as text.
     ///
     /// Goes through [`PortalClient`], so it is rate limited, retried with

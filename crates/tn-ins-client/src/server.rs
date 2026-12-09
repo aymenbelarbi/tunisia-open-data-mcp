@@ -131,9 +131,10 @@ impl IndicatorMatch {
     /// to be able to say so in a caveat.
     fn from_match(m: Match, clean: &mut Sanitiser) -> Self {
         Self {
-            // Not cleaned: the key is a numeric id the caller passes back to
-            // `get_ins_observations`.
-            key: m.key,
+            // An identifier the caller passes back to `get_ins_observations`, so only
+            // hidden and control characters go: a real key is digits and comes back
+            // unchanged, a forged one without what it was hiding (SEC-10).
+            key: clean.identifier(&m.key),
             name: clean.text(&m.name),
             path: clean.text(&m.path),
             measurable: m.measurable,
@@ -390,11 +391,35 @@ impl InsMcpServer {
         // failures, hits and misses (CODE-09).
         let metrics = Arc::new(tn_observability::Metrics::new());
         let observer: Arc<dyn tn_http::TransportObserver> = metrics.clone();
-        Ok(Self {
-            client: Arc::new(InsClient::with_config(tn_http::PortalClientConfig {
-                observer: Some(observer),
-                ..InsClient::portal_config()
-            })?),
+        let client = InsClient::with_config(tn_http::PortalClientConfig {
+            observer: Some(observer),
+            ..InsClient::portal_config()
+        })?;
+        Ok(Self::assemble(client, catalogue, metrics))
+    }
+
+    /// Build over a client the caller configured itself, such as one for a portal served
+    /// from a local socket ([`InsClient::over`]).
+    ///
+    /// The server's counters see its caches but not the client's retries, which report to
+    /// whatever observer the caller gave the client — the same trade-off as the CKAN
+    /// server's `PortalRegistry::from_clients`.
+    #[must_use]
+    pub fn over(client: InsClient, catalogue: Cache<Catalogue>) -> Self {
+        Self::assemble(
+            client,
+            catalogue,
+            Arc::new(tn_observability::Metrics::new()),
+        )
+    }
+
+    fn assemble(
+        client: InsClient,
+        catalogue: Cache<Catalogue>,
+        metrics: Arc<tn_observability::Metrics>,
+    ) -> Self {
+        Self {
+            client: Arc::new(client),
             // The catalogue changes on the scale of months; the runbook allows
             // 24 hours with a long grace period, and this portal's flakiness is
             // exactly what a grace period is for.
@@ -418,7 +443,7 @@ impl InsMcpServer {
             ),
             metrics,
             tool_router: Self::tool_router(),
-        })
+        }
     }
 
     /// This server's counters.
@@ -438,18 +463,22 @@ impl InsMcpServer {
         let (catalogue, stale_age) = self.catalogue().await?;
 
         // Cube names and descriptions are free text from the portal's
-        // `GetStructure` XML. Ids are not cleaned: they are arguments the
-        // caller passes back, and a mangled one would be a failed lookup
-        // rather than safer text.
+        // `GetStructure` XML. Ids are arguments the caller passes back, so they lose
+        // only hidden and control characters, which no real INS id has: `C_NSO`
+        // comes back as it went in, and a forged one cannot smuggle text (SEC-10).
         let mut clean = Sanitiser::new(Budget::default());
         let cubes: Vec<CubeSummary> = catalogue
             .cubes
             .iter()
             .map(|c| CubeSummary {
-                id: c.id.clone(),
+                id: clean.identifier(&c.id),
                 name: clean.text(&c.name),
                 description: clean.optional(c.description.as_deref()),
-                dimensions: c.dimensions.iter().map(|d| d.id.clone()).collect(),
+                dimensions: c
+                    .dimensions
+                    .iter()
+                    .map(|d| clean.identifier(&d.id))
+                    .collect(),
             })
             .collect();
 
@@ -481,14 +510,14 @@ impl InsMcpServer {
 
         let mut clean = Sanitiser::new(Budget::default());
         let detail = CubeDetail {
-            id: cube.id.clone(),
+            id: clean.identifier(&cube.id),
             name: clean.text(&cube.name),
             description: clean.optional(cube.description.as_deref()),
             dimensions: cube
                 .dimensions
                 .iter()
                 .map(|d| DimensionSummary {
-                    id: d.id.clone(),
+                    id: clean.identifier(&d.id),
                     name: clean.text(&d.name),
                     // Not cleaned: this crate's own `DimensionKind` names.
                     kind: format!("{:?}", d.kind).to_lowercase(),
@@ -563,8 +592,8 @@ impl InsMcpServer {
         let mut envelope = note_cleaning(
             self.envelope(
                 IndicatorSearch {
-                    cube: cube.id.clone(),
-                    dimension: dimension_id,
+                    cube: clean.identifier(&cube.id),
+                    dimension: clean.identifier(&dimension_id),
                     dimension_size: elements.len(),
                     total_matched,
                     matches,
@@ -819,6 +848,19 @@ impl InsMcpServer {
         let budget = Budget::default();
         let (attributed, truncated) = attributed.truncate_to(budget.max_rows);
 
+        // Detected from the raw series above, because the comparison has to see the ids as
+        // the portal sent them; cleaned here, before either the field or the caveat quotes
+        // them. The name is the catalogue's free text, and both used to reach the model as
+        // the portal wrote them (SEC-10).
+        let stratified_by: Vec<StratifyingDimension> = stratified_by
+            .into_iter()
+            .map(|d| StratifyingDimension {
+                id: clean.identifier(&d.id),
+                name: clean.text(&d.name),
+                distinct_elements: d.distinct_elements,
+            })
+            .collect();
+
         // Rendered before `result` takes ownership: the caveat is about the same fact,
         // and the field is the machine-readable half of it.
         let stratification_caveat = (!stratified_by.is_empty()).then(|| {
@@ -839,8 +881,8 @@ impl InsMcpServer {
         });
 
         let result = ObservationResult {
-            cube: cube.id.clone(),
-            indicator_dimension,
+            cube: clean.identifier(&cube.id),
+            indicator_dimension: clean.identifier(&indicator_dimension),
             outcome: outcome.clone(),
             declared_period: cube.declared_period,
             count,

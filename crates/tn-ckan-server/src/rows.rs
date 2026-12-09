@@ -269,9 +269,11 @@ pub(crate) async fn query_rows(
         .into_iter()
         .map(|f| QueryColumn {
             name: clean.text(&f.id),
-            // Not cleaned: `text`, `numeric`, `timestamp` — CKAN's own
-            // vocabulary, not the publisher's.
-            datastore_type: f.field_type,
+            // `text`, `numeric`, `timestamp` — CKAN's own vocabulary, not the
+            // publisher's. Still bytes from the portal's JSON, so cleaned as an
+            // identifier: a real type is unchanged, a forged one loses what it
+            // hides (SEC-10).
+            datastore_type: clean.identifier(&f.field_type),
         })
         .collect();
     let rows: Vec<_> = page.records.iter().map(|r| clean.row(r)).collect();
