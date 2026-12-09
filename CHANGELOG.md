@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Security — every invisible default-ignorable character is removed; the kept marks' risk is stated (M10 review)
+
+`is_hidden_format` named the well-known invisible characters and left others that are
+invisible in exactly the same way: the unassigned ignorables U+E0080–U+E0FFF after the tag
+characters (3,840 code points, enough to carry any byte string, as the variation-selector
+supplement can), U+2065–U+206F, the Mongolian free variation selectors U+180B–U+180D and
+U+180F, the Khmer inherent vowels, the shorthand and musical format controls, and
+U+FFF0–U+FFF8. The definition is now Unicode's own `Default_Ignorable_Code_Point` property,
+less the five marks Arabic and emoji need, plus the interlinear annotation marks — and a test
+in `hidden.rs` checks it against every `char`, so a range off by one fails.
+
+Its documentation said the five kept marks could not carry a payload. A run of joiners and
+non-joiners can encode bits; they are kept as an accepted risk, because stripping them garbles
+Arabic, and the doc now says so and why the risk differs from the tag characters', which a
+model reads as ASCII with no decoder. `SECURITY-MODEL.md` says the same.
+
 ### Security — every server's tools are checked against a hostile upstream; ten more leaks closed (SEC-10, M10)
 
 The behavioural sanitisation test covered the CKAN server only, and even there it never
@@ -237,9 +253,11 @@ reverse, so the same string was cleaned differently depending on how it reached 
   `tn-mcp-security`, a leaf crate, so no cycle.
 - **Five invisible characters are kept on purpose**: zero-width joiner and non-joiner, the
   left-to-right and right-to-left marks, and the Arabic letter mark. Arabic text — half this
-  family's data — and emoji sequences use them, none reorders text the way an override does,
-  and none can carry a payload. The error excerpt used to strip the two marks; it no longer
-  does. Regional flag emoji lose their tags and render as a plain flag.
+  family's data — and emoji sequences use them, and none reorders text the way an override
+  does. (This entry first said none could carry a payload; a run of joiners can encode bits,
+  so they are kept as an accepted risk — see the 2026-12-09 entry above.) The error excerpt
+  used to strip the two marks; it no longer does. Regional flag emoji lose their tags and
+  render as a plain flag.
 - **Tests.** `unicode_tag_smuggling_is_stripped` reproduces the audit's case and requires
   "Budget 2024" with the removal reported; an excerpt test requires the error road to drop
   the same characters and keep the Arabic marks; `hidden.rs` tests every listed range and

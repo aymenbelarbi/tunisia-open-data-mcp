@@ -20,6 +20,14 @@
 ///
 /// # What is removed
 ///
+/// Every **default-ignorable** code point — Unicode's own name for "renders as nothing
+/// unless supported" (`Default_Ignorable_Code_Point` in `DerivedCoreProperties.txt`) —
+/// except the five kept below, plus the interlinear annotation marks. Until 2026-12-09 the
+/// list named the well-known ones and left a block of others, invisible in exactly the
+/// same way, untouched: U+E0080–U+E0FFF alone is 3,840 unassigned ignorable code points,
+/// enough to carry any byte string the way the variation-selector supplement can (found by
+/// the M10 review). Among them:
+///
 /// - **Bidirectional embeddings, overrides and isolates**, U+202A–U+202E and
 ///   U+2066–U+2069: they reorder what is displayed, so `report\u{202E}fdp.exe` reads as
 ///   `reportexe.pdf`.
@@ -32,9 +40,12 @@
 ///   supplement's 240 code points are enough to encode arbitrary bytes. An emoji asking
 ///   for colour presentation renders in text style instead.
 /// - **Zero-width and invisible operators**: zero-width space U+200B, the byte-order mark
-///   in its zero-width no-break space role U+FEFF, word joiner and invisible operators
-///   U+2060–U+2064, the Mongolian vowel separator U+180E, the combining grapheme joiner
-///   U+034F, the soft hyphen U+00AD.
+///   in its zero-width no-break space role U+FEFF, word joiner, invisible operators and
+///   the deprecated format controls U+2060–U+206F, the Mongolian variation selectors and
+///   vowel separator U+180B–U+180F, the combining grapheme joiner U+034F, the soft hyphen
+///   U+00AD, the Khmer inherent vowels U+17B4–U+17B5, the shorthand and musical format
+///   controls U+1BCA0–U+1BCA3 and U+1D173–U+1D17A, and the unassigned U+FFF0–U+FFF8 and
+///   U+E0080–U+E0FFF.
 /// - **Interlinear annotation marks**, U+FFF9–U+FFFB: they delimit text meant to be
 ///   hidden or shown above other text.
 /// - **Hangul fillers**, U+115F, U+1160, U+3164 and U+FFA0: blank glyphs used to make a
@@ -45,9 +56,18 @@
 /// Five invisible characters are ordinary content in Arabic, which half of this family's
 /// data is written in, and in emoji sequences: zero-width non-joiner U+200C and joiner
 /// U+200D, which decide how letters join; the left-to-right and right-to-left marks
-/// U+200E and U+200F; and the Arabic letter mark U+061C. None of them reorders text the
-/// way an override does, and none can carry a payload. Stripping them would garble
-/// correct text to defend against nothing.
+/// U+200E and U+200F; and the Arabic letter mark U+061C. Stripping them would garble
+/// correct text.
+///
+/// **They are an accepted risk, not a harmless one.** A run of joiners and non-joiners can
+/// encode bits, as zero-width steganography does, and the marks can move neutral
+/// punctuation beside them, as they do in correct bidirectional text. What they cannot do
+/// is what makes the removed characters dangerous: a model reads tag characters as the
+/// ASCII they spell, with no decoder, and an override reorders whole runs of letters. A
+/// payload in joiners is bits a model would have to be told how to decode, and the telling
+/// would have to be visible. A run limit would not close it either — the marks can be
+/// spread one per letter — so none is imposed. Until 2026-12-09 this said they could not
+/// carry a payload, which was wrong (M10 review).
 ///
 /// Control characters (Unicode category Cc) are not listed here: each road already
 /// decides about them, because they differ — data keeps `\n` and `\t`, a one-line error
@@ -59,23 +79,29 @@ pub const fn is_hidden_format(c: char) -> bool {
         c,
         // Bidirectional embeddings, overrides and isolates.
         '\u{202A}'..='\u{202E}'
-            | '\u{2066}'..='\u{2069}'
-            // Tag characters: invisible ASCII.
-            | '\u{E0000}'..='\u{E007F}'
-            // Variation selectors, and their supplement.
+            // Word joiner, invisible operators, the unassigned U+2065, the isolates, and
+            // the deprecated format controls through U+206F.
+            | '\u{2060}'..='\u{206F}'
+            // Tag characters (invisible ASCII), the unassigned ignorables after them, and
+            // the variation selectors supplement in between: U+E0000 to U+E0FFF.
+            | '\u{E0000}'..='\u{E0FFF}'
+            // Variation selectors.
             | '\u{FE00}'..='\u{FE0F}'
-            | '\u{E0100}'..='\u{E01EF}'
-            // Zero-width space, word joiner, invisible operators, and the BOM as a
-            // zero-width no-break space.
+            // Zero-width space, and the BOM as a zero-width no-break space.
             | '\u{200B}'
-            | '\u{2060}'..='\u{2064}'
             | '\u{FEFF}'
-            // Mongolian vowel separator, combining grapheme joiner, soft hyphen.
-            | '\u{180E}'
+            // Mongolian free variation selectors and vowel separator.
+            | '\u{180B}'..='\u{180F}'
+            // Combining grapheme joiner, soft hyphen, Khmer inherent vowels.
             | '\u{034F}'
             | '\u{00AD}'
-            // Interlinear annotation anchor, separator and terminator.
-            | '\u{FFF9}'..='\u{FFFB}'
+            | '\u{17B4}'..='\u{17B5}'
+            // Unassigned specials, and the interlinear annotation anchor, separator and
+            // terminator.
+            | '\u{FFF0}'..='\u{FFFB}'
+            // Shorthand format controls, musical format controls.
+            | '\u{1BCA0}'..='\u{1BCA3}'
+            | '\u{1D173}'..='\u{1D17A}'
             // Hangul fillers.
             | '\u{115F}'
             | '\u{1160}'
@@ -117,6 +143,45 @@ mod tests {
             '\u{FFA0}',
         ] {
             assert!(is_hidden_format(c), "U+{:04X} is kept", u32::from(c));
+        }
+    }
+
+    /// `Default_Ignorable_Code_Point`, from Unicode 16's `DerivedCoreProperties.txt`, as
+    /// ranges. Every code point in it is removed but the five Arabic and emoji need; and
+    /// nothing outside it is removed but the three interlinear annotation marks. Checked
+    /// over every `char`, so a range that is off by one fails here.
+    #[test]
+    fn exactly_the_default_ignorables_are_removed_but_five() {
+        const DEFAULT_IGNORABLE: &[(u32, u32)] = &[
+            (0x00AD, 0x00AD),
+            (0x034F, 0x034F),
+            (0x061C, 0x061C),
+            (0x115F, 0x1160),
+            (0x17B4, 0x17B5),
+            (0x180B, 0x180F),
+            (0x200B, 0x200F),
+            (0x202A, 0x202E),
+            (0x2060, 0x206F),
+            (0x3164, 0x3164),
+            (0xFE00, 0xFE0F),
+            (0xFEFF, 0xFEFF),
+            (0xFFA0, 0xFFA0),
+            (0xFFF0, 0xFFF8),
+            (0x1BCA0, 0x1BCA3),
+            (0x1D173, 0x1D17A),
+            (0xE0000, 0xE0FFF),
+        ];
+        const KEPT: &[u32] = &[0x061C, 0x200C, 0x200D, 0x200E, 0x200F];
+        const ALSO_REMOVED: &[u32] = &[0xFFF9, 0xFFFA, 0xFFFB];
+        let ignorable = |n: u32| {
+            DEFAULT_IGNORABLE
+                .iter()
+                .any(|(lo, hi)| (*lo..=*hi).contains(&n))
+        };
+        for c in (0..=u32::from(char::MAX)).filter_map(char::from_u32) {
+            let n = u32::from(c);
+            let expected = (ignorable(n) && !KEPT.contains(&n)) || ALSO_REMOVED.contains(&n);
+            assert_eq!(is_hidden_format(c), expected, "U+{n:04X}");
         }
     }
 
