@@ -27,7 +27,9 @@ ANGED (waste), ANPE (protection), APAL (coastline), BNG, CITET, ME (the ministry
 and ONAS (sanitation).
 
 These are spreadsheets on a website, not an API. Each inventory lists what data that \
-agency holds — it is a catalogue of holdings rather than the measurements themselves.
+agency holds — it is a catalogue of holdings rather than the measurements themselves. \
+`list_environment_inventories` lists the seven; `read_environment_inventory` reads one, by \
+agency.
 
 If the ministry redesigns its page, this server reports a shape-change error rather than \
 an empty list, because zero workbooks means the page changed and not that the agencies \

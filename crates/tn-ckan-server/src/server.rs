@@ -29,7 +29,9 @@ Three things worth knowing before you start:
 1. Most resources are files, not queryable tables. Only 3.7% of the national \
 catalog is DataStore-queryable; agridata is the exception at roughly 62%. Call \
 `list_portals` to see measured coverage, and check `datastore_active` on the specific \
-resource rather than assuming.
+resource rather than assuming. `get_dataset_metadata` gives every resource an `access` \
+sentence naming the tool that reads it: `query_tabular_dataset` for DataStore rows, \
+`read_tabular_resource` for CSV, XLSX and XLS files, `read_pdf_resource` for a PDF's text.
 2. The national catalog (`data-gov-tn`) harvests the sector portals, so when a sector \
 portal is unreachable it usually holds a copy.
 3. Content is French and Arabic. Dataset titles exist as both `title` and `title_ar`.
@@ -965,8 +967,8 @@ impl CkanMcpServer {
         description = "Download a resource file and return typed rows. This is how most of the \
             catalog is actually read: XLSX, CSV and XLS resources vastly outnumber DataStore-backed \
             ones. Column types are inferred from the data rather than from any declaration, and \
-            results say plainly when the header row is uncertain or when rows were truncated. PDF \
-            and other formats are refused rather than guessed at."
+            results say plainly when the header row is uncertain or when rows were truncated. For a \
+            PDF, use `read_pdf_resource`; other formats are refused rather than guessed at."
     )]
     pub async fn read_tabular_resource(
         &self,

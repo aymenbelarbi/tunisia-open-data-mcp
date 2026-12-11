@@ -85,8 +85,9 @@ pub enum ToolErrorKind {
     NotFound,
     /// The resource exists but cannot be read in a useful form.
     ///
-    /// PDF is the common case — 419 resources on the national catalog — and no
-    /// amount of retrying will change it.
+    /// A format no tool here reads, or a scanned PDF with no text layer, which
+    /// `read_pdf_resource` refuses with the reason. No amount of retrying will change
+    /// either. A PDF with text is not this: `read_pdf_resource` reads it.
     UnsupportedResource,
     /// The URL pointed somewhere outside the portal family.
     HostNotAllowed,

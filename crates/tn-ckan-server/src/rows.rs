@@ -55,8 +55,8 @@ pub struct QueryArgs {
     /// Exact-match column filters, as `{"column": "value"}`.
     ///
     /// CKAN's DataStore supports equality and full text only — there are no
-    /// comparisons. The SQL endpoint that would provide them returns HTTP 500
-    /// on the national catalog and is not used.
+    /// comparisons. CKAN's SQL endpoint would provide them, and this server does not
+    /// use it by design: arbitrary SQL written by a model is an injection surface.
     #[serde(default, deserialize_with = "tn_mcp_common::filters::scalar_map")]
     #[schemars(transform = tn_mcp_common::filters::scalar_values)]
     pub filters: Option<std::collections::BTreeMap<String, String>>,

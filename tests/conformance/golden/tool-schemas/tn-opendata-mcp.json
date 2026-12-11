@@ -2665,7 +2665,7 @@
               "boolean"
             ]
           },
-          "description": "Exact-match column filters, as `{\"column\": \"value\"}`.\n\nCKAN's DataStore supports equality and full text only — there are no\ncomparisons. The SQL endpoint that would provide them returns HTTP 500\non the national catalog and is not used.",
+          "description": "Exact-match column filters, as `{\"column\": \"value\"}`.\n\nCKAN's DataStore supports equality and full text only — there are no\ncomparisons. CKAN's SQL endpoint would provide them, and this server does not\nuse it by design: arbitrary SQL written by a model is an injection surface.",
           "type": [
             "object",
             "null"
@@ -3065,7 +3065,7 @@
       "readOnlyHint": true,
       "title": "Read a tabular resource"
     },
-    "description": "Download a resource file and return typed rows. This is how most of the catalog is actually read: XLSX, CSV and XLS resources vastly outnumber DataStore-backed ones. Column types are inferred from the data rather than from any declaration, and results say plainly when the header row is uncertain or when rows were truncated. PDF and other formats are refused rather than guessed at.",
+    "description": "Download a resource file and return typed rows. This is how most of the catalog is actually read: XLSX, CSV and XLS resources vastly outnumber DataStore-backed ones. Column types are inferred from the data rather than from any declaration, and results say plainly when the header row is uncertain or when rows were truncated. For a PDF, use `read_pdf_resource`; other formats are refused rather than guessed at.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

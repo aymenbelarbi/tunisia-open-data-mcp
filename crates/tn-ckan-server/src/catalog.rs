@@ -685,8 +685,13 @@ fn access_hint(resource: &Resource, clean: &mut Sanitiser) -> String {
              `read_tabular_resource` to download and parse it."
                 .to_owned()
         }
-        Some("PDF") => "PDF, which this server does not parse. There is no way to read \
-                        rows from it here; look for another resource on the same dataset."
+        // `read_pdf_resource` has shipped since 2026-08-20. Until 2026-12-11 this arm said
+        // the server "does not parse" PDFs, on every one of the national catalog's 419,
+        // and a test pinned the sentence, so the model was steered around a working tool
+        // (TOOL-03).
+        Some("PDF") => "PDF: use `read_pdf_resource` with this resource_id to read its text, \
+                        page by page. A scanned PDF with no text layer is refused with the \
+                        reason; it holds no rows to read either way."
             .to_owned(),
         // Cleaned, because `other` is the portal's string and this sentence is read by
         // a model. `summarise_resource` sanitises the very same field eight lines below,
@@ -932,6 +937,40 @@ mod tests {
         assert!(filters[0].contains("كامل تراب الجمهورية"), "{}", filters[0]);
     }
 
+    /// TOOL-03: every format a reading tool reads is routed to that tool, by name.
+    #[test]
+    fn access_hints_route_to_the_tool_that_reads_them() {
+        let hint = |format: &str, datastore_active: bool| {
+            let resource = Resource {
+                id: "id".into(),
+                package_id: None,
+                name: None,
+                name_ar: None,
+                description: None,
+                format: Some(format.into()),
+                url: "https://catalog.data.gov.tn/f".into(),
+                datastore_active,
+                mimetype: None,
+                size: None,
+                last_modified: None,
+                created: None,
+                extra: Default::default(),
+            };
+            access_hint(&resource, &mut Sanitiser::new(Budget::default()))
+        };
+        for (format, active, tool) in [
+            ("CSV", true, "query_tabular_dataset"),
+            ("CSV", false, "read_tabular_resource"),
+            ("xlsx", false, "read_tabular_resource"),
+            ("XLS", false, "read_tabular_resource"),
+            ("PDF", false, "read_pdf_resource"),
+            ("pdf", false, "read_pdf_resource"),
+        ] {
+            let text = hint(format, active);
+            assert!(text.contains(&format!("`{tool}`")), "{format}: {text}");
+        }
+    }
+
     #[test]
     fn the_access_hint_names_a_tool_rather_than_describing_a_situation() {
         let mut resource = Resource {
@@ -960,11 +999,13 @@ mod tests {
                 .contains("read_tabular_resource")
         );
 
-        // PDF is 419 resources on the national catalog and readable by nothing
-        // here, so the hint must not imply a retry will help.
+        // PDF is 419 resources on the national catalog, and `read_pdf_resource` reads
+        // them. This assertion used to pin "does not parse", which kept a false hint in
+        // place for four months after the tool shipped (TOOL-03).
         resource.format = Some("PDF".into());
         let pdf = access_hint(&resource, &mut Sanitiser::new(Budget::default()));
-        assert!(pdf.contains("does not parse"), "{pdf}");
+        assert!(pdf.contains("`read_pdf_resource`"), "{pdf}");
+        assert!(!pdf.contains("does not parse"), "{pdf}");
         assert!(!pdf.contains("read_tabular_resource"), "{pdf}");
 
         resource.format = None;

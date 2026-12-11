@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Fixed — the text that routes the model names the tools that exist (TOOL-03, M12 #74)
+
+`read_pdf_resource` has shipped since 2026-08-20. For four months after that:
+
+- `get_dataset_metadata` told the model, on every one of the national catalog's 419 PDFs, that the server *does not parse* them and that it should *look for another resource*;
+- a unit test pinned that sentence;
+- `read_tabular_resource`'s description said PDFs are *refused*;
+- `query_tabular_dataset`'s `filters` schema said CKAN's SQL endpoint *returns HTTP 500*, which `KNOWN-LIMITATIONS.md` had refuted on 2026-08-17. The endpoint is unused by design: SQL written by a model is an injection surface.
+
+Now:
+
+- The PDF hint names `read_pdf_resource`, and `read_tabular_resource` points PDFs there.
+- The `filters` schema gives the real reason.
+- The opendata server's instructions say which tool reads which kind of resource.
+- The environment server's instructions name both of its tools.
+- `routing.rs` fails when a server's description, schema or instructions names a tool that server does not serve, or when a reading tool is named nowhere.
+- `access_hints_route_to_the_tool_that_reads_them` checks each format's hint.
+
 ### Changed — the drift run keeps count of an outage and escalates it (CI-05, ISS-24, M16 #78)
 
 `catalogue-data.transport.tn` stopped answering on 2026-10-12. The weekly drift run said
