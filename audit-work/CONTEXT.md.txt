@@ -1,0 +1,117 @@
+# Shared context for every agent on this audit
+
+You are one agent in a large, multi-agent audit of the repository at
+`/home/user/tn-gov-data-mcp` (GitHub: `aymenbelarbi/tn-gov-data-mcp`, private, default
+branch `main`). Audit commit: `ce34489844a60e6f81ae974727da98f8d1a5994b` (HEAD of the
+working branch equals `origin/main`). Audit date: 2026-12-11.
+
+The user asked for three things at once: a whole-repo **code review**, a whole-repo
+**tech-debt** assessment, and a complete **architecture audit** following the brief at
+`/tmp/claude-0/s/915362962993/scratchpad/audit/BRIEF.md` (252 canonical questions,
+`Q001`–`Q252`, machine-readable in `.../audit/questions.json`).
+
+## Hard rules for every agent
+
+1. **Do not modify anything inside `/home/user/tn-gov-data-mcp`.** No edits, no `git`
+   state changes, no `cargo fmt`, no generated files in the tree. (`target/` is
+   gitignored build output and is fine.) Write your outputs ONLY where your task says,
+   under `/tmp/claude-0/s/915362962993/scratchpad/audit/`.
+2. **Do not create, edit or comment on GitHub issues, PRs, milestones or labels.** Reading
+   with `gh api repos/aymenbelarbi/tn-gov-data-mcp/...` is fine (only `gh api` REST works;
+   `gh issue`/`gh pr` porcelain is refused).
+3. **Evidence or it did not happen.** Every material claim cites a repo-relative path with
+   a line range (`crates/tn-http/src/client.rs:446-479`), a test name, or a command you ran
+   with its output. Open the file and check the lines before you cite them. A README,
+   comment, doc or tool name is NOT proof of behaviour; code presence is NOT proof of
+   correctness. Say "not established" / "unknown" rather than guess.
+4. **Separate fact, inference and recommendation** explicitly.
+5. **Never run live-network tests** against Tunisian portals (no `--features live-tests`,
+   no `--ignored`, no `--all-features` on `cargo test`). From this container the `.tn`
+   government hosts are unreachable anyway (curl gives no response) — record that as a
+   limitation where relevant; do not treat it as evidence about the portals.
+6. **Do not run the whole workspace test suite**: it was run once centrally. Results are in
+   `/tmp/claude-0/s/915362962993/scratchpad/audit/logs/` (`SUMMARY.txt`, `test_all.log`,
+   `test_doc.log`, `clippy.log`, `fmt.log`, `check_docs.log`; advisory scans appear later
+   as `cargo_audit.log`, `cargo_deny.log`). They may still be running when you start —
+   check `SUMMARY.txt`. You MAY run a targeted test to verify a claim, e.g.
+   `cargo test -p tn-http --test redirect_allowlist --locked` or
+   `cargo test -p tn-tabular --lib some_test_name --locked` (expect to wait for the cargo
+   lock if another agent is building). Small throwaway reproductions (a scratch Rust file,
+   a Python script) go under your own scratch directory in
+   `/tmp/claude-0/s/915362962993/scratchpad/audit/scratch/<your-unit>/`, never in the repo.
+7. Never print or record secret values. Environment-variable *names* are fine.
+8. Out of scope (do not review or recommend): hosting/cloud choice, deployment topology,
+   network/DNS/firewall design, container/OS/IaC design, infrastructure sizing, platform
+   operations. Application-level requirements that *depend* on infrastructure are in scope
+   as requirements only.
+
+## What the repository is (orientation — verify, do not trust)
+
+- A Rust 2024 workspace (`Cargo.toml`, version 0.6.0, MSRV 1.89, build toolchain 1.94)
+  that ships **MCP servers for Tunisian open-government data**. Library crates live in
+  `crates/` (`tn-mcp-common`, `tn-mcp-security`, `tn-http`, `tn-ckan-client`,
+  `tn-ckan-server`, `tn-ins-client`, `tn-tabular`, `tn-html-crawl`, `tn-cache`,
+  `tn-observability`, `tn-mcp-remote`); binaries live in `servers/` (`tn-opendata-mcp`,
+  `tn-datagovtn-mcp`, `tn-agridata-mcp`, `tn-transport-mcp`, `tn-openculture-mcp`,
+  `tn-ins-mcp`, `tn-interieur-mcp`, `tn-environnement-mcp`); a conformance suite lives in
+  `tests/conformance/`; fuzz targets in `fuzz/`.
+- MCP SDK: `rmcp` 3.12. Transports: stdio and Streamable HTTP ("remote mode",
+  `crates/tn-mcp-remote`).
+- Sources: CKAN portals (data.gov.tn, agridata, transport, openculture), the INS
+  statistics portal (Prognoz POX/XML), HTML crawl of opendata.interieur.gov.tn, XLSX files
+  from environnement.gov.tn. Some portals are parked (industrie, registre, openbaladiati).
+- Docs tree: `docs/00-index` … `docs/07-reference`, `docs/09-archive`. Key documents:
+  `Claude.md` (repo contract), `CONTRIBUTING.md`, `README.md`, `SECURITY.md`,
+  `docs/01-program/{ARCHITECTURE,SECURITY-MODEL,COMPATIBILITY,TRANSPORTS,TESTING-STRATEGY}.md`,
+  `docs/02-server-specs/MCP-0x-*.md`, `docs/04-ops-reference/*`, `docs/05-architecture/*`,
+  `docs/07-reference/{RECON-2026-08,REVERIFY-2026-08-17,REVERIFY-2026-12-11,AUDIT-2026-11-27}.md`,
+  `docs/MCP-Server-Engineering-Handbook.md`. `CHANGELOG.md` is ~520 KB — grep it, do not
+  read it whole.
+- **A prior whole-repo audit exists**: `docs/07-reference/AUDIT-2026-11-27.md` (203
+  findings with IDs such as `SEC-01`, `CODE-04`, `TOOL-15`, `MCP-07`, `CI-24`, `DOC-10`,
+  each assigned to a roadmap milestone M7–M21). Milestones M7–M13 and M16 were worked and
+  closed; M14, M15, M17–M21 are open epics. Before reporting something as new, check
+  whether the prior audit already found it (`grep -n` the audit file) and whether it was
+  fixed since. A finding that the prior audit listed and that is still present is still
+  worth reporting — say so and cite the old ID.
+- Existing GitHub issues are saved locally (do not re-fetch unless needed):
+  `.../audit/existing_issues_index.md` (number, state, labels, title for all 85),
+  `.../audit/existing_issues_open.md` (full bodies of the 14 open issues, incl. #67
+  roadmap, #68 owner decisions, #57 OAuth 2.1, #93 open items, #76–#83 epics),
+  `.../audit/existing_issues.json` (everything).
+
+## Shared output locations
+
+Everything lives under `/tmp/claude-0/s/915362962993/scratchpad/audit/`:
+
+- `maps/` — subsystem maps (`U01.md` …) and topic maps (`T-*.md`)
+- `review/` — review findings (`U01.json`, `X-*.json`) and their verification
+  (`*.verified.json`)
+- `research/` — external-evidence notes (`R-*.md`)
+- `answers/` — question answer records (`*.json`)
+- `synth/` — synthesis artefacts
+- `scratch/<unit>/` — your own throwaway work
+- `tools/` — validators you must run on your JSON output before you finish
+
+## Citation format
+
+Use repo-relative paths, always from the repo root: `crates/tn-http/src/client.rs:446-479`
+or `tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal`.
+Never cite a path you have not opened. Line numbers must be correct at the audit commit.
+
+## Interruption safety (read this — a usage limit has already killed one full round of agents)
+
+Any agent can be cut off without warning. So:
+
+- **Check for earlier work first.** If your output file(s) already exist, a previous run was
+  interrupted. Read what is there, spot-check two or three of its citations, keep what is
+  sound, and continue from where it stops. Do not start over.
+- **Save as you go.** Create your output file within your first few steps and update it
+  after every source file (or every question, or every item) you finish. Never hold more
+  than one file's worth of unsaved findings in your head. Rough notes in the right section
+  are fine; tidy at the end.
+- **Mark completion explicitly**, only when the output is genuinely finished: maps end with
+  the line `<!-- MAP-COMPLETE -->`, research notes with `<!-- RESEARCH-COMPLETE -->`,
+  review JSON carries `"complete": true` at the top level (use `false` until done).
+- Do not run `git` commands that change state, and do not run
+  `tools/checkpoint.sh` — the orchestrator checkpoints the scratchpad into the repository.

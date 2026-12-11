@@ -1,0 +1,16 @@
+commit ce34489844a60e6f81ae974727da98f8d1a5994b 2026-12-11T15:36:54Z
+test_all exit=0 :: cargo test --workspace --all-targets --no-fail-fast --locked
+test_doc exit=0 :: cargo test --workspace --doc --no-fail-fast --locked
+fmt exit=0 :: cargo fmt --all --check
+check_docs exit=0 :: ./scripts/check-docs.sh
+clippy exit=0 :: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+DONE 2026-12-11T15:39:22Z
+install cargo-audit exit=0
+cargo audit exit=0
+install cargo-deny exit=101
+cargo deny check exit=101
+cargo update --dry-run exit=0
+SUPPLY_DONE 2026-12-11T15:41:33Z
+install cargo-deny@0.21.0 exit=0
+cargo deny check exit=1
+DENY_DONE 2026-12-11T15:45:49Z
