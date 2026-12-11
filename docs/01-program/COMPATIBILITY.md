@@ -22,9 +22,11 @@ siblings.
 **It is a preference, not a floor.** rmcp's `supported_protocol_versions` covers
 every revision it knows, so a client arriving on an older one negotiates
 successfully and gets the same tools. `tests/conformance/tests/client_simulation.rs`
-drives a real client through a real handshake at `2024-11-05`, `2025-06-18` and
-`2026-07-28` against each server type and asserts the negotiated version matches
-what was asked for.
+drives a real client through a real handshake at every revision the SDK knows —
+`2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25` and `2026-07-28` — against each
+server type and asserts the negotiated version matches what was asked for. The list is
+compared with the SDK's own, so a revision a future rmcp learns is simulated or fails the
+suite; `2025-03-26` was missing until M11.
 
 This paragraph used to say "and advertises no other", which was wrong and
 discouraging in the same sentence: a reader on a 2025 client would have
@@ -43,8 +45,58 @@ and is answered at its own revision. A `2026-07-28` client probes with `server/d
 has one (rmcp 3.2, "keep initialize on legacy protocol versions"). That is correct and is not
 a downgrade of a modern client, because a modern client does not send it.
 `tests/conformance/tests/client_simulation.rs` connects a client at each of `2024-11-05`,
-`2025-06-18` and `2025-11-25` through `initialize`, and at `2026-07-28` through
-`server/discover`, and runs its whole suite at all four.
+`2025-03-26`, `2025-06-18` and `2025-11-25` through `initialize`, and at `2026-07-28`
+through `server/discover`, and runs its whole suite at all five; it also sends an
+`initialize` naming `2026-07-28` to every server and asserts it is met at `2025-11-25`.
+
+## What a client is told besides the tools
+
+Three things every server says on every revision that has them, each checked by a
+conformance test that fails when the line that sets it is removed:
+
+- **The surface may be cached.** `tools/list` and `server/discover` carry
+  `ttlMs: 3600000` and `cacheScope: public`, set once in `tn-mcp-common`'s `surface.rs`.
+  The tool list is compiled in and the same for every caller, the hosted server's
+  authenticated ones included, so an hour is safe and sharing is correct. The SDK's
+  default, `0` and `private`, made every modern client fetch the whole surface again on
+  every connection. Clients on revisions before `2026-07-28` are sent neither field:
+  rmcp removes them, and `client_simulation.rs` checks it did
+  (`a_modern_client_is_told_the_surface_is_cacheable`,
+  `an_older_client_is_not_sent_cache_hints`).
+- **Every tool only reads.** Each `#[tool]` carries a human `title` and the annotations
+  `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and
+  `openWorldHint: true`. Without them a client must apply the specification's defaults —
+  not read-only, destructive — and many ask the user before every call. The annotations
+  are written on each tool rather than defaulted, so a tool that wrote anything would
+  have to declare it, and `protocol.rs`'s `every_tool_is_annotated_read_only_and_titled`
+  fails until it does.
+- **A failure is a result the model reads.** See [Errors](#errors).
+
+## Errors
+
+A failure the model can act on — a portal down, a dataset not found, a file that cannot
+be read, an answer too large, an argument refused — is a tool result with `isError:
+true` and one text block holding `{"error", "message", "retryable", "suggestion"?}` as
+JSON. The same object is in the result's `_meta` under `tn-gov-data/error`. The `error`
+tags are part of the contract, like caveat tags: a new one is a minor bump.
+
+Two choices in that, both made in M11:
+
+- **An argument the tool refuses is a tool error**, `invalid_arguments`, not a JSON-RPC
+  `-32602`. The `2026-07-28` revision lists input validation among *tool execution
+  errors*, which clients should show the model so it can correct the call; a protocol
+  error carries a message and no more, and many clients show the model nothing. Eight
+  refusals wrote a remedy — the candidates for an ambiguous station name, the missing
+  half of a coordinate pair — that the old path dropped. Arguments so malformed the SDK
+  cannot deserialise them are still answered by rmcp before any tool runs.
+- **An error carries no `structuredContent`.** Every tool declares an output schema for
+  its answers, the specification says structured content must conform to it, and an
+  error object conforms to none of them. A Cursor bug report, confirmed by its staff in
+  May 2026, shows Cursor checking, and replacing such a failure with its own validation
+  message; it was not reproduced here. A client that read error fields from `structuredContent`
+  reads them from `_meta` or from the text instead.
+
+Protocol errors are left for a tool name that does not exist and a bug in the server.
 
 Two consequences of that revision shape the code:
 
@@ -104,7 +156,7 @@ without the client in the room:
   function-calling format can read, with no `$ref`, no `$defs` and no union of
   any kind;
 - `client_simulation.rs` drives a real client through a real handshake and a real
-  `tools/call` at three protocol revisions, reading only `content` and never
+  `tools/call` at every protocol revision the SDK knows, reading only `content` and never
   `structuredContent`, because that is what an old client can see.
 
 What neither can check is a specific product's behaviour. So the column below is

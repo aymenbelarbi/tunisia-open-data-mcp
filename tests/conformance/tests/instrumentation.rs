@@ -235,9 +235,11 @@ async fn a_result_over_the_response_budget_is_refused_at_dispatch() {
         Some(true),
         "two megabytes reached the caller unrefused"
     );
-    let payload = result
-        .structured_content
-        .expect("the refusal is structured so a model can act on it");
+    let payload = serde_json::Value::Object(
+        tn_mcp_common::failure_payload(&result)
+            .expect("the refusal is structured so a model can act on it")
+            .clone(),
+    );
     let field = |name: &str| -> String {
         payload
             .get(name)
@@ -302,7 +304,11 @@ async fn a_call_past_its_deadline_is_answered_and_stopped() {
         "answered after {elapsed:?}"
     );
     assert_eq!(result.is_error, Some(true));
-    let payload = result.structured_content.expect("structured");
+    let payload = serde_json::Value::Object(
+        tn_mcp_common::failure_payload(&result)
+            .expect("structured")
+            .clone(),
+    );
     assert_eq!(
         payload.get("error").and_then(serde_json::Value::as_str),
         Some("portal_unavailable"),

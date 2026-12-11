@@ -674,6 +674,37 @@ when passed back; links are re-serialised, which percent-encodes anything hidden
 Free text is also capped in length. When anything was removed, the result says so with a
 `partial_coverage` caveat.
 
+### When a call fails
+
+A failure the model can do something about comes back as a **tool result marked as an
+error**, which every client shows the model, not as a protocol error, which many clients
+hide. Its text is one JSON object:
+
+```json
+{"error": "portal_unavailable",
+ "message": "catalog.agridata.tn returned HTTP 503 after 5 attempt(s)",
+ "retryable": true,
+ "suggestion": "Try portal `data-gov-tn`: the national catalog harvests the sector portals, so it usually holds a copy of the same datasets."}
+```
+
+| Field | What it is |
+|---|---|
+| `error` | One of `portal_unavailable`, `not_found`, `unsupported_resource`, `host_not_allowed`, `budget_exceeded`, `upstream_rejected`, `invalid_arguments` |
+| `message` | What happened, in a sentence. Cleaned like any portal text, because it often quotes the portal |
+| `retryable` | Whether the **same** call could succeed later. Only an outage, or a server busy for a minute, is |
+| `suggestion` | What to try instead, when there is something. Absent rather than a platitude |
+
+An argument the tool refuses — an ambiguous weather-station name, one coordinate without
+the other, a web address where a `fetch` id belongs — is an `invalid_arguments` failure
+of this kind, with the candidates or the remedy in `suggestion`, so the model can correct
+the call. The same object is under the result's `_meta`, at `tn-gov-data/error`, for code
+that wants fields. It is never put in `structuredContent`: every tool declares an output
+schema for its answers, and some clients check an error against that schema and replace
+it with their own complaint.
+
+Only two failures are protocol errors: a tool name that does not exist, and a bug in the
+server. Neither is something the model can act on.
+
 ---
 
 ## 7. The tools
@@ -682,6 +713,13 @@ Tool names are stable — they are pinned by a golden file
 ([`tests/conformance/golden/tool-surface.txt`](tests/conformance/golden/tool-surface.txt))
 that fails CI if a name changes, because renaming a tool breaks anyone who wrote it into
 a prompt.
+
+Every tool also tells your client two things a name cannot. It has a **title** a person
+can read — *Search Tunisian open data* rather than `search_tunisian_open_data` — which
+clients show in their tool pickers. And it is **marked read-only** (`readOnlyHint`, and
+not destructive): a client that would otherwise treat each call as a possible change, and
+ask before every one, can let these through. A client may cache the tool list for an hour,
+since it cannot change while a server runs.
 
 ### The six you will actually use
 
@@ -1070,7 +1108,7 @@ incident runbooks, and [open an issue](../../issues) with the stderr output.
 
 | Concern | Answer |
 |---|---|
-| Can it change government data? | **No.** No write operation exists in the code. |
+| Can it change government data? | **No.** No write operation exists in the code, and every tool says so to your client: each is marked read-only, and a test fails if one is not. |
 | Does it need credentials? | **No.** The portals are public and keyless. |
 | Does my data leave my machine? | Only your question's search terms, and only to the government portal being queried. There is no telemetry and no service of ours involved. |
 | Can it fetch any URL? | **No.** Outbound hosts are allowlisted, even though resource URLs come from portal metadata and legitimately point at sibling portals. Every redirect hop is checked too; only a host's standard port is contacted; and a portal name that resolves to a local or private address is refused. |
@@ -1128,7 +1166,7 @@ and Windows test legs still need a CI runner.
 | Panics | Denied by those lints here, but a dependency can still panic on a hostile file. A tool call that panics is caught at dispatch and answered as an internal error, never left unanswered |
 | Output safety | `sanitisation_behaviour.rs` and `sanitisation_behaviour_others.rs` in `tests/conformance` serve every server a poisoned upstream from loopback and check every byte of every tool's answer; a new tool is covered without being named |
 | Time | Parsers run on the blocking pool, two at a time: a parse waits at most 30 s for a slot, then runs at most 30 s before it is abandoned. A call the client cancels is stopped, and any call is stopped after 10 minutes, which can cut short an INS request still retrying |
-| Protocol | MCP revision **2026-07-28** via `rmcp` 3.12; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover` |
+| Protocol | MCP revision **2026-07-28** via `rmcp` 3.12; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover`. `client_simulation.rs` connects a client at every revision the SDK knows to every server, and fails if the SDK learns one it does not test. `tools/list` and `server/discover` are cacheable by anyone for an hour; tool errors are text, never `structuredContent` |
 | Layout | 11 library crates in `crates/`, 8 binaries in `servers/`, conformance suite in `tests/conformance/` |
 
 **Live portal tests** open real sockets to ministry websites, so they are gated twice —

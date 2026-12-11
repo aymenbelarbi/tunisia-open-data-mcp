@@ -6,15 +6,22 @@
 //! door — `client_portability.rs` — reads what a server *advertises*, which is
 //! the right check for schema shape and the wrong one for everything a client
 //! does at runtime. This drives a real client through a real handshake and a
-//! real `tools/call`, over an in-memory pipe, at three protocol revisions.
+//! real `tools/call`, over an in-memory pipe, at every protocol revision the SDK
+//! knows.
 //!
-//! # The three revisions, and why each is here
+//! # The five revisions, and why each is here
 //!
 //! | Version | Why it is in the list |
 //! |---|---|
 //! | `2024-11-05` | The first revision. No `structuredContent`, no `outputSchema` — a client here sees only `content`. |
+//! | `2025-03-26` | Where Streamable HTTP and tool annotations arrive; still no structured output. |
 //! | `2025-06-18` | Where structured output arrives, and where most deployed clients are. |
-//! | `2026-07-28` | What these servers *prefer*, pinned by `ServerIdentity`. |
+//! | `2025-11-25` | The newest revision with an `initialize` handshake. |
+//! | `2026-07-28` | What these servers *prefer*, pinned by `ServerIdentity`. Stateless: connected through `server/discover`. |
+//!
+//! [`REVISIONS`] is checked against `ProtocolVersion::KNOWN_VERSIONS`, so a revision
+//! a future SDK learns joins this suite or fails it, rather than going untested
+//! (MCP-02 found `2025-03-26` missing).
 //!
 //! The pin to `2026-07-28` is the interesting one. It is a preference, not a
 //! floor: `ServerIdentity`'s own documentation says older clients still
@@ -45,6 +52,7 @@ use common::{Client, arguments, connect, text_of};
 /// The revisions a client might arrive speaking. See the module note.
 const REVISIONS: &[ProtocolVersion] = &[
     ProtocolVersion::V_2024_11_05,
+    ProtocolVersion::V_2025_03_26,
     ProtocolVersion::V_2025_06_18,
     // The newest revision with an `initialize` handshake, and what most
     // deployed clients speak.
@@ -61,7 +69,22 @@ async fn ckan() -> tn_ckan_server::CkanMcpServer {
     )
 }
 
-/// Every server answers a client three protocol revisions older than its pin.
+/// The suite covers every revision the SDK can speak, not a hand-picked few.
+#[test]
+fn every_revision_the_sdk_knows_is_simulated() {
+    let tested: Vec<&str> = REVISIONS.iter().map(ProtocolVersion::as_str).collect();
+    let known: Vec<&str> = ProtocolVersion::KNOWN_VERSIONS
+        .iter()
+        .map(ProtocolVersion::as_str)
+        .collect();
+    assert_eq!(
+        tested, known,
+        "a revision the SDK negotiates is not simulated here, so nothing checks that a \
+         client speaking it can connect"
+    );
+}
+
+/// Every server answers a client four protocol revisions older than its pin.
 #[tokio::test]
 async fn every_server_negotiates_down_to_the_first_revision() {
     for version in REVISIONS {
@@ -368,11 +391,16 @@ async fn fetch_refuses_an_id_from_another_server_rather_than_resolving_it() {
                 )
                 .await;
 
-            // `InvalidArguments` is a protocol error, so it arrives as a
-            // JSON-RPC error rather than a result — see
-            // `ToolFailure::into_tool_response`.
+            // A tool error, not a JSON-RPC `-32602` (MCP-06): a protocol error
+            // carries a message and nothing else, and many clients do not show
+            // the model even that — so the one sentence it can act on, where
+            // ids come from, would never reach it.
             let message = match outcome {
-                Err(ServiceError::McpError(e)) => e.message.to_string(),
+                Err(ServiceError::McpError(e)) => panic!(
+                    "{name} / fetch(`{stranger}`) was refused as a protocol error, which a \
+                     client may not show the model at all: {}",
+                    e.message
+                ),
                 Err(other) => panic!("{name} / fetch(`{stranger}`) failed oddly: {other}"),
                 Ok(result) if result.is_error == Some(true) => text_of(&result),
                 Ok(result) => panic!(
@@ -520,4 +548,116 @@ fn token_in(message: &str) -> Option<String> {
             && portal.chars().all(|c| c.is_ascii_lowercase() || c == '-'))
         .then(|| portal.to_owned())
     })
+}
+
+/// A client that asks for `2026-07-28` through `initialize` is met at the newest
+/// revision that still has the handshake.
+///
+/// `2026-07-28` has no `initialize`: a client of it discovers. A client that sends
+/// `initialize` naming it anyway — an older client library told the newest version
+/// string, or a proxy that rewrites it — must be met at `2025-11-25`, the newest
+/// revision where the handshake it is performing exists, not refused and not told
+/// a revision whose lifecycle it is not following (MCP-02).
+#[tokio::test]
+async fn an_initialize_naming_the_stateless_revision_meets_the_newest_with_a_handshake() {
+    use rmcp::ServiceExt as _;
+
+    async fn negotiated<S: rmcp::ServerHandler + Send + 'static>(server: S) -> ProtocolVersion {
+        let (server_io, client_io) = tokio::io::duplex(1024 * 1024);
+        tokio::spawn(async move {
+            if let Ok(running) = server.serve(server_io).await {
+                let _ = running.waiting().await;
+            }
+        });
+        let client = common::client_asking_for(ProtocolVersion::V_2026_07_28)
+            .serve(client_io)
+            .await
+            .expect("the initialize handshake completes");
+        let version = peer_version(&client);
+        let _ = client.cancel().await;
+        version
+    }
+
+    let answers = [
+        ("tn-opendata-mcp", negotiated(ckan().await).await),
+        (
+            "tn-ins-mcp",
+            negotiated(tn_ins_client::InsMcpServer::new().expect("INS server")).await,
+        ),
+        (
+            "tn-environnement-mcp",
+            negotiated(tn_html_crawl::EnvironnementMcpServer::new().expect("environment")).await,
+        ),
+        (
+            "tn-interieur-mcp",
+            negotiated(tn_html_crawl::InterieurMcpServer::new().expect("interior")).await,
+        ),
+    ];
+    for (name, version) in answers {
+        assert_eq!(
+            version.as_str(),
+            ProtocolVersion::LATEST_WITH_INITIALIZE.as_str(),
+            "{name} answered an `initialize` naming 2026-07-28 with {}",
+            version.as_str()
+        );
+    }
+}
+
+/// A modern client is told the tool list may be cached, by anyone, for an hour.
+///
+/// The 2026-07-28 revision makes `ttlMs` and `cacheScope` required on `tools/list`
+/// and `server/discover`. The SDK fills them when a server leaves them out, with
+/// zero and private, which is correct for a surface that varies and wrong for one
+/// compiled in: every modern client re-fetched thirty-five schemas on every
+/// connection (MCP-03, MCP-20).
+#[tokio::test]
+async fn a_modern_client_is_told_the_surface_is_cacheable() {
+    use rmcp::model::{CacheScope, RequestMetaObject};
+
+    for (name, client) in clients(ProtocolVersion::V_2026_07_28).await {
+        let list = client.list_tools(None).await.expect("tools/list");
+        assert_eq!(
+            list.ttl_ms,
+            Some(tn_mcp_common::SURFACE_TTL_MS),
+            "{name}: tools/list ttlMs"
+        );
+        assert_eq!(
+            list.cache_scope,
+            Some(CacheScope::Public),
+            "{name}: tools/list cacheScope"
+        );
+        assert!(!list.tools.is_empty(), "{name} listed no tools");
+
+        let found = client
+            .discover(RequestMetaObject::new())
+            .await
+            .expect("server/discover");
+        assert_eq!(
+            found.ttl_ms,
+            tn_mcp_common::SURFACE_TTL_MS,
+            "{name}: discover ttlMs"
+        );
+        assert_eq!(
+            found.cache_scope,
+            CacheScope::Public,
+            "{name}: discover cacheScope"
+        );
+        let _ = client.cancel().await;
+    }
+}
+
+/// An older client is sent neither field: they do not exist in its revision.
+#[tokio::test]
+async fn an_older_client_is_not_sent_cache_hints() {
+    for version in REVISIONS.iter().filter(|v| v.has_initialize()) {
+        for (name, client) in clients(version.clone()).await {
+            let list = client.list_tools(None).await.expect("tools/list");
+            assert!(
+                list.ttl_ms.is_none() && list.cache_scope.is_none(),
+                "{name} sent a {} client fields its revision does not define",
+                version.as_str()
+            );
+            let _ = client.cancel().await;
+        }
+    }
 }

@@ -103,7 +103,11 @@ it builds, and a test per server fails if one of them does not report.
 Three deliberate choices:
 
 - **The two error counters are separate.** A protocol error means *this client
-  is broken*; a tool error means *the portal or the request was*. Counting them
+  is broken*, or this server is; a tool error means *the portal or the request was*.
+  An argument a tool refuses is a tool error, `invalid_arguments`, since M11 — the
+  model is told how to fix it — so `protocol_errors` now counts only unknown tool
+  names and server bugs. (rmcp already answered arguments it cannot deserialise as a
+  tool error, logged with kind `unstructured`.) Counting them
   together hides a client bug behind portal flakiness, which is the more common
   noise in this corpus. A call the client withdrew, or whose connection closed,
   is neither: it is `cancelled`, logged at `info`, and no answer was sent. Until

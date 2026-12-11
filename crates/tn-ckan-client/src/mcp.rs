@@ -138,7 +138,7 @@ mod tests {
         let tn_mcp_common::rmcp::model::CallToolResponse::Complete(result) = response else {
             panic!("expected a completed result");
         };
-        let structured = result.structured_content.expect("structured payload");
+        let structured = tn_mcp_common::failure_payload(&result).expect("structured payload");
         assert!(
             structured
                 .get("suggestion")

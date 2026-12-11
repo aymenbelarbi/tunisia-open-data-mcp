@@ -2,6 +2,63 @@
 
 ## Unreleased
 
+### Changed — a failure is a result the model reads, and an argument error says how to fix it (MCP-05, MCP-06, M11)
+
+- **An argument a tool refuses is now a tool error**, `invalid_arguments`, with `isError:
+  true`, instead of a JSON-RPC `-32602`. The 2026-07-28 revision lists input validation
+  among tool execution errors, which clients should show the model so it can correct the
+  call; a protocol error carries a message and nothing else, and many clients show the
+  model not even that. Eight refusals had written a remedy — the candidate stations for an
+  ambiguous name, the other half of a coordinate pair, where `fetch` ids come from — and
+  every one was dropped on the old path. `retryable: false` still says the identical call
+  will fail again. Protocol errors are left for an unknown tool name and a server bug.
+- **A tool error carries no `structuredContent`.** Every tool declares an output schema,
+  the specification says structured content must conform to it, and an error object
+  conforms to none. A Cursor bug report confirmed by its staff shows Cursor replacing such
+  a failure with its own validation message. The error is now one text block holding the
+  same JSON as before — so a client that read `content` sees no change — and the object is
+  also under the result's `_meta` at `tn-gov-data/error`, read back by
+  `tn_mcp_common::failure_payload`.
+
+**Compatibility.** Code that matched `-32602` for a refused argument, or read error fields
+from `structuredContent`, reads the tool result instead. No release has carried the old
+shape.
+
+Tests: `crates/tn-mcp-common/src/error.rs` — `a_tool_error_carries_no_structured_content`
+over every tool-error kind and `a_refused_argument_reaches_the_model_with_its_remedy`;
+`tests/conformance/tests/client_simulation.rs` —
+`fetch_refuses_an_id_from_another_server_rather_than_resolving_it` now requires a tool
+error from all four servers at every revision. Each fails with its fix reverted.
+
+### Added — tools say they only read, and the surface says it can be cached (MCP-03, MCP-04, MCP-20, TOOL-13, M11)
+
+- **Every one of the 35 tools has a title and read-only annotations**: a human title
+  (*Search Tunisian open data*), `readOnlyHint: true`, `destructiveHint: false`,
+  `idempotentHint: true`, `openWorldHint: true`. Without them a client applies the
+  specification's defaults — not read-only, destructive — and may ask before every call.
+  Each tool declares them in its own `#[tool]`, so a tool that wrote would have to say so;
+  `tests/conformance/tests/protocol.rs`'s `every_tool_is_annotated_read_only_and_titled`
+  asserts all four hints and a distinct title on every tool of every server.
+- **`tools/list` and `server/discover` are cacheable by anyone for an hour**
+  (`ttlMs: 3600000`, `cacheScope: public`). The SDK's defaults, `0` and `private`, made
+  every 2026-07-28 client fetch thirty-five schemas again on every connection, for a list
+  compiled into the binary and identical for every caller. Older clients are sent neither
+  field. `client_simulation.rs`: `a_modern_client_is_told_the_surface_is_cacheable` (all
+  four servers, both methods) and `an_older_client_is_not_sent_cache_hints`.
+- **One body for what a server advertises** (CODE-23, part). The four servers each wrote
+  the `ListToolsResult` literal by hand, field by field; they now call
+  `tn_mcp_common::tool_list`, `advertised` and `discovery` in the new `surface.rs`, so what
+  a client is told about caching is decided in one file.
+
+### Added — every protocol revision the SDK knows is simulated (MCP-02, M11)
+
+`client_simulation.rs` connected clients at four revisions and skipped `2025-03-26`, where
+Streamable HTTP and tool annotations arrived. It now covers all five, and
+`every_revision_the_sdk_knows_is_simulated` compares its list with rmcp's own, so a
+revision a future SDK learns joins the suite or fails it.
+`an_initialize_naming_the_stateless_revision_meets_the_newest_with_a_handshake` checks
+that an `initialize` asking for `2026-07-28` is met at `2025-11-25` on every server.
+
 ### Security — no connection is held by a client that stops making progress (SEC-17 follow-up, M10 review)
 
 The first fix waited for one byte, timed the headers, and stopped there. Three ways through

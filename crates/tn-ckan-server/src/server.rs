@@ -248,6 +248,13 @@ impl CkanMcpServer {
     /// Find permanent cultural places.
     #[tool(
         name = "find_cultural_sites",
+        title = "Find cultural sites",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Find Tunisian museums, classified monuments, archaeological sites and \
             regional libraries by name or near a point, with coordinates. Reads five pinned \
             resources on the culture portal — 1,452 rows — rather than returning datasets to search \
@@ -264,6 +271,13 @@ impl CkanMcpServer {
     /// Find dated cultural events.
     #[tool(
         name = "find_cultural_events",
+        title = "Find cultural events",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Find Tunisian festivals by name or near a point, with coordinates, venue and \
             category where the portal records them. Reads four pinned resources covering Nabeul, \
             Sousse, Tozeur and a national list. Each row names the dataset it came from, because \
@@ -283,6 +297,13 @@ impl CkanMcpServer {
     /// Read a PDF resource's text.
     #[tool(
         name = "read_pdf_resource",
+        title = "Read a PDF resource",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Extract the text of a PDF resource, page by page. Most Tunisian government \
             PDFs are reports, decrees and price lists with a real text layer — 28 of 29 sampled — \
             and this reads those. A PDF that is a scanned image is refused with a clear reason \
@@ -304,6 +325,13 @@ impl CkanMcpServer {
     /// Find public transport stops.
     #[tool(
         name = "find_transport_stops",
+        title = "Find transport stops",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Find Tunisian bus, metro and rail stops by name or near a point, with \
             coordinates. Reads five pinned resources on the transport portal — 10,902 stops covering \
             the national reference, the TRANSTU network in Tunis, the metro and two GTFS station \
@@ -323,6 +351,13 @@ impl CkanMcpServer {
     /// List the agriculture portal's climate stations.
     #[tool(
         name = "list_climate_stations",
+        title = "List climate stations",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "List Tunisia's automatic climate stations, publishing hourly readings of \
             temperature, humidity, rainfall, solar radiation and wind. Returns each station's \
             identifier, which get_climate_observations needs, and the measurements that station \
@@ -343,6 +378,13 @@ impl CkanMcpServer {
     /// Search the collective-taxi lines.
     #[tool(
         name = "find_taxi_lines",
+        title = "Find shared-taxi lines",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Search Tunisia's collective-taxi (louage) lines by text or governorate. Each \
             line comes back as the portal's own free-text description, verbatim — mostly Arabic \
             script, French on some governorates — so search in the language the file uses. There are \
@@ -362,6 +404,13 @@ impl CkanMcpServer {
     /// Find agridata's crop, livestock and fisheries tables.
     #[tool(
         name = "find_crop_production_data",
+        title = "Find crop production data",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Find the agriculture portal's queryable tables on crop, livestock and \
             fisheries output, returning each table's real columns and row count so you can read the \
             right one with query_tabular_dataset. It returns tables, not figures: a survey found 309 \
@@ -382,6 +431,13 @@ impl CkanMcpServer {
     /// Find agridata's water tables.
     #[tool(
         name = "find_water_resource_data",
+        title = "Find water resource data",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Find the agriculture portal's queryable tables on dams, aquifers, irrigation \
             and drinking-water supply, returning each table's real columns and row count so you can \
             read the right one with query_tabular_dataset. Like the crop tool it returns tables \
@@ -402,6 +458,13 @@ impl CkanMcpServer {
     /// Find agridata's cooperative tables.
     #[tool(
         name = "find_agricultural_cooperatives",
+        title = "Find agricultural cooperatives",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Find the agriculture portal's queryable tables on agricultural \
             cooperatives — SMSA, Sociétés Mutuelles de Services Agricoles — returning each \
             table's real columns and row count so you can read the right one with \
@@ -429,6 +492,13 @@ impl CkanMcpServer {
     /// Read observations from one climate station.
     #[tool(
         name = "get_climate_observations",
+        title = "Get climate observations",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Fetch hourly weather readings from one Tunisian climate station, optionally \
             narrowed to a measurement and a date range. Values are returned as numbers with their \
             unit; readings the portal stores as non-numeric text are excluded and counted rather \
@@ -460,6 +530,13 @@ impl CkanMcpServer {
     /// Report every configured portal, so the model can pick one deliberately.
     #[tool(
         name = "list_portals",
+        title = "List open-data portals",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "List the Tunisian open-data portals this server can reach, with each portal's \
             live availability, detected CKAN capabilities, measured DataStore coverage, and whether \
             it is served over plain HTTP. Call this first when unsure which portal holds the data \
@@ -546,6 +623,13 @@ impl CkanMcpServer {
     /// Theme slugs, for the `theme` filter on search.
     #[tool(
         name = "list_themes",
+        title = "List dataset themes",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "List a portal's theme slugs, for use as the `theme` filter on \
             search_tunisian_open_data. Themes come from CKAN groups, which are clean and indexed — \
             unlike the portal's `national_theme` field, which is polluted with test values and raw \
@@ -588,6 +672,13 @@ impl CkanMcpServer {
     /// Publishing-body slugs, for the `organization` filter on search.
     #[tool(
         name = "list_organizations",
+        title = "List publishing organizations",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "List a portal's publishing bodies, for use as an `organization:` filter on \
             search_tunisian_open_data. There is no other way to learn the slugs: they are things \
             like `dgacta` and `avfa`, and search matches dataset text, not publisher. Measured \
@@ -628,6 +719,13 @@ impl CkanMcpServer {
     /// Search a portal's catalog.
     #[tool(
         name = "search_tunisian_open_data",
+        title = "Search Tunisian open data",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Search Tunisian government open data by free text and filters. The query \
             matches French and Arabic titles, descriptions and tags. Filters cover theme, resource \
             format, geographic scope and update frequency. Results say how many resources of each \
@@ -648,6 +746,13 @@ impl CkanMcpServer {
     /// Full metadata for one dataset.
     #[tool(
         name = "get_dataset_metadata",
+        title = "Get dataset metadata",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Fetch one dataset's full metadata, including every resource with its format, \
             size, and whether its rows are queryable. Each resource carries an `access` sentence \
             naming the tool to use on it next. Accepts either the dataset's slug or its UUID."
@@ -722,6 +827,13 @@ impl CkanMcpServer {
     /// The column schema of a resource, or the reason it has none.
     #[tool(
         name = "get_resource_schema",
+        title = "Get a resource schema",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Describe a resource's columns. For DataStore-backed resources this is the \
             real field list with types. For the majority that are plain files it says so plainly and \
             names the tool that can read them, because a missing schema is the normal case here \
@@ -797,6 +909,13 @@ impl CkanMcpServer {
     /// Query rows from a DataStore-backed resource.
     #[tool(
         name = "query_tabular_dataset",
+        title = "Query a tabular dataset",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Query rows from a resource loaded into CKAN's DataStore, with exact-match \
             column filters, full-text search, field selection and paging. When the resource has no \
             DataStore entry — the common case, since only 3.7% of the national catalog does — \
@@ -816,6 +935,13 @@ impl CkanMcpServer {
     /// Download and parse a resource file.
     #[tool(
         name = "read_tabular_resource",
+        title = "Read a tabular resource",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Download a resource file and return typed rows. This is how most of the \
             catalog is actually read: XLSX, CSV and XLS resources vastly outnumber DataStore-backed \
             ones. Column types are inferred from the data rather than from any declaration, and \
@@ -839,6 +965,13 @@ impl CkanMcpServer {
     /// Search every configured portal, in the shape one client family requires.
     #[tool(
         name = "search",
+        title = "Search open-data datasets",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Search Tunisian government open data by free text, across every portal this \
             server fronts. Returns documents with ids that `fetch` reads. Matches French and Arabic \
             titles, descriptions and tags. Generic entry point, for clients that can only call \
@@ -925,6 +1058,13 @@ impl CkanMcpServer {
     /// Read one document named by a `search` id.
     #[tool(
         name = "fetch",
+        title = "Fetch an open-data dataset",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Read one document returned by `search`. Takes an `id` from a `search` result, \
             copied exactly. Ids are opaque and encode which portal the document is on; one that was \
             guessed rather than copied is refused rather than resolved against the wrong portal."
@@ -1378,27 +1518,21 @@ pub struct DatasetDetail {
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for CkanMcpServer {
     /// Defined by hand so a client is served the same schemas the conformance
-    /// suite checks.
+    /// suite checks, with cache hints that say the list never changes.
     ///
     /// `#[tool_handler]` would generate `self.tool_router.list_all()` — the raw
     /// `schemars` output, with the `$ref` and `oneOf` that several clients
-    /// cannot read. `tool_router_surface` is that output through
-    /// `tn_mcp_common::portable`, and routing both here and the conformance
-    /// suite through it is what stops the guard certifying one surface while
+    /// cannot read, and no `ttlMs` or `cacheScope`. `tn_mcp_common::tool_list`
+    /// is that output through `tn_mcp_common::advertised`, cacheable by anyone
+    /// for an hour, and `tool_router_surface` goes through the same function:
+    /// that is what stops the conformance suite certifying one surface while
     /// clients receive another.
     async fn list_tools(
         &self,
         _request: Option<rmcp::model::PaginatedRequestParams>,
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
-        Ok(rmcp::model::ListToolsResult {
-            result_type: Some(rmcp::model::ResultType::COMPLETE),
-            tools: self.tool_router_surface(),
-            meta: None,
-            next_cursor: None,
-            ttl_ms: None,
-            cache_scope: None,
-        })
+        Ok(tn_mcp_common::tool_list(self.tool_router.list_all()))
     }
 
     /// The same treatment for a single tool, which some clients fetch instead
@@ -1407,7 +1541,22 @@ impl ServerHandler for CkanMcpServer {
         self.tool_router
             .get(name)
             .cloned()
-            .map(tn_mcp_common::portable)
+            .map(tn_mcp_common::advertised)
+    }
+
+    /// `server/discover`, with the same cache hints as `tools/list`.
+    ///
+    /// The SDK's default answers with `ttlMs: 0` and `cacheScope: private`,
+    /// which makes every modern client discover again on every connection,
+    /// for a result that cannot change while this process runs (MCP-20).
+    async fn discover(
+        &self,
+        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::DiscoverResult, rmcp::ErrorData> {
+        Ok(tn_mcp_common::discovery(
+            self.supported_protocol_versions(),
+            self.get_info(),
+        ))
     }
 
     fn get_info(&self) -> ServerConfig {
@@ -1446,15 +1595,11 @@ impl CkanMcpServer {
     /// more surface to keep in step, not less.
     #[must_use]
     pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
-        // Through `portable`, so this and the wire cannot disagree. The
-        // conformance suite reads *this*; a client reads `list_tools`. Flatten
-        // in only one of them and the guard certifies a surface nobody is
-        // served — which is the shape of defect this repository keeps finding.
-        self.tool_router
-            .list_all()
-            .into_iter()
-            .map(tn_mcp_common::portable)
-            .collect()
+        // Through `tool_list`, so this and the wire cannot disagree. The
+        // conformance suite reads *this*; a client reads `list_tools`. Shape
+        // only one of them and the guard certifies a surface nobody is served
+        // — which is the shape of defect this repository keeps finding.
+        tn_mcp_common::tool_list(self.tool_router.list_all()).tools
     }
 }
 

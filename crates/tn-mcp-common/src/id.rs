@@ -249,12 +249,11 @@ fn check_key(key: &str) -> Result<(), ToolFailure> {
 
 /// A refusal, with the remedy **in the message**.
 ///
-/// Not in `suggesting`, and that is not a style choice.
-/// [`ToolErrorKind::InvalidArguments`] is a protocol error, so
-/// [`ToolFailure::into_tool_response`] returns `ErrorData::invalid_params(message, None)`
-/// — and the suggestion is dropped on that path. Attaching the one sentence a
-/// caller needs to a field that never leaves the process is worse than not
-/// writing it: it reads, in the source, exactly like guidance that was given.
+/// Written when [`ToolErrorKind::InvalidArguments`] was still a protocol error
+/// and `suggesting` was dropped on its way out, which is why the remedy went
+/// into the message. It is a tool error now (MCP-06) and a suggestion would
+/// arrive, but the message is kept whole: it is the field every client shows,
+/// and the one sentence a caller needs belongs in it either way.
 fn malformed(value: &str, reason: &str) -> ToolFailure {
     ToolFailure::new(
         ToolErrorKind::InvalidArguments,
@@ -358,9 +357,8 @@ mod tests {
             );
             assert!(
                 failure.message().contains("copied exactly"),
-                "{why}: the remedy must be in the *message*. `InvalidArguments` is a \
-                 protocol error, so `into_tool_response` drops `suggesting` — guidance \
-                 put there never reaches the caller. Message was: {}",
+                "{why}: the remedy must be in the *message*, the one field every \
+                 client shows. Message was: {}",
                 failure.message()
             );
         }
@@ -419,22 +417,31 @@ mod tests {
 
     /// The remedy survives all the way to what a client is actually sent.
     ///
-    /// The trap this pins: `ToolFailure::suggesting` is dropped for every
-    /// protocol error, and `InvalidArguments` is one. A refusal built the
-    /// obvious way — message plus `suggesting` — reads in the source like it
-    /// tells the caller what to do, and tells them nothing. So the assertion is
+    /// The trap this pinned: `ToolFailure::suggesting` was dropped for every
+    /// protocol error, and `InvalidArguments` was one, so a refusal built the
+    /// obvious way read in the source like guidance and told the caller
+    /// nothing. It is a tool error now (MCP-06), and the assertion is still
     /// made against `into_tool_response`, which is the wire, rather than
     /// against the struct.
     #[test]
     fn the_remedy_reaches_the_caller_and_not_just_the_struct() {
         let failure = DocumentId::parse("not-an-id").expect_err("refused");
-        let response = failure.into_tool_response();
+        let response = failure
+            .into_tool_response()
+            .expect("a refused id is the model's to fix, so it is a tool error");
 
-        let error = response.expect_err("InvalidArguments is a protocol error");
+        let rmcp::model::CallToolResponse::Complete(result) = response else {
+            panic!("a tool error is a complete result")
+        };
+        assert_eq!(result.is_error, Some(true));
+        let text = result
+            .content
+            .iter()
+            .find_map(|c| c.as_text().map(|t| t.text.clone()))
+            .unwrap_or_default();
         assert!(
-            error.message.contains("copied exactly"),
-            "the caller is told the id is wrong and not how to get a right one: {}",
-            error.message
+            text.contains("copied exactly"),
+            "the caller is told the id is wrong and not how to get a right one: {text}"
         );
     }
 

@@ -12,29 +12,68 @@
 //! Getting that backwards is silent and expensive. Return a portal outage as a
 //! protocol error and the model is told "tool result missing due to internal
 //! error" — it cannot learn that agridata is down, so it cannot try the
-//! national catalog instead. Return a malformed-argument bug as a tool error
-//! and the model happily retries the same broken call.
+//! national catalog instead.
 //!
 //! So the decision is made once, here, by [`ToolErrorKind::is_protocol_error`],
 //! and every server routes through [`ToolFailure::into_tool_response`].
+//!
+//! # Arguments the tool refused are the model's to fix
+//!
+//! [`ToolErrorKind::InvalidArguments`] used to be a protocol error, on the theory
+//! that a model told about a bad argument would retry the same call. The
+//! 2026-07-28 revision says the opposite, and the code had already proved it: input
+//! validation — a date in the wrong format, a value out of range — is listed under
+//! *tool execution errors*, which clients "SHOULD provide to language models" so they
+//! can correct the call. Eight sites wrote a remedy with `.suggesting(…)` for exactly
+//! that — an ambiguous station name and its candidates, one coordinate without the
+//! other, a URL passed where an id belongs — and every one was dropped, because a
+//! JSON-RPC `-32602` carries a message and nothing else, and many clients do not show
+//! the model even that (MCP-06). `retryable: false` is what stops the identical call.
+//!
+//! A request so malformed the SDK cannot deserialise it never reaches a tool, and rmcp
+//! answers it itself; what is left on the protocol side is a tool that does not exist
+//! and an invariant this server broke — neither of which the model can act on.
+//!
+//! # A tool error carries text, not structured content
+//!
+//! Every tool in this family declares an output schema, and the specification says a
+//! server that declares one MUST return structured results conforming to it. An error
+//! payload — `{error, message, retryable, suggestion}` — conforms to none of them, and
+//! at least one client, Cursor, validates the structured content of an error result
+//! against the tool's schema and replaces the whole failure with its own validation
+//! message (MCP-05; a bug report its staff confirmed in May 2026, not reproduced
+//! here). The model then never learns that a portal is down.
+//!
+//! So a tool error is a text block holding that same JSON, which every client shows
+//! the model, and a copy of the object under the result's `_meta`, at
+//! [`ERROR_META_KEY`], for code that wants fields rather than text. Neither is checked
+//! against an output schema. [`failure_payload`] reads it back.
 
 use rmcp::ErrorData;
 use rmcp::handler::server::tool::IntoCallToolResult;
-use rmcp::model::{CallToolResponse, CallToolResult, ContentBlock};
+use rmcp::model::{CallToolResponse, CallToolResult, ContentBlock, JsonObject, MetaObject};
+
+/// Where a tool error's fields are put in the result's `_meta`.
+///
+/// Prefixed, as the specification asks of keys a server defines, so it cannot collide
+/// with one the protocol reserves.
+pub const ERROR_META_KEY: &str = "tn-gov-data/error";
 
 /// What went wrong, and — implicitly — who needs to hear about it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ToolErrorKind {
     // ---- protocol errors: the caller made an impossible request, or we broke
-    /// Arguments did not match the tool's schema, or failed validation.
-    InvalidArguments,
     /// No such tool.
     UnknownTool,
     /// An invariant in this server was violated. A bug, not a condition.
     Internal,
 
-    // ---- tool errors: the request was reasonable, the world did not cooperate
+    // ---- tool errors: something the model can read and act on
+    /// Arguments failed validation: the model can correct them.
+    ///
+    /// A tool error, not a protocol error; see the module documentation.
+    InvalidArguments,
     /// The portal could not be reached, or returned a server error.
     ///
     /// Three portals in this family are measurably flaky, so this is the most
@@ -60,13 +99,10 @@ impl ToolErrorKind {
     /// Whether this failure is the protocol's problem rather than the model's.
     ///
     /// Protocol errors are opaque to the caller by design; everything else is
-    /// information the model should act on.
+    /// information the model should act on, a refused argument included.
     #[must_use]
     pub const fn is_protocol_error(self) -> bool {
-        matches!(
-            self,
-            Self::InvalidArguments | Self::UnknownTool | Self::Internal
-        )
+        matches!(self, Self::UnknownTool | Self::Internal)
     }
 
     /// Whether retrying the identical call could plausibly succeed.
@@ -211,27 +247,32 @@ impl ToolFailure {
 
         if self.kind.is_protocol_error() {
             return Err(match self.kind {
-                ToolErrorKind::InvalidArguments => ErrorData::invalid_params(message, None),
                 ToolErrorKind::UnknownTool => ErrorData::invalid_request(message, None),
                 _ => ErrorData::internal_error(message, None),
             });
         }
 
-        // Structured, so a client that reads `structured_content` gets fields
-        // rather than prose; rmcp mirrors the same JSON into `content` as text,
-        // so a client that only reads content still sees it.
-        let mut payload = serde_json::json!({
-            "error": self.kind.as_str(),
-            "message": message,
-            "retryable": retryable,
-        });
-        if let Some(suggestion) = suggestion
-            && let Some(obj) = payload.as_object_mut()
-        {
-            obj.insert("suggestion".to_owned(), serde_json::Value::from(suggestion));
+        let mut payload = JsonObject::new();
+        payload.insert("error".to_owned(), self.kind.as_str().into());
+        payload.insert("message".to_owned(), message.into());
+        payload.insert("retryable".to_owned(), retryable.into());
+        if let Some(suggestion) = suggestion {
+            payload.insert("suggestion".to_owned(), suggestion.into());
         }
 
-        Ok(CallToolResult::structured_error(payload).into())
+        // Text the model reads — the same JSON rmcp used to mirror out of the
+        // structured content, so a client that only reads `content` sees no
+        // change — and the object under `_meta` for code. Never
+        // `structured_content`: see the module documentation (MCP-05).
+        let text = serde_json::Value::Object(payload.clone()).to_string();
+        let mut meta = MetaObject::new();
+        meta.insert(
+            ERROR_META_KEY.to_owned(),
+            serde_json::Value::Object(payload),
+        );
+        let mut result = CallToolResult::error(vec![ContentBlock::text(text)]);
+        result.meta = Some(meta);
+        Ok(result.into())
     }
 }
 
@@ -252,6 +293,18 @@ impl IntoCallToolResult for ToolFailure {
     fn into_call_tool_result(self) -> Result<CallToolResponse, ErrorData> {
         self.into_tool_response()
     }
+}
+
+/// A tool error's fields, read back from a result this crate built.
+///
+/// `None` for a success, and for an error some other code produced — rmcp's own answer
+/// to arguments it could not deserialise is one.
+#[must_use]
+pub fn failure_payload(result: &CallToolResult) -> Option<&JsonObject> {
+    if result.is_error != Some(true) {
+        return None;
+    }
+    result.meta.as_ref()?.get(ERROR_META_KEY)?.as_object()
 }
 
 /// Render a failure as plain content, for callers that want to embed it.
@@ -382,7 +435,7 @@ mod tests {
             panic!("a tool error is a complete result")
         };
         let text = serde_json::to_string(&tool_error).expect("serialises");
-        let protocol = ToolFailure::new(ToolErrorKind::InvalidArguments, hostile)
+        let protocol = ToolFailure::new(ToolErrorKind::Internal, hostile)
             .into_tool_response()
             .expect_err("a protocol error")
             .message
@@ -483,7 +536,7 @@ mod tests {
     /// fails to compile the match in `as_str`, and a variant classified wrongly
     /// fails this test rather than degrading eight servers silently.
     const EXPECTED: &[(ToolErrorKind, bool)] = &[
-        (ToolErrorKind::InvalidArguments, true),
+        (ToolErrorKind::InvalidArguments, false),
         (ToolErrorKind::UnknownTool, true),
         (ToolErrorKind::Internal, true),
         (ToolErrorKind::PortalUnavailable, false),
@@ -523,7 +576,7 @@ mod tests {
         };
         assert_eq!(result.is_error, Some(true), "it is still a failure");
 
-        let structured = result.structured_content.expect("structured payload");
+        let structured = failure_payload(&result).expect("the fields under `_meta`");
         assert_eq!(
             structured.get("error").and_then(|v| v.as_str()),
             Some("portal_unavailable")
@@ -541,17 +594,82 @@ mod tests {
         );
         assert!(structured.get("suggestion").is_some());
 
-        // And the same text is in `content` for clients that ignore
-        // structured_content.
-        assert!(!result.content.is_empty());
+        // And the same fields are in `content`, as the text every client shows
+        // the model.
+        let text = result
+            .content
+            .iter()
+            .find_map(|c| c.as_text().map(|t| t.text.clone()))
+            .expect("a text block");
+        let parsed: serde_json::Value = serde_json::from_str(&text).expect("the text is JSON");
+        assert_eq!(parsed.as_object(), Some(structured));
+    }
+
+    /// MCP-05: every tool here declares an output schema, and an error payload
+    /// matches none of them. A client that validates an error's structured content
+    /// against the schema — Cursor does — replaces the failure with its own
+    /// complaint, and the model never learns what went wrong.
+    #[test]
+    fn a_tool_error_carries_no_structured_content() {
+        for (kind, is_protocol) in EXPECTED {
+            if *is_protocol {
+                continue;
+            }
+            let response = ToolFailure::new(*kind, "boom")
+                .suggesting("try this")
+                .into_tool_response()
+                .expect("a tool error");
+            let CallToolResponse::Complete(result) = response else {
+                panic!("expected a completed result");
+            };
+            assert!(
+                result.structured_content.is_none(),
+                "{} put its error payload where an output schema is checked",
+                kind.as_str()
+            );
+            assert_eq!(result.is_error, Some(true));
+            assert_eq!(
+                failure_payload(&result)
+                    .and_then(|p| p.get("error"))
+                    .and_then(|v| v.as_str()),
+                Some(kind.as_str())
+            );
+        }
+    }
+
+    /// MCP-06: a refused argument used to be a JSON-RPC `-32602`, which carries a
+    /// message and nothing else — so the remedy eight sites wrote with `.suggesting`
+    /// never left the process, and many clients do not show the model the message
+    /// either. It is a tool error now, remedy included, and not retryable as it is.
+    #[test]
+    fn a_refused_argument_reaches_the_model_with_its_remedy() {
+        let response = ToolFailure::invalid_arguments("`Tunis` matches two stations")
+            .suggesting("Did you mean one of: Tunis-Carthage, Tunis-Manar?")
+            .into_tool_response()
+            .expect("a refused argument is the model's to fix, so it is a tool error");
+        let CallToolResponse::Complete(result) = response else {
+            panic!("expected a completed result");
+        };
+        assert_eq!(result.is_error, Some(true));
+        let text = result
+            .content
+            .iter()
+            .find_map(|c| c.as_text().map(|t| t.text.clone()))
+            .expect("a text block");
+        assert!(text.contains("Did you mean one of"), "{text}");
+        assert!(text.contains("invalid_arguments"), "{text}");
+        let payload = failure_payload(&result).expect("fields");
+        assert_eq!(
+            payload.get("retryable").and_then(|v| v.as_bool()),
+            Some(false),
+            "the identical call will be refused again"
+        );
     }
 
     #[test]
-    fn malformed_arguments_stay_a_protocol_error() {
-        let err = ToolFailure::invalid_arguments("`rows` must be a positive integer")
-            .into_tool_response()
-            .expect_err("bad arguments are the protocol's problem");
-        assert_eq!(err.code, rmcp::model::ErrorCode::INVALID_PARAMS);
+    fn a_success_has_no_failure_payload() {
+        let ok = CallToolResult::success(vec![ContentBlock::text("fine")]);
+        assert!(failure_payload(&ok).is_none());
     }
 
     #[test]
@@ -572,7 +690,7 @@ mod tests {
         let CallToolResponse::Complete(result) = response else {
             panic!("expected a completed result");
         };
-        let structured = result.structured_content.unwrap();
+        let structured = failure_payload(&result).unwrap();
         assert!(
             structured.get("suggestion").is_none(),
             "an empty platitude costs context and teaches nothing"

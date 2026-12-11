@@ -1138,7 +1138,7 @@ pub(crate) mod tests {
         let tn_mcp_common::rmcp::model::CallToolResponse::Complete(result) = response else {
             unreachable!("tool errors complete")
         };
-        result.structured_content.and_then(|v| {
+        tn_mcp_common::failure_payload(&result).and_then(|v| {
             v.get("suggestion")
                 .and_then(|s| s.as_str())
                 .map(str::to_owned)
@@ -1190,7 +1190,10 @@ pub(crate) mod tests {
         let reg = registry(&[(PortalId::Agridata, true)]);
         let err = reg.client(PortalId::Transport).await.unwrap_err();
         assert_eq!(err.kind(), ToolErrorKind::InvalidArguments);
-        assert!(err.kind().is_protocol_error());
+        assert!(
+            !err.kind().is_protocol_error(),
+            "the model can fix this by naming a portal this binary serves, so it is told"
+        );
     }
 
     #[test]

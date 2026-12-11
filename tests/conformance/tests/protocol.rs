@@ -132,6 +132,62 @@ async fn every_tool_description_helps_a_model_choose() {
     }
 }
 
+// -------------------------------------------------------------- annotations
+
+/// Every tool has a human title and says it only reads.
+///
+/// A client that is told nothing must assume the worst: the specification's
+/// defaults are `readOnlyHint: false` and `destructiveHint: true`, so a family
+/// whose whole claim is safe, read-only access was presented as thirty-five
+/// tools that might delete something, each behind an approval prompt, under a
+/// snake_case name (MCP-04, TOOL-13).
+///
+/// Each tool declares its annotations in its own `#[tool]` rather than inheriting
+/// them from a default, and this asserts every one: a tool that writes would
+/// have to say so, and fail here until someone decides what it should claim.
+/// `read_only.rs` checks the behaviour; this checks what is advertised about it.
+#[tokio::test]
+async fn every_tool_is_annotated_read_only_and_titled() {
+    for surface in surfaces().await {
+        let mut titles = std::collections::BTreeSet::new();
+        for tool in &surface.tools {
+            let at = format!("{} / {}", surface.server, tool.name);
+            let title = tool
+                .title
+                .as_deref()
+                .unwrap_or_else(|| panic!("{at} has no title"));
+            assert!(
+                !title.trim().is_empty() && title != tool.name.as_ref(),
+                "{at}: the title must be words a person reads, not the name again: {title:?}"
+            );
+            assert!(
+                titles.insert(title.to_owned()),
+                "{at}: two tools on one server share the title {title:?}"
+            );
+            let annotations = tool
+                .annotations
+                .as_ref()
+                .unwrap_or_else(|| panic!("{at} has no annotations"));
+            assert_eq!(annotations.read_only_hint, Some(true), "{at}: readOnlyHint");
+            assert_eq!(
+                annotations.destructive_hint,
+                Some(false),
+                "{at}: destructiveHint defaults to true when absent"
+            );
+            assert_eq!(
+                annotations.idempotent_hint,
+                Some(true),
+                "{at}: idempotentHint"
+            );
+            assert_eq!(
+                annotations.open_world_hint,
+                Some(true),
+                "{at}: openWorldHint — every tool reads a government portal"
+            );
+        }
+    }
+}
+
 // ------------------------------------------------------------------ schemas
 
 #[tokio::test]

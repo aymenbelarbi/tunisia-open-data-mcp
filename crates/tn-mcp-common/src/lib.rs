@@ -65,6 +65,7 @@ pub mod id;
 pub mod instrument;
 pub mod portable;
 pub mod progress;
+pub mod surface;
 
 mod envelope;
 mod identity;
@@ -74,11 +75,14 @@ mod window;
 pub use blocking::{off_the_workers, off_the_workers_keeping};
 pub use discovery::{DocumentMetadata, FetchedDocument, SearchHit, SearchHits};
 pub use envelope::{Caveat, Provenance, ResultEnvelope, truncate};
-pub use error::{ToolErrorKind, ToolFailure, cache_key, describe_with_causes};
+pub use error::{
+    ERROR_META_KEY, ToolErrorKind, ToolFailure, cache_key, describe_with_causes, failure_payload,
+};
 pub use id::{DocumentId, DocumentKind};
 pub use identity::ServerIdentity;
 pub use instrument::{Pacing, TOOL_DEADLINE, dispatch, dispatch_paced, dispatch_within};
 pub use portable::portable;
+pub use surface::{SURFACE_TTL_MS, advertised, discovery, tool_list};
 pub use text::{accent_variants, fold, text_caveats};
 pub use window::{Window, documented, next_offset};
 

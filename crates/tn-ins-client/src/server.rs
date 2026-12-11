@@ -455,6 +455,13 @@ impl InsMcpServer {
     /// List the statistical cubes.
     #[tool(
         name = "list_ins_cubes",
+        title = "List INS statistics cubes",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "List the 78 statistical cubes published by Tunisia's National Institute of \
             Statistics, with what each one covers. Start here, then use describe_ins_cube for a \
             cube's dimensions and search_ins_indicators to find a specific indicator's key."
@@ -497,6 +504,13 @@ impl InsMcpServer {
     /// Describe one cube.
     #[tool(
         name = "describe_ins_cube",
+        title = "Describe an INS cube",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Describe one INS cube: its dimensions, what each dimension is for, and what \
             can currently be retrieved from it. Accepts a cube id from list_ins_cubes; an unknown id \
             returns suggestions rather than an arbitrary near match."
@@ -538,6 +552,13 @@ impl InsMcpServer {
     /// Search a dimension for an indicator.
     #[tool(
         name = "search_ins_indicators",
+        title = "Search INS indicators",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Search an INS cube's indicator dictionary by name, ignoring accents. Returns \
             each hit with its numeric key, its full path through the indicator tree — names repeat \
             across branches, so the path is what identifies it — and the source attribution the \
@@ -628,6 +649,13 @@ impl InsMcpServer {
     /// Return the actual numbers.
     #[tool(
         name = "get_ins_observations",
+        title = "Get INS observations",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Fetch observation values for one or more INS indicators, optionally narrowed \
             to a region and a range of years. Get the indicator key from search_ins_indicators \
             first. An empty result is never ambiguous: it reports either that data exists outside \
@@ -949,6 +977,13 @@ impl InsMcpServer {
     /// for a caller that wants it and knows what it costs.
     #[tool(
         name = "search",
+        title = "Search INS statistics",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Search Tunisia's national statistics cubes by name. Returns documents with \
             ids that `fetch` reads. Generic entry point, for clients that can only call `search` and \
             `fetch`. Prefer `search_ins_indicators` to find a specific measure, and \
@@ -999,6 +1034,13 @@ impl InsMcpServer {
     /// Read one cube named by a `search` id.
     #[tool(
         name = "fetch",
+        title = "Fetch an INS statistics cube",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Read one cube returned by `search`: what it measures and the dimensions it is \
             indexed by. Takes an `id` from a `search` result, copied exactly — cube ids are \
             case-sensitive. Use `get_ins_observations` to read the values themselves."
@@ -1192,27 +1234,21 @@ fn to_failure(error: InsError) -> ToolFailure {
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for InsMcpServer {
     /// Defined by hand so a client is served the same schemas the conformance
-    /// suite checks.
+    /// suite checks, with cache hints that say the list never changes.
     ///
     /// `#[tool_handler]` would generate `self.tool_router.list_all()` — the raw
     /// `schemars` output, with the `$ref` and `oneOf` that several clients
-    /// cannot read. `tool_router_surface` is that output through
-    /// `tn_mcp_common::portable`, and routing both here and the conformance
-    /// suite through it is what stops the guard certifying one surface while
+    /// cannot read, and no `ttlMs` or `cacheScope`. `tn_mcp_common::tool_list`
+    /// is that output through `tn_mcp_common::advertised`, cacheable by anyone
+    /// for an hour, and `tool_router_surface` goes through the same function:
+    /// that is what stops the conformance suite certifying one surface while
     /// clients receive another.
     async fn list_tools(
         &self,
         _request: Option<rmcp::model::PaginatedRequestParams>,
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
-        Ok(rmcp::model::ListToolsResult {
-            result_type: Some(rmcp::model::ResultType::COMPLETE),
-            tools: self.tool_router_surface(),
-            meta: None,
-            next_cursor: None,
-            ttl_ms: None,
-            cache_scope: None,
-        })
+        Ok(tn_mcp_common::tool_list(self.tool_router.list_all()))
     }
 
     /// The same treatment for a single tool, which some clients fetch instead
@@ -1221,7 +1257,22 @@ impl ServerHandler for InsMcpServer {
         self.tool_router
             .get(name)
             .cloned()
-            .map(tn_mcp_common::portable)
+            .map(tn_mcp_common::advertised)
+    }
+
+    /// `server/discover`, with the same cache hints as `tools/list`.
+    ///
+    /// The SDK's default answers with `ttlMs: 0` and `cacheScope: private`,
+    /// which makes every modern client discover again on every connection,
+    /// for a result that cannot change while this process runs (MCP-20).
+    async fn discover(
+        &self,
+        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::DiscoverResult, rmcp::ErrorData> {
+        Ok(tn_mcp_common::discovery(
+            self.supported_protocol_versions(),
+            self.get_info(),
+        ))
     }
 
     fn get_info(&self) -> ServerConfig {
@@ -1257,15 +1308,11 @@ impl InsMcpServer {
     /// more surface to keep in step, not less.
     #[must_use]
     pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
-        // Through `portable`, so this and the wire cannot disagree. The
-        // conformance suite reads *this*; a client reads `list_tools`. Flatten
-        // in only one of them and the guard certifies a surface nobody is
-        // served — which is the shape of defect this repository keeps finding.
-        self.tool_router
-            .list_all()
-            .into_iter()
-            .map(tn_mcp_common::portable)
-            .collect()
+        // Through `tool_list`, so this and the wire cannot disagree. The
+        // conformance suite reads *this*; a client reads `list_tools`. Shape
+        // only one of them and the guard certifies a surface nobody is served
+        // — which is the shape of defect this repository keeps finding.
+        tn_mcp_common::tool_list(self.tool_router.list_all()).tools
     }
 }
 

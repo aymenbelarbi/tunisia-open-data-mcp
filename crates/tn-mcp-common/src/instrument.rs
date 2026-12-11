@@ -307,9 +307,7 @@ fn described(result: &Result<CallToolResponse, ErrorData>) -> (String, String) {
         ),
         Ok(CallToolResponse::Complete(complete)) => {
             let field = |name: &str| {
-                complete
-                    .structured_content
-                    .as_ref()
+                crate::error::failure_payload(complete)
                     .and_then(|payload| payload.get(name))
                     .and_then(serde_json::Value::as_str)
                     .map(str::to_owned)
@@ -618,9 +616,11 @@ mod tests {
         let CallToolResponse::Complete(complete) = refused.expect("a tool error is `Ok`") else {
             panic!("expected a completed result");
         };
-        let payload = complete
-            .structured_content
-            .expect("the failure is structured");
+        let payload = serde_json::Value::Object(
+            crate::error::failure_payload(&complete)
+                .expect("the failure is structured")
+                .clone(),
+        );
         let field = |name: &str| -> String {
             payload
                 .get(name)

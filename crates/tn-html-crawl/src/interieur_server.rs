@@ -402,15 +402,11 @@ impl InterieurMcpServer {
     /// more surface to keep in step, not less.
     #[must_use]
     pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
-        // Through `portable`, so this and the wire cannot disagree. The
-        // conformance suite reads *this*; a client reads `list_tools`. Flatten
-        // in only one of them and the guard certifies a surface nobody is
-        // served — which is the shape of defect this repository keeps finding.
-        self.tool_router
-            .list_all()
-            .into_iter()
-            .map(tn_mcp_common::portable)
-            .collect()
+        // Through `tool_list`, so this and the wire cannot disagree. The
+        // conformance suite reads *this*; a client reads `list_tools`. Shape
+        // only one of them and the guard certifies a surface nobody is served
+        // — which is the shape of defect this repository keeps finding.
+        tn_mcp_common::tool_list(self.tool_router.list_all()).tools
     }
 
     // ----------------------------------------- the deep-research two-tool door
@@ -418,6 +414,13 @@ impl InterieurMcpServer {
     /// Search the crawled catalogue.
     #[tool(
         name = "search",
+        title = "Search interior ministry data",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Search the Tunisian interior ministry's open-data catalogue by free text over \
             dataset titles, categories and producers. Returns documents with ids that `fetch` reads. \
             Generic entry point, for clients that can only call `search` and `fetch`. Prefer \
@@ -488,6 +491,13 @@ impl InterieurMcpServer {
     /// Read one dataset named by a `search` id.
     #[tool(
         name = "fetch",
+        title = "Fetch an interior ministry dataset",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Read one dataset returned by `search`. Takes an `id` from a `search` result, \
             copied exactly. An id that was guessed rather than copied is refused: this portal \
             answers an unknown address with HTTP 200 and its home page, so a guess would otherwise \
@@ -677,6 +687,13 @@ impl InterieurMcpServer {
     /// Search the catalogue.
     #[tool(
         name = "search_interior_datasets",
+        title = "Search interior ministry datasets",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Search the 210 datasets published by Tunisia's Ministry of the Interior: road \
             safety, administrative divisions, municipal and regional figures. Filters on title, \
             type, category and producing directorate, all in French. Most of this catalogue dates \
@@ -791,6 +808,13 @@ impl InterieurMcpServer {
     /// The administrative hierarchy, with the portal's own contradictions.
     #[tool(
         name = "get_administrative_divisions",
+        title = "Get administrative divisions",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Tunisia's administrative hierarchy from the interior ministry's own \
             datasets: all 24 governorates with their delegation counts, imada (territorial \
             sector) counts, delegation names, and capital coordinates. The portal publishes two \
@@ -1052,6 +1076,13 @@ impl InterieurMcpServer {
     /// Read one dataset.
     #[tool(
         name = "get_interior_dataset",
+        title = "Get an interior ministry dataset",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Read one interior-ministry dataset by slug: its metadata and its data tables, \
             returned with the column names exactly as the portal publishes them. Every dataset has \
             its own schema, so nothing is renamed or normalised. A slug the portal does not know is \
@@ -1388,27 +1419,21 @@ fn distinct(
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for InterieurMcpServer {
     /// Defined by hand so a client is served the same schemas the conformance
-    /// suite checks.
+    /// suite checks, with cache hints that say the list never changes.
     ///
     /// `#[tool_handler]` would generate `self.tool_router.list_all()` — the raw
     /// `schemars` output, with the `$ref` and `oneOf` that several clients
-    /// cannot read. `tool_router_surface` is that output through
-    /// `tn_mcp_common::portable`, and routing both here and the conformance
-    /// suite through it is what stops the guard certifying one surface while
+    /// cannot read, and no `ttlMs` or `cacheScope`. `tn_mcp_common::tool_list`
+    /// is that output through `tn_mcp_common::advertised`, cacheable by anyone
+    /// for an hour, and `tool_router_surface` goes through the same function:
+    /// that is what stops the conformance suite certifying one surface while
     /// clients receive another.
     async fn list_tools(
         &self,
         _request: Option<rmcp::model::PaginatedRequestParams>,
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
-        Ok(rmcp::model::ListToolsResult {
-            result_type: Some(rmcp::model::ResultType::COMPLETE),
-            tools: self.tool_router_surface(),
-            meta: None,
-            next_cursor: None,
-            ttl_ms: None,
-            cache_scope: None,
-        })
+        Ok(tn_mcp_common::tool_list(self.tool_router.list_all()))
     }
 
     /// The same treatment for a single tool, which some clients fetch instead
@@ -1417,7 +1442,22 @@ impl ServerHandler for InterieurMcpServer {
         self.tool_router
             .get(name)
             .cloned()
-            .map(tn_mcp_common::portable)
+            .map(tn_mcp_common::advertised)
+    }
+
+    /// `server/discover`, with the same cache hints as `tools/list`.
+    ///
+    /// The SDK's default answers with `ttlMs: 0` and `cacheScope: private`,
+    /// which makes every modern client discover again on every connection,
+    /// for a result that cannot change while this process runs (MCP-20).
+    async fn discover(
+        &self,
+        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::DiscoverResult, rmcp::ErrorData> {
+        Ok(tn_mcp_common::discovery(
+            self.supported_protocol_versions(),
+            self.get_info(),
+        ))
     }
 
     fn get_info(&self) -> ServerConfig {

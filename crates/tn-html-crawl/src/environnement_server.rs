@@ -225,6 +225,13 @@ impl EnvironnementMcpServer {
     /// List the published inventories.
     #[tool(
         name = "list_environment_inventories",
+        title = "List environment inventories",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "List the seven data inventories published by Tunisia's Ministry of \
             Environment, one per agency (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Each is a \
             spreadsheet cataloguing what data that agency holds. Returns an error rather than an \
@@ -280,6 +287,13 @@ impl EnvironnementMcpServer {
     /// Read one inventory's rows.
     #[tool(
         name = "read_environment_inventory",
+        title = "Read an environment inventory",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Download and parse one agency's inventory spreadsheet, returning typed rows. \
             Column types are inferred from the data rather than declared, and an uncertain header \
             row is flagged rather than presented as tidy."
@@ -407,6 +421,13 @@ impl EnvironnementMcpServer {
     /// Search the discovered inventories.
     #[tool(
         name = "search",
+        title = "Search environment inventories",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Search the Tunisian environment ministry's published data inventories by \
             agency name or file name. Returns documents with ids that `fetch` reads. Generic entry \
             point, for clients that can only call `search` and `fetch`. Prefer \
@@ -462,6 +483,13 @@ impl EnvironnementMcpServer {
     /// Read one inventory named by a `search` id.
     #[tool(
         name = "fetch",
+        title = "Fetch an environment inventory",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        ),
         description = "Read one inventory returned by `search`. Takes an `id` from a `search` \
             result, copied exactly. An id that was guessed rather than copied is refused rather than \
             resolved against the wrong workbook."
@@ -606,27 +634,21 @@ const FINDING_A_SLUG: &str = "Check the slug against the catalogue listing.";
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for EnvironnementMcpServer {
     /// Defined by hand so a client is served the same schemas the conformance
-    /// suite checks.
+    /// suite checks, with cache hints that say the list never changes.
     ///
     /// `#[tool_handler]` would generate `self.tool_router.list_all()` — the raw
     /// `schemars` output, with the `$ref` and `oneOf` that several clients
-    /// cannot read. `tool_router_surface` is that output through
-    /// `tn_mcp_common::portable`, and routing both here and the conformance
-    /// suite through it is what stops the guard certifying one surface while
+    /// cannot read, and no `ttlMs` or `cacheScope`. `tn_mcp_common::tool_list`
+    /// is that output through `tn_mcp_common::advertised`, cacheable by anyone
+    /// for an hour, and `tool_router_surface` goes through the same function:
+    /// that is what stops the conformance suite certifying one surface while
     /// clients receive another.
     async fn list_tools(
         &self,
         _request: Option<rmcp::model::PaginatedRequestParams>,
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
-        Ok(rmcp::model::ListToolsResult {
-            result_type: Some(rmcp::model::ResultType::COMPLETE),
-            tools: self.tool_router_surface(),
-            meta: None,
-            next_cursor: None,
-            ttl_ms: None,
-            cache_scope: None,
-        })
+        Ok(tn_mcp_common::tool_list(self.tool_router.list_all()))
     }
 
     /// The same treatment for a single tool, which some clients fetch instead
@@ -635,7 +657,22 @@ impl ServerHandler for EnvironnementMcpServer {
         self.tool_router
             .get(name)
             .cloned()
-            .map(tn_mcp_common::portable)
+            .map(tn_mcp_common::advertised)
+    }
+
+    /// `server/discover`, with the same cache hints as `tools/list`.
+    ///
+    /// The SDK's default answers with `ttlMs: 0` and `cacheScope: private`,
+    /// which makes every modern client discover again on every connection,
+    /// for a result that cannot change while this process runs (MCP-20).
+    async fn discover(
+        &self,
+        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::DiscoverResult, rmcp::ErrorData> {
+        Ok(tn_mcp_common::discovery(
+            self.supported_protocol_versions(),
+            self.get_info(),
+        ))
     }
 
     fn get_info(&self) -> ServerConfig {
@@ -677,15 +714,11 @@ impl EnvironnementMcpServer {
     /// more surface to keep in step, not less.
     #[must_use]
     pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
-        // Through `portable`, so this and the wire cannot disagree. The
-        // conformance suite reads *this*; a client reads `list_tools`. Flatten
-        // in only one of them and the guard certifies a surface nobody is
-        // served — which is the shape of defect this repository keeps finding.
-        self.tool_router
-            .list_all()
-            .into_iter()
-            .map(tn_mcp_common::portable)
-            .collect()
+        // Through `tool_list`, so this and the wire cannot disagree. The
+        // conformance suite reads *this*; a client reads `list_tools`. Shape
+        // only one of them and the guard certifies a surface nobody is served
+        // — which is the shape of defect this repository keeps finding.
+        tn_mcp_common::tool_list(self.tool_router.list_all()).tools
     }
 }
 
