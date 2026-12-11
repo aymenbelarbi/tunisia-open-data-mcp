@@ -251,22 +251,22 @@ impl Divisions {
         vec![
             (
                 "secteurs-territoriaux-par-gouvernorat-et-delegation",
-                "imadas by delegation — 2,085 names across 274 delegation rows. Published only \
+                "imadas by delegation — 2,085 names across 274 delegation rows on 2026-08-17. Published only \
                  in Arabic; `get_interior_dataset` reads it and says so, and its column names \
                  come back in Arabic",
             ),
             (
                 "annuaire-des-municipalites",
-                "every municipality with address, telephone and fax — 262 rows, in Arabic",
+                "every municipality with address, telephone and fax — 262 rows on 2026-08-17, in Arabic",
             ),
             (
                 "liste-des-arrondissements-municipaux-octobre-2014",
-                "municipal arrondissements — 140 rows, in Arabic, October 2014",
+                "municipal arrondissements — 140 rows on 2026-08-17, in Arabic, October 2014",
             ),
             (
                 "evolution-du-nombre-de-communes",
-                "communes and circonscriptions per year, 2008-2012 — note its 264 counts \
-                 communes, not delegations",
+                "communes and circonscriptions per year, 2008-2012 — note its 264, read on \
+                 2026-08-17, counts communes, not delegations",
             ),
         ]
     }

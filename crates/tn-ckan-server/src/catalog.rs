@@ -86,6 +86,10 @@ const SPARSE_COVERAGE: &[(&str, u32, u32)] = &[
     ("temporal_frequency", 630, 2_897),
 ];
 
+/// When [`SPARSE_COVERAGE`] was measured (`RECON-2026-08.md` § 2.3b), stated in the
+/// caveat so the model does not read it as today's figure (TOOL-10 review, DOCS-06).
+const SPARSE_MEASURED: &str = "2026-08-01";
+
 /// Arguments to `search_tunisian_open_data`.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 pub struct SearchArgs {
@@ -327,9 +331,10 @@ fn build_filters(args: &SearchArgs) -> Result<(Vec<String>, Vec<Caveat>), ToolFa
             // relabelled. See `SPARSE_COVERAGE`.
             let detail = if searching == PortalId::DataGovTn {
                 format!(
-                    "filtering on `{field}` restricts the search to the {carrying} of \
-                     {total} datasets that declare it ({:.1}% of the national catalog); \
-                     datasets that simply omit the field are excluded, not absent",
+                    "filtering on `{field}` restricts the search to the datasets that \
+                     declare it: {carrying} of {total} on {SPARSE_MEASURED} ({:.1}% of the \
+                     national catalog); datasets that simply omit the field are excluded, \
+                     not absent",
                     f64::from(*carrying) * 100.0 / f64::from(*total)
                 )
             } else {
@@ -337,7 +342,8 @@ fn build_filters(args: &SearchArgs) -> Result<(Vec<String>, Vec<Caveat>), ToolFa
                     "filtering on `{field}` excludes every dataset that simply omits the \
                      field, which is not the same as having no value for it. How sparse \
                      `{field}` is on this portal has not been measured — the figure this \
-                     project holds ({carrying} of {total}) is the national catalog's, and \
+                     project holds ({carrying} of {total} on {SPARSE_MEASURED}) is the \
+                     national catalog's, and \
                      is not a claim about {}",
                     searching.as_str()
                 )
@@ -1109,7 +1115,7 @@ mod tests {
         let Caveat::PartialCoverage { detail } = &caveats[0] else {
             panic!("expected partial coverage, got {:?}", caveats[0]);
         };
-        assert!(detail.contains("53 of 2897"), "{detail}");
+        assert!(detail.contains("53 of 2897 on 2026-08-01"), "{detail}");
         assert!(detail.contains("excluded, not absent"), "{detail}");
     }
 

@@ -485,8 +485,9 @@ impl CkanMcpServer {
         description = "Find the agriculture portal's queryable tables on agricultural \
             cooperatives — SMSA, Sociétés Mutuelles de Services Agricoles — returning each \
             table's real columns and row count so you can read the right one with \
-            query_tabular_dataset. Searches the word the portal actually uses: `cooperative` \
-            finds one dataset where the subject has sixteen, because they are titled `mutuelle`. \
+            query_tabular_dataset. Searches the word the portal actually uses: on 2026-08-17, \
+            `cooperative` found one dataset where the subject had sixteen, because they are \
+            titled `mutuelle`. \
             Coverage is regional rather than national: on 2026-08-17, 13 of Tunisia's 24 \
             governorates published a cooperative dataset and the rest none, and the tables actually returned \
             are a smaller subset again — only those keyed by a period and an area — so a total \

@@ -30,6 +30,31 @@ covers the seven about citations; the rest follow in their own entries.
 - **Held by** the routed citation test and the live climate assertion, each proved by
   restoring the old citation.
 
+### Fixed — from the same review: figures the date check could not see (M12 #74)
+
+`dated_figures.rs` counted a number as a measurement only when a known noun followed
+it, so "78 when counted", "210 when counted", "264 against 274" and "220 on the national
+catalog" were never checked: removing their dates left it green. It read `2013-2015` as
+a month. Words were invisible, so "the subject has sixteen" went out undated. And
+`list_portals`' notes, the sparse-filter caveat and the divisions tool's `deeper_levels`
+stated figures nothing scanned (TEST-01, TEST-03, TEST-04, CORR-10, DOCS-04 to DOCS-06).
+
+- **Any number is a measurement unless shown otherwise:** a limit or default, a year, an
+  HTTP status, a list marker, the 24 governorates, or a count of the resources a tool
+  pins. Percentages, `N of M`, `N out of M` and `N/M` are found, and so are number words
+  that count what a portal publishes or what it "has" or "found".
+- **Every figure found is pinned**, 30 of them, so one the scanner stops seeing fails the
+  test, where a floor of 10 let three of 13 vanish.
+- **A date is a month from 01 to 12**, not followed by another digit, so `2013-2015` and
+  `2015-16` are not dates.
+- **Dated:** the cooperative subject's sixteen datasets (2026-08-17), INS's 31 regions
+  (2026-08-20), the national catalog's format counts in `list_portals` (2026-08-01), the
+  sparse-filter caveat's coverage (2026-08-01), and the row counts in `deeper_levels`
+  (2026-08-17). The scanner now also reads the `list_portals` notes and `deeper_levels`.
+- **Held by** a self-test case for every phrasing the review named, and proved by
+  removing a date from each kind of text and by restoring the old rule and the old
+  month check: each fails.
+
 ### Fixed — interior datasets can be searched in Arabic (TOOL-18, M12 #74)
 
 `search_interior_datasets` refused any Arabic query, because its index held only the
@@ -163,7 +188,7 @@ cited nothing. A citation identical for every record names the portal, not the s
   interior search test, an assertion on the INS fetch, and `deep_research_live`, which now
   fails when two hits share a URL.
 
-### Fixed — every figure the model reads says when it was measured (TOOL-10, M12 #74)
+### Fixed — every figure a server's own text states says when it was measured (TOOL-10, M12 #74)
 
 The servers' text quoted measurements with no date: "only 3.7% of the national catalog",
 "10,902 stops", "78 statistical cubes", "210 datasets", "28 of 29 sampled". Four months
@@ -184,9 +209,8 @@ with its dataset counts, although the profile behind it held each count's date.
 - **The PDF figure is the newer sample:** 23 of 35 national-catalog PDFs had a text layer
   on 2026-12-07, where the description still gave August's 28 of 29.
 - **`dated_figures.rs` keeps it so.** Every sentence any server shows the model that
-  states a percentage, a sample (`N of M`) or a count of what a portal publishes must
-  carry a `YYYY-MM` date. Limits, defaults and geography are not measurements, and a
-  self-test holds the scanner to that.
+  states a figure must carry a `YYYY-MM` date. As first written it missed most of the
+  figures above; the review entry above says how it now finds them.
 
 Not done: a live count beside the recorded one, which would cost one more request per
 portal at every check, when one search already gives it.

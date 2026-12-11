@@ -226,7 +226,7 @@ impl PortalProfile {
                 },
                 notes: "The largest catalog, and it harvests the sector portals — so it \
                         usually holds a copy of what the others publish. Most resources are \
-                        files (XLSX 1212, CSV 1203, XLS 492, PDF 419) rather than queryable \
+                        files (XLSX 1212, CSV 1203, XLS 492, PDF 419 on 2026-08-01) rather than queryable \
                         tables.",
             },
             PortalId::Agridata => Self {

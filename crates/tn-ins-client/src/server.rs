@@ -213,7 +213,7 @@ pub struct ObservationArgs {
     /// constraint, and what the portal does with that is per-cube. Measured 2026-08-20:
     /// on `C_NSO` the answer comes back with `RDS_DICT_REGIONS_NSO: "0"` — Tunisie, the
     /// national total, exactly as the old wording here promised. On `OBJ6943049` the same
-    /// omission returns **all 31 regions**. This said "Omit for the national total"
+    /// omission returned **all 31 regions** on 2026-08-20. This said "Omit for the national total"
     /// flatly, and for the second cube that was a wrong instruction, not an imprecise
     /// one.
     ///
