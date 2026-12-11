@@ -1,0 +1,8 @@
+# R1 — MCP protocol and ecosystem facts
+
+Status: IN PROGRESS (file created at start of run; sections are filled as each sub-topic is finished).
+Audit commit: `ce34489844a60e6f81ae974727da98f8d1a5994b`. Retrieval date for all external sources: 2026-12-11.
+
+Claim labels used throughout: **REPO-VERIFIED** (path:line), **SOURCE-VERIFIED** (URL + retrieval date + section),
+**UNVERIFIED** (reason given), **INTERPRETATION** (the researcher's reading, not a source statement).
+

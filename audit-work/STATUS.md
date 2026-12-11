@@ -28,6 +28,7 @@ A later instruction added: keep everything on record so a session limit loses no
 | Audit commit | `ce34489844a60e6f81ae974727da98f8d1a5994b` |
 | Working branch | `claude/focused-ramanujan-clqlul` |
 | Tracking issue | #94 |
+| Draft pull request | #95 |
 | Scratchpad (live working copy) | `/tmp/claude-0/s/915362962993/scratchpad/audit/` |
 | This copy | `audit-work/` on the working branch, written by `tools/checkpoint.sh` |
 
@@ -136,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-11 19:25 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-11 19:26 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -144,7 +145,7 @@ _Derived from the files on 2026-12-11 19:25 UTC by `tools/status.py`._
 | U02 | missing | missing | missing |
 | U03 | missing | missing | missing |
 | U04 | missing | missing | missing |
-| U05 | missing | missing | missing |
+| U05 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
 | U06 | missing | missing | missing |
 | U07 | missing | missing | missing |
 | U08 | missing | missing | missing |
@@ -161,7 +162,7 @@ _Derived from the files on 2026-12-11 19:25 UTC by `tools/status.py`._
 
 | Research note | State |
 |---|---|
-| R1 | missing |
+| R1 | partial (474 chars, no completion marker) |
 | R2 | missing |
 | R3 | missing |
 | R4 | missing |
@@ -192,3 +193,10 @@ Synthesis files: (none yet)
   the same code), every agent saves as it goes and continues from a partial file, completion
   is marked explicitly, and the sweeps now start from the unit maps. Wrote `status.py`,
   `checkpoint.sh` and `restore.sh`.
+- **19:40** — First checkpoint pushed (`93f9ed9`). Opened draft pull request #95 and
+  subscribed to its activity. Relaunched wave 1 as three workflows: unit analysis for U01,
+  U05, U09, U02, U03, U04, U13 (run `wf_0644869b-cd4`); unit analysis for U10, U06, U07, U08,
+  U11, U12 (run `wf_3ac138de-6e7`); research R1 to R4 (run `wf_3df186b0-e72`). Two agents run
+  at a time in each. A background job (`tools/autocheckpoint.sh`) checkpoints the scratchpad
+  to the branch every eight minutes when something changed. The sweeps X1 to X5 start once
+  the unit maps exist.

@@ -1,0 +1,29 @@
+# U05 — Shared HTTP client (`crates/tn-http`, `fixtures/tls`, `fixtures/portals`)
+
+Audit commit `ce34489844a60e6f81ae974727da98f8d1a5994b`. Status: IN PROGRESS (skeleton; sections filled as files are read).
+
+## 1. Purpose and ownership
+
+## 2. Public surface
+
+## 3. Execution traces
+
+## 4. Data model and semantics
+
+## 5. State and resource control
+
+## 6. Failure semantics
+
+## 7. Security-relevant behaviour
+
+## 8. Observability and performance hooks
+
+## 9. Configuration
+
+## 10. Tests
+
+## 11. Tunisia-specific handling
+
+## 12. Stubs, dead code, duplication, implicit contracts, hidden coupling, doc-vs-code contradictions
+
+## 13. Open unknowns
