@@ -2,6 +2,51 @@
 
 ## Unreleased
 
+### Fixed — paging that reads every item once, harvest caveats that are true, and dated maps that cannot lie (review of the second M12 batch, #74)
+
+An adversarial review of TOOL-15, 19, 20, 25, 26 and DOC-10 confirmed 73 findings and refuted 6.
+This entry covers the paging, statistics-series, harvest, map-date and PDF ones. Each fix has a
+test that fails when the fix is reverted.
+
+- **An `offset` past the end is refused**, naming how many items there are, on every tool that
+  pages. It returned an empty success, which `get_ins_observations` had promised never to do;
+  `read_pdf_resource` already refused the same mistake. One rule in
+  `tn_mcp_common::check_offset`, used by `page` and the INS series pager.
+- **A listing sorts the same way on every call.** Places break ties on every field, taxi lines
+  are sorted (they were not), and climate readings break ties on unit and value. Two stops
+  with the same name kept the portal's order, so a page boundary between them could show one
+  twice and the other never. A later page from a call that could not read every resource
+  says so: its items may have shifted since the previous page.
+- **The three agriculture tools page over resources, not over found tables.** Each call reads
+  at most 25 schemas and `limit` reaches 25, so no `offset` could get past the 25th resource.
+  Now `offset` is a position in a fixed-order list of resources, and following `next_offset`
+  reaches all of them (tested over 32).
+- **Statistics series:** values are ordered by (year, month), not as text, so `10.2014` no
+  longer sorts before `2.2014`; a series with a label that is not a date keeps the portal's
+  order. `NaN` and `inf` are kept as `raw_value` instead of becoming `null` with no text.
+  Paging across several series of unequal length is tested.
+- **The harvest caveat:** a copy from openculture or agridata whose page gives no id names
+  that portal, rather than calling it one this server does not read. The Arabic page is read
+  when the French one is not a URL. A trailing slash no longer loses the id. Only a host of
+  letters, digits, dots and hyphens is quoted, and the id must be a real UUID. The follow-up
+  call is offered only for a portal the server serves, so the national-catalogue-only binary
+  points to `tn-opendata-mcp` instead. A sector portal's dataset is never called "the national
+  catalog's copy".
+- **Map dates:** a `validated` date after today is said to be one rather than read as fresh.
+  The 30-day threshold is tested at 30 and 31 days. `stamp-resource-map.sh` refuses a future
+  date and stamps only when exactly one test passed with every resource intact; a run in
+  which the test name matched nothing used to stamp. A test runs the script against a stand-in
+  `cargo`.
+- **PDF windows:** pages in the returned window with no text are named, and a window that is
+  all scan says so. Whether a file is a scan was decided for the whole document, so reading
+  into a scanned annex returned empty pages as a success. The window rules are one function,
+  tested without a portal.
+- **The interior search's `query` now says to translate an English query**, and the check
+  requires that guidance, not just the word "French".
+- **Counts corrected:** 16 `query` arguments, not 17; the 4 KB INS figure is for a 31-value
+  series built in the recorded shape (the recording holds 15); the README now says 1,440
+  copies, 271 of them with a named original.
+
 ### Fixed — the cache docs describe the caches that exist (CODE-17, M9 #71); every server names itself and its home (MCP-11, M11 #73)
 
 - **Four cache presets with no caller are gone:** `catalog_metadata`, `datastore_rows`,
@@ -97,9 +142,10 @@ returned 9,774 values for one indicator.
 - **Element names** come from the cube's dimensions, read and cached as
   `search_ins_indicators` reads them. A dimension that cannot be read leaves its keys
   unnamed rather than failing the answer, and its age counts toward the answer's.
-- **Measured on the recorded `C_NSO` series:** 31 years of one indicator serialise to
-  under 4 KB, the attribution appearing once. A test holds it, and fails if the raw
-  value comes back.
+- **Measured on a 31-value series built in the recorded `C_NSO` shape** (the recorded
+  file holds 15 values, 2000–2014): it serialises to under 4 KB, the attribution
+  appearing once. A test holds it, and fails if the raw value comes back. It carries no
+  `coordinate_labels`, which a live answer adds: one short name per coordinate.
 - **Not checked live:** INS refused this network on 2026-12-11 (`REVERIFY-2026-12-11.md`),
   so the labels and the paging were tested against recorded responses only. The live
   suite, `observations_live`, will exercise them once INS answers again.
@@ -217,7 +263,7 @@ assistant would search `water`, find nothing, and say the data does not exist.
   `chômage` on INS, whose indicator names are French, `sécurité routière` and
   `السلامة المرورية` on the interior catalogue. The environment server's search matches
   agency acronyms, not topics, so it maps a topic to its agency instead (waste is ANGED).
-- **Every free-text `query` argument says what language it takes**, 17 of them, with
+- **Every free-text `query` argument says what language it takes**, 16 of them, with
   an example where one helps (`barrage`, not `dam`; `musée`, not `museum`).
 - **The README** says so where a user looks: under what you can ask, and in the
   troubleshooting row for an empty search.

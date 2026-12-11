@@ -660,7 +660,7 @@
           ]
         },
         "query": {
-          "description": "Text to match against titles, case- and accent-insensitively, in French or\nArabic. An Arabic query is matched against the portal's Arabic titles, which each\nresult then carries as `title_ar`.",
+          "description": "Text to match against titles, case- and accent-insensitively, in French or\nArabic: translate an English query first (`accidents`, not `crashes`). An Arabic\nquery is matched against the portal's Arabic titles, which each result then carries\nas `title_ar`.",
           "type": [
             "string",
             "null"

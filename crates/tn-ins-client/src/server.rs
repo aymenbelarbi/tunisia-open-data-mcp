@@ -962,7 +962,7 @@ impl InsMcpServer {
 
         let limit = POINTS.resolve_usize(args.limit);
         let offset = args.offset.unwrap_or(0) as usize;
-        let (attributed, truncated, next_offset) = attributed.page(offset, limit);
+        let (attributed, truncated, next_offset) = attributed.page(offset, limit)?;
 
         // Detected from the raw series above, because the comparison has to see the ids as
         // the portal sent them; cleaned here, before either the field or the caveat quotes

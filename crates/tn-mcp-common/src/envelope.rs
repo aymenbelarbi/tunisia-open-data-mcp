@@ -197,8 +197,17 @@ pub fn truncate<T>(items: &mut Vec<T>, limit: usize) -> Option<Caveat> {
 ///
 /// For a tool that builds its whole answer in memory and returns part of it. Returns the
 /// truncation caveat, exactly as [`truncate`] does, and the offset of the next page:
-/// `None` at the end, so a caller pages until it is absent and never sees an item twice
-/// (TOOL-20). An offset past the end leaves `items` empty and returns neither.
+/// `None` at the end (TOOL-20).
+///
+/// Following `next_offset` sees each item once **only if the answer is the same on every
+/// call**. Each tool rebuilds it from the portal, so the caller must sort it into a total
+/// order (ties broken down to a unique key) and must say, in a caveat, when a call read
+/// less of the portal than a full one would; the find_* tools do both (review CORR-01).
+///
+/// # Errors
+///
+/// [`crate::PastTheEnd`] when `offset` starts no page: see [`crate::check_offset`]. `items`
+/// is left as it was.
 ///
 /// # Examples
 ///
@@ -206,22 +215,48 @@ pub fn truncate<T>(items: &mut Vec<T>, limit: usize) -> Option<Caveat> {
 /// use tn_mcp_common::page;
 ///
 /// let mut items: Vec<u32> = (0..7).collect();
-/// let (caveat, next) = page(&mut items, 3, 2);
+/// let (caveat, next) = page(&mut items, 3, 2).unwrap();
 /// assert_eq!(items, [3, 4]);
 /// assert!(caveat.is_some());
 /// assert_eq!(next, Some(5));
 ///
 /// let mut items: Vec<u32> = (0..7).collect();
-/// let (caveat, next) = page(&mut items, 5, 2);
+/// let (caveat, next) = page(&mut items, 5, 2).unwrap();
 /// assert_eq!(items, [5, 6]);
 /// assert_eq!((caveat, next), (None, None));
+///
+/// let mut items: Vec<u32> = (0..7).collect();
+/// assert!(page(&mut items, 7, 2).is_err());
 /// ```
-#[must_use = "the caveat and the next offset are the only record that items remain"]
-pub fn page<T>(items: &mut Vec<T>, offset: usize, limit: usize) -> (Option<Caveat>, Option<u32>) {
+pub fn page<T>(
+    items: &mut Vec<T>,
+    offset: usize,
+    limit: usize,
+) -> Result<(Option<Caveat>, Option<u32>), crate::PastTheEnd> {
     let total = items.len();
+    crate::check_offset(offset, total)?;
     items.drain(..offset.min(total));
     let caveat = truncate(items, limit);
-    (caveat, crate::next_offset(offset, items.len(), total))
+    Ok((caveat, crate::next_offset(offset, items.len(), total)))
+}
+
+/// The caveat for a later page of an answer that this call read less of than a full read.
+///
+/// Every tool that pages rebuilds its answer from the portal on each call. When a resource
+/// answered on the call that produced `next_offset` and not on this one, or the other way
+/// round, the items shift, and following `next_offset` can skip an item or show one twice.
+/// The tools sort into a total order so that nothing else moves them; this says when the
+/// portal did (review CORR-01). Attach it when `offset > 0` and the call recorded a
+/// resource it could not read.
+#[must_use]
+pub fn unsteady_listing() -> Caveat {
+    Caveat::PartialCoverage {
+        detail: "part of the portal did not answer this call, so this page was cut from a \
+                 shorter listing than a full read gives: an item may have been skipped or \
+                 repeated since the previous page. Start again from offset 0 for a \
+                 consistent listing"
+            .to_owned(),
+    }
 }
 
 /// Where an answer came from.

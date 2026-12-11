@@ -954,8 +954,12 @@ impl CkanMcpServer {
             &clean,
         );
         // A copy is presented as the dataset asked about unless it says it is one, and the
-        // original may hold other resources or working downloads (TOOL-25).
-        if let Some(caveat) = catalog::harvest_caveat(&package) {
+        // original may hold other resources or working downloads (TOOL-25). Only the
+        // national catalogue harvests; on a sector portal these extras would be described
+        // as "the national catalog's copy", which it is not (review CORR-07).
+        if id == PortalId::DataGovTn
+            && let Some(caveat) = catalog::harvest_caveat(&package, &self.registry.ids())
+        {
             envelope = envelope.with_caveat(caveat);
         }
         Ok(Json(self.apply_transport_caveat(envelope, profile)))
@@ -2147,18 +2151,23 @@ pub(crate) mod tests {
     /// A server over one portal, data.gov.tn, answering each action with its own body:
     /// the body whose action the request path names, or the last one.
     async fn server_routing(bodies: Vec<(&'static str, String)>) -> CkanMcpServer {
+        server_routing_on(PortalId::DataGovTn, bodies).await
+    }
+
+    /// The same over `portal`.
+    async fn server_routing_on(
+        portal: PortalId,
+        bodies: Vec<(&'static str, String)>,
+    ) -> CkanMcpServer {
         let base = routing_portal(bodies).await;
         // A DataStore portal, so the client sends `datastore_search` at all.
         let capabilities = tn_ckan_client::Capabilities {
             datastore: true,
             ..tn_ckan_client::Capabilities::default()
         };
-        let clients = [(
-            PortalId::DataGovTn,
-            loopback_client_with(&base, capabilities),
-        )]
-        .into_iter()
-        .collect();
+        let clients = [(portal, loopback_client_with(&base, capabilities))]
+            .into_iter()
+            .collect();
         let registry = PortalRegistry::from_clients(clients);
         crate::registry::tests::settle(&registry).await;
         CkanMcpServer::new("test", Arc::new(registry))
@@ -2245,6 +2254,75 @@ pub(crate) mod tests {
                 .iter()
                 .all(|r| r.portal == PortalId::DataGovTn),
             "a resource does not say which portal holds it"
+        );
+    }
+
+    /// Datasets and resources read from a portal other than the default name that
+    /// portal (review TEST-10): the one test of the field read from data.gov.tn, which is
+    /// also the default, so it could not tell the portal read from a hardcoded value. And
+    /// a sector portal's dataset is not called "the national catalog's copy" whatever
+    /// extras it carries (review CORR-07).
+    #[tokio::test]
+    async fn items_from_another_portal_name_that_portal() {
+        let search = include_str!("../../../fixtures/ckan/data-gov-tn/package_search_rows1.json");
+        let show = include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json"
+        );
+        let server = server_routing_on(
+            PortalId::Openculture,
+            vec![
+                ("package_search", search.to_owned()),
+                ("package_show", show.to_owned()),
+            ],
+        )
+        .await;
+
+        let Json(found) = server
+            .search_tunisian_open_data(Parameters(
+                serde_json::from_value(serde_json::json!({
+                    "query": "musées",
+                    "portal": "openculture",
+                }))
+                .expect("args"),
+            ))
+            .await
+            .expect("the search answers");
+        assert!(
+            !found.data.datasets.is_empty(),
+            "the recorded search is empty"
+        );
+        assert!(
+            found
+                .data
+                .datasets
+                .iter()
+                .all(|d| d.portal == PortalId::Openculture),
+            "a dataset from openculture names another portal"
+        );
+
+        let Json(detail) = server
+            .get_dataset_metadata(Parameters(
+                serde_json::from_value(serde_json::json!({
+                    "dataset": "les-visiteurs-des-musees-nationaux-avec-ces-coordonnees-geographique",
+                    "portal": "openculture",
+                }))
+                .expect("args"),
+            ))
+            .await
+            .expect("the dataset answers");
+        assert!(!detail.data.resources.is_empty());
+        assert!(
+            detail
+                .data
+                .resources
+                .iter()
+                .all(|r| r.portal == PortalId::Openculture),
+            "a resource from openculture names another portal"
+        );
+        assert!(
+            !detail.caveats.iter().any(|caveat| matches!(caveat,
+                Caveat::PartialCoverage { detail } if detail.contains("national catalog's copy"))),
+            "a sector portal's dataset was called the national catalog's copy"
         );
     }
 
@@ -2515,6 +2593,31 @@ pub(crate) mod tests {
         base: &str,
         capabilities: tn_ckan_client::Capabilities,
     ) -> tn_ckan_client::CkanClient {
+        loopback_client_paced(base, capabilities, tn_http::PortalClientConfig::default())
+    }
+
+    /// The same with no rate limit worth the name, for a test that makes a hundred
+    /// requests to its own loopback portal and is not about pacing.
+    pub(crate) fn loopback_client_unpaced(
+        base: &str,
+        capabilities: tn_ckan_client::Capabilities,
+    ) -> tn_ckan_client::CkanClient {
+        loopback_client_paced(
+            base,
+            capabilities,
+            tn_http::PortalClientConfig {
+                requests_per_second: 1_000,
+                burst: 1_000,
+                ..tn_http::PortalClientConfig::default()
+            },
+        )
+    }
+
+    fn loopback_client_paced(
+        base: &str,
+        capabilities: tn_ckan_client::Capabilities,
+        pacing: tn_http::PortalClientConfig,
+    ) -> tn_ckan_client::CkanClient {
         let allowlist = tn_http::HostAllowlist::from_hosts([base.trim_start_matches("http://")]);
         let http = tn_http::PortalClient::with_profile(
             tn_http::TlsProfile::PlaintextHttp,
@@ -2522,7 +2625,7 @@ pub(crate) mod tests {
             tn_http::PortalClientConfig {
                 request_timeout: std::time::Duration::from_secs(30),
                 retry: tn_http::RetryPolicy::none(),
-                ..tn_http::PortalClientConfig::default()
+                ..pacing
             },
         )
         .expect("client builds");

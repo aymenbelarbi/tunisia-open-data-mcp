@@ -99,7 +99,7 @@
           ]
         },
         "offset": {
-          "description": "Tables to skip: the `next_offset` a result gave.",
+          "description": "Where to resume: the `next_offset` a result gave. It counts resources, not tables.",
           "maximum": 4294967295,
           "minimum": 0,
           "type": [
@@ -307,7 +307,7 @@
           ]
         },
         "offset": {
-          "description": "Tables to skip: the `next_offset` a result gave.",
+          "description": "Where to resume: the `next_offset` a result gave. It counts resources, not tables.",
           "maximum": 4294967295,
           "minimum": 0,
           "type": [
@@ -1350,7 +1350,7 @@
           ]
         },
         "offset": {
-          "description": "Tables to skip: the `next_offset` a result gave.",
+          "description": "Where to resume: the `next_offset` a result gave. It counts resources, not tables.",
           "maximum": 4294967295,
           "minimum": 0,
           "type": [

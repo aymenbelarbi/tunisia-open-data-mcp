@@ -57,7 +57,16 @@ async fn every_query_argument_names_the_language_to_write_it_in() {
                 .get("description")
                 .and_then(Value::as_str)
                 .unwrap_or_default();
-            if !(description.contains("French") || description.contains("Arabic")) {
+            // The guidance itself, not just a language's name: four arguments said
+            // "matches French and Arabic titles" and nothing about an English query, and a
+            // check for the word `French` passed them (review TEST-05). Saying to
+            // translate, or showing the English word not to use, is the instruction.
+            let names_the_language =
+                description.contains("French") || description.contains("Arabic");
+            let says_to_translate = description.contains("translat")
+                || description.contains("English")
+                || description.contains(", not `");
+            if !(names_the_language && says_to_translate) {
                 silent.push(format!("{server} {}: {description:?}", tool.name));
             }
         }
@@ -67,8 +76,8 @@ async fn every_query_argument_names_the_language_to_write_it_in() {
         "these `query` arguments do not say what language to write the query in:\n{}",
         silent.join("\n")
     );
-    // Seventeen on 2026-12-11. Far fewer means the arguments were renamed and this
-    // stopped looking at them.
+    // Sixteen on 2026-12-11, across the four recommended servers. Far fewer means the
+    // arguments were renamed and this stopped looking at them.
     assert!(
         checked >= 15,
         "only {checked} `query` arguments were checked"

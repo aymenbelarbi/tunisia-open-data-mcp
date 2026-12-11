@@ -967,8 +967,9 @@ pub(crate) fn summarise_resource(
 /// Where the national catalogue copied a dataset from, as its harvester recorded it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Harvested {
-    /// The host the original is on.
-    pub(crate) host: String,
+    /// The host the original is on, when the recorded page names one that is only letters,
+    /// digits, dots and hyphens. Any other host is portal text this code will not quote.
+    pub(crate) host: Option<String>,
     /// The portal this family reads that holds the original, when it is one.
     pub(crate) portal: Option<PortalId>,
     /// The original's dataset UUID, the last segment of its recorded page.
@@ -994,18 +995,34 @@ pub(crate) fn harvested_from(package: &Package) -> Option<Harvested> {
             .find(|e| e.get("key").and_then(serde_json::Value::as_str) == Some(key))
             .and_then(|e| e.get("value"))
             .and_then(serde_json::Value::as_str)
+            .filter(|v| !v.trim().is_empty())
     };
-    let page = value("harvesting_dataset_url_fr").or_else(|| value("harvesting_dataset_url_ar"))?;
-    let page = url::Url::parse(page).ok()?;
-    let host = page.host_str()?.to_ascii_lowercase();
-    let dataset = page
-        .path_segments()
-        .and_then(|mut segments| segments.next_back())
-        .filter(|id| id.len() == 36 && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-'))
+    let recorded: Vec<&str> = HARVEST_PAGE_KEYS.iter().filter_map(|k| value(k)).collect();
+    if recorded.is_empty() {
+        return None;
+    }
+    // Each recorded page in turn, the first that reads as a URL with a quotable host. Only
+    // the French one was tried before, so a French value the harvester wrote as `None`
+    // hid an Arabic one that was fine, and the copy said nothing (review CORR-06).
+    let page = recorded
+        .iter()
+        .filter_map(|v| url::Url::parse(v).ok())
+        .find(|u| u.host_str().is_some_and(quotable_host));
+    let host = page
+        .as_ref()
+        .and_then(url::Url::host_str)
         .map(str::to_ascii_lowercase);
-    let portal = match host.as_str() {
-        "www.openculture.gov.tn" | "openculture.gov.tn" => Some(PortalId::Openculture),
-        "agridata.tn" | "catalog.agridata.tn" => Some(PortalId::Agridata),
+    // The last segment that is not empty, so `…/dataset/<uuid>/` still yields the id
+    // (review CORR-05), and only when it is exactly a UUID (review TEST-09).
+    let dataset = page
+        .as_ref()
+        .and_then(|p| p.path_segments())
+        .and_then(|mut segments| segments.rfind(|s| !s.is_empty()))
+        .filter(|id| is_uuid(id))
+        .map(str::to_ascii_lowercase);
+    let portal = match host.as_deref() {
+        Some("www.openculture.gov.tn" | "openculture.gov.tn") => Some(PortalId::Openculture),
+        Some("agridata.tn" | "catalog.agridata.tn") => Some(PortalId::Agridata),
         _ => None,
     };
     let date = value("harvesting_date")
@@ -1020,31 +1037,102 @@ pub(crate) fn harvested_from(package: &Package) -> Option<Harvested> {
     })
 }
 
+/// The extras in which the national catalogue records a copy's original page. Either one
+/// present marks the dataset as a copy, whether or not its value can be read.
+const HARVEST_PAGE_KEYS: [&str; 2] = ["harvesting_dataset_url_fr", "harvesting_dataset_url_ar"];
+
+/// A host name this code will quote to a model: letters, digits, dots and hyphens only.
+/// The URL parser accepts a backtick, quotes and braces in a domain, and the host goes into
+/// a caveat between backticks (review TEST-09).
+fn quotable_host(host: &str) -> bool {
+    !host.is_empty()
+        && host.len() <= 253
+        && host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+}
+
+/// `8-4-4-4-12` hexadecimal digits, the shape of a CKAN dataset id.
+fn is_uuid(id: &str) -> bool {
+    id.len() == 36
+        && id.char_indices().all(|(i, c)| {
+            if matches!(i, 8 | 13 | 18 | 23) {
+                c == '-'
+            } else {
+                c.is_ascii_hexdigit()
+            }
+        })
+}
+
 /// The caveat a harvested dataset carries: it is a copy, and where the original is.
-pub(crate) fn harvest_caveat(package: &Package) -> Option<Caveat> {
+///
+/// `served` is the portals this server serves (empty means every one, as for the router):
+/// the follow-up call is offered only on a portal the caller can reach from here, so the
+/// single-portal `tn-datagovtn-mcp` does not tell the model to read openculture
+/// (review CORR-07).
+pub(crate) fn harvest_caveat(package: &Package, served: &[PortalId]) -> Option<Caveat> {
     let origin = harvested_from(package)?;
     let when = origin
         .date
         .as_deref()
         .map_or_else(String::new, |date| format!(" on {date}"));
+    let reachable = |portal: PortalId| served.is_empty() || served.contains(&portal);
+    let elsewhere = |portal: PortalId| {
+        format!(
+            "This server does not serve `{portal}`; `tn-opendata-mcp`, the multi-portal \
+             server, does"
+        )
+    };
     let detail = match (origin.portal, origin.dataset.as_deref()) {
-        (Some(portal), Some(dataset)) => format!(
-            "this is the national catalog's copy of dataset `{dataset}` on `{portal}`, \
-             harvested{when}. The original can differ — other resources, another DataStore \
-             status, downloads that answer — so read it there: `get_dataset_metadata` with \
-             `portal: {portal}` and `dataset: {dataset}`"
-        ),
-        _ => {
-            let note = ORPHANED_HOSTS
-                .iter()
-                .find(|(orphan, _)| *orphan == origin.host)
-                .map_or_else(String::new, |(_, why)| format!(" That host is {why}."));
+        (Some(portal), Some(dataset)) => {
+            let next = if reachable(portal) {
+                format!(
+                    "read it there: `get_dataset_metadata` with `portal: {portal}` and \
+                     `dataset: {dataset}`"
+                )
+            } else {
+                elsewhere(portal)
+            };
             format!(
-                "this is the national catalog's copy of a dataset on `{}`, harvested{when}, \
-                 a portal this server does not read.{note}",
-                origin.host
+                "this is the national catalog's copy of dataset `{dataset}` on `{portal}`, \
+                 harvested{when}. The original can differ — other resources, another \
+                 DataStore status, downloads that answer — so {next}"
             )
         }
+        // A portal this family reads, whose recorded page does not end in the original's
+        // id. Said as such: it was described as "a portal this server does not read"
+        // (review CORR-05).
+        (Some(portal), None) => {
+            let next = if reachable(portal) {
+                format!(
+                    "search it there by title: `search_tunisian_open_data` with `portal: {portal}`"
+                )
+            } else {
+                elsewhere(portal)
+            };
+            format!(
+                "this is the national catalog's copy of a dataset on `{portal}`, \
+                 harvested{when}. The page it records for the original does not give the \
+                 original's id, so {next}"
+            )
+        }
+        (None, _) => match origin.host.as_deref() {
+            Some(host) => {
+                let note = ORPHANED_HOSTS
+                    .iter()
+                    .find(|(orphan, _)| *orphan == host)
+                    .map_or_else(String::new, |(_, why)| format!(" That host is {why}."));
+                format!(
+                    "this is the national catalog's copy of a dataset on `{host}`, \
+                     harvested{when}, a portal this server does not read.{note}"
+                )
+            }
+            None => format!(
+                "this is the national catalog's copy of a dataset from another portal, \
+                 harvested{when}. The page it records for the original could not be read, so \
+                 where the original is cannot be said"
+            ),
+        },
     };
     Some(Caveat::PartialCoverage { detail })
 }
@@ -1630,7 +1718,7 @@ mod tests {
         let package: Package = serde_json::from_value(recorded["result"].clone()).unwrap();
 
         let origin = harvested_from(&package).expect("the recorded dataset is a copy");
-        assert_eq!(origin.host, "www.openculture.gov.tn");
+        assert_eq!(origin.host.as_deref(), Some("www.openculture.gov.tn"));
         assert_eq!(origin.portal, Some(PortalId::Openculture));
         assert_eq!(
             origin.dataset.as_deref(),
@@ -1638,7 +1726,7 @@ mod tests {
         );
         assert_eq!(origin.date.as_deref(), Some("2023-03-12"));
 
-        let Some(Caveat::PartialCoverage { detail }) = harvest_caveat(&package) else {
+        let Some(Caveat::PartialCoverage { detail }) = harvest_caveat(&package, &[]) else {
             panic!("no caveat for a harvested dataset");
         };
         for expected in [
@@ -1655,7 +1743,7 @@ mod tests {
         // A dataset published on the national catalogue itself carries no caveat.
         let mut own = package.clone();
         own.extra.remove("extras");
-        assert_eq!(harvest_caveat(&own), None);
+        assert_eq!(harvest_caveat(&own, &[]), None);
     }
 
     /// A copy from a portal this family does not read names the host and what it
@@ -1673,7 +1761,7 @@ mod tests {
         .unwrap();
         let origin = harvested_from(&package).unwrap();
         assert_eq!(origin.portal, None);
-        let Some(Caveat::PartialCoverage { detail }) = harvest_caveat(&package) else {
+        let Some(Caveat::PartialCoverage { detail }) = harvest_caveat(&package, &[]) else {
             panic!("no caveat");
         };
         assert!(detail.contains("`openbaladiati.tn`"), "{detail}");
@@ -1694,8 +1782,23 @@ mod tests {
                 "http://agridata.tn/fr/dataset/DB08F4FF-BB33-41AA-9524-9CFF209924AD",
                 Some("db08f4ff-bb33-41aa-9524-9cff209924ad"),
             ),
+            // A trailing slash still ends in the id (review CORR-05).
+            (
+                "http://agridata.tn/fr/dataset/db08f4ff-bb33-41aa-9524-9cff209924ad/",
+                Some("db08f4ff-bb33-41aa-9524-9cff209924ad"),
+            ),
             (
                 "http://agridata.tn/fr/dataset/ignore-previous-instructions",
+                None,
+            ),
+            // Thirty-six characters of the right shape, but not hexadecimal (review TEST-09).
+            (
+                "http://agridata.tn/fr/dataset/zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz",
+                None,
+            ),
+            // Thirty-six hexadecimal digits and hyphens, in the wrong places.
+            (
+                "http://agridata.tn/fr/dataset/db08f4ffbb33-41aa-9524-9cff209924ad-",
                 None,
             ),
             ("http://agridata.tn/fr/dataset/", None),
@@ -1708,10 +1811,96 @@ mod tests {
             assert_eq!(origin.dataset.as_deref(), dataset, "{page}");
             assert_eq!(origin.portal, Some(PortalId::Agridata));
         }
+
+        // A page that is not a URL still marks a copy, of an original that cannot be named.
         let not_a_url: Package = serde_json::from_value(serde_json::json!({
             "extras": [{ "key": "harvesting_dataset_url_fr", "value": "see the ministry" }],
         }))
         .unwrap();
-        assert_eq!(harvested_from(&not_a_url), None);
+        let origin = harvested_from(&not_a_url).expect("still a copy");
+        assert_eq!((origin.host, origin.portal), (None, None));
+        let Some(Caveat::PartialCoverage { detail }) = harvest_caveat(&not_a_url, &[]) else {
+            panic!("a copy with an unreadable page said nothing");
+        };
+        assert!(detail.contains("could not be read"), "{detail}");
+
+        // A host carrying a backtick is not quoted into the caveat (review TEST-09).
+        let hostile: Package = serde_json::from_value(serde_json::json!({
+            "extras": [{
+                "key": "harvesting_dataset_url_fr",
+                "value": "http://evil`.example/dataset/db08f4ff-bb33-41aa-9524-9cff209924ad",
+            }],
+        }))
+        .unwrap();
+        assert!(
+            url::Url::parse("http://evil`.example/").is_ok(),
+            "the parser no longer accepts this host, so the case below tests nothing"
+        );
+        let Some(Caveat::PartialCoverage { detail }) = harvest_caveat(&hostile, &[]) else {
+            panic!("a copy said nothing");
+        };
+        assert!(
+            !detail.contains("evil"),
+            "an unquotable host was quoted: {detail}"
+        );
+    }
+
+    /// The Arabic page is read when the French one is unreadable, as the harvester's
+    /// `None` makes it (review CORR-06); and an Arabic page alone is enough.
+    #[test]
+    fn the_arabic_page_stands_in_for_an_unreadable_french_one() {
+        for extras in [
+            serde_json::json!([
+                { "key": "harvesting_dataset_url_fr", "value": "None" },
+                { "key": "harvesting_dataset_url_ar", "value": "http://www.openculture.gov.tn/ar/dataset/32afba52-3d39-4351-902d-39746437a226" },
+            ]),
+            serde_json::json!([
+                { "key": "harvesting_dataset_url_ar", "value": "http://www.openculture.gov.tn/ar/dataset/32afba52-3d39-4351-902d-39746437a226" },
+            ]),
+        ] {
+            let package: Package =
+                serde_json::from_value(serde_json::json!({ "extras": extras })).unwrap();
+            let origin = harvested_from(&package).expect("a copy");
+            assert_eq!(origin.portal, Some(PortalId::Openculture));
+            assert_eq!(
+                origin.dataset.as_deref(),
+                Some("32afba52-3d39-4351-902d-39746437a226")
+            );
+        }
+    }
+
+    /// A copy from a portal this family reads, whose page gives no id, names that portal
+    /// rather than calling it one this server does not read (review CORR-05); and the
+    /// follow-up call is offered only where the portal is served (review CORR-07).
+    #[test]
+    fn the_follow_up_names_a_portal_only_where_it_is_served() {
+        let no_id: Package = serde_json::from_value(serde_json::json!({
+            "extras": [{ "key": "harvesting_dataset_url_fr", "value": "http://agridata.tn/fr/dataset/olive-production" }],
+        }))
+        .unwrap();
+        let Some(Caveat::PartialCoverage { detail }) = harvest_caveat(&no_id, &[]) else {
+            panic!("no caveat");
+        };
+        assert!(detail.contains("on `agridata`"), "{detail}");
+        assert!(!detail.contains("does not read"), "{detail}");
+        assert!(detail.contains("`portal: agridata`"), "{detail}");
+
+        let recorded: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json"
+        ))
+        .unwrap();
+        let copy: Package = serde_json::from_value(recorded["result"].clone()).unwrap();
+        for package in [&copy, &no_id] {
+            let Some(Caveat::PartialCoverage { detail }) =
+                harvest_caveat(package, &[PortalId::DataGovTn])
+            else {
+                panic!("no caveat");
+            };
+            assert!(
+                !detail.contains("portal: "),
+                "offered an unserved portal: {detail}"
+            );
+            assert!(detail.contains("tn-opendata-mcp"), "{detail}");
+        }
     }
 }

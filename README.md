@@ -231,8 +231,10 @@ There are eight programs in this repository. **Most people want `tn-opendata-mcp
 portal is down, `tn-opendata-mcp` can often answer from a sibling. A single-portal binary
 cannot, and lists only the tools its own portal can serve: the national catalog's has no
 culture, transport or agriculture shortcuts, and every tool that takes `portal` defaults to
-the one it serves. A copy says it is one: `get_dataset_metadata` names the portal and id of the
-original, which on 2026-12-11 was the case for 1,440 of the national catalog's datasets.
+the one it serves. A copy says it is one: on 2026-12-11, 1,440 of the national catalog's
+datasets were copies, and `get_dataset_metadata` says so for each. For the 271 copied from
+openculture and agridata it also names the portal and id of the original, and the call that
+reads it there; for the other 1,169 it names the host they came from.
 
 **You can install more than one.** Running `tn-opendata-mcp` *and* `tn-ins-mcp` together
 gives your assistant 26 tools. They are separate processes and do not interfere.

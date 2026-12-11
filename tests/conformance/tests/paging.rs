@@ -8,6 +8,23 @@
 //! So every tool that takes a `limit` also takes an `offset` and answers with
 //! `next_offset`, and the PDF reader's `pages` has `from_page` and `next_page`. The one
 //! exception is named below, with its reason.
+//!
+//! # What this checks, and what it cannot
+//!
+//! Only the **schemas**: a cap stated as a `limit` or `pages` argument has the arguments
+//! and the output field that get past it. It cannot see a cap that is not an argument —
+//! `get_ins_observations` capped at 1,000 values with no `limit` and passed this test until
+//! TOOL-15 gave it one (review TEST-11) — nor whether `offset` actually reaches the data.
+//! The second is tested per tool, against a loopback portal, beside the code:
+//! `places::tests::a_long_listing_pages_through_without_overlap`,
+//! `agri::tests::following_next_offset_reaches_every_resource`,
+//! `taxi::tests::taxi_lines_page_in_a_fixed_order`,
+//! `climate::tests::climate_observations_page_through_once_each`, and
+//! `attribution_tests::paging_crosses_and_skips_whole_series` in `tn-ins-client`.
+//!
+//! Fixed read ceilings below the cap are stated in each tool's own caveats, not reached by
+//! `offset`: a climate station's 2,000 newest readings and a taxi resource's 500 rows. A
+//! new tool that pages must add a test of that kind; this one only proves it was offered.
 
 #![allow(
     clippy::expect_used,

@@ -131,6 +131,14 @@ pub struct PdfText {
 /// document has text" would return three characters and call it a document.
 const MIN_CHARS_PER_PAGE: usize = 24;
 
+/// Whether a page of extracted text reads as text: at least [`MIN_CHARS_PER_PAGE`]
+/// characters that are not whitespace. A page below it is a scanned image, a drawing or a
+/// blank page, and reads as nothing without OCR.
+#[must_use]
+pub fn reads_as_text(page: &str) -> bool {
+    page.chars().filter(|c| !c.is_whitespace()).count() >= MIN_CHARS_PER_PAGE
+}
+
 /// Extract text, or say why there is none.
 ///
 /// # Errors
@@ -198,10 +206,7 @@ pub fn extract_pages(
     })??;
 
     let total_pages = pages.len();
-    let readable = pages
-        .iter()
-        .filter(|page| page.chars().filter(|c| !c.is_whitespace()).count() >= MIN_CHARS_PER_PAGE)
-        .count();
+    let readable = pages.iter().filter(|page| reads_as_text(page)).count();
 
     if readable == 0 {
         // A scan, unless some pages were never read: then it is not known to be one.

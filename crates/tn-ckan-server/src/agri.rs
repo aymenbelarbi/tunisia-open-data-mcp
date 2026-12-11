@@ -226,7 +226,7 @@ pub struct DataArgs {
     #[serde(default)]
     #[schemars(transform = TABLES.schema())]
     pub limit: Option<u32>,
-    /// Tables to skip: the `next_offset` a result gave.
+    /// Where to resume: the `next_offset` a result gave. It counts resources, not tables.
     #[serde(default)]
     pub offset: Option<u32>,
 }
@@ -276,11 +276,12 @@ pub struct DataTables {
     /// was read, so the result named 403 datasets and had seen 200 of them, with nothing
     /// distinguishing the two numbers because only one of them was there.
     pub datasets_considered: usize,
-    /// How many resources had their schema read.
+    /// How many resources this call accounted for, from `offset`: each had its schema read.
     pub inspected: usize,
     /// How many of those were queryable and are returned here.
     pub returned: usize,
-    /// Offset for the next page, absent at the end.
+    /// The `offset` that continues after the last resource inspected, absent when none is
+    /// left. It counts resources because each call reads at most 25 schemas.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub next_offset: Option<u32>,
     /// What to do next.
@@ -400,17 +401,30 @@ pub async fn find_tables(
         }
     }
 
-    let inspecting = candidates.len().min(INSPECT_LIMIT);
-    let unread = candidates.len().saturating_sub(inspecting);
+    // Paged over candidates, not over tables (review CORR-04). Each call reads at most
+    // `INSPECT_LIMIT` schemas, and `limit` reaches the same number, so paging over the tables
+    // one call found could never get past the 25th candidate: every resource after it was
+    // unreachable by any offset. Now `offset` is a position in this list and each call
+    // carries on from where the last stopped. The list is put in a fixed order first, by
+    // dataset and resource id, so a position names the same resource on every call; the
+    // catalogue's own order is by relevance and is not promised to repeat.
+    candidates.sort_by(|a, b| (a.0, a.3).cmp(&(b.0, b.3)));
+    let total_candidates = candidates.len();
+    let offset = args.offset.unwrap_or(0) as usize;
+    tn_mcp_common::check_offset(offset, total_candidates)?;
+    let window: Vec<_> = candidates
+        .into_iter()
+        .skip(offset)
+        .take(INSPECT_LIMIT)
+        .collect();
 
     // One request per candidate, concurrently, bounded by the portal client's
     // rate limiter — the same shape `list_climate_stations` uses. `limit=0`
     // asks for the schema and the row count without a single row.
     let schema_query = DatastoreQuery::new(0);
     let schemas = futures::future::join_all(
-        candidates
+        window
             .iter()
-            .take(inspecting)
             .map(|(_, _, _, id)| client.datastore_query(id, &schema_query)),
     )
     .await;
@@ -418,9 +432,17 @@ pub async fn find_tables(
     let mut tables = Vec::new();
     let mut unreadable = 0_usize;
     let mut not_queryable = 0_usize;
-    for ((dataset, title, organization, resource_id), schema) in
-        candidates.into_iter().take(inspecting).zip(schemas)
-    {
+    // Candidates accounted for. Stops short of the window when `limit` tables are found:
+    // the next call starts at the first candidate this one did not report on, so none is
+    // skipped, though its schema was fetched here too.
+    let mut accounted = 0_usize;
+    let mut filled = false;
+    for ((dataset, title, organization, resource_id), schema) in window.into_iter().zip(schemas) {
+        if tables.len() == limit {
+            filled = true;
+            break;
+        }
+        accounted += 1;
         let Ok(page) = schema else {
             unreadable += 1;
             continue;
@@ -462,18 +484,25 @@ pub async fn find_tables(
         });
     }
 
-    // Largest first: on this portal a bigger table is almost always the fuller
-    // one, and a caller scanning the head of the list should meet it.
-    tables.sort_by(|a, b| b.rows.cmp(&a.rows).then_with(|| a.dataset.cmp(&b.dataset)));
-    let inspected = inspecting;
-    // The caveat is the *only* record that tables were dropped, and nothing
-    // else in the result can stand in for it: `returned` is the
-    // post-truncation length, `inspected` counts resources whose schema was
-    // read rather than tables found, and `is_queryable` filters between the
-    // two — so a caller given only those numbers cannot recover the difference.
-    // Both tools shipped without it.
-    let offset = args.offset.unwrap_or(0) as usize;
-    let (truncation, next_offset) = tn_mcp_common::page(&mut tables, offset, limit);
+    // Largest first within the page: on this portal a bigger table is almost always the
+    // fuller one, and a caller scanning the head of the list should meet it. Ties broken
+    // down to the resource id, so the same page always reads the same way.
+    tables.sort_by(|a, b| {
+        b.rows
+            .cmp(&a.rows)
+            .then_with(|| a.dataset.cmp(&b.dataset))
+            .then_with(|| a.resource_id.cmp(&b.resource_id))
+    });
+    let inspected = accounted;
+    let resume = offset.saturating_add(accounted);
+    let unread = total_candidates.saturating_sub(resume);
+    let next_offset = (unread > 0).then(|| u32::try_from(resume).unwrap_or(u32::MAX));
+    // Said when the page filled before the window ran out, so a caller does not read
+    // `returned == limit` as "that is all of them".
+    let truncation = filled.then_some(Caveat::Truncated {
+        returned: tables.len(),
+        limit,
+    });
     let returned = tables.len();
 
     let mut result = envelope(DataTables {
@@ -521,17 +550,23 @@ pub async fn find_tables(
         result = result.with_caveat(caveat);
     }
 
-    // Everything this call did not look at, said out loud. The subject search
-    // is broad and the corpus is 309 schemas deep; a caller who thinks they
-    // have seen all the water tables would be wrong.
-    if unread > 0 {
+    // Everything this call did not look at, said out loud, with the argument that reaches
+    // it. The subject search is broad and the corpus is 309 schemas deep; a caller who
+    // thinks they have seen all the water tables would be wrong.
+    if let Some(next) = next_offset {
         result = result.with_caveat(Caveat::PartialCoverage {
             detail: format!(
-                "{unread} further DataStore resources matched `{}` and were not inspected; \
-                 narrow with `query` to reach them",
+                "{unread} further DataStore resources matched `{}` and were not inspected by \
+                 this call; pass `offset: {next}` to continue, or narrow with `query`",
                 subject.label
             ),
         });
+    }
+    // A later page of a listing that came back short. The next page is computed from this
+    // call's listing, and a resource that answers on one call and not the next moves the
+    // rest along, so an item can be skipped or seen twice (review CORR-01).
+    if offset > 0 && unreadable > 0 {
+        result = result.with_caveat(tn_mcp_common::unsteady_listing());
     }
     // Datasets the *catalogue* holds that this call never pulled — distinct from `unread`,
     // which counts resources inside what was pulled. `query` is the remedy for `unread`
@@ -596,6 +631,106 @@ mod tests {
             TABLES.default_size(),
             TABLES.max_size()
         );
+    }
+
+    /// A loopback agridata holding `count` datasets, each with one queryable table.
+    async fn agridata_with(count: usize) -> Arc<CkanClient> {
+        let results: Vec<serde_json::Value> = (0..count)
+            .map(|i| {
+                serde_json::json!({
+                    "name": format!("production-{i:02}"),
+                    "title": format!("Production {i:02}"),
+                    "resources": [{
+                        "id": format!("00000000-0000-4000-8000-0000000000{i:02}"),
+                        "url": "http://example.invalid/r.csv",
+                        "datastore_active": true,
+                    }],
+                })
+            })
+            .collect();
+        let search = serde_json::json!({
+            "success": true,
+            "result": { "count": count, "results": results },
+        });
+        let schema = serde_json::json!({
+            "success": true,
+            "result": {
+                "fields": [
+                    { "id": "_id", "type": "int" },
+                    { "id": "annee", "type": "text" },
+                    { "id": "gouvernorat", "type": "text" },
+                    { "id": "production_tonnes", "type": "numeric" },
+                ],
+                "records": [],
+                "total": 12,
+            },
+        });
+        let base = crate::server::tests::routing_portal(vec![
+            ("package_search", search.to_string()),
+            ("datastore_search", schema.to_string()),
+        ])
+        .await;
+        Arc::new(crate::server::tests::loopback_client_unpaced(
+            &base,
+            tn_ckan_client::Capabilities {
+                datastore: true,
+                ..tn_ckan_client::Capabilities::default()
+            },
+        ))
+    }
+
+    /// Following `next_offset` reaches every queryable resource, past the 25 schemas one
+    /// call reads (review CORR-04). It paged over the tables one call had found, so with
+    /// `limit` able to reach 25 there was nothing past the 25th resource any offset could
+    /// get to.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn following_next_offset_reaches_every_resource() {
+        let client = agridata_with(32).await;
+        for limit in [7_u32, 25] {
+            let mut seen = Vec::new();
+            let mut offset = None;
+            let mut calls = 0;
+            loop {
+                let args = DataArgs {
+                    query: None,
+                    limit: Some(limit),
+                    offset,
+                };
+                let found = find_tables(&client, CROP_PRODUCTION, &args)
+                    .await
+                    .expect("the tables");
+                calls += 1;
+                assert!(found.data.tables.len() <= limit as usize);
+                seen.extend(found.data.tables.iter().map(|t| t.resource_id.clone()));
+                match found.data.next_offset {
+                    Some(next) => offset = Some(next),
+                    None => break,
+                }
+                assert!(calls < 20, "next_offset never ran out");
+            }
+            let distinct: std::collections::BTreeSet<&String> = seen.iter().collect();
+            assert_eq!(
+                seen.len(),
+                32,
+                "limit {limit}: a table was missed or repeated"
+            );
+            assert_eq!(distinct.len(), 32, "limit {limit}: a table came back twice");
+        }
+
+        // A position past the last resource is the caller's mistake, said as one.
+        let past = find_tables(
+            &client,
+            CROP_PRODUCTION,
+            &DataArgs {
+                query: None,
+                limit: None,
+                offset: Some(32),
+            },
+        )
+        .await
+        .expect_err("an offset past the end");
+        assert_eq!(past.kind(), tn_mcp_common::ToolErrorKind::InvalidArguments);
+        assert!(past.message().contains("32"), "{}", past.message());
     }
 
     #[test]

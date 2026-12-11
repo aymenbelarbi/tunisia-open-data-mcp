@@ -185,6 +185,60 @@ pub fn next_offset(offset: usize, returned: usize, total: usize) -> Option<u32> 
     (consumed < total).then(|| u32::try_from(consumed).unwrap_or(u32::MAX))
 }
 
+/// An `offset` at or past the end of the answer it pages through.
+///
+/// Refused rather than answered with nothing. An empty page reads as "this selection has
+/// no data", which is a claim about the portal; an offset past the end is a fact about the
+/// request, and `read_pdf_resource` already refused the same mistake for `from_page` with
+/// the page count (TOOL-20 review, CORR-10). The message also says why a `next_offset` that
+/// was valid on the previous call can be past the end now: every tool that pages rebuilds
+/// its answer from the portal on each call, and the portal may return less.
+///
+/// Converts into a [`crate::ToolFailure`] of kind `invalid_arguments`, so a tool says `?`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error(
+    "`offset` is {offset}, but this answer has {total} item(s), so no page starts there. \
+     Start again from offset 0: the answer is rebuilt from the portal on every call, and \
+     may be shorter than the one an earlier `next_offset` came from"
+)]
+pub struct PastTheEnd {
+    /// The offset the caller sent.
+    pub offset: usize,
+    /// How many items the answer has, before paging.
+    pub total: usize,
+}
+
+impl From<PastTheEnd> for crate::ToolFailure {
+    fn from(past: PastTheEnd) -> Self {
+        Self::invalid_arguments(past.to_string())
+    }
+}
+
+/// Refuse an `offset` that starts no page of `total` items. Offset 0 always starts one,
+/// even of an empty answer: that is a first call, and its emptiness is the answer.
+///
+/// # Errors
+///
+/// [`PastTheEnd`] when `offset > 0` and `offset >= total`.
+///
+/// # Examples
+///
+/// ```
+/// use tn_mcp_common::check_offset;
+///
+/// assert!(check_offset(0, 0).is_ok());
+/// assert!(check_offset(4, 5).is_ok());
+/// assert!(check_offset(5, 5).is_err());
+/// assert!(check_offset(1, 0).is_err());
+/// ```
+pub const fn check_offset(offset: usize, total: usize) -> Result<(), PastTheEnd> {
+    if offset > 0 && offset >= total {
+        Err(PastTheEnd { offset, total })
+    } else {
+        Ok(())
+    }
+}
+
 /// What a tool tells the model about one of its arguments.
 ///
 /// The title and description schemars derived from the doc comment on

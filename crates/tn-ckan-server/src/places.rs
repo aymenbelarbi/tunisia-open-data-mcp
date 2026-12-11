@@ -398,7 +398,50 @@ fn origin(args: &FindArgs) -> Result<Option<(f64, f64)>, ToolFailure> {
     }
 }
 
-/// Read one collection and return the places matching `args`.
+/// The caveat owed by an answer read through `map` on `today` (days since 1970-01-01), if
+/// any: none within [`MAP_FRESH_DAYS`] of its `validated` date, its age past that, and a
+/// date after today is said to be one, because it proves nothing about when the map was
+/// checked (review CORR-08).
+fn map_age_caveat(map: &ResourceMap, today: u64) -> Option<Caveat> {
+    match map.days_since_validated(today) {
+        Some(days) if days <= MAP_FRESH_DAYS => None,
+        Some(days) => Some(Caveat::PartialCoverage {
+            detail: format!(
+                "the resources this answer reads were last checked against the portal on {}, \
+                 {days} days ago; a resource the portal added or replaced since is not read",
+                map.validated
+            ),
+        }),
+        None => Some(Caveat::PartialCoverage {
+            detail: format!(
+                "the resources this answer reads are recorded as checked against the portal \
+                 on {}, a date that has not come yet, so when they were last checked is not \
+                 known; a resource the portal added or replaced since is not read",
+                map.validated
+            ),
+        }),
+    }
+}
+
+/// [`find_in_on`], today.
+///
+/// # Errors
+///
+/// As [`find_in_on`].
+pub async fn find_in(
+    client: &Arc<CkanClient>,
+    map: &ResourceMap,
+    portal: crate::PortalId,
+    collection: &str,
+    args: &FindArgs,
+) -> Result<ResultEnvelope<Places>, ToolFailure> {
+    let today = tn_cache::Clock::now_unix(&tn_cache::SystemClock) / 86_400;
+    find_in_on(client, map, portal, collection, args, today).await
+}
+
+/// Read one collection and return the places matching `args`, on `today` (days since
+/// 1970-01-01): the day the map's age is measured from, passed in so a test can stand on
+/// day 30 and day 31.
 ///
 /// # Errors
 ///
@@ -406,12 +449,13 @@ fn origin(args: &FindArgs) -> Result<Option<(f64, f64)>, ToolFailure> {
 /// A portal that will not answer for one resource is reported in
 /// [`Places::resources_unavailable`], not raised — the other resources
 /// still have answers.
-pub async fn find_in(
+pub(crate) async fn find_in_on(
     client: &Arc<CkanClient>,
     map: &ResourceMap,
     portal: crate::PortalId,
     collection: &str,
     args: &FindArgs,
+    today: u64,
 ) -> Result<ResultEnvelope<Places>, ToolFailure> {
     let profile = crate::profile::PortalProfile::of(portal);
 
@@ -543,21 +587,36 @@ pub async fn find_in(
         }
     }
 
-    // Nearest first when a point was given, otherwise by name — either way a
-    // stable order, so paging and prompt caches behave.
+    // Nearest first when a point was given, otherwise by name, and ties broken down to
+    // every field a place has: a total order, so the same rows sort the same way on every
+    // call whatever order the portal sent them in. Paging depends on it — `next_offset` is
+    // a position in this order — and by name alone two places called `Dar Ben Abdallah`
+    // could swap between calls, so one page showed a place twice and the other never
+    // (review CORR-01).
+    let tiebreak = |a: &Place, b: &Place| {
+        fold(&a.name)
+            .cmp(&fold(&b.name))
+            .then_with(|| a.name.cmp(&b.name))
+            .then_with(|| a.source_dataset.cmp(&b.source_dataset))
+            .then_with(|| a.latitude.total_cmp(&b.latitude))
+            .then_with(|| a.longitude.total_cmp(&b.longitude))
+            .then_with(|| a.venue.cmp(&b.venue))
+            .then_with(|| a.category.cmp(&b.category))
+    };
     if near.is_some() {
         places.sort_by(|a, b| {
             a.distance_km
                 .unwrap_or(f64::MAX)
                 .total_cmp(&b.distance_km.unwrap_or(f64::MAX))
+                .then_with(|| tiebreak(a, b))
         });
     } else {
-        places.sort_by(|a, b| fold(&a.name).cmp(&fold(&b.name)));
+        places.sort_by(tiebreak);
     }
 
     let matched = places.len();
     let offset = args.offset.unwrap_or(0) as usize;
-    let (truncated, next_offset) = tn_mcp_common::page(&mut places, offset, limit);
+    let (truncated, next_offset) = tn_mcp_common::page(&mut places, offset, limit)?;
 
     let mut envelope = ResultEnvelope::for_portal(
         Places {
@@ -586,21 +645,15 @@ pub async fn find_in(
     if let Some(caveat) = truncated {
         envelope = envelope.with_caveat(caveat);
     }
+    if offset > 0 && !(unavailable.is_empty() && short.is_empty()) {
+        envelope = envelope.with_caveat(tn_mcp_common::unsteady_listing());
+    }
 
     // A map unchecked for a month is said to be, with how long: the answer reads only the
     // resources pinned on that date, and one the portal added since is not among them
     // (TOOL-26).
-    let today = tn_cache::Clock::now_unix(&tn_cache::SystemClock) / 86_400;
-    if let Some(days) = map.days_since_validated(today)
-        && days > MAP_FRESH_DAYS
-    {
-        envelope = envelope.with_caveat(Caveat::PartialCoverage {
-            detail: format!(
-                "the resources this answer reads were last checked against the portal on {}, \
-                 {days} days ago; a resource the portal added or replaced since is not read",
-                map.validated
-            ),
-        });
+    if let Some(caveat) = map_age_caveat(map, today) {
+        envelope = envelope.with_caveat(caveat);
     }
 
     // Names, venues and categories are free text from a government portal.
@@ -1122,6 +1175,15 @@ mod tests {
                 })
             })
             .collect();
+        stops_portal_holding(records, validated).await
+    }
+
+    /// The same, holding exactly `records`, in the order given.
+    async fn stops_portal_holding(
+        records: Vec<serde_json::Value>,
+        validated: &str,
+    ) -> (Arc<CkanClient>, ResourceMap) {
+        let count = records.len() as u32;
         let body = serde_json::json!({
             "success": true,
             "result": {
@@ -1168,6 +1230,11 @@ mod tests {
     /// Every answer says when its map was last checked, and an answer from a map a month
     /// unchecked says how old it is (TOOL-26). Transport's map was last validated on
     /// 2026-10-05, the last week its portal answered, and its answers said nothing of it.
+    ///
+    /// Stood on a chosen day, so the boundary itself is tested: thirty days old is fresh,
+    /// thirty-one is not, and a date after today is not "fresh" either (review TEST-07,
+    /// CORR-08). The test used a date in 2999 for "fresh", which took the future-date path
+    /// and never reached the threshold.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn an_answer_says_when_its_map_was_last_checked() {
         let args = FindArgs {
@@ -1178,28 +1245,50 @@ mod tests {
             limit: Some(5),
             offset: None,
         };
-        let stale_note = |found: &ResultEnvelope<Places>| {
-            found.caveats.iter().any(|caveat| {
-                matches!(caveat, Caveat::PartialCoverage { detail }
-                    if detail.contains("last checked against the portal"))
+        let note = |found: &ResultEnvelope<Places>| {
+            found.caveats.iter().find_map(|caveat| match caveat {
+                Caveat::PartialCoverage { detail }
+                    if detail.contains("checked against the portal") =>
+                {
+                    Some(detail.clone())
+                }
+                _ => None,
             })
         };
-
+        let validated = tn_http::iso_date_to_days("2026-10-05").expect("a date");
         let (client, map) = stops_portal(3, "2026-10-05").await;
-        let found = find_in(&client, &map, crate::PortalId::Transport, "stops", &args)
-            .await
-            .expect("the stops answer");
-        assert_eq!(found.data.map_validated_at, "2026-10-05");
-        assert!(stale_note(&found), "an unchecked map is not called one");
+        let on = |day: u64| {
+            let (client, map, args) = (client.clone(), map.clone(), &args);
+            async move {
+                find_in_on(
+                    &client,
+                    &map,
+                    crate::PortalId::Transport,
+                    "stops",
+                    args,
+                    day,
+                )
+                .await
+                .expect("the stops answer")
+            }
+        };
 
-        // A map checked within the month carries its date and nothing more. (A date the
-        // clock has not reached stands in for today, which a test cannot write down.)
-        let (client, map) = stops_portal(3, "2999-01-01").await;
-        let found = find_in(&client, &map, crate::PortalId::Transport, "stops", &args)
-            .await
-            .expect("the stops answer");
-        assert_eq!(found.data.map_validated_at, "2999-01-01");
-        assert!(!stale_note(&found), "a current map was called stale");
+        let same_day = on(validated).await;
+        assert_eq!(same_day.data.map_validated_at, "2026-10-05");
+        assert_eq!(
+            note(&same_day),
+            None,
+            "a map checked today was called stale"
+        );
+        assert_eq!(
+            note(&on(validated + 30).await),
+            None,
+            "thirty days is still fresh"
+        );
+        let late = note(&on(validated + 31).await).expect("thirty-one days is not fresh");
+        assert!(late.contains("31 days ago"), "{late}");
+        let future = note(&on(validated - 1).await).expect("a date not yet reached");
+        assert!(future.contains("has not come yet"), "{future}");
     }
 
     /// A listing longer than one page is read whole by following `next_offset`, with
@@ -1236,5 +1325,81 @@ mod tests {
         assert_eq!(seen.len(), 250, "a place was missed or repeated");
         let distinct: std::collections::BTreeSet<&String> = seen.iter().collect();
         assert_eq!(distinct.len(), 250, "a place came back on two pages");
+
+        // Past the last place is the caller's mistake, not an empty listing.
+        let args = FindArgs {
+            query: None,
+            near_latitude: None,
+            near_longitude: None,
+            within_km: None,
+            limit: Some(100),
+            offset: Some(250),
+        };
+        let past = find_in(&client, &map, crate::PortalId::Transport, "stops", &args)
+            .await
+            .expect_err("an offset past the end");
+        assert_eq!(past.kind(), tn_mcp_common::ToolErrorKind::InvalidArguments);
+    }
+
+    /// The same rows come out in the same order whatever order the portal sends them in,
+    /// including places that share a name (review CORR-01). Sorted by name alone, two
+    /// stops called `Bab Saadoun` kept the portal's order, which no request fixes, and a
+    /// page boundary between them could show one twice and the other never.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn places_that_share_a_name_sort_the_same_way_every_time() {
+        let rows: Vec<serde_json::Value> = (0..12_u32)
+            .map(|i| {
+                serde_json::json!({
+                    "_id": i + 1,
+                    "nom": if i % 3 == 0 { "Bab Saadoun".to_owned() } else { format!("Arrêt {i:02}") },
+                    // Two stops at each point, so distances tie as well as names.
+                    "lat": 36.8 + f64::from(i / 2) * 0.001,
+                    "lon": 10.18,
+                })
+            })
+            .collect();
+        let mut reversed = rows.clone();
+        reversed.reverse();
+        let order = |found: ResultEnvelope<Places>| -> Vec<(String, String)> {
+            found
+                .data
+                .places
+                .into_iter()
+                .map(|p| (p.name, format!("{:.4}", p.latitude)))
+                .collect()
+        };
+        let mut answers = Vec::new();
+        for (records, near) in [
+            (rows.clone(), None),
+            (reversed.clone(), None),
+            (rows, Some((36.8, 10.18))),
+            (reversed, Some((36.8, 10.18))),
+        ] {
+            let (client, map) = stops_portal_holding(records, "2999-01-01").await;
+            let args = FindArgs {
+                query: None,
+                near_latitude: near.map(|(lat, _)| lat),
+                near_longitude: near.map(|(_, lon)| lon),
+                within_km: Some(50.0),
+                limit: Some(100),
+                offset: None,
+            };
+            let found = find_in(&client, &map, crate::PortalId::Transport, "stops", &args)
+                .await
+                .expect("the stops answer");
+            answers.push(order(found));
+        }
+        let [by_name, by_name_reversed, by_distance, by_distance_reversed] = answers.as_slice()
+        else {
+            panic!("four answers were asked for");
+        };
+        assert_eq!(
+            by_name, by_name_reversed,
+            "by name, the portal's order leaked through"
+        );
+        assert_eq!(
+            by_distance, by_distance_reversed,
+            "by distance, the portal's order leaked through"
+        );
     }
 }

@@ -307,7 +307,15 @@ pub fn parse_series(xml: &str) -> Result<Series, InsError> {
             Ok(Event::End(e)) if e.name().as_ref() == b"Set" => {
                 if let Some(mut observation) = pending.take() {
                     observation.raw_value = text.trim().to_owned();
-                    observation.value = observation.raw_value.parse().ok();
+                    // Finite only. Rust reads `NaN`, `inf` and `infinity` as numbers, and
+                    // serde writes a non-finite number as `null`, so the value and its text
+                    // both vanished from the answer (review CORR-02). Not a number here
+                    // means `raw_value` carries what the portal sent.
+                    observation.value = observation
+                        .raw_value
+                        .parse::<f64>()
+                        .ok()
+                        .filter(|v| v.is_finite());
                     series.observations.push(observation);
                 }
                 text.clear();
@@ -985,8 +993,44 @@ pub struct AttributedLine {
     coordinate_labels: BTreeMap<String, String>,
     /// How often.
     frequency: Frequency,
-    /// The values, oldest first.
+    /// The values, oldest first when every period reads as `yyyy` or `m.yyyy`; otherwise
+    /// in the order the portal sent them.
     points: Vec<Point>,
+}
+
+/// When a period label falls, as (year, month): `2014` is (2014, 0), `3.2014` (2014, 3).
+///
+/// The two forms INS documents: `yyyy` for annual and `m.yyyy` for monthly data. Anything
+/// else is `None`, because ordering a label this code cannot read would be a guess.
+fn period_key(label: &str) -> Option<(u32, u32)> {
+    let year = |s: &str| {
+        (s.len() == 4 && s.bytes().all(|b| b.is_ascii_digit()))
+            .then(|| s.parse::<u32>().ok())
+            .flatten()
+    };
+    match label.split_once('.') {
+        None => Some((year(label)?, 0)),
+        Some((month, rest)) => {
+            let month: u32 = (!month.is_empty() && month.len() <= 2)
+                .then(|| month.parse().ok())
+                .flatten()?;
+            ((1..=12).contains(&month)).then_some(())?;
+            Some((year(rest)?, month))
+        }
+    }
+}
+
+/// Put a series' values oldest first, when every period can be read as a date.
+///
+/// Sorted by (year, month), not by the label's text: as text, `10.2014` comes before
+/// `2.2014`, and a monthly series came out of order (review CORR-03). A series holding a
+/// label this code cannot read keeps the portal's own order, which is more likely right
+/// than any order this code could invent for it.
+fn chronological(points: &mut [Point]) {
+    let keys: Option<Vec<(u32, u32)>> = points.iter().map(|p| period_key(&p.period)).collect();
+    if keys.is_some() {
+        points.sort_by_key(|p| period_key(&p.period));
+    }
 }
 
 /// One value of a series.
@@ -1015,7 +1059,8 @@ impl AttributedLine {
         &self.indicator
     }
 
-    /// The values, oldest first.
+    /// The values, oldest first when every period reads as `yyyy` or `m.yyyy`; otherwise
+    /// in the order the portal sent them.
     #[must_use]
     pub fn points(&self) -> &[Point] {
         &self.points
@@ -1139,13 +1184,13 @@ impl AttributedSeries {
                 Frequency::Other(tag) => Frequency::Other(clean.text(&tag)),
                 other => other,
             };
+            // Filtered again here because `Observation` is public and can be built by
+            // hand: a non-finite number would serialise as `null` and lose its text.
+            let value = observation.value.filter(|v| v.is_finite());
             let point = Point {
                 period: clean.text(&observation.period.label),
-                value: observation.value,
-                raw_value: observation
-                    .value
-                    .is_none()
-                    .then(|| clean.text(&observation.raw_value)),
+                value,
+                raw_value: value.is_none().then(|| clean.text(&observation.raw_value)),
             };
 
             let group = (
@@ -1171,7 +1216,7 @@ impl AttributedSeries {
 
         let mut series: Vec<AttributedLine> = grouped.into_values().collect();
         for line in &mut series {
-            line.points.sort_by(|a, b| a.period.cmp(&b.period));
+            chronological(&mut line.points);
         }
         Ok(Self { series })
     }
@@ -1199,13 +1244,18 @@ impl AttributedSeries {
     ///
     /// Returns the caveat owed when values remain after the page, and the offset of the
     /// next page, as [`tn_mcp_common::page`] does for a flat list.
-    #[must_use]
+    ///
+    /// # Errors
+    ///
+    /// [`tn_mcp_common::PastTheEnd`] when `offset` starts no page, as for a flat list: an
+    /// empty answer would read as a selection with no data (review CORR-10).
     pub fn page(
         self,
         offset: usize,
         limit: usize,
-    ) -> (Self, Option<tn_mcp_common::Caveat>, Option<u32>) {
+    ) -> Result<(Self, Option<tn_mcp_common::Caveat>, Option<u32>), tn_mcp_common::PastTheEnd> {
         let total = self.len();
+        tn_mcp_common::check_offset(offset, total)?;
         let mut skip = offset;
         let mut room = limit;
         let mut kept = Vec::new();
@@ -1230,7 +1280,7 @@ impl AttributedSeries {
         let caveat =
             (consumed < total).then_some(tn_mcp_common::Caveat::Truncated { returned, limit });
         let next = tn_mcp_common::next_offset(offset, returned, total);
-        (page, caveat, next)
+        Ok((page, caveat, next))
     }
 }
 
@@ -1441,6 +1491,171 @@ mod attribution_tests {
         assert_eq!(point.raw_value.as_deref(), Some("n/d"));
     }
 
+    /// A series of the recorded indicator at the national level, one `<Set>` per
+    /// (period, value), in the order given.
+    fn sets(points: &[(&str, &str)]) -> String {
+        let sets: String = points
+            .iter()
+            .map(|(period, value)| {
+                format!(
+                    "<Set Period=\"{period}\" UNITS=\"1\" RDS_DICT_INDICATORS_NSO=\"27523489\" \
+                     RDS_DICT_REGIONS_NSO=\"0\">{value}</Set>"
+                )
+            })
+            .collect();
+        format!(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?><Series State=\"Success\">{sets}</Series>"
+        )
+    }
+
+    fn periods(attributed: &super::AttributedSeries) -> Vec<String> {
+        attributed
+            .series()
+            .iter()
+            .flat_map(|line| line.points().iter().map(|p| p.period.clone()))
+            .collect()
+    }
+
+    /// Oldest first whatever order the portal sent: the recorded file is already in
+    /// order, so it could not show the sort working (review TEST-08).
+    #[test]
+    fn values_sent_newest_first_come_out_oldest_first() {
+        let years: Vec<String> = (2000..2015).rev().map(|y| format!("YEARS:{y}")).collect();
+        let points: Vec<(&str, &str)> = years.iter().map(|y| (y.as_str(), "1")).collect();
+        let attributed =
+            AttributedSeries::build(parse_series(&sets(&points)).unwrap(), DIM, &known()).unwrap();
+        let expected: Vec<String> = (2000..2015).map(|y| y.to_string()).collect();
+        assert_eq!(periods(&attributed), expected);
+    }
+
+    /// Months by date, not by text: as text `10.2014` sorts before `2.2014` (review
+    /// CORR-03).
+    #[test]
+    fn monthly_values_are_ordered_by_date() {
+        let xml = sets(&[
+            ("MONTHS:1.2015", "1"),
+            ("MONTHS:10.2014", "1"),
+            ("MONTHS:2.2014", "1"),
+        ]);
+        let attributed =
+            AttributedSeries::build(parse_series(&xml).unwrap(), DIM, &known()).unwrap();
+        assert_eq!(periods(&attributed), ["2.2014", "10.2014", "1.2015"]);
+    }
+
+    /// A label this code cannot read as a date leaves the portal's order alone, rather
+    /// than ordering the series by a guess.
+    #[test]
+    fn a_series_with_an_unreadable_period_keeps_the_portals_order() {
+        let xml = sets(&[("YEARS:2014", "1"), ("YEARS:S1", "1"), ("YEARS:2000", "1")]);
+        let attributed =
+            AttributedSeries::build(parse_series(&xml).unwrap(), DIM, &known()).unwrap();
+        assert_eq!(periods(&attributed), ["2014", "S1", "2000"]);
+    }
+
+    /// `NaN` and `inf` parse as Rust numbers and serialise as `null`: kept as text instead
+    /// (review CORR-02).
+    #[test]
+    fn a_value_that_is_not_a_finite_number_keeps_its_text() {
+        let xml = sets(&[
+            ("YEARS:2000", "NaN"),
+            ("YEARS:2001", "inf"),
+            ("YEARS:2002", "-Infinity"),
+        ]);
+        let attributed =
+            AttributedSeries::build(parse_series(&xml).unwrap(), DIM, &known()).unwrap();
+        let points: Vec<(Option<f64>, Option<String>)> = attributed
+            .series()
+            .iter()
+            .flat_map(|line| line.points().iter().map(|p| (p.value, p.raw_value.clone())))
+            .collect();
+        assert_eq!(
+            points,
+            [
+                (None, Some("NaN".to_owned())),
+                (None, Some("inf".to_owned())),
+                (None, Some("-Infinity".to_owned())),
+            ]
+        );
+        let json = serde_json::to_string(&attributed).unwrap();
+        assert!(json.contains("\"raw_value\":\"NaN\""), "{json}");
+    }
+
+    /// Paging across series of unequal length: a page that ends mid-series, a page that
+    /// starts in one series and ends in the next, and an offset that skips whole series.
+    /// The recorded file is one series and exercised none of these (review TEST-04).
+    #[test]
+    fn paging_crosses_and_skips_whole_series() {
+        // Regions 0, 11 and 21: seven, five and three values, in that order.
+        let xml = SERIES
+            .replacen(
+                "RDS_DICT_REGIONS_NSO=\"0\"",
+                "RDS_DICT_REGIONS_NSO=\"11\"",
+                5,
+            )
+            .replacen(
+                "RDS_DICT_REGIONS_NSO=\"0\"",
+                "RDS_DICT_REGIONS_NSO=\"21\"",
+                3,
+            );
+        let attributed =
+            AttributedSeries::build(parse_series(&xml).unwrap(), DIM, &known()).unwrap();
+        let lengths: Vec<usize> = attributed
+            .series()
+            .iter()
+            .map(|l| l.points().len())
+            .collect();
+        assert_eq!(lengths, [7, 5, 3]);
+
+        let key = |a: &super::AttributedSeries| -> Vec<(String, String)> {
+            a.series()
+                .iter()
+                .flat_map(|line| {
+                    let region = line.coordinates().get("RDS_DICT_REGIONS_NSO").cloned();
+                    line.points()
+                        .iter()
+                        .map(move |p| (region.clone().unwrap_or_default(), p.period.clone()))
+                })
+                .collect()
+        };
+        let whole = key(&attributed);
+
+        // Every page size walks the whole sequence once, in order.
+        for size in 1..=16 {
+            let mut seen = Vec::new();
+            let mut offset = 0;
+            loop {
+                let (page, _, next) = attributed.clone().page(offset, size).unwrap();
+                seen.extend(key(&page));
+                match next {
+                    Some(at) => offset = at as usize,
+                    None => break,
+                }
+            }
+            assert_eq!(seen, whole, "page size {size}");
+        }
+
+        // Skipping the first two series entirely lands on the third's first value.
+        let (page, _, next) = attributed.clone().page(12, 2).unwrap();
+        assert_eq!(Some(key(&page).as_slice()), whole.get(12..14));
+        assert_eq!(next, Some(14));
+        // Starting late in one series and running into the next.
+        let (page, _, _) = attributed.clone().page(5, 4).unwrap();
+        assert_eq!(Some(key(&page).as_slice()), whole.get(5..9));
+        assert_eq!(page.series().len(), 2, "the window spans two series");
+    }
+
+    /// An offset past the end is refused, naming how many values there are, rather than
+    /// answered with an empty series that reads as "no data" (review CORR-10).
+    #[test]
+    fn an_offset_past_the_end_is_refused() {
+        let attributed =
+            AttributedSeries::build(parse_series(SERIES).unwrap(), DIM, &known()).unwrap();
+        let err = attributed.clone().page(15, 4).unwrap_err();
+        assert_eq!((err.offset, err.total), (15, 15));
+        assert!(attributed.clone().page(14, 4).is_ok());
+        assert!(attributed.page(0, 4).is_ok());
+    }
+
     /// Paging walks the values across series in order, each once (TOOL-15): the answer
     /// was capped at 1,000 with nothing past the cap reachable.
     #[test]
@@ -1452,7 +1667,7 @@ mod attribution_tests {
         let mut offset = 0;
         let mut calls = 0;
         loop {
-            let (page, caveat, next) = attributed.clone().page(offset, 4);
+            let (page, caveat, next) = attributed.clone().page(offset, 4).unwrap();
             calls += 1;
             assert_eq!(
                 caveat.is_some(),
@@ -1476,7 +1691,7 @@ mod attribution_tests {
             .collect();
         assert_eq!(seen, all, "a value was missed or repeated");
 
-        let (whole, caveat, next) = attributed.page(0, 100);
+        let (whole, caveat, next) = attributed.page(0, 100).unwrap();
         assert_eq!(whole.len(), 15);
         assert_eq!(
             (caveat, next),

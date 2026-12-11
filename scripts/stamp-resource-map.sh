@@ -23,9 +23,16 @@ case "$portal" in
     exit 2
     ;;
 esac
-date="${2:-$(date -u +%Y-%m-%d)}"
+today="$(date -u +%Y-%m-%d)"
+date="${2:-$today}"
 if ! [[ "$date" =~ ^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$ ]]; then
   echo "not a YYYY-MM-DD date: $date" >&2
+  exit 2
+fi
+# A date the map has not reached yet would read as "checked today" for as long as it stays
+# in the future. The servers treat one as unchecked; this refuses to write one.
+if [[ "$date" > "$today" ]]; then
+  echo "$date is after today ($today, UTC); a map cannot have been validated then" >&2
   exit 2
 fi
 
@@ -45,6 +52,15 @@ fi
 if grep -qF 'cannot revalidate' "$log"; then
   tail -n 30 "$log" >&2
   echo "the $portal portal could not be checked; \`validated\` left as it was" >&2
+  exit 1
+fi
+# And a run in which no test ran passes too: cargo exits 0 on "0 passed; 1 filtered out"
+# when the name no longer matches a test. Exactly one test must have passed, and it must
+# have printed its tally with every resource intact (review TEST-01, CORR-09).
+if ! grep -qE 'test result: ok\. 1 passed' "$log" ||
+  ! grep -qE '^([0-9]+) of \1 intact$' "$log"; then
+  tail -n 30 "$log" >&2
+  echo "the $portal check did not run to the end; \`validated\` left as it was" >&2
   exit 1
 fi
 

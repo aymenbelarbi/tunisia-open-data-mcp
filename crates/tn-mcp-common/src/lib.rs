@@ -76,7 +76,7 @@ mod window;
 
 pub use blocking::{off_the_workers, off_the_workers_keeping};
 pub use discovery::{DocumentMetadata, FetchedDocument, SearchHit, SearchHits};
-pub use envelope::{Caveat, Provenance, ResultEnvelope, page, truncate};
+pub use envelope::{Caveat, Provenance, ResultEnvelope, page, truncate, unsteady_listing};
 pub use error::{
     ERROR_META_KEY, ToolErrorKind, ToolFailure, cache_key, describe_with_causes, failure_payload,
 };
@@ -87,7 +87,7 @@ pub use instrument::{Pacing, TOOL_DEADLINE, dispatch, dispatch_paced, dispatch_w
 pub use portable::portable;
 pub use surface::{SURFACE_TTL_MS, advertised, discovery, tool_list};
 pub use text::{CATALOGUE_SPELLINGS, accent_variants, catalogue_spellings, fold, text_caveats};
-pub use window::{Window, documented, next_offset};
+pub use window::{PastTheEnd, Window, check_offset, documented, next_offset};
 
 /// Shorthand for a tool body that may fail.
 pub type ToolResult<T> = Result<T, ToolFailure>;

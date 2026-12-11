@@ -326,8 +326,18 @@ pub async fn find_lines(
 
     let resources_read = wanted.len();
     let matched = lines.len();
+    // A total order, so `next_offset` names the same line on every call. Lines arrived in
+    // the order of the resources' concurrent answers and of the portal's rows, neither of
+    // which is promised to repeat (review CORR-01).
+    lines.sort_by(|a, b| {
+        a.source_resource
+            .cmp(&b.source_resource)
+            .then_with(|| a.governorate.cmp(&b.governorate))
+            .then_with(|| b.from_consumed_header.cmp(&a.from_consumed_header))
+            .then_with(|| a.description.cmp(&b.description))
+    });
     let offset = args.offset.unwrap_or(0) as usize;
-    let (over_limit, next_offset) = tn_mcp_common::page(&mut lines, offset, limit);
+    let (over_limit, next_offset) = tn_mcp_common::page(&mut lines, offset, limit)?;
 
     let mut governorates: Vec<String> =
         lines.iter().filter_map(|l| l.governorate.clone()).collect();
@@ -381,6 +391,9 @@ pub async fn find_lines(
             detail: format!("{unreadable} of the {resources_read} resources did not answer"),
         });
     }
+    if offset > 0 && unreadable > 0 {
+        result = result.with_caveat(tn_mcp_common::unsteady_listing());
+    }
     if let Some(caveat) = over_limit {
         result = result.with_caveat(caveat);
     }
@@ -412,6 +425,107 @@ mod tests {
             LINES.default_size(),
             LINES.max_size()
         );
+    }
+
+    /// A loopback transport portal holding the taxi dataset: `resources` resources named
+    /// after governorates, each answering with the same `rows` lines.
+    async fn taxi_portal(resources: &[&str], rows: &[&str]) -> Arc<CkanClient> {
+        let listed: Vec<serde_json::Value> = resources
+            .iter()
+            .enumerate()
+            .map(|(i, title)| {
+                serde_json::json!({
+                    "id": format!("00000000-0000-4000-8000-0000000000{i:02}"),
+                    "name": title,
+                    "url": "http://example.invalid/r.csv",
+                    "datastore_active": true,
+                })
+            })
+            .collect();
+        let package = serde_json::json!({
+            "success": true,
+            "result": { "name": DATASET, "title": "Taxis collectifs", "resources": listed },
+        });
+        let column = "Ligne Tunis - Ariana";
+        let records: Vec<serde_json::Value> = rows
+            .iter()
+            .enumerate()
+            .map(|(i, text)| {
+                let mut row = serde_json::Map::new();
+                row.insert("_id".to_owned(), serde_json::json!(i + 1));
+                row.insert(column.to_owned(), serde_json::json!(text));
+                serde_json::Value::Object(row)
+            })
+            .collect();
+        let page = serde_json::json!({
+            "success": true,
+            "result": {
+                "fields": [{ "id": "_id", "type": "int" }, { "id": column, "type": "text" }],
+                "records": records,
+                "total": rows.len(),
+            },
+        });
+        let base = crate::server::tests::routing_portal(vec![
+            ("package_show", package.to_string()),
+            ("datastore_search", page.to_string()),
+        ])
+        .await;
+        Arc::new(crate::server::tests::loopback_client_with(
+            &base,
+            tn_ckan_client::Capabilities {
+                datastore: true,
+                ..tn_ckan_client::Capabilities::default()
+            },
+        ))
+    }
+
+    /// `offset` reaches `find_taxi_lines`' paging, the pages do not overlap, and the
+    /// order does not depend on the order the resources answered in (review TEST-13,
+    /// CORR-01: the lines were never sorted).
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn taxi_lines_page_in_a_fixed_order() {
+        let client = taxi_portal(
+            &["Taxis Sfax", "Taxis Ariana", "Taxis Gabès"],
+            &["Ligne C", "Ligne A", "Ligne B"],
+        )
+        .await;
+        let call = |offset: Option<u32>| TaxiArgs {
+            query: None,
+            governorate: None,
+            limit: Some(4),
+            offset,
+        };
+        let first = find_lines(&client, &call(None)).await.expect("page one");
+        assert_eq!(first.data.matched, 12, "three headers and nine rows");
+        assert_eq!(first.data.next_offset, Some(4));
+        let second = find_lines(&client, &call(Some(4))).await.expect("page two");
+        let third = find_lines(&client, &call(Some(8)))
+            .await
+            .expect("page three");
+        assert_eq!(third.data.next_offset, None);
+        let all: Vec<(String, String)> = [first, second, third]
+            .into_iter()
+            .flat_map(|page| page.data.lines)
+            .map(|l| (l.source_resource, l.description))
+            .collect();
+        let mut sorted = all.clone();
+        sorted.sort();
+        assert_eq!(all.len(), 12);
+        assert_eq!(
+            all.iter().collect::<std::collections::BTreeSet<_>>().len(),
+            12,
+            "a line came back on two pages"
+        );
+        assert_eq!(
+            all.iter().map(|(r, _)| r.as_str()).collect::<Vec<_>>(),
+            sorted.iter().map(|(r, _)| r.as_str()).collect::<Vec<_>>(),
+            "lines are grouped by resource in a fixed order"
+        );
+
+        let past = find_lines(&client, &call(Some(12)))
+            .await
+            .expect_err("past the end");
+        assert_eq!(past.kind(), tn_mcp_common::ToolErrorKind::InvalidArguments);
     }
 
     fn line(description: &str, governorate: Option<&str>) -> TaxiLine {

@@ -183,8 +183,9 @@ pub struct AdministrativeDivisions {
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 pub struct SearchArgs {
     /// Text to match against titles, case- and accent-insensitively, in French or
-    /// Arabic. An Arabic query is matched against the portal's Arabic titles, which each
-    /// result then carries as `title_ar`.
+    /// Arabic: translate an English query first (`accidents`, not `crashes`). An Arabic
+    /// query is matched against the portal's Arabic titles, which each result then carries
+    /// as `title_ar`.
     #[serde(default)]
     pub query: Option<String>,
     /// Dataset type, e.g. `Documents`. Substring, case-insensitive.

@@ -197,6 +197,10 @@ impl ResourceMap {
     }
 
     /// Days since this map was last validated, on `today` (days since 1970-01-01).
+    ///
+    /// `None` when the date is after `today`. That is not "checked today": a map stamped
+    /// with a future date would otherwise stay "fresh" until the calendar caught up, so a
+    /// caller treats `None` as unchecked (review CORR-08).
     #[must_use]
     pub fn days_since_validated(&self, today: u64) -> Option<u64> {
         today.checked_sub(tn_http::iso_date_to_days(&self.validated)?)

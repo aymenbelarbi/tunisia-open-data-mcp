@@ -791,16 +791,20 @@ pub async fn observations(
     }
 
     // Oldest first: a time series reads forwards, even though the portal was
-    // asked for newest first so that the row cap keeps recent data.
+    // asked for newest first so that the row cap keeps recent data. Ties broken down to
+    // the unit and value, so a station that repeats a reading sorts the same way on every
+    // call and `next_offset` names the same row (review CORR-01).
     readings.sort_by(|a, b| {
         a.observed_at
             .cmp(&b.observed_at)
             .then_with(|| a.measurement.cmp(&b.measurement))
+            .then_with(|| a.unit.cmp(&b.unit))
+            .then_with(|| a.value.total_cmp(&b.value))
     });
 
     let matched = readings.len();
     let offset = args.offset.unwrap_or(0) as usize;
-    let (truncated, next_offset) = tn_mcp_common::page(&mut readings, offset, limit);
+    let (truncated, next_offset) = tn_mcp_common::page(&mut readings, offset, limit)?;
 
     let present: Vec<String> = readings
         .iter()
@@ -991,6 +995,100 @@ mod tests {
     /// Shadows the real one for the tests about parsing rather than cleaning.
     /// The sanitisation tests call the real function and then interrogate the
     /// sanitiser they passed in.
+    /// `offset` reaches get_climate_observations' paging, pages do not overlap, and an
+    /// offset past the last reading is refused (review TEST-13).
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn climate_observations_page_through_once_each() {
+        let search = serde_json::json!({
+            "success": true,
+            "result": { "count": 1, "results": [{
+                "name": "station-climatique-tunis-carthage",
+                "title": "Station climatique Tunis Carthage",
+                "resources": [{
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "url": "http://example.invalid/r.csv",
+                    "datastore_active": true,
+                }],
+            }]},
+        });
+        let records: Vec<serde_json::Value> = (0..9_u32)
+            .rev()
+            .map(|day| {
+                serde_json::json!({
+                    "_id": day + 1,
+                    "Date": format!("2026-08-0{} 12:00:00", day + 1),
+                    "nom_fr": "Température",
+                    "unite": "°C",
+                    "valeur": format!("{}", 20 + day),
+                })
+            })
+            .collect();
+        let rows = serde_json::json!({
+            "success": true,
+            "result": {
+                "fields": [
+                    { "id": "_id", "type": "int" },
+                    { "id": "Date", "type": "text" },
+                    { "id": "nom_fr", "type": "text" },
+                    { "id": "unite", "type": "text" },
+                    { "id": "valeur", "type": "text" },
+                ],
+                "records": records,
+                "total": 9,
+            },
+        });
+        let base = crate::server::tests::routing_portal(vec![
+            ("package_search", search.to_string()),
+            ("datastore_search", rows.to_string()),
+        ])
+        .await;
+        let client = Arc::new(crate::server::tests::loopback_client_with(
+            &base,
+            tn_ckan_client::Capabilities {
+                datastore: true,
+                ..tn_ckan_client::Capabilities::default()
+            },
+        ));
+        let call = |offset: Option<u32>| ObservationArgs {
+            station: "Tunis".to_owned(),
+            measurement: None,
+            from: None,
+            to: None,
+            limit: Some(4),
+            offset,
+        };
+        let mut seen = Vec::new();
+        let mut offset = None;
+        let mut calls = 0;
+        loop {
+            let found = observations(&client, &call(offset)).await.expect("a page");
+            calls += 1;
+            seen.extend(
+                found
+                    .data
+                    .observations
+                    .iter()
+                    .map(|o| o.observed_at.clone()),
+            );
+            match found.data.next_offset {
+                Some(next) => offset = Some(next),
+                None => break,
+            }
+            assert!(calls < 10, "next_offset never ran out");
+        }
+        assert_eq!(calls, 3, "nine readings at four a page");
+        let mut sorted = seen.clone();
+        sorted.sort();
+        sorted.dedup();
+        assert_eq!(seen, sorted, "pages overlap or run backwards");
+        assert_eq!(seen.len(), 9);
+
+        let past = observations(&client, &call(Some(9)))
+            .await
+            .expect_err("past the end");
+        assert_eq!(past.kind(), ToolErrorKind::InvalidArguments);
+    }
+
     fn observation_from_row(
         row: &serde_json::Map<String, serde_json::Value>,
     ) -> Option<Observation> {
