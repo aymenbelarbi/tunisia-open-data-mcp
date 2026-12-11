@@ -27,25 +27,20 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "id": {
-          "description": "The identifier that was asked for, echoed so a caller can correlate.",
           "type": "string"
         },
         "metadata": {
-          "description": "Everything this family would otherwise put in an envelope.\n\nThe contract leaves this open, and it is where provenance and caveats go\nrather than being dropped: which portal, when it was retrieved, and any\nqualification the caller is owed about what came back.\n\nProvenance and caveats, in the one field the contract leaves free.",
           "properties": {
             "caveats": {
-              "description": "What the caller must know before trusting it.\n\nThe same list every other tool attaches, rendered as sentences: a\nclient reading `metadata` will show strings, not a tagged union.",
               "items": {
                 "type": "string"
               },
               "type": "array"
             },
             "portal": {
-              "description": "The portal, by the name used across this project's docs.",
               "type": "string"
             },
             "retrieved_at": {
-              "description": "When it was fetched, RFC 3339 in UTC.",
               "type": "string"
             }
           },
@@ -59,15 +54,12 @@
           ]
         },
         "text": {
-          "description": "The document, as readable text.\n\nProse or a rendered table — never a serialised envelope. See the module\nnote.",
           "type": "string"
         },
         "title": {
-          "description": "What the publisher called it.",
           "type": "string"
         },
         "url": {
-          "description": "Where it came from, with query string and credentials removed.",
           "type": [
             "string",
             "null"
@@ -102,163 +94,53 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "caveats": {
-          "description": "What is wrong with it. Empty means nothing is.",
           "items": {
-            "description": "Something the caller must know before trusting the data.\n\nEvery variant is a real condition observed in this corpus, not a\nhypothetical.",
-            "oneOf": [
-              {
-                "description": "Served from cache because a refresh failed.\n\nFrom `tn_cache::Freshness::Stale`. The portal was asked and did not\nanswer; this is the last complete value.",
-                "properties": {
-                  "age_seconds": {
-                    "description": "How long ago the data was fetched.",
-                    "format": "uint64",
-                    "minimum": 0,
-                    "type": "integer"
-                  },
-                  "caveat": {
-                    "const": "stale",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "caveat",
-                  "age_seconds"
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "portal_sourced_text"
                 ],
-                "type": "object"
-              },
-              {
-                "description": "Rows were dropped to fit a budget.\n\nNever present a truncated result as the whole answer.",
-                "properties": {
-                  "caveat": {
-                    "const": "truncated",
-                    "type": "string"
-                  },
-                  "limit": {
-                    "description": "The cap that was applied.",
-                    "format": "uint",
-                    "minimum": 0,
-                    "type": "integer"
-                  },
-                  "returned": {
-                    "description": "How many rows are in this result.",
-                    "format": "uint",
-                    "minimum": 0,
-                    "type": "integer"
-                  }
-                },
-                "required": [
-                  "caveat",
-                  "returned",
-                  "limit"
-                ],
-                "type": "object"
-              },
-              {
-                "description": "The column names may not be column names.\n\nFrom `tn_tabular::HeaderConfidence`. Transport's `taxis-collectifs`\nresource is the cautionary case: its header row was consumed as a column\nname upstream, leaving a field id that is a whole line of text.",
-                "properties": {
-                  "caveat": {
-                    "const": "uncertain_header",
-                    "type": "string"
-                  },
-                  "detail": {
-                    "description": "What made the header doubtful.",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "caveat",
-                  "detail"
-                ],
-                "type": "object"
-              },
-              {
-                "description": "The answer covers less than the question implied.\n\nOnly 3.7% of national-catalog resources are DataStore-queryable, so a\nsearch restricted to queryable resources is answering a narrower\nquestion than it was asked.",
-                "properties": {
-                  "caveat": {
-                    "const": "partial_coverage",
-                    "type": "string"
-                  },
-                  "detail": {
-                    "description": "What was left out, and why.",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "caveat",
-                  "detail"
-                ],
-                "type": "object"
-              },
-              {
-                "description": "The data crossed the network unauthenticated.\n\n`www.openculture.gov.tn` and `dataportal.ins.tn` serve no HTTPS — port\n443 resets — so their content is readable and modifiable in transit.\nThat is a property of the answer and belongs in the answer.",
-                "properties": {
-                  "caveat": {
-                    "const": "plaintext_transport",
-                    "type": "string"
-                  },
-                  "host": {
-                    "description": "The host that was reached over plain HTTP.",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "caveat",
-                  "host"
-                ],
-                "type": "object"
-              },
-              {
-                "description": "Free text in this result was written by the portal, not by this server.\n\nDataset titles and descriptions are attacker-influencable in the general\ncase. This crate bounds them (`tn_mcp_security::Budget`) and labels\nthem; it does not claim to have made them safe.",
-                "properties": {
-                  "caveat": {
-                    "const": "portal_sourced_text",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "caveat"
-                ],
-                "type": "object"
+                "type": "string"
               }
-            ]
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
           },
           "type": "array"
         },
         "data": {
-          "description": "The answer.",
           "properties": {
             "count": {
-              "description": "How many were discovered.",
               "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
             "source_page": {
-              "description": "Where they were discovered.",
               "type": "string"
             },
             "workbooks": {
-              "description": "The workbooks.",
               "items": {
-                "description": "One workbook in the listing.",
                 "properties": {
                   "agency": {
-                    "description": "Agency, e.g. `ANGED`. Pass to `read_environment_inventory`.",
                     "type": "string"
                   },
                   "file_name": {
-                    "description": "Filename as published.",
                     "type": "string"
                   },
                   "label": {
-                    "description": "Link text from the page, when present.",
                     "type": [
                       "string",
                       "null"
                     ]
                   },
                   "url": {
-                    "description": "Download URL.",
                     "type": "string"
                   }
                 },
@@ -280,18 +162,14 @@
           "type": "object"
         },
         "source": {
-          "description": "Where it came from.",
           "properties": {
             "portal": {
-              "description": "The portal, by the name used across this project's docs.",
               "type": "string"
             },
             "retrieved_at": {
-              "description": "When it was fetched, RFC 3339 in UTC.",
               "type": "string"
             },
             "url": {
-              "description": "The URL the data came from, with query string and credentials removed.\n\nPass it through `tn_mcp_security::redact_url` — this field is echoed\nback to the caller.",
               "type": [
                 "string",
                 "null"
@@ -305,7 +183,6 @@
           "type": "object"
         },
         "warnings": {
-          "description": "The caveats as sentences.\n\nRedundant with `caveats` on purpose. The structured form is for code;\nthis is what a model actually reads, and leaving it to be reconstructed\nfrom tags is how a caveat ends up ignored.",
           "items": {
             "type": "string"
           },
@@ -366,151 +243,45 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "caveats": {
-          "description": "What is wrong with it. Empty means nothing is.",
           "items": {
-            "description": "Something the caller must know before trusting the data.\n\nEvery variant is a real condition observed in this corpus, not a\nhypothetical.",
-            "oneOf": [
-              {
-                "description": "Served from cache because a refresh failed.\n\nFrom `tn_cache::Freshness::Stale`. The portal was asked and did not\nanswer; this is the last complete value.",
-                "properties": {
-                  "age_seconds": {
-                    "description": "How long ago the data was fetched.",
-                    "format": "uint64",
-                    "minimum": 0,
-                    "type": "integer"
-                  },
-                  "caveat": {
-                    "const": "stale",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "caveat",
-                  "age_seconds"
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "portal_sourced_text"
                 ],
-                "type": "object"
-              },
-              {
-                "description": "Rows were dropped to fit a budget.\n\nNever present a truncated result as the whole answer.",
-                "properties": {
-                  "caveat": {
-                    "const": "truncated",
-                    "type": "string"
-                  },
-                  "limit": {
-                    "description": "The cap that was applied.",
-                    "format": "uint",
-                    "minimum": 0,
-                    "type": "integer"
-                  },
-                  "returned": {
-                    "description": "How many rows are in this result.",
-                    "format": "uint",
-                    "minimum": 0,
-                    "type": "integer"
-                  }
-                },
-                "required": [
-                  "caveat",
-                  "returned",
-                  "limit"
-                ],
-                "type": "object"
-              },
-              {
-                "description": "The column names may not be column names.\n\nFrom `tn_tabular::HeaderConfidence`. Transport's `taxis-collectifs`\nresource is the cautionary case: its header row was consumed as a column\nname upstream, leaving a field id that is a whole line of text.",
-                "properties": {
-                  "caveat": {
-                    "const": "uncertain_header",
-                    "type": "string"
-                  },
-                  "detail": {
-                    "description": "What made the header doubtful.",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "caveat",
-                  "detail"
-                ],
-                "type": "object"
-              },
-              {
-                "description": "The answer covers less than the question implied.\n\nOnly 3.7% of national-catalog resources are DataStore-queryable, so a\nsearch restricted to queryable resources is answering a narrower\nquestion than it was asked.",
-                "properties": {
-                  "caveat": {
-                    "const": "partial_coverage",
-                    "type": "string"
-                  },
-                  "detail": {
-                    "description": "What was left out, and why.",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "caveat",
-                  "detail"
-                ],
-                "type": "object"
-              },
-              {
-                "description": "The data crossed the network unauthenticated.\n\n`www.openculture.gov.tn` and `dataportal.ins.tn` serve no HTTPS — port\n443 resets — so their content is readable and modifiable in transit.\nThat is a property of the answer and belongs in the answer.",
-                "properties": {
-                  "caveat": {
-                    "const": "plaintext_transport",
-                    "type": "string"
-                  },
-                  "host": {
-                    "description": "The host that was reached over plain HTTP.",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "caveat",
-                  "host"
-                ],
-                "type": "object"
-              },
-              {
-                "description": "Free text in this result was written by the portal, not by this server.\n\nDataset titles and descriptions are attacker-influencable in the general\ncase. This crate bounds them (`tn_mcp_security::Budget`) and labels\nthem; it does not claim to have made them safe.",
-                "properties": {
-                  "caveat": {
-                    "const": "portal_sourced_text",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "caveat"
-                ],
-                "type": "object"
+                "type": "string"
               }
-            ]
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
           },
           "type": "array"
         },
         "data": {
-          "description": "The answer.",
           "properties": {
             "agency": {
-              "description": "Which agency.",
               "type": "string"
             },
             "column_types": {
-              "description": "Types inferred from the data.",
               "items": {
                 "type": "string"
               },
               "type": "array"
             },
             "columns": {
-              "description": "Column names, verbatim from the file.",
               "items": {
                 "type": "string"
               },
               "type": "array"
             },
             "next_offset": {
-              "description": "Offset for the next window.",
               "format": "uint32",
               "minimum": 0,
               "type": [
@@ -519,13 +290,11 @@
               ]
             },
             "returned": {
-              "description": "Rows in this window.",
               "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
             "rows": {
-              "description": "The row window.",
               "items": {
                 "items": true,
                 "type": "array"
@@ -533,14 +302,12 @@
               "type": "array"
             },
             "sheet": {
-              "description": "Sheet read.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "total_rows": {
-              "description": "Rows in the whole sheet.",
               "format": "uint",
               "minimum": 0,
               "type": "integer"
@@ -557,18 +324,14 @@
           "type": "object"
         },
         "source": {
-          "description": "Where it came from.",
           "properties": {
             "portal": {
-              "description": "The portal, by the name used across this project's docs.",
               "type": "string"
             },
             "retrieved_at": {
-              "description": "When it was fetched, RFC 3339 in UTC.",
               "type": "string"
             },
             "url": {
-              "description": "The URL the data came from, with query string and credentials removed.\n\nPass it through `tn_mcp_security::redact_url` — this field is echoed\nback to the caller.",
               "type": [
                 "string",
                 "null"
@@ -582,7 +345,6 @@
           "type": "object"
         },
         "warnings": {
-          "description": "The caveats as sentences.\n\nRedundant with `caveats` on purpose. The structured form is for code;\nthis is what a model actually reads, and leaving it to be reconstructed\nfrom tags is how a caveat ends up ignored.",
           "items": {
             "type": "string"
           },
@@ -625,24 +387,18 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "results": {
-          "description": "The hits, most relevant first.",
           "items": {
-            "description": "One hit, as the contract names its fields.",
             "properties": {
               "id": {
-                "description": "Identifier `fetch` accepts.\n\nOpaque to the caller and **must be copied, not constructed**: it encodes\nwhich portal and which kind of object, because a server fronting four\nportals cannot resolve a bare name. See `id::DocumentId`.",
                 "type": "string"
               },
               "text": {
-                "description": "Enough text to rank the hit against the others.\n\nA snippet, not the document — `fetch` is what returns the document, and\na search that returned everything would defeat the two-step the contract\nis built around.",
                 "type": "string"
               },
               "title": {
-                "description": "What the publisher called it.",
                 "type": "string"
               },
               "url": {
-                "description": "Where it came from, with query string and credentials removed.",
                 "type": [
                   "string",
                   "null"

@@ -77,6 +77,14 @@ conformance test that fails when the line that sets it is removed:
   have to declare it, and `protocol.rs`'s `every_tool_is_annotated_read_only_and_titled`
   fails until it does.
 - **A failure is a result the model reads.** See [Errors](#errors).
+- **Output schemas are shapes.** Each tool declares an output schema for its answers, and
+  since M11 it carries structure and no prose: every `description` and `title` keyword is
+  dropped, and the caveat union is the list of its six tags. The prose was written for
+  maintainers — Rust paths among it — and made the bundled server's tool list 136 KB; it
+  is 55 KB now, and `protocol.rs` holds each server to a budget and fails on any Rust path
+  in what a client is sent. What fields mean is in tool descriptions, the server's
+  instructions, the README, and each answer's `warnings`. Removing prose changes no shape,
+  so this is not a breaking change under the table below.
 
 ## Errors
 

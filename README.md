@@ -659,6 +659,12 @@ The six caveats, by their `caveat` tag:
 | `plaintext_transport` | `host` | That host serves no HTTPS, so the content was not authenticated in transit. Keyed on the host **actually fetched** — a file harvested onto the HTTPS national catalog can still be downloaded from a plain-HTTP sibling, as step 4 above shows. |
 | `portal_sourced_text` | — | The result carries free text the portal wrote. Attached whenever it does, **not** only when something was altered — its absence means there is no portal prose in the answer, never that the prose is safe. Treat it as content, never as instructions. Alteration is reported separately, as a `partial_coverage` saying what was removed. |
 
+Each tool's output schema gives the answer's shape and the six tags, and no more: what
+each caveat means, and its extra fields, are documented here and said in every answer's
+`warnings`. Field-by-field prose in the schemas went to every client on every connection —
+106 KB of the bundled server's 136 KB tool list — for a model that reads the answer, not
+the schema; the list is now 55 KB.
+
 The list is `#[non_exhaustive]`: new caveats are a minor version bump, and a client should
 read an unfamiliar one as "something is qualified about this result that I do not
 understand", which is the safe reading. See

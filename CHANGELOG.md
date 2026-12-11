@@ -57,6 +57,21 @@ error from all four servers at every revision. Each fails with its fix reverted.
   `tn_mcp_common::tool_list`, `advertised` and `discovery` in the new `surface.rs`, so what
   a client is told about caching is decided in one file.
 
+### Changed — output schemas are shapes, and the tool lists are 40% of their size (TOOL-14, M11)
+
+`schemars` copied every maintainer's doc comment on an output type into its schema, and
+each of the eighteen enveloped tools on the bundled server inlined the same envelope,
+provenance and six-variant caveat union. `tn-opendata-mcp`'s `tools/list` was 136 KB, 106
+KB of it output schemas, carrying 72 Rust paths (`tn_mcp_security::redact_url`,
+`tn_cache::Freshness::Stale`, rustdoc links) to every client. `portable` now drops every
+`description` and `title` keyword from output schemas — a field *named* `title` stays — and
+collapses the caveat union to its six tags. The lists are 55, 13, 6 and 11 KB.
+`protocol.rs`'s `every_tool_list_fits_its_budget` and
+`nothing_advertised_names_a_rust_path` hold them there; `client_portability.rs` now finds
+four output unions where it found thirty-one. Shapes are unchanged, so clients validating
+`structuredContent` see no difference; what fields mean is where a model reads it — the
+tool description, the instructions and each answer's `warnings`.
+
 ### Changed — schemas state the limits the code applies, and arguments are checked against them (TOOL-11, TOOL-12, M11)
 
 - **Every count states its window in its schema**: `minimum: 1`, `maximum` and `default`,

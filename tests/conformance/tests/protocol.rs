@@ -567,3 +567,85 @@ fn differences(
         _ => {}
     }
 }
+
+// -------------------------------------------------------------------- size
+
+/// The most each server's tool list may weigh, compact JSON, in bytes.
+///
+/// Measured after TOOL-14 — 55, 13, 6 and 11 KB — and set a little above, so growth is
+/// a decision. The bundled server was 136 KB, 106 KB of it output schemas.
+const LIST_BUDGET: &[(&str, usize)] = &[
+    ("tn-opendata-mcp", 60_000),
+    ("tn-ins-mcp", 15_000),
+    ("tn-environnement-mcp", 7_000),
+    ("tn-interieur-mcp", 13_000),
+];
+
+/// Each server's `tools/list` fits its budget (TOOL-14).
+///
+/// A client that forwards definitions into context pays for every byte before the first
+/// question, and pays it again whenever the list is fetched.
+#[tokio::test]
+async fn every_tool_list_fits_its_budget() {
+    let mut over = Vec::new();
+    for surface in surfaces().await {
+        let size = serde_json::to_string(&surface.tools)
+            .expect("serialises")
+            .len();
+        let budget = LIST_BUDGET
+            .iter()
+            .find(|(server, _)| *server == surface.server)
+            .map(|(_, budget)| *budget)
+            .unwrap_or_else(|| panic!("{} has no budget here", surface.server));
+        eprintln!("{}: {size} bytes of {budget}", surface.server);
+        if size > budget {
+            over.push(format!("{}: {size} bytes, budget {budget}", surface.server));
+        }
+    }
+    assert!(over.is_empty(), "{}", over.join("\n"));
+}
+
+/// Nothing a client is sent names a Rust path (TOOL-14).
+///
+/// Doc comments written for maintainers — "pass it through
+/// `tn_mcp_security::redact_url`", "[`Self::datasets_matched`]" — reached every client in
+/// output schemas, seventy-two times on the bundled server alone. Every `title` and
+/// `description` string in a tool, its schemas included, is checked here.
+#[tokio::test]
+async fn nothing_advertised_names_a_rust_path() {
+    fn texts<'a>(value: &'a serde_json::Value, out: &mut Vec<&'a str>) {
+        match value {
+            serde_json::Value::Object(object) => {
+                for (key, inner) in object {
+                    if (key == "description" || key == "title")
+                        && let Some(text) = inner.as_str()
+                    {
+                        out.push(text);
+                    }
+                    texts(inner, out);
+                }
+            }
+            serde_json::Value::Array(items) => items.iter().for_each(|item| texts(item, out)),
+            _ => {}
+        }
+    }
+    let mut offenders = Vec::new();
+    for surface in surfaces().await {
+        for tool in &surface.tools {
+            let value = serde_json::to_value(tool).expect("serialises");
+            let mut found = Vec::new();
+            texts(&value, &mut found);
+            for text in found {
+                let rust_path = text.contains("::")
+                    || text.contains("[`")
+                    || text
+                        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                        .any(|word| word.starts_with("tn_") && word.len() > 3);
+                if rust_path {
+                    offenders.push(format!("{} / {}: {text:.120}", surface.server, tool.name));
+                }
+            }
+        }
+    }
+    assert!(offenders.is_empty(), "{}", offenders.join("\n"));
+}

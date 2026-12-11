@@ -349,9 +349,7 @@ async fn every_output_union_is_one_we_chose() {
 
     let unexpected: Vec<String> = found
         .iter()
-        .filter(|(_, tool, path)| {
-            path != CAVEAT_UNION && !CHOSEN_UNIONS.iter().any(|(t, p)| t == tool && p == path)
-        })
+        .filter(|(_, tool, path)| !CHOSEN_UNIONS.iter().any(|(t, p)| t == tool && p == path))
         .map(|(server, tool, path)| format!("{server} / {tool}: {path}"))
         .collect();
     assert!(
@@ -366,12 +364,11 @@ async fn every_output_union_is_one_we_chose() {
             "{tool}: {path} is listed here and no longer exists; remove it"
         );
     }
-    let caveats = found.iter().filter(|(_, _, p)| p == CAVEAT_UNION).count();
-    eprintln!(
-        "{} output unions: {caveats} caveat unions, {} others",
-        found.len(),
-        found.len() - caveats
+    assert!(
+        !found.iter().any(|(_, _, p)| p == CAVEAT_UNION),
+        "the caveat union is back in an output schema; `portable` collapses it to its tags"
     );
+    eprintln!("{} output unions", found.len());
 }
 
 /// Every input schema is closed, and says nothing a client cannot read (TOOL-08, MCP-23).

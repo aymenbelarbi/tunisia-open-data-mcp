@@ -69,8 +69,96 @@ pub fn portable(mut tool: Tool) -> Tool {
     let mut input = flatten(&tool.input_schema);
     tidy_input(&mut input);
     tool.input_schema = Arc::new(input);
-    tool.output_schema = tool.output_schema.map(|schema| Arc::new(flatten(&schema)));
+    tool.output_schema = tool.output_schema.map(|schema| {
+        let mut output = flatten(&schema);
+        shape_only(&mut output);
+        Arc::new(output)
+    });
     tool
+}
+
+/// An output schema as the shape of the answer, without the prose (TOOL-14).
+///
+/// # What it cost
+///
+/// `schemars` copies every doc comment on an output type into its schema, and the
+/// family's output types are documented for the people who maintain them: which crate a
+/// caveat comes from, what to pass a URL through, what a field used to be called. Every
+/// enveloped tool inlined the same envelope, provenance and six-variant caveat union, so
+/// that text was repeated eighteen times on the bundled server. Measured before this:
+/// `tn-opendata-mcp`'s `tools/list` was 136 KB, 106 KB of it output schemas, with 72
+/// Rust paths (`tn_mcp_security::redact_url`, `tn_cache::Freshness::Stale`) in what a
+/// client was sent.
+///
+/// # Why the prose can go and the shape cannot
+///
+/// An output schema tells a client what structure to expect, and a client validates
+/// against the structure. What the fields mean reaches the model elsewhere, in the words
+/// it actually reads: the tool's description, the server's instructions, and the answer
+/// itself, whose `warnings` say every caveat as a sentence. So every `description` and
+/// `title` keyword in an output schema is dropped — a *property* named `title` or
+/// `description` is kept, since it is a field of the answer — and the caveat union, the
+/// largest repeated block, becomes the list of tags it can carry. The tags are the
+/// vocabulary; each caveat's extra fields are documented in the README.
+fn shape_only(root: &mut Map<String, Value>) {
+    collapse_caveat_union(root);
+    drop_prose(root);
+}
+
+/// `caveats.items`' six-variant union to `{"caveat": one of the six tags}`.
+///
+/// Validation stays true: each variant is an object with a `caveat` tag, and the
+/// collapsed schema admits every one of them. It admits more — any extra field — which
+/// an output schema may: it describes what is sent, not what is refused.
+fn collapse_caveat_union(root: &mut Map<String, Value>) {
+    let Some(Value::Object(items)) = root
+        .get_mut("properties")
+        .and_then(|properties| properties.get_mut("caveats"))
+        .and_then(|caveats| caveats.get_mut("items"))
+    else {
+        return;
+    };
+    let Some(Value::Array(variants)) = items.get("oneOf") else {
+        return;
+    };
+    let mut tags = Vec::new();
+    for variant in variants {
+        let tag = variant.pointer("/properties/caveat");
+        match tag
+            .and_then(|tag| tag.get("const"))
+            .or_else(|| tag.and_then(|tag| tag.pointer("/enum/0")))
+        {
+            Some(value) => tags.push(value.clone()),
+            // Not the shape this expects. Left whole for the union guard to name.
+            None => return,
+        }
+    }
+    *items = serde_json::json!({
+        "type": "object",
+        "properties": {"caveat": {"type": "string", "enum": tags}},
+        "required": ["caveat"]
+    })
+    .as_object()
+    .cloned()
+    .unwrap_or_default();
+}
+
+/// Every `description` and `title` *keyword* — a string — removed, recursively.
+fn drop_prose(object: &mut Map<String, Value>) {
+    object.retain(|key, value| !((key == "description" || key == "title") && value.is_string()));
+    for value in object.values_mut() {
+        match value {
+            Value::Object(inner) => drop_prose(inner),
+            Value::Array(items) => {
+                for item in items {
+                    if let Value::Object(inner) = item {
+                        drop_prose(inner);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 /// The formats JSON Schema defines that an argument here can carry.
@@ -499,18 +587,49 @@ mod tests {
         );
     }
 
-    /// An output schema is described, not tidied.
+    /// An output schema keeps its shape and loses its prose.
     #[test]
-    fn an_output_schema_keeps_what_schemars_wrote() {
+    fn an_output_schema_is_a_shape_without_prose() {
         let schema = json!({
             "type": "object",
-            "properties": {"n": {"type": "integer", "format": "uint32", "default": null}}
+            "description": "For maintainers: see `tn_cache::Freshness`.",
+            "properties": {
+                "n": {"type": "integer", "format": "uint32", "description": "A count."},
+                "title": {"type": "string", "description": "The document's title."},
+                "caveats": {"type": "array", "items": {"oneOf": [
+                    {"type": "object", "description": "Served from cache.",
+                     "properties": {"caveat": {"type": "string", "const": "stale"},
+                                    "age_seconds": {"type": "integer"}},
+                     "required": ["caveat", "age_seconds"]},
+                    {"type": "object",
+                     "properties": {"caveat": {"type": "string", "const": "truncated"}},
+                     "required": ["caveat"]}
+                ]}}
+            },
+            "required": ["n", "title"]
         });
         let object = schema.as_object().expect("an object").clone();
         let mut tool = Tool::new("t", "d", Arc::new(object.clone()));
-        tool.output_schema = Some(Arc::new(object.clone()));
-        let tool = portable(tool);
-        assert_eq!(*tool.output_schema.expect("kept"), object);
+        tool.output_schema = Some(Arc::new(object));
+        let output = Value::Object((*portable(tool).output_schema.expect("kept")).clone());
+        assert!(output.get("description").is_none(), "{output}");
+        assert!(output["properties"]["n"].get("description").is_none());
+        assert_eq!(
+            output["properties"]["n"]["format"],
+            json!("uint32"),
+            "only prose goes; the shape is left as schemars wrote it"
+        );
+        assert!(
+            output["properties"].get("title").is_some(),
+            "a field named `title` is a field, not prose"
+        );
+        assert_eq!(
+            output["properties"]["caveats"]["items"],
+            json!({"type": "object",
+                   "properties": {"caveat": {"type": "string", "enum": ["stale", "truncated"]}},
+                   "required": ["caveat"]})
+        );
+        assert_eq!(output["required"], json!(["n", "title"]));
     }
 
     /// Applied to both schemas a tool carries.
