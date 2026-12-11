@@ -828,8 +828,9 @@ impl PortalRegistry {
 
     /// A refusal of a portal this server does not front, saying which it does.
     ///
-    /// The single-portal binaries serve all twenty tools, and nine of them read one
-    /// fixed portal, so this reaches a model that may have no argument to change. It
+    /// Nine tools read one fixed portal. A single-portal binary no longer lists the ones
+    /// tied to a portal it lacks (TOOL-06), so this now reaches a model that named a
+    /// `portal` the server does not front, or the bundle with a portal missing. It
     /// said only "not configured on this server", which as a protocol error many
     /// clients did not show the model; as the tool error it is since M11, it has to say
     /// what to do: name the portal this server does serve, and where the others are.

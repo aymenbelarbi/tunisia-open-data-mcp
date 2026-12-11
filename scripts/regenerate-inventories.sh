@@ -371,12 +371,12 @@ column has no other source, and an empty cell is a list that has started lying"
 
 # How many tools a binary advertises.
 #
-# Column 1 of the golden surface is the server name, so most binaries resolve
-# directly. The four single-portal CKAN binaries do not appear there — the
-# conformance suite builds the bundle, and they are the same server pinned to
-# one portal — so they resolve through their internal dependency set instead: a
-# binary with a byte-identical set to one that *is* in the golden file serves
-# the same tools.
+# Column 1 of the golden surfaces is the server name, so every binary resolves
+# directly: the four recommended servers from tool-surface.txt, and the four
+# single-portal CKAN binaries from single-portal-surface.txt, since each lists
+# only the tools its portal serves (TOOL-06). A binary in neither resolves
+# through its internal dependency set: one with a byte-identical set to a
+# binary that *is* pinned serves the same tools.
 #
 # Zero or several matches is a `die`, never a guess. A tool count invented by a
 # generator is worse than the hand-written one it replaced, because it wears the
@@ -386,7 +386,8 @@ tools_for_binary() {
   # Counted in awk, not with `wc -l`: BSD wc, which macOS ships, pads the number
   # with spaces, and a padded count split `name:count` into two words below, so a
   # single candidate read as two and the table refused to render on macOS.
-  direct="$(awk -v b="$binary" '$1 == b { n++ } END { print n + 0 }' tests/conformance/golden/tool-surface.txt)"
+  direct="$(awk -v b="$binary" '$1 == b { n++ } END { print n + 0 }' \
+    tests/conformance/golden/tool-surface.txt tests/conformance/golden/single-portal-surface.txt)"
   if [ "$direct" -gt 0 ]; then
     echo "$direct"
     return

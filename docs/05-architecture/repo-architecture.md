@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-13 scripts, 8 workflows, 34 conformance suites.
+13 scripts, 8 workflows, 35 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -97,14 +97,14 @@ rest are libraries with no MCP surface of their own; which tools each server pub
 <!-- derived-binaries:start -->
 | Binary | Tools | Depends on |
 |---|---|---|
-| `tn-agridata-mcp` | 20 | `tn-ckan-server` |
-| `tn-datagovtn-mcp` | 20 | `tn-ckan-server` |
+| `tn-agridata-mcp` | 16 | `tn-ckan-server` |
+| `tn-datagovtn-mcp` | 11 | `tn-ckan-server` |
 | `tn-environnement-mcp` | 4 | `tn-html-crawl`, `tn-mcp-remote`, `tn-observability` |
 | `tn-ins-mcp` | 6 | `tn-ins-client`, `tn-mcp-remote`, `tn-observability` |
 | `tn-interieur-mcp` | 5 | `tn-html-crawl`, `tn-mcp-remote`, `tn-observability` |
-| `tn-openculture-mcp` | 20 | `tn-ckan-server` |
+| `tn-openculture-mcp` | 13 | `tn-ckan-server` |
 | `tn-opendata-mcp` | 20 | `tn-ckan-server` |
-| `tn-transport-mcp` | 20 | `tn-ckan-server` |
+| `tn-transport-mcp` | 13 | `tn-ckan-server` |
 <!-- derived-binaries:end -->
 
 Which portal each binary serves is § 5, together with the reasoning for the split. It is
@@ -223,6 +223,7 @@ tests/
         ├── sanitisation_behaviour_others.rs
         ├── sbom.rs
         ├── security_floors.rs
+        ├── single_portal.rs
         └── workflow_hygiene.rs
 ```
 <!-- derived-tests:end -->

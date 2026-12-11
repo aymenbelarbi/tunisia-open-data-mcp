@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### Fixed — a single-portal binary lists only the tools its portal serves (TOOL-06, MCP-07, M12 #74)
+
+`tn-agridata-mcp`, `tn-datagovtn-mcp`, `tn-transport-mcp` and `tn-openculture-mcp` are the
+bundle's server over one portal. They advertised all twenty tools. On `tn-datagovtn-mcp`
+nine could only fail ("portal `transport` is not served here"); on the three without the
+national catalog, every tool called without `portal` failed the same way, because the
+default was the national catalog whatever the binary served. `list_portals` named
+`tn-opendata-mcp` as its source on all of them, and their instructions spoke of four
+portals and of a national-catalog fallback some of them do not have.
+
+- **Each binary lists only what its portal serves:** 16 tools on `tn-agridata-mcp`, 13 on
+  `tn-transport-mcp` and `tn-openculture-mcp`, 11 on `tn-datagovtn-mcp`. The nine tools
+  tied to one portal are `PORTAL_TOOLS` in `server.rs`, and a server built without that
+  portal removes them from its router.
+- **`portal` defaults to a portal the server has:** the national catalog where it is
+  served, otherwise the binary's own. The bundle is unchanged.
+- **`list_portals` names the binary that answered**, and the instructions name the
+  portals served and drop the fallback where there is none.
+- **Pinned in `golden/single-portal-surface.txt`**, kept apart from `tool-surface.txt`,
+  whose lines the README's tool counts are checked against. `regenerate-inventories.sh`
+  reads both, so `repo-architecture.md` § 4.2 now gives each binary its own count.
+- **Held by `single_portal.rs`:** each binary over an in-memory pipe and a portal that is
+  never reached; every listed tool, called with no arguments, never answers "not served
+  here"; `list_portals` names the binary and one portal; the instructions name its portal.
+  Proved by listing every tool again, by restoring the national-catalog default, and by
+  restoring the hard-coded name: each fails.
+- **Not done:** the `portal` argument's schema still lists all four portals on every
+  binary; one the binary does not serve is refused with the portals it does.
+
 ### Changed — INS figures come back as series, each attributed once, and can be paged (TOOL-15, M12 #74)
 
 `get_ins_observations` returned one object per value, each repeating the indicator's

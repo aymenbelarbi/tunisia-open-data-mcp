@@ -1,0 +1,63 @@
+# The tool surface of each single-portal binary, `<server> <tool>`, sorted.
+#
+# Each binary serves one CKAN portal through the same server as `tn-opendata-mcp`, and
+# lists only the tools that portal can serve: the tools tied to another portal
+# (`PORTAL_TOOLS` in crates/tn-ckan-server/src/server.rs) are removed (TOOL-06, MCP-07).
+# Kept apart from tool-surface.txt, whose lines the README's tool counts are checked
+# against: those count the four recommended servers.
+#
+# Regenerate by running `cargo test -p tn-conformance --test single_portal` and copying
+# the list it prints on a mismatch. Changing it is a change to what clients see.
+tn-agridata-mcp fetch
+tn-agridata-mcp find_agricultural_cooperatives
+tn-agridata-mcp find_crop_production_data
+tn-agridata-mcp find_water_resource_data
+tn-agridata-mcp get_climate_observations
+tn-agridata-mcp get_dataset_metadata
+tn-agridata-mcp get_resource_schema
+tn-agridata-mcp list_climate_stations
+tn-agridata-mcp list_organizations
+tn-agridata-mcp list_portals
+tn-agridata-mcp list_themes
+tn-agridata-mcp query_tabular_dataset
+tn-agridata-mcp read_pdf_resource
+tn-agridata-mcp read_tabular_resource
+tn-agridata-mcp search
+tn-agridata-mcp search_tunisian_open_data
+tn-datagovtn-mcp fetch
+tn-datagovtn-mcp get_dataset_metadata
+tn-datagovtn-mcp get_resource_schema
+tn-datagovtn-mcp list_organizations
+tn-datagovtn-mcp list_portals
+tn-datagovtn-mcp list_themes
+tn-datagovtn-mcp query_tabular_dataset
+tn-datagovtn-mcp read_pdf_resource
+tn-datagovtn-mcp read_tabular_resource
+tn-datagovtn-mcp search
+tn-datagovtn-mcp search_tunisian_open_data
+tn-openculture-mcp fetch
+tn-openculture-mcp find_cultural_events
+tn-openculture-mcp find_cultural_sites
+tn-openculture-mcp get_dataset_metadata
+tn-openculture-mcp get_resource_schema
+tn-openculture-mcp list_organizations
+tn-openculture-mcp list_portals
+tn-openculture-mcp list_themes
+tn-openculture-mcp query_tabular_dataset
+tn-openculture-mcp read_pdf_resource
+tn-openculture-mcp read_tabular_resource
+tn-openculture-mcp search
+tn-openculture-mcp search_tunisian_open_data
+tn-transport-mcp fetch
+tn-transport-mcp find_taxi_lines
+tn-transport-mcp find_transport_stops
+tn-transport-mcp get_dataset_metadata
+tn-transport-mcp get_resource_schema
+tn-transport-mcp list_organizations
+tn-transport-mcp list_portals
+tn-transport-mcp list_themes
+tn-transport-mcp query_tabular_dataset
+tn-transport-mcp read_pdf_resource
+tn-transport-mcp read_tabular_resource
+tn-transport-mcp search
+tn-transport-mcp search_tunisian_open_data

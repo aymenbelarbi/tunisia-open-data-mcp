@@ -226,6 +226,57 @@ impl std::fmt::Debug for CkanMcpServer {
     }
 }
 
+/// The tools that can only answer from one portal, and that portal.
+///
+/// A server built for some portals and not this one would advertise the tool and fail
+/// every call to it with "portal is not configured on this server", which no argument
+/// can fix: `tn-datagovtn-mcp` listed all nine (TOOL-06, MCP-07). So a server lists them
+/// only when it serves their portal. Every other tool takes `portal` and defaults to one
+/// the server has.
+const PORTAL_TOOLS: [(&str, PortalId); 9] = [
+    ("find_cultural_sites", PortalId::Openculture),
+    ("find_cultural_events", PortalId::Openculture),
+    ("find_transport_stops", PortalId::Transport),
+    ("find_taxi_lines", PortalId::Transport),
+    ("list_climate_stations", PortalId::Agridata),
+    ("get_climate_observations", PortalId::Agridata),
+    ("find_crop_production_data", PortalId::Agridata),
+    ("find_water_resource_data", PortalId::Agridata),
+    ("find_agricultural_cooperatives", PortalId::Agridata),
+];
+
+/// The instructions a server over `portals` gives: the bundle's, with the first line
+/// naming the portals actually served, and the national catalog's fallback said only
+/// where it and another portal are both served.
+fn instructions(portals: &[PortalId]) -> String {
+    if portals.is_empty() || portals.len() == PortalId::ALL.len() {
+        return INSTRUCTIONS.to_owned();
+    }
+    let named: Vec<String> = portals.iter().map(|p| format!("`{p}`")).collect();
+    let mut text = INSTRUCTIONS.replacen(
+        "across four CKAN portals.",
+        &format!(
+            "on the {} CKAN portal{}. The family's other portals are served by \
+             `tn-opendata-mcp`.",
+            named.join(", "),
+            if portals.len() == 1 { "" } else { "s" }
+        ),
+        1,
+    );
+    if !(portals.contains(&PortalId::DataGovTn) && portals.len() > 1) {
+        text = text.replacen(
+            "2. The national catalog (`data-gov-tn`) harvests the sector portals, so when a sector \
+portal is unreachable it usually holds a copy.\n",
+            "",
+            1,
+        );
+        text = text
+            .replacen("Three things worth knowing", "Two things worth knowing", 1)
+            .replacen("\n3. Content is French", "\n2. Content is French", 1);
+    }
+    text
+}
+
 #[tool_router]
 impl CkanMcpServer {
     /// Build a server over an already-connected registry.
@@ -244,8 +295,8 @@ impl CkanMcpServer {
         registry: Arc<PortalRegistry>,
         metrics: Arc<tn_observability::Metrics>,
     ) -> Self {
+        let registry_ids = registry.ids();
         Self {
-            registry,
             parsed_files: Arc::new(rows::parsed_files().counted_in(Arc::clone(&metrics))),
             downloads: Arc::new(rows::Downloads::new(Some(
                 Arc::clone(&metrics) as Arc<dyn tn_http::TransportObserver>
@@ -253,8 +304,50 @@ impl CkanMcpServer {
             name: name.into(),
             metrics,
             search_budget: SEARCH_BUDGET,
-            tool_router: Self::tool_router(),
+            tool_router: Self::router_for(&registry_ids),
+            registry,
         }
+    }
+
+    /// The tools a server over `portals` serves: every tool, less those tied to a portal
+    /// it does not have. No portals at all is a server describing the whole surface — the
+    /// conformance suite builds the bundle that way — so it lists everything.
+    fn router_for(portals: &[PortalId]) -> ToolRouter<Self> {
+        let mut router = Self::tool_router();
+        if !portals.is_empty() {
+            for (tool, portal) in PORTAL_TOOLS {
+                if !portals.contains(&portal) {
+                    router.remove_route(tool);
+                }
+            }
+        }
+        router
+    }
+
+    /// The tools a server over `portals` advertises, without building one: what a
+    /// single-portal binary lists, for the golden record of its surface.
+    #[must_use]
+    pub fn advertised_for(portals: &[PortalId]) -> Vec<rmcp::model::Tool> {
+        Self::router_for(portals)
+            .list_all()
+            .into_iter()
+            .map(tn_mcp_common::advertised)
+            .collect()
+    }
+
+    /// The portal a call addresses: the one it names, else the national catalog when this
+    /// server has it, else the first portal it has. Before, every server defaulted to the
+    /// national catalog, so on `tn-agridata-mcp` a call with no `portal` failed with
+    /// "portal `data-gov-tn` is not configured on this server" (TOOL-06).
+    fn default_portal(&self, requested: Option<PortalId>) -> PortalId {
+        requested.unwrap_or_else(|| {
+            let configured = self.registry.ids();
+            if configured.is_empty() || configured.contains(&PortalId::DataGovTn) {
+                PortalId::DataGovTn
+            } else {
+                configured.first().copied().unwrap_or(PortalId::DataGovTn)
+            }
+        })
     }
 
     /// Find permanent cultural places.
@@ -329,7 +422,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<rows::PdfArgs>,
     ) -> Result<Json<ResultEnvelope<rows::PdfResult>>, ToolFailure> {
-        let id = catalog::portal_or_default(args.portal);
+        let id = self.default_portal(args.portal);
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
         Ok(Json(
@@ -587,8 +680,7 @@ impl CkanMcpServer {
         // `for_server`, not `for_portal`: this reports which portals answered,
         // from measurements this process took. There is no upstream document
         // to cite and inventing one would be worse than omitting it.
-        let mut envelope =
-            ResultEnvelope::for_server(reports, "tn-opendata-mcp", SystemClock.now_unix());
+        let mut envelope = ResultEnvelope::for_server(reports, &self.name, SystemClock.now_unix());
         // Labelled only when something had to be removed: every other field is measured
         // or configured here, and a caveat saying otherwise on every call would teach a
         // model to ignore it.
@@ -669,7 +761,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<PortalArgs>,
     ) -> Result<Json<ResultEnvelope<ThemeList>>, ToolFailure> {
-        let id = catalog::portal_or_default(args.portal);
+        let id = self.default_portal(args.portal);
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
 
@@ -721,7 +813,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<PortalArgs>,
     ) -> Result<Json<ResultEnvelope<OrganizationList>>, ToolFailure> {
-        let id = catalog::portal_or_default(args.portal);
+        let id = self.default_portal(args.portal);
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
 
@@ -768,9 +860,12 @@ impl CkanMcpServer {
     )]
     pub async fn search_tunisian_open_data(
         &self,
-        Parameters(args): Parameters<catalog::SearchArgs>,
+        Parameters(mut args): Parameters<catalog::SearchArgs>,
     ) -> Result<Json<ResultEnvelope<catalog::SearchResults>>, ToolFailure> {
-        let id = catalog::portal_or_default(args.portal);
+        let id = self.default_portal(args.portal);
+        // Written back: the catalogue code reads `portal` again, to say which portal a
+        // sparse filter's coverage was measured on.
+        args.portal = Some(id);
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
         Ok(Json(catalog::search(client, profile, &args).await?))
@@ -795,7 +890,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<DatasetArgs>,
     ) -> Result<Json<ResultEnvelope<DatasetDetail>>, ToolFailure> {
-        let id = catalog::portal_or_default(args.portal);
+        let id = self.default_portal(args.portal);
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
         let dataset_id = catalog::checked_dataset_id(&args.dataset)?;
@@ -886,7 +981,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<ResourceArgs>,
     ) -> Result<Json<ResultEnvelope<ResourceSchema>>, ToolFailure> {
-        let id = catalog::portal_or_default(args.portal);
+        let id = self.default_portal(args.portal);
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
         let resource_id = catalog::checked_resource_id(&args.resource_id)?;
@@ -970,7 +1065,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<rows::QueryArgs>,
     ) -> Result<Json<ResultEnvelope<rows::QueryResult>>, ToolFailure> {
-        let id = catalog::portal_or_default(args.portal);
+        let id = self.default_portal(args.portal);
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
         Ok(Json(rows::query_rows(client, profile, &args).await?))
@@ -997,7 +1092,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<rows::ReadArgs>,
     ) -> Result<Json<ResultEnvelope<rows::TabularResult>>, ToolFailure> {
-        let id = catalog::portal_or_default(args.portal);
+        let id = self.default_portal(args.portal);
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
         Ok(Json(
@@ -1636,7 +1731,7 @@ impl ServerHandler for CkanMcpServer {
     fn get_info(&self) -> ServerConfig {
         ServerIdentity::new(self.name.clone(), env!("CARGO_PKG_VERSION"))
             .with_title("Tunisia open data")
-            .with_instructions(INSTRUCTIONS)
+            .with_instructions(instructions(&self.registry.ids()))
             .into_server_info()
     }
 

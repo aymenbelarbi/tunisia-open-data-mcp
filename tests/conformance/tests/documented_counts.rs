@@ -294,6 +294,9 @@ async fn every_document_that_states_a_tool_count_states_a_real_one() {
                 .sum(),
         );
     }
+    // And each single-portal binary on its own, which lists only what its portal serves
+    // (TOOL-06): the README's table gives each its count.
+    legitimate.extend(single_portal_counts());
 
     // The README still has to state the counts, not merely avoid wrong ones —
     // absence is its own kind of drift.
@@ -352,6 +355,14 @@ async fn every_document_that_states_a_tool_count_states_a_real_one() {
     }
 }
 
+/// How many tools each single-portal binary lists, from the server itself.
+fn single_portal_counts() -> Vec<usize> {
+    tn_ckan_server::PortalId::ALL
+        .into_iter()
+        .map(|portal| tn_ckan_server::CkanMcpServer::advertised_for(&[portal]).len())
+        .collect()
+}
+
 /// Every tool count the README writes as a bare numeral must be real too.
 ///
 /// The test above looks for the phrase `N tools`, and the README states counts
@@ -384,6 +395,9 @@ async fn every_tool_count_written_as_a_bare_numeral_is_real() {
                 .sum(),
         );
     }
+    // And each single-portal binary on its own, which lists only what its portal serves
+    // (TOOL-06): the README's table gives each its count.
+    legitimate.extend(single_portal_counts());
 
     let cell = |line: &str, index: usize| -> Option<String> {
         line.split('|')

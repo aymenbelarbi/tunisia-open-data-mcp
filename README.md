@@ -221,15 +221,17 @@ There are eight programs in this repository. **Most people want `tn-opendata-mcp
 | `tn-ins-mcp` | Statistics (INS): population, GDP, employment, prices | **6** | …you want official statistics over time |
 | `tn-environnement-mcp` | Ministry of Environment agency inventories | **4** | …you want to know what environmental data exists |
 | `tn-interieur-mcp` | Ministry of the Interior: road safety, administrative divisions, municipal figures | **5** | …you want interior-ministry data. Mostly 2013–2015 |
-| `tn-datagovtn-mcp` | National catalog only | 20 | …you are debugging one portal |
-| `tn-agridata-mcp` | Agriculture portal only | 20 | …you are debugging one portal |
-| `tn-transport-mcp` | Transport portal only | 20 | …you are debugging one portal |
-| `tn-openculture-mcp` | Culture portal only | 20 | …you are debugging one portal |
+| `tn-datagovtn-mcp` | National catalog only | 11 | …you are debugging one portal |
+| `tn-agridata-mcp` | Agriculture portal only | 16 | …you are debugging one portal |
+| `tn-transport-mcp` | Transport portal only | 13 | …you are debugging one portal |
+| `tn-openculture-mcp` | Culture portal only | 13 | …you are debugging one portal |
 
 **Why the bundled one is better than the four single-portal ones:** the national catalog
 *harvests* the sector portals, so it usually holds a copy of what they publish. When one
 portal is down, `tn-opendata-mcp` can often answer from a sibling. A single-portal binary
-cannot. A copy says it is one: `get_dataset_metadata` names the portal and id of the
+cannot, and lists only the tools its own portal can serve: the national catalog's has no
+culture, transport or agriculture shortcuts, and every tool that takes `portal` defaults to
+the one it serves. A copy says it is one: `get_dataset_metadata` names the portal and id of the
 original, which on 2026-12-11 was the case for 1,440 of the national catalog's datasets.
 
 **You can install more than one.** Running `tn-opendata-mcp` *and* `tn-ins-mcp` together
