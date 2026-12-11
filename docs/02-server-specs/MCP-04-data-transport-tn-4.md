@@ -6,7 +6,14 @@
 - **Source portal:** https://catalogue-data.transport.tn
 - **Underlying platform:** CKAN with DataStore, xloader, tabledesigner and Keycloak
 - **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
-- **Scale:** 136 datasets
+- **Status, 2026-12-11:** **unreachable since 2026-10-12.** The TLS connection is reset
+  after the ClientHello, whatever the server name, and port 80 does not connect. It last
+  answered on 2026-10-05. `find_transport_stops` and `find_taxi_lines` fail with
+  `portal_unavailable` and say there is no other portal to try. See
+  [`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12),
+  [`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) § 2, and #66, where
+  the weekly drift run counts the weeks.
+- **Scale:** 136 datasets (2026-08-01)
 - **Target language:** Rust
 - **Dependency model:** Reuses `tn-ckan-client`.
 

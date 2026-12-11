@@ -7,7 +7,7 @@ population do between 2000 and 2014?"* and get an answer taken from the governme
 own published data — with the source URL attached, so you can check it.
 
 This repository is a family of small programs (**MCP servers**) that connect an AI
-assistant to **seven Tunisian government data portals**: roughly **4,700 datasets** and
+assistant to **seven Tunisian government data portals**: roughly **4,800 datasets** and
 **78 statistical cubes**. Eight programs, **thirty-five tools** between them. Written in
 Rust, distributed as self-contained binaries, **read-only by design** — they can look,
 they cannot touch.
@@ -68,7 +68,8 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 >   pushes, no input spliced into a shell, every commit tied to an issue.
 > - **Portal facts kept current** ([M16](../../issues/78), in progress): the weekly drift
 >   run counts an outage and escalates it, the conditions for reopening a parked decision
->   are checked every week, and the portal facts were re-measured on 2026-12-11.
+>   are checked every week the portal answers, and the portal facts were re-measured on
+>   2026-12-11.
 >
 > Next is the tool surface itself: descriptions, defaults and citations that steer a model
 > to the right call ([M12](../../issues/74)). Whether Actions
@@ -947,7 +948,7 @@ branches. A name does not identify an indicator; the key does. Always
 |---|---|---|---|---|---|
 | [catalog.data.gov.tn](https://catalog.data.gov.tn) | National catalog; harvests the sector portals | 2,946 datasets | 2026-12-11 | **192 of 5,157 — every resource, not a sample (3.7%)** | HTTPS (pinned intermediate) |
 | [catalog.agridata.tn](https://catalog.agridata.tn) | Agriculture, water, fisheries; hourly climate stations | 1,164 datasets | 2026-12-11 | **284 of 455 sampled (62%)** — best in the family | HTTPS |
-| [catalogue-data.transport.tn](https://catalogue-data.transport.tn) | Stops, collective taxi lines, GTFS | 136 datasets | 2026-08-01 | not sampled | HTTPS |
+| [catalogue-data.transport.tn](https://catalogue-data.transport.tn) | Stops, collective taxi lines, GTFS | 136 datasets | 2026-08-01 | not sampled | HTTPS — ⚠️ **not answering since 2026-10-12** (below) |
 | [www.openculture.gov.tn](http://www.openculture.gov.tn) | Museums, festivals, heritage, libraries | 328 datasets | 2026-12-11 | not sampled | ⚠️ **plain HTTP only** |
 | [dataportal.ins.tn](http://dataportal.ins.tn) | National accounts, census, CPI, employment | 78 cubes, 7,361 indicators | 2026-08-01 | n/a (not CKAN) | ⚠️ **plain HTTP only** |
 | [environnement.gov.tn](https://www.environnement.gov.tn/open-data) | Agency data inventories | 7 workbooks | 2026-08-01 | n/a (plain website) | HTTPS |
@@ -1186,6 +1187,7 @@ likely to affect you:
 | Scanned PDFs are not readable | `read_pdf_resource` reads any PDF carrying a text layer: 28 of 29 sampled national-catalog PDFs did on 2026-08-03, 23 of 35 on 2026-12-07. A scan has none, and needs OCR, which is not implemented |
 | No arbitrary SQL | `datastore_search_sql` is refused by design — arbitrary SQL from a model is an injection surface. It was also broken upstream when that was decided; as of 2026-08-17 it works again, and the refusal stands on its own. |
 | The transport portal has not answered since 2026-10-12 | `find_transport_stops` and `find_taxi_lines` fail with `portal_unavailable`. Their resources are on that portal alone, so the error says there is nowhere else to try. `list_portals` gives the reason and when it was checked, and #66 counts the weeks. See §8. |
+| INS may refuse your network | On 2026-12-11 INS answered `IncorrectRequest` to every operation, and 403 on its home page, from the development network, while GitHub's runners had data from it on 2026-12-07. If every statistics tool fails that way, try another network before deciding INS is down. The weekly drift run tells which it is. |
 | `data.industrie.gov.tn` is down | HTTP 503 on every path. Its datasets are reachable via the national catalog — 221 under `ministere-industrie`, mostly XLS and CSV, which `read_tabular_resource` reads. |
 | Spatial and temporal filters are sparse | `spatial_name` on ~1.8% of datasets, `spatial_level` ~7.2%, `temporal_frequency` ~21.7%. Any result using one carries a caveat saying how much of the catalog it excluded. |
 | No business-register server | `registre.data.gov.tn` publishes 6 records, 3 of them test data. Nothing reads it, and nothing is planned to: there is no data there to reach. |

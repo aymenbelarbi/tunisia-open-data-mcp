@@ -10,7 +10,7 @@
 //! |---|---|---|
 //! | MCP-08 industrie, parked | `data.industrie.gov.tn` answers anything but 503 | [`industrie_still_answers_only_503`] |
 //! | MCP-09 registre, not built | `?status=open` is non-zero, or the inventory nears fifty | [`registre_still_lists_nothing_open_and_almost_nothing_at_all`] |
-//! | MCP-10 openbaladiati, parked | a CKAN or DKAN API answers at `data.` or `catalog.`, or `/wp-json/` gains a dataset route | [`openbaladiati_still_publishes_no_dataset_interface`] |
+//! | MCP-10 openbaladiati, parked | CKAN's `status_show` or DKAN 2's metastore answers JSON over HTTPS at `data.` or `catalog.`, or `/wp-json/` gains a dataset route | [`openbaladiati_still_publishes_no_dataset_interface`] |
 //! | `ttf-parser` advisory, accepted | `pdf-extract` publishes past 0.12 | [`pdf_extract_has_published_nothing_past_0_12`] |
 //! | the same | the advisory becomes a vulnerability, or gains a patch | [`the_ttf_parser_advisory_is_still_only_unmaintained`] |
 //!

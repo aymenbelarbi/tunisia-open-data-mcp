@@ -1818,3 +1818,47 @@ fn every_live_suite_is_named_in_the_drift_workflow() {
          own workflow."
     );
 }
+
+/// The README's headline dataset total is the sum of its own portal table.
+///
+/// It said "roughly 4,700" after §8 had been re-measured to 4,784, because nothing tied
+/// the two together (review DOC-07). The headline is rounded, so it is held to the
+/// nearest hundred of the table's sum.
+#[test]
+fn the_headline_dataset_total_is_the_portal_tables_sum() {
+    let readme = include_str!("../../../README.md");
+    let section = readme
+        .split_once("## 8. The portals, and what is in them")
+        .map(|(_, rest)| rest)
+        .and_then(|rest| rest.split("\n## ").next())
+        .expect("README §8");
+    let mut sum = 0_u64;
+    let mut rows = 0;
+    for line in section.lines().filter(|l| l.starts_with("| [")) {
+        let size = line.split('|').nth(3).unwrap_or_default().trim();
+        if let Some(count) = size.strip_suffix(" datasets") {
+            sum += count
+                .replace(',', "")
+                .parse::<u64>()
+                .expect("a dataset count");
+            rows += 1;
+        }
+    }
+    assert!(
+        rows >= 5,
+        "README §8 lists {rows} portals counted in datasets"
+    );
+
+    let headline = readme
+        .split_once("roughly **")
+        .and_then(|(_, rest)| rest.split_once(" datasets**"))
+        .map(|(number, _)| number.replace(',', ""))
+        .expect("the README's headline states roughly **N datasets**");
+    let headline: u64 = headline.parse().expect("a number");
+    let nearest = (sum + 50) / 100 * 100;
+    assert_eq!(
+        headline, nearest,
+        "the README's headline says roughly {headline} datasets; README §8's portals sum to \
+         {sum}, which rounds to {nearest}"
+    );
+}

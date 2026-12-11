@@ -22,6 +22,8 @@
 | 2026-08-01 | INS `GetData` response schema unmapped | **Resolved 2026-08-03** — schema published at `http://dataportal.ins.tn/en/Api`; `get_ins_observations` ships |
 | 2026-08-03 | A file harvested onto the HTTPS national catalog can still download over plain HTTP from a sector portal; the plaintext caveat keyed off the portal, not the fetched host | **Resolved 2026-08-03** — `rows::finish` now requires the fetched URL; `transport_caveat_live` covers the wiring |
 | 2026-08-03 | INS drops an unrecognised `<Dimension Id>` filter instead of rejecting it, returning the whole cube with `State="Success"` — 251,141 observations / 29 MB on `C_NSO` | Open — dimension ids are resolved from the cube, never taken from a tool argument |
+| 2026-10-12 | `catalogue-data.transport.tn` stops answering: the TLS connection is reset after the ClientHello for any server name, and port 80 does not connect. Last answered 2026-10-05 | Open — the tools say there is no other portal to try; the drift run counts the weeks in #66 and escalates. A dead service and a filter on foreign addresses look the same from outside |
+| 2026-12-11 | INS answers `IncorrectRequest` to every operation, and 403 on its home page, from the development network; GitHub's runners had data on 2026-12-07 | Open — not acted on; the weekly drift run tells whether INS changed or refuses some networks |
 | 2026-08-01 | Interior portal detail-page URL pattern undetermined | **Closed 2026-08-15.** It is `https://{host}/{locale}/catalog/{slug}`; `tn-html-crawl` crawls all 210 detail pages and `interieur_live.rs` re-checks the census |
 
 Add a dated row whenever a new limitation is discovered, and update the Status column when

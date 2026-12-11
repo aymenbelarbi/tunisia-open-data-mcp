@@ -497,8 +497,10 @@ health datasets, none of them open. Reachability is the *second* reason and it i
 recorded in #34), but recording it first said something untrue about the decision.
 
 **Revisit when** `?status=open` returns a non-zero count, or the inventory passes roughly
-fifty non-test entries. Both are one request to check, made weekly by
-`registre_still_lists_nothing_open_and_almost_nothing_at_all` in `parked_live.rs`.
+fifty non-test entries. Both are one request to check, attempted weekly by
+`registre_still_lists_nothing_open_and_almost_nothing_at_all` in `parked_live.rs`. Registre
+answers about one week in five: a week it is down or failing is skipped, and any other
+answer — a moved inventory, a failed pin — fails the check rather than passing in silence.
 
 ### MCP-06 — interior · built 2026-08-15
 

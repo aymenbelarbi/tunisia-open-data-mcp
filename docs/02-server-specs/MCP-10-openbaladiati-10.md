@@ -80,8 +80,12 @@ permit `openbaladiati.tn` and `app.openbaladiati.tn` as resource-download hosts,
 Revisit only if the municipality publishes a machine-readable interface. Signals worth
 watching: a CKAN or DKAN instance appearing at a `data.` or `catalog.` subdomain, or a
 `/wp-json/` REST route exposing structured dataset records rather than page content.
-Checked weekly by `openbaladiati_still_publishes_no_dataset_interface` in `parked_live.rs`,
-which fails when either appears.
+Checked weekly by `openbaladiati_still_publishes_no_dataset_interface` in `parked_live.rs`.
+It fails when CKAN's action API (`/api/3/action/status_show`, which DKAN 7 also serves) or
+DKAN 2's metastore answers JSON over HTTPS at `data.` or `catalog.`, or when the REST index
+gains a dataset route. A catalogue at another path, or behind a certificate the standard
+trust store rejects, would not fail it: the log names any subdomain that starts resolving,
+for someone to look at.
 
 ## 6. Known limitations
 

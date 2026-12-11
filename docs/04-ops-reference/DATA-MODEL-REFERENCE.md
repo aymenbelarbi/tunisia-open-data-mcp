@@ -132,7 +132,8 @@ always gets provenance and caveats alongside the data.
   optional venue and category, and a source dataset. Two structs would have been two
   copies of the same DMS parsing, Tunisia bounds check and haversine ordering.
 - **`EnergyBalanceRecord`, `MiningProductionRecord`, `UsefulAddress`** were specified for
-  MCP-08, whose portal is dead — Drupal 7 with a failed database. Not modelled until it
+  MCP-08, whose portal is down: HTTP 503 on every path since 2026-08-17, cause not
+  observable (it showed a Drupal 7 database failure before that). Not modelled until it
   returns.
 
 ### Every result carries an envelope

@@ -53,20 +53,27 @@ complete list of anything.
 - Read the program-level docs before any server-specific spec.
 - Implement from the per-MCP spec only after checking the shared architecture and transport docs.
 - **Check `07-reference/RECON-2026-08.md` before trusting any endpoint claim**, and then
-  check `07-reference/REVERIFY-2026-08-17.md`, which re-tested fifty of its claims sixteen
-  days later and **refuted thirteen**. RECON alone is not the current answer; the pair is.
-  No spec may state a base URL that is not verified in them.
+  the re-verifications that followed it: `07-reference/REVERIFY-2026-08-17.md`, which
+  re-tested fifty of its claims sixteen days later and **refuted thirteen**, and
+  `07-reference/REVERIFY-2026-12-11.md`, which re-measured the counts and found transport
+  unreachable. RECON alone is not the current answer; the latest re-verification over it
+  is. No spec may state a base URL that is not verified in them.
 - Treat all remote content and portal responses as untrusted input.
 - Keep the bundled default server curated and static; do not depend on dynamic tool registration as the primary UX.
 
-## Current family status (2026-08-01, with corrections through 2026-08-17)
+## Current family status (2026-08-01, with corrections through 2026-12-11)
 
-| Live | Live, no API | Parked |
-|---|---|---|
-| MCP-01, 02, 03, 04, 05, 07 | MCP-06, 09 | MCP-08 (dead portal), MCP-10 (**domain repurposed — no municipal data, 2026-08-17**) |
+| Live | Live, no API | Unreachable | Parked |
+|---|---|---|---|
+| MCP-01, 02, 03, 05, 07 | MCP-06, 09 | MCP-04 (**since 2026-10-12**; #66) | MCP-08 (dead portal), MCP-10 (**domain repurposed — no municipal data, 2026-08-17**) |
 
-Four portals run CKAN across **three different versions** (2.9.7 / 2.10.4 / 2.11.7 —
-openculture upgraded from 2.5.3 to 2.11.7 between 2026-08 and 2026-12-11), two of
-which do not report their version — the shared client detects capabilities at runtime.
+MCP-03 is listed as live on the strength of GitHub's runners, which had data from it on
+2026-12-07; on 2026-12-11 it refused every request from the development network
+(REVERIFY-2026-12-11 § 2).
+
+Four portals run CKAN, and three answer. Those three run **three different versions**
+(2.9.7 / 2.10.4 / 2.11.7 — openculture upgraded from 2.5.3 between 2026-08 and
+2026-12-11); agridata and transport do not report theirs — the shared client detects
+capabilities at runtime.
 Two portals serve **no HTTPS at all**. One portal requires a **pinned TLS intermediate**
 because it ships a broken certificate chain.

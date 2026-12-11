@@ -6,6 +6,9 @@ after a portal incident, and on a schedule — **never in required CI**, because
 portals are measurably flaky and would produce false failures.
 
 Full evidence and the re-verification script live in `docs/07-reference/RECON-2026-08.md`.
+The expected values below are as of the last re-verification,
+[`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md); counts drift upward
+between them, so a figure a little above the one expected is not a finding.
 
 ## Prerequisite: the TLS bundle for `*.data.gov.tn`
 
@@ -18,42 +21,49 @@ cat /etc/ssl/certs/ca-certificates.crt /tmp/inter.pem > /tmp/bundle-fixed.pem
 ## Per-portal checks
 
 ```sh
-# MCP-01 — expect ckan_version 2.9.7 and count ~2897
+# MCP-01 — expect ckan_version 2.9.7 and count ~2946 (2026-12-11)
 curl -sS --cacert /tmp/bundle-fixed.pem \
   "https://catalog.data.gov.tn/api/3/action/status_show" | jq -r '.result.ckan_version'
 curl -sS --cacert /tmp/bundle-fixed.pem \
   "https://catalog.data.gov.tn/api/3/action/package_search?rows=0" | jq -r '.result.count'
 
-# MCP-02 — expect ~1132
+# MCP-02 — expect ~1164 (2026-12-11)
 curl -sS "https://catalog.agridata.tn/api/3/action/package_search?rows=0" | jq -r '.result.count'
 
-# MCP-03 — expect "Method not allowed" on all four (no POST needed)
+# MCP-03 — expect "Method not allowed" on all four (no POST needed). On 2026-12-11 INS
+# answered `IncorrectRequest` to every operation from the development network and 403 on
+# its home page, while GitHub's runners had data on 2026-12-07: run these from more than
+# one network before calling INS down (REVERIFY-2026-12-11 § 2).
 for op in GetData GetStructure GetDataBorders GetDimensionElements; do
   printf '%s: ' "$op"
   curl -sS "http://dataportal.ins.tn/WebApi/$op" | grep -o 'Method not allowed\|Endpoint not found'
 done
 
-# MCP-03 — expect 78 cubes
+# MCP-03 — expect 78 cubes (2026-08-01)
 curl -sS -X POST "http://dataportal.ins.tn/WebApi/GetStructure" \
   -H 'Content-Type: text/xml; charset=UTF-8' --data '<QueryMessage></QueryMessage>' \
 | grep -c '<Source '
 
-# MCP-04 — expect ~136
-curl -sS "https://catalogue-data.transport.tn/api/3/action/package_search?rows=0" | jq -r '.result.count'
+# MCP-04 — EXPECTED TO FAIL since 2026-10-12: the TLS connection is reset after the
+# ClientHello, and port 80 does not connect. It answered 136 on 2026-08-01. If this
+# prints a count, the outage is over: see KNOWN-LIMITATIONS § "MCP-04 transport" and
+# close #66.
+curl -sS --max-time 30 "https://catalogue-data.transport.tn/api/3/action/package_search?rows=0" | jq -r '.result.count'
 
 # MCP-05 — expect 2.11.7 (2.5.3 until 2026), 328 (HTTP only — https resets)
 curl -sS "http://www.openculture.gov.tn/api/3/action/status_show" | jq -r '.result.ckan_version'
 
-# MCP-06 — expect "sur 210" in the listing
+# MCP-06 — expect "sur 210" in the listing (2026-08-17)
 curl -sS "https://opendata.interieur.gov.tn/fr/datas/index" | grep -o 'sur [0-9]*'
 
-# MCP-07 — expect 7 distinct xlsx filenames
+# MCP-07 — expect 7 distinct xlsx filenames (2026-08-01)
 curl -sS "https://www.environnement.gov.tn/open-data" | grep -o 'inventaire_[A-Z]*\.xlsx' | sort -u
 
-# MCP-08 — expect 500 (still dead)
+# MCP-08 — expect 503 on every path (since 2026-08-17; it was 500 before that)
 curl -sS -o /dev/null -w '%{http_code}\n' "http://data.industrie.gov.tn/"
 
-# MCP-09 — expect 6 cards
+# MCP-09 — expect 6 cards (2026-08-17). Registre answers 502 about four times in five;
+# a 502 is the portal being flaky, not a finding — try again.
 curl -sS --cacert /tmp/bundle-fixed.pem \
   "https://registre.data.gov.tn/fr/inventaire/jeux-de-donnees" | grep -c 'data__card"'
 ```

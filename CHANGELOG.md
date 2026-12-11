@@ -29,6 +29,20 @@ without it.
   which could not be checked. It is recorded as dead again, so `access_hint` still warns
   about it; `resource_liveness_live` no longer expects to find it in the national
   catalogue.
+- **Documents still called transport live, and dated figures as current.** The reference
+  matrix, the family manifest and the MCP-04 spec now say transport has been unreachable
+  since 2026-10-12, and the limitation log has rows for that outage and for INS refusing
+  the development network. `PORTAL-MATRIX.md` no longer says every figure was re-measured
+  on 2026-12-11: each one that was not carries its own date. The smoke tests expect the
+  December counts, expect MCP-04 to fail, and expect industrie's 503 where they said 500.
+  The README headline is roughly 4,800 datasets, not 4,700, and
+  `the_headline_dataset_total_is_the_portal_tables_sum` holds it to §8's own sum. A
+  troubleshooting row covers INS refusing a network.
+- **Docs claimed more for the parked checks than they do.** Registre answers about one
+  week in five, so its reopening condition is attempted weekly, not checked weekly. The
+  openbaladiati check fails on CKAN's or DKAN's API answering JSON at `data.` or
+  `catalog.`; the spec now says exactly that, and what it would miss. The data-model
+  reference no longer gives industrie's 2026-08 diagnosis, refuted since, as current.
 - **The second pinned anchor was never checked.** tn-http trusts TunTrust Services CA as
   the only anchor for agridata and transport, and an anchor is no more checked for
   revocation than the Sectigo one. `check-pinned-intermediate.sh` now checks both, each
@@ -195,8 +209,9 @@ The README, `PORTAL-MATRIX.md` and the specs were still quoting August's measure
 `portal-characterisation.yml`, given `commit_fixture`, pushed its fixture to the branch it
 ran on, which was `main`. A push made with the job's own token starts no workflow, so the
 commit never got CI. It now pushes to `measure/characterisation-<date>-<run>` and opens a
-pull request. It then dispatches `ci.yml` on that branch, because `workflow_dispatch` is
-the one event that token can start. The commit carries `[no-issue]` and a reason, as
+pull request. It then dispatches `ci.yml` on that branch, because a push made with that
+token starts nothing, while `workflow_dispatch` (like `repository_dispatch`) is an event it
+can start. The commit carries `[no-issue]` and a reason, as
 `check-commit-refs.sh` requires. `workflow_hygiene.rs` fails if it pushes to its own
 branch again.
 
@@ -248,8 +263,8 @@ anyone read it again.
 `revisit_triggers.rs` then fails the build on any *re-check trigger*, *revisit when* or
 `Revisit` column that does not name, beside it, a weekly test that checks it, or say
 `manual, checked YYYY-MM-DD`. The eleven in the docs now name theirs. The first run, on
-2026-12-11, found every condition still unmet; registre returned 502, as it does about
-four times in five.
+2026-12-11, found every condition it could check still unmet. Registre's could not be
+checked: it returned 502, as it does about four times in five.
 
 ### Fixed — a shortcut over a portal that is down no longer suggests another portal (TOOL-02, M16 #78)
 
