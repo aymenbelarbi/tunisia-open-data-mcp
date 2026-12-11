@@ -10,7 +10,7 @@
 //! |---|---|---|
 //! | MCP-08 industrie, parked | `data.industrie.gov.tn` answers anything but 503 | [`industrie_still_answers_only_503`] |
 //! | MCP-09 registre, not built | `?status=open` is non-zero, or the inventory nears fifty | [`registre_still_lists_nothing_open_and_almost_nothing_at_all`] |
-//! | MCP-10 openbaladiati, parked | a CKAN or DKAN appears at `data.` or `catalog.`, or `/wp-json/` gains a dataset route | [`openbaladiati_still_publishes_no_dataset_interface`] |
+//! | MCP-10 openbaladiati, parked | a CKAN or DKAN API answers at `data.` or `catalog.`, or `/wp-json/` gains a dataset route | [`openbaladiati_still_publishes_no_dataset_interface`] |
 //! | `ttf-parser` advisory, accepted | `pdf-extract` publishes past 0.12 | [`pdf_extract_has_published_nothing_past_0_12`] |
 //!
 //! Each condition was written in a spec and checked by hand, when someone remembered. The
@@ -19,9 +19,11 @@
 //! and `revisit_triggers.rs` fails the build when a document states a trigger that no
 //! test here, or a dated manual check, stands behind.
 //!
-//! A host that does not answer skips, green, with the reason printed: **a skipped run is
-//! not evidence the condition still holds.** A condition that has fired fails, naming the
-//! document to re-read.
+//! A host that does not answer, or answers that it is down, skips, green, with the reason
+//! printed: **a skipped run is not evidence the condition still holds.** Registre answers
+//! about one week in five. A condition that has fired fails, naming the document to
+//! re-read, and so does an answer the check cannot read. A failing suite fails the drift
+//! job, which is how a fired condition reaches anyone.
 
 #![cfg(feature = "live-tests")]
 #![allow(
@@ -46,12 +48,31 @@ fn client(profile: TlsProfile, host: &str) -> PortalClient {
     .expect("client builds")
 }
 
-/// A failure that means the host could not be asked, rather than an answer.
+/// A failure that means the host could not be asked, or answered only that it is down,
+/// rather than an answer about the condition.
 fn unreachable(error: &HttpError) -> bool {
     matches!(
         error,
-        HttpError::Transport { .. } | HttpError::RateLimited { .. }
+        HttpError::Transport { .. }
+            | HttpError::RateLimited { .. }
+            | HttpError::UpstreamServerError { .. }
     )
+}
+
+/// Why a host was skipped, in words that are not the drift run's outage marker.
+///
+/// `HttpError::Transport` displays as "transport failure contacting <host> after N
+/// attempt(s)", which is exactly what `scripts/drift-unreachable.sh` counts as an outage.
+/// Printed here, it put the parked hosts — industrie, registre — into the outage tracker,
+/// where three flaky Mondays would escalate a portal this project does not serve
+/// (review DRIFT-06). The skip still says why; it just does not say it that way.
+fn why(error: &HttpError) -> String {
+    match error {
+        HttpError::Transport { attempts, .. } => format!("no answer after {attempts} attempts"),
+        HttpError::RateLimited { .. } => "rate-limited".to_owned(),
+        HttpError::UpstreamServerError { status, .. } => format!("HTTP {status}"),
+        other => other.to_string(),
+    }
 }
 
 #[tokio::test]
@@ -66,7 +87,10 @@ async fn industrie_still_answers_only_503() {
             println!("industrie: 503, as recorded since 2026-08-17; MCP-08 stays parked");
         }
         Err(error) if unreachable(&error) => {
-            println!("industrie did not answer ({error}); skipping, which proves nothing");
+            println!(
+                "industrie did not answer ({}); skipping, which proves nothing",
+                why(&error)
+            );
         }
         Ok(body) => panic!(
             "data.industrie.gov.tn answered with {} bytes instead of a 503. MCP-08's re-check \
@@ -75,9 +99,10 @@ async fn industrie_still_answers_only_503() {
             body.len()
         ),
         Err(error) => panic!(
-            "data.industrie.gov.tn answered something other than a 503 ({error}). MCP-08's \
+            "data.industrie.gov.tn answered something other than a 503 ({}). MCP-08's \
              re-check trigger has fired: re-read \
-             docs/02-server-specs/MCP-08-data-industrie-gov-tn-8.md"
+             docs/02-server-specs/MCP-08-data-industrie-gov-tn-8.md",
+            why(&error)
         ),
     }
 }
@@ -116,11 +141,23 @@ async fn registre_still_lists_nothing_open_and_almost_nothing_at_all() {
                 });
                 counts.push(count);
             }
-            Err(error) => {
-                // About one request in five is answered (COMPATIBILITY.md, MCP-09).
-                println!("registre did not answer {url} ({error}); skipping, which proves nothing");
+            // About one request in five is answered (COMPATIBILITY.md, MCP-09), so a host
+            // that is down or failing is skipped. Anything else — the inventory moved (a
+            // 404), the pin failed — is an answer the check cannot read, and fails it
+            // rather than passing in silence (review DOC-10).
+            Err(error) if unreachable(&error) => {
+                println!(
+                    "registre did not answer {url} ({}); skipping, which proves nothing",
+                    why(&error)
+                );
                 return;
             }
+            Err(error) => panic!(
+                "registre answered {url} with {}, so the MCP-09 reopening condition cannot \
+                 be checked: re-read the MCP-09 decision in docs/01-program/COMPATIBILITY.md \
+                 and fix this check",
+                why(&error)
+            ),
         }
     }
     let (open, all) = (counts[0], counts[1]);
@@ -142,22 +179,28 @@ async fn registre_still_lists_nothing_open_and_almost_nothing_at_all() {
 #[tokio::test]
 #[ignore = "resolves two openbaladiati.tn subdomains and reads its REST index"]
 async fn openbaladiati_still_publishes_no_dataset_interface() {
-    // A data catalogue at the names one is usually given.
+    // A data catalogue at the names one is usually given: CKAN's action API, which DKAN
+    // 7 also serves, or DKAN 2's metastore.
     for host in ["data.openbaladiati.tn", "catalog.openbaladiati.tn"] {
         if tokio::net::lookup_host((host, 443)).await.is_err() {
             println!("{host}: does not resolve");
             continue;
         }
-        let url = Url::parse(&format!("https://{host}/api/3/action/status_show")).expect("url");
-        match client(TlsProfile::Standard, host)
-            .get_json::<serde_json::Value>(&url)
-            .await
-        {
-            Ok(status) => panic!(
-                "{host} answers a CKAN status_show ({status}). MCP-10's re-check trigger has \
-                 fired: re-read docs/02-server-specs/MCP-10-openbaladiati-10.md § 5"
-            ),
-            Err(error) => println!("{host}: resolves, but no CKAN API answers ({error})"),
+        for path in [
+            "/api/3/action/status_show",
+            "/api/1/metastore/schemas/dataset/items",
+        ] {
+            let url = Url::parse(&format!("https://{host}{path}")).expect("url");
+            match client(TlsProfile::Standard, host)
+                .get_json::<serde_json::Value>(&url)
+                .await
+            {
+                Ok(answer) => panic!(
+                    "{host}{path} answers as a data catalogue ({answer}). MCP-10's re-check \
+                     trigger has fired: re-read docs/02-server-specs/MCP-10-openbaladiati-10.md § 5"
+                ),
+                Err(error) => println!("{host}{path}: no catalogue answers ({})", why(&error)),
+            }
         }
     }
 
@@ -170,7 +213,8 @@ async fn openbaladiati_still_publishes_no_dataset_interface() {
         Ok(index) => index,
         Err(error) => {
             println!(
-                "openbaladiati.tn/wp-json/ did not answer ({error}); skipping, which proves nothing"
+                "openbaladiati.tn/wp-json/ did not answer ({}); skipping, which proves nothing",
+                why(&error)
             );
             return;
         }
@@ -207,7 +251,10 @@ async fn pdf_extract_has_published_nothing_past_0_12() {
     {
         Ok(answer) => answer,
         Err(error) => {
-            println!("crates.io did not answer ({error}); skipping, which proves nothing");
+            println!(
+                "crates.io did not answer ({}); skipping, which proves nothing",
+                why(&error)
+            );
             return;
         }
     };

@@ -149,7 +149,12 @@ jobs:
       # This pushed to the branch it ran on, which was `main`, and a push made with
       # the job's own token starts no workflow, so the commit never got CI. It now goes
       # to a branch of its own, opens a pull request, and dispatches `ci.yml` on that
-      # branch — `workflow_dispatch` is the one event the job's token may start.
+      # branch: `workflow_dispatch` is an event the job's token may start, where a push
+      # or a pull request it makes starts nothing.
+      #
+      # Opening the pull request needs the repository setting "Allow GitHub Actions to
+      # create and approve pull requests", which is off by default. Without it the
+      # branch and the CI run still happen, and the run says where the branch is.
       - name: Propose the measurement
         if: always() && inputs.commit_fixture
         env:
@@ -175,10 +180,12 @@ jobs:
             -m "Run: ${RUN}" \
             -m "[no-issue] a measurement recorded by the portal-characterisation workflow"
           git push origin "$BRANCH"
-          gh pr create --base "${GITHUB_REF_NAME}" --head "$BRANCH" \
-            --title "measure: portal characterisation $(date -u +%Y-%m-%d)" \
-            --body "The measurement from ${RUN}. Read it before merging: a run where a portal did not answer records less than the last one."
           gh workflow run ci.yml --ref "$BRANCH"
+          if ! gh pr create --base "${GITHUB_REF_NAME}" --head "$BRANCH" \
+            --title "measure: portal characterisation $(date -u +%Y-%m-%d)" \
+            --body "The measurement from ${RUN}. Read it before merging: a run where a portal did not answer records less than the last one."; then
+            echo "::warning title=No pull request::Could not open one; the repository may not allow Actions to create pull requests. The measurement is on branch $BRANCH, and CI was dispatched on it."
+          fi
 
       # The measuring step is allowed to fail; being unable to measure *any*
       # portal is different, and should be visible as a red cross rather than a

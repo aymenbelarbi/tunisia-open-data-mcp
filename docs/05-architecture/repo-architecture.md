@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-11 scripts, 8 workflows, 30 conformance suites.
+12 scripts, 8 workflows, 31 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -214,6 +214,7 @@ tests/
         ├── release_tag.rs
         ├── remote_lifecycle.rs
         ├── revisit_triggers.rs
+        ├── routing.rs
         ├── sanitisation.rs
         ├── sanitisation_behaviour.rs
         ├── sanitisation_behaviour_others.rs
@@ -270,6 +271,7 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 | `check-pinned-intermediate.sh` | Is the pinned Sectigo intermediate still one a browser would accept? (SEC-29) |
 | `check-release-tag.sh` | Answer what release.yml asks about a version: taggable, its notes, its kind. |
 | `ci-local.sh` | Run, on this machine, the steps CI runs: every `run:` step of |
+| `drift-complete.sh` | Whether a portal-drift run finished every suite it set out to run. Prints `true` or |
 | `drift-unreachable.sh` | Lists the portal hosts a portal-drift log shows as unreachable, one per line. |
 | `merge-sbom.sh` | Merge the per-crate CycloneDX documents into one that covers the whole archive. |
 | `package-release.sh` | Build and archive the release binaries for one target. |

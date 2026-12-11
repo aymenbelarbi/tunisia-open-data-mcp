@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+### Fixed — from the adversarial review of M16: what the weekly runs report, and when (#78)
+
+Three reviewers, each followed by a skeptic, read the M16 changes. 30 findings were
+confirmed and 7 refuted; this entry covers the workflow half. Each fix has a test that
+fails without it.
+
+- **Escalating an outage silenced the drift alert.** The report step failed the job
+  mid-way, and the next step, the pinned-resource drift alert, had no `always()`. While
+  transport stayed escalated, a drifted map would never have been reported. Every
+  reporting step now runs whatever failed before it, and the job fails only in its last
+  two steps; `every_report_is_made_before_the_drift_job_fails` holds that order.
+- **A failing suite reached nobody.** The suites run in a `continue-on-error` step, so a
+  parked decision's reopening condition firing, or any suite failing, only wrote an exit
+  code into the log. The last step now fails the job naming each failed suite. A
+  portal that does not answer still skips, green.
+- **A run that did not finish could close the outage issue.** `complete` was set from a
+  plain grep for `error: could not compile`, which never matched cargo's coloured output,
+  and from any one `test result:` line. A run is now complete only when the suites step
+  ran to its end and `scripts/drift-complete.sh` finds every suite it started finished,
+  with no timeout and no build error. The script is held to fixture logs, a coloured
+  build error among them. An incomplete run never closes the issue, even one with no recorded state.
+- **Parked hosts would have been counted as outages.** `parked_live` printed tn-http's
+  error as it displays itself, `transport failure contacting <host>`, which is the drift
+  run's outage marker. Industrie and registre, which this project does not serve, would
+  have been escalated. The skips now say why in other words.
+- **An escalation never ended.** When the escalated host answered while another still
+  failed, the title naming it and its P1 stayed. A title the run wrote is now reset, and
+  the P1 that came with it removed; a person's title and label are left alone.
+- **A push closed a revoked-pin issue.** The pin check runs only on the schedule. The
+  scan's report counted it as passing when skipped, so the next green push closed the
+  issue a revoked pin had opened. A run that skipped it no longer closes the issue.
+- **The chain check's lines missed the kept log.** They were appended after the upload.
+  They are now written before it, and a `yes` is also a notice on the run.
+- **The characterisation pull request needs a repository setting.** Opening one with the
+  job's token requires "Allow GitHub Actions to create and approve pull requests", which
+  is off by default. CI is now dispatched on the branch first, and a refused pull request
+  is a warning naming the branch.
+- **#66 was seeded** with the outage's real start, 10 runs since 2026-10-12, before the
+  first run that keeps state. A dry run of 2026-12-14's decision on it retitles the issue
+  to *unverified for 10 weeks* and fails the job.
+
 ### Fixed — a workbook's other sheets are named, and any one can be read (TOOL-05, M12 #74)
 
 `read_tabular_resource` and `read_environment_inventory` read the first sheet with rows

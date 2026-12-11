@@ -111,4 +111,20 @@ fn the_security_scan_runs_the_check() {
         workflow.contains("scripts/check-pinned-intermediate.sh"),
         "security-scan.yml no longer runs the pinned-intermediate check"
     );
+    // A run that skipped the check must not close the issue a failed check opened
+    // (review DRIFT-02): the report returns before its close branch when it did.
+    let report = workflow
+        .split_once("\n  report:\n")
+        .map(|(_, rest)| rest)
+        .expect("a report job");
+    let guard = report
+        .find("process.env.PINNED === 'skipped'")
+        .expect("the report checks whether the pin check ran");
+    let close = report
+        .find("state: 'closed'")
+        .expect("the report closes the issue");
+    assert!(
+        guard < close,
+        "the report can close the issue before checking that the pin check ran"
+    );
 }

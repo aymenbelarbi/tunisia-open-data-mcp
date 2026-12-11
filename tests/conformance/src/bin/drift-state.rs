@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! drift-state --today YYYY-MM-DD --unreachable FILE --complete true|false
-//!             --run-url URL [--issue-body FILE]
+//!             --run-url URL [--issue-body FILE --issue-title FILE]
 //! ```
 //!
 //! `--unreachable` holds one host per line (`scripts/drift-unreachable.sh`'s output);
@@ -55,6 +55,15 @@ fn run() -> Result<String, String> {
         other => return Err(format!("--complete must be true or false, not {other}")),
     };
     let url = flag("--run-url")?;
+    let title = match flags.get("--issue-title") {
+        Some(path) => Some(
+            std::fs::read_to_string(path)
+                .map_err(|e| format!("--issue-title: {e}"))?
+                .trim()
+                .to_owned(),
+        ),
+        None => None,
+    };
     let body = match flags.get("--issue-body") {
         Some(path) => {
             Some(std::fs::read_to_string(path).map_err(|e| format!("--issue-body: {e}"))?)
@@ -63,6 +72,7 @@ fn run() -> Result<String, String> {
     };
     let decision = decide(
         body.as_deref(),
+        title.as_deref(),
         &Run {
             today,
             unreachable,

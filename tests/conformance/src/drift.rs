@@ -201,6 +201,8 @@ pub struct Decision {
     pub body: String,
     /// Labels to add.
     pub labels: Vec<&'static str>,
+    /// Labels to remove: [`ESCALATED`], once the outage that earned it has ended.
+    pub unlabel: Vec<&'static str>,
     /// The comment for this run, when there is one.
     pub comment: Option<String>,
     /// Whether the run fails.
@@ -216,15 +218,27 @@ impl Decision {
             "title": self.title,
             "body": self.body,
             "labels": self.labels,
+            "unlabel": self.unlabel,
             "comment": self.comment,
             "fail": self.fail,
         })
     }
 }
 
-/// Decide what to do with the issue, given its body if one is open.
+/// The title an issue gets when nothing has escalated.
+pub const NEUTRAL_TITLE: &str = "Portal drift: some portals could not be checked";
+
+/// Whether a title is one this run wrote on escalating: `Portal drift: <host> unverified
+/// for N weeks`. A person's title is never matched, so it is never reset.
+fn escalation_title(title: &str) -> bool {
+    title.starts_with("Portal drift: ")
+        && title.contains(" unverified for ")
+        && title.contains(" weeks")
+}
+
+/// Decide what to do with the issue, given its body and title if one is open.
 #[must_use]
-pub fn decide(issue_body: Option<&str>, run: &Run<'_>) -> Decision {
+pub fn decide(issue_body: Option<&str>, issue_title: Option<&str>, run: &Run<'_>) -> Decision {
     let previous = issue_body.map(read_state).unwrap_or_default();
     let (state, recovered) = advance(&previous, run);
     let escalated: Vec<(&String, &Outage)> = state
@@ -258,8 +272,8 @@ pub fn decide(issue_body: Option<&str>, run: &Run<'_>) -> Decision {
     }
     if !run.complete {
         comment.push_str(
-            "\nA suite was cut short by its own timeout, so a host it did not reach is \
-             not counted as having answered.\n",
+            "\nThis run did not finish every suite — one was cut short, cancelled or never \
+             built — so a host it did not reach is not counted as having answered.\n",
         );
     }
     let _ = write!(comment, "\nRun: {}", run.url);
@@ -270,7 +284,20 @@ pub fn decide(issue_body: Option<&str>, run: &Run<'_>) -> Decision {
             title: None,
             body: String::new(),
             labels: Vec::new(),
+            unlabel: Vec::new(),
             comment: None,
+            fail: false,
+        },
+        // A run that did not finish cannot say every host answered: the issue stays
+        // open. The state is empty only because none was recorded — a body written before
+        // the run kept state, or one a hand edit garbled.
+        (Some(_), true) if !run.complete => Decision {
+            action: "update",
+            title: None,
+            body,
+            labels: Vec::new(),
+            unlabel: Vec::new(),
+            comment: Some(comment),
             fail: false,
         },
         (Some(_), true) => Decision {
@@ -278,6 +305,7 @@ pub fn decide(issue_body: Option<&str>, run: &Run<'_>) -> Decision {
             title: None,
             body,
             labels: Vec::new(),
+            unlabel: vec![ESCALATED],
             comment: Some(format!(
                 "Every host answered on this run, so nothing is unverified any more; \
                  closing.\n\n{comment}"
@@ -298,16 +326,23 @@ pub fn decide(issue_body: Option<&str>, run: &Run<'_>) -> Decision {
                         n => format!(" (and {} more)", n - 1),
                     }
                 )),
-                None if issue.is_none() => {
-                    Some("Portal drift: some portals could not be checked".to_owned())
-                }
+                None if issue.is_none() => Some(NEUTRAL_TITLE.to_owned()),
+                // The escalated host answered and the rest have not escalated: the title
+                // that named it, and the label it earned, come off.
+                None if issue_title.is_some_and(escalation_title) => Some(NEUTRAL_TITLE.to_owned()),
                 None => None,
+            };
+            let unlabel = if escalated.is_empty() && issue_title.is_some_and(escalation_title) {
+                vec![ESCALATED]
+            } else {
+                Vec::new()
             };
             Decision {
                 action: if issue.is_some() { "update" } else { "create" },
                 title,
                 body,
                 labels,
+                unlabel,
                 // A new issue's body already says all of it.
                 comment: issue.is_some().then_some(comment),
                 fail: !escalated.is_empty(),
@@ -400,11 +435,16 @@ mod tests {
     /// Weekly runs from a body, as the workflow chains them.
     fn weekly(mut body: Option<String>, runs: &[(&str, &[&str])]) -> Vec<Decision> {
         let mut out = Vec::new();
+        let mut title: Option<String> = None;
         for (today, hosts) in runs {
-            let decision = decide(body.as_deref(), &run(today, hosts));
+            let decision = decide(body.as_deref(), title.as_deref(), &run(today, hosts));
             body = match decision.action {
                 "none" | "close" => None,
                 _ => Some(decision.body.clone()),
+            };
+            title = match decision.action {
+                "none" | "close" => None,
+                _ => decision.title.clone().or(title),
             };
             out.push(decision);
         }
@@ -509,7 +549,7 @@ mod tests {
         assert_eq!(decisions[2].action, "close");
         assert!(!decisions[2].fail);
         // And a run with nothing to report and no issue open does nothing.
-        assert_eq!(decide(None, &run("2026-10-26", &[])).action, "none");
+        assert_eq!(decide(None, None, &run("2026-10-26", &[])).action, "none");
     }
 
     /// A streak is broken by one answer: the count starts again.
@@ -543,10 +583,10 @@ mod tests {
     /// A run with a suite cut short cannot say a host answered, so it drops nothing.
     #[test]
     fn a_run_cut_short_drops_no_host() {
-        let first = decide(None, &run("2026-10-12", &[TRANSPORT]));
+        let first = decide(None, None, &run("2026-10-12", &[TRANSPORT]));
         let mut cut_short = run("2026-10-19", &[]);
         cut_short.complete = false;
-        let second = decide(Some(&first.body), &cut_short);
+        let second = decide(Some(&first.body), None, &cut_short);
         assert_eq!(second.action, "update");
         assert_eq!(
             read_state(&second.body)[TRANSPORT],
@@ -564,9 +604,9 @@ mod tests {
     #[test]
     fn what_a_person_wrote_in_the_issue_is_kept() {
         let human = "Transport has reset TLS after ClientHello since 2026-10-12.\n\nSee RECON.";
-        let first = decide(Some(human), &run("2026-12-14", &[TRANSPORT]));
+        let first = decide(Some(human), None, &run("2026-12-14", &[TRANSPORT]));
         assert!(first.body.starts_with(human), "{}", first.body);
-        let second = decide(Some(&first.body), &run("2026-12-21", &[TRANSPORT]));
+        let second = decide(Some(&first.body), None, &run("2026-12-21", &[TRANSPORT]));
         assert!(second.body.starts_with(human));
         assert_eq!(second.body.matches(BEGIN).count(), 1);
         assert_eq!(second.body.matches(END).count(), 1);
@@ -580,7 +620,7 @@ mod tests {
         let seeded = format!(
             "Context.\n\n{BEGIN}{{\"{TRANSPORT}\":{{\"since\":\"2026-10-12\",\"runs\":9}}}} -->\n{END}"
         );
-        let decision = decide(Some(&seeded), &run("2026-12-14", &[TRANSPORT]));
+        let decision = decide(Some(&seeded), None, &run("2026-12-14", &[TRANSPORT]));
         assert!(decision.fail);
         assert_eq!(
             decision.title.as_deref(),
@@ -589,6 +629,54 @@ mod tests {
         // A section this code cannot read starts the count again rather than failing.
         let garbled = format!("{BEGIN}not json -->\n{END}");
         assert!(read_state(&garbled).is_empty());
+    }
+
+    /// A run that did not finish never closes the issue, even when the issue holds no
+    /// state to drop hosts from (review DRIFT-03).
+    #[test]
+    fn a_run_that_did_not_finish_never_closes_the_issue() {
+        let mut unfinished = run("2026-12-14", &[]);
+        unfinished.complete = false;
+        let decision = decide(
+            Some("A person's issue, with no state yet."),
+            None,
+            &unfinished,
+        );
+        assert_eq!(decision.action, "update");
+        assert!(!decision.comment.unwrap().contains("Every host answered"));
+        // Finished, the same empty run does close it.
+        assert_eq!(
+            decide(Some("A person's issue."), None, &run("2026-12-14", &[])).action,
+            "close"
+        );
+    }
+
+    /// Once the escalated host answers, the title that named it and its P1 come off,
+    /// even while another host is still failing (review DRIFT-07).
+    #[test]
+    fn an_escalation_ends_when_its_host_answers() {
+        let decisions = weekly(
+            None,
+            &[
+                ("2026-10-12", &[TRANSPORT]),
+                ("2026-10-19", &[TRANSPORT]),
+                ("2026-10-26", &[TRANSPORT, CULTURE]),
+                ("2026-11-02", &[CULTURE]),
+            ],
+        );
+        assert!(decisions[2].fail);
+        let after = &decisions[3];
+        assert!(!after.fail);
+        assert_eq!(after.title.as_deref(), Some(NEUTRAL_TITLE));
+        assert_eq!(after.unlabel, [ESCALATED]);
+        // A title a person wrote is left alone, and so is their P1.
+        let kept = decide(
+            Some(&decisions[2].body),
+            Some("Transport is down, see the owner's notes"),
+            &run("2026-11-02", &[CULTURE]),
+        );
+        assert_eq!(kept.title, None);
+        assert!(kept.unlabel.is_empty());
     }
 
     /// ISS-24: nothing the run writes is signed as if a person or an assistant wrote it.
