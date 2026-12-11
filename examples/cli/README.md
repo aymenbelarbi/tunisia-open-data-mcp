@@ -3,28 +3,51 @@
 Useful when a client shows nothing and you need to know whether the fault is the
 server or the client. No dependencies beyond a shell.
 
+## Two ways a client starts
+
+Every server speaks every MCP revision from `2024-11-05` to `2026-07-28`, and the
+two families start differently:
+
+- **`2026-07-28` has no handshake.** Each request carries the revision and the
+  client's capabilities in its `_meta`, and a client may ask `server/discover`
+  first to learn what the server supports. The examples below use this form.
+- **`2025-11-25` and earlier** send `initialize`, then
+  `notifications/initialized`, then their requests. Most deployed clients still
+  do this; [the last section](#the-initialize-handshake) shows it.
+
+An `initialize` that names `2026-07-28` is answered at `2025-11-25`, the newest
+revision that has the handshake, so pair `initialize` with `2025-11-25`.
+
 ## Does it start and list its tools
 
 ```sh
-printf '%s\n' \
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"cli","version":"0"}}}' \
-  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
   | tn-opendata-mcp 2>/dev/null
 ```
 
-Two JSON objects come back: the initialize result, then twenty tools. Diagnostics
-go to stderr, which is why `2>/dev/null` leaves clean JSON — and why a stray
-`println!` in server code would corrupt the protocol.
+One JSON object comes back: twenty tools, each with a title and marked read-only,
+and `"ttlMs":3600000,"cacheScope":"public"`, which tells a client it may keep the
+list for an hour. Diagnostics go to stderr, which is why `2>/dev/null` leaves
+clean JSON — and why a stray `println!` in server code would corrupt the protocol.
+
+A request without the two `_meta` keys, and without an `initialize` before it, is
+refused with `-32602` naming the keys that are missing.
+
+## What it supports
+
+```sh
+echo '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  | tn-opendata-mcp 2>/dev/null
+```
+
+The revisions it speaks, its capabilities (tools, nothing else), and the
+instructions a model is given before its first call.
 
 ## Which portals are up
 
 ```sh
-printf '%s\n' \
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"cli","version":"0"}}}' \
-  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_portals","arguments":{}}}' \
-  | tn-opendata-mcp 2>/dev/null | tail -1
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_portals","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  | tn-opendata-mcp 2>/dev/null
 ```
 
 This answers even when every portal is down — that is the degradation contract.
@@ -40,11 +63,24 @@ not given up. Those reasons are logged to stderr when it does, usually within a 
 To see them, keep stdin open for a minute and read the log instead:
 
 ```sh
-{ printf '%s\n' \
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"cli","version":"0"}}}' \
-  '{"jsonrpc":"2.0","method":"notifications/initialized"}'; sleep 60; } \
+{ echo '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}'; sleep 60; } \
   | tn-opendata-mcp 2>&1 >/dev/null | grep 'portal'
 ```
+
+## The `initialize` handshake
+
+What a client on `2025-11-25` or earlier sends. The same tools come back, without
+the cache hints, which that revision does not define.
+
+```sh
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"cli","version":"0"}}}' \
+  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+  | tn-opendata-mcp 2>/dev/null
+```
+
+Two JSON objects come back: the initialize result, then the tools.
 
 ## Remote mode
 
@@ -57,9 +93,16 @@ curl -s localhost:8080/mcp \
   -H "Authorization: Bearer $TN_MCP_TOKEN" \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'
+  -H 'MCP-Protocol-Version: 2026-07-28' \
+  -H 'Mcp-Method: server/discover' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}'
 ```
 
-Without the `Authorization` header the same request returns `401`. There is no
-way to turn that off — see
-[`../../docs/04-ops-reference/DEPLOYMENT.md`](../../docs/04-ops-reference/DEPLOYMENT.md).
+Over HTTP a `2026-07-28` request also names itself in headers: `MCP-Protocol-Version`,
+`Mcp-Method`, and for `tools/call`, `Mcp-Name` with the tool's name. A request missing
+one is refused with `400` and a message naming it. A `2025-11-25` client sends
+`initialize` as above, with no extra headers on that first request.
+
+Without the `Authorization` header the same request returns `401`. The token can only
+be dropped by [public mode](../../docs/04-ops-reference/DEPLOYMENT.md#public-mode),
+which takes two variables that agree and says what it costs.

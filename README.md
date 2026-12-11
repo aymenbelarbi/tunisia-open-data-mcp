@@ -300,13 +300,15 @@ tar -xzf tn-gov-data-mcp-0.6.0-aarch64-apple-darwin.tar.gz
 sudo install -m 755 tn-gov-data-mcp-0.6.0-aarch64-apple-darwin/tn-opendata-mcp /usr/local/bin/
 
 # 3. Check it runs — this asks it for its tool list and prints the count
-printf '%s\n' \
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"cli","version":"0"}}}' \
-  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
-  | tn-opendata-mcp 2>/dev/null | tail -1 | grep -o '"name":"[a-z_]*"' | wc -l
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  | tn-opendata-mcp 2>/dev/null | grep -o '"name":"[a-z_]*"' | wc -l
 # expect: 20
 ```
+
+That request is in the current protocol revision, `2026-07-28`, which has no handshake:
+each request carries the revision and the client's capabilities in its `_meta`. Clients
+on an earlier revision send `initialize` first, and are answered just the same;
+[`examples/cli/`](examples/cli/) shows both.
 
 There is no `--help`: an MCP server has no command line. Started with no input it
 simply waits on stdin, which is exactly what your AI app will do to it.
@@ -1095,7 +1097,7 @@ binary yourself is the fastest way to see a startup failure, because a client th
 start a server often reports only that it disconnected:
 
 ```sh
-echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"x","version":"0"}}}' \
+echo '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
   | /usr/local/bin/tn-opendata-mcp
 ```
 
@@ -1166,7 +1168,7 @@ and Windows test legs still need a CI runner.
 | Panics | Denied by those lints here, but a dependency can still panic on a hostile file. A tool call that panics is caught at dispatch and answered as an internal error, never left unanswered |
 | Output safety | `sanitisation_behaviour.rs` and `sanitisation_behaviour_others.rs` in `tests/conformance` serve every server a poisoned upstream from loopback and check every byte of every tool's answer; a new tool is covered without being named |
 | Time | Parsers run on the blocking pool, two at a time: a parse waits at most 30 s for a slot, then runs at most 30 s before it is abandoned. A call the client cancels is stopped, and any call is stopped after 10 minutes, which can cut short an INS request still retrying |
-| Protocol | MCP revision **2026-07-28** via `rmcp` 3.12; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover`. `client_simulation.rs` connects a client at every revision the SDK knows to every server, and fails if the SDK learns one it does not test. `tools/list` and `server/discover` are cacheable by anyone for an hour; tool errors are text, never `structuredContent` |
+| Protocol | MCP revision **2026-07-28** via `rmcp` 3.12; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover`. `client_simulation.rs` connects a client at every revision the SDK knows to every server, and fails if the SDK learns one it does not test; `remote_lifecycle.rs` does the same for both lifecycles over real HTTP. `tools/list` and `server/discover` are cacheable by anyone for an hour; tool errors are text, never `structuredContent` |
 | Layout | 11 library crates in `crates/`, 8 binaries in `servers/`, conformance suite in `tests/conformance/` |
 
 **Live portal tests** open real sockets to ministry websites, so they are gated twice —

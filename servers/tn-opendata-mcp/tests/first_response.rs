@@ -168,25 +168,22 @@ fn first_response_does_not_wait_for_the_portal_probe() {
     let launched = Instant::now();
     let mut server = Server::start(&proxy);
 
-    // The README's own check, line for line.
+    // The README's own check, line for line: a `2026-07-28` request, which needs no
+    // handshake, only the revision and the client's capabilities in its `_meta`.
     server.send(
-        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"cli","version":"0"}}}"#,
+        r#"{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}"#,
     );
-    let initialized = server.answer(1, launched + FIRST_ANSWER);
-    assert!(initialized.contains("\"result\""), "{initialized}");
-
-    server.send(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#);
-    server.send(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
     let tools: serde_json::Value =
-        serde_json::from_str(&server.answer(2, launched + FIRST_ANSWER)).expect("JSON");
+        serde_json::from_str(&server.answer(1, launched + FIRST_ANSWER)).expect("JSON");
     let names = tools["result"]["tools"].as_array().map_or(0, Vec::len);
     assert_eq!(names, 20, "the whole surface, not a partial one: {tools}");
     let answered_in = launched.elapsed();
 
     // `list_portals` must answer too, and while the portals are blackholed it
-    // must say they are being connected to, not that they are down.
+    // must say they are being connected to, not that they are down. The
+    // runbook's form, `examples/cli`'s too.
     server.send(
-        r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_portals","arguments":{}}}"#,
+        r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_portals","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}"#,
     );
     let portals: serde_json::Value =
         serde_json::from_str(&server.answer(3, Instant::now() + LIST_PORTALS)).expect("JSON");
@@ -230,24 +227,20 @@ fn first_response_does_not_wait_for_the_portal_probe() {
     };
     assert!(status.success(), "{status:?}");
 
-    eprintln!("initialize and tools/list answered {answered_in:?} after launch");
+    eprintln!("tools/list answered {answered_in:?} after launch");
 }
 
 #[test]
 fn a_piped_check_that_closes_stdin_still_gets_its_answer() {
-    // `examples/cli` asks `list_portals` this way: three lines down a pipe,
-    // then end of input. rmcp 3.12 then gives a call still running five
-    // seconds before dropping it, so a `list_portals` that waited longer for
-    // the portals would print nothing at all — which it did, with a ten-second
+    // `examples/cli` asks `list_portals` this way: one line down a pipe, then
+    // end of input. rmcp 3.12 then gives a call still running five seconds
+    // before dropping it, so a `list_portals` that waited longer for the
+    // portals would print nothing at all — which it did, with a ten-second
     // wait, before this test existed.
     let (proxy, swallowed) = blackhole();
     let mut server = Server::start(&proxy);
     server.send(
-        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"cli","version":"0"}}}"#,
-    );
-    server.send(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#);
-    server.send(
-        r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_portals","arguments":{}}}"#,
+        r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_portals","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}"#,
     );
     drop(server.stdin.take());
 
@@ -280,5 +273,28 @@ fn a_refused_start_says_why() {
     assert!(
         stderr.contains("remote mode configuration") && stderr.contains("TN_MCP_TOKEN"),
         "the cause did not reach the operator:\n{stderr}"
+    );
+}
+
+#[test]
+fn the_initialize_handshake_an_older_client_sends_still_answers() {
+    // What `examples/cli` shows for clients on `2025-11-25` or earlier, line for
+    // line: the handshake, then the same twenty tools.
+    let (proxy, _swallowed) = blackhole();
+    let launched = Instant::now();
+    let mut server = Server::start(&proxy);
+    server.send(
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"cli","version":"0"}}}"#,
+    );
+    let initialized = server.answer(1, launched + FIRST_ANSWER);
+    assert!(initialized.contains("\"2025-11-25\""), "{initialized}");
+    server.send(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#);
+    server.send(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
+    let tools: serde_json::Value =
+        serde_json::from_str(&server.answer(2, launched + FIRST_ANSWER)).expect("JSON");
+    assert_eq!(
+        tools["result"]["tools"].as_array().map_or(0, Vec::len),
+        20,
+        "{tools}"
     );
 }

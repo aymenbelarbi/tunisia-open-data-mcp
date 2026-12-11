@@ -112,13 +112,16 @@ fn client() -> reqwest::Client {
 }
 
 /// The smallest well-formed `initialize` a client would send.
+///
+/// `2025-11-25`, the newest revision with a handshake: one naming `2026-07-28` is
+/// answered at `2025-11-25` anyway, since that revision has no `initialize`.
 fn initialize() -> serde_json::Value {
     serde_json::json!({
         "jsonrpc": "2.0",
         "id": 1,
         "method": "initialize",
         "params": {
-            "protocolVersion": "2026-07-28",
+            "protocolVersion": "2025-11-25",
             "capabilities": {},
             "clientInfo": {"name": "edge-test", "version": "0"}
         }

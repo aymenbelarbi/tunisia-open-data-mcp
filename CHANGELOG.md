@@ -50,6 +50,30 @@ error from all four servers at every revision. Each fails with its fix reverted.
   `tn_mcp_common::tool_list`, `advertised` and `discovery` in the new `surface.rs`, so what
   a client is told about caching is decided in one file.
 
+### Added — both lifecycles over real HTTP, and examples that use the handshake they name (MCP-02, DOC-22, M11)
+
+- **`tests/conformance/tests/remote_lifecycle.rs`** connects rmcp's own Streamable HTTP
+  client to the statistics server behind the hosted edge, through the bearer check, both
+  ways: a `2026-07-28` client that discovers and sends no `initialize`, and a `2025-11-25`
+  client that initializes. Each lists the tools — read-only annotations, and cache hints
+  for the modern one only — and has a stranger id refused as a tool error. Until now the
+  edge had only been driven by hand-written `initialize` requests. Neither connects without
+  the token.
+- **Every hand-run example now shows the `2026-07-28` form.** All nine sent `initialize`
+  naming `2026-07-28`, a revision that has no `initialize`; the server answered at
+  `2025-11-25`, and the docs contradicted `COMPATIBILITY.md`. The README's install check,
+  its troubleshooting probe, `examples/cli`, `examples/hosted` and the troubleshooting
+  runbook now send stateless requests — the revision and the client's capabilities in
+  `_meta`, and over HTTP the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers
+  rmcp's edge requires. `examples/cli` keeps the handshake, labelled for clients on
+  `2025-11-25` or earlier and naming that revision. `examples/cli` also no longer says the
+  token cannot be turned off: public mode can.
+- `servers/tn-opendata-mcp/tests/first_response.rs` runs the README's new check and the
+  runbook's `list_portals` line for line over real stdio, and the old handshake too.
+  `tests/conformance/tests/handshake_examples.rs` fails on any document pairing
+  `initialize` with `2026-07-28`, and on a snippet file with no stateless request or one
+  missing `clientCapabilities`, without which the server refuses it.
+
 ### Added — every protocol revision the SDK knows is simulated (MCP-02, M11)
 
 `client_simulation.rs` connected clients at four revisions and skipped `2025-03-26`, where

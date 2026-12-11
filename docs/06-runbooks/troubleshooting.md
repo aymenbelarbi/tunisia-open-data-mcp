@@ -87,11 +87,8 @@ CI fails the build if a verification bypass appears anywhere in the tree.
 attaching a debugger:
 
 ```sh
-printf '%s\n' \
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"cli","version":"0"}}}' \
-  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_portals","arguments":{}}}' \
-  | tn-opendata-mcp 2>/dev/null | tail -1
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_portals","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  | tn-opendata-mcp 2>/dev/null
 ```
 
 It did not always. Until `describe_with_causes` landed, the reason was the outermost

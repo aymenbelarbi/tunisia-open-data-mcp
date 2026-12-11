@@ -1930,6 +1930,7 @@ dependencies = [
  "percent-encoding",
  "pin-project-lite",
  "rand 0.10.4",
+ "reqwest",
  "rmcp-macros",
  "schemars",
  "serde",
@@ -2581,6 +2582,7 @@ dependencies = [
 name = "tn-conformance"
 version = "0.6.0"
 dependencies = [
+ "reqwest",
  "rmcp",
  "serde_json",
  "tn-cache",
@@ -2591,6 +2593,7 @@ dependencies = [
  "tn-http",
  "tn-ins-client",
  "tn-mcp-common",
+ "tn-mcp-remote",
  "tn-observability",
  "tokio",
  "tracing",

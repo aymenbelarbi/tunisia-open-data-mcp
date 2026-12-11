@@ -37,15 +37,19 @@ curl -s https://tn-mcp.example.org/mcp \
   -H "Authorization: Bearer $TN_MCP_TOKEN" \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{
-        "protocolVersion":"2026-07-28","capabilities":{},
-        "clientInfo":{"name":"curl","version":"0"}}}'
+  -H 'MCP-Protocol-Version: 2026-07-28' \
+  -H 'Mcp-Method: server/discover' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{
+        "io.modelcontextprotocol/protocolVersion":"2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities":{}}}}'
 ```
 
 The first answers without a credential and tells you the version, the uptime,
 which portals answered and whether the server is asking for a token. The second
-is the whole handshake — if it returns a `protocolVersion`, a client will
-connect.
+is what a `2026-07-28` client asks first — if it returns `supportedVersions`, a
+client will connect. A client on `2025-11-25` or earlier sends `initialize` instead;
+[`examples/cli`](../cli/README.md#the-initialize-handshake) shows that form, and both
+are tested over HTTP by `tests/conformance/tests/remote_lifecycle.rs`.
 
 ## When it does not work
 

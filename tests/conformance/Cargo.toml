@@ -30,13 +30,18 @@ live-tests = []
 tn-conformance = { path = "." }
 # `client` and `transport-async-rw` so the instrumentation suite can drive a
 # real client against a real server over an in-memory duplex pipe.
+# `transport-streamable-http-client-reqwest` so `remote_lifecycle.rs` can connect rmcp's
+# own HTTP client, both lifecycles, to the hosted edge.
 rmcp = { workspace = true, features = [
     "server",
     "client",
     "macros",
     "schemars",
     "transport-async-rw",
+    "transport-streamable-http-client-reqwest",
 ] }
+reqwest.workspace = true
+tn-mcp-remote.workspace = true
 serde_json.workspace = true
 # `decisions_live.rs` re-runs the counts that closed decisions, which means
 # talking to the portals directly rather than through a server: the figures were
