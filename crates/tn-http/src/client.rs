@@ -814,6 +814,33 @@ fn days_in_month(year: u64, month: u64) -> Option<u64> {
     })
 }
 
+/// Days from 1970-01-01 to a `YYYY-MM-DD` date, or `None` if `value` is not one.
+///
+/// Strict: four-digit year from 1970, a real month, a day within that month, nothing
+/// before or after. For the dates this project writes itself — a map's validation date —
+/// so a typo in one is refused rather than read as some other day.
+#[must_use]
+pub fn iso_date_to_days(value: &str) -> Option<u64> {
+    let bytes = value.as_bytes();
+    let shaped = bytes.len() == 10
+        && bytes.get(4) == Some(&b'-')
+        && bytes.get(7) == Some(&b'-')
+        && bytes
+            .iter()
+            .enumerate()
+            .all(|(i, b)| i == 4 || i == 7 || b.is_ascii_digit());
+    if !shaped {
+        return None;
+    }
+    let year: u64 = value.get(..4)?.parse().ok()?;
+    let month: u64 = value.get(5..7)?.parse().ok()?;
+    let day: u64 = value.get(8..)?.parse().ok()?;
+    if !(1970..=9999).contains(&year) || day == 0 || day > days_in_month(year, month)? {
+        return None;
+    }
+    Some(days_from_civil(year, month, day))
+}
+
 /// Days from 1970-01-01 to a date on or after it, in constant time.
 ///
 /// Howard Hinnant's `days_from_civil`, restricted to years from 1970, where every
@@ -1087,6 +1114,29 @@ mod excerpt_tests {
         assert_eq!(httpdate_to_unix("Wed, 21 Oct 2026 25:00:00 GMT"), None);
         assert_eq!(httpdate_to_unix("Wed, 21 Oct 2026 07:28:00 CET"), None);
         assert_eq!(httpdate_to_unix("nonsense"), None);
+    }
+
+    /// The map date parser is the same day count, and refuses anything that is not
+    /// exactly a real `YYYY-MM-DD` (TOOL-26).
+    #[test]
+    fn an_iso_date_is_counted_from_the_epoch_and_nothing_else_is() {
+        assert_eq!(iso_date_to_days("1970-01-01"), Some(0));
+        assert_eq!(iso_date_to_days("2026-03-01"), Some(1_772_323_200 / 86_400));
+        assert_eq!(iso_date_to_days("2024-02-29"), Some(1_709_164_800 / 86_400));
+        for wrong in [
+            "2026-02-29",
+            "2026-13-01",
+            "2026-00-10",
+            "2026-12-32",
+            "1969-12-31",
+            "2026-1-01",
+            " 2026-12-11",
+            "2026-12-11T00:00",
+            "2026/12/11",
+            "",
+        ] {
+            assert_eq!(iso_date_to_days(wrong), None, "{wrong:?}");
+        }
     }
 
     /// A portal chooses the year, so the year cannot choose how long parsing takes.

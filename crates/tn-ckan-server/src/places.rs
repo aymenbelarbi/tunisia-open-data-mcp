@@ -113,6 +113,12 @@ const _: () = {
 /// and the ordering already puts those first.
 const FOUND: Window = Window::new(50, 200);
 
+/// How long a resource map is taken as current before answers say when it was checked.
+///
+/// The weekly drift run checks both maps every Monday, so a map a month old has missed
+/// four of them: its portal has stopped answering, or nobody stamped the passing runs.
+const MAP_FRESH_DAYS: u64 = 30;
+
 /// Arguments shared by both tools.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct FindArgs {
@@ -190,6 +196,9 @@ pub struct Places {
     /// Offset for the next page, absent at the end.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub next_offset: Option<u32>,
+    /// When the pinned resources were last checked against the portal, `YYYY-MM-DD`.
+    /// A resource the portal added since then is not read.
+    pub map_validated_at: String,
     /// The pinned resources that answered.
     pub resources_read: Vec<String>,
     /// The pinned resources that did not, with why.
@@ -556,6 +565,7 @@ pub async fn find_in(
             places,
             matched,
             next_offset,
+            map_validated_at: map.validated.clone(),
             resources_read: read,
             resources_unavailable: unavailable.clone(),
         },
@@ -575,6 +585,22 @@ pub async fn find_in(
 
     if let Some(caveat) = truncated {
         envelope = envelope.with_caveat(caveat);
+    }
+
+    // A map unchecked for a month is said to be, with how long: the answer reads only the
+    // resources pinned on that date, and one the portal added since is not among them
+    // (TOOL-26).
+    let today = tn_cache::Clock::now_unix(&tn_cache::SystemClock) / 86_400;
+    if let Some(days) = map.days_since_validated(today)
+        && days > MAP_FRESH_DAYS
+    {
+        envelope = envelope.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "the resources this answer reads were last checked against the portal on {}, \
+                 {days} days ago; a resource the portal added or replaced since is not read",
+                map.validated
+            ),
+        });
     }
 
     // Names, venues and categories are free text from a government portal.
@@ -1083,12 +1109,10 @@ mod tests {
         );
     }
 
-    /// A listing longer than one page is read whole by following `next_offset`, with
-    /// nothing seen twice and nothing missed (TOOL-20). Before, 200 was the most any call
-    /// could return, against 10,902 transport stops, and nothing reached the rest.
-    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn a_long_listing_pages_through_without_overlap() {
-        let records: Vec<serde_json::Value> = (0..250)
+    /// A loopback DataStore portal holding `count` stops in one resource, and a map that
+    /// pins it, last validated on `validated`.
+    async fn stops_portal(count: u32, validated: &str) -> (Arc<CkanClient>, ResourceMap) {
+        let records: Vec<serde_json::Value> = (0..count)
             .map(|i| {
                 serde_json::json!({
                     "_id": i + 1,
@@ -1108,7 +1132,7 @@ mod tests {
                     { "id": "lon", "type": "numeric" },
                 ],
                 "records": records,
-                "total": 250,
+                "total": count,
             },
         });
         let base =
@@ -1124,12 +1148,13 @@ mod tests {
         let map = ResourceMap {
             portal: "transport".to_owned(),
             surveyed: "2026-08-03".to_owned(),
+            validated: validated.to_owned(),
             resources: vec![crate::resource_map::MappedResource {
                 collection: "stops".to_owned(),
                 dataset: "stops".to_owned(),
                 resource_id: "c7b11fad-3da8-4f67-a8da-c7ef33cd1233".to_owned(),
                 title: "Stops".to_owned(),
-                rows_when_surveyed: 250,
+                rows_when_surveyed: u64::from(count),
                 columns: [("name", "nom"), ("latitude", "lat"), ("longitude", "lon")]
                     .into_iter()
                     .map(|(field, column)| (field.to_owned(), column.to_owned()))
@@ -1137,7 +1162,52 @@ mod tests {
                 map_file: "test.toml".to_owned(),
             }],
         };
+        (client, map)
+    }
 
+    /// Every answer says when its map was last checked, and an answer from a map a month
+    /// unchecked says how old it is (TOOL-26). Transport's map was last validated on
+    /// 2026-10-05, the last week its portal answered, and its answers said nothing of it.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn an_answer_says_when_its_map_was_last_checked() {
+        let args = FindArgs {
+            query: None,
+            near_latitude: None,
+            near_longitude: None,
+            within_km: None,
+            limit: Some(5),
+            offset: None,
+        };
+        let stale_note = |found: &ResultEnvelope<Places>| {
+            found.caveats.iter().any(|caveat| {
+                matches!(caveat, Caveat::PartialCoverage { detail }
+                    if detail.contains("last checked against the portal"))
+            })
+        };
+
+        let (client, map) = stops_portal(3, "2026-10-05").await;
+        let found = find_in(&client, &map, crate::PortalId::Transport, "stops", &args)
+            .await
+            .expect("the stops answer");
+        assert_eq!(found.data.map_validated_at, "2026-10-05");
+        assert!(stale_note(&found), "an unchecked map is not called one");
+
+        // A map checked within the month carries its date and nothing more. (A date the
+        // clock has not reached stands in for today, which a test cannot write down.)
+        let (client, map) = stops_portal(3, "2999-01-01").await;
+        let found = find_in(&client, &map, crate::PortalId::Transport, "stops", &args)
+            .await
+            .expect("the stops answer");
+        assert_eq!(found.data.map_validated_at, "2999-01-01");
+        assert!(!stale_note(&found), "a current map was called stale");
+    }
+
+    /// A listing longer than one page is read whole by following `next_offset`, with
+    /// nothing seen twice and nothing missed (TOOL-20). Before, 200 was the most any call
+    /// could return, against 10,902 transport stops, and nothing reached the rest.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_long_listing_pages_through_without_overlap() {
+        let (client, map) = stops_portal(250, "2999-01-01").await;
         let mut seen = Vec::new();
         let mut offset = None;
         let mut calls = 0;

@@ -33,6 +33,9 @@
 
 portal = "openculture"
 surveyed = "2026-08-03"
+# When every resource below last answered with these columns, checked by
+# `resource_map_live`: all nine pinned resources answered with these columns on every weekly drift run from 2026-10-05, and on a local run on 2026-12-11. Stamp it with `scripts/stamp-resource-map.sh`.
+validated = "2026-12-11"
 
 # --------------------------------------------------------------- sites
 #

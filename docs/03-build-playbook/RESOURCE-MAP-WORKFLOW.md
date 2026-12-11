@@ -17,6 +17,10 @@ This document defines how resource maps and column mappings should be created an
 5. Commit `resources.toml` or equivalent.
 6. Add tests for the mapping.
 7. Revalidate when upstream schemas drift.
+8. Date each passing revalidation: `scripts/stamp-resource-map.sh <portal>` runs the
+   portal's `resource_map_live` test and, only if every pinned resource answered with
+   its mapped columns, sets the map's `validated` date. Commit it. Every answer from the
+   map returns that date as `map_validated_at`, and past 30 days says how old it is.
 
 ## Rules
 - Never guess field names in production code.
@@ -57,8 +61,9 @@ rather than an empty list, and that a renamed column reports its likely
 replacement.
 
 **Step 7** is `crates/tn-ckan-server/tests/resource_map_live.rs`, which checks
-the committed map against the portal. Last run: 9 of 9 intact, row counts
-unchanged.
+the committed map against the portal. Last run: 9 of 9 intact on 2026-12-11, stamped
+as the map's `validated` date by step 8. Transport's map stays at 2026-10-05, the last
+week its portal answered: the script refuses to stamp a run that could not check.
 
 ### One rule learned here
 

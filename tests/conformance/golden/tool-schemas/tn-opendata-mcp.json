@@ -590,6 +590,9 @@
             "collection": {
               "type": "string"
             },
+            "map_validated_at": {
+              "type": "string"
+            },
             "matched": {
               "format": "uint",
               "minimum": 0,
@@ -667,6 +670,7 @@
             "collection",
             "places",
             "matched",
+            "map_validated_at",
             "resources_read"
           ],
           "type": "object"
@@ -806,6 +810,9 @@
             "collection": {
               "type": "string"
             },
+            "map_validated_at": {
+              "type": "string"
+            },
             "matched": {
               "format": "uint",
               "minimum": 0,
@@ -883,6 +890,7 @@
             "collection",
             "places",
             "matched",
+            "map_validated_at",
             "resources_read"
           ],
           "type": "object"
@@ -1197,6 +1205,9 @@
             "collection": {
               "type": "string"
             },
+            "map_validated_at": {
+              "type": "string"
+            },
             "matched": {
               "format": "uint",
               "minimum": 0,
@@ -1274,6 +1285,7 @@
             "collection",
             "places",
             "matched",
+            "map_validated_at",
             "resources_read"
           ],
           "type": "object"

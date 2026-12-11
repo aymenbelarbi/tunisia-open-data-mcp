@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Added — an answer from a pinned resource map says when the map was last checked (TOOL-26, M12 #74)
+
+`find_cultural_sites`, `find_cultural_events` and `find_transport_stops` read resources
+pinned in `resources/openculture.toml` and `resources/transport.toml`. The weekly drift
+run checks those maps against the portals, but the result reached no answer: transport's
+map was last confirmed on 2026-10-05, and its answers looked as fresh as culture's,
+confirmed every week since.
+
+- **Each map carries `validated`**, the date every pinned resource last answered with
+  its mapped columns: 2026-12-11 for culture, 2026-10-05 for transport. A map with no
+  such date, or one that is not a real `YYYY-MM-DD`, does not load.
+- **Every answer returns it as `map_validated_at`**, and past 30 days adds a caveat
+  saying how many days old the check is and that a resource added since is not read.
+- **`scripts/stamp-resource-map.sh <portal>`** runs that portal's `resource_map_live`
+  test and sets the date only if it passes. A portal that does not answer is not a
+  pass: the test skips it, and the script refuses to stamp. Run on 2026-12-11, it
+  stamped culture and left transport at 2026-10-05.
+- **`tn_http::iso_date_to_days`** parses the date, with the day count the HTTP-date
+  parser already used, refusing anything that is not exactly a real date.
+- **Not done:** the taxi tool reads its dataset live on every call and pins nothing, so
+  it has no map to date. The weekly drift run does not stamp the maps itself; the date
+  is committed by whoever runs the script.
+- **Held by** a test that every committed map is dated and a misdated one is refused, a
+  test of the age in days, a fake-portal test of the field and the caveat, and tests of
+  the date parser. Each proved by restoring the old code.
+
 ### Fixed — every dataset says which portal holds it, and a copy names its original (TOOL-25, M12 #74)
 
 A search hit carried no portal of its own, only the page's, and `get_dataset_metadata`

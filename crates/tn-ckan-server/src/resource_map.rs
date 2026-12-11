@@ -99,6 +99,11 @@ pub struct ResourceMap {
     pub portal: String,
     /// When the mapping was measured.
     pub surveyed: String,
+    /// When every pinned resource last answered with the columns mapped here, checked
+    /// live by `resource_map_live`: `YYYY-MM-DD`. Stamped by
+    /// `scripts/stamp-resource-map.sh` after a passing run, and returned with every answer
+    /// as `map_validated_at` (TOOL-26).
+    pub validated: String,
     /// The pinned resources.
     #[serde(default, rename = "resource")]
     pub resources: Vec<MappedResource>,
@@ -144,6 +149,7 @@ impl ResourceMap {
             detail: e.to_string(),
         })?;
         map.check_fields("openculture")?;
+        map.check_validated("openculture")?;
         map.stamp_source("openculture.toml");
         Ok(map)
     }
@@ -159,6 +165,7 @@ impl ResourceMap {
             detail: e.to_string(),
         })?;
         map.check_fields("transport")?;
+        map.check_validated("transport")?;
         map.stamp_source("transport.toml");
         Ok(map)
     }
@@ -172,6 +179,27 @@ impl ResourceMap {
         for resource in &mut self.resources {
             resource.map_file = file.to_owned();
         }
+    }
+
+    /// Refuse a map whose validation date is not a real `YYYY-MM-DD` date: a typo would
+    /// otherwise reach every answer as the day the map was last checked.
+    fn check_validated(&self, portal: &'static str) -> Result<(), MapError> {
+        if tn_http::iso_date_to_days(&self.validated).is_none() {
+            return Err(MapError::Malformed {
+                portal,
+                detail: format!(
+                    "`validated = {:?}` is not a YYYY-MM-DD date",
+                    self.validated
+                ),
+            });
+        }
+        Ok(())
+    }
+
+    /// Days since this map was last validated, on `today` (days since 1970-01-01).
+    #[must_use]
+    pub fn days_since_validated(&self, today: u64) -> Option<u64> {
+        today.checked_sub(tn_http::iso_date_to_days(&self.validated)?)
     }
 
     /// Refuse a mapping that names a field the code cannot use.
@@ -623,6 +651,7 @@ mod tests {
         let broken = r#"
             portal = "openculture"
             surveyed = "2026-08-03"
+            validated = "2026-08-03"
             [[resource]]
             collection = "sites"
             dataset = "x"
@@ -685,5 +714,62 @@ mod tests {
                 "a drifted {expected} resource pointed at the wrong file: {drifted}"
             );
         }
+    }
+
+    /// Every committed map carries the date it was last checked against its portal, and
+    /// a map without one, or with one that is not a date, does not load (TOOL-26).
+    #[test]
+    fn every_map_says_when_it_was_last_validated() {
+        for map in [
+            ResourceMap::openculture().expect("the culture map loads"),
+            ResourceMap::transport().expect("the transport map loads"),
+        ] {
+            let days = tn_http::iso_date_to_days(&map.validated);
+            assert!(
+                days.is_some(),
+                "{}: `validated = {:?}`",
+                map.portal,
+                map.validated
+            );
+            // Not before the map was written.
+            assert!(
+                days >= tn_http::iso_date_to_days(&map.surveyed),
+                "{} was validated before it was surveyed",
+                map.portal
+            );
+        }
+
+        let undated = OPENCULTURE_TOML
+            .lines()
+            .filter(|line| !line.starts_with("validated = "))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            toml::from_str::<ResourceMap>(&undated).is_err(),
+            "a map with no `validated` date loaded"
+        );
+
+        let mut misdated: ResourceMap = toml::from_str(OPENCULTURE_TOML).unwrap();
+        for wrong in ["2026-13-01", "2026-02-30", "11/12/2026", "2026-12-11 "] {
+            misdated.validated = wrong.to_owned();
+            assert!(
+                matches!(
+                    misdated.check_validated("openculture"),
+                    Err(MapError::Malformed { .. })
+                ),
+                "`{wrong}` was taken as a date"
+            );
+        }
+    }
+
+    #[test]
+    fn the_age_of_a_map_is_counted_in_days() {
+        let mut map: ResourceMap = toml::from_str(OPENCULTURE_TOML).unwrap();
+        map.validated = "2026-10-05".to_owned();
+        let today = tn_http::iso_date_to_days("2026-12-11").unwrap();
+        assert_eq!(map.days_since_validated(today), Some(67));
+        // A date the clock has not reached is not an age.
+        map.validated = "2027-01-01".to_owned();
+        assert_eq!(map.days_since_validated(today), None);
     }
 }

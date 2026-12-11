@@ -662,6 +662,7 @@ dropped:
 | `caveats` | Zero or more machine-readable warnings, each tagged with a `caveat` field. Absent when empty. |
 | `page_url` | On a dataset or a resource in `data`: its page on the portal, for a person to open and for a citation. |
 | `portal` | On a dataset or a resource in `data`: the portal holding it. Pass it back with the dataset's UUID: a slug can name a different dataset on another portal. |
+| `map_validated_at` | On `find_cultural_sites`, `find_cultural_events` and `find_transport_stops`: when the resources they read were last checked against the portal. Past 30 days, a caveat says how old the check is; a resource the portal added since is not read. On 2026-12-11 that was 2026-12-11 for culture and 2026-10-05 for transport, whose portal has not answered since. |
 | `warnings` | The same caveats as **sentences**. Redundant on purpose: the tagged form is for code, and this is what a model actually reads. Reconstructing a sentence from a tag is how a caveat ends up ignored. |
 
 The six caveats, by their `caveat` tag:

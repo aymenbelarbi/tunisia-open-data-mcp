@@ -29,6 +29,9 @@
 
 portal = "transport"
 surveyed = "2026-08-03"
+# When every resource below last answered with these columns, checked by
+# `resource_map_live`: the last weekly drift run on which the portal answered; it has not answered since 2026-10-12. Stamp it with `scripts/stamp-resource-map.sh`.
+validated = "2026-10-05"
 
 # --------------------------------------------------------------- stops
 #
