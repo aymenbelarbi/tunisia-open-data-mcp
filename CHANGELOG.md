@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Fixed — the cache docs describe the caches that exist (CODE-17, M9 #71); every server names itself and its home (MCP-11, M11 #73)
+
+- **Four cache presets with no caller are gone:** `catalog_metadata`, `datastore_rows`,
+  `ins_observations` and `dedup_window`. `state-and-cache-policy.md` gave CKAN metadata
+  1 h with 6 h of grace from one of them, and `cache-refresh.md` told an operator to
+  refresh a CKAN index that was never built. Both now say CKAN metadata and DataStore
+  rows are not cached: every discovery call and row query reaches the portal. The runbook
+  also said the interior server was not built; it is, and its crawl index has a row.
+- **Every server gives `description` and `websiteUrl`** in `serverInfo`, so a client's
+  server picker, a registry and an MCPB manifest say what it serves and link to the
+  project. `tn_mcp_common::PROJECT_URL` holds the link.
+- **Held by** `every_preset_caches_and_keeps_a_grace_period`, the identity test
+  `the_server_says_what_it_is_and_where_it_lives`, and
+  `every_server_describes_itself_and_links_to_the_project` over all four surfaces.
+- **Not done:** icons (MCP-11), which need an image the project does not have yet.
+
 ### Security — the remote edge: tokens from a file, no repetitive tokens, a quieter readiness probe (SEC-24, SEC-25, M10 #72); CODEOWNERS names a real owner (CI-24, M13 #75)
 
 - **`/readyz` answers `{"status": …}` alone to a caller who may not use `/mcp`.** Its

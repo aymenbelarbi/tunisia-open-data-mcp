@@ -35,8 +35,13 @@ pub struct ServerIdentity {
     name: String,
     version: String,
     title: Option<String>,
+    description: Option<String>,
     instructions: Option<String>,
 }
+
+/// The project's home, given to clients as every server's `websiteUrl` (MCP-11): a
+/// client's server picker, a registry and an MCPB manifest link back to it.
+pub const PROJECT_URL: &str = "https://github.com/aymenbelarbi/tn-gov-data-mcp";
 
 impl ServerIdentity {
     /// Name and version, both of which appear in client UIs.
@@ -45,8 +50,16 @@ impl ServerIdentity {
             name: name.into(),
             version: version.into(),
             title: None,
+            description: None,
             instructions: None,
         }
+    }
+
+    /// One sentence saying what the server serves, for a client's server picker.
+    #[must_use]
+    pub fn with_description(mut self, description: impl Into<String>) -> Self {
+        self.description = Some(description.into());
+        self
     }
 
     /// A human-facing display name.
@@ -77,6 +90,8 @@ impl ServerIdentity {
     pub fn into_server_info(self) -> ServerConfig {
         let mut implementation = Implementation::new(self.name, self.version);
         implementation.title = self.title;
+        implementation.description = self.description;
+        implementation.website_url = Some(PROJECT_URL.to_owned());
 
         let mut info = ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(implementation)
@@ -91,6 +106,19 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    /// A client can say what the server is and link to it (MCP-11).
+    #[test]
+    fn the_server_says_what_it_is_and_where_it_lives() {
+        let info = ServerIdentity::new("t", "0.1.0")
+            .with_description("Reads a portal.")
+            .into_server_info();
+        assert_eq!(info.server_info.website_url.as_deref(), Some(PROJECT_URL));
+        assert_eq!(
+            info.server_info.description.as_deref(),
+            Some("Reads a portal.")
+        );
+    }
 
     #[test]
     fn the_advertised_version_is_the_one_the_docs_target() {

@@ -133,24 +133,10 @@ pub mod presets {
 
     use super::CachePolicy;
 
-    const MINUTE: Duration = Duration::from_secs(60);
-    const HOUR: Duration = Duration::from_secs(60 * 60);
-
-    /// CKAN catalog metadata — 1 hour, 6 hours of grace.
-    ///
-    /// The generous grace period is deliberate. `registre.data.gov.tn` returned
-    /// 502 on roughly ten consecutive attempts during reconnaissance; a catalog
-    /// listing that is six hours old is a far better answer than an error.
-    #[must_use]
-    pub const fn catalog_metadata() -> CachePolicy {
-        CachePolicy::new(HOUR, Duration::from_secs(6 * 60 * 60))
-    }
-
-    /// DataStore rows — 5 minutes, 15 minutes of grace.
-    #[must_use]
-    pub const fn datastore_rows() -> CachePolicy {
-        CachePolicy::new(Duration::from_secs(5 * 60), Duration::from_secs(15 * 60))
-    }
+    // CKAN catalogue metadata and DataStore rows are not cached: every discovery call and
+    // row query goes to the portal. Presets for both stood here with no caller, beside
+    // documents that described a cache built on them, until CODE-17 removed them. Add one
+    // back with its caller, not before.
 
     /// Parsed tabular files — 24 hours, 24 hours of grace.
     ///
@@ -187,7 +173,7 @@ pub mod presets {
 
     /// The INS catalogue of 78 cubes — 24 hours.
     ///
-    /// Metadata only. See [`ins_observations`] for the data itself.
+    /// Metadata only. The observations themselves are never cached (MCP-03).
     #[must_use]
     pub const fn ins_catalogue() -> CachePolicy {
         CachePolicy::new(
@@ -196,15 +182,9 @@ pub mod presets {
         )
     }
 
-    /// INS observations — never cached.
-    ///
-    /// Required by MCP-03: portal downtime must fail clearly rather than
-    /// silently serve stale statistics. A statistics agency's numbers presented
-    /// without a date are worse than no numbers.
-    #[must_use]
-    pub const fn ins_observations() -> CachePolicy {
-        CachePolicy::never()
-    }
+    // INS observations are never cached, by MCP-03: portal downtime must fail clearly
+    // rather than serve old statistics. The INS server holds no observation cache at all,
+    // so no preset stands for one (CODE-17).
 
     /// HTML crawl indices — 12 hours.
     ///
@@ -216,12 +196,6 @@ pub mod presets {
             Duration::from_secs(12 * 60 * 60),
             Duration::from_secs(12 * 60 * 60),
         )
-    }
-
-    /// A short window for deduplicating identical in-flight requests.
-    #[must_use]
-    pub const fn dedup_window() -> CachePolicy {
-        CachePolicy::new(MINUTE, Duration::ZERO)
     }
 }
 
@@ -245,16 +219,16 @@ mod tests {
     }
 
     #[test]
-    fn metadata_outlives_rows_in_every_preset_pair() {
-        // The one invariant the runbook states outright.
-        assert!(presets::catalog_metadata().ttl() > presets::datastore_rows().ttl());
-        assert!(presets::ins_catalogue().ttl() > presets::datastore_rows().ttl());
-    }
-
-    #[test]
-    fn ins_observations_are_never_cached() {
-        // MCP-03 requires downtime to fail loudly rather than serve old
-        // statistics. If this test ever needs changing, the spec does too.
-        assert!(!presets::ins_observations().is_enabled());
+    fn every_preset_caches_and_keeps_a_grace_period() {
+        // What is left are the presets with callers; each holds a value and serves it
+        // stale for a while after a failed refresh.
+        for policy in [
+            presets::parsed_files(),
+            presets::ins_catalogue(),
+            presets::crawl_index(),
+        ] {
+            assert!(policy.is_enabled());
+            assert!(policy.max_age() > policy.ttl());
+        }
     }
 }

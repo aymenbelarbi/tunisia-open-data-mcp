@@ -653,3 +653,25 @@ async fn nothing_advertised_names_a_rust_path() {
     }
     assert!(offenders.is_empty(), "{}", offenders.join("\n"));
 }
+
+/// Every server tells a client what it is and where it lives (MCP-11): a picker, a
+/// registry and an MCPB manifest show the description and link to the project.
+#[tokio::test]
+async fn every_server_describes_itself_and_links_to_the_project() {
+    for surface in surfaces().await {
+        let info = &surface.info.server_info;
+        assert_eq!(
+            info.website_url.as_deref(),
+            Some(tn_mcp_common::PROJECT_URL),
+            "{} gives no websiteUrl",
+            surface.server
+        );
+        assert!(
+            info.description
+                .as_deref()
+                .is_some_and(|d| d.starts_with("Read-only access to")),
+            "{} gives no description",
+            surface.server
+        );
+    }
+}

@@ -12,17 +12,16 @@ served during refresh; a **partial** cache must never be presented as complete.
 
 | Surface | Server | Suggested TTL | Notes |
 |---|---|---|---|
-| CKAN catalog metadata | MCP-01/02/04/05 | 1 hour | Changes slowly |
-| DataStore rows | MCP-01/02/04/05 | minutes | agridata publishes hourly station readings |
-| Parsed tabular files | all (via `tabular`) | 24 hours | Files change rarely; parsing is expensive |
-| Resource maps (`resources.toml`) | MCP-02/04/05 | committed to git | Validated at startup, not fetched |
-| INS catalogue (78 cubes) | MCP-03 | 24 hours+ | Metadata only; observations always live |
-| Environment workbooks | MCP-07 | 24 hours | 7 files, small |
+| CKAN catalogue metadata | MCP-01/02/04/05 | **not cached** | Every discovery call goes to the portal (CODE-17) |
+| DataStore rows | MCP-01/02/04/05 | **not cached** | Every row query goes to the portal |
+| Parsed tabular files | all (via `tabular`) | 24 hours, 24 hours grace | Files change rarely; parsing is expensive |
+| Resource maps (`resources/*.toml`) | MCP-02/04/05 | committed to git | Dated with `validated`; restamp with `scripts/stamp-resource-map.sh` |
+| INS catalogue (78 cubes) | MCP-03 | 24 hours, 12 hours grace | Metadata only; observations always live |
+| Environment workbooks | MCP-07 | 24 hours | 7 files, small (parsed-files cache) |
+| Interior crawl index | MCP-06 | 12 hours, 12 hours grace | French and Arabic listings, 21 pages each |
 
-MCP-06 (interior crawl index) and MCP-09 (register inventory) had rows here for caches
-that do not exist: neither server is built, because neither portal answers from CI. They
-will need entries when the servers land — see issues #33 and #34 — and inventing the
-policy in advance was how this table came to describe software that was never written.
+MCP-09 (the register inventory) has no row: no server is built for it, because the portal
+publishes six records, three of them test data.
 
 Metadata should always outlive row data. Never cache INS observations beyond a short
 deduplication window — the spec requires that portal downtime fail clearly rather than
@@ -51,8 +50,8 @@ detected `dcat_bulk` capability — `dcat_json_interface` is **not** installed o
 ## Refresh procedures
 
 ### CKAN metadata
-Re-run paginated `package_search` (or the DCAT dump) into a temporary index, then swap
-atomically. Never mutate the live index in place.
+Nothing to refresh: CKAN metadata is not cached, so every call already reads the portal.
+This section used to describe refreshing an index that was never built (CODE-17).
 
 ### INS catalogue
 ```sh

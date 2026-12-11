@@ -35,7 +35,7 @@
 //!
 //! # async fn example() -> Result<(), Box<dyn std::error::Error>> {
 //! let cache: Cache<Vec<String>> =
-//!     Cache::open(presets::catalog_metadata(), "/var/cache/tn-mcp/catalog").await?;
+//!     Cache::open(presets::crawl_index(), "/var/cache/tn-mcp/catalog").await?;
 //! let key = validate::cache_key("data-gov-tn-datasets")?;
 //!
 //! // The error is shared with every caller waiting on this refresh, so it must be

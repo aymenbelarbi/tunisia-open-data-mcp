@@ -1552,6 +1552,7 @@ impl ServerHandler for InterieurMcpServer {
     fn get_info(&self) -> ServerConfig {
         ServerIdentity::new("tn-interieur-mcp", env!("CARGO_PKG_VERSION"))
             .with_title("Tunisia interior ministry open data")
+            .with_description("Read-only access to the Tunisian Ministry of the Interior's open data: road safety, administrative divisions, municipal statistics.")
             .with_instructions(INSTRUCTIONS)
             .into_server_info()
     }

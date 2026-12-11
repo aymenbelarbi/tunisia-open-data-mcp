@@ -97,18 +97,20 @@ Two durations with different meanings:
 Past `ttl + max_stale` the cache misses and the upstream error reaches the caller. That
 last property is the point: *serve stale forever* is not something the type can express.
 
-The table lives in `tn_cache::policy::presets`, mirroring the runbook:
+The table lives in `tn_cache::policy::presets`, mirroring the runbook. Every row has a
+caller; a preset with none is deleted rather than kept for later (CODE-17):
 
 | Surface | TTL | Grace | Why |
 |---|---|---|---|
-| CKAN catalog metadata | 1 h | 6 h | Changes over days. registre answered 502 on ~10 consecutive attempts; a six-hour-old listing beats an error. |
-| DataStore rows | 5 min | 15 min | agridata publishes station readings hourly. |
 | Parsed tabular files | 24 h | 24 h | Parsing is the expensive step; the environment ministry publishes seven workbooks. |
 | INS catalogue (78 cubes) | 24 h | 12 h | Metadata only. |
-| **INS observations** | **never** | — | MCP-03 requires downtime to fail clearly rather than serve old statistics. |
-| HTML crawl indices | 12 h | 12 h | Interior (210 datasets, 21 pages) and register. Both hosts are flaky. |
+| HTML crawl indices | 12 h | 12 h | The interior catalogue (210 datasets, 21 pages in each language). The host is flaky. |
+| **INS observations** | **never** | — | MCP-03 requires downtime to fail clearly rather than serve old statistics. No cache exists for them. |
+| **CKAN catalogue metadata and DataStore rows** | **never** | — | Not implemented: every discovery call and row query goes to the portal. A cached listing would survive an outage, but none is built. |
 
-The invariant behind every row: **metadata outlives rows.**
+Until 2026-12-11 this table also gave CKAN metadata 1 h with 6 h of grace and DataStore
+rows 5 minutes, from presets nothing called. The runbook told operators to refresh a CKAN
+index that did not exist.
 
 `CachePolicy::never()` is a real policy, not an absence of one. Reads always miss and
 writes are dropped, so a surface that must never be cached can be routed through the same
@@ -205,6 +207,9 @@ ever collide with it, without a runtime check.
 ## 8. What is not cached
 
 - **INS observations.** See above.
+- **CKAN catalogue metadata and DataStore rows.** Every `search_tunisian_open_data`,
+  `get_dataset_metadata` and `query_tabular_dataset` call reaches the portal. A file a
+  CKAN resource points at is cached once parsed (the parsed-files row above).
 - **Anything partial.** Not a policy — there is no API for it.
 - **Resource maps** (`resources.toml`). Committed to git and validated at startup, not
   fetched.

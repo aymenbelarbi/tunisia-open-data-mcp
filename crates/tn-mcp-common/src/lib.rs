@@ -82,7 +82,7 @@ pub use error::{
 };
 pub use governorates::{GOVERNORATES, Governorate, governorate, same_place};
 pub use id::{DocumentId, DocumentKind};
-pub use identity::ServerIdentity;
+pub use identity::{PROJECT_URL, ServerIdentity};
 pub use instrument::{Pacing, TOOL_DEADLINE, dispatch, dispatch_paced, dispatch_within};
 pub use portable::portable;
 pub use surface::{SURFACE_TTL_MS, advertised, discovery, tool_list};

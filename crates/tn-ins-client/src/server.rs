@@ -1387,6 +1387,7 @@ impl ServerHandler for InsMcpServer {
     fn get_info(&self) -> ServerConfig {
         ServerIdentity::new("tn-ins-mcp", env!("CARGO_PKG_VERSION"))
             .with_title("Tunisia statistics (INS)")
+            .with_description("Read-only access to the statistics of Tunisia's National Institute of Statistics (INS), with each figure's source.")
             .with_instructions(INSTRUCTIONS)
             .into_server_info()
     }

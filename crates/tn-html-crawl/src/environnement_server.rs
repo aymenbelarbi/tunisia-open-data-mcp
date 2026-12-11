@@ -730,6 +730,7 @@ impl ServerHandler for EnvironnementMcpServer {
     fn get_info(&self) -> ServerConfig {
         ServerIdentity::new("tn-environnement-mcp", env!("CARGO_PKG_VERSION"))
             .with_title("Tunisia environment inventories")
+            .with_description("Read-only access to the data inventories of the Tunisian Ministry of Environment's agencies.")
             .with_instructions(INSTRUCTIONS)
             .into_server_info()
     }

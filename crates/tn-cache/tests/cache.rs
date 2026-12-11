@@ -232,7 +232,7 @@ async fn entries_already_past_their_grace_period_are_dropped_at_load() {
 async fn concurrent_misses_collapse_into_one_upstream_refresh() {
     // A thundering herd is how a flaky portal becomes a down one: registre
     // answered 502 on roughly ten consecutive attempts during reconnaissance.
-    let cache: Cache<u32> = Cache::in_memory(presets::catalog_metadata());
+    let cache: Cache<u32> = Cache::in_memory(presets::crawl_index());
     let key = validate::cache_key("herd").unwrap();
 
     let calls = Arc::new(AtomicUsize::new(0));
@@ -351,7 +351,7 @@ async fn a_never_policy_stores_nothing_and_always_refetches() {
     // INS observations. Routing them through the cache must still yield live
     // data, so a server cannot accidentally acquire a statistics cache by
     // reusing the same code path.
-    let cache: Cache<u32> = Cache::in_memory(presets::ins_observations());
+    let cache: Cache<u32> = Cache::in_memory(CachePolicy::never());
     let key = validate::cache_key("observations").unwrap();
 
     cache.insert_complete(&key, 1).await.unwrap();
@@ -378,7 +378,7 @@ async fn a_never_policy_stores_nothing_and_always_refetches() {
 
 #[tokio::test]
 async fn a_never_policy_still_surfaces_portal_failures() {
-    let cache: Cache<u32> = Cache::in_memory(presets::ins_observations());
+    let cache: Cache<u32> = Cache::in_memory(CachePolicy::never());
     let key = validate::cache_key("observations").unwrap();
     cache.insert_complete(&key, 1).await.unwrap();
 
@@ -622,7 +622,7 @@ async fn a_herd_leaves_no_gate_behind_once_it_has_dispersed() {
     // one refreshes and seven find it already filled; the release was written
     // after an early return those seven took, so the entry survived every herd
     // -- which is the only traffic this map exists to handle.
-    let cache: Cache<u32> = Cache::in_memory(presets::catalog_metadata());
+    let cache: Cache<u32> = Cache::in_memory(presets::crawl_index());
 
     for round in 0..5_u32 {
         let key = validate::cache_key(&format!("herd{round}")).unwrap();
