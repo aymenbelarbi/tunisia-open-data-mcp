@@ -54,11 +54,11 @@ A later instruction added: keep everything on record so a session limit loses no
 | Unit analysis: map + code review + tech debt, one analyst per unit, then an adversarial verifier | `w1-units.js`, args `{ "units": [...] }` taken from `workflows/units.json` (add `"skipAnalysis": true` to a unit whose map and review are done but whose verification is not) | `maps/Unn.md`, `review/Unn.json`, `review/Unn.verified.json` | `tools/validate_review.py`, `tools/validate_verified.py` |
 | External evidence | `w1-research.js`, optional args `{ "only": ["R1"] }` | `research/R1-mcp-protocol.md`, `R2-tunisian-law.md`, `R3-source-licences.md`, `R4-tunisia-reference-data.md` | completion marker in the file |
 | Cross-cutting sweeps (run after the unit maps exist): X1 security, X2 concurrency and performance, X3 data correctness, X4 architecture debt, X5 dependency debt | `w1-sweeps.js`, optional args `{ "only": ["X1"], "skipSweep": ["X1"] }` | `review/Xn.json`, `review/Xn.verified.json` | same as unit review |
-| Answers to the 252 questions, in 23 chunks, then verification | not written yet — design below | `answers/*.json` | `tools/validate_answers.py` |
-| Consolidation: code-review report, tech-debt register | scripts not written yet | `synth/` | |
+| Answers to the 252 questions, in 23 chunks, each followed by an adversarial verifier | `w2-answers.js`, optional args `{ "only": ["C01"], "skipAnswer": ["C01"] }` | `answers/Cnn.json`, `answers/Cnn.verified.json` | `tools/validate_answers.py` |
+| Consolidation of review findings and debt items with their verdicts | `tools/consolidate_review.py` (reads optional `synth/review_dedupe.json`) | `synth/review_all.json` | |
 | Synthesis: current state, target, risks, quality, ADRs, issue plan | not written yet | `synth/` | |
 | GitHub backlog and milestones | done by the orchestrator with `gh api`, each response checked | `gh/` | |
-| Render documents, validate, pull request | renderer not written yet | `docs/05-architecture/audit-2026-12/` | repo doc guards and the test suite |
+| Render documents, validate, pull request | `tools/render_docs.py [--strict]` | `docs/05-architecture/audit-2026-12/`, `docs/05-architecture/decisions/` | repo doc guards and the test suite |
 
 ### The 13 review units
 
@@ -137,23 +137,23 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-11 19:35 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-11 19:42 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
-| U01 | partial (sections missing: none, no completion marker) | partial (OK: 2 findings, 0 debt items; not marked complete) | missing |
+| U01 | partial (sections missing: none, no completion marker) | partial (OK: 11 findings, 0 debt items; not marked complete) | missing |
 | U02 | missing | missing | missing |
-| U03 | missing | missing | missing |
-| U04 | missing | missing | missing |
+| U03 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
+| U04 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
 | U05 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
-| U06 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
+| U06 | partial (sections missing: none, no completion marker) | partial (OK: 6 findings, 0 debt items; not marked complete) | missing |
 | U07 | missing | missing | missing |
 | U08 | missing | missing | missing |
 | U09 | missing | missing | missing |
 | U10 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
-| U11 | missing | missing | missing |
-| U12 | missing | missing | missing |
-| U13 | missing | missing | missing |
+| U11 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
+| U12 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
+| U13 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
 | X1 (sweep) | n/a | missing | missing |
 | X2 (sweep) | n/a | missing | missing |
 | X3 (sweep) | n/a | missing | missing |
@@ -162,8 +162,8 @@ _Derived from the files on 2026-12-11 19:35 UTC by `tools/status.py`._
 
 | Research note | State |
 |---|---|
-| R1 | partial (52891 chars, no completion marker) |
-| R2 | partial (40207 chars, no completion marker) |
+| R1 | partial (88915 chars, no completion marker) |
+| R2 | partial (65359 chars, no completion marker) |
 | R3 | missing |
 | R4 | missing |
 
@@ -209,3 +209,13 @@ Synthesis files: review_all.json
   1.0.229 are yanked and `deny.toml` sets `yanked = "deny"`; `cargo update` offers 1.0.230.
   Wrote `workflows/w2-answers.js` (23 answer chunks, each followed by an adversarial verifier)
   and `tools/consolidate_review.py` (merges review files with their verdicts).
+- **19:40** — To shorten the first wave, three more unit-analysis runs were started on the
+  units at the tail of the two queues: U13 and U12 (run `wf_a83fba56-7e6`), U04 and U11 (run
+  `wf_44271b6c-a31`), U03 (run `wf_b8e1cb83-285`). When the original queues reach those units
+  their agents find the finished files and return. Eleven agents are working. Wrote
+  `tools/render_docs.py`: it renders the category documents, the CSV register, the
+  traceability matrix, the risk register, the quality assessment, the code-review and
+  tech-debt reports, the roadmap and the index from the working records, resolving reference
+  tokens (`[[Q123]]`, `[[G-Q123-1]]`, `[[R-07]]`, `[[ADR-0003]]`, `[[CR:U05-F02]]`,
+  `[[TD:U05-D01]]`) into links. Dry-run output goes to `scratch/render_test/`.
+

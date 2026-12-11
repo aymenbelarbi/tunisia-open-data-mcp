@@ -1,0 +1,8 @@
+{
+  "unit": "U03",
+  "complete": false,
+  "summary": "In progress: analysis of climate.rs, places.rs, agri.rs, taxi.rs and the tn-ckan-server test suites has started.",
+  "what_looks_good": ["(in progress)"],
+  "findings": [],
+  "debt": []
+}

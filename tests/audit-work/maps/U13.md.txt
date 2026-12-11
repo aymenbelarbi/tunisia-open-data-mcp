@@ -1,0 +1,29 @@
+# U13 — Documentation set (README, Claude.md, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, docs/)
+
+Status: IN PROGRESS (skeleton; sections fill as files are read). Audit commit ce34489.
+
+## 1. Purpose and ownership
+
+## 2. Public surface
+
+## 3. Execution traces
+
+## 4. Data model and semantics
+
+## 5. State and resource control
+
+## 6. Failure semantics
+
+## 7. Security-relevant behaviour
+
+## 8. Observability and performance hooks
+
+## 9. Configuration
+
+## 10. Tests
+
+## 11. Tunisia-specific handling
+
+## 12. Stubs, dead code, duplication, implicit contracts, hidden coupling, doc-vs-code contradictions
+
+## 13. Open unknowns

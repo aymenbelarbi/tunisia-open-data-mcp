@@ -115,3 +115,9 @@ Any agent can be cut off without warning. So:
   review JSON carries `"complete": true` at the top level (use `false` until done).
 - Do not run `git` commands that change state, and do not run
   `tools/checkpoint.sh` — the orchestrator checkpoints the scratchpad into the repository.
+
+## The audit's own working copy
+
+`tests/audit-work/` in the repository is a temporary copy of this audit's working files (the
+same files as this scratchpad). It is not part of the system under audit: never cite it, review
+it, or count it. Everything under `target/` is build output and equally out of scope.

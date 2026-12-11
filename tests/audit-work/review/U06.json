@@ -1,8 +1,95 @@
 {
-  "unit": "U06",
-  "complete": false,
-  "summary": "IN PROGRESS",
-  "what_looks_good": ["in progress"],
-  "findings": [],
-  "debt": []
+ "unit": "U06",
+ "complete": false,
+ "summary": "IN PROGRESS — six findings verified by reproduction so far; debt list and remaining checks pending.",
+ "what_looks_good": [
+  "in progress"
+ ],
+ "findings": [
+  {
+   "id": "U06-F01",
+   "kind": "security",
+   "title": "A 1 KB PDF passes pdf_guard and makes pdf-extract write gigabytes of text: ToUnicode destinations are not charged per glyph shown",
+   "file": "crates/tn-tabular/src/pdf.rs",
+   "line_start": 278,
+   "line_end": 297,
+   "severity": "high",
+   "description": "read_pages collects every page's text into an unbounded String (pdf.rs:286-294) and the 32 KiB per-page cut is applied only afterwards (pdf.rs:228-233). pdf_guard charges a page for its decoded content, the operations lopdf builds and a fixed per-token cost for font programs (pdf_guard.rs:2170-2205, 2602-2605), but nothing for what pdf-extract writes out. pdf-extract 0.12.1 turns each ToUnicode bfchar destination into a String of any length (lib.rs:920-950) and show_text appends that whole String for every character code drawn (lib.rs:1287-1314). Output size is therefore (codes drawn) x (destination length), and both factors are a few bytes in a Flate-compressed file. The module documentation says memory stays within the budget (pdf_guard.rs:83-85) and lists what is not bounded (pdf_guard.rs:81-94); this is not on the list, nor in issue #70's 'Still open' section or KNOWN-LIMITATIONS.md.",
+   "failure_scenario": "A portal (or an on-path attacker on one of the plaintext-HTTP portals) serves a 1,151-byte PDF: one Helvetica font whose /ToUnicode maps <41> to 20,000 UTF-16 'A's, and a content stream `(AAAA... x100,000) Tj`. read_pdf_resource -> extract_pdf_pages accepts it and the process peaks at 1.96 GB resident; the call returns Ok with one 32 KiB page. Scaling the two numbers (e.g. 60,000 x 1,000,000) keeps the file near 2 KB and asks for tens of GB, which ends in an allocation failure: an abort that neither catch_unwind (pdf.rs:201) nor off_the_workers can contain, taking every session of a remote server down.",
+   "evidence": "Scratch reproduction (release build against the audit commit, calamine 0.40.0/lopdf 0.42.0/pdf-extract 0.12.1 from the repo's Cargo.lock): scratch/U06/gen_pdf.py + scratch/U06/probe. `u06-probe pdf in/tounicode_amp_medium.pdf` (1,160 bytes; 2,000-char destination x 200,000 glyphs) -> `OK total_pages=1 ... VmHWM: 396052 kB`; `in/tounicode_amp_large.pdf` (1,151 bytes; 20,000 x 100,000) -> `OK total_pages=1 pages=1 truncated=false skipped=[] ... elapsed=2.609s VmHWM: 1958308 kB`; control with a 1-char destination: `VmHWM: 4968 kB`. Code: pdf.rs:286-294 `let mut text = String::new(); ... pdf_extract::output_doc_page(&doc, &mut output, page_num)`.",
+   "suggested_fix": "Bound the output, not only the input: give pdf_extract::PlainTextOutput a writer that returns fmt::Error once a per-page cap (max_cell_bytes) and a per-document cap are reached, and treat that as a truncated page; and in check_program charge each bfchar/array destination its decoded length and refuse a destination longer than a few hundred UTF-16 units (real maps use 1-4). Add a pdf_hostile.rs test asserting bounded VmHWM for this file, proved by removing the cap.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-F02",
+   "kind": "security",
+   "title": "A 1.2 MB XLS takes 7.7 GB: shared strings are copied per cell by calamine at open, again by worksheet_range, and again by read_first_sheet with no text budget",
+   "file": "crates/tn-tabular/src/parse.rs",
+   "line_start": 264,
+   "line_end": 285,
+   "severity": "high",
+   "description": "For XLS only max_cells is passed to calamine (parse.rs:268-269). calamine 0.40 clones the shared string into every LabelSst cell while it reads the sheet (calamine xls.rs:796, 1287-1304) and checks the cell limit only afterwards, on the bounding box (xls.rs:887-897). worksheet_range then deep-clones the range (xls.rs:566) and read_first_sheet copies each cell again, cut to 32 KiB, with no running byte budget (parse.rs:358-376): TextTooLarge exists only on the XLSX path (parse.rs:448-488). The parse succeeds and the multi-gigabyte table is handed to the cache. Known and documented as open (KNOWN-LIMITATIONS.md:281-284, SECURITY-MODEL.md:30, issue #70 'Still open', owner decision #68 item 14), but the two copies this crate adds, and returning the result as a success, are local and fixable.",
+   "failure_scenario": "A 1,182,208-byte .xls written by xlwt (one 32,767-character string referenced by 80,000 cells in an 800x100 grid, well under max_cells) is read with IngestLimits::default(): the call returns Ok with a table of approximate_bytes 2.6 GB after peaking at 7.7 GB resident. A 3 MB file exceeds 16 GB and the process is killed; the input cap allows 64 MiB.",
+   "evidence": "scratch/U06/gen_xls.py + probe: `u06-probe xls in/sst_large.xls` -> `OK rows=800 cols=100 ... approximate_bytes=2623303892 / elapsed=5.289s input_bytes=1182208 VmHWM: 7696984 kB`; `in/sst_medium.xls` (323,072 bytes, 20,000 cells) -> `VmHWM: 1927348 kB`; control with 3-character strings, same grid: `VmHWM: 20672 kB`.",
+   "suggested_fix": "Until XLS is dropped or isolated (#68 items 13-14): (1) pre-scan the BIFF workbook stream before calamine opens it, as StyleScan does for styles.xml, and refuse when LabelSst records x longest SST string exceeds max_uncompressed_bytes; (2) charge text_len per kept cell in read_first_sheet and return TextTooLarge past the budget instead of a table; (3) use worksheet_range_ref or take the range out of the workbook to avoid the second clone.",
+   "already_tracked": "Issue #70 'Still open' (XLS per-cell copying) and #68 item 14; docs/04-ops-reference/KNOWN-LIMITATIONS.md:281-284. Still present at the audit commit; measured here."
+  },
+  {
+   "id": "U06-F03",
+   "kind": "correctness",
+   "title": "A semicolon-delimited CSV with decimal commas is returned as a garbled table with header confidence High and no caveat",
+   "file": "crates/tn-tabular/src/parse.rs",
+   "line_start": 664,
+   "line_end": 672,
+   "severity": "high",
+   "description": "parse_delimited always splits CSV on ',' (parse.rs:665; format.rs:76-82 returns b',' for Csv). There is no delimiter detection anywhere in the workspace. French-locale spreadsheet exports use ';' as the field separator and ',' as the decimal mark, so each line is split at its decimal commas instead of its separators. detect_header then sees a one-cell textual first row and numeric fragments below it and reports High (parse.rs:915-924), so mcp::caveats emits nothing (mcp.rs:138-150). Whether portal CSVs use ';' was not established (the portals are unreachable from the audit container); the only CSV fixture is comma-delimited.",
+   "failure_scenario": "Input `Gouvernorat;Population;Taux de chômage\\nTunis;1056247;12,5\\nSfax;955421;8,25\\n` parsed as TabularFormat::Csv returns columns [`Gouvernorat;Population;Taux de chômage` (text), `column_2` (integer)] and rows [`Tunis;1056247;12`, `5`], [`Sfax;955421;8`, `25`], with header_confidence High, truncated false, needs_caveat false. A model answering 'unemployment rate in Sfax' reads 25 or 8 instead of 8,25, with nothing flagging the table as suspect.",
+   "evidence": "scratch/U06/gen_csv.py + probe: `u06-probe csv in/semicolon.csv` -> `OK rows=3 cols=2 truncated=false dropped_columns=false header=High ... needs_caveat=false / col \"Gouvernorat;Population;Taux de chômage\" Text / col \"column_2\" Integer / row Text(\"Tunis;1056247;12\") | Text(\"5\")`. `grep -rn -i 'semicolon\\|sniff\\|delimiter' crates/tn-tabular` finds only format.rs:74-82 and parse.rs:665-668.",
+   "suggested_fix": "Sniff the delimiter on the first lines outside quotes (',', ';', tab, '|'): choose the one giving a consistent field count greater than one; when ',' yields one column on most lines and ';' yields several, use ';'. Record the delimiter used on TabularTable and add a caveat when it was inferred. Add fixtures for a semicolon export with decimal commas.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-F04",
+   "kind": "correctness",
+   "title": "Cell values are cut at 32 KiB with no flag, so a CSV with one unbalanced quote loses every later row and still reports truncated=false",
+   "file": "crates/tn-tabular/src/parse.rs",
+   "line_start": 648,
+   "line_end": 657,
+   "severity": "medium",
+   "description": "truncate() silently shortens any cell to max_cell_bytes (parse.rs:573-575, 590-593, 690) and TabularTable has no field recording it (table.rs:122-155); mcp::caveats therefore cannot report it (mcp.rs:110-153). The PDF path marks the same cut in-band with '[… page truncated]' (pdf.rs:320-321); the tabular path marks nothing. With the csv crate's default quoting, a field that opens a quote and never closes it absorbs the rest of the file into one field, which is then cut to 32 KiB, so the loss of thousands of rows is invisible too.",
+   "failure_scenario": "A 5,000-row CSV whose row 50 is `Sfax,\"Sakiet Ezzit,50` (stray opening quote) parses to 50 rows; the last row's second cell holds 32,768 bytes of the following lines; truncated=false, header_confidence=High, needs_caveat()=false. read_tabular_resource reports total_rows 50 for a 5,000-row file. Separately, a 40,000-byte cell in a normal file is returned as its first 32,768 bytes with no marker.",
+   "evidence": "scratch/U06 probe: `u06-probe csv in/unbalanced_quote.csv` -> `OK rows=50 cols=3 truncated=false dropped_columns=false header=High ... needs_caveat=false ... last-row cell byte lengths: [4, 32768, 0]` (input 122,817 bytes, 5,000 data lines). `in/long_cell.csv` (one 40,000-byte cell) -> same flags, cell kept at 32,768 bytes.",
+   "suggested_fix": "Add `truncated_cells: usize` (or a bool) to TabularTable, set it in truncate(), and emit a PartialCoverage caveat. For CSV, treat a quoted field that reaches end of input or exceeds max_cell_bytes as Malformed, or re-read with quoting disabled and say so.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-F05",
+   "kind": "correctness",
+   "title": "Any non-UTF-8 CSV is decoded as Windows-1252 with no signal: Windows-1256 Arabic comes back as Latin mojibake under header confidence High",
+   "file": "crates/tn-tabular/src/parse.rs",
+   "line_start": 748,
+   "line_end": 773,
+   "severity": "medium",
+   "description": "decode_text has exactly two outcomes: UTF-8 (possibly with U+FFFD) or Windows-1252 (parse.rs:751-772). Legacy Arabic exports (Windows-1256, ISO-8859-6) and the CP850 bytes the recon found in portal headers (docs/07-reference/RECON-2026-08.md:519-521) are decoded as Windows-1252 too, producing plausible-looking Latin text. The table carries no record of the encoding chosen or that a fallback was used, so no caveat is possible.",
+   "failure_scenario": "The bytes of `الولاية,عدد السكان\\nتونس,1056247\\n` encoded as Windows-1256 parse to columns [`ÇáæáÇíÉ`, `ÚÏÏ ÇáÓßÇä`] and row [`ÊæäÓ`, `1056247`], header_confidence High, needs_caveat false. The governorate names a caller would match on are unrecognisable and nothing says the encoding was guessed.",
+   "evidence": "scratch/U06 probe: `u06-probe csv in/cp1256.csv` -> `OK rows=2 cols=2 ... header=High ... needs_caveat=false / col \"ÇáæáÇíÉ\" Text / col \"ÚÏÏ ÇáÓßÇä\" Integer / row Text(\"ÊæäÓ\") | Text(\"1056247\")`. `grep -rn 1256 crates/` returns nothing.",
+   "suggested_fix": "When the fallback is taken, score Windows-1256 against Windows-1252 (share of bytes in 0xC0-0xFF that map to Arabic letters; Arabic text is almost all high bytes, French almost all ASCII) and pick accordingly; record `encoding` and `encoding_guessed` on TabularTable and emit a caveat whenever the file was not valid UTF-8.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-F06",
+   "kind": "performance",
+   "title": "pdf_guard's own /Length resolution is quadratic and outside its work allowance: a 4 MB PDF spends 42 s in scan_raw before any parser runs",
+   "file": "crates/tn-tabular/src/pdf_guard.rs",
+   "line_start": 1551,
+   "line_end": 1572,
+   "severity": "medium",
+   "description": "charge_loaded_objects calls resolve(target) for every stream whose /Length is a reference; resolve walks every cross-reference candidate of the target object (pdf_guard.rs:1541-1556). A classic xref table may list one object number any number of times with distinct offsets (read_xref_table, pdf_guard.rs:1222-1256), so K candidates for object 12 and M streams with `/Length 12 0 R` cost K x M hash lookups. None of it is charged to `work`, although the module documentation says the total work of the scan is capped (pdf_guard.rs:31-32). off_the_workers abandons the caller after 30 s but cannot stop the thread, which keeps one of the two parse slots (KNOWN-LIMITATIONS.md:240-246).",
+   "failure_scenario": "A hand-written PDF with 40,000 one-byte streams `<< /Length 12 0 R >>` and a classic xref table holding 40,000 subsections `12 1` (4,151,360 bytes) takes 41.6 s inside extract_pdf_text before it is refused; halving both counts takes 6.7 s, so time grows with the product. At the 32 MiB download cap the same shape runs for roughly an hour; two such files hold both parse slots and every other spreadsheet or PDF read is refused for that long.",
+   "evidence": "scratch/U06/gen_quad.py + probe: K=M=5,000 -> 0.26 s; 10,000 -> 1.18 s; 20,000 -> 6.69 s; 40,000 -> `elapsed=41.626637323s input_bytes=4151360`. Controls: K=1, M=40,000 -> 82 ms; K=40,000, M=1 -> 15 ms.",
+   "suggested_fix": "Resolve each target once: memoise `resolve` in a HashMap<u32, Option<i64>> (or precompute the maximum integer per object number while building at_offset), which makes the pass linear. Add a pdf_hostile.rs test with a time bound, and charge candidate iterations to `work` so the documented cap is true.",
+   "already_tracked": "Partly: CPU time in general is listed as unbounded (issue #70 'Still open', #68 item 13), but this loop is in the guard itself, which claims its own work is capped."
+  }
+ ],
+ "debt": []
 }

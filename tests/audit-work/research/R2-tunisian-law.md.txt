@@ -191,6 +191,134 @@ Why B.2 may matter (INTERPRETATION — requires qualified legal review): the law
 
 INTERPRETATION: on the evidence of Art. 59 the 2011 decree-law is no longer the operative access text; it is relevant only as history, for datasets or licences that still cite it. Requires qualified legal review if any source licence refers to it.
 
+### B.4 Décret gouvernemental n° 2021-3 du 6 janvier 2021 — open public data
+
+| Item | Content | Label |
+|---|---|---|
+| Official title | Arabic text read: «أمر حكومي عدد 3 لسنة 2021 مؤرخ في 6 جانفي 2021 يتعلّق بالبيانات العمومية المفتوحة». French title as given by the national portal's licence page: "Décret Gouvernemental n° 2021-3 du 6 janvier 2021, relatif aux données publiques ouvertes". | SOURCE-VERIFIED (Arabic file heading; data.gov.tn licence page) |
+| Issuing authority | The Head of Government ("إن رئيس الحكومة"), after deliberation of the Council of Ministers, and after the opinions of all ministers, of the access-to-information authority (INAI), of the personal-data authority (INPDP) and of the Administrative Tribunal. Art. 25 orders publication in the JORT. Signed "تونس في 6 جانفي 2021". | SOURCE-VERIFIED (visas, Art. 25, signature line) |
+| Copy read | Arabic-language Word file in the DCAF database, 25 articles in five chapters — `https://legislation-securite.tn/sites/default/files/law/أمر حكومي عدد 3 لسنة 2021 مؤرخ في 6 جانفي 2021.docx` (URL-encoded form used; HTTP 200, 174,415 bytes, retrieved 2026-12-11). **No French-language copy of the decree was found or read**; the article summaries below are the researcher's translation from Arabic and are INTERPRETATION as to wording. | SOURCE-VERIFIED (Arabic text) |
+| Authoritative text | JORT (issue and page not verified here) | UNVERIFIED |
+| Laws it cites in its visas | The Constitution "وخاصة الفصل 32 منه"; Council of Europe Convention 108 and its Additional Protocol 181, stated to be approved by "القانون الأساسي عدد 42 لسنة 2017 المؤرخ في 30 ماي 2017" and ratified by "الأمر الرئاسي عدد 75 لسنة 2017 المؤرخ في 30 ماي 2017"; Loi organique 2004-63; Loi organique 2016-22; Loi 88-95 (archives); Loi 94-36 on literary and artistic property as amended by Loi 2009-33 of 23 June 2009; Loi 99-32 of 13 April 1999 on the national statistical system; Loi 2004-5 (computer security). | SOURCE-VERIFIED (visas) |
+
+What the Arabic text states (SOURCE-VERIFIED as to the article; the English is the researcher's translation):
+
+| Topic | Article | Content (translated) |
+|---|---|---|
+| Purpose | Art. 1 | Organises the publication of public data under the "open" principle in order to strengthen transparency and accountability, support public participation, modernise the administration, and contribute to economic development and job creation, "in particular by stimulating the creation of start-ups that develop new and innovative uses based on public data". |
+| Scope | Art. 2 | Applies to the public bodies listed in Art. 2 of Loi organique 2016-22. Private-law persons managing a public service, and organisations and associations receiving public funding, *may* adopt its rules. |
+| Definition of open public data | Art. 3 | Public data available to the public that can be reused because they are in an open, machine-readable format "and not subject to restrictions relating to the rights of others to protection of their private life, their personal data, their intellectual property and other legally protected rights". The same article defines "open public data licence" (a document attached to published datasets that sets the rules for their availability and use), "data inventory", and "anonymisation" (masking personal, commercial or other data so that the persons concerned cannot be identified). |
+| Governance | Arts. 4–8 | The e-Government Unit (created by Décret 2005-1894) runs the programme and the national portal; a joint advisory committee is created under the minister in charge of administrative modernisation; each public body appoints an open-data officer. |
+| Publication on the national portal | Art. 9 | Bodies publish their datasets on the national open-data portal; a body's own portal must be linked to the national one; access must be offered by direct download or API; "access to these data must be available to the public without prior verification of identity". |
+| Duties of the publishing body | Art. 10 | When publishing a dataset each body must: keep to the update frequency in its inventory; **mask personal data while keeping all other data** ("حجب المعطيات الشخصية مع الإبقاء على كافة البيانات الأخرى"); keep publication continuous; publish automatically where data come from an information system. Each body must also classify the information it holds according to reference frameworks to be set. |
+| Licence | Art. 11 | "Subject to Loi organique 2016-22 …, every dataset is published under an open public data licence." The licence must have these characteristics: the right to reuse, as set in the licence, cannot be revoked; the data may be used "for commercial and non-commercial purposes"; users must mention the data producer and the date of the data used. |
+| Sector portals | Arts. 13–14 | A body using its own portal must fund it, use the technical platform the committee recommends, and keep it interoperable with the national portal. |
+| Metadata languages | Art. 16 | Common metadata vocabulary to be prepared "in Arabic and French", with English to be provided. |
+| Granularity | Art. 21 | "Subject to the masking requirements imposed by the legislation in force", bodies publish data at the level of detail at which they hold them. |
+| Identifiers and versions | Arts. 22–23 | Persistent, unique URIs for the latest version and for each version of a dataset; update frequency stated in metadata; change documentation with each new version. |
+
+Why B.4 may matter (INTERPRETATION — requires qualified legal review):
+
+- Art. 11 is the regulatory source of the three licence characteristics (irrevocable reuse, commercial and non-commercial use, attribution of producer and date). It binds publishing bodies; what it gives a reuser is expressed through the licence actually attached to each dataset (B.5), which is why per-dataset licence metadata matter for Q057–Q059 and Q249.
+- Art. 3 and Art. 10 put the duty to keep personal data out of open datasets on the **publishing body**. They do not say what a downstream reuser may or must do when a published dataset nevertheless contains personal data (Part A, rows A18–A21). That gap is exactly the Q148/Q248 question and needs counsel.
+- The decree applies to bodies covered by the access law. Whether every source this repository reads falls under it (for example a sector portal's older datasets, or files on a ministry website that is not an open-data portal, such as row A16) is not established.
+
+### B.5 Licence nationale de données publiques ouvertes (national open-data licence text)
+
+| Item | Content | Label |
+|---|---|---|
+| Title | "Licence nationale de données publiques ouvertes" | SOURCE-VERIFIED |
+| Publisher | National open-data portal data.gov.tn (run by the e-Government Unit under Art. 4 of the decree in B.4). The portal's licence page states that Décret gouvernemental n° 2021-3 provides for adopting a licence and quotes its Article 11, and gives the contact `opendata@tunisia.gov.tn`. | SOURCE-VERIFIED (page fetched through the WebFetch tool; `curl` from this container got no response from data.gov.tn) |
+| Where published | Page: `https://data.gov.tn/fr/licences-de-réutilisation-des-données-publiques-ouvertes/licence-nationale-de-données-publiques-ouvertes/` (the same URL the repository's fixtures record as `license_url`, Part A row A11). Text: `https://data.gov.tn/documents/9/Licence_nationale_de_données_publiques_ouvertes.pdf` — 4-page PDF, French, PDF creation date 7 March 2023, retrieved 2026-12-11 and text-extracted locally. | SOURCE-VERIFIED |
+| Version / date | No version number or adoption date appears in the licence text itself; the only date is the PDF metadata (2023-03-07). Whether an Arabic version exists, and which language prevails, was not established. | SOURCE-VERIFIED (absence in text) / UNVERIFIED (Arabic version) |
+
+What the licence text explicitly states (SOURCE-VERIFIED, article numbers given; quotes exact):
+
+| Topic | Article | Text |
+|---|---|---|
+| Opening statement | preamble | "La présente licence permet la réutilisation commerciale et non commerciale de toutes données publiques et informations mises à disposition par le producteur dans les conditions prévues ci-dessous." |
+| Who the parties are | Art. 1 | "Producteur" = the public body that produces a public datum and opens it to reuse; "Réutilisateur" = any natural or legal person who reuses open public data under the licence. "Informations dérivées" = new data or information created directly from the data, or from a combination with data not subject to this licence. "Données publiques ouvertes" are defined as not subject to restrictions linked to others' rights, "dont la protection de sa vie privée, ses données personnelles, sa propriété intellectuelle". "Réutilisation" = use by third parties for purposes other than those for which the data were produced or received. |
+| Grant | Art. 2 | The producer grants the reuser "le droit personnel, non exclusif et gratuit de réutilisation des données et informations mises à disposition via le portail open data (national, sectoriel) sans qu'il soit nécessaire de faire une demande distincte", valid "dans le monde entier et pour une durée illimitée". The producer warrants that the data contain no third-party intellectual-property rights. |
+| Permitted acts | Art. 3 | Reproduce, copy, publish, transmit; disseminate and redistribute; adapt, modify, extract and transform "afin de créer des informations dérivées, des produits et des services"; "l'exploiter à titre commercial, par exemple à travers la création des applications web et mobile à usage commercial". |
+| Conditions on the reuser | Art. 4 | "La réutilisation ne peut être valablement faite sans mention préalable de la paternité de données ou de l'information, sa source (a minima le nom du « producteur ») et la date de sa dernière mise à jour." Attribution may be a hyperlink (URL) to the data that gives clear and effective attribution. Attribution must not suggest official status or endorsement. The reuser "est le seul responsable de la réutilisation", and reuse "ne doit pas induire en erreur des tiers quant au contenu des données, leurs sources et leurs dates de mise à jour". |
+| Producer's duties and disclaimers | Art. 5 | Data are provided as produced or received. On publication the producer must, among others, "Anonymiser les données personnelles tout en maintenant toutes les autres données" and ensure publication respects others' rights (private life, personal data, intellectual property). The producer does not warrant absence of defects or errors and is not liable for loss caused to third parties by reuse. |
+| Other licences | Art. 6 | A producer may adopt a "licence spécifique / homologuée" other than this one, subject to approval by the joint committee; any such licence must keep irrevocability, commercial and non-commercial use, and the duty to reference the producer and the date of the data. |
+| Compatibility statement | Art. 7 | "cette licence a été conçue pour être compatible avec toute licence libre qui exige à minima la mention de paternité", naming the UK Open Government Licence, Creative Commons Attribution (CC-BY) and Open Data Commons Attribution (ODC-BY). |
+| Governing law | Art. 8 | "La présente licence est régie par le droit tunisien." |
+
+Why B.5 may matter (INTERPRETATION — requires qualified legal review):
+
+- Art. 4 sets three attribution elements — producer name, source, and **date of last update** — as a condition of valid reuse. Part A shows the envelope carries portal, URL and retrieval time (A9), and dataset metadata carries organisation and `last_modified` only on `get_dataset_metadata` (A8). Whether what the servers return is enough for a reuser to meet Art. 4, and whether an intermediary such as this software or its operator is itself a "réutilisateur", is for counsel.
+- Art. 4 forbids misleading third parties about content, sources and update dates. That is a licence-level reason, in addition to product quality, for the provenance and caveat behaviour the repository already has.
+- The grant in Art. 2 covers data "mises à disposition via le portail open data (national, sectoriel)". Data fetched from a ministry's ordinary website (A16) or from a portal showing a different licence (A14, A15) may not be under this licence at all.
+- Art. 1 and Art. 5 define open public data as free of third parties' personal-data rights and place anonymisation on the producer. The licence does not say that it authorises reuse of personal data that a producer failed to remove; it is silent on that case.
+- Art. 7 is the licensor's own statement of compatibility. Whether combining these data with data under other licences (CC BY 3.0 for the Interior portal, "other-at", all-rights-reserved pages) is permissible, and under what combined notice, is a licence-compatibility question that requires qualified legal review.
+- The repository's README names "*Licence Ouverte / Open Licence*" (A3). The licence text read here is a distinct Tunisian instrument governed by Tunisian law; the README name appears to be inaccurate for the national portal. (Its structure resembles the French Etalab licence — from model knowledge, not verified against a source on 2026-12-11.)
+
+### B.6 Loi n° 99-32 du 13 avril 1999 — national statistical system (statistical confidentiality)
+
+| Item | Content | Label |
+|---|---|---|
+| Official title | "Loi n° 99-32 du 13 avril 1999, relative au système national de la statistique" | SOURCE-VERIFIED |
+| Issuing authority | Adopted by the Chambre des députés (footnote: sitting of 23 March 1999), promulgated by the President of the Republic, "Tunis le 13 avril 1999" | SOURCE-VERIFIED |
+| Copy read | Compendium "Lois et décrets relatifs à l'Institut National de la Statistique", 46-page PDF published by the INS on its "Textes juridiques" page — `https://www.ins.tn/sites/default/files-ftp3/files/2020-04/Lois_Decrets-fr_0.pdf` (HTTP 200, 582,023 bytes, retrieved 2026-12-11), pages 18–22. The PDF is two-column; text was recovered per article. | SOURCE-VERIFIED |
+| JORT reference | The INS's own list of legal texts gives: JORT n° 32 of 20 April 1999, pages 591–593 — `https://www.ins.tn/sites/default/files-ftp3/files/2020-04/Liste des textes Fr.pdf` (retrieved 2026-12-11). The JORT issue itself was not opened. | SOURCE-VERIFIED (INS list) / UNVERIFIED (JORT itself) |
+| Amendments | Not established. The compendium is dated 2020-04 in its path; whether Loi 99-32 has been amended or replaced since was not verified. | UNVERIFIED |
+
+What the text explicitly states (SOURCE-VERIFIED, article numbers given):
+
+| Topic | Article | What the text states |
+|---|---|---|
+| Mission | Art. 2 | The national statistical system provides "aux administrations publiques, aux entreprises économiques, aux organisations, aux médias, aux chercheurs et au public" statistical data on economic, social, environmental and other fields. |
+| Principles | Art. 4 | Statistical work rests on: "Le secret statistique", the duty to answer questionnaires, transparency, respect of periodicity and deadlines, harmonisation with international methods. |
+| Statistical confidentiality | Art. 5 | "Le secret statistique signifie que les données individuelles figurant sur les questionnaires des enquêtes statistiques … ne peuvent être divulguées par les services dépositaires avant l'expiration d'un délai de soixante ans". Individual economic or financial information may not be used for fiscal, economic or social control. "En aucun cas, les données individuelles recueillies au cours des enquêtes statistiques … ne seront utilisées à d'autres fins que statistiques"; statistical agents are bound by professional secrecy. |
+| Administrative data | Art. 7 | Administrations and public bodies transmit information to the INS "à des fins exclusivement statistiques"; it is subject to the same confidentiality and use rules as Art. 5. |
+| Transparency | Art. 8 | Presenting statistical sources and methods to ease the use and interpretation of disseminated data. |
+| Dissemination | Art. 9 | Statistical structures must make statistical information available "à la disposition de tous les utilisateurs" to guarantee "le droit d'accès de tous les citoyens à l'information statistique", and public statistical structures "veillent au bon usage de l'information statistique". |
+| Possible user contribution | Art. 11 (second item) | The system publishes and disseminates statistical information to all public and private users; "Les utilisateurs sont appelés, dans certains cas, à payer une contribution. Les modalités et les conditions de cette contribution sont fixées par décret." |
+| Private collection and exploitation | Art. 13 | Private structures and bodies may collect and exploit statistical information that is not available and is needed for their analyses and studies; they "sont tenus d'informer le Conseil National de la Statistique de leurs activités dans ce domaine". |
+| Sanction for breach of secrecy | Art. 28 | Violation of statistical secrecy by agents of public statistical structures and of bodies charged under Art. 21 is punishable under Art. 254 of the Penal Code. |
+
+Why B.6 may matter (INTERPRETATION — requires qualified legal review): Art. 5 addresses the "services dépositaires" and their agents, i.e. the producers; the repository reads only disseminated aggregate series (Part A, row A28), so Art. 5 does not on its face describe what the product does. Three points still need counsel: (1) whether Art. 13 (private bodies that "collect and exploit" statistical information must inform the Conseil National de la Statistique) reaches a product that redistributes or derives indicators from INS data; (2) whether any decree under Art. 11 makes some INS data subject to a paid contribution, which would bear on redistribution; (3) small-cell or fine-grained regional series and re-identification by combination (Q150), which the law does not address for downstream users.
+
+### B.6bis INS "Conditions d'utilisation" (terms shown on the INS website)
+
+| Item | Content | Label |
+|---|---|---|
+| Title / publisher | "Conditions d'utilisation", Institut National de la Statistique (footer "Copyright © 2025 Statistiques Tunisie") | SOURCE-VERIFIED |
+| Where published | `https://www.ins.tn/conditions-utilisation` (HTTP 200 by `curl`, retrieved 2026-12-11; English-path variant `https://ins.tn/en/conditions-utilisation` also returned HTTP 200) | SOURCE-VERIFIED |
+| What it states | Opening sentence: "La présente licence permet la réutilisation commerciale et non commerciale de toutes données publiques et informations mises à disposition par le producteur dans les conditions prévues ci-dessous." Art. 2: personal, non-exclusive, free right of reuse, worldwide and unlimited in time. Art. 3: reproduce, redistribute, adapt, create derived information, and "Exploiter les données ou les informations à titre commercial, par exemple en la combinant avec d'autres données ou informations, ou en les incluant dans votre propre produit ou application". Art. 4: reuse requires mention of "la paternité …, sa source (a minima le nom du « producteur ») et la date de sa dernière mise à jour"; a hyperlink may serve; attribution must not suggest official status or endorsement. Art. 5–6: data provided as is; no guarantee of continuity; the reuser is solely responsible and must not mislead third parties about content, sources and update dates. Art. 7: designed to be compatible with OGL, "Creative Commons Attribution 2.0 (CC-BY 2.0)" and ODC-BY. Art. 8: "La présente licence est régie par le droit tunisien." | SOURCE-VERIFIED (Arts. 1–8 of the page) |
+| Differences from the national licence (B.5) | The INS text has no anonymisation duty and no "licence spécifique" article, names CC-BY 2.0 specifically, and defines "Données brutes". It carries no date or version. | SOURCE-VERIFIED (comparison of the two texts read) |
+| Does it cover `dataportal.ins.tn`? | The page is on `www.ins.tn`, whose menu links to `dataportal.ins.tn` tools (API, data query). The page does not name the data portal host. `http://dataportal.ins.tn/` returned HTTP 403 to `curl` and HTTP 503 to the WebFetch tool from here, so any terms displayed on the data portal itself could not be read. | SOURCE-VERIFIED (ins.tn page) / UNVERIFIED (data portal's own terms) |
+
+INTERPRETATION (requires qualified legal review): the repository's INS server returns a source-attribution line (Part A, row A10) but not the "date of last update" that Art. 4 of these terms lists, and it does not surface or link these terms. Whether these terms govern data obtained through the data portal's API, and whether the server's attribution output satisfies them, needs confirmation from the INS and from counsel.
+
+### B.7 Loi n° 94-36 du 24 février 1994 — literary and artistic property (copyright), as amended in 2009
+
+| Item | Content | Label |
+|---|---|---|
+| Official title | "Loi n° 94-36 du 24 février 1994, relative à la propriété littéraire et artistique", "telle que modifiée et complétée par la loi n° 2009-33 du 23 juin 2009" | SOURCE-VERIFIED |
+| Where read | WIPO Lex (World Intellectual Property Organization), consolidated French text, entry "Law No. 94-36 of February 24, 1994, on Literary and Artistic Property (as amended and completed by Law No. 2009-33 of June 23, 2009)", marked "Latest Version in WIPO Lex" — `https://www.wipo.int/wipolex/en/legislation/details/21148` (HTTP 200, retrieved 2026-12-11). Original 1994 text: `https://www.wipo.int/wipolex/en/legislation/details/3840` (marked "Superseded Text"). Amending law: `https://www.wipo.int/wipolex/en/legislation/details/6161`. | SOURCE-VERIFIED |
+| Dates per WIPO Lex | 1994 law: adopted 24 February 1994, published and in force 1 March 1994. Law 2009-33: adopted 23 June 2009, published 30 June 2009. Consolidated entry: "Amended up to: June 23, 2009". | SOURCE-VERIFIED (WIPO Lex "Details" blocks) |
+| Later amendments | WIPO Lex shows no later version. Whether Tunisia has amended the law after 2009 was not independently verified against the JORT. | UNVERIFIED |
+
+What the consolidated text explicitly states (SOURCE-VERIFIED, article numbers given):
+
+| Topic | Article | Text |
+|---|---|---|
+| What copyright covers | Art. 1 | "Le droit d'auteur couvre toute œuvre originale littéraire, scientifique ou artistique"; the list includes maps and scientific drawings, software ("Les logiciels") and "Les œuvres numériques". |
+| What it does not cover | Art. 1 | Protection "s'étend aux expressions et ne couvre pas: Les idées, procédures, méthodes de fonctionnement ou concepts mathématiques, en tant que tels; Les textes officiels d'ordre législatif, administratif ou judiciaire et leurs traductions officielles; Les nouvelles du jour ou les faits divers qui ont le caractère de simples informations de presse." |
+| Databases | Art. 6 | Protection extends to authors of collections of works "ou les bases de données comprenant de simples faits ou des données, qui par le choix, ou la disposition des matières, constituent des créations intellectuelles, sans préjudice des droits des auteurs des œuvres originelles". This is the only occurrence of "bases de données" in the consolidated text read. |
+| Works made by employees of public bodies | Art. 4 | Where a work is produced by agents of a public or private legal person in the course of their duties, copyright belongs to those agents unless a contract provides otherwise (with an exception for audiovisual producers). |
+| Moral and economic rights | Art. 8 (nouveau) | Moral rights are imprescriptible and inalienable. "Sauf exceptions légales, nul n'a le droit de communiquer au public ou reproduire une œuvre appartenant à un tiers" in disregard of the author's rights. |
+
+Why B.7 may matter (INTERPRETATION — requires qualified legal review):
+
+- Art. 6 protects a database of "simple facts or data" where the selection or arrangement is an intellectual creation. Whether any particular government dataset meets that threshold, who the right-holder would be under Art. 4, and whether extracting and re-serving rows touches that right, are legal questions. The consolidated text read contains no separate (sui generis) database-maker's right; the national licence (B.5, Art. 1) nevertheless lists "droit des bases de données" among intellectual-property rights. Counsel should say whether any such right exists in Tunisian law.
+- Art. 1 excludes official legislative, administrative and judicial texts from copyright. That is relevant to documents the Interior portal lists under "Références législatives" (Part A, row A26), but it is not a statement about datasets in general.
+- Documents, reports, maps and PDFs published on the portals (as opposed to bare facts) may be protected works. The national licence says the producer warrants there are no third-party IP rights (B.5, Art. 2), which matters only where that licence actually applies.
+- A site footer such as "Tous droits réservés" (Part A, row A16) is a rights assertion by the publisher; its effect on factual tables in files linked from that page requires qualified legal review.
+
 ## Work log
 
 - [x] Part A — repository evidence (saved)

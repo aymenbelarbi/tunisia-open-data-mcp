@@ -46,7 +46,7 @@ Live portal tests were not run: the `.tn` government hosts do not answer from th
 
 ## Where the record lives
 
-- Working state, tooling and the progress log are committed on the working branch under `audit-work/` (`STATUS.md` first). That directory is temporary and is removed before the pull request is marked ready.
+- Working state, tooling and the progress log are committed on the working branch under `tests/audit-work/` (`STATUS.md.txt` first). That directory is temporary and is removed before the pull request is marked ready.
 - The final documents go to `docs/05-architecture/audit-2026-12/` and `docs/05-architecture/decisions/`, indexed in `docs/00-index/DOCS-INDEX.md`.
 
 ## Decision owner / accountable role

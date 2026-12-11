@@ -2,7 +2,7 @@
 
 Work in progress on the architecture audit tracked in #94: a whole-repository code review, a tech-debt register, and the 252-question architecture audit with its current-state and target architecture, risk register, ADRs and GitHub backlog.
 
-At this point the branch holds only `audit-work/`: the audit's working state, tooling and progress log (`audit-work/STATUS.md`). That directory is temporary and is removed before this pull request is marked ready. The finished documents will be added under `docs/05-architecture/audit-2026-12/` and `docs/05-architecture/decisions/`, and indexed in `docs/00-index/DOCS-INDEX.md`.
+At this point the branch holds only `tests/audit-work/`: the audit's working state, tooling and progress log (`tests/audit-work/STATUS.md.txt`). That directory is temporary and is removed before this pull request is marked ready. The finished documents will be added under `docs/05-architecture/audit-2026-12/` and `docs/05-architecture/decisions/`, and indexed in `docs/00-index/DOCS-INDEX.md`.
 
 No source, schema, tool contract or workflow file is changed.
 

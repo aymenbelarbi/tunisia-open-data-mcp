@@ -1,0 +1,37 @@
+# U11 — Conformance suite (`tests/conformance/`)
+
+Audit commit `ce34489844a60e6f81ae974727da98f8d1a5994b`. Status: IN PROGRESS (skeleton; sections filled as files are read).
+
+## 1. Purpose and ownership
+
+## 2. Public surface
+
+## 3. Execution traces
+
+## 4. Data model and semantics
+
+## 5. State and resource control
+
+## 6. Failure semantics
+
+## 7. Security-relevant behaviour
+
+## 8. Observability and performance hooks
+
+## 9. Configuration
+
+## 10. Tests
+
+## 11. Tunisia-specific handling
+
+## 12. Stubs, dead code, duplication, implicit contracts, hidden coupling, doc-vs-code contradictions
+
+## 13. Open unknowns
+
+## RAW NOTES (working notes, folded into the sections above at the end; kept so an interrupted run loses nothing)
+
+- `tests/conformance/Cargo.toml:1-10` package `tn-conformance`, `publish = false`. Lib deps: rmcp(server,macros,schemars), tn-ckan-server, tn-html-crawl, tn-ins-client, serde_json (`Cargo.toml:12-22`). Feature `live-tests = []` (`Cargo.toml:24-29`). Dev-deps: itself, rmcp client + transport-async-rw + transport-streamable-http-client-reqwest, reqwest, tn-mcp-remote, serde, schemars, tn-ckan-client, tn-mcp-common, tn-observability, tokio, tn-cache, tn-http, url, tracing, tracing-subscriber, zip (`Cargo.toml:31-74`).
+- `src/lib.rs:55-60` `root()` canonicalised workspace root. `src/lib.rs:63-91` `rust_sources`/`markdown_sources`/`walk` (skips `target` and dot-dirs; read_dir errors silently return). `src/lib.rs:140-188` `Surface{server,tools,info}` + `surfaces()` builds FOUR servers in-process with `PortalRegistry::connect(&[])` — tn-opendata-mcp, tn-ins-mcp, tn-environnement-mcp, tn-interieur-mcp. `src/lib.rs:208-226` `collapse_whitespace` (lowercase, collapse ws, drop `*`). `src/lib.rs:249-280` `bash()` with `TN_BASH` override. `src/lib.rs:288-296` `posix_path`. `src/lib.rs:314-353` `bsd_tools_path()` (BWK awk + padded wc shim in `$TMPDIR/tn-bsd-tools-<pid>`; None when `original-awk` absent). `src/lib.rs:364-370` `relative`.
+- lib unit tests: `the_root_is_canonical_so_strip_prefix_works` (`src/lib.rs:97-115`), `the_walks_find_what_the_suites_scan` (`src/lib.rs:117-135`).
+- `src/drift.rs:30-40` constants BEGIN/END markers, LABEL `portal-unreachable`, ESCALATED `priority:P1`, ESCALATE_AFTER_RUNS=3, ESCALATE_AFTER_DAYS=14. `Day` (days since epoch, Hinnant algos, `drift.rs:44-94`), `Outage{since,runs}` (`drift.rs:97-118`), `State = BTreeMap<String,Outage>` (`drift.rs:121`), `read_state` (unreadable => empty, `drift.rs:127-146`), `Run{today,unreachable,complete,url}` (`drift.rs:150-160`), `advance` (`drift.rs:164-191`), `Decision{action,title,body,labels,unlabel,comment,fail}` (`drift.rs:195-226`), `decide` (`drift.rs:241-352`), `section`/`replace_section` (`drift.rs:361-406`). 10 unit tests `drift.rs:454-698`.
+- `src/bin/drift-state.rs:18-84` CLI: `--today --unreachable FILE --complete true|false --run-url URL [--issue-body FILE --issue-title FILE]`, prints Decision JSON, exit 2 on bad args.
