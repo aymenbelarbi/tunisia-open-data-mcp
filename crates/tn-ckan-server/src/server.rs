@@ -696,8 +696,8 @@ impl CkanMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "List a portal's publishing bodies, for use as an `organization:` filter on \
-            search_tunisian_open_data. There is no other way to learn the slugs: they are things \
+        description = "List a portal's publishing bodies, for the `organization` argument of \
+            `search_tunisian_open_data`. There is no other way to learn the slugs: they are things \
             like `dgacta` and `avfa`, and search matches dataset text, not publisher. Measured \
             2026-08-03: 220 on the national catalog, 55 on agriculture. Slugs only — fetching a \
             title for each would be 220 requests to answer a question asked in one."
@@ -1447,7 +1447,7 @@ pub struct OrganizationList {
     pub portal: PortalId,
     /// How many publishing bodies exist.
     pub count: usize,
-    /// Slugs, usable directly as an `organization:` search filter.
+    /// Slugs, usable directly as `search_tunisian_open_data`'s `organization`.
     pub organizations: Vec<String>,
 }
 

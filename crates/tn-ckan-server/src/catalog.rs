@@ -55,6 +55,9 @@ use crate::profile::{PortalId, PortalProfile};
 /// The search-result window: 10 datasets unasked, 50 at most.
 const RESULTS: Window = Window::new(10, 50);
 
+/// Most tags one search takes: each is ANDed, so ten already narrows to almost nothing.
+const MAX_TAGS: usize = 10;
+
 /// Measured coverage of the sparse scheming filters on the national catalog.
 ///
 /// `(field, datasets_carrying_it, catalog_size)`, from
@@ -98,6 +101,15 @@ pub struct SearchArgs {
     /// `agriculture-ressources-hydrauliques-et-peche-maritime`.
     #[serde(default)]
     pub theme: Option<String>,
+
+    /// Publisher slug from `list_organizations`, for example `ministere-industrie`.
+    /// Keeps only that publisher's datasets.
+    pub organization: Option<String>,
+
+    /// Tags, written exactly as `get_dataset_metadata` shows them: case and accents
+    /// count. A dataset must carry every one given. At most 10.
+    #[schemars(length(max = 10))]
+    pub tags: Option<Vec<String>>,
 
     /// Resource format, such as `CSV`, `XLSX` or `XLS`. Matches datasets
     /// having at least one resource in that format.
@@ -208,6 +220,40 @@ fn build_filters(args: &SearchArgs) -> Result<(Vec<String>, Vec<Caveat>), ToolFa
             )
         })?;
         filters.push(format!("groups:\"{theme}\""));
+    }
+
+    // TOOL-04: `list_organizations` has always offered its slugs "for use as an
+    // `organization:` filter", and there was no such filter: the argument was dropped
+    // and the whole catalogue came back as if filtered. A slug validates like a theme.
+    if let Some(organization) = &args.organization {
+        validate::ckan_name(organization).map_err(|e| {
+            ToolFailure::new(
+                ToolErrorKind::InvalidArguments,
+                format!("{e}. Call `list_organizations` for the valid slugs."),
+            )
+        })?;
+        filters.push(format!("organization:\"{organization}\""));
+    }
+
+    // Tags are portal text — French, Arabic, spaces, accents — so they are quoted
+    // rather than character-validated, like the sparse fields below, with any quote or
+    // backslash dropped so the filter cannot be broken open.
+    if let Some(tags) = &args.tags {
+        if tags.len() > MAX_TAGS {
+            return Err(ToolFailure::invalid_arguments(format!(
+                "{} tags given; at most {MAX_TAGS}, and each one narrows the search further",
+                tags.len()
+            )));
+        }
+        for tag in tags {
+            let cleaned = tag.trim().replace(['"', '\\'], "");
+            if cleaned.is_empty() {
+                return Err(ToolFailure::invalid_arguments(
+                    "an empty tag matches nothing; leave it out",
+                ));
+            }
+            filters.push(format!("tags:\"{cleaned}\""));
+        }
     }
 
     // The format filter is added by the caller of `build_filters`, which has the client
@@ -817,6 +863,77 @@ mod tests {
             "search_datasets says `{stated}`, but returns {} unasked and {} at most",
             RESULTS.default_size(),
             RESULTS.max_size()
+        );
+    }
+
+    /// TOOL-04: the publisher and tag filters reach the query, and refuse what would
+    /// break it or match nothing.
+    #[test]
+    fn a_publisher_and_tags_narrow_the_search() {
+        let args = SearchArgs {
+            organization: Some("ministere-industrie".to_owned()),
+            tags: Some(vec!["Cheptel bovin".to_owned(), " قطيع الأبقار ".to_owned()]),
+            ..SearchArgs::default()
+        };
+        let (filters, caveats) = build_filters(&args).unwrap();
+        assert_eq!(
+            filters,
+            [
+                "organization:\"ministere-industrie\"",
+                "tags:\"Cheptel bovin\"",
+                "tags:\"قطيع الأبقار\""
+            ]
+        );
+        assert!(caveats.is_empty(), "exact filters, nothing to caveat");
+        // Together they are one `fq`, each clause ANDed — measured on the national
+        // catalogue 2026-12-11: `ministere-industrie` alone is 222 of 2,946.
+        let mut query = SearchQuery::default();
+        for filter in &filters {
+            query = query.filter(filter.clone());
+        }
+        let fq = query
+            .params()
+            .into_iter()
+            .find(|(k, _)| *k == "fq")
+            .map(|(_, v)| v)
+            .expect("an fq");
+        assert!(
+            fq.contains("(organization:\"ministere-industrie\") AND (tags:"),
+            "{fq}"
+        );
+
+        // A slug that is not one is refused, pointing at where the slugs are.
+        let wrong = build_filters(&SearchArgs {
+            organization: Some("ministere industrie\" OR *:*".to_owned()),
+            ..SearchArgs::default()
+        })
+        .unwrap_err();
+        assert!(
+            wrong.message().contains("list_organizations"),
+            "{}",
+            wrong.message()
+        );
+        // A quote cannot break a tag filter open, an empty tag is refused, and so are
+        // more than ten.
+        let (quoted, _) = build_filters(&SearchArgs {
+            tags: Some(vec!["eau\" OR tags:*".to_owned()]),
+            ..SearchArgs::default()
+        })
+        .unwrap();
+        assert_eq!(quoted, ["tags:\"eau OR tags:*\""]);
+        assert!(
+            build_filters(&SearchArgs {
+                tags: Some(vec!["  ".to_owned()]),
+                ..SearchArgs::default()
+            })
+            .is_err()
+        );
+        assert!(
+            build_filters(&SearchArgs {
+                tags: Some(vec!["t".to_owned(); 11]),
+                ..SearchArgs::default()
+            })
+            .is_err()
         );
     }
 

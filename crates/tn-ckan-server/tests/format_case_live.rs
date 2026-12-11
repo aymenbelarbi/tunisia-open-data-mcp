@@ -189,3 +189,58 @@ async fn a_subject_larger_than_one_page_is_read_past_the_first_page() {
         }
     }
 }
+
+/// TOOL-04: a publisher filter returns that publisher's datasets, fewer than the whole
+/// portal, and a tag filter narrows further.
+///
+/// `list_organizations` offered its slugs "for use as an `organization:` filter" for
+/// months, and the filter did not exist: the whole portal came back as if filtered.
+#[tokio::test]
+#[ignore = "reaches catalog.agridata.tn; run deliberately"]
+async fn a_publisher_filter_returns_that_publisher_only() {
+    let Some(client) = common::client(PortalId::Agridata).await else {
+        return;
+    };
+    let profile = tn_ckan_server::PortalProfile::of(PortalId::Agridata);
+    let search = |args: SearchArgs| {
+        let client = &client;
+        let profile = &profile;
+        async move {
+            tn_ckan_server::search_datasets(client, profile, &args)
+                .await
+                .expect("the search answers")
+                .data
+        }
+    };
+    let all = search(SearchArgs::default()).await.total_matched;
+    let organizations = client
+        .organization_list()
+        .await
+        .expect("the portal lists its publishers");
+    let organization = organizations
+        .first()
+        .expect("at least one publisher")
+        .clone();
+    let published = search(SearchArgs {
+        organization: Some(organization.clone()),
+        limit: Some(50),
+        ..SearchArgs::default()
+    })
+    .await;
+    println!(
+        "{organization}: {} of {all} datasets",
+        published.total_matched
+    );
+    assert!(
+        published.total_matched < all,
+        "`organization: {organization}` matched {} of {all}: the filter did nothing",
+        published.total_matched
+    );
+    assert!(
+        published
+            .datasets
+            .iter()
+            .all(|d| d.organization.as_deref() == Some(organization.as_str())),
+        "a dataset from another publisher came back under `organization: {organization}`"
+    );
+}

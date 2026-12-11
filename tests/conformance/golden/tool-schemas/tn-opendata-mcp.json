@@ -2190,7 +2190,7 @@
       "readOnlyHint": true,
       "title": "List publishing organizations"
     },
-    "description": "List a portal's publishing bodies, for use as an `organization:` filter on search_tunisian_open_data. There is no other way to learn the slugs: they are things like `dgacta` and `avfa`, and search matches dataset text, not publisher. Measured 2026-08-03: 220 on the national catalog, 55 on agriculture. Slugs only — fetching a title for each would be 220 requests to answer a question asked in one.",
+    "description": "List a portal's publishing bodies, for the `organization` argument of `search_tunisian_open_data`. There is no other way to learn the slugs: they are things like `dgacta` and `avfa`, and search matches dataset text, not publisher. Measured 2026-08-03: 220 on the national catalog, 55 on agriculture. Slugs only — fetching a title for each would be 220 requests to answer a question asked in one.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -3370,6 +3370,13 @@
             "null"
           ]
         },
+        "organization": {
+          "description": "Publisher slug from `list_organizations`, for example `ministere-industrie`.\nKeeps only that publisher's datasets.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "portal": {
           "description": "Portal to search. Defaults to `data-gov-tn`, the national catalog,\nwhich harvests the sector portals.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
@@ -3402,6 +3409,17 @@
           "description": "Geographic name. **Values are in Arabic** on the national catalog, where only\n~1.8% of datasets carry the field at all. Coverage on the other three portals is\nunmeasured — see the caveat any filtered result carries.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "tags": {
+          "description": "Tags, written exactly as `get_dataset_metadata` shows them: case and accents\ncount. A dataset must carry every one given. At most 10.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "type": [
+            "array",
             "null"
           ]
         },

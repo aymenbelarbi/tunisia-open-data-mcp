@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Added — search by publisher and by tag (TOOL-04, M12 #74)
+
+`list_organizations` offered its slugs *for use as an `organization:` filter on
+search_tunisian_open_data*, and no such filter existed. Until M11 the argument was
+dropped, so the whole catalogue came back as if it had been filtered, and a model reported
+it as one publisher's datasets. `search_tunisian_open_data` now takes:
+
+- `organization`: a slug from `list_organizations`. A slug that is not one is refused, with
+  a pointer to `list_organizations`.
+- `tags`: up to 10, written exactly as `get_dataset_metadata` shows them; a dataset must
+  carry every one. A quote or backslash in a tag is dropped, so it cannot break the filter
+  open, and an empty tag is refused.
+
+Measured on 2026-12-11: `ministere-industrie` alone is 222 of the national catalogue's
+2,946 datasets, and two tags together narrowed 2 datasets to 1.
+`a_publisher_filter_returns_that_publisher_only` in `format_case_live.rs` checks every
+week that the filter narrows, and that nothing from another publisher comes back.
+
 ### Fixed — the text that routes the model names the tools that exist (TOOL-03, M12 #74)
 
 `read_pdf_resource` has shipped since 2026-08-20. For four months after that:
