@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Security — the remote edge: tokens from a file, no repetitive tokens, a quieter readiness probe (SEC-24, SEC-25, M10 #72); CODEOWNERS names a real owner (CI-24, M13 #75)
+
+- **`/readyz` answers `{"status": …}` alone to a caller who may not use `/mcp`.** Its
+  full report names the exact version, the auth mode and the traffic counters; served
+  to anyone who could reach the port, the version said which advisories applied. A
+  caller with a valid token gets the report, and so does everyone in public mode, where
+  `/mcp` is open anyway and a monitor must be able to see that authentication is off.
+  `TN_MCP_READYZ_DETAIL=1` opens it to every caller in bearer mode too (SEC-25).
+- **`TN_MCP_TOKEN_FILE`** reads the tokens from a file, one per line or comma-separated,
+  once at startup, so they are not in the process environment, where `docker inspect`
+  and `/proc/<pid>/environ` show them. Setting it alongside `TN_MCP_TOKEN` is refused,
+  and an unreadable file names itself (SEC-24).
+- **A token of fewer than 8 different characters is refused**, however long: the length
+  rule let 32 `a`s through. A random 32-character hex token uses about 14 (SEC-24).
+- **`DEPLOYMENT.md` no longer says rotation needs no downtime.** Tokens are read once,
+  so rotating is two restarts; no client is refused during it.
+- **`CODEOWNERS` names `@aymenbelarbi`**, where `@maintainers` named a team that cannot
+  exist on a personal account, and GitHub reported it as unknown (CI-24).
+- **Held by** `an_anonymous_readiness_probe_gets_status_only` (no token, and a wrong
+  one), `the_full_readiness_report_can_be_opened_to_anyone`, `a_token_file_is_read`,
+  `a_low_variety_token_is_refused`, and `codeowners_names_only_owners_that_exist`, each
+  proved by restoring the old behaviour.
+- **Not done (SEC-24):** a throttle on failed authentication separate from the request
+  quota, sampling of the 401 warning, and holding tokens as SHA-256 digests. Each is
+  recorded on the close-out issue.
+
 ### Fixed — a single-portal binary lists only the tools its portal serves (TOOL-06, MCP-07, M12 #74)
 
 `tn-agridata-mcp`, `tn-datagovtn-mcp`, `tn-transport-mcp` and `tn-openculture-mcp` are the

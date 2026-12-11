@@ -92,6 +92,33 @@ pub enum ConfigError {
         /// How many tokens were also configured.
         count: usize,
     },
+    /// Tokens were configured in both `TN_MCP_TOKEN` and `TN_MCP_TOKEN_FILE`.
+    #[error(
+        "tokens were given in both TN_MCP_TOKEN and TN_MCP_TOKEN_FILE. Use one: the file \
+         keeps the token out of the process environment, where `docker inspect` and \
+         /proc/<pid>/environ show it."
+    )]
+    TokensInTwoPlaces,
+    /// `TN_MCP_TOKEN_FILE` named a file that could not be read.
+    #[error("TN_MCP_TOKEN_FILE names `{path}`, which could not be read: {reason}")]
+    TokenFile {
+        /// The path given.
+        path: String,
+        /// Why it could not be read.
+        reason: String,
+    },
+    /// A token long enough, but made of too few different characters to be random.
+    #[error(
+        "a token in TN_MCP_TOKEN uses only {distinct} different characters; {minimum} is the \
+         minimum. A random token does not repeat itself: generate one with \
+         `openssl rand -hex 32`."
+    )]
+    RepetitiveToken {
+        /// How many different characters it uses.
+        distinct: usize,
+        /// What is required.
+        minimum: usize,
+    },
 }
 
 /// Shortest token accepted.
@@ -100,6 +127,13 @@ pub enum ConfigError {
 /// by anyone who finds the port, and the deployment *looks* authenticated —
 /// which is worse than an obvious hole, because nobody goes looking.
 pub const MINIMUM_TOKEN_LENGTH: usize = 32;
+
+/// Fewest different characters a token may use.
+///
+/// Length alone let `aaaa…a`, thirty-two times, through (SEC-24). Eight is far below what
+/// a random token has — 32 hex characters drawn at random use about 14 of the 16 — and
+/// far above what a typed or patterned one does.
+pub const MINIMUM_DISTINCT_TOKEN_CHARACTERS: usize = 8;
 
 /// The exact value `TN_MCP_PUBLIC_ACK` must carry to open the server.
 ///
@@ -150,6 +184,11 @@ pub struct RemoteConfig {
     pub allowed_origins: Vec<String>,
     /// How long to let in-flight requests finish after a shutdown signal.
     pub drain_timeout: Duration,
+    /// Whether `/readyz` shows its full report — version, auth mode, portals, counters —
+    /// to a caller without a token in bearer mode. Off by default: such a probe gets the
+    /// status alone, and a caller with a valid token, or anyone in public mode, gets the
+    /// report (SEC-25).
+    pub readyz_detail: bool,
     /// How many connections may be open at once; one more is closed as soon as it is
     /// accepted. [`MAX_CONNECTIONS`] unless a test changes it.
     pub max_connections: usize,
@@ -222,7 +261,9 @@ impl RemoteConfig {
     ///
     /// | Variable | Default |
     /// |---|---|
-    /// | `TN_MCP_TOKEN` | *required*, comma-separated |
+    /// | `TN_MCP_TOKEN` | *required* unless `TN_MCP_TOKEN_FILE` is set, comma-separated |
+    /// | `TN_MCP_TOKEN_FILE` | unset; a file holding the tokens, comma- or line-separated |
+    /// | `TN_MCP_READYZ_DETAIL` | unset; `1` shows the full `/readyz` report to anyone |
     /// | `TN_MCP_AUTH` | `bearer` |
     /// | `TN_MCP_PUBLIC_ACK` | unset; required by `TN_MCP_AUTH=public` |
     /// | `TN_MCP_BIND` | `127.0.0.1:8080` |
@@ -240,7 +281,10 @@ impl RemoteConfig {
     /// function offers, and neither is inferring public mode from the absence
     /// of one.
     pub fn from_env() -> Result<Self, ConfigError> {
-        Self::resolve(|key| std::env::var(key).ok())
+        Self::resolve_with(
+            |key| std::env::var(key).ok(),
+            |path| std::fs::read_to_string(path).map_err(|e| e.to_string()),
+        )
     }
 
     /// [`Self::from_env`] with the environment injected.
@@ -253,7 +297,31 @@ impl RemoteConfig {
     ///
     /// As [`Self::from_env`].
     pub fn resolve(get: impl Fn(&str) -> Option<String>) -> Result<Self, ConfigError> {
-        let tokens = split_list(get("TN_MCP_TOKEN").as_deref());
+        Self::resolve_with(get, |path| {
+            Err(format!("no file reader in this test ({path})"))
+        })
+    }
+
+    /// [`Self::resolve`] with the reading of `TN_MCP_TOKEN_FILE` injected too.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::from_env`].
+    pub fn resolve_with(
+        get: impl Fn(&str) -> Option<String>,
+        read_file: impl Fn(&str) -> Result<String, String>,
+    ) -> Result<Self, ConfigError> {
+        let mut tokens = split_list(get("TN_MCP_TOKEN").as_deref());
+        if let Some(path) = get("TN_MCP_TOKEN_FILE").filter(|p| !p.trim().is_empty()) {
+            if !tokens.is_empty() {
+                return Err(ConfigError::TokensInTwoPlaces);
+            }
+            let text = read_file(path.trim()).map_err(|reason| ConfigError::TokenFile {
+                path: path.trim().to_owned(),
+                reason,
+            })?;
+            tokens = split_list(Some(&text.replace(['\n', '\r'], ",")));
+        }
         let public = public_mode(&get)?;
 
         if public {
@@ -274,6 +342,18 @@ impl RemoteConfig {
                     length: weak.len(),
                     minimum: MINIMUM_TOKEN_LENGTH,
                 });
+            }
+            for token in &tokens {
+                let distinct = token
+                    .chars()
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len();
+                if distinct < MINIMUM_DISTINCT_TOKEN_CHARACTERS {
+                    return Err(ConfigError::RepetitiveToken {
+                        distinct,
+                        minimum: MINIMUM_DISTINCT_TOKEN_CHARACTERS,
+                    });
+                }
             }
         }
 
@@ -306,6 +386,8 @@ impl RemoteConfig {
             )?)),
             max_connections: MAX_CONNECTIONS,
             slow_client_timeout: SLOW_CLIENT_TIMEOUT,
+            readyz_detail: get("TN_MCP_READYZ_DETAIL")
+                .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes")),
         })
     }
 
@@ -446,6 +528,59 @@ mod tests {
     use super::*;
 
     const GOOD: &str = "0123456789abcdef0123456789abcdef";
+
+    /// Tokens can come from a file, out of the process environment (SEC-24).
+    #[test]
+    fn a_token_file_is_read() {
+        let config = RemoteConfig::resolve_with(
+            |key| (key == "TN_MCP_TOKEN_FILE").then(|| "/run/secrets/tn".to_owned()),
+            |path| {
+                assert_eq!(path, "/run/secrets/tn");
+                Ok(format!("{GOOD}\nfedcba9876543210fedcba9876543210\n"))
+            },
+        )
+        .expect("a file of two tokens");
+        assert_eq!(config.tokens.len(), 2);
+        assert_eq!(config.tokens.first().map(String::as_str), Some(GOOD));
+
+        let both = RemoteConfig::resolve_with(
+            |key| match key {
+                "TN_MCP_TOKEN" => Some(GOOD.to_owned()),
+                "TN_MCP_TOKEN_FILE" => Some("/run/secrets/tn".to_owned()),
+                _ => None,
+            },
+            |_| Ok(GOOD.to_owned()),
+        )
+        .unwrap_err();
+        assert!(matches!(both, ConfigError::TokensInTwoPlaces), "{both}");
+
+        let unreadable = RemoteConfig::resolve_with(
+            |key| (key == "TN_MCP_TOKEN_FILE").then(|| "/nowhere".to_owned()),
+            |_| Err("No such file or directory".to_owned()),
+        )
+        .unwrap_err();
+        assert!(
+            matches!(&unreadable, ConfigError::TokenFile { path, .. } if path == "/nowhere"),
+            "{unreadable}"
+        );
+    }
+
+    /// A long token made of a few characters repeated is refused (SEC-24).
+    #[test]
+    fn a_low_variety_token_is_refused() {
+        for weak in ["a".repeat(32), "ab".repeat(16), "abcdefg".repeat(5)] {
+            let err = RemoteConfig::resolve(|key| (key == "TN_MCP_TOKEN").then(|| weak.clone()))
+                .unwrap_err();
+            assert!(
+                matches!(err, ConfigError::RepetitiveToken { .. }),
+                "{weak}: {err}"
+            );
+        }
+        assert!(
+            RemoteConfig::resolve(|key| (key == "TN_MCP_TOKEN").then(|| GOOD.to_owned())).is_ok(),
+            "a random-looking token is refused"
+        );
+    }
 
     fn env(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> + use<> {
         let owned: Vec<(String, String)> = pairs

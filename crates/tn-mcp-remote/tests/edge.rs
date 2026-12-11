@@ -232,12 +232,22 @@ async fn probes_answer_without_a_token() {
         .await
         .expect("readyz");
     assert_eq!(ready.status(), 200);
-
-    let report: serde_json::Value = ready.json().await.expect("json");
+    let anonymous: serde_json::Value = ready.json().await.expect("json");
     assert_eq!(
-        report.pointer("/status").and_then(|s| s.as_str()),
+        anonymous.pointer("/status").and_then(|s| s.as_str()),
         Some("ok")
     );
+
+    // The full report is for a caller holding a token (SEC-25).
+    let report: serde_json::Value = client()
+        .get(format!("{url}/readyz"))
+        .bearer_auth(TOKEN)
+        .send()
+        .await
+        .expect("readyz")
+        .json()
+        .await
+        .expect("json");
     assert_eq!(
         report.pointer("/server").and_then(|s| s.as_str()),
         Some("tn-opendata-mcp")
@@ -249,6 +259,51 @@ async fn probes_answer_without_a_token() {
         Some(1),
         "one of the two portals is up"
     );
+}
+
+/// An anonymous readiness probe learns the status and nothing else (SEC-25).
+///
+/// The full report names the exact version, the auth mode and the traffic counters. Served
+/// to anyone who could reach the port, it said which advisories applied to this build and
+/// whether authentication was off. A wrong token is anonymous too.
+#[tokio::test]
+async fn an_anonymous_readiness_probe_gets_status_only() {
+    let (url, _metrics) = start(config(&[])).await;
+    for token in [None, Some(OTHER)] {
+        let mut request = client().get(format!("{url}/readyz"));
+        if let Some(token) = token {
+            request = request.bearer_auth(token);
+        }
+        let body: serde_json::Value = request
+            .send()
+            .await
+            .expect("readyz")
+            .json()
+            .await
+            .expect("json");
+        let object = body.as_object().expect("an object");
+        assert_eq!(
+            object.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["status"],
+            "an anonymous probe got more than its status: {body}"
+        );
+    }
+}
+
+/// An operator can open the full report to anyone, for a monitor that holds no token.
+#[tokio::test]
+async fn the_full_readiness_report_can_be_opened_to_anyone() {
+    let (url, _metrics) = start(config(&[("TN_MCP_READYZ_DETAIL", "1")])).await;
+    let body: serde_json::Value = client()
+        .get(format!("{url}/readyz"))
+        .send()
+        .await
+        .expect("readyz")
+        .json()
+        .await
+        .expect("json");
+    assert!(body.pointer("/version").is_some(), "{body}");
+    assert!(body.pointer("/portals_available").is_some(), "{body}");
 }
 
 #[tokio::test]
@@ -278,6 +333,7 @@ async fn readiness_stays_ok_when_every_portal_is_down() {
 
     let ready = client()
         .get(format!("http://{address}/readyz"))
+        .bearer_auth(TOKEN)
         .send()
         .await
         .expect("readyz");
@@ -423,10 +479,12 @@ async fn the_readiness_body_says_which_mode_is_running() {
     // A server that authenticates nothing behaves perfectly for everybody,
     // which is precisely why it needs to be legible from outside. `/readyz` is
     // where a monitor can see it without scraping a log.
+    // In bearer mode the report is a token holder's (SEC-25); in public mode, anyone's.
     for (configuration, expected) in [(config(&[]), "bearer"), (config(PUBLIC), "public")] {
         let (url, _metrics) = start(configuration).await;
         let report: serde_json::Value = client()
             .get(format!("{url}/readyz"))
+            .bearer_auth(TOKEN)
             .send()
             .await
             .expect("readyz")

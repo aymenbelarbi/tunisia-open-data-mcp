@@ -1054,7 +1054,9 @@ stdio mode.
 
 | Variable | Default | Effect |
 |---|---|---|
-| `TN_MCP_TOKEN` | **required** | Comma-separated bearer tokens, minimum length enforced. Generate with `openssl rand -hex 32`. |
+| `TN_MCP_TOKEN` | **required** unless `TN_MCP_TOKEN_FILE` is set | Comma-separated bearer tokens, at least 32 characters and 8 different ones each. Generate with `openssl rand -hex 32`. |
+| `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line, read at startup: keeps them out of the process environment. Not together with `TN_MCP_TOKEN`. |
+| `TN_MCP_READYZ_DETAIL` | unset | `1` shows `/readyz`'s full report to callers without a token. Otherwise they get only `{"status": …}`. |
 | `TN_MCP_AUTH` | `bearer` | `public` serves every request with no credential. Requires the next variable too, and refuses a token alongside it. See [Public mode](docs/04-ops-reference/DEPLOYMENT.md#public-mode) before using it. |
 | `TN_MCP_PUBLIC_ACK` | *(unset)* | Must be exactly `yes-serve-unauthenticated`. Refused on its own, and refuses `TN_MCP_AUTH=public` on its own. |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Listen address |
@@ -1085,7 +1087,9 @@ reached at `https://tn-mcp.example.org/mcp` refuses every request until you set 
 the refusal never mentions hostnames. `/readyz` still answers and the log stays quiet, so
 it reads exactly like a routing problem.
 
-**`/readyz` is also the place to watch a running deployment.** Besides each portal's status
+**`/readyz` is also the place to watch a running deployment**, with a token (or with
+`TN_MCP_READYZ_DETAIL=1`; without either it answers only `{"status": …}`, since its full
+report names the exact version). Besides each portal's status
 and when it was last checked, it carries the process's counters: calls by outcome, retries
 of requests to the portals and requests they did not serve, and cache hits, misses and stale
 answers. The

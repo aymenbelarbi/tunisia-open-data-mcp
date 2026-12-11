@@ -1,1 +1,6 @@
-* @maintainers
+# Who reviews what. GitHub reads this file from the repository root.
+#
+# The repository belongs to a personal account, so owners are user handles: a team
+# handle (`@org/team`) needs an organisation. `@maintainers` was here, named no one,
+# and GitHub reported it as an error (CI-24). Held by workflow_hygiene.rs.
+* @aymenbelarbi

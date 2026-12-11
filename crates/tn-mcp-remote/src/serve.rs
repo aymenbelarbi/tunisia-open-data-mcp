@@ -105,6 +105,8 @@ struct Edge<S> {
     mcp: StreamableHttpService<S, LocalSessionManager>,
     /// How long a request body may go without a frame arriving.
     slow_client_timeout: std::time::Duration,
+    /// Whether `/readyz` shows its full report to anyone. See `RemoteConfig::readyz_detail`.
+    readyz_detail: bool,
 }
 
 /// Derived `Clone` would demand `S: Clone`, which no server type needs to be —
@@ -119,6 +121,7 @@ impl<S> Clone for Edge<S> {
             portals: self.portals.clone(),
             mcp: self.mcp.clone(),
             slow_client_timeout: self.slow_client_timeout,
+            readyz_detail: self.readyz_detail,
         }
     }
 }
@@ -224,6 +227,7 @@ where
         portals,
         mcp,
         slow_client_timeout: config.slow_client_timeout,
+        readyz_detail: config.readyz_detail,
     };
 
     // The listener's own address, not the configured one: they differ whenever
@@ -406,8 +410,14 @@ where
 
     // Probes are unauthenticated and unthrottled, deliberately. An orchestrator
     // does not carry a bearer token, and a liveness probe that can be rate
-    // limited will eventually restart a healthy process under load. Neither
-    // body says more than `list_portals` already publishes to any caller.
+    // limited will eventually restart a healthy process under load.
+    //
+    // The full readiness report goes to whoever may call `/mcp`, and the status alone to
+    // anyone else. The report names the exact version, the auth mode and the traffic
+    // counters, and served to anyone who could reach the port it said which advisories
+    // apply (SEC-25). A token holder may call `/mcp`, where `serverInfo` gives the version
+    // anyway; in public mode everyone may, so a monitor can still see that authentication
+    // is off. `TN_MCP_READYZ_DETAIL=1` opens it to everyone in bearer mode too.
     match (request.method(), path) {
         (&Method::GET, HEALTH_PATH) => {
             return json(StatusCode::OK, r#"{"status":"ok"}"#);
@@ -419,7 +429,18 @@ where
                 &edge.metrics,
                 edge.portals.read(),
             );
-            return json(StatusCode::OK, &report.to_json());
+            let presented = request
+                .headers()
+                .get(http::header::AUTHORIZATION)
+                .and_then(|value| value.to_str().ok());
+            let may_call = edge.authenticator.check(presented).is_ok();
+            if edge.readyz_detail || may_call {
+                return json(StatusCode::OK, &report.to_json());
+            }
+            return json(
+                StatusCode::OK,
+                &serde_json::json!({ "status": report.status }).to_string(),
+            );
         }
         _ => {}
     }

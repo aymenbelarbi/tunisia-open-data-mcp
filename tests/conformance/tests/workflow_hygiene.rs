@@ -374,3 +374,35 @@ fn a_measurement_is_proposed_rather_than_pushed_to_main() {
         );
     }
 }
+
+/// Every owner `CODEOWNERS` names can exist on this repository (CI-24).
+///
+/// The repository belongs to a personal account, so an owner is a user handle; a team
+/// handle (`@org/team`) needs an organisation, and `@maintainers` matched neither. GitHub
+/// reported "Unknown owner on line 1" and routed no review, and a required code-owner
+/// review would have been unsatisfiable.
+#[test]
+fn codeowners_names_only_owners_that_exist() {
+    let text = std::fs::read_to_string(tn_conformance::root().join("CODEOWNERS"))
+        .expect("CODEOWNERS at the repository root");
+    let mut rules = 0;
+    for line in text.lines().map(str::trim) {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        rules += 1;
+        let owners: Vec<&str> = line.split_whitespace().skip(1).collect();
+        assert!(
+            !owners.is_empty(),
+            "a CODEOWNERS rule with no owner: `{line}`"
+        );
+        for owner in owners {
+            assert_eq!(
+                owner, "@aymenbelarbi",
+                "CODEOWNERS names `{owner}`; on a personal-account repository the only \
+                 owner who exists with write access is its owner"
+            );
+        }
+    }
+    assert!(rules > 0, "CODEOWNERS has no rule");
+}

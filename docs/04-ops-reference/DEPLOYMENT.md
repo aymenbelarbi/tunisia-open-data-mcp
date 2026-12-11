@@ -110,7 +110,9 @@ described under [Public mode](#public-mode) below.
 
 | Variable | Default | Notes |
 |---|---|---|
-| `TN_MCP_TOKEN` | *required* | Comma-separated; every listed token is accepted |
+| `TN_MCP_TOKEN` | *required* unless the next is set | Comma-separated; every listed token is accepted. At least 32 characters and 8 different ones each: `openssl rand -hex 32` |
+| `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated, read once at startup. Keeps them out of the environment, where `docker inspect` and `/proc/<pid>/environ` show them. Setting this and `TN_MCP_TOKEN` is refused |
+| `TN_MCP_READYZ_DETAIL` | unset | `1` shows the full `/readyz` report to callers without a token; see [Endpoints](#endpoints) |
 | `TN_MCP_AUTH` | `bearer` | `public` serves every request; needs the next variable too |
 | `TN_MCP_PUBLIC_ACK` | unset | Must be `yes-serve-unauthenticated`; refused alone |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Loopback until you say otherwise |
@@ -160,7 +162,7 @@ Two defaults are worth explaining:
 |---|---|---|
 | `POST/GET/DELETE /mcp` | required, unless [public mode](#public-mode) | The MCP endpoint |
 | `GET /healthz` | none | Liveness |
-| `GET /readyz` | none | Readiness, plus auth mode, portal, call, upstream-request and cache detail |
+| `GET /readyz` | none for the status | Readiness. The full report — version, auth mode, portal, call, upstream-request and cache detail — only to a caller that may use `/mcp` (a valid token, or anyone in public mode), or to anyone with `TN_MCP_READYZ_DETAIL=1`; everyone else gets `{"status": …}` alone, because the version says which advisories apply |
 
 Probes are unauthenticated and unthrottled on purpose: an orchestrator does not
 carry a bearer token, and a rate-limited liveness probe will eventually restart
@@ -197,11 +199,15 @@ three.
 
 ### Token rotation
 
-`TN_MCP_TOKEN` takes a list so rotation needs no downtime:
+`TN_MCP_TOKEN` and `TN_MCP_TOKEN_FILE` take a list, so no client is refused during a
+rotation. Tokens are read once, at startup, so a rotation is two restarts, each a
+short interruption:
 
-1. `TN_MCP_TOKEN=<old>,<new>` and restart.
+1. `TN_MCP_TOKEN=<old>,<new>` (or both lines in the file) and restart.
 2. Move clients to `<new>`.
 3. `TN_MCP_TOKEN=<new>` and restart.
+
+Reloading tokens without a restart is not implemented.
 
 ### Public mode
 
