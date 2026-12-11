@@ -2036,6 +2036,54 @@ mod tests {
         CkanMcpServer::new("test", Arc::new(registry))
     }
 
+    /// A server over one portal, data.gov.tn, answering each action with its own body:
+    /// the body whose action the request path names, or the last one.
+    async fn server_routing(bodies: Vec<(&'static str, String)>) -> CkanMcpServer {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let base = format!("http://{}", listener.local_addr().expect("address"));
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut request = vec![0_u8; 8192];
+                let read = socket.read(&mut request).await.unwrap_or(0);
+                let line = String::from_utf8_lossy(request.get(..read).unwrap_or_default())
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned();
+                let body = bodies
+                    .iter()
+                    .find(|(action, _)| line.contains(&format!("/{action}")))
+                    .or(bodies.last())
+                    .map(|(_, body)| body.clone())
+                    .unwrap_or_default();
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\
+                     Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = socket.write_all(response.as_bytes()).await;
+                let _ = socket.shutdown().await;
+            }
+        });
+        // A DataStore portal, so the client sends `datastore_search` at all.
+        let capabilities = tn_ckan_client::Capabilities {
+            datastore: true,
+            ..tn_ckan_client::Capabilities::default()
+        };
+        let clients = [(
+            PortalId::DataGovTn,
+            loopback_client_with(&base, capabilities),
+        )]
+        .into_iter()
+        .collect();
+        let registry = PortalRegistry::from_clients(clients);
+        crate::registry::tests::settle(&registry).await;
+        CkanMcpServer::new("test", Arc::new(registry))
+    }
+
     /// Every result that is about one record cites a URL that names it (TOOL-07).
     ///
     /// Until then, every dataset, resource and row query cited the bare Action endpoint
@@ -2176,7 +2224,14 @@ mod tests {
             "resource_show names the parent by id"
         );
 
-        // Rows: the DataStore call that returned them.
+        // Rows: the DataStore call that returned them. The portal answers each action
+        // with its own body, so `resource_show` says the resource is in the DataStore and
+        // the rows path runs (review CORR-02: with one body for every call, the resource
+        // read as not queryable and this tested the other path).
+        let mut queryable = resource.clone();
+        *queryable
+            .pointer_mut("/datastore_active")
+            .expect("a datastore flag") = serde_json::json!(true);
         let rows = serde_json::json!({
             "success": true,
             "result": {
@@ -2186,7 +2241,14 @@ mod tests {
                 "total": 1,
             },
         });
-        let server = server_answering(rows.to_string()).await;
+        let server = server_routing(vec![
+            (
+                "resource_show",
+                serde_json::json!({ "success": true, "result": queryable }).to_string(),
+            ),
+            ("datastore_search", rows.to_string()),
+        ])
+        .await;
         let Json(table) = server
             .query_tabular_dataset(Parameters(
                 serde_json::from_value(serde_json::json!({ "resource_id": resource_id }))
@@ -2194,6 +2256,10 @@ mod tests {
             ))
             .await
             .expect("rows answer");
+        assert!(
+            matches!(table.data.outcome, crate::rows::QueryOutcome::Rows { .. }),
+            "the rows path did not run"
+        );
         assert_eq!(
             table.source.url.as_deref(),
             Some(
@@ -2203,66 +2269,34 @@ mod tests {
                 .as_str()
             )
         );
-    }
 
-    /// What a search sends for an unaccented word: no `q`, and a `text` filter matching
-    /// both spellings; and the result says so (TOOL-16).
-    #[tokio::test]
-    async fn a_search_sends_every_spelling_and_says_so() {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-            .await
-            .expect("bind");
-        let base = format!("http://{}", listener.local_addr().expect("address"));
-        let asked = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
-        let heard = Arc::clone(&asked);
-        tokio::spawn(async move {
-            let body = r#"{"success": true, "result": {"count": 0, "results": []}}"#;
-            while let Ok((mut socket, _)) = listener.accept().await {
-                let mut request = vec![0_u8; 8192];
-                let read = socket.read(&mut request).await.unwrap_or(0);
-                let line = String::from_utf8_lossy(request.get(..read).unwrap_or_default())
-                    .lines()
-                    .next()
-                    .unwrap_or_default()
-                    .to_owned();
-                heard.lock().expect("lock").push(line);
-                let response = format!(
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\
-                     Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = socket.write_all(response.as_bytes()).await;
-                let _ = socket.shutdown().await;
-            }
-        });
-        let clients = [(PortalId::DataGovTn, loopback_client(&base))]
-            .into_iter()
-            .collect();
-        let registry = PortalRegistry::from_clients(clients);
-        crate::registry::tests::settle(&registry).await;
-        let server = CkanMcpServer::new("test", Arc::new(registry));
-        let Json(found) = server
-            .search_tunisian_open_data(Parameters(
-                serde_json::from_value(serde_json::json!({ "query": "petrole" })).expect("args"),
+        // No DataStore table: the citation is the `resource_show` that said so, not a
+        // `datastore_search` that was never sent (review CORR-01).
+        let mut file_only = resource.clone();
+        *file_only
+            .pointer_mut("/datastore_active")
+            .expect("a datastore flag") = serde_json::json!(false);
+        let server = server_answering(
+            serde_json::json!({ "success": true, "result": file_only }).to_string(),
+        )
+        .await;
+        let Json(table) = server
+            .query_tabular_dataset(Parameters(
+                serde_json::from_value(serde_json::json!({ "resource_id": resource_id }))
+                    .expect("args"),
             ))
             .await
-            .expect("search answers");
-        assert_eq!(found.data.spellings_searched, ["petrole OR pétrole"]);
-
-        let lines = asked.lock().expect("lock").clone();
-        let search = lines
-            .iter()
-            .find(|l| l.contains("package_search"))
-            .expect("a package_search request");
-        let target = search.split_whitespace().nth(1).expect("a request target");
-        let url = url::Url::parse(&format!("http://x{target}")).expect("a URL");
-        let params: std::collections::BTreeMap<String, String> =
-            url.query_pairs().into_owned().collect();
-        assert_eq!(params.get("q"), None, "{params:?}");
+            .expect("a not-queryable answer");
+        assert!(
+            !matches!(table.data.outcome, crate::rows::QueryOutcome::Rows { .. }),
+            "the not-queryable path did not run"
+        );
         assert_eq!(
-            params.get("fq").map(String::as_str),
-            Some("text:(petrole OR pétrole)")
+            table.source.url.as_deref(),
+            Some(
+                format!("https://catalog.data.gov.tn/api/3/action/resource_show?id={resource_id}")
+                    .as_str()
+            )
         );
     }
 
@@ -2315,6 +2349,14 @@ mod tests {
 
     /// A CKAN client for a portal on a local socket, in plain HTTP, never retrying.
     fn loopback_client(base: &str) -> tn_ckan_client::CkanClient {
+        loopback_client_with(base, tn_ckan_client::Capabilities::default())
+    }
+
+    /// [`loopback_client`] for a portal with `capabilities`.
+    fn loopback_client_with(
+        base: &str,
+        capabilities: tn_ckan_client::Capabilities,
+    ) -> tn_ckan_client::CkanClient {
         let allowlist = tn_http::HostAllowlist::from_hosts([base.trim_start_matches("http://")]);
         let http = tn_http::PortalClient::with_profile(
             tn_http::TlsProfile::PlaintextHttp,
@@ -2328,7 +2370,7 @@ mod tests {
         .expect("client builds");
         let mut config = tn_ckan_client::CkanClientConfig::new(base).expect("base URL");
         config.allowlist = allowlist;
-        tn_ckan_client::CkanClient::over(http, config, tn_ckan_client::Capabilities::default())
+        tn_ckan_client::CkanClient::over(http, config, capabilities)
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

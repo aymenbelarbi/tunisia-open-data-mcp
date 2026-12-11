@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Fixed — from the adversarial review of TOOL-07, TOOL-10 and TOOL-17: citations (M12 #74)
+
+Five reviewers, each finding challenged by a skeptic, examined the changes from
+TOOL-10 to TOOL-17. They raised 33 findings: 24 confirmed and 9 refuted. This entry
+covers the seven about citations; the rest follow in their own entries.
+
+- **A resource that cannot be queried no longer cites the query it never ran.**
+  `query_resource_rows` on a resource with no DataStore cited
+  `datastore_search?resource_id=…`, a call that fails. It now cites the record it read,
+  `resource_show?id=…` (CORR-01).
+- **The test now reaches the row path.** The citation test's fake portal answered every
+  call alike, so the DataStore branch was never taken. It now routes by action: one case
+  returns rows and checks the `datastore_search` citation, the other checks the
+  `resource_show` one (CORR-02).
+- **A station's readings cite that station.** `get_climate_observations` cited the
+  agriculture portal's front page for every station. It now cites
+  `datastore_search?resource_id=` on the station's own resource, checked live (CORR-03).
+- **The docs say which tools still cite the portal.** The README and the TOOL-07 entry
+  said only INS did. The tools that merge several resources or a whole subject do too,
+  and are now named (DOCS-01). The entry said `fetch` cites a resource's page; it cites
+  the file read, as the README says (CORR-09).
+- **The interior citations are described as they are.** A search hit cites the French
+  page; `fetch` cites the Arabic one for the datasets whose French page is a
+  placeholder. The comment, the test and the entry had said the two always agree
+  (CORR-08, DOCS-02).
+- **Held by** the routed citation test and the live climate assertion, each proved by
+  restoring the old citation.
+
 ### Fixed — interior datasets can be searched in Arabic (TOOL-18, M12 #74)
 
 `search_interior_datasets` refused any Arabic query, because its index held only the
@@ -119,9 +147,14 @@ cited nothing. A citation identical for every record names the portal, not the s
   three CKAN portals that answered: both pages answer 200, and a dataset's page by UUID
   redirects to its page by name. Identifiers are percent-encoded as path segments, so one
   cannot add a path, a query or a fragment.
-- **`search` hits and `fetch` documents cite the record's page.** On the CKAN servers,
-  the dataset's page; on the interior server, `/fr/catalog/<slug>`, the page its `fetch`
-  already cited. A live run on 2026-12-11 gave 10, 10, 16 and 7 hits, each with its own URL.
+- **`search` hits cite the record's page.** On the CKAN servers, the dataset's page; on
+  the interior server, `/fr/catalog/<slug>`. A live run on 2026-12-11 gave 10, 10, 16 and
+  7 hits, each with its own URL. `fetch` cites a dataset's page, or the file a resource
+  was read from; on the interior server, the page it read, which is the Arabic one for
+  the datasets whose French page is a placeholder.
+- **Still citing the portal:** tools that merge several resources or search a whole
+  subject (the climate station list, taxi lines, the crop, water and cooperative
+  subjects, cultural sites and events, transport stops). No one record answered them.
 - **INS says how to cite a cube.** It publishes no page per cube that could be verified,
   and it refused this network on 2026-12-11, so none is guessed: `fetch`'s description
   says so, and a fetched cube's text ends with `Cite as: … cube <id>`.

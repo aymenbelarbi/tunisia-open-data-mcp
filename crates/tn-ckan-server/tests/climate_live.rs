@@ -361,6 +361,17 @@ async fn readings_come_back_typed_and_within_their_station() {
         "station `{}` returned nothing",
         found.station
     );
+    // The citation names the station's own readings, not the portal's front
+    // page (review CORR-03).
+    assert!(
+        observations
+            .source
+            .url
+            .as_deref()
+            .is_some_and(|url| url.contains("/api/3/action/datastore_search?resource_id=")),
+        "readings were cited by {:?}, which does not name the station's resource",
+        observations.source.url
+    );
     for observation in &found.observations {
         assert!(
             observation.value.is_finite(),

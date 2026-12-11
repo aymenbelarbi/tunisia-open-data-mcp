@@ -832,8 +832,9 @@ async fn an_interior_fetch_carries_the_published_totals() {
     );
 }
 
-/// Each interior `search` hit cites its own dataset's page, the one `fetch` cites
-/// (TOOL-07). Before, every hit's `url` was empty.
+/// Each interior `search` hit cites its own dataset's French page (TOOL-07), which is
+/// the page `fetch` cites unless that dataset's French page is a placeholder. Before,
+/// every hit's `url` was empty.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_interior_search_hit_cites_its_dataset_page() {
     let (base, _) = upstream(|_| {

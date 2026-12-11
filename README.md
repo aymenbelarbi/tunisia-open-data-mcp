@@ -656,7 +656,7 @@ dropped:
 |---|---|
 | `data` | The actual result |
 | `source.portal` | Which portal it came from |
-| `source.url` | Where the answer came from, credentials stripped: the file that was read, or the API call that returned the record, with the parameter naming it kept (`…/package_show?id=…`, `…/datastore_search?resource_id=…`). A listing cites the call that listed. INS answers cite the portal, which publishes no page per cube. |
+| `source.url` | Where the answer came from, credentials stripped: the file that was read, or the API call that returned the record, with the parameter naming it kept (`…/package_show?id=…`, `…/datastore_search?resource_id=…`). A listing cites the call that listed. Two kinds of answer cite the portal itself: a tool that merges several resources or searches a whole subject (`list_climate_stations`, `find_taxi_lines`, `find_crop_production_data`, `find_water_resource_data`, `find_agricultural_cooperatives`, `find_cultural_sites`, `find_cultural_events`, `find_transport_stops`), and INS, which publishes no page per cube. |
 | `source.retrieved_at` | When, as RFC 3339 in UTC |
 | `caveats` | Zero or more machine-readable warnings, each tagged with a `caveat` field. Absent when empty. |
 | `page_url` | On a dataset or a resource in `data`: its page on the portal, for a person to open and for a citation. |

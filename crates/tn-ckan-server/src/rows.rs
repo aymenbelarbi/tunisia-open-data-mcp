@@ -371,13 +371,10 @@ fn not_queryable(
             detail: Sanitiser::REMOVED.to_owned(),
         });
     }
-    finish(
-        result,
-        profile,
-        Source::DataStore(resource_id),
-        caveats,
-        None,
-    )
+    // Cites the call that answered: `resource_show`, which said the resource holds no
+    // DataStore table. Not `datastore_search`, which was never sent and which CKAN
+    // answers with Not Found for such a resource (review CORR-01).
+    finish(result, profile, Source::Record(resource_id), caveats, None)
 }
 
 /// Download and parse a resource file.
@@ -876,6 +873,9 @@ enum Source<'a> {
     Download(&'a Url),
     /// The DataStore, for this resource id.
     DataStore(&'a str),
+    /// The resource's record, `resource_show` for this id: what answered when there were
+    /// no rows to read.
+    Record(&'a str),
 }
 
 /// Attach provenance and the caveats every result on this portal needs.
@@ -895,7 +895,7 @@ fn finish<T>(
 ) -> ResultEnvelope<T> {
     let fetched = match source {
         Source::Download(url) => Some(url),
-        Source::DataStore(_) => None,
+        Source::DataStore(_) | Source::Record(_) => None,
     };
     if profile.is_plaintext() {
         note_plaintext(&mut caveats, profile.host());
@@ -915,6 +915,7 @@ fn finish<T>(
         Source::DataStore(resource) => {
             catalog::record_call(profile, "datastore_search", "resource_id", resource)
         }
+        Source::Record(resource) => catalog::record_call(profile, "resource_show", "id", resource),
     };
     // `from_cache` rather than `for_portal`, and this was the **last** site to get it.
     //

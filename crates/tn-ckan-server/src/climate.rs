@@ -801,13 +801,26 @@ pub async fn observations(
         .into_iter()
         .collect();
 
-    let mut result = envelope(Observations {
-        station: station.name.clone(),
-        observations: readings,
-        matched,
-        measurements: present,
-        unparseable_values: unparseable,
-    });
+    // Cites the station's own DataStore call: these rows came from one resource, and
+    // the portal's base, which `envelope` gives, names every station alike (review
+    // CORR-03).
+    let mut result = ResultEnvelope::for_portal(
+        Observations {
+            station: station.name.clone(),
+            observations: readings,
+            matched,
+            measurements: present,
+            unparseable_values: unparseable,
+        },
+        PortalId::Agridata.as_str(),
+        crate::catalog::record_call(
+            &crate::profile::PortalProfile::of(PortalId::Agridata),
+            "datastore_search",
+            "resource_id",
+            resource_id,
+        ),
+        tn_cache::Clock::now_unix(&tn_cache::SystemClock),
+    );
     result = with_text_caveats(result, &clean);
 
     // An empty result for a name the station does not use is the case that used

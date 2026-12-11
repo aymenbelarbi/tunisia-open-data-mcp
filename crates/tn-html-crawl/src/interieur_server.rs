@@ -492,9 +492,12 @@ impl InterieurMcpServer {
                     id: id.to_string(),
                     title: clean.text(&row.title),
                     text: parts.join(" "),
-                    // The dataset's own page, which `fetch` cites too. A slug names the
-                    // same dataset in both locales, and French is the indexed one
-                    // (TOOL-07). `DocumentId::new` above has accepted the slug.
+                    // The dataset's own French page: a slug names the same dataset in
+                    // both locales, and the title and category above are French
+                    // (TOOL-07). `fetch` cites this page too, except for the few
+                    // datasets whose French page is an empty placeholder: it reads and
+                    // cites their Arabic page, which only a detail page reveals (review
+                    // CORR-08). `DocumentId::new` above has accepted the slug.
                     url: Some(format!(
                         "https://{HOST}/{}/catalog/{}",
                         Locale::French.path(),
