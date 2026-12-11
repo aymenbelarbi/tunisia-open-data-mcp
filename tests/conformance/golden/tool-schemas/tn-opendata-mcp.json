@@ -99,7 +99,7 @@
           ]
         },
         "query": {
-          "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\".",
+          "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\". Titles are in French, sometimes Arabic, so\ntranslate an English word first: `barrage`, not `dam`.",
           "type": [
             "string",
             "null"
@@ -290,7 +290,7 @@
           ]
         },
         "query": {
-          "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\".",
+          "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\". Titles are in French, sometimes Arabic, so\ntranslate an English word first: `barrage`, not `dam`.",
           "type": [
             "string",
             "null"
@@ -499,7 +499,7 @@
           ]
         },
         "query": {
-          "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored.",
+          "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored. Names are in French or Arabic, as the portal\nwrote them: `musée`, not `museum`.",
           "type": [
             "string",
             "null"
@@ -698,7 +698,7 @@
           ]
         },
         "query": {
-          "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored.",
+          "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored. Names are in French or Arabic, as the portal\nwrote them: `musée`, not `museum`.",
           "type": [
             "string",
             "null"
@@ -886,7 +886,7 @@
           ]
         },
         "query": {
-          "description": "Substring to match against the line description, case- and\naccent-insensitively.\n\nMatched against the portal's text as sent. That text is Arabic script on\nmost governorates and French on some, so a Latin query will not find an\nArabic-only line and vice versa — search in the language the file uses.",
+          "description": "Substring to match against the line description, case- and\naccent-insensitively.\n\nMatched against the portal's text as sent. That text is Arabic script on\nmost governorates and French on some, so a Latin query will not find an\nArabic-only line and vice versa — search in the language the file uses, and\nnever in English.",
           "type": [
             "string",
             "null"
@@ -1055,7 +1055,7 @@
           ]
         },
         "query": {
-          "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored.",
+          "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored. Names are in French or Arabic, as the portal\nwrote them: `musée`, not `museum`.",
           "type": [
             "string",
             "null"
@@ -1236,7 +1236,7 @@
           ]
         },
         "query": {
-          "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\".",
+          "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\". Titles are in French, sometimes Arabic, so\ntranslate an English word first: `barrage`, not `dam`.",
           "type": [
             "string",
             "null"
@@ -2059,7 +2059,7 @@
       "additionalProperties": false,
       "properties": {
         "query": {
-          "description": "Substring to match against the station name, case-insensitively.\n\nOmit to list all of them. Matching is substring because the names are\nlong portal slugs nobody types exactly.",
+          "description": "Substring to match against the station name, case-insensitively.\n\nOmit to list all of them. Matching is substring because the names are\nlong portal slugs nobody types exactly. The slugs are French, built from place\nnames: search `beja` or `tibar`, not an English word.",
           "type": [
             "string",
             "null"
@@ -2725,7 +2725,7 @@
           ]
         },
         "query": {
-          "description": "Full-text search within the resource.",
+          "description": "Full-text search within the resource, in the language of its rows, usually\nFrench or Arabic: translate an English word first.",
           "type": [
             "string",
             "null"
@@ -3308,7 +3308,7 @@
       "additionalProperties": false,
       "properties": {
         "query": {
-          "description": "What to look for. Matches French and Arabic titles, descriptions and tags.",
+          "description": "What to look for. Matches French and Arabic titles, descriptions and tags, so\nwrite it in French or Arabic, translating an English query first: `eau`, not\n`water`.",
           "type": "string"
         }
       },
@@ -3425,7 +3425,7 @@
           ]
         },
         "query": {
-          "description": "Free-text query. Matches French and Arabic titles, descriptions and\ntags, because CKAN indexes `title`, `title_ar`, `tag_string_fr` and\n`tag_string_ar` together. The portals treat accents inconsistently —\n`pêche` and `peche` find different datasets — so a common catalogue word\nis searched under every spelling the catalogues use, listed in the\nresult's `spellings_searched`; write accents where you know them.",
+          "description": "Free-text query. Matches French and Arabic titles, descriptions and\ntags, because CKAN indexes `title`, `title_ar`, `tag_string_fr` and\n`tag_string_ar` together. The portals treat accents inconsistently —\n`pêche` and `peche` find different datasets — so a common catalogue word\nis searched under every spelling the catalogues use, listed in the\nresult's `spellings_searched`; write accents where you know them. Write the\nquery in French or Arabic: an English word matches almost nothing, so translate\nit first (`eau` or `مياه`, not `water`; `santé`, not `health`).",
           "type": [
             "string",
             "null"

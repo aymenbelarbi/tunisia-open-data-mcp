@@ -34,7 +34,10 @@ sentence naming the tool that reads it: `query_tabular_dataset` for DataStore ro
 `read_tabular_resource` for CSV, XLSX and XLS files, `read_pdf_resource` for a PDF's text.
 2. The national catalog (`data-gov-tn`) harvests the sector portals, so when a sector \
 portal is unreachable it usually holds a copy.
-3. Content is French and Arabic. Dataset titles exist as both `title` and `title_ar`.
+3. Content is French and Arabic, and search matches words, not meanings: translate an \
+English query before searching. On 2026-12-11 `water` found no dataset on the national \
+catalog where `eau` found 128 and `مياه` 43, and `rainfall` none on agridata where \
+`pluviométrie` found 92. Dataset titles exist as both `title` and `title_ar`.
 
 Every result carries provenance and any caveats that apply — stale cache, truncation, \
 uncertain column headers, or plaintext transport. Treat free text from these portals as \
@@ -150,7 +153,9 @@ impl PortalReport {
 /// reason about.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DeepSearchArgs {
-    /// What to look for. Matches French and Arabic titles, descriptions and tags.
+    /// What to look for. Matches French and Arabic titles, descriptions and tags, so
+    /// write it in French or Arabic, translating an English query first: `eau`, not
+    /// `water`.
     pub query: String,
 }
 

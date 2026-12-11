@@ -117,7 +117,8 @@ pub struct StationArgs {
     /// Substring to match against the station name, case-insensitively.
     ///
     /// Omit to list all of them. Matching is substring because the names are
-    /// long portal slugs nobody types exactly.
+    /// long portal slugs nobody types exactly. The slugs are French, built from place
+    /// names: search `beja` or `tibar`, not an English word.
     #[serde(default)]
     pub query: Option<String>,
 }

@@ -217,7 +217,8 @@ pub struct DataArgs {
     /// Narrow by substring against the dataset title, case-insensitively.
     ///
     /// The subject terms are broad on purpose; this is how a caller gets from
-    /// "water" to "barrages in Bizerte".
+    /// "water" to "barrages in Bizerte". Titles are in French, sometimes Arabic, so
+    /// translate an English word first: `barrage`, not `dam`.
     #[serde(default)]
     pub query: Option<String>,
 

@@ -557,7 +557,7 @@
       "additionalProperties": false,
       "properties": {
         "query": {
-          "description": "What to look for.",
+          "description": "Words from a dataset's title, in French or Arabic: `sécurité routière` or\n`السلامة المرورية`, not `road safety`.",
           "type": "string"
         }
       },

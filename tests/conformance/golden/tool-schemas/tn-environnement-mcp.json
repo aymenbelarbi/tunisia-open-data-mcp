@@ -387,7 +387,7 @@
       "additionalProperties": false,
       "properties": {
         "query": {
-          "description": "What to look for.",
+          "description": "An agency's acronym (`ANGED`, `ONAS`) or a French word from an inventory's file\nname or label. An English topic matches nothing: translate it into the agency that\ncovers it, as this server's instructions list them.",
           "type": "string"
         }
       },

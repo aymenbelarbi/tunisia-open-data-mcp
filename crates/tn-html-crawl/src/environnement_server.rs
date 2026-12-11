@@ -31,6 +31,11 @@ agency holds — it is a catalogue of holdings rather than the measurements them
 `list_environment_inventories` lists the seven; `read_environment_inventory` reads one, by \
 agency.
 
+The inventories are written in French and Arabic, and `search` matches agency acronyms \
+and file names, not topics: translate an English request into the agency that covers it \
+(waste is ANGED, sanitation ONAS, the coastline APAL) rather than searching the English \
+word.
+
 If the ministry redesigns its page, this server reports a shape-change error rather than \
 an empty list, because zero workbooks means the page changed and not that the agencies \
 withdrew their data.";
@@ -115,7 +120,9 @@ pub struct ReadArgs {
 /// The one argument `search` takes. See `tn_mcp_common::discovery`.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DeepSearchArgs {
-    /// What to look for.
+    /// An agency's acronym (`ANGED`, `ONAS`) or a French word from an inventory's file
+    /// name or label. An English topic matches nothing: translate it into the agency that
+    /// covers it, as this server's instructions list them.
     pub query: String,
 }
 

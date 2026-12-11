@@ -40,7 +40,7 @@ const INSTRUCTIONS: &str = "\
 The National Institute of Statistics (INS) publishes its statistics as cubes (78 when \
 counted on 2026-08-01) through a Prognoz BI platform. This server exposes their catalogue and indicator dictionary.
 
-Three things to know:
+Four things to know:
 
 1. Indicators are organised as a tree, seven levels deep, and names repeat across \
 branches. Always read the `path` on a match — a bare name does not identify an indicator.
@@ -49,6 +49,9 @@ alongside any figure; some indicators state no source and say so explicitly.
 3. get_ins_observations returns the actual figures. An empty result is never ambiguous: \
 it says either that the selection has data outside the years you asked for — with the \
 years that do exist — or that the selection does not exist at all.
+4. Indicator and cube names are in French, and search matches words, not meanings: \
+translate an English query before searching, `chômage` rather than `unemployment`, \
+`superficie irriguée` rather than `irrigated area`.
 
 The portal serves no HTTPS, so every response carries a plaintext-transport caveat.";
 
@@ -188,7 +191,9 @@ pub struct SearchArgs {
     /// Dimension id. Defaults to the cube's indicator dimension.
     #[serde(default)]
     pub dimension: Option<String>,
-    /// What to look for. Accents are ignored, so `irriguee` matches `irriguée`.
+    /// What to look for, in French: indicator names are French, so translate an English
+    /// query first (`chômage`, not `unemployment`). Accents are ignored, so `irriguee`
+    /// matches `irriguée`.
     pub query: String,
     /// How many hits to return, 1–50. Defaults to 10.
     #[serde(default)]
@@ -298,7 +303,8 @@ const PORTAL: &str = "ins";
 /// The one argument `search` takes.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DeepSearchArgs {
-    /// What to look for.
+    /// What to look for, in French: cube and indicator names are French, so translate
+    /// an English query first (`chômage`, not `unemployment`).
     pub query: String,
 }
 

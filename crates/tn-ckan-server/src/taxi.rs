@@ -79,7 +79,8 @@ pub struct TaxiArgs {
     ///
     /// Matched against the portal's text as sent. That text is Arabic script on
     /// most governorates and French on some, so a Latin query will not find an
-    /// Arabic-only line and vice versa — search in the language the file uses.
+    /// Arabic-only line and vice versa — search in the language the file uses, and
+    /// never in English.
     #[serde(default)]
     pub query: Option<String>,
 

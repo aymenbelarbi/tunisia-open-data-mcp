@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Fixed — an English question is searched in French or Arabic (TOOL-19, M12 #74)
+
+The catalogues match words, not meanings. On 2026-12-11 `water` found no dataset on the
+national catalog, where `eau` found 128 and `مياه` 43; `rainfall` found none on
+agridata, where `pluviométrie` found 92; `health` found 1, `santé` 22. Nothing the
+servers said told a model so: "translate" appeared nowhere in their text, and the CKAN
+instructions said only that content is French and Arabic. An English-speaking user's
+assistant would search `water`, find nothing, and say the data does not exist.
+
+- **Every server's instructions say to translate an English query first**, with
+  examples that exist in its own catalogue: `eau` and `مياه` on the CKAN portals,
+  `chômage` on INS, whose indicator names are French, `sécurité routière` and
+  `السلامة المرورية` on the interior catalogue. The environment server's search matches
+  agency acronyms, not topics, so it maps a topic to its agency instead (waste is ANGED).
+- **Every free-text `query` argument says what language it takes**, 17 of them, with
+  an example where one helps (`barrage`, not `dam`; `musée`, not `museum`).
+- **The README** says so where a user looks: under what you can ask, and in the
+  troubleshooting row for an empty search.
+- **Held by** `english_queries.rs`: each server's instructions must say to translate an
+  English query, and each `query` argument must name French or Arabic. Proved by
+  removing the guidance from one argument and from one server: each fails. The figures
+  quoted are dated and pinned by `dated_figures.rs`.
+
+Not done: the evaluation with English prompts the audit asks for belongs to TOOL-27
+(M21 #83), which does not exist yet.
+
 ### Fixed — from the adversarial review of TOOL-07, TOOL-10 and TOOL-17: citations (M12 #74)
 
 Five reviewers, each finding challenged by a skeptic, examined the changes from

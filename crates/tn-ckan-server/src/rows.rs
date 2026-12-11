@@ -60,7 +60,8 @@ pub struct QueryArgs {
     #[serde(default, deserialize_with = "tn_mcp_common::filters::scalar_map")]
     #[schemars(transform = tn_mcp_common::filters::scalar_values)]
     pub filters: Option<std::collections::BTreeMap<String, String>>,
-    /// Full-text search within the resource.
+    /// Full-text search within the resource, in the language of its rows, usually
+    /// French or Arabic: translate an English word first.
     #[serde(default)]
     pub query: Option<String>,
     /// Columns to return. Empty or absent returns all.

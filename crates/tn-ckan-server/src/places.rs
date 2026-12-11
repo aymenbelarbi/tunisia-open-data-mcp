@@ -120,7 +120,8 @@ pub struct FindArgs {
     ///
     /// Omit to list everything. Matching is substring rather than exact
     /// because these names are free text — `Musée national du Bardo` will not
-    /// be typed the way it is stored.
+    /// be typed the way it is stored. Names are in French or Arabic, as the portal
+    /// wrote them: `musée`, not `museum`.
     #[serde(default)]
     pub query: Option<String>,
     /// Latitude of a point to search near, in decimal degrees.

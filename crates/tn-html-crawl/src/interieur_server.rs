@@ -57,7 +57,7 @@ Tunisia's Ministry of the Interior publishes datasets at opendata.interieur.gov.
 when counted on 2026-08-17: road safety, administrative divisions, municipal and regional statistics, and the \
 ministry's own access-to-information reports.
 
-Four things to know before you rely on it:
+Five things to know before you rely on it:
 
 1. This is an archive more than a live feed. Most of the catalogue was published between \
 2013 and 2015, and the newest dataset of any kind dates from 2022. Quote the coverage \
@@ -68,7 +68,10 @@ across datasets, so read the column names each one returns instead of assuming a
 shape is reported as an error rather than as an empty result.
 4. A slug this portal does not know is answered with HTTP 200 and its home page rather \
 than a 404. That is detected and refused, so a wrong slug is an error you can see rather \
-than an empty dataset you cannot.";
+than an empty dataset you cannot.
+5. Titles are French and Arabic, and search matches words, not meanings: translate an \
+English query before searching, `sécurité routière` or `السلامة المرورية` rather than \
+`road safety`.";
 
 /// The result window for a catalogue search.
 ///
@@ -321,7 +324,8 @@ const PORTAL: &str = "interieur";
 /// The one argument `search` takes.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DeepSearchArgs {
-    /// What to look for.
+    /// Words from a dataset's title, in French or Arabic: `sécurité routière` or
+    /// `السلامة المرورية`, not `road safety`.
     pub query: String,
 }
 

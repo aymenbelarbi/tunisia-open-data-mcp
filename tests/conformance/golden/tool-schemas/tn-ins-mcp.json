@@ -690,7 +690,7 @@
       "additionalProperties": false,
       "properties": {
         "query": {
-          "description": "What to look for.",
+          "description": "What to look for, in French: cube and indicator names are French, so translate\nan English query first (`chômage`, not `unemployment`).",
           "type": "string"
         }
       },
@@ -777,7 +777,7 @@
           ]
         },
         "query": {
-          "description": "What to look for. Accents are ignored, so `irriguee` matches `irriguée`.",
+          "description": "What to look for, in French: indicator names are French, so translate an English\nquery first (`chômage`, not `unemployment`). Accents are ignored, so `irriguee`\nmatches `irriguée`.",
           "type": "string"
         }
       },
