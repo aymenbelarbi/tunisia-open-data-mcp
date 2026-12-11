@@ -145,8 +145,10 @@ jobs:
               'SBOM': process.env.SBOM,
               'pinned intermediate': process.env.PINNED,
             };
-            // The pinned-intermediate check runs only on the schedule and by hand.
-            const failed = Object.entries(results).filter(([, r]) => r !== 'success' && r !== 'skipped');
+            // The pinned-intermediate check runs only on the schedule and by hand, so it
+            // alone may be skipped; any other job skipped is a job that did not scan.
+            const failed = Object.entries(results).filter(([name, r]) =>
+              r !== 'success' && !(name === 'pinned intermediate' && r === 'skipped'));
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const { data: open } = await github.rest.issues.listForRepo({
               ...context.repo, state: 'open', labels: 'security-scan', per_page: 10,

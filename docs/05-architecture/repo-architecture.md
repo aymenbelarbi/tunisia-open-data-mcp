@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-10 scripts, 8 workflows, 27 conformance suites.
+11 scripts, 8 workflows, 30 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -74,7 +74,7 @@ one-portal server crate that would exist only for symmetry.
 | `tn-mcp-remote` | Streamable HTTP transport for the Tunisia open-data MCP servers: bearer authentication at the edge, health probes and graceful drain. | `tn-observability` |
 | `tn-http` | Shared HTTP client: host and port allowlist, public-address check on resolution, pinned TLS intermediates, retry with backoff, per-portal rate limiting. | `tn-mcp-common`, `tn-mcp-security`, `tn-observability` |
 | `tn-tabular` | Safe XLSX/XLS/CSV ingestion with inferred column types and header confidence. Reaches the ~92% of catalog resources DataStore does not index. | `tn-mcp-common`, `tn-mcp-security` |
-| `tn-ckan-client` | CKAN Action API client spanning versions 2.5.3 through 2.10.4 with runtime capability detection. | `tn-http`, `tn-mcp-common`, `tn-mcp-security` |
+| `tn-ckan-client` | CKAN Action API client spanning versions 2.5.3 through 2.11.7 with runtime capability detection. | `tn-http`, `tn-mcp-common`, `tn-mcp-security` |
 | `tn-html-crawl` | HTML discovery and crawling for the Tunisian portals that expose no API (CakePHP, Django, TYPO3), and the environment and interior MCP servers built on them. | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
 | `tn-ins-client` | Plain-XML-over-HTTP client for the INS Prognoz statistics portal, XXE-safe by construction, and the MCP server built on it. | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` |
 | `tn-ckan-server` | The CKAN MCP server as a library: portal profiles and registry, dataset discovery, row queries, the culture and transport resource maps, and climate stations. Four portals share one implementation. | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
@@ -206,11 +206,14 @@ tests/
         ├── instrumentation.rs
         ├── live_gating.rs
         ├── one_implementation.rs
+        ├── parked_live.rs
+        ├── pinned_intermediate.rs
         ├── protocol.rs
         ├── provenance.rs
         ├── read_only.rs
         ├── release_tag.rs
         ├── remote_lifecycle.rs
+        ├── revisit_triggers.rs
         ├── sanitisation.rs
         ├── sanitisation_behaviour.rs
         ├── sanitisation_behaviour_others.rs
@@ -242,7 +245,7 @@ fixtures/
 ├── html/     2 files
 ├── ins/      15 files
 ├── portals/  3 files
-├── tls/      1 file
+├── tls/      8 files
 └── xlsx/     2 files
 ```
 <!-- derived-fixtures:end -->
@@ -264,6 +267,7 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 |---|---|
 | `check-commit-refs.sh` | Every commit in a range references the issue it serves, or says why it does not (ISS-20). |
 | `check-docs.sh` | Validate the documentation tree. |
+| `check-pinned-intermediate.sh` | Is the pinned Sectigo intermediate still one a browser would accept? (SEC-29) |
 | `check-release-tag.sh` | Answer what release.yml asks about a version: taggable, its notes, its kind. |
 | `ci-local.sh` | Run, on this machine, the steps CI runs: every `run:` step of |
 | `drift-unreachable.sh` | Lists the portal hosts a portal-drift log shows as unreachable, one per line. |

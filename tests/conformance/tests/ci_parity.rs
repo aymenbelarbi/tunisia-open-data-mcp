@@ -326,7 +326,7 @@ fn a_failing_security_scan_files_an_issue() {
         .join("\n");
     for (needle, why) in [
         (
-            "needs: [audit, deny, sbom]",
+            "needs: [audit, deny, sbom, pinned-intermediate]",
             "it must wait for every scan job",
         ),
         (
