@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+### Fixed — an unaccented word finds what the accented one finds (TOOL-16, M12 #74)
+
+CKAN's full-text search treats accents inconsistently. On 2026-12-11 the national
+catalogue found 8 datasets for `petrole` and 14 for `pétrole`, and agridata 66 for `peche`
+and 78 for `pêche`, while `évolution` and `evolution` found the same. A model usually
+types without accents, and the query went through as typed.
+
+- **A lexicon of the catalogues' own accented words**, `tn_mcp_common::CATALOGUE_SPELLINGS`:
+  every accented word in at least 10 of the 4,438 datasets on the three answering CKAN
+  portals, less words nobody searches for, plus a few common query terms. Where the
+  catalogues use two accented spellings (`maraîchères` 31, `maraichères` 44), both are
+  listed.
+- **A listed word, under any spelling, is searched under all of them** and its
+  unaccented form, as a `text:( … OR … )` filter, because `q` is not a union on this
+  portal: `q=(petrole OR pétrole)` found 8, `fq=text:(petrole OR pétrole)` 14. The other
+  words stay the ranked query; every word is still required. A query carrying search
+  syntax is sent as written. The result lists what was searched in `spellings_searched`.
+- **Live**: `petrole` now finds 14 on the national catalogue, where it found 8; `peche`
+  finds 86 on agridata, more than `pêche` alone (78).
+- **Held by** a test of the split, a recording fake portal that checks the exact `q` and
+  `fq` sent, lexicon tests (accented, lowercase, letters only, once), and
+  `an_unaccented_word_finds_what_the_accented_one_finds`; each code path proved by
+  restoring the old behaviour.
+
 ### Fixed — a portal's web firewall is reported as such, not as an outage (M12 #74)
 
 `catalog.data.gov.tn` sits behind a web firewall that judges a request's text. On

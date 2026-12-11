@@ -2205,6 +2205,67 @@ mod tests {
         );
     }
 
+    /// What a search sends for an unaccented word: no `q`, and a `text` filter matching
+    /// both spellings; and the result says so (TOOL-16).
+    #[tokio::test]
+    async fn a_search_sends_every_spelling_and_says_so() {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let base = format!("http://{}", listener.local_addr().expect("address"));
+        let asked = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let heard = Arc::clone(&asked);
+        tokio::spawn(async move {
+            let body = r#"{"success": true, "result": {"count": 0, "results": []}}"#;
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut request = vec![0_u8; 8192];
+                let read = socket.read(&mut request).await.unwrap_or(0);
+                let line = String::from_utf8_lossy(request.get(..read).unwrap_or_default())
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned();
+                heard.lock().expect("lock").push(line);
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\
+                     Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = socket.write_all(response.as_bytes()).await;
+                let _ = socket.shutdown().await;
+            }
+        });
+        let clients = [(PortalId::DataGovTn, loopback_client(&base))]
+            .into_iter()
+            .collect();
+        let registry = PortalRegistry::from_clients(clients);
+        crate::registry::tests::settle(&registry).await;
+        let server = CkanMcpServer::new("test", Arc::new(registry));
+        let Json(found) = server
+            .search_tunisian_open_data(Parameters(
+                serde_json::from_value(serde_json::json!({ "query": "petrole" })).expect("args"),
+            ))
+            .await
+            .expect("search answers");
+        assert_eq!(found.data.spellings_searched, ["petrole OR pétrole"]);
+
+        let lines = asked.lock().expect("lock").clone();
+        let search = lines
+            .iter()
+            .find(|l| l.contains("package_search"))
+            .expect("a package_search request");
+        let target = search.split_whitespace().nth(1).expect("a request target");
+        let url = url::Url::parse(&format!("http://x{target}")).expect("a URL");
+        let params: std::collections::BTreeMap<String, String> =
+            url.query_pairs().into_owned().collect();
+        assert_eq!(params.get("q"), None, "{params:?}");
+        assert_eq!(
+            params.get("fq").map(String::as_str),
+            Some("text:(petrole OR pétrole)")
+        );
+    }
+
     /// A page URL is the portal's base and percent-encoded segments: an identifier
     /// cannot add a path, a query or a fragment of its own.
     #[test]

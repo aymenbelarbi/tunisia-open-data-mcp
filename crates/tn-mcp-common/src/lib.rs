@@ -86,7 +86,7 @@ pub use identity::ServerIdentity;
 pub use instrument::{Pacing, TOOL_DEADLINE, dispatch, dispatch_paced, dispatch_within};
 pub use portable::portable;
 pub use surface::{SURFACE_TTL_MS, advertised, discovery, tool_list};
-pub use text::{accent_variants, fold, text_caveats};
+pub use text::{CATALOGUE_SPELLINGS, accent_variants, catalogue_spellings, fold, text_caveats};
 pub use window::{Window, documented, next_offset};
 
 /// Shorthand for a tool body that may fail.

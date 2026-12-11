@@ -356,6 +356,249 @@ pub fn accent_variants(word: &str) -> Vec<String> {
     out
 }
 
+/// Accented words the catalogues use, spelled as they use them (TOOL-16).
+///
+/// CKAN's full-text search does not treat accents consistently. On 2026-12-11 the national
+/// catalogue found 14 datasets for `pétrole` and 8 for `petrole`, and agridata 78 for
+/// `pêche`, 66 for `peche` and 86 for both, while `évolution` and `evolution` found the
+/// same. A model usually types without accents. So a query word listed here, under any
+/// spelling, is searched under every spelling below that folds to the same word, and
+/// under its unaccented form ([`catalogue_spellings`]).
+///
+/// Taken from the data, not from a dictionary: every accented word of four letters or
+/// more in at least 10 of the 4,438 datasets on the national catalogue, agridata and
+/// openculture (titles, descriptions and tags, 2026-12-11), less words nobody searches
+/// for (`présente`, `auprès`, `être`), plus common query terms the audit named
+/// (`électricité`, `coopérative`, `hôpital`). Where the catalogue uses two accented
+/// spellings, both are here: `maraîchères` in 31 datasets and `maraichères` in 44.
+pub const CATALOGUE_SPELLINGS: &[&str] = &[
+    "accès",
+    "activité",
+    "activités",
+    "adhérents",
+    "aménagement",
+    "année",
+    "années",
+    "archéologique",
+    "archéologiques",
+    "arrêté",
+    "atmosphérique",
+    "août",
+    "bibliothèque",
+    "bibliothèques",
+    "budgétaires",
+    "bénéficiaires",
+    "béja",
+    "capacité",
+    "catégorie",
+    "catégories",
+    "cinéma",
+    "coopérative",
+    "coopératives",
+    "cotière",
+    "création",
+    "crédits",
+    "céréales",
+    "céréaliculture",
+    "côtière",
+    "décembre",
+    "décret",
+    "délégation",
+    "délégations",
+    "dépenses",
+    "développement",
+    "données",
+    "donnée",
+    "économie",
+    "école",
+    "écoles",
+    "édition",
+    "éducation",
+    "électricité",
+    "électrique",
+    "élection",
+    "élections",
+    "élevage",
+    "élèves",
+    "énergie",
+    "équipements",
+    "espèce",
+    "espèces",
+    "établissement",
+    "établissements",
+    "état",
+    "étudiants",
+    "événements",
+    "évolution",
+    "février",
+    "forestière",
+    "forestières",
+    "forêt",
+    "forêts",
+    "fourragères",
+    "gabès",
+    "géographique",
+    "géographiques",
+    "hôpital",
+    "hôpitaux",
+    "humidité",
+    "irrigué",
+    "irriguée",
+    "irriguées",
+    "irrigués",
+    "kassérine",
+    "kébili",
+    "kélibia",
+    "légumes",
+    "légumineuses",
+    "maraichères",
+    "maraîchage",
+    "maraîchère",
+    "maraîchères",
+    "marchés",
+    "matériel",
+    "médenine",
+    "météo",
+    "météorologiques",
+    "ministère",
+    "municipalité",
+    "municipalités",
+    "musée",
+    "musées",
+    "numérique",
+    "pâturages",
+    "période",
+    "périmètres",
+    "pétrole",
+    "pétrolier",
+    "pétroliers",
+    "pêche",
+    "phréatique",
+    "phréatiques",
+    "pluviométrie",
+    "précipitation",
+    "précipitations",
+    "prélèvement",
+    "propriétaire",
+    "quantité",
+    "quantités",
+    "référence",
+    "région",
+    "régional",
+    "régionale",
+    "régionales",
+    "régionaux",
+    "régions",
+    "répartition",
+    "réseau",
+    "réseaux",
+    "résultats",
+    "salinité",
+    "santé",
+    "scéniques",
+    "sécheresse",
+    "sécurité",
+    "société",
+    "sociétés",
+    "societés",
+    "système",
+    "température",
+    "températures",
+    "unité",
+    "unités",
+    "université",
+    "universités",
+    "variétés",
+    "végétale",
+    "végétales",
+    "véhicules",
+    "vétérinaire",
+    "vétérinaires",
+    "œufs",
+    "œuvre",
+    "œuvres",
+];
+
+/// Every spelling of `word` the catalogues use, with its unaccented form first, when
+/// [`CATALOGUE_SPELLINGS`] lists it; empty otherwise.
+///
+/// Only a word made of letters is looked up: anything carrying search syntax (`:`,
+/// quotes, parentheses, `*`) is the caller's own query and is left alone.
+///
+/// ```
+/// let spellings = tn_mcp_common::catalogue_spellings("petrole");
+/// assert_eq!(spellings, ["petrole", "pétrole"]);
+/// assert_eq!(tn_mcp_common::catalogue_spellings("Maraîchères"), ["maraicheres", "maraichères", "maraîchères"]);
+/// assert!(tn_mcp_common::catalogue_spellings("tunis").is_empty());
+/// assert!(tn_mcp_common::catalogue_spellings("text:pétrole").is_empty());
+/// ```
+#[must_use]
+pub fn catalogue_spellings(word: &str) -> Vec<String> {
+    // Defensive: a word with syntax in it folds to no entry anyway, since every entry is
+    // letters only (held by `the_lexicon_holds_accented_lowercase_words_once`).
+    if word.is_empty() || !word.chars().all(char::is_alphabetic) {
+        return Vec::new();
+    }
+    let key = fold(word);
+    let mut spellings: Vec<String> = CATALOGUE_SPELLINGS
+        .iter()
+        .filter(|spelling| fold(spelling) == key)
+        .map(|spelling| (*spelling).to_owned())
+        .collect();
+    if spellings.is_empty() {
+        return spellings;
+    }
+    spellings.sort();
+    spellings.insert(0, key);
+    spellings.dedup();
+    spellings
+}
+
+#[cfg(test)]
+mod catalogue_spelling_tests {
+    use super::{CATALOGUE_SPELLINGS, catalogue_spellings, fold};
+
+    /// Every entry is an accented spelling, lowercase, listed once: a plain word here
+    /// would expand into itself, and a capital would never equal a folded lookup.
+    #[test]
+    fn the_lexicon_holds_accented_lowercase_words_once() {
+        let mut seen = std::collections::BTreeSet::new();
+        for spelling in CATALOGUE_SPELLINGS {
+            assert!(!spelling.is_ascii(), "`{spelling}` carries no accent");
+            // Letters only: the search sends these unquoted inside `text:( … OR … )`,
+            // where any other character would be query syntax.
+            assert!(
+                spelling.chars().all(char::is_alphabetic),
+                "`{spelling}` is not letters only"
+            );
+            assert_eq!(
+                spelling.to_lowercase(),
+                *spelling,
+                "`{spelling}` is not lowercase"
+            );
+            assert!(seen.insert(*spelling), "`{spelling}` is listed twice");
+            assert_ne!(fold(spelling), *spelling);
+        }
+    }
+
+    #[test]
+    fn a_word_is_searched_under_every_spelling_the_catalogues_use() {
+        assert_eq!(catalogue_spellings("petrole"), ["petrole", "pétrole"]);
+        assert_eq!(catalogue_spellings("PÊCHE"), ["peche", "pêche"]);
+        assert_eq!(
+            catalogue_spellings("maraicheres"),
+            ["maraicheres", "maraichères", "maraîchères"]
+        );
+        assert_eq!(catalogue_spellings("oeufs"), ["oeufs", "œufs"]);
+        // Not listed, or not a plain word: left alone.
+        assert!(catalogue_spellings("tunis").is_empty());
+        assert!(catalogue_spellings("text:petrole").is_empty());
+        assert!(catalogue_spellings("\"petrole\"").is_empty());
+        assert!(catalogue_spellings("petrole*").is_empty());
+        assert!(catalogue_spellings("").is_empty());
+    }
+}
+
 #[cfg(test)]
 mod accent_variant_tests {
     use super::{accent_variants, fold};

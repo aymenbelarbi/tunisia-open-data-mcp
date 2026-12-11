@@ -96,7 +96,10 @@ pub struct SearchArgs {
 
     /// Free-text query. Matches French and Arabic titles, descriptions and
     /// tags, because CKAN indexes `title`, `title_ar`, `tag_string_fr` and
-    /// `tag_string_ar` together.
+    /// `tag_string_ar` together. The portals treat accents inconsistently —
+    /// `pêche` and `peche` find different datasets — so a common catalogue word
+    /// is searched under every spelling the catalogues use, listed in the
+    /// result's `spellings_searched`; write accents where you know them.
     #[serde(default)]
     pub query: Option<String>,
 
@@ -210,6 +213,44 @@ pub struct SearchResults {
     pub next_offset: Option<u32>,
     /// The datasets.
     pub datasets: Vec<DatasetSummary>,
+    /// Query words searched under every spelling the catalogues use, as
+    /// `petrole OR pétrole`. Absent when no word was.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub spellings_searched: Vec<String>,
+}
+
+/// A query's accented catalogue words, each taken out into a filter on CKAN's `text`
+/// field that matches every spelling, and the rest left as the ranked query (TOOL-16).
+///
+/// Into `fq` rather than `q` because `q` is not a union here: on 2026-12-11 the national
+/// catalogue answered `q=(petrole OR pétrole)` with 8 datasets, `petrole`'s count, and
+/// `fq=text:(petrole OR pétrole)` with 14, every dataset either finds. Each group of
+/// words is still required, as each word of `q` is. Unquoted words, because the words
+/// are letters only ([`tn_mcp_common::catalogue_spellings`]) and quoted OR groups have
+/// tripped the portal's web firewall.
+///
+/// A query carrying the caller's own search syntax — a field, a quote, a bracket, a
+/// wildcard, an operator — is sent exactly as written.
+fn split_accented(query: &str) -> (Option<String>, Vec<Vec<String>>) {
+    let syntax = query.contains(|c: char| ":\"()[]{}*?~^\\".contains(c))
+        || query
+            .split_whitespace()
+            .any(|w| matches!(w, "AND" | "OR" | "NOT") || w.starts_with(['-', '+']));
+    if syntax {
+        return (Some(query.to_owned()), Vec::new());
+    }
+    let mut rest = Vec::new();
+    let mut groups = Vec::new();
+    for word in query.split_whitespace() {
+        let spellings = tn_mcp_common::catalogue_spellings(word);
+        if spellings.is_empty() {
+            rest.push(word);
+        } else if !groups.contains(&spellings) {
+            groups.push(spellings);
+        }
+    }
+    let rest = rest.join(" ");
+    ((!rest.is_empty()).then_some(rest), groups)
 }
 
 /// Build the Solr filter string, collecting caveats for sparse fields.
@@ -527,12 +568,16 @@ pub async fn search(
 
     // `SearchQuery::text` is a constructor rather than a setter, so the free-text
     // case builds a different starting value than the filter-only case.
-    let mut query = match args
+    let (text, spelt) = args
         .query
         .as_deref()
         .map(str::trim)
         .filter(|t| !t.is_empty())
-    {
+        .map_or((None, Vec::new()), split_accented);
+    for spellings in &spelt {
+        filters.push(format!("text:({})", spellings.join(" OR ")));
+    }
+    let mut query = match text {
         Some(text) => SearchQuery::text(text),
         None => SearchQuery::default(),
     }
@@ -606,6 +651,7 @@ pub async fn search(
             returned,
             next_offset,
             datasets,
+            spellings_searched: spelt.iter().map(|s| s.join(" OR ")).collect(),
         },
         profile.id.as_str(),
         dataset_search_url(profile),
@@ -1095,6 +1141,40 @@ mod tests {
             build_filters(&args).unwrap().0,
             ["spatial_geoName:\"Djerba\""]
         );
+    }
+
+    /// An accented catalogue word leaves the ranked query for a filter matching every
+    /// spelling; anything carrying search syntax is sent as written (TOOL-16).
+    #[test]
+    fn an_accented_word_is_searched_under_every_spelling() {
+        let spelt = |q: &str| split_accented(q);
+        assert_eq!(
+            spelt("petrole"),
+            (None, vec![vec!["petrole".to_owned(), "pétrole".to_owned()]])
+        );
+        assert_eq!(
+            spelt("production petrole"),
+            (
+                Some("production".to_owned()),
+                vec![vec!["petrole".to_owned(), "pétrole".to_owned()]]
+            )
+        );
+        // The same word twice is one filter.
+        assert_eq!(spelt("pêche peche").1.len(), 1);
+        // Nothing to spell: unchanged.
+        assert_eq!(spelt("eau tunis"), (Some("eau tunis".to_owned()), vec![]));
+        // The caller's own syntax: unchanged, every word.
+        for q in [
+            "text:petrole",
+            "text:eau petrole",
+            "\"production petrole\"",
+            "petrole OR gaz",
+            "-petrole",
+            "petrol*",
+            "(petrole)",
+        ] {
+            assert_eq!(spelt(q), (Some(q.to_owned()), vec![]), "{q}");
+        }
     }
 
     #[test]

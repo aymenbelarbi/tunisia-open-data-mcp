@@ -3425,7 +3425,7 @@
           ]
         },
         "query": {
-          "description": "Free-text query. Matches French and Arabic titles, descriptions and\ntags, because CKAN indexes `title`, `title_ar`, `tag_string_fr` and\n`tag_string_ar` together.",
+          "description": "Free-text query. Matches French and Arabic titles, descriptions and\ntags, because CKAN indexes `title`, `title_ar`, `tag_string_fr` and\n`tag_string_ar` together. The portals treat accents inconsistently —\n`pêche` and `peche` find different datasets — so a common catalogue word\nis searched under every spelling the catalogues use, listed in the\nresult's `spellings_searched`; write accents where you know them.",
           "type": [
             "string",
             "null"
@@ -3610,6 +3610,12 @@
               "format": "uint",
               "minimum": 0,
               "type": "integer"
+            },
+            "spellings_searched": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             },
             "total_matched": {
               "format": "uint64",

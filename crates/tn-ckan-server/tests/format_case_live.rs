@@ -295,3 +295,58 @@ async fn a_governorate_is_found_under_every_name_it_goes_by() {
         );
     }
 }
+
+/// An unaccented word finds what the accented one finds, and no less than the accented
+/// word alone found before (TOOL-16).
+///
+/// On 2026-12-11 the national catalogue found 8 datasets for `petrole` and 14 for
+/// `pétrole`, and agridata 66 for `peche` and 78 for `pêche`. A model types without
+/// accents.
+#[tokio::test]
+#[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
+async fn an_unaccented_word_finds_what_the_accented_one_finds() {
+    for (portal, plain, accented) in [
+        (PortalId::DataGovTn, "petrole", "pétrole"),
+        (PortalId::Agridata, "peche", "pêche"),
+    ] {
+        let Some(client) = common::client(portal).await else {
+            continue;
+        };
+        let profile = tn_ckan_server::PortalProfile::of(portal);
+        let search = |query: &str| {
+            let client = &client;
+            let profile = &profile;
+            let args = SearchArgs {
+                query: Some(query.to_owned()),
+                ..SearchArgs::default()
+            };
+            async move {
+                tn_ckan_server::search_datasets(client, profile, &args)
+                    .await
+                    .expect("the search answers")
+                    .data
+            }
+        };
+        let without = search(plain).await;
+        let with = search(accented).await;
+        let alone = client
+            .package_search(&tn_ckan_client::SearchQuery::text(accented).rows(0))
+            .await
+            .expect("the portal answers")
+            .count;
+        println!(
+            "{portal}: {plain} {} / {accented} {} / {accented} alone {alone}",
+            without.total_matched, with.total_matched
+        );
+        assert_eq!(
+            without.spellings_searched,
+            [format!("{plain} OR {accented}")]
+        );
+        assert_eq!(without.total_matched, with.total_matched);
+        assert!(
+            without.total_matched >= alone,
+            "`{plain}` found {} where `{accented}` alone finds {alone}",
+            without.total_matched
+        );
+    }
+}
