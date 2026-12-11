@@ -4,8 +4,8 @@
 
 ### Fixed — from the adversarial review of M16: the tools and the checks behind the docs (#78)
 
-The code half of the review's 30 confirmed findings. Each fix has a test that fails
-without it.
+The rest of the review's 32 confirmed findings: the tools, the pin check and the
+documents. Each code fix has a test that fails without it.
 
 - **`fetch` on a portal that is down gave advice it could not follow.** It suggested
   trying portal `data-gov-tn`, but an id names its portal and `fetch` refuses it anywhere
@@ -63,8 +63,9 @@ without it.
 
 ### Fixed — from the adversarial review of M16: what the weekly runs report, and when (#78)
 
-Three reviewers, each followed by a skeptic, read the M16 changes. 30 findings were
-confirmed and 7 refuted; this entry covers the workflow half. Each fix has a test that
+Three reviewers — code, documents and the drift workflow — each followed by a skeptic,
+read the M16 changes. Of 41 findings, 32 were confirmed and 9 refuted; this entry covers
+the workflow half. Each fix has a test that
 fails without it.
 
 - **Escalating an outage silenced the drift alert.** The report step failed the job
