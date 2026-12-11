@@ -304,7 +304,13 @@ pub(crate) async fn query_rows(
 
     // `None`: this path queries the DataStore directly and caches nothing, so there is
     // no age to report and stating one would be its own invention.
-    Ok(finish(result, profile, None, caveats, None))
+    Ok(finish(
+        result,
+        profile,
+        Source::DataStore(resource_id),
+        caveats,
+        None,
+    ))
 }
 
 /// The degradation path: a structured answer, not a failure.
@@ -365,7 +371,13 @@ fn not_queryable(
             detail: Sanitiser::REMOVED.to_owned(),
         });
     }
-    finish(result, profile, None, caveats, None)
+    finish(
+        result,
+        profile,
+        Source::DataStore(resource_id),
+        caveats,
+        None,
+    )
 }
 
 /// Download and parse a resource file.
@@ -523,7 +535,13 @@ pub async fn read_tabular(
     // `Some(&url)`: this is the URL the bytes actually came from, which on a
     // harvested resource is a different host — and sometimes a different
     // scheme — from the portal that named it.
-    Ok(finish(result, profile, Some(&url), caveats, stale_age))
+    Ok(finish(
+        result,
+        profile,
+        Source::Download(&url),
+        caveats,
+        stale_age,
+    ))
 }
 
 /// A PDF resource's text.
@@ -668,7 +686,13 @@ pub async fn read_pdf(
     };
 
     // The PDF path downloads on every call and caches nothing, so there is no age.
-    Ok(finish(result, profile, Some(&url), caveats, None))
+    Ok(finish(
+        result,
+        profile,
+        Source::Download(&url),
+        caveats,
+        None,
+    ))
 }
 
 /// File extensions that are not top-level domains, for [`host_is_really_a_filename`].
@@ -845,6 +869,15 @@ fn cell_to_json(cell: &Cell, clean: &mut Sanitiser) -> serde_json::Value {
 /// attached nothing at all.
 pub(crate) use tn_mcp_common::text_caveats;
 
+/// Where a result's rows came from, which is what its provenance cites.
+#[derive(Clone, Copy)]
+enum Source<'a> {
+    /// A file, downloaded from this URL.
+    Download(&'a Url),
+    /// The DataStore, for this resource id.
+    DataStore(&'a str),
+}
+
 /// Attach provenance and the caveats every result on this portal needs.
 ///
 /// `fetched` is the URL a file was actually downloaded from, or `None` when the
@@ -856,10 +889,14 @@ pub(crate) use tn_mcp_common::text_caveats;
 fn finish<T>(
     data: T,
     profile: &PortalProfile,
-    fetched: Option<&Url>,
+    source: Source<'_>,
     mut caveats: Vec<Caveat>,
     stale_age: Option<std::time::Duration>,
 ) -> ResultEnvelope<T> {
+    let fetched = match source {
+        Source::Download(url) => Some(url),
+        Source::DataStore(_) => None,
+    };
     if profile.is_plaintext() {
         note_plaintext(&mut caveats, profile.host());
     }
@@ -870,10 +907,15 @@ fn finish<T>(
     // endpoint when there was not. All three of this module's tools shipped
     // provenance with no `url` at all until 2026-08-04 — `from_url` is a
     // builder step, and this one was never written.
-    let source = fetched.map_or_else(
-        || catalog::action_url(profile, "datastore_search"),
-        redact_url,
-    );
+    //
+    // The DataStore call names its resource: a bare `datastore_search` names nothing,
+    // and was what every row query cited until TOOL-07.
+    let source = match source {
+        Source::Download(url) => redact_url(url),
+        Source::DataStore(resource) => {
+            catalog::record_call(profile, "datastore_search", "resource_id", resource)
+        }
+    };
     // `from_cache` rather than `for_portal`, and this was the **last** site to get it.
     //
     // `read_tabular_resource` has attached `Caveat::Stale` since it was written — it is
@@ -1143,7 +1185,7 @@ mod tests {
         let envelope = finish(
             (),
             &PortalProfile::of(PortalId::DataGovTn),
-            Some(&url),
+            Source::Download(&url),
             Vec::new(),
             None,
         );
@@ -1173,7 +1215,7 @@ mod tests {
         let envelope = finish(
             (),
             &PortalProfile::of(PortalId::DataGovTn),
-            Some(&url),
+            Source::Download(&url),
             Vec::new(),
             None,
         );
@@ -1190,7 +1232,7 @@ mod tests {
         let envelope = finish(
             (),
             &PortalProfile::of(PortalId::Openculture),
-            Some(&url),
+            Source::Download(&url),
             Vec::new(),
             None,
         );
@@ -1419,14 +1461,14 @@ mod tests {
         let stale = finish(
             (),
             &PortalProfile::of(PortalId::DataGovTn),
-            Some(&url),
+            Source::Download(&url),
             Vec::new(),
             Some(age),
         );
         let fresh = finish(
             (),
             &PortalProfile::of(PortalId::DataGovTn),
-            Some(&url),
+            Source::Download(&url),
             Vec::new(),
             None,
         );

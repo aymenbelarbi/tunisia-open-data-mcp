@@ -146,7 +146,7 @@
       "readOnlyHint": true,
       "title": "Fetch an INS statistics cube"
     },
-    "description": "Read one cube returned by `search`: what it measures and the dimensions it is indexed by. Takes an `id` from a `search` result, copied exactly — cube ids are case-sensitive. Use `get_ins_observations` to read the values themselves.",
+    "description": "Read one cube returned by `search`: what it measures and the dimensions it is indexed by. Takes an `id` from a `search` result, copied exactly — cube ids are case-sensitive. Use `get_ins_observations` to read the values themselves. INS has no page per cube that this server could verify, so neither result carries a `url`: cite the cube id, as the document's last line does.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

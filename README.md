@@ -656,9 +656,10 @@ dropped:
 |---|---|
 | `data` | The actual result |
 | `source.portal` | Which portal it came from |
-| `source.url` | The URL, with query string and credentials stripped. Absent when the answer came from the portal's API rather than a file. |
+| `source.url` | Where the answer came from, credentials stripped: the file that was read, or the API call that returned the record, with the parameter naming it kept (`…/package_show?id=…`, `…/datastore_search?resource_id=…`). A listing cites the call that listed. INS answers cite the portal, which publishes no page per cube. |
 | `source.retrieved_at` | When, as RFC 3339 in UTC |
 | `caveats` | Zero or more machine-readable warnings, each tagged with a `caveat` field. Absent when empty. |
+| `page_url` | On a dataset or a resource in `data`: its page on the portal, for a person to open and for a citation. |
 | `warnings` | The same caveats as **sentences**. Redundant on purpose: the tagged form is for code, and this is what a model actually reads. Reconstructing a sentence from a tag is how a caveat ends up ignored. |
 
 The six caveats, by their `caveat` tag:
@@ -810,7 +811,9 @@ resolves wrongly.
 
 These two do not return the envelope described in [§6](#what-every-response-carries):
 their shape is fixed by the client contract, so provenance moves into each document's
-`metadata` rather than being dropped.
+`metadata` rather than being dropped. Each hit's and document's `url` is the record's own
+page — the dataset's page, or the file a resource was read from — so two hits never share
+a citation. INS cubes have no page; a fetched cube's text ends with how to cite it.
 
 ### The full reference — all thirty-five tools
 

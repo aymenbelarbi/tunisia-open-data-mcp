@@ -544,6 +544,12 @@ async fn no_ins_tool_returns_a_hidden_character_from_a_hostile_portal() {
         "the observations were not reported as split, so the caveat that quotes a \
          dimension's name was not exercised"
     );
+    // INS has no page per cube to cite, so the fetched document names the cube (TOOL-07).
+    assert!(
+        report.answers.iter().any(|(tool, text)| tool == "fetch"
+            && text.contains("Cite as: National Institute of Statistics (INS), cube `C_NSO`")),
+        "the fetched cube does not say how to cite it"
+    );
     assert!(
         report.carried.len() >= 5,
         "the upstream's text reached only {:?}:\n\n{}",
@@ -824,4 +830,40 @@ async fn an_interior_fetch_carries_the_published_totals() {
         "{}",
         fetched.text
     );
+}
+
+/// Each interior `search` hit cites its own dataset's page, the one `fetch` cites
+/// (TOOL-07). Before, every hit's `url` was empty.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_interior_search_hit_cites_its_dataset_page() {
+    let (base, _) = upstream(|_| {
+        let page = read_fixture(&format!(
+            "{INTERIOR_FIXTURES}/interieur-listing-2026-08-15.html"
+        ));
+        ("200 OK", "text/html; charset=utf-8", page.into_bytes())
+    })
+    .await;
+    let client = tn_html_crawl::InterieurClient::over(
+        loopback_http(&base),
+        url::Url::parse(&format!("{base}/")).expect("root"),
+    );
+    let server = tn_html_crawl::InterieurMcpServer::over(client);
+    let hits = server
+        .search(rmcp::handler::server::wrapper::Parameters(
+            tn_html_crawl::InteriorSearchArgs {
+                query: "acces a l'information".to_owned(),
+            },
+        ))
+        .await
+        .expect("searched")
+        .0;
+    assert!(hits.results.len() >= 2, "{:?}", hits.results);
+    for hit in &hits.results {
+        let slug = hit.id.rsplit(':').next().expect("a slug");
+        assert_eq!(
+            hit.url.as_deref(),
+            Some(format!("https://opendata.interieur.gov.tn/fr/catalog/{slug}").as_str()),
+            "{hit:?}"
+        );
+    }
 }

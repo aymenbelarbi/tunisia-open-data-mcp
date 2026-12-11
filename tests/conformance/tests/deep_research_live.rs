@@ -144,6 +144,20 @@ async fn round_trip(server: &str, client: &Client, query: &str) {
         .and_then(Value::as_array)
         .unwrap_or_else(|| panic!("{server}: search answered without a `results` array: {hits}"));
 
+    // Each hit cites its own record (TOOL-07): every hit citing the same bare API
+    // endpoint named the portal, not the source. INS has no page per cube, so its hits
+    // carry no `url` and are not counted.
+    let urls: Vec<&str> = results
+        .iter()
+        .filter_map(|hit| hit.get("url").and_then(Value::as_str))
+        .collect();
+    let distinct: std::collections::BTreeSet<&str> = urls.iter().copied().collect();
+    assert_eq!(
+        distinct.len(),
+        urls.len(),
+        "{server}: two hits cite the same URL, so a citation cannot tell them apart: {urls:?}"
+    );
+
     // Not a skip. `search` answering means the catalogue was reachable, and
     // every query here is chosen to match something structural — so zero hits
     // is the catalogue having changed shape, which is the drift these servers

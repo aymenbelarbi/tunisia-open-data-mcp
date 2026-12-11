@@ -1686,6 +1686,9 @@
                 "null"
               ]
             },
+            "page_url": {
+              "type": "string"
+            },
             "portal": {
               "enum": [
                 "data-gov-tn",
@@ -1719,6 +1722,12 @@
                     "type": "string"
                   },
                   "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "page_url": {
                     "type": [
                       "string",
                       "null"
@@ -1802,6 +1811,7 @@
             "portal",
             "name",
             "id",
+            "page_url",
             "title",
             "themes",
             "tags",
@@ -1959,6 +1969,12 @@
                   "type": "string"
                 },
                 "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "page_url": {
                   "type": [
                     "string",
                     "null"
@@ -3523,6 +3539,9 @@
                       "null"
                     ]
                   },
+                  "page_url": {
+                    "type": "string"
+                  },
                   "resource_count": {
                     "format": "uint",
                     "minimum": 0,
@@ -3559,6 +3578,7 @@
                 "required": [
                   "name",
                   "id",
+                  "page_url",
                   "title",
                   "themes",
                   "formats",

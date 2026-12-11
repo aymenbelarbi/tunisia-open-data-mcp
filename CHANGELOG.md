@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Fixed — a citation names the record, not the portal (TOOL-07, M12 #74)
+
+Every CKAN dataset, resource and row query cited the bare Action endpoint —
+`…/api/3/action/package_show`, its query string removed with any credential — which CKAN
+answers with an error. Every `search` hit cited that same URL, and interior and INS hits
+cited nothing. A citation identical for every record names the portal, not the source.
+
+- **The API call that returned a record keeps the parameter naming it:**
+  `package_show?id=…`, `resource_show?id=…`, `datastore_search?resource_id=…`. It is
+  built from the portal's base and an id this server holds, not filtered out of a URL, so
+  nothing but that id reaches the query string.
+- **Datasets and resources carry `page_url`**, their page on the portal:
+  `/dataset/<name>` and `/dataset/<dataset>/resource/<id>`. Checked on 2026-12-11 on the
+  three CKAN portals that answered: both pages answer 200, and a dataset's page by UUID
+  redirects to its page by name. Identifiers are percent-encoded as path segments, so one
+  cannot add a path, a query or a fragment.
+- **`search` hits and `fetch` documents cite the record's page.** On the CKAN servers,
+  the dataset's page; on the interior server, `/fr/catalog/<slug>`, the page its `fetch`
+  already cited. A live run on 2026-12-11 gave 10, 10, 16 and 7 hits, each with its own URL.
+- **INS says how to cite a cube.** It publishes no page per cube that could be verified,
+  and it refused this network on 2026-12-11, so none is guessed: `fetch`'s description
+  says so, and a fetched cube's text ends with `Cite as: … cube <id>`.
+- **Held by** `every_record_is_cited_by_a_url_that_names_it`, which calls all six citing
+  paths against a recorded dataset, `a_citation_cannot_be_steered_by_its_identifier`, an
+  interior search test, an assertion on the INS fetch, and `deep_research_live`, which now
+  fails when two hits share a URL.
+
 ### Fixed — every figure the model reads says when it was measured (TOOL-10, M12 #74)
 
 The servers' text quoted measurements with no date: "only 3.7% of the national catalog",

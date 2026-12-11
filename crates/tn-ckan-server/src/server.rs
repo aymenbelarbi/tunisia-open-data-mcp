@@ -801,20 +801,23 @@ impl CkanMcpServer {
         // work in text that is already right-to-left.
         let mut clean = Sanitiser::new(Budget::default());
         let notes = clean.optional(package.notes.as_deref());
+        // `name` and `id` are identifiers the caller passes back, cleaned only of what no
+        // real identifier contains (SEC-10).
+        let name = clean.identifier(&package.name);
+        let package_id = clean.identifier(&package.id);
 
         let resources: Vec<catalog::ResourceSummary> = package
             .resources
             .iter()
-            .map(|r| catalog::summarise_resource(r, &mut clean))
+            .map(|r| catalog::summarise_resource(r, Some(&name), profile, &mut clean))
             .collect();
         let queryable = resources.iter().filter(|r| r.datastore_active).count();
 
         let detail = DatasetDetail {
             portal: id,
-            // `name` and `id` are identifiers the caller passes back, cleaned only of
-            // what no real identifier contains (SEC-10).
-            name: clean.identifier(&package.name),
-            id: clean.identifier(&package.id),
+            page_url: catalog::dataset_page(profile, &name),
+            name,
+            id: package_id.clone(),
             title: clean.text(&package.title),
             title_ar: clean.optional(package.title_ar.as_deref()),
             notes: notes.filter(|n| !n.is_empty()),
@@ -843,7 +846,7 @@ impl CkanMcpServer {
             ResultEnvelope::for_portal(
                 detail,
                 id.as_str(),
-                catalog::action_url(profile, "package_show"),
+                catalog::record_call(profile, "package_show", "id", &package_id),
                 SystemClock.now_unix(),
             ),
             &clean,
@@ -879,7 +882,7 @@ impl CkanMcpServer {
         // Column names are whatever the publisher called their columns.
         let mut clean = Sanitiser::new(Budget::default());
         let resource = client.resource_show(resource_id).await?;
-        let summary = catalog::summarise_resource(&resource, &mut clean);
+        let summary = catalog::summarise_resource(&resource, None, profile, &mut clean);
 
         // One row, purely to make the portal describe its own columns. Asking
         // for zero returns no `fields` on some CKAN versions in this family.
@@ -919,7 +922,7 @@ impl CkanMcpServer {
             ResultEnvelope::for_portal(
                 schema,
                 id.as_str(),
-                catalog::action_url(profile, "resource_show"),
+                catalog::record_call(profile, "resource_show", "id", resource_id),
                 SystemClock.now_unix(),
             ),
             &clean,
@@ -1078,7 +1081,9 @@ impl CkanMcpServer {
                     id: id.to_string(),
                     title: dataset.title.clone(),
                     text: snippet(dataset),
-                    url: Some(catalog::action_url(profile, "package_show")),
+                    // The dataset's own page: before TOOL-07 every hit cited the same
+                    // bare `package_show`, which names no dataset.
+                    url: Some(dataset.page_url.clone()),
                 });
             }
         }
@@ -1226,11 +1231,12 @@ impl CkanMcpServer {
             }
         }
 
+        let name = clean.identifier(&package.name);
         Ok(tn_mcp_common::FetchedDocument {
             id: id.to_string(),
             title,
             text,
-            url: Some(catalog::action_url(profile, "package_show")),
+            url: Some(catalog::dataset_page(profile, &name)),
             metadata: Some(self.provenance(profile, &clean)),
         })
     }
@@ -1512,6 +1518,8 @@ pub struct DatasetDetail {
     pub name: String,
     /// CKAN UUID.
     pub id: String,
+    /// The dataset's page on its portal, for a person to read and for a citation.
+    pub page_url: String,
     /// Title, usually French.
     pub title: String,
     /// Arabic title.
@@ -2013,6 +2021,201 @@ mod tests {
         assert!(
             fetch.contains(&format!("registry.{}", "for_document(")),
             "fetch reaches its portal without `for_document`"
+        );
+    }
+
+    /// A server over one portal, data.gov.tn, answering every request with `body`.
+    async fn server_answering(body: String) -> CkanMcpServer {
+        let base = fake_portal(Some(Box::leak(body.into_boxed_str()))).await;
+        let clients = [(PortalId::DataGovTn, loopback_client(&base))]
+            .into_iter()
+            .collect();
+        let registry = PortalRegistry::from_clients(clients);
+        crate::registry::tests::settle(&registry).await;
+        CkanMcpServer::new("test", Arc::new(registry))
+    }
+
+    /// Every result that is about one record cites a URL that names it (TOOL-07).
+    ///
+    /// Until then, every dataset, resource and row query cited the bare Action endpoint
+    /// — `…/api/3/action/package_show`, with the id stripped — which CKAN answers with an
+    /// error, and every `search` hit cited that same URL. A citation that is the same
+    /// for every record names the portal, not the source.
+    #[tokio::test]
+    async fn every_record_is_cited_by_a_url_that_names_it() {
+        let recorded: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_search_rows1.json"
+        ))
+        .expect("the recorded search");
+        let text = |value: &serde_json::Value, at: &str| {
+            value
+                .pointer(at)
+                .and_then(serde_json::Value::as_str)
+                .expect("a recorded string")
+                .to_owned()
+        };
+        let package = recorded
+            .pointer("/result/results/0")
+            .expect("a recorded dataset")
+            .clone();
+        let name = text(&package, "/name");
+        let uuid = text(&package, "/id");
+        let resource = package
+            .pointer("/resources/0")
+            .expect("a recorded resource")
+            .clone();
+        let resource_id = text(&resource, "/id");
+        let page = format!("https://catalog.data.gov.tn/dataset/{name}");
+
+        // Search: two datasets, two pages.
+        let mut second = package.clone();
+        *second.pointer_mut("/name").expect("a name") = serde_json::json!("a-second-dataset");
+        *second.pointer_mut("/id").expect("an id") =
+            serde_json::json!("00000000-0000-4000-8000-000000000002");
+        let two = serde_json::json!({
+            "success": true,
+            "result": { "count": 2, "results": [package.clone(), second] },
+        });
+        let server = server_answering(two.to_string()).await;
+        let Json(found) = server
+            .search_tunisian_open_data(Parameters(
+                serde_json::from_value(serde_json::json!({ "query": "x" })).expect("args"),
+            ))
+            .await
+            .expect("search answers");
+        let pages: Vec<&str> = found
+            .data
+            .datasets
+            .iter()
+            .map(|d| d.page_url.as_str())
+            .collect();
+        assert_eq!(
+            pages,
+            [
+                page.as_str(),
+                "https://catalog.data.gov.tn/dataset/a-second-dataset"
+            ]
+        );
+        let Json(hits) = server
+            .search(Parameters(DeepSearchArgs {
+                query: "x".to_owned(),
+            }))
+            .await
+            .expect("deep search answers");
+        let cited: Vec<Option<&str>> = hits.results.iter().map(|h| h.url.as_deref()).collect();
+        assert_eq!(
+            cited,
+            [
+                Some(page.as_str()),
+                Some("https://catalog.data.gov.tn/dataset/a-second-dataset")
+            ],
+            "each hit cites its own dataset"
+        );
+
+        // One dataset: its page, the call that returned it, and each resource's page.
+        let server =
+            server_answering(serde_json::json!({ "success": true, "result": package }).to_string())
+                .await;
+        let Json(detail) = server
+            .get_dataset_metadata(Parameters(
+                serde_json::from_value(serde_json::json!({ "dataset": name })).expect("args"),
+            ))
+            .await
+            .expect("metadata answers");
+        assert_eq!(detail.data.page_url, page);
+        assert_eq!(
+            detail.source.url.as_deref(),
+            Some(
+                format!("https://catalog.data.gov.tn/api/3/action/package_show?id={uuid}").as_str()
+            )
+        );
+        for summary in &detail.data.resources {
+            assert_eq!(
+                summary.page_url.as_deref(),
+                Some(format!("{page}/resource/{}", summary.id).as_str())
+            );
+        }
+        let id = tn_mcp_common::DocumentId::new(
+            "data-gov-tn",
+            tn_mcp_common::DocumentKind::Dataset,
+            &uuid,
+        )
+        .expect("an id");
+        let Json(document) = server
+            .fetch(Parameters(DeepFetchArgs { id: id.to_string() }))
+            .await
+            .expect("fetch answers");
+        assert_eq!(document.url.as_deref(), Some(page.as_str()));
+
+        // One resource: the call that returned it, and its page under its dataset.
+        let server = server_answering(
+            serde_json::json!({ "success": true, "result": resource }).to_string(),
+        )
+        .await;
+        let Json(schema) = server
+            .get_resource_schema(Parameters(
+                serde_json::from_value(serde_json::json!({ "resource_id": resource_id }))
+                    .expect("args"),
+            ))
+            .await
+            .expect("schema answers");
+        assert_eq!(
+            schema.source.url.as_deref(),
+            Some(
+                format!("https://catalog.data.gov.tn/api/3/action/resource_show?id={resource_id}")
+                    .as_str()
+            )
+        );
+        assert_eq!(
+            schema.data.resource.page_url.as_deref(),
+            Some(
+                format!("https://catalog.data.gov.tn/dataset/{uuid}/resource/{resource_id}")
+                    .as_str()
+            ),
+            "resource_show names the parent by id"
+        );
+
+        // Rows: the DataStore call that returned them.
+        let rows = serde_json::json!({
+            "success": true,
+            "result": {
+                "resource_id": resource_id,
+                "fields": [{ "id": "_id", "type": "int" }, { "id": "a", "type": "text" }],
+                "records": [{ "_id": 1, "a": "x" }],
+                "total": 1,
+            },
+        });
+        let server = server_answering(rows.to_string()).await;
+        let Json(table) = server
+            .query_tabular_dataset(Parameters(
+                serde_json::from_value(serde_json::json!({ "resource_id": resource_id }))
+                    .expect("args"),
+            ))
+            .await
+            .expect("rows answer");
+        assert_eq!(
+            table.source.url.as_deref(),
+            Some(
+                format!(
+                    "https://catalog.data.gov.tn/api/3/action/datastore_search?resource_id={resource_id}"
+                )
+                .as_str()
+            )
+        );
+    }
+
+    /// A page URL is the portal's base and percent-encoded segments: an identifier
+    /// cannot add a path, a query or a fragment of its own.
+    #[test]
+    fn a_citation_cannot_be_steered_by_its_identifier() {
+        let profile = &PortalProfile::of(PortalId::DataGovTn);
+        assert_eq!(
+            catalog::dataset_page(profile, "a/../b?x=1#y"),
+            "https://catalog.data.gov.tn/dataset/a%2F..%2Fb%3Fx=1%23y"
+        );
+        assert_eq!(
+            catalog::record_call(profile, "package_show", "id", "a&key=secret"),
+            "https://catalog.data.gov.tn/api/3/action/package_show?id=a%26key%3Dsecret"
         );
     }
 

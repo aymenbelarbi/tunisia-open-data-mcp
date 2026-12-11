@@ -1083,7 +1083,9 @@ impl InsMcpServer {
         ),
         description = "Read one cube returned by `search`: what it measures and the dimensions it is \
             indexed by. Takes an `id` from a `search` result, copied exactly — cube ids are \
-            case-sensitive. Use `get_ins_observations` to read the values themselves."
+            case-sensitive. Use `get_ins_observations` to read the values themselves. INS has no \
+            page per cube that this server could verify, so neither result carries a `url`: cite \
+            the cube id, as the document's last line does."
     )]
     pub async fn fetch(
         &self,
@@ -1124,6 +1126,14 @@ impl InsMcpServer {
             }
         }
 
+        // No `url`: INS publishes no page per cube that could be verified (TOOL-07), and a
+        // citation that names the portal and not the cube is what this replaced elsewhere.
+        // The cube id is the citation, so the text says so.
+        text.push_str(&format!(
+            "\n\nCite as: National Institute of Statistics (INS), cube `{}`, \
+             http://dataportal.ins.tn.",
+            detail.data.id
+        ));
         Ok(Json(tn_mcp_common::FetchedDocument {
             id: id.to_string(),
             title: detail.data.name.clone(),

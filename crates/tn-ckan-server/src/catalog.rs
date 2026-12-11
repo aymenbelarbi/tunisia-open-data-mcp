@@ -156,6 +156,8 @@ pub struct DatasetSummary {
     pub name: String,
     /// CKAN UUID.
     pub id: String,
+    /// The dataset's page on its portal, for a person to read and for a citation.
+    pub page_url: String,
     /// Title, usually French.
     pub title: String,
     /// Arabic title, when present.
@@ -422,7 +424,7 @@ async fn resolve_format(
 ///
 /// The sanitiser is shared across the whole page rather than built per package:
 /// one dirty field anywhere in fifty results is enough to raise the caveat.
-fn summarise(package: &Package, clean: &mut Sanitiser) -> DatasetSummary {
+fn summarise(package: &Package, profile: &PortalProfile, clean: &mut Sanitiser) -> DatasetSummary {
     let mut formats: Vec<String> = package
         .resources
         .iter()
@@ -433,11 +435,13 @@ fn summarise(package: &Package, clean: &mut Sanitiser) -> DatasetSummary {
     formats.sort_unstable();
     formats.dedup();
 
+    // `name` and `id` are identifiers the caller passes back to `get_dataset_metadata`:
+    // cleaned only of what no real identifier contains, so a real one is unchanged and a
+    // forged one loses what it hid (SEC-10).
+    let name = clean.identifier(&package.name);
     DatasetSummary {
-        // `name` and `id` are identifiers the caller passes back to
-        // `get_dataset_metadata`: cleaned only of what no real identifier contains,
-        // so a real one is unchanged and a forged one loses what it hid (SEC-10).
-        name: clean.identifier(&package.name),
+        page_url: dataset_page(profile, &name),
+        name,
         id: clean.identifier(&package.id),
         title: clean.text(&package.title),
         // The Arabic fields matter most here, not least: a right-to-left
@@ -515,7 +519,7 @@ pub async fn search(
     let mut datasets: Vec<DatasetSummary> = result
         .results
         .iter()
-        .map(|p| summarise(p, &mut clean))
+        .map(|p| summarise(p, profile, &mut clean))
         .collect();
 
     // `datastore_active` lives on the resource and is not indexed, so this can
@@ -596,6 +600,59 @@ pub(crate) fn action_url(profile: &PortalProfile, action: &str) -> String {
     url::Url::parse(&raw).map_or(raw, |u| redact_url(&u))
 }
 
+/// The API call that returned one record, with the parameter naming it:
+/// `…/api/3/action/package_show?id=<uuid>` (TOOL-07).
+///
+/// [`action_url`] passes through [`redact_url`], which drops the whole query string,
+/// because a URL it is handed could carry a key anywhere a deployment accepts one. That
+/// left every citation the same bare endpoint, which CKAN answers with an error. This
+/// one is built, not filtered: the portal's base, the action, and one parameter whose
+/// value this server already holds, encoded. Nothing else can reach the query string.
+pub(crate) fn record_call(
+    profile: &PortalProfile,
+    action: &str,
+    parameter: &str,
+    value: &str,
+) -> String {
+    let bare = action_url(profile, action);
+    match url::Url::parse(&bare) {
+        Ok(mut url) => {
+            url.query_pairs_mut().append_pair(parameter, value);
+            url.to_string()
+        }
+        Err(_) => bare,
+    }
+}
+
+/// Where a person reads a dataset on its portal: `{base}/dataset/{name}` (TOOL-07).
+///
+/// Checked on 2026-12-11 on the three portals that answered: the page answers 200 by
+/// name, and by UUID redirects there.
+pub(crate) fn dataset_page(profile: &PortalProfile, dataset: &str) -> String {
+    page(profile, &["dataset", dataset])
+}
+
+/// Where a person reads one resource: `{base}/dataset/{dataset}/resource/{id}`.
+///
+/// Checked on 2026-12-11 with each answering portal's first dataset: 200 on all three.
+pub(crate) fn resource_page(profile: &PortalProfile, dataset: &str, resource: &str) -> String {
+    page(profile, &["dataset", dataset, "resource", resource])
+}
+
+/// `segments` under the portal's base, each percent-encoded, so an identifier cannot
+/// add a path, a query or a fragment of its own.
+fn page(profile: &PortalProfile, segments: &[&str]) -> String {
+    match url::Url::parse(profile.base_url) {
+        Ok(mut url) => {
+            if let Ok(mut path) = url.path_segments_mut() {
+                path.pop_if_empty().extend(segments);
+            }
+            url.to_string()
+        }
+        Err(_) => format!("{}/{}", profile.base_url, segments.join("/")),
+    }
+}
+
 /// A resource, with the answer to "how do I read this?".
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct ResourceSummary {
@@ -614,6 +671,10 @@ pub struct ResourceSummary {
     pub size_bytes: Option<u64>,
     /// Download URL.
     pub url: String,
+    /// The resource's page on its portal, for a person to read and for a citation.
+    /// Absent only when the portal did not say which dataset holds the resource.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub page_url: Option<String>,
     /// Which tool to use on this resource next.
     pub access: String,
 }
@@ -777,12 +838,25 @@ pub(crate) fn link(raw: &str, clean: &mut Sanitiser) -> String {
     }
 }
 
-/// Summarise a resource.
-pub(crate) fn summarise_resource(resource: &Resource, clean: &mut Sanitiser) -> ResourceSummary {
+/// Summarise a resource of `dataset` (its name or id) on `profile`'s portal.
+///
+/// `dataset` is the parent when the caller already has it — `package_show` lists
+/// resources without one — and otherwise the resource's own `package_id`.
+pub(crate) fn summarise_resource(
+    resource: &Resource,
+    dataset: Option<&str>,
+    profile: &PortalProfile,
+    clean: &mut Sanitiser,
+) -> ResourceSummary {
+    // An identifier the caller passes back: cleaned only of what no real UUID contains,
+    // so a real one works and a forged one loses what it hid.
+    let id = clean.identifier(&resource.id);
+    let parent = dataset
+        .map(str::to_owned)
+        .or_else(|| resource.package_id.as_deref().map(|p| clean.identifier(p)));
     ResourceSummary {
-        // An identifier the caller passes back: cleaned only of what no real UUID
-        // contains, so a real one works and a forged one loses what it hid.
-        id: clean.identifier(&resource.id),
+        page_url: parent.map(|p| resource_page(profile, &p, &id)),
+        id,
         name: clean.optional(resource.name.as_deref()),
         format: resource
             .format
@@ -1232,7 +1306,12 @@ mod tests {
             created: None,
             extra: Default::default(),
         };
-        let summary = summarise_resource(&resource, &mut Sanitiser::default());
+        let summary = summarise_resource(
+            &resource,
+            None,
+            &PortalProfile::of(PortalId::DataGovTn),
+            &mut Sanitiser::default(),
+        );
         assert_eq!(summary.format.as_deref(), Some("CSV"));
     }
 
