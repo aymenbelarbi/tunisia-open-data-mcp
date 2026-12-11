@@ -235,7 +235,7 @@ Each tool must expose JSON Schema input/output definitions, stable names, and de
 - `tn-ckan-client`
 - `tn-mcp-common`
 - `tn-http` (owns the pinned TLS intermediate, retry/backoff, rate limiting)
-- `tabular` (XLSX/CSV reading for the ~92% of resources not in DataStore)
+- `tabular` (XLSX/CSV reading for the ~96% of resources not in DataStore)
 - `cache`
 - `client`
 - `tools/*`

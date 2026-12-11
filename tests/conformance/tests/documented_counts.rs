@@ -1412,6 +1412,7 @@ fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
     const RECORDS_THE_CORRECTION: &[&str] = &[
         "CHANGELOG.md",
         "REVERIFY-2026-08-17.md",
+        "AUDIT-2026-11-27.md",
         "documented_counts.rs",
     ];
     /// A superseded **number**, and what replaced it.
@@ -1442,6 +1443,12 @@ fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
         (
             "1,251 lines across 24 governorates",
             "the collective-taxi dataset covers 19 governorates; 24 is Tunisia's total",
+        ),
+        (
+            "92%",
+            "3.7% of the national catalog's resources are DataStore-queryable (192 of 5,157, \
+             2026-08-17), so the rest is about 96%; 92% was the complement of the superseded \
+             7.5% sample (DOC-10)",
         ),
     ];
 

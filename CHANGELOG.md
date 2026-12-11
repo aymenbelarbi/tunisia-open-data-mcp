@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Fixed — the flagship example matches what ships (DOC-10, M12 #74)
+
+`examples/prompts/flagship-path.md`, linked from the README as the place to start, said
+PDFs are "refused rather than guessed at", though `read_pdf_resource` has read them since
+2026-08-20. It said a DataStore-only server would miss "the other 92%", the complement of
+a 7.5% sample superseded in August; against the 3.7% counted on every resource, it is
+96%. And it named two non-CKAN servers, when three ship.
+
+- **The example now** reads a PDF page by page with `next_page`, says a scan is refused
+  with the reason, gives 96%, tells the reader to search in French or Arabic, and adds
+  the interior server: `get_administrative_divisions` and `search_interior_datasets`.
+- **The same `~92%`** was in `tn-tabular`'s crate description, and from there in
+  `repo-architecture.md`, and in `RUST-SHARED-CRATES.md` and the MCP-01 spec. All say
+  96% now.
+- **`documented_counts.rs` refuses `92%`** anywhere but the records of the correction,
+  the audit among them. Proved by putting it back in the example.
+
 ### Added — an answer from a pinned resource map says when the map was last checked (TOOL-26, M12 #74)
 
 `find_cultural_sites`, `find_cultural_events` and `find_transport_stops` read resources

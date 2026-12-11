@@ -4,9 +4,10 @@ Find a dataset, discover it is not DataStore-queryable, read the spreadsheet
 anyway.
 
 This is the sequence most questions about Tunisian open data actually take,
-because **only 3.7% of the national catalog is loaded into CKAN's
-DataStore**. A server that stopped at the DataStore would answer "no data" for
-the other 92% — while the data sat in a spreadsheet on the same portal.
+because **only 3.7% of the national catalog's resources were loaded into CKAN's
+DataStore** when every one was counted on 2026-08-17 (192 of 5,157). A server that
+stopped at the DataStore would answer "no data" for the other 96% — while the data
+sat in a spreadsheet on the same portal.
 
 Type these into any client with the server installed. Nothing here is
 copy-pasted JSON; these are prompts.
@@ -35,8 +36,10 @@ Two things worth noticing in the answer:
 > results can I actually query?
 
 Calls `search_tunisian_open_data`. Each result reports how many of its resources
-are DataStore-queryable, which is what decides the next step. Free text matches
-French *and* Arabic — titles exist as both `title` and `title_ar`.
+are DataStore-queryable, which is what decides the next step, and which portal holds
+it. Free text matches French *and* Arabic — titles exist as both `title` and
+`title_ar` — and nothing else: the server tells your assistant to search `eau`, not
+`water`, which on 2026-12-11 found no dataset at all.
 
 If you want to browse rather than search, ask for themes first:
 
@@ -82,13 +85,20 @@ Watch for the caveats in the result:
 - **`plaintext_transport`** — that portal is HTTP-only.
 - **`stale`** — served from cache while a refresh failed, with the age.
 
-PDF and other non-tabular formats are refused rather than guessed at.
+A PDF is read too:
+
+> What does that annual report say about irrigation?
+
+Calls `read_pdf_resource`, which returns the text page by page, ten pages at a time,
+with `next_page` to read on through a long report. A scanned PDF has no text to return,
+and the answer says so rather than coming back empty; reading it would need OCR, which
+this server does not do. Other formats are refused with the reason.
 
 ---
 
 ## Beyond CKAN
 
-Two sources are not CKAN portals at all and have their own binaries.
+Three sources are not CKAN portals at all and have their own binaries.
 
 **Statistics** (`tn-ins-mcp`):
 
@@ -118,6 +128,18 @@ Calls `list_environment_inventories` — seven spreadsheets, one per agency
 API. If that page stops listing seven workbooks you get an **error**, not an
 empty list: zero workbooks means the markup changed, not that seven agencies
 withdrew their data on the same day.
+
+**Interior** (`tn-interieur-mcp`):
+
+> How many delegations does each governorate have, and where are the ministry's
+> road-safety datasets?
+
+Calls `get_administrative_divisions`, then `search_interior_datasets`. The ministry
+publishes HTML pages with no API, so these are parsed from the site. Its own datasets
+disagree about the delegation count, 264 against 274, and the answer gives both rather
+than choosing. Search works in French or Arabic — `sécurité routière` or
+`السلامة المرورية`. Most of the catalogue was published between 2013 and 2015, and
+the answers give the years each dataset covers.
 
 ## What the answers always carry
 
