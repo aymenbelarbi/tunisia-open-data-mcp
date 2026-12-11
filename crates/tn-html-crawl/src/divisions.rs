@@ -578,13 +578,18 @@ fn key_of(name: &str) -> String {
 /// coordinates dataset, and a likely first query — found nothing at all.
 #[must_use]
 pub fn names_governorate(row: &Governorate, query: &str) -> bool {
+    let spellings = || std::iter::once(&row.name).chain(row.also_spelled.iter());
+    // In any script or spelling the shared table knows: `صفاقس` names Sfax, which this
+    // key — ASCII letters only — reduces to nothing (TOOL-17).
+    if let Some(asked) = tn_mcp_common::governorate(query) {
+        return spellings().any(|spelling| tn_mcp_common::governorate(spelling) == Some(asked))
+            || spellings().any(|spelling| key_of(spelling) == key_of(asked.french));
+    }
     let needle = key_of(query);
     if needle.is_empty() {
         return false;
     }
-    std::iter::once(&row.name)
-        .chain(row.also_spelled.iter())
-        .any(|spelling| key_of(spelling).contains(&needle))
+    spellings().any(|spelling| key_of(spelling).contains(&needle))
 }
 
 /// The one data table a division dataset publishes.
@@ -785,6 +790,31 @@ mod tests {
     /// folding at all. The counterfactual is now computed here from the same
     /// recorded pages, so the claim fails with the real numbers rather than
     /// being believed.
+    /// Every governorate is found by its Arabic name, and only that one (TOOL-17). The
+    /// key this module joins on keeps ASCII letters only, so an Arabic query reduced to
+    /// nothing and matched no row at all.
+    #[test]
+    fn every_governorate_is_found_by_its_arabic_name() {
+        let divisions = built();
+        for governorate in &tn_mcp_common::GOVERNORATES {
+            let found: Vec<&str> = divisions
+                .governorates
+                .iter()
+                .filter(|row| names_governorate(row, governorate.arabic))
+                .map(|row| row.name.as_str())
+                .collect();
+            let [only] = found.as_slice() else {
+                panic!("{} found {found:?}", governorate.arabic);
+            };
+            assert_eq!(
+                tn_mcp_common::governorate(only),
+                Some(governorate),
+                "{} found {only}",
+                governorate.arabic
+            );
+        }
+    }
+
     #[test]
     fn a_governorate_is_found_under_every_spelling_the_portal_uses() {
         let divisions = built();

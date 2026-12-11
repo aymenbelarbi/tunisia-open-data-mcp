@@ -69,7 +69,7 @@ pub fn text_caveats(clean: &tn_mcp_security::Sanitiser) -> Vec<crate::Caveat> {
     caveats
 }
 
-/// Lowercase, strip accents, repair CP850 mojibake, and trim.
+/// Lowercase, strip accents, repair CP850 mojibake, unify Arabic spelling, and trim.
 ///
 /// For comparison only — never for display. The result is not the text the
 /// portal published and must not be returned as if it were.
@@ -88,7 +88,23 @@ pub fn text_caveats(clean: &tn_mcp_security::Sanitiser) -> Vec<crate::Caveat> {
 /// iterator because some characters lowercase to several — none here do, but
 /// taking the whole iterator is correct rather than merely adequate.
 ///
-/// Arabic is left alone: it has no case, and its names are matched whole.
+/// # Arabic
+///
+/// Arabic has no case, but it has spelling variance a reader does not see and a byte
+/// comparison does (TOOL-17). The same governorate is written `أريانة` and `اريانة`, a
+/// word may carry its vowel marks or not, and a title may be stretched with tatweel. So:
+///
+/// - vowel marks (U+064B–U+065F), the superscript alef (U+0670) and tatweel (U+0640)
+///   are dropped;
+/// - `أ` `إ` `آ` `ٱ` become `ا`; `ة` becomes `ه`; `ى` and `ئ` become `ي`; `ؤ` becomes `و`;
+///   the Persian `ی` and `ک`, which Arabic text typed on another keyboard carries, become
+///   `ي` and `ك`;
+/// - Arabic-Indic digits, both sets, become ASCII digits.
+///
+/// And the French ligatures `œ` and `æ` become `oe` and `ae`, so `cœur` meets `coeur`.
+///
+/// None of this is a spelling correction; it is the variance a French or Arabic reader
+/// would not call a different word. Both sides of a comparison go through it.
 ///
 /// # Examples
 ///
@@ -109,13 +125,20 @@ pub fn text_caveats(clean: &tn_mcp_security::Sanitiser) -> Vec<crate::Caveat> {
 ///
 /// // And padding, which the INS portal's element names arrive with.
 /// assert_eq!(fold("  Population  "), "population");
+///
+/// // Arabic spelling variance: hamza on the alef, vowel marks, tatweel.
+/// assert_eq!(fold("أريانة"), fold("اريانة"));
+/// assert_eq!(fold("مَدِينَة"), fold("مدينة"));
+/// assert_eq!(fold("تــونس"), fold("تونس"));
+/// // Ligatures and Arabic-Indic digits.
+/// assert_eq!(fold("Cœur"), "coeur");
+/// assert_eq!(fold("٢٠٢٤"), "2024");
 /// ```
 #[must_use]
 pub fn fold(text: &str) -> String {
-    text.trim()
-        .chars()
-        .flat_map(char::to_lowercase)
-        .map(|c| match c {
+    let mut out = String::with_capacity(text.len());
+    for c in text.trim().chars().flat_map(char::to_lowercase) {
+        let mapped = match c {
             'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
             'é' | 'è' | 'ê' | 'ë' => 'e',
             'í' | 'ì' | 'î' | 'ï' => 'i',
@@ -127,9 +150,34 @@ pub fn fold(text: &str) -> String {
             // CP850 bytes that leaked in when a spreadsheet was exported
             // without a codepage. `\x82` is `é`, `\x8a` is `è`.
             '\u{82}' | '\u{8a}' => 'e',
+            'œ' => {
+                out.push_str("oe");
+                continue;
+            }
+            'æ' => {
+                out.push_str("ae");
+                continue;
+            }
+            // Arabic vowel marks, the superscript alef and tatweel carry no letter.
+            '\u{064B}'..='\u{065F}' | '\u{0670}' | '\u{0640}' => continue,
+            'أ' | 'إ' | 'آ' | 'ٱ' => 'ا',
+            'ة' => 'ه',
+            'ى' | 'ئ' | 'ی' => 'ي',
+            'ؤ' => 'و',
+            'ک' => 'ك',
+            // Arabic-Indic and Extended Arabic-Indic digits.
+            '\u{0660}'..='\u{0669}' => digit(c, '\u{0660}'),
+            '\u{06F0}'..='\u{06F9}' => digit(c, '\u{06F0}'),
             other => other,
-        })
-        .collect()
+        };
+        out.push(mapped);
+    }
+    out
+}
+
+/// The ASCII digit at `c`'s distance from `zero`, which callers keep within 0–9.
+fn digit(c: char, zero: char) -> char {
+    char::from_digit(u32::from(c).saturating_sub(u32::from(zero)), 10).unwrap_or(c)
 }
 
 #[cfg(test)]
@@ -195,19 +243,42 @@ mod tests {
     fn folding_is_idempotent() {
         // It is applied to both sides of a comparison, sometimes to a value
         // that has already been through it. A second pass must change nothing.
-        for input in ["Précipitation", "  Òasis ", "Pr\u{82}cipitation", "SFAX"] {
+        for input in [
+            "Précipitation",
+            "  Òasis ",
+            "Pr\u{82}cipitation",
+            "SFAX",
+            "أريانة",
+            "مَدِينَة",
+            "Cœur",
+            "٢٠٢٤",
+        ] {
             let once = fold(input);
             assert_eq!(fold(&once), once, "folding {input:?} twice changed it");
         }
     }
 
     #[test]
-    fn arabic_is_left_alone() {
-        // Half this family's data is Arabic, and none of these rules apply to
-        // it. Mapping anything there would silently break matching on the
-        // script that has no accents to strip.
-        let arabic = "تونس";
-        assert_eq!(fold(arabic), arabic);
+    fn arabic_letters_are_kept_and_only_their_variance_unified() {
+        // A plain word is unchanged: nothing here maps one Arabic letter onto a
+        // different one a reader would call another word.
+        for word in ["تونس", "صفاقس", "قابس", "مدنين"] {
+            assert_eq!(fold(word), word);
+        }
+        // Spelling variance a reader does not see (TOOL-17).
+        assert_eq!(fold("أريانة"), fold("اريانة"));
+        assert_eq!(fold("أريانة"), fold("اريانه"));
+        assert_eq!(fold("إحصاء"), fold("احصاء"));
+        assert_eq!(fold("مَدِينَة"), fold("مدينة"));
+        assert_eq!(fold("تــونس"), "تونس");
+        assert_eq!(fold("مستشفى"), fold("مستشفي"));
+        assert_eq!(fold("رئيس"), fold("رييس"));
+        assert_eq!(fold("مؤسسة"), fold("موسسة"));
+        assert_eq!(fold("سنة ٢٠٢٤"), "سنه 2024");
+        assert_eq!(fold("۱۴۰۲"), "1402");
+        // And the French ligatures.
+        assert_eq!(fold("Cœur"), "coeur");
+        assert_eq!(fold("ÆQUO"), "aequo");
     }
 
     #[test]

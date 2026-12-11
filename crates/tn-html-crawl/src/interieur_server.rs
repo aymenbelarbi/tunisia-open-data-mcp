@@ -81,8 +81,8 @@ const SEARCH_ROWS: Window = Window::new(25, 200);
 /// Arguments to `get_administrative_divisions`.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DivisionArgs {
-    /// One governorate, matched without accents or the definite article. Omit
-    /// for all 24.
+    /// One governorate, in French or Arabic (`Sfax` or `صفاقس`), matched without accents
+    /// or the definite article. Omit for all 24.
     pub governorate: Option<String>,
     /// Include each governorate's delegation names. Defaults to true.
     ///
@@ -995,7 +995,7 @@ impl InterieurMcpServer {
             )
             .suggesting(format!(
                 "The republic has 24: {}. Accents and the definite article are ignored, so \
-                 `kef` finds `ElKef`.",
+                 `kef` finds `ElKef`, and each can be named in Arabic.",
                 known.join(", ")
             )));
         }

@@ -89,7 +89,7 @@
       "additionalProperties": false,
       "properties": {
         "governorate": {
-          "description": "One governorate, matched without accents or the definite article. Omit\nfor all 24.",
+          "description": "One governorate, in French or Arabic (`Sfax` or `صفاقس`), matched without accents\nor the definite article. Omit for all 24.",
           "type": [
             "string",
             "null"

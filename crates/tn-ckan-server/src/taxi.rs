@@ -83,7 +83,9 @@ pub struct TaxiArgs {
     #[serde(default)]
     pub query: Option<String>,
 
-    /// Governorate to restrict to, e.g. `Sfax`. Substring, case-insensitive.
+    /// Governorate to restrict to, e.g. `Sfax` or `صفاقس`: French, Arabic or a common
+    /// Latin spelling. Anything that is not a governorate's name is matched as a
+    /// substring, case-insensitively.
     ///
     /// Taken from the resource title, not from the rows: the data itself does
     /// not name its governorate.
@@ -195,7 +197,9 @@ pub(crate) fn keeps(line: &TaxiLine, query: Option<&str>, governorate: Option<&s
         let Some(actual) = &line.governorate else {
             return false;
         };
-        if !fold(actual).contains(&fold(needle)) {
+        // The resource titles name governorates in French; a caller may write Arabic
+        // or a Latin spelling of it. `صفاقس` reaches `Sfax` (TOOL-17).
+        if !tn_mcp_common::same_place(actual, needle) {
             return false;
         }
     }
@@ -241,7 +245,7 @@ pub async fn find_lines(
             args.governorate.as_deref().is_none_or(|needle| {
                 governorate
                     .as_ref()
-                    .is_some_and(|g| fold(g).contains(&fold(needle)))
+                    .is_some_and(|g| tn_mcp_common::same_place(g, needle))
             })
         })
         .collect();
@@ -452,6 +456,46 @@ mod tests {
         let unknown = line("quelque part", None);
         assert!(!keeps(&unknown, None, Some("Sfax")));
         assert!(keeps(&unknown, None, None), "unfiltered, it still counts");
+    }
+
+    /// The titles name governorates in French; a caller may not (TOOL-17).
+    #[test]
+    fn a_governorate_filter_matches_in_either_script() {
+        let sfax = line("LIGNE : SFAX-SAKIET EZZIT", Some("Sfax"));
+        for asked in ["Sfax", "sfax", "صفاقس", "Safaqis"] {
+            assert!(keeps(&sfax, None, Some(asked)), "{asked}");
+        }
+        assert!(!keeps(&sfax, None, Some("سوسة")));
+        let kef = line("LIGNE : KEF-DAHMANI", Some("Kef"));
+        for asked in ["الكاف", "Le Kef", "El Kef", "kef"] {
+            assert!(keeps(&kef, None, Some(asked)), "{asked}");
+        }
+    }
+
+    /// Every governorate a recorded resource title names is one the shared table knows,
+    /// so an Arabic filter reaches it. A title spelling the table lacked would leave
+    /// that governorate reachable in French only.
+    #[test]
+    fn every_recorded_title_names_a_governorate_the_table_knows() {
+        let survey: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../fixtures/ckan/transport_taxi_schemas.json"
+        ))
+        .expect("survey fixture");
+        let titles: Vec<&str> = survey
+            .get("resources")
+            .and_then(serde_json::Value::as_array)
+            .expect("resources")
+            .iter()
+            .filter_map(|r| r.get("name").and_then(serde_json::Value::as_str))
+            .collect();
+        let parsed: Vec<String> = titles.iter().filter_map(|t| governorate_of(t)).collect();
+        assert!(parsed.len() >= 19, "{parsed:?}");
+        for name in &parsed {
+            let known = tn_mcp_common::governorate(name)
+                .unwrap_or_else(|| panic!("`{name}` is not in the governorate table"));
+            let line = line("x", Some(name));
+            assert!(keeps(&line, None, Some(known.arabic)), "{name}");
+        }
     }
 
     #[test]

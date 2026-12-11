@@ -69,6 +69,7 @@ pub mod progress;
 pub mod surface;
 
 mod envelope;
+mod governorates;
 mod identity;
 mod text;
 mod window;
@@ -79,6 +80,7 @@ pub use envelope::{Caveat, Provenance, ResultEnvelope, truncate};
 pub use error::{
     ERROR_META_KEY, ToolErrorKind, ToolFailure, cache_key, describe_with_causes, failure_payload,
 };
+pub use governorates::{GOVERNORATES, Governorate, governorate, same_place};
 pub use id::{DocumentId, DocumentKind};
 pub use identity::ServerIdentity;
 pub use instrument::{Pacing, TOOL_DEADLINE, dispatch, dispatch_paced, dispatch_within};

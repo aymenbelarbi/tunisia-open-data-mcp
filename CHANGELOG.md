@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+### Fixed — Arabic and French names of a place reach the same data (TOOL-17, M12 #74)
+
+Arabic was compared byte for byte: `أريانة` did not match `اريانة`, and a word with its
+vowel marks did not match the same word without them. Nothing bridged scripts, so
+`find_taxi_lines(governorate="صفاقس")` found nothing, though the Sfax lines are there
+under `Sfax`, and `get_administrative_divisions` reduced any Arabic name to nothing and
+matched no governorate.
+
+- **`fold` unifies Arabic spelling variance**: vowel marks, the superscript alef and
+  tatweel are dropped; `أ إ آ ٱ` become `ا`, `ة` becomes `ه`, `ى ئ` become `ي`, `ؤ`
+  becomes `و`; Persian `ی ک` and both sets of Arabic-Indic digits are mapped. And the
+  ligatures `œ` and `æ` become `oe` and `ae`. Every in-memory matcher already folds both
+  sides, so all of them gain it.
+- **A table of the 24 governorates** in `tn-mcp-common`, with French and Arabic names,
+  common Latin spellings, and the national catalogue's own spellings. `find_taxi_lines`
+  and `get_administrative_divisions` take a governorate in either script.
+- **The place filter finds what it was missing.** `spatial_name` is matched exactly by the
+  portal, and on 2026-12-11 seven governorates were filed under spellings their French
+  names did not match: `Bizert`, `Beja`, `Kef`, `Sidi bouzid`, `Gabes`, `Mednine`,
+  `Kbelli`. A governorate is now sent as one OR group of its French and Arabic names and
+  those spellings, and a live run finds 23 of 24 under either script (Kasserine has no
+  dataset). The field's description, which said its values were Arabic, now says what
+  they are.
+- **The national catalogue sits behind a web firewall.** It answered
+  `spatial_geoName:("Sfax" OR "Safaqis")` with HTTP 500 and a "Web Page Blocked" page,
+  where each name alone, and the same two names in the other order, passed. So the group
+  carries only the names a dataset can be filed under, never a transliteration, and
+  `a_governorate_is_found_under_every_name_it_goes_by` runs all 24 groups against the
+  portal. The client still reports such a block as the portal being unavailable; that is
+  the next fix.
+- **Held by** tests for every folded variant, the taxi filter in both scripts, every
+  recorded taxi title resolving to a known governorate, each governorate found by its
+  Arabic name in the recorded divisions, and the exact filter sent for Kébili; each
+  proved by restoring the old code.
+
 ### Fixed — a citation names the record, not the portal (TOOL-07, M12 #74)
 
 Every CKAN dataset, resource and row query cited the bare Action endpoint —

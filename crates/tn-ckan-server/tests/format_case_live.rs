@@ -244,3 +244,54 @@ async fn a_publisher_filter_returns_that_publisher_only() {
         "a dataset from another publisher came back under `organization: {organization}`"
     );
 }
+
+/// A governorate is found under any of its names, though the place filter is matched
+/// byte for byte and each publisher spells it their own way (TOOL-17).
+///
+/// On 2026-12-11 the national catalog's one Kébili dataset was filed as `Kbelli`, so
+/// `spatial_name: "Kébili"` matched nothing, and `sfax` matched nothing while `Sfax`
+/// matched one. Now French, Arabic and a lowercase spelling all find what the
+/// publisher's own spelling finds.
+#[tokio::test]
+#[ignore = "reaches catalog.data.gov.tn; run deliberately"]
+async fn a_governorate_is_found_under_every_name_it_goes_by() {
+    let Some(client) = common::client(PortalId::DataGovTn).await else {
+        return;
+    };
+    let profile = tn_ckan_server::PortalProfile::of(PortalId::DataGovTn);
+    let count = |place: &str| {
+        let client = &client;
+        let profile = &profile;
+        let args = SearchArgs {
+            spatial_name: Some(place.to_owned()),
+            ..SearchArgs::default()
+        };
+        async move {
+            tn_ckan_server::search_datasets(client, profile, &args)
+                .await
+                .expect("the search answers")
+                .data
+                .total_matched
+        }
+    };
+    // Every governorate: the group goes through the portal's web firewall, which
+    // blocked `("Sfax" OR "Safaqis")` on 2026-12-11, and the Arabic name finds what
+    // the French one does.
+    for governorate in &tn_mcp_common::GOVERNORATES {
+        let french = count(governorate.french).await;
+        let arabic = count(governorate.arabic).await;
+        println!("{}: {french}", governorate.french);
+        assert_eq!(
+            arabic, french,
+            "{} against {}",
+            governorate.arabic, governorate.french
+        );
+    }
+    // And the case that found nothing: Kébili's dataset, filed as `Kbelli`.
+    for asked in ["Kébili", "kebili", "قبلي"] {
+        assert!(
+            count(asked).await >= 1,
+            "`{asked}` does not find Kébili's dataset"
+        );
+    }
+}

@@ -863,13 +863,13 @@
       "readOnlyHint": true,
       "title": "Find shared-taxi lines"
     },
-    "description": "Search Tunisia's collective-taxi (louage) lines by text or governorate. Each line comes back as the portal's own free-text description, verbatim — mostly Arabic script, French on some governorates — so search in the language the file uses. There are no origin, destination or line-id fields to filter on: every resource in the dataset consumed its header row into its column name, so one free-text blob per row is all that exists, and splitting it would invent structure that cannot be checked against the source.",
+    "description": "Search Tunisia's collective-taxi (louage) lines by text or governorate. Each line comes back as the portal's own free-text description, verbatim — mostly Arabic script, French on some governorates — so search `query` in the language the file uses. `governorate` takes French or Arabic, e.g. `Sfax` or `صفاقس`. There are no origin, destination or line-id fields to filter on: every resource in the dataset consumed its header row into its column name, so one free-text blob per row is all that exists, and splitting it would invent structure that cannot be checked against the source.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "governorate": {
-          "description": "Governorate to restrict to, e.g. `Sfax`. Substring, case-insensitive.\n\nTaken from the resource title, not from the rows: the data itself does\nnot name its governorate.",
+          "description": "Governorate to restrict to, e.g. `Sfax` or `صفاقس`: French, Arabic or a common\nLatin spelling. Anything that is not a governorate's name is matched as a\nsubstring, case-insensitively.\n\nTaken from the resource title, not from the rows: the data itself does\nnot name its governorate.",
           "type": [
             "string",
             "null"
@@ -3439,7 +3439,7 @@
           ]
         },
         "spatial_name": {
-          "description": "Geographic name. **Values are in Arabic** on the national catalog, where only\n~1.8% of datasets carried the field at all in 2026-08. Coverage on the other three portals is\nunmeasured — see the caveat any filtered result carries.",
+          "description": "Geographic name, matched exactly as the publisher wrote it: mostly French in the\npublisher's own spelling on 2026-12-11 (`Mednine`, `Kbelli`), Arabic for\nnationwide scope. A governorate is matched under every name it goes by, in either\nscript. Only ~1.8% of the national catalog's datasets carried the field in 2026-08. Coverage on the other three portals is\nunmeasured — see the caveat any filtered result carries.",
           "type": [
             "string",
             "null"

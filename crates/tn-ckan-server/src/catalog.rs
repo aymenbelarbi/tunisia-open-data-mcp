@@ -32,10 +32,13 @@
 //! a sparsely-populated field. Every sparse filter therefore attaches a
 //! [`Caveat::PartialCoverage`] naming its coverage.
 //!
-//! Two related surprises from the same probe: `spatial_geoName` values are in
+//! Two related surprises from the same probe: `spatial_geoName` values were in
 //! **Arabic** (`كامل تراب الجمهورية`), and `spatial_geoLevel` values are
-//! lowercase English (`national`). A caller filtering for `"Sfax"` finds one
-//! dataset.
+//! lowercase English (`national`). A caller filtering for `"Sfax"` found one
+//! dataset. Re-read on 2026-12-11, the place names are mostly French in each
+//! publisher's own spelling (`Mednine`, `Kbelli`, `Bizert`), and Arabic for
+//! nationwide scope; the field is matched exactly, so a governorate is sent under
+//! every name it goes by (see `spatial_names`).
 //!
 //! # `national_theme` is not used
 //!
@@ -116,8 +119,10 @@ pub struct SearchArgs {
     #[serde(default)]
     pub format: Option<String>,
 
-    /// Geographic name. **Values are in Arabic** on the national catalog, where only
-    /// ~1.8% of datasets carried the field at all in 2026-08. Coverage on the other three portals is
+    /// Geographic name, matched exactly as the publisher wrote it: mostly French in the
+    /// publisher's own spelling on 2026-12-11 (`Mednine`, `Kbelli`), Arabic for
+    /// nationwide scope. A governorate is matched under every name it goes by, in either
+    /// script. Only ~1.8% of the national catalog's datasets carried the field in 2026-08. Coverage on the other three portals is
     /// unmeasured — see the caveat any filtered result carries.
     #[serde(default)]
     pub spatial_name: Option<String>,
@@ -268,7 +273,10 @@ fn build_filters(args: &SearchArgs) -> Result<(Vec<String>, Vec<Caveat>), ToolFa
     let mut sparse = |field: &str, value: &Option<String>, filters: &mut Vec<String>| {
         if let Some(value) = value {
             let cleaned = value.replace(['"', '\\'], "");
-            filters.push(format!("{field}:\"{cleaned}\""));
+            filters.push(match spatial_names(field, &cleaned) {
+                Some(names) => format!("{field}:({})", names.join(" OR ")),
+                None => format!("{field}:\"{cleaned}\""),
+            });
             let Some((_, carrying, total)) =
                 SPARSE_COVERAGE.iter().find(|(name, _, _)| *name == field)
             else {
@@ -301,6 +309,29 @@ fn build_filters(args: &SearchArgs) -> Result<(Vec<String>, Vec<Caveat>), ToolFa
     sparse("temporal_frequency", &args.temporal_frequency, &mut filters);
 
     Ok((filters, caveats))
+}
+
+/// The names a governorate is filed under, quoted, when `field` is the place name and
+/// `value` names one.
+///
+/// `spatial_geoName` is a string field, matched byte for byte: on 2026-12-11 `Sfax`
+/// matched one dataset and `sfax` none, and Kébili's dataset was found only as `Kbelli`,
+/// the publisher's spelling. So a governorate is sent under its French and Arabic names
+/// and the catalogue's own spellings ([`tn_mcp_common::Governorate::filed_as`]) as one
+/// OR group, which the portal answers as a union (TOOL-17). The caller's own spelling is
+/// not added: it names the same governorate, and a longer list only gives the portal's
+/// web firewall more to object to (see `filed_as`).
+fn spatial_names(field: &str, value: &str) -> Option<Vec<String>> {
+    if field != "spatial_geoName" {
+        return None;
+    }
+    let governorate = tn_mcp_common::governorate(value)?;
+    Some(
+        governorate
+            .filed_as()
+            .map(|name| format!("\"{}\"", name.replace(['"', '\\'], "")))
+            .collect(),
+    )
 }
 
 /// Turn a caller's format into a filter the portal will actually match.
@@ -1027,13 +1058,43 @@ mod tests {
             ..SearchArgs::default()
         };
         let (filters, caveats) = build_filters(&args).unwrap();
-        assert_eq!(filters, ["spatial_geoName:\"Sfax\""]);
+        assert_eq!(filters, ["spatial_geoName:(\"Sfax\" OR \"صفاقس\")"]);
         assert_eq!(caveats.len(), 1);
         let Caveat::PartialCoverage { detail } = &caveats[0] else {
             panic!("expected partial coverage, got {:?}", caveats[0]);
         };
         assert!(detail.contains("53 of 2897"), "{detail}");
         assert!(detail.contains("excluded, not absent"), "{detail}");
+    }
+
+    /// The place filter is matched byte for byte, and Kébili's one dataset is filed as
+    /// `Kbelli`: on 2026-12-11 `spatial_geoName:"Kébili"` matched nothing. A governorate
+    /// is sent under every name it goes by, in either script (TOOL-17).
+    #[test]
+    fn a_governorate_is_filtered_under_every_name_it_goes_by() {
+        for asked in ["Kébili", "kebili", "قبلي", "Qibili"] {
+            let args = SearchArgs {
+                spatial_name: Some(asked.to_owned()),
+                ..SearchArgs::default()
+            };
+            let (filters, _) = build_filters(&args).unwrap();
+            let [filter] = filters.as_slice() else {
+                panic!("one filter, got {filters:?}");
+            };
+            assert_eq!(
+                filter, "spatial_geoName:(\"Kébili\" OR \"قبلي\" OR \"Kbelli\")",
+                "{asked}"
+            );
+        }
+        // Anything else is sent as written, one exact phrase.
+        let args = SearchArgs {
+            spatial_name: Some("Djerba".to_owned()),
+            ..SearchArgs::default()
+        };
+        assert_eq!(
+            build_filters(&args).unwrap().0,
+            ["spatial_geoName:\"Djerba\""]
+        );
     }
 
     #[test]
