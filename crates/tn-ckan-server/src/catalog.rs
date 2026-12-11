@@ -117,18 +117,18 @@ pub struct SearchArgs {
     pub format: Option<String>,
 
     /// Geographic name. **Values are in Arabic** on the national catalog, where only
-    /// ~1.8% of datasets carry the field at all. Coverage on the other three portals is
+    /// ~1.8% of datasets carried the field at all in 2026-08. Coverage on the other three portals is
     /// unmeasured — see the caveat any filtered result carries.
     #[serde(default)]
     pub spatial_name: Option<String>,
 
     /// Geographic level, lowercase English such as `national`. Present on ~7.2% of the
-    /// national catalog's datasets; unmeasured elsewhere.
+    /// national catalog's datasets in 2026-08; unmeasured elsewhere.
     #[serde(default)]
     pub spatial_level: Option<String>,
 
     /// Update frequency, such as `monthly` or `annual`. Present on ~21.7% of the national
-    /// catalog's datasets; unmeasured elsewhere.
+    /// catalog's datasets in 2026-08; unmeasured elsewhere.
     #[serde(default)]
     pub temporal_frequency: Option<String>,
 

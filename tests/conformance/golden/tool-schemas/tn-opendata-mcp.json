@@ -83,7 +83,7 @@
       "readOnlyHint": true,
       "title": "Find agricultural cooperatives"
     },
-    "description": "Find the agriculture portal's queryable tables on agricultural cooperatives — SMSA, Sociétés Mutuelles de Services Agricoles — returning each table's real columns and row count so you can read the right one with query_tabular_dataset. Searches the word the portal actually uses: `cooperative` finds one dataset where the subject has sixteen, because they are titled `mutuelle`. Coverage is regional rather than national: 13 of Tunisia's 24 governorates publish a cooperative dataset and the rest publish none, and the tables actually returned are a smaller subset again — only those keyed by a period and an area — so a total summed across them is not a national figure and not even a figure for all thirteen. The result states this in a caveat and names the producing organisation on every table, which is the only coverage the payload itself can evidence. Like the crop and water tools it returns tables rather than figures, because the subject's queryable resources share no schema.",
+    "description": "Find the agriculture portal's queryable tables on agricultural cooperatives — SMSA, Sociétés Mutuelles de Services Agricoles — returning each table's real columns and row count so you can read the right one with query_tabular_dataset. Searches the word the portal actually uses: `cooperative` finds one dataset where the subject has sixteen, because they are titled `mutuelle`. Coverage is regional rather than national: on 2026-08-17, 13 of Tunisia's 24 governorates published a cooperative dataset and the rest none, and the tables actually returned are a smaller subset again — only those keyed by a period and an area — so a total summed across them is not a national figure and not even a figure for all thirteen. The result states this in a caveat and names the producing organisation on every table, which is the only coverage the payload itself can evidence. Like the crop and water tools it returns tables rather than figures, because the subject's queryable resources share no schema.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -274,7 +274,7 @@
       "readOnlyHint": true,
       "title": "Find crop production data"
     },
-    "description": "Find the agriculture portal's queryable tables on crop, livestock and fisheries output, returning each table's real columns and row count so you can read the right one with query_tabular_dataset. It returns tables, not figures: a survey found 309 distinct schemas across 360 resources, with the crop and the unit written into column names rather than a shared vocabulary, so no normalised production record can be built without inventing one. Only tables keyed by a period and an area are offered.",
+    "description": "Find the agriculture portal's queryable tables on crop, livestock and fisheries output, returning each table's real columns and row count so you can read the right one with query_tabular_dataset. It returns tables, not figures: a survey on 2026-08-03 found 309 distinct schemas across 360 resources, with the crop and the unit written into column names rather than a shared vocabulary, so no normalised production record can be built without inventing one. Only tables keyed by a period and an area are offered.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -664,7 +664,7 @@
       "readOnlyHint": true,
       "title": "Find cultural sites"
     },
-    "description": "Find Tunisian museums, classified monuments, archaeological sites and regional libraries by name or near a point, with coordinates. Reads five pinned resources on the culture portal — 1,452 rows — rather than returning datasets to search yourself. Use find_cultural_events for festivals, which are dated rather than permanent.",
+    "description": "Find Tunisian museums, classified monuments, archaeological sites and regional libraries by name or near a point, with coordinates. Reads five pinned resources on the culture portal — 1,452 rows on 2026-08-03 — rather than returning datasets to search yourself. Use find_cultural_events for festivals, which are dated rather than permanent.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -1021,7 +1021,7 @@
       "readOnlyHint": true,
       "title": "Find transport stops"
     },
-    "description": "Find Tunisian bus, metro and rail stops by name or near a point, with coordinates. Reads five pinned resources on the transport portal — 10,902 stops covering the national reference, the TRANSTU network in Tunis, the metro and two GTFS station files. Each row names the dataset it came from, because the resources overlap and disagree.",
+    "description": "Find Tunisian bus, metro and rail stops by name or near a point, with coordinates. Reads five pinned resources on the transport portal — 10,902 stops on 2026-08-03 — covering the national reference, the TRANSTU network in Tunis, the metro and two GTFS station files. Each row names the dataset it came from, because the resources overlap and disagree.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -1220,7 +1220,7 @@
       "readOnlyHint": true,
       "title": "Find water resource data"
     },
-    "description": "Find the agriculture portal's queryable tables on dams, aquifers, irrigation and drinking-water supply, returning each table's real columns and row count so you can read the right one with query_tabular_dataset. Like the crop tool it returns tables rather than figures, because the portal's water resources share no schema — 33 water tables measured, 33 different column sets. Only tables keyed by a period and an area are offered.",
+    "description": "Find the agriculture portal's queryable tables on dams, aquifers, irrigation and drinking-water supply, returning each table's real columns and row count so you can read the right one with query_tabular_dataset. Like the crop tool it returns tables rather than figures, because the portal's water resources share no schema — 33 water tables measured on 2026-08-03, 33 different column sets. Only tables keyed by a period and an area are offered.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -2190,7 +2190,7 @@
       "readOnlyHint": true,
       "title": "List publishing organizations"
     },
-    "description": "List a portal's publishing bodies, for the `organization` argument of `search_tunisian_open_data`. There is no other way to learn the slugs: they are things like `dgacta` and `avfa`, and search matches dataset text, not publisher. Measured 2026-08-03: 220 on the national catalog, 55 on agriculture. Slugs only — fetching a title for each would be 220 requests to answer a question asked in one.",
+    "description": "List a portal's publishing bodies, for the `organization` argument of `search_tunisian_open_data`. There is no other way to learn the slugs: they are things like `dgacta` and `avfa`, and search matches dataset text, not publisher. Measured 2026-08-03: 220 on the national catalog, 55 on agriculture. Slugs only — fetching a title for each would be one request per organisation to answer a question asked in one.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -2312,7 +2312,7 @@
       "readOnlyHint": true,
       "title": "List open-data portals"
     },
-    "description": "List the Tunisian open-data portals this server can reach, with each portal's live availability, detected CKAN capabilities, measured DataStore coverage, and whether it is served over plain HTTP. Call this first when unsure which portal holds the data you need.",
+    "description": "List the Tunisian open-data portals this server can reach, with each portal's live availability, detected CKAN capabilities, measured DataStore coverage, and whether it is served over plain HTTP. Call this first when unsure which portal holds the data you need. Each dataset count is the one recorded on its `dataset_count_measured` date, not a live figure: `search_tunisian_open_data` on that portal with no query or filter returns today's as `total_matched`.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -2374,6 +2374,9 @@
                 "format": "uint32",
                 "minimum": 0,
                 "type": "integer"
+              },
+              "dataset_count_measured": {
+                "type": "string"
               },
               "datastore_coverage": {
                 "oneOf": [
@@ -2465,6 +2468,7 @@
               "available",
               "reachability",
               "dataset_count",
+              "dataset_count_measured",
               "datastore_installed",
               "datastore_coverage",
               "datastore_coverage_note",
@@ -2642,7 +2646,7 @@
       "readOnlyHint": true,
       "title": "Query a tabular dataset"
     },
-    "description": "Query rows from a resource loaded into CKAN's DataStore, with exact-match column filters, full-text search, field selection and paging. When the resource has no DataStore entry — the common case, since only 3.7% of the national catalog does — this returns a successful result saying so, with the download URL and the name of the tool that can read the file, rather than an error.",
+    "description": "Query rows from a resource loaded into CKAN's DataStore, with exact-match column filters, full-text search, field selection and paging. When the resource has no DataStore entry — the common case: 3.7% of the national catalog did on 2026-08-17 — this returns a successful result saying so, with the download URL and the name of the tool that can read the file, rather than an error.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -2912,7 +2916,7 @@
       "readOnlyHint": true,
       "title": "Read a PDF resource"
     },
-    "description": "Extract the text of a PDF resource, page by page. Most Tunisian government PDFs are reports, decrees and price lists with a real text layer — 28 of 29 sampled — and this reads those. A PDF that is a scanned image is refused with a clear reason rather than returned empty, because there is no text in it to find. Use read_tabular_resource for XLSX, XLS and CSV.",
+    "description": "Extract the text of a PDF resource, page by page. Most Tunisian government PDFs are reports, decrees and price lists with a real text layer — 23 of 35 sampled on 2026-12-07 — and this reads those. A PDF that is a scanned image is refused with a clear reason rather than returned empty, because there is no text in it to find. Use read_tabular_resource for XLSX, XLS and CSV.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -3412,14 +3416,14 @@
           ]
         },
         "spatial_level": {
-          "description": "Geographic level, lowercase English such as `national`. Present on ~7.2% of the\nnational catalog's datasets; unmeasured elsewhere.",
+          "description": "Geographic level, lowercase English such as `national`. Present on ~7.2% of the\nnational catalog's datasets in 2026-08; unmeasured elsewhere.",
           "type": [
             "string",
             "null"
           ]
         },
         "spatial_name": {
-          "description": "Geographic name. **Values are in Arabic** on the national catalog, where only\n~1.8% of datasets carry the field at all. Coverage on the other three portals is\nunmeasured — see the caveat any filtered result carries.",
+          "description": "Geographic name. **Values are in Arabic** on the national catalog, where only\n~1.8% of datasets carried the field at all in 2026-08. Coverage on the other three portals is\nunmeasured — see the caveat any filtered result carries.",
           "type": [
             "string",
             "null"
@@ -3437,7 +3441,7 @@
           ]
         },
         "temporal_frequency": {
-          "description": "Update frequency, such as `monthly` or `annual`. Present on ~21.7% of the national\ncatalog's datasets; unmeasured elsewhere.",
+          "description": "Update frequency, such as `monthly` or `annual`. Present on ~21.7% of the national\ncatalog's datasets in 2026-08; unmeasured elsewhere.",
           "type": [
             "string",
             "null"

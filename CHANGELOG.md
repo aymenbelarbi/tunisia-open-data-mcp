@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+### Fixed — every figure the model reads says when it was measured (TOOL-10, M12 #74)
+
+The servers' text quoted measurements with no date: "only 3.7% of the national catalog",
+"10,902 stops", "78 statistical cubes", "210 datasets", "28 of 29 sampled". Four months
+on, a model could not tell any of them from a live figure. `list_portals` did the same
+with its dataset counts, although the profile behind it held each count's date.
+
+- **`list_portals` reports `dataset_count_measured`** beside every `dataset_count`, and
+  its description says the count is not live and how to get today's: a
+  `search_tunisian_open_data` on that portal with no query or filter returns it as
+  `total_matched`.
+- **Every measured figure in instructions, tool descriptions and schema descriptions
+  carries its date**, across the CKAN, INS and interior servers: DataStore coverage
+  (2026-08-17, and a 2026-08 sample for agridata), the culture and transport row counts
+  (2026-08-03), the cooperative coverage (2026-08-17), the crop and water schema surveys
+  (2026-08-03), the field coverage of the spatial and temporal filters (2026-08), the
+  INS cube count (2026-08-01) and its 9,774-observation example (2026-08-20), and the
+  interior catalogue's size and its two delegation totals (2026-08-17).
+- **The PDF figure is the newer sample:** 23 of 35 national-catalog PDFs had a text layer
+  on 2026-12-07, where the description still gave August's 28 of 29.
+- **`dated_figures.rs` keeps it so.** Every sentence any server shows the model that
+  states a percentage, a sample (`N of M`) or a count of what a portal publishes must
+  carry a `YYYY-MM` date. Limits, defaults and geography are not measurements, and a
+  self-test holds the scanner to that.
+
+Not done: a live count beside the recorded one, which would cost one more request per
+portal at every check, when one search already gives it.
+
+Also fixed: TOOL-03's `routing.rs` used the refused SQL endpoint's name as an example of
+a name that is not a tool. The safety guard that greps the tree for that name would have
+failed CI on it since `3d44048`. The example is now `datastore_search`.
+
 ### Fixed — from the adversarial review of M16: the tools and the checks behind the docs (#78)
 
 The rest of the review's 32 confirmed findings: the tools, the pin check and the

@@ -129,5 +129,5 @@ fn the_name_test_tells_tools_from_fields() {
     assert!(reads_as_a_tool("read_pdf_resource", &family));
     assert!(reads_as_a_tool("search", &family));
     assert!(!reads_as_a_tool("resource_id", &family));
-    assert!(!reads_as_a_tool("datastore_search_sql", &family));
+    assert!(!reads_as_a_tool("datastore_search", &family));
 }

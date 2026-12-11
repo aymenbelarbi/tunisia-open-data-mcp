@@ -27,8 +27,8 @@ Read-only access to Tunisian government open data across four CKAN portals.
 Three things worth knowing before you start:
 
 1. Most resources are files, not queryable tables. Only 3.7% of the national \
-catalog is DataStore-queryable; agridata is the exception at roughly 62%. Call \
-`list_portals` to see measured coverage, and check `datastore_active` on the specific \
+catalog was DataStore-queryable when counted on 2026-08-17; agridata is the exception, at \
+roughly 62% in a 2026-08 sample. Call `list_portals` to see measured coverage, and check `datastore_active` on the specific \
 resource rather than assuming. `get_dataset_metadata` gives every resource an `access` \
 sentence naming the tool that reads it: `query_tabular_dataset` for DataStore rows, \
 `read_tabular_resource` for CSV, XLSX and XLS files, `read_pdf_resource` for a PDF's text.
@@ -68,8 +68,12 @@ pub struct PortalReport {
     /// extension list rather than inferred from a version number.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ckan_version: Option<String>,
-    /// Datasets counted during reconnaissance.
+    /// Datasets on this portal when last counted, on `dataset_count_measured`. Not live:
+    /// a portal's catalogue grows between counts. `list_portals`' description tells the
+    /// model how to get today's figure.
     pub dataset_count: u32,
+    /// When `dataset_count` was counted, as `YYYY-MM-DD`. Quote the two together.
+    pub dataset_count_measured: String,
     /// Whether row-level queries are possible at all here.
     pub datastore_installed: bool,
     /// Measured share of resources that are queryable.
@@ -127,6 +131,7 @@ impl PortalReport {
             },
             ckan_version: capabilities.and_then(|c| clean.optional(c.ckan_version.as_deref())),
             dataset_count: profile.dataset_count,
+            dataset_count_measured: profile.dataset_count_measured.to_owned(),
             datastore_installed: capabilities.is_some_and(|c| c.datastore),
             datastore_coverage: profile.datastore_coverage,
             datastore_coverage_note: profile.datastore_coverage.describe(),
@@ -260,8 +265,8 @@ impl CkanMcpServer {
         ),
         description = "Find Tunisian museums, classified monuments, archaeological sites and \
             regional libraries by name or near a point, with coordinates. Reads five pinned \
-            resources on the culture portal — 1,452 rows — rather than returning datasets to search \
-            yourself. Use find_cultural_events for festivals, which are dated rather than permanent."
+            resources on the culture portal — 1,452 rows on 2026-08-03 — rather than returning \
+            datasets to search yourself. Use find_cultural_events for festivals, which are dated rather than permanent."
     )]
     pub async fn find_cultural_sites(
         &self,
@@ -310,8 +315,8 @@ impl CkanMcpServer {
             open_world_hint = true
         ),
         description = "Extract the text of a PDF resource, page by page. Most Tunisian government \
-            PDFs are reports, decrees and price lists with a real text layer — 28 of 29 sampled — \
-            and this reads those. A PDF that is a scanned image is refused with a clear reason \
+            PDFs are reports, decrees and price lists with a real text layer — 23 of 35 sampled on \
+            2026-12-07 — and this reads those. A PDF that is a scanned image is refused with a clear reason \
             rather than returned empty, because there is no text in it to find. Use \
             read_tabular_resource for XLSX, XLS and CSV."
     )]
@@ -339,8 +344,8 @@ impl CkanMcpServer {
             open_world_hint = true
         ),
         description = "Find Tunisian bus, metro and rail stops by name or near a point, with \
-            coordinates. Reads five pinned resources on the transport portal — 10,902 stops covering \
-            the national reference, the TRANSTU network in Tunis, the metro and two GTFS station \
+            coordinates. Reads five pinned resources on the transport portal — 10,902 stops on \
+            2026-08-03 — covering the national reference, the TRANSTU network in Tunis, the metro and two GTFS station \
             files. Each row names the dataset it came from, because the resources overlap and \
             disagree."
     )]
@@ -422,8 +427,8 @@ impl CkanMcpServer {
         ),
         description = "Find the agriculture portal's queryable tables on crop, livestock and \
             fisheries output, returning each table's real columns and row count so you can read the \
-            right one with query_tabular_dataset. It returns tables, not figures: a survey found 309 \
-            distinct schemas across 360 resources, with the crop and the unit written into column \
+            right one with query_tabular_dataset. It returns tables, not figures: a survey on \
+            2026-08-03 found 309 distinct schemas across 360 resources, with the crop and the unit written into column \
             names rather than a shared vocabulary, so no normalised production record can be built \
             without inventing one. Only tables keyed by a period and an area are offered."
     )]
@@ -452,7 +457,7 @@ impl CkanMcpServer {
             and drinking-water supply, returning each table's real columns and row count so you can \
             read the right one with query_tabular_dataset. Like the crop tool it returns tables \
             rather than figures, because the portal's water resources share no schema — 33 water \
-            tables measured, 33 different column sets. Only tables keyed by a period and an area are \
+            tables measured on 2026-08-03, 33 different column sets. Only tables keyed by a period and an area are \
             offered."
     )]
     pub async fn find_water_resource_data(
@@ -481,8 +486,8 @@ impl CkanMcpServer {
             table's real columns and row count so you can read the right one with \
             query_tabular_dataset. Searches the word the portal actually uses: `cooperative` \
             finds one dataset where the subject has sixteen, because they are titled `mutuelle`. \
-            Coverage is regional rather than national: 13 of Tunisia's 24 governorates publish \
-            a cooperative dataset and the rest publish none, and the tables actually returned \
+            Coverage is regional rather than national: on 2026-08-17, 13 of Tunisia's 24 \
+            governorates published a cooperative dataset and the rest none, and the tables actually returned \
             are a smaller subset again — only those keyed by a period and an area — so a total \
             summed across them is not a national figure and not even a figure for all thirteen. \
             The result states this in a caveat and names the producing organisation on every \
@@ -555,7 +560,9 @@ impl CkanMcpServer {
         description = "List the Tunisian open-data portals this server can reach, with each portal's \
             live availability, detected CKAN capabilities, measured DataStore coverage, and whether \
             it is served over plain HTTP. Call this first when unsure which portal holds the data \
-            you need."
+            you need. Each dataset count is the one recorded on its `dataset_count_measured` date, \
+            not a live figure: `search_tunisian_open_data` on that portal with no query or filter \
+            returns today's as `total_matched`."
     )]
     pub async fn list_portals(&self) -> Result<Json<ResultEnvelope<Vec<PortalReport>>>, ErrorData> {
         // A model calls this first, often in the same second the server
@@ -700,7 +707,8 @@ impl CkanMcpServer {
             `search_tunisian_open_data`. There is no other way to learn the slugs: they are things \
             like `dgacta` and `avfa`, and search matches dataset text, not publisher. Measured \
             2026-08-03: 220 on the national catalog, 55 on agriculture. Slugs only — fetching a \
-            title for each would be 220 requests to answer a question asked in one."
+            title for each would be one request per organisation to answer a question asked in \
+            one."
     )]
     pub async fn list_organizations(
         &self,
@@ -939,7 +947,7 @@ impl CkanMcpServer {
         ),
         description = "Query rows from a resource loaded into CKAN's DataStore, with exact-match \
             column filters, full-text search, field selection and paging. When the resource has no \
-            DataStore entry — the common case, since only 3.7% of the national catalog does — \
+            DataStore entry — the common case: 3.7% of the national catalog did on 2026-08-17 — \
             this returns a successful result saying so, with the download URL and the name of the \
             tool that can read the file, rather than an error."
     )]
@@ -1789,6 +1797,7 @@ mod tests {
         // Static facts survive the outage — they are what let the model decide
         // whether waiting for this portal is worthwhile.
         assert_eq!(report.dataset_count, 136);
+        assert_eq!(report.dataset_count_measured, "2026-08-01");
         assert!(report.datastore_coverage_note.contains("not been measured"));
     }
 

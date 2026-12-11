@@ -37,8 +37,8 @@ use crate::error::InsError;
 
 /// Guidance for the model before its first call.
 const INSTRUCTIONS: &str = "\
-The National Institute of Statistics (INS) publishes 78 statistical cubes through a \
-Prognoz BI platform. This server exposes their catalogue and indicator dictionary.
+The National Institute of Statistics (INS) publishes its statistics as cubes (78 when \
+counted on 2026-08-01) through a Prognoz BI platform. This server exposes their catalogue and indicator dictionary.
 
 Three things to know:
 
@@ -229,8 +229,8 @@ pub struct ObservationArgs {
     /// **Omitting one does not mean "the total".** The portal answers with every
     /// combination of the elements you did not constrain, so a cube stratified by sex and
     /// age band returns one figure per (sex, age) pair per period rather than one figure
-    /// per period. Measured on `OBJ6943049`, *Projection de la population*: one indicator,
-    /// no other filters, **9,774 observations across 31 years — 54 per year**. The result
+    /// per period. Measured on `OBJ6943049`, *Projection de la population*, on 2026-08-20: one
+    /// indicator, no other filters, **9,774 observations across 31 years — 54 per year**. The result
     /// says so in a caveat when it happens, and this is how to stop it happening.
     #[serde(default, deserialize_with = "tn_mcp_common::filters::scalar_map")]
     #[schemars(transform = tn_mcp_common::filters::scalar_values)]
@@ -469,8 +469,8 @@ impl InsMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "List the 78 statistical cubes published by Tunisia's National Institute of \
-            Statistics, with what each one covers. Start here, then use describe_ins_cube for a \
+        description = "List the statistical cubes published by Tunisia's National Institute of \
+            Statistics, 78 when counted on 2026-08-01, with what each one covers. Start here, then use describe_ins_cube for a \
             cube's dimensions and search_ins_indicators to find a specific indicator's key."
     )]
     pub async fn list_ins_cubes(&self) -> Result<Json<ResultEnvelope<CubeList>>, ToolFailure> {

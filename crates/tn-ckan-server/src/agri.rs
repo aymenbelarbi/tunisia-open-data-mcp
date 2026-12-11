@@ -184,8 +184,8 @@ pub const COOPERATIVES: Subject = Subject {
     label: "agricultural cooperatives",
     terms: "text:mutuelle OR text:smsa OR text:cooperative OR text:coopérative",
     caveat: Some(
-        "coverage is regional, not national: 13 of Tunisia's 24 governorates publish a \
-         cooperative dataset, each through its own CRDA, and the rest publish none. **The \
+        "coverage is regional, not national: on 2026-08-17, 13 of Tunisia's 24 governorates \
+         published a cooperative dataset, each through its own CRDA, and the rest none. **The \
          tables returned here are a smaller subset again** — only those keyed by a period and \
          an area are offered, the dropped ones are counted in another caveat, and the window \
          may cut further. Measured 2026-08-17: 16 datasets in the subject, 9 tables returned, \

@@ -83,7 +83,7 @@
       "readOnlyHint": true,
       "title": "Get administrative divisions"
     },
-    "description": "Tunisia's administrative hierarchy from the interior ministry's own datasets: all 24 governorates with their delegation counts, imada (territorial sector) counts, delegation names, and capital coordinates. The portal publishes two delegation datasets that disagree — 264 against 274 — so both figures are returned with the dataset that states each, and the per-governorate differences are listed. Do not quote a single delegation total without saying which dataset it came from. If one of the four source datasets does not answer, the rest are still returned: `sources` names what was read, `sources_unavailable` names what was not, and that dataset's totals are absent rather than zero.",
+    "description": "Tunisia's administrative hierarchy from the interior ministry's own datasets: all 24 governorates with their delegation counts, imada (territorial sector) counts, delegation names, and capital coordinates. The portal publishes two delegation datasets that disagreed on 2026-08-17 — 264 against 274 — so both figures are returned with the dataset that states each, and the per-governorate differences are listed. Do not quote a single delegation total without saying which dataset it came from. If one of the four source datasets does not answer, the rest are still returned: `sources` names what was read, `sources_unavailable` names what was not, and that dataset's totals are absent rather than zero.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -96,7 +96,7 @@
           ]
         },
         "include_delegation_names": {
-          "description": "Include each governorate's delegation names. Defaults to true.\n\n264 names in total, so a caller who wants only the counts can say so.",
+          "description": "Include each governorate's delegation names. Defaults to true.\n\n264 names in total on 2026-08-17, so a caller who wants only the counts can say so.",
           "type": [
             "boolean",
             "null"
@@ -614,7 +614,7 @@
       "readOnlyHint": true,
       "title": "Search interior ministry datasets"
     },
-    "description": "Search the 210 datasets published by Tunisia's Ministry of the Interior: road safety, administrative divisions, municipal and regional figures. Filters on title, type, category and producing directorate, all in French. Most of this catalogue dates from 2013-2015, so the coverage dates are returned with every result and should be quoted.",
+    "description": "Search the datasets published by Tunisia's Ministry of the Interior, 210 when counted on 2026-08-17: road safety, administrative divisions, municipal and regional figures. Filters on title, type, category and producing directorate, all in French. Most of this catalogue dates from 2013-2015, so the coverage dates are returned with every result and should be quoted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

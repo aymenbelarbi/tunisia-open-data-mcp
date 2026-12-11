@@ -53,8 +53,8 @@ use crate::interieur::{
 };
 
 const INSTRUCTIONS: &str = "\
-Tunisia's Ministry of the Interior publishes 210 datasets at opendata.interieur.gov.tn: \
-road safety, administrative divisions, municipal and regional statistics, and the \
+Tunisia's Ministry of the Interior publishes datasets at opendata.interieur.gov.tn, 210 \
+when counted on 2026-08-17: road safety, administrative divisions, municipal and regional statistics, and the \
 ministry's own access-to-information reports.
 
 Four things to know before you rely on it:
@@ -86,7 +86,7 @@ pub struct DivisionArgs {
     pub governorate: Option<String>,
     /// Include each governorate's delegation names. Defaults to true.
     ///
-    /// 264 names in total, so a caller who wants only the counts can say so.
+    /// 264 names in total on 2026-08-17, so a caller who wants only the counts can say so.
     pub include_delegation_names: Option<bool>,
 }
 
@@ -729,8 +729,8 @@ impl InterieurMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Search the 210 datasets published by Tunisia's Ministry of the Interior: road \
-            safety, administrative divisions, municipal and regional figures. Filters on title, \
+        description = "Search the datasets published by Tunisia's Ministry of the Interior, 210 when \
+            counted on 2026-08-17: road safety, administrative divisions, municipal and regional figures. Filters on title, \
             type, category and producing directorate, all in French. Most of this catalogue dates \
             from 2013-2015, so the coverage dates are returned with every result and should be \
             quoted."
@@ -854,7 +854,7 @@ impl InterieurMcpServer {
         description = "Tunisia's administrative hierarchy from the interior ministry's own \
             datasets: all 24 governorates with their delegation counts, imada (territorial \
             sector) counts, delegation names, and capital coordinates. The portal publishes two \
-            delegation datasets that disagree — 264 against 274 — so both figures are returned \
+            delegation datasets that disagreed on 2026-08-17 — 264 against 274 — so both figures are returned \
             with the dataset that states each, and the per-governorate differences are listed. \
             Do not quote a single delegation total without saying which dataset it came from. \
             If one of the four source datasets does not answer, the rest are still returned: \

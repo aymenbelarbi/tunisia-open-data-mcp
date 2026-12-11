@@ -823,7 +823,7 @@ is refused, like any argument a tool does not declare.
 
 | Tool | What it does | Arguments |
 |---|---|---|
-| `list_portals` | Lists the four portals with live availability, detected CKAN capabilities, measured DataStore coverage and whether the portal is plain HTTP. **Call this first if unsure.** | *(none)* |
+| `list_portals` | Lists the four portals with live availability, detected CKAN capabilities, measured DataStore coverage and whether the portal is plain HTTP. Each dataset count comes with the date it was counted (`dataset_count_measured`), because it is not live. **Call this first if unsure.** | *(none)* |
 | `list_themes` | Theme slugs for the `theme` filter on search. Uses CKAN groups, not the portal's `national_theme` field — that one is polluted with test values and raw UUIDs. | `portal` |
 | `search_tunisian_open_data` | Free-text search over French and Arabic titles, descriptions and tags. Says how many resources of each hit are DataStore-queryable. | `query`, `theme`, `organization`, `tags` (exact, all must match), `format`, `spatial_name`, `spatial_level`, `temporal_frequency`, `datastore_only`, `limit` (1–50, default 10), `offset`, `portal` |
 | `get_dataset_metadata` | One dataset's full metadata: every resource with format, size, queryability, and an `access` sentence naming the tool to use next. Accepts slug or UUID. | **`dataset`** (required), `portal` |
