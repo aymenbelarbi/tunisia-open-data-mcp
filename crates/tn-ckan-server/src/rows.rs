@@ -549,12 +549,17 @@ pub struct PdfResult {
     pub portal: PortalId,
     /// Resource read.
     pub resource_id: String,
-    /// Pages, in document order.
+    /// Pages, in document order, from `from_page`.
     pub pages: Vec<String>,
+    /// The number of the first page returned, from 1.
+    pub from_page: usize,
     /// Pages returned here.
     pub returned: usize,
     /// Pages the document holds.
     pub total_pages: usize,
+    /// The page to pass as `from_page` to read on, absent when the last page is here.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_page: Option<u32>,
     /// Where the file came from.
     pub source_url: String,
 }
@@ -574,6 +579,10 @@ pub struct PdfArgs {
     #[serde(default)]
     #[schemars(transform = PAGES.schema())]
     pub pages: Option<u32>,
+    /// The page to start from, from 1: the `next_page` a result gave. Defaults to 1.
+    #[serde(default)]
+    #[schemars(range(min = 1))]
+    pub from_page: Option<u32>,
 }
 
 /// The page window: 10 pages unasked, 50 at most.
@@ -598,6 +607,7 @@ pub async fn read_pdf(
 ) -> Result<ResultEnvelope<PdfResult>, ToolFailure> {
     let resource_id = catalog::checked_resource_id(&args.resource_id)?;
     let pages = PAGES.resolve_usize(args.pages);
+    let from_page = args.from_page.unwrap_or(1).max(1) as usize;
 
     let resource = client.resource_show(resource_id).await?;
 
@@ -629,7 +639,7 @@ pub async fn read_pdf(
     let file_at = redact_url(&url);
     tn_mcp_common::progress::phase("extracting the PDF's text");
     let text = tn_mcp_common::off_the_workers("reading the PDF", move || {
-        tn_tabular::extract_pdf_text(&bytes, &limits).map_err(|e| {
+        tn_tabular::extract_pdf_pages(&bytes, &limits, from_page).map_err(|e| {
             // Every one of these is a fact about the document, not a fault in the
             // request — including the scanned-image case, which is why it reaches
             // the model as readable text rather than an opaque protocol error. A
@@ -645,6 +655,15 @@ pub async fn read_pdf(
     })
     .await?;
 
+    // Past the end is the caller's mistake, and says how far the document goes, where an
+    // empty list of pages would read as a document with nothing in it.
+    if text.pages.is_empty() {
+        return Err(ToolFailure::invalid_arguments(format!(
+            "`from_page` is {from_page}, but the document has {} pages",
+            text.total_pages
+        )));
+    }
+
     let mut caveats = Vec::new();
     if text.truncated {
         caveats.push(Caveat::Truncated {
@@ -652,10 +671,17 @@ pub async fn read_pdf(
             limit: pages,
         });
     }
+    let window = text.first_page..text.first_page + text.pages.len();
     // A page whose content is too large to parse comes back empty, in its place. Said
-    // here, or an empty page 7 reads as a blank page 7.
-    if !text.skipped_pages.is_empty() {
-        let numbers: Vec<String> = text.skipped_pages.iter().map(u32::to_string).collect();
+    // here, or an empty page 7 reads as a blank page 7. Only the pages in this window.
+    let skipped: Vec<u32> = text
+        .skipped_pages
+        .iter()
+        .copied()
+        .filter(|n| window.contains(&(*n as usize)))
+        .collect();
+    if !skipped.is_empty() {
+        let numbers: Vec<String> = skipped.iter().map(u32::to_string).collect();
         caveats.push(Caveat::PartialCoverage {
             detail: format!(
                 "page(s) {} were not read: each would take more than {} bytes of memory to \
@@ -674,11 +700,16 @@ pub async fn read_pdf(
     let pages: Vec<String> = text.pages.iter().map(|p| clean.text(p)).collect();
     caveats.extend(text_caveats(&clean));
 
+    let next_page = text
+        .truncated
+        .then(|| u32::try_from(window.end).unwrap_or(u32::MAX));
     let result = PdfResult {
         portal: profile.id,
         resource_id: resource_id.to_owned(),
+        from_page: text.first_page,
         returned: pages.len(),
         total_pages: text.total_pages,
+        next_page,
         pages,
         source_url: redact_url(&url),
     };

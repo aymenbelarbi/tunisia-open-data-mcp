@@ -51,6 +51,7 @@ async fn stops_come_back_placed_and_inside_tunisia() {
     let envelope = tn_ckan_server::find_transport_stops(
         &client,
         &FindArgs {
+            offset: None,
             query: None,
             near_latitude: None,
             near_longitude: None,
@@ -152,6 +153,7 @@ async fn a_radius_search_over_stops_is_ordered_and_bounded() {
     let envelope = tn_ckan_server::find_transport_stops(
         &client,
         &FindArgs {
+            offset: None,
             query: None,
             near_latitude: Some(TUNIS.0),
             near_longitude: Some(TUNIS.1),
@@ -340,6 +342,7 @@ async fn a_pdf_with_a_text_layer_reads_and_a_scan_is_refused_with_a_reason() {
     let (mut read, mut refused, mut unreachable) = (0_usize, 0_usize, 0_usize);
     for resource_id in &candidates {
         let args = PdfArgs {
+            from_page: None,
             portal: Some(PortalId::DataGovTn),
             resource_id: resource_id.clone(),
             pages: Some(2),
@@ -363,6 +366,33 @@ async fn a_pdf_with_a_text_layer_reads_and_a_scan_is_refused_with_a_reason() {
                     "a successful read returned no text at all — that is the empty \
                      success `read_pdf_resource` exists to prevent"
                 );
+                // A longer document says where to read on, and reading there starts at
+                // that page (TOOL-20).
+                if text.total_pages > 2 {
+                    assert_eq!(
+                        text.next_page,
+                        Some(3),
+                        "two pages read of {}",
+                        text.total_pages
+                    );
+                    let on = PdfArgs {
+                        from_page: text.next_page,
+                        ..args
+                    };
+                    let next = tn_ckan_server::read_pdf(
+                        &client,
+                        &profile,
+                        &tn_ckan_server::Downloads::default(),
+                        &on,
+                    )
+                    .await
+                    .expect("the next pages of a document just read");
+                    assert_eq!(next.data.from_page, 3);
+                    assert!(next.data.returned >= 1);
+                    println!("  READ ON     from page 3, {} pages", next.data.returned);
+                } else {
+                    assert_eq!(text.next_page, None, "nothing remains to read");
+                }
                 read += 1;
             }
             Err(e) => {

@@ -1677,7 +1677,7 @@ impl CkanMcpServer {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
@@ -2045,6 +2045,26 @@ mod tests {
     /// A server over one portal, data.gov.tn, answering each action with its own body:
     /// the body whose action the request path names, or the last one.
     async fn server_routing(bodies: Vec<(&'static str, String)>) -> CkanMcpServer {
+        let base = routing_portal(bodies).await;
+        // A DataStore portal, so the client sends `datastore_search` at all.
+        let capabilities = tn_ckan_client::Capabilities {
+            datastore: true,
+            ..tn_ckan_client::Capabilities::default()
+        };
+        let clients = [(
+            PortalId::DataGovTn,
+            loopback_client_with(&base, capabilities),
+        )]
+        .into_iter()
+        .collect();
+        let registry = PortalRegistry::from_clients(clients);
+        crate::registry::tests::settle(&registry).await;
+        CkanMcpServer::new("test", Arc::new(registry))
+    }
+
+    /// A loopback portal answering each action with its own body: the body whose action
+    /// the request path names, or the last one. Returns its base URL.
+    pub(crate) async fn routing_portal(bodies: Vec<(&'static str, String)>) -> String {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
@@ -2074,20 +2094,7 @@ mod tests {
                 let _ = socket.shutdown().await;
             }
         });
-        // A DataStore portal, so the client sends `datastore_search` at all.
-        let capabilities = tn_ckan_client::Capabilities {
-            datastore: true,
-            ..tn_ckan_client::Capabilities::default()
-        };
-        let clients = [(
-            PortalId::DataGovTn,
-            loopback_client_with(&base, capabilities),
-        )]
-        .into_iter()
-        .collect();
-        let registry = PortalRegistry::from_clients(clients);
-        crate::registry::tests::settle(&registry).await;
-        CkanMcpServer::new("test", Arc::new(registry))
+        base
     }
 
     /// Every result that is about one record cites a URL that names it (TOOL-07).
@@ -2359,7 +2366,7 @@ mod tests {
     }
 
     /// [`loopback_client`] for a portal with `capabilities`.
-    fn loopback_client_with(
+    pub(crate) fn loopback_client_with(
         base: &str,
         capabilities: tn_ckan_client::Capabilities,
     ) -> tn_ckan_client::CkanClient {

@@ -104,9 +104,8 @@ pub struct SearchArgs {
     /// `tag_string_ar` together. The portals treat accents inconsistently —
     /// `pêche` and `peche` find different datasets — so a common catalogue word
     /// is searched under every spelling the catalogues use, listed in the
-    /// result's `spellings_searched`; write accents where you know them. Write the
-    /// query in French or Arabic: an English word matches almost nothing, so translate
-    /// it first (`eau` or `مياه`, not `water`; `santé`, not `health`).
+    /// result's `spellings_searched`; write accents where you know them. Write it in
+    /// French or Arabic, translating English first: `eau` or `مياه`, not `water`.
     #[serde(default)]
     pub query: Option<String>,
 

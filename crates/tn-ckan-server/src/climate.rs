@@ -168,6 +168,9 @@ pub struct ObservationArgs {
     #[serde(default)]
     #[schemars(transform = OBSERVATIONS.schema())]
     pub limit: Option<u32>,
+    /// Observations to skip: the `next_offset` a result gave.
+    #[serde(default)]
+    pub offset: Option<u32>,
 }
 
 /// One thing a station measures, named exactly as the portal names it.
@@ -241,6 +244,9 @@ pub struct Observations {
     pub observations: Vec<Observation>,
     /// How many matched before the limit was applied.
     pub matched: usize,
+    /// Offset for the next page, absent at the end.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<u32>,
     /// Distinct measurements present in this result.
     pub measurements: Vec<String>,
     /// Rows whose `valeur` was not a number.
@@ -793,7 +799,8 @@ pub async fn observations(
     });
 
     let matched = readings.len();
-    let truncated = tn_mcp_common::truncate(&mut readings, limit);
+    let offset = args.offset.unwrap_or(0) as usize;
+    let (truncated, next_offset) = tn_mcp_common::page(&mut readings, offset, limit);
 
     let present: Vec<String> = readings
         .iter()
@@ -810,6 +817,7 @@ pub async fn observations(
             station: station.name.clone(),
             observations: readings,
             matched,
+            next_offset,
             measurements: present,
             unparseable_values: unparseable,
         },
@@ -925,6 +933,7 @@ mod tests {
     #[test]
     fn the_window_is_trimmed_checked_and_in_order() {
         let args = |from: Option<&str>, to: Option<&str>| ObservationArgs {
+            offset: None,
             station: "s".into(),
             measurement: None,
             from: from.map(str::to_owned),

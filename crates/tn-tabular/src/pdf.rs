@@ -100,15 +100,17 @@ pub enum PdfError {
 /// Text extracted from one PDF.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PdfText {
-    /// Pages, in document order, each already trimmed.
+    /// Pages, in document order from [`Self::first_page`], each already trimmed.
     ///
     /// Blank pages are kept. A document whose page 3 is a full-page photograph
     /// has an empty page 3, and dropping it would silently renumber everything
     /// after it.
     pub pages: Vec<String>,
+    /// The number of the first page in [`Self::pages`], from 1.
+    pub first_page: usize,
     /// Pages the document holds in total.
     pub total_pages: usize,
-    /// Whether the page window was cut short by a limit.
+    /// Whether pages after the window remain unread.
     pub truncated: bool,
     /// Pages left unread because parsing them would cost too much, numbered from 1.
     ///
@@ -140,6 +142,26 @@ const MIN_CHARS_PER_PAGE: usize = 24;
 ///   That is the scanned-image case, and it is an error on purpose: an empty
 ///   success would be indistinguishable from an empty document.
 pub fn extract_text(bytes: &[u8], limits: &IngestLimits) -> Result<PdfText, PdfError> {
+    extract_pages(bytes, limits, 1)
+}
+
+/// Extract text from page `first_page` on, numbered from 1, or say why there is none.
+///
+/// The whole document is still parsed and judged — a scan is a scan whichever page is
+/// asked for — and only the window returned changes, so a long report can be read past
+/// its first [`IngestLimits::max_rows`] pages (TOOL-20). A `first_page` past the last
+/// page returns no pages, with [`PdfText::total_pages`] saying how many there are; 0 is
+/// read as 1.
+///
+/// # Errors
+///
+/// As [`extract_text`].
+pub fn extract_pages(
+    bytes: &[u8],
+    limits: &IngestLimits,
+    first_page: usize,
+) -> Result<PdfText, PdfError> {
+    let first_page = first_page.max(1);
     if bytes.len() as u64 > limits.max_input_bytes {
         return Err(PdfError::TooLarge {
             actual_bytes: bytes.len() as u64,
@@ -195,16 +217,19 @@ pub fn extract_text(bytes: &[u8], limits: &IngestLimits) -> Result<PdfText, PdfE
     // reach the model", and a second knob for the same question is a second
     // thing to get out of step.
     let cap = limits.max_rows.max(1);
-    let truncated = total_pages > cap;
+    let skip = first_page - 1;
+    let truncated = total_pages > skip.saturating_add(cap);
 
     let kept: Vec<String> = pages
         .into_iter()
+        .skip(skip)
         .take(cap)
         .map(|page| truncate_chars(page.trim(), limits.max_cell_bytes.max(1_024)))
         .collect();
 
     Ok(PdfText {
         pages: kept,
+        first_page,
         total_pages,
         truncated,
         skipped_pages: plan.too_large.into_iter().collect(),

@@ -102,3 +102,39 @@ fn the_page_cap_truncates_and_says_so() {
     assert_eq!(text.pages.len(), 2);
     assert!(text.truncated);
 }
+
+/// A long report is read past its first pages (TOOL-20): pages 51 to 60 of a 60-page
+/// document, each the page it says it is.
+#[test]
+fn a_window_can_start_past_the_first_pages() {
+    let mut pdf = Builder::new();
+    pdf.helvetica("F1");
+    for number in 1..=60 {
+        let text = format!("Rapport annuel, page {number} sur soixante pages.");
+        pdf.page(show("F1", win_ansi(&text), false));
+    }
+    let bytes = pdf.bytes();
+
+    let limits = IngestLimits::default().with_max_rows(10);
+    let text = tn_tabular::extract_pdf_pages(&bytes, &limits, 51).unwrap();
+    assert_eq!(text.total_pages, 60);
+    assert_eq!(text.first_page, 51);
+    assert_eq!(text.pages.len(), 10);
+    assert!(!text.truncated, "page 60 is the last, so nothing remains");
+    for (page, number) in text.pages.iter().zip(51..) {
+        assert!(
+            page.contains(&format!("page {number} sur")),
+            "page {number} read as {page:?}"
+        );
+    }
+
+    // From the start, the first ten, with the rest still to read.
+    let first = tn_tabular::extract_pdf_pages(&bytes, &limits, 1).unwrap();
+    assert!(first.truncated);
+    assert!(first.pages[0].contains("page 1 sur"));
+
+    // Past the end: no pages, and the count says why.
+    let past = tn_tabular::extract_pdf_pages(&bytes, &limits, 61).unwrap();
+    assert!(past.pages.is_empty());
+    assert_eq!(past.total_pages, 60);
+}

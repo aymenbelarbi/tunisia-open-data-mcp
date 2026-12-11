@@ -217,8 +217,8 @@ pub struct DataArgs {
     /// Narrow by substring against the dataset title, case-insensitively.
     ///
     /// The subject terms are broad on purpose; this is how a caller gets from
-    /// "water" to "barrages in Bizerte". Titles are in French, sometimes Arabic, so
-    /// translate an English word first: `barrage`, not `dam`.
+    /// "water" to "barrages in Bizerte". Titles are French, sometimes Arabic:
+    /// `barrage`, not `dam`.
     #[serde(default)]
     pub query: Option<String>,
 
@@ -226,6 +226,9 @@ pub struct DataArgs {
     #[serde(default)]
     #[schemars(transform = TABLES.schema())]
     pub limit: Option<u32>,
+    /// Tables to skip: the `next_offset` a result gave.
+    #[serde(default)]
+    pub offset: Option<u32>,
 }
 
 /// One queryable table, with the columns a caller will actually receive.
@@ -277,6 +280,9 @@ pub struct DataTables {
     pub inspected: usize,
     /// How many of those were queryable and are returned here.
     pub returned: usize,
+    /// Offset for the next page, absent at the end.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<u32>,
     /// What to do next.
     pub next_step: String,
 }
@@ -466,7 +472,8 @@ pub async fn find_tables(
     // read rather than tables found, and `is_queryable` filters between the
     // two — so a caller given only those numbers cannot recover the difference.
     // Both tools shipped without it.
-    let truncation = tn_mcp_common::truncate(&mut tables, limit);
+    let offset = args.offset.unwrap_or(0) as usize;
+    let (truncation, next_offset) = tn_mcp_common::page(&mut tables, offset, limit);
     let returned = tables.len();
 
     let mut result = envelope(DataTables {
@@ -475,6 +482,7 @@ pub async fn find_tables(
         datasets_considered: considered,
         inspected,
         returned,
+        next_offset,
         next_step: "Pass a resource_id to query_tabular_dataset, using the column spellings \
                     exactly as returned here."
             .to_owned(),

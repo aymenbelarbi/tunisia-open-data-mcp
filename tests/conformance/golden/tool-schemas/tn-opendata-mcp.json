@@ -98,8 +98,17 @@
             "null"
           ]
         },
+        "offset": {
+          "description": "Tables to skip: the `next_offset` a result gave.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "query": {
-          "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\". Titles are in French, sometimes Arabic, so\ntranslate an English word first: `barrage`, not `dam`.",
+          "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\". Titles are French, sometimes Arabic:\n`barrage`, not `dam`.",
           "type": [
             "string",
             "null"
@@ -150,6 +159,14 @@
               "format": "uint",
               "minimum": 0,
               "type": "integer"
+            },
+            "next_offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "next_step": {
               "type": "string"
@@ -289,8 +306,17 @@
             "null"
           ]
         },
+        "offset": {
+          "description": "Tables to skip: the `next_offset` a result gave.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "query": {
-          "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\". Titles are in French, sometimes Arabic, so\ntranslate an English word first: `barrage`, not `dam`.",
+          "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\". Titles are French, sometimes Arabic:\n`barrage`, not `dam`.",
           "type": [
             "string",
             "null"
@@ -341,6 +367,14 @@
               "format": "uint",
               "minimum": 0,
               "type": "integer"
+            },
+            "next_offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "next_step": {
               "type": "string"
@@ -498,6 +532,15 @@
             "null"
           ]
         },
+        "offset": {
+          "description": "Results to skip: the `next_offset` a result gave.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "query": {
           "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored. Names are in French or Arabic, as the portal\nwrote them: `musée`, not `museum`.",
           "type": [
@@ -551,6 +594,14 @@
               "format": "uint",
               "minimum": 0,
               "type": "integer"
+            },
+            "next_offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "places": {
               "items": {
@@ -697,6 +748,15 @@
             "null"
           ]
         },
+        "offset": {
+          "description": "Results to skip: the `next_offset` a result gave.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "query": {
           "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored. Names are in French or Arabic, as the portal\nwrote them: `musée`, not `museum`.",
           "type": [
@@ -750,6 +810,14 @@
               "format": "uint",
               "minimum": 0,
               "type": "integer"
+            },
+            "next_offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "places": {
               "items": {
@@ -885,6 +953,15 @@
             "null"
           ]
         },
+        "offset": {
+          "description": "Lines to skip: the `next_offset` a result gave.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "query": {
           "description": "Substring to match against the line description, case- and\naccent-insensitively.\n\nMatched against the portal's text as sent. That text is Arabic script on\nmost governorates and French on some, so a Latin query will not find an\nArabic-only line and vice versa — search in the language the file uses, and\nnever in English.",
           "type": [
@@ -962,6 +1039,14 @@
               "format": "uint",
               "minimum": 0,
               "type": "integer"
+            },
+            "next_offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "resources_read": {
               "format": "uint",
@@ -1054,6 +1139,15 @@
             "null"
           ]
         },
+        "offset": {
+          "description": "Results to skip: the `next_offset` a result gave.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "query": {
           "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored. Names are in French or Arabic, as the portal\nwrote them: `musée`, not `museum`.",
           "type": [
@@ -1107,6 +1201,14 @@
               "format": "uint",
               "minimum": 0,
               "type": "integer"
+            },
+            "next_offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "places": {
               "items": {
@@ -1235,8 +1337,17 @@
             "null"
           ]
         },
+        "offset": {
+          "description": "Tables to skip: the `next_offset` a result gave.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "query": {
-          "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\". Titles are in French, sometimes Arabic, so\ntranslate an English word first: `barrage`, not `dam`.",
+          "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\". Titles are French, sometimes Arabic:\n`barrage`, not `dam`.",
           "type": [
             "string",
             "null"
@@ -1287,6 +1398,14 @@
               "format": "uint",
               "minimum": 0,
               "type": "integer"
+            },
+            "next_offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "next_step": {
               "type": "string"
@@ -1441,6 +1560,15 @@
             "null"
           ]
         },
+        "offset": {
+          "description": "Observations to skip: the `next_offset` a result gave.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "station": {
           "description": "Station to read, as a slug or any distinctive part of one.\n\nFrom `list_climate_stations`. Matching more than one station is an\nerror naming the candidates rather than a silent choice between them.",
           "type": "string"
@@ -1497,6 +1625,14 @@
                 "type": "string"
               },
               "type": "array"
+            },
+            "next_offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "observations": {
               "items": {
@@ -2937,6 +3073,15 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
+        "from_page": {
+          "description": "The page to start from, from 1: the `next_page` a result gave. Defaults to 1.",
+          "maximum": 4294967295,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "pages": {
           "default": 10,
           "description": "Pages to return, 1–50. Defaults to 10.\n\nSmall by default because a page of a government report is far more text\nthan a row of a table, and the budget is the model's context.",
@@ -2999,6 +3144,19 @@
         },
         "data": {
           "properties": {
+            "from_page": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "next_page": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
             "pages": {
               "items": {
                 "type": "string"
@@ -3035,6 +3193,7 @@
             "portal",
             "resource_id",
             "pages",
+            "from_page",
             "returned",
             "total_pages",
             "source_url"
@@ -3425,7 +3584,7 @@
           ]
         },
         "query": {
-          "description": "Free-text query. Matches French and Arabic titles, descriptions and\ntags, because CKAN indexes `title`, `title_ar`, `tag_string_fr` and\n`tag_string_ar` together. The portals treat accents inconsistently —\n`pêche` and `peche` find different datasets — so a common catalogue word\nis searched under every spelling the catalogues use, listed in the\nresult's `spellings_searched`; write accents where you know them. Write the\nquery in French or Arabic: an English word matches almost nothing, so translate\nit first (`eau` or `مياه`, not `water`; `santé`, not `health`).",
+          "description": "Free-text query. Matches French and Arabic titles, descriptions and\ntags, because CKAN indexes `title`, `title_ar`, `tag_string_fr` and\n`tag_string_ar` together. The portals treat accents inconsistently —\n`pêche` and `peche` find different datasets — so a common catalogue word\nis searched under every spelling the catalogues use, listed in the\nresult's `spellings_searched`; write accents where you know them. Write it in\nFrench or Arabic, translating English first: `eau` or `مياه`, not `water`.",
           "type": [
             "string",
             "null"

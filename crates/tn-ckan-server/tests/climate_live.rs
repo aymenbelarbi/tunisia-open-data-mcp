@@ -48,6 +48,7 @@ mod common;
 
 fn observation_args(station: &str, measurement: Option<&str>) -> ObservationArgs {
     ObservationArgs {
+        offset: None,
         station: station.to_owned(),
         measurement: measurement.map(str::to_owned),
         from: None,

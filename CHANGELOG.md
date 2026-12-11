@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Fixed — a long report and a long listing can be read to the end (TOOL-20, M12 #74)
+
+`read_pdf_resource` returned at most 50 pages and always started at page 1. The six
+national-catalogue PDFs a live run read on 2026-12-11 hold 46, 67, 91, 93, 106 and 198
+pages, so five of them could not be read to the end. The `find_*` tools returned at most
+200 rows with no way to ask for the next 200, against 10,902 transport stops.
+
+- **`read_pdf_resource` takes `from_page`** and answers with `from_page` and
+  `next_page`, absent once the last page is in the answer. A `from_page` past the end is
+  refused with the document's page count, not answered with an empty list. A page left
+  unread for its size is reported only when it falls in the pages returned.
+- **`offset` and `next_offset` on every `find_*` tool** — cultural sites and events,
+  transport stops, taxi lines, the crop, water and cooperative tables — and on
+  `get_climate_observations`. The answer is built whole and returned a page at a time,
+  through one shared `tn_mcp_common::page`, in an order that does not change between
+  calls, so following `next_offset` sees each item once.
+- **`search_ins_indicators` keeps no offset, on purpose:** names repeat across its
+  seven-level tree, and past ten hits the answer is a narrower query.
+- **Held by** a 60-page PDF read from page 51, a 250-stop listing paged 100 at a time
+  with nothing missed or repeated, the live PDF test reading on from `next_page`, and
+  `paging.rs`, which fails if any tool that takes `limit` or `pages` has no `offset` or
+  `from_page`, or never answers with the next position. Each proved by restoring the old
+  code or renaming the field.
+- **The tool list stays under its 60 KB budget** (59,919 bytes for `tn-opendata-mcp`):
+  the new descriptions were cut to fit rather than the budget raised.
+
 ### Fixed — an English question is searched in French or Arabic (TOOL-19, M12 #74)
 
 The catalogues match words, not meanings. On 2026-12-11 `water` found no dataset on the

@@ -80,5 +80,7 @@ pub fn sheet_key(sheet: &str) -> String {
     });
     format!("{hash:016x}")
 }
-pub use pdf::{PdfError, PdfText, extract_text as extract_pdf_text};
+pub use pdf::{
+    PdfError, PdfText, extract_pages as extract_pdf_pages, extract_text as extract_pdf_text,
+};
 pub use table::{Cell, Column, ColumnType, HeaderConfidence, TabularTable};

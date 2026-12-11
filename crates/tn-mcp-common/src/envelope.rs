@@ -193,6 +193,37 @@ pub fn truncate<T>(items: &mut Vec<T>, limit: usize) -> Option<Caveat> {
     })
 }
 
+/// One page of `items`: the first `offset` dropped, then [`truncate`]d to `limit`.
+///
+/// For a tool that builds its whole answer in memory and returns part of it. Returns the
+/// truncation caveat, exactly as [`truncate`] does, and the offset of the next page:
+/// `None` at the end, so a caller pages until it is absent and never sees an item twice
+/// (TOOL-20). An offset past the end leaves `items` empty and returns neither.
+///
+/// # Examples
+///
+/// ```
+/// use tn_mcp_common::page;
+///
+/// let mut items: Vec<u32> = (0..7).collect();
+/// let (caveat, next) = page(&mut items, 3, 2);
+/// assert_eq!(items, [3, 4]);
+/// assert!(caveat.is_some());
+/// assert_eq!(next, Some(5));
+///
+/// let mut items: Vec<u32> = (0..7).collect();
+/// let (caveat, next) = page(&mut items, 5, 2);
+/// assert_eq!(items, [5, 6]);
+/// assert_eq!((caveat, next), (None, None));
+/// ```
+#[must_use = "the caveat and the next offset are the only record that items remain"]
+pub fn page<T>(items: &mut Vec<T>, offset: usize, limit: usize) -> (Option<Caveat>, Option<u32>) {
+    let total = items.len();
+    items.drain(..offset.min(total));
+    let caveat = truncate(items, limit);
+    (caveat, crate::next_offset(offset, items.len(), total))
+}
+
 /// Where an answer came from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Provenance {

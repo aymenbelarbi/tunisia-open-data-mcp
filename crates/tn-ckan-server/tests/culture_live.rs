@@ -20,6 +20,7 @@ use common::TUNIS;
 
 fn args() -> FindArgs {
     FindArgs {
+        offset: None,
         query: None,
         near_latitude: None,
         near_longitude: None,

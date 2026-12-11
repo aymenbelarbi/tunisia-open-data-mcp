@@ -97,6 +97,9 @@ pub struct TaxiArgs {
     #[serde(default)]
     #[schemars(transform = LINES.schema())]
     pub limit: Option<u32>,
+    /// Lines to skip: the `next_offset` a result gave.
+    #[serde(default)]
+    pub offset: Option<u32>,
 }
 
 /// One collective-taxi line, as the portal wrote it.
@@ -127,6 +130,9 @@ pub struct TaxiLines {
     pub lines: Vec<TaxiLine>,
     /// How many matched before the limit.
     pub matched: usize,
+    /// Offset for the next page, absent at the end.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<u32>,
     /// Resources read.
     pub resources_read: usize,
     /// Governorates represented in the result.
@@ -320,7 +326,8 @@ pub async fn find_lines(
 
     let resources_read = wanted.len();
     let matched = lines.len();
-    let over_limit = tn_mcp_common::truncate(&mut lines, limit);
+    let offset = args.offset.unwrap_or(0) as usize;
+    let (over_limit, next_offset) = tn_mcp_common::page(&mut lines, offset, limit);
 
     let mut governorates: Vec<String> =
         lines.iter().filter_map(|l| l.governorate.clone()).collect();
@@ -330,6 +337,7 @@ pub async fn find_lines(
     let mut result = envelope(TaxiLines {
         lines,
         matched,
+        next_offset,
         resources_read,
         governorates,
     });

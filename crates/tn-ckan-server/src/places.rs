@@ -142,6 +142,9 @@ pub struct FindArgs {
     #[serde(default)]
     #[schemars(transform = FOUND.schema())]
     pub limit: Option<u32>,
+    /// Results to skip: the `next_offset` a result gave.
+    #[serde(default)]
+    pub offset: Option<u32>,
 }
 
 /// One placed row: a named thing with coordinates.
@@ -184,6 +187,9 @@ pub struct Places {
     pub places: Vec<Place>,
     /// How many matched before the limit was applied.
     pub matched: usize,
+    /// Offset for the next page, absent at the end.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<u32>,
     /// The pinned resources that answered.
     pub resources_read: Vec<String>,
     /// The pinned resources that did not, with why.
@@ -541,13 +547,15 @@ pub async fn find_in(
     }
 
     let matched = places.len();
-    let truncated = tn_mcp_common::truncate(&mut places, limit);
+    let offset = args.offset.unwrap_or(0) as usize;
+    let (truncated, next_offset) = tn_mcp_common::page(&mut places, offset, limit);
 
     let mut envelope = ResultEnvelope::for_portal(
         Places {
             collection: collection.to_owned(),
             places,
             matched,
+            next_offset,
             resources_read: read,
             resources_unavailable: unavailable.clone(),
         },
@@ -989,6 +997,7 @@ mod tests {
         // country, which looks like a working answer. Checked before any
         // request, so this needs no portal.
         let only_latitude = FindArgs {
+            offset: None,
             query: None,
             near_latitude: Some(36.8),
             near_longitude: None,
@@ -1009,6 +1018,7 @@ mod tests {
     #[test]
     fn both_halves_or_neither_are_accepted() {
         let neither = FindArgs {
+            offset: None,
             query: None,
             near_latitude: None,
             near_longitude: None,
@@ -1071,5 +1081,90 @@ mod tests {
             checked >= 14,
             "only {checked} pinned resources were checked"
         );
+    }
+
+    /// A listing longer than one page is read whole by following `next_offset`, with
+    /// nothing seen twice and nothing missed (TOOL-20). Before, 200 was the most any call
+    /// could return, against 10,902 transport stops, and nothing reached the rest.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_long_listing_pages_through_without_overlap() {
+        let records: Vec<serde_json::Value> = (0..250)
+            .map(|i| {
+                serde_json::json!({
+                    "_id": i + 1,
+                    "nom": format!("Arrêt {i:03}"),
+                    "lat": 36.8 + f64::from(i) * 0.0001,
+                    "lon": 10.18,
+                })
+            })
+            .collect();
+        let body = serde_json::json!({
+            "success": true,
+            "result": {
+                "fields": [
+                    { "id": "_id", "type": "int" },
+                    { "id": "nom", "type": "text" },
+                    { "id": "lat", "type": "numeric" },
+                    { "id": "lon", "type": "numeric" },
+                ],
+                "records": records,
+                "total": 250,
+            },
+        });
+        let base =
+            crate::server::tests::routing_portal(vec![("datastore_search", body.to_string())])
+                .await;
+        let client = Arc::new(crate::server::tests::loopback_client_with(
+            &base,
+            tn_ckan_client::Capabilities {
+                datastore: true,
+                ..tn_ckan_client::Capabilities::default()
+            },
+        ));
+        let map = ResourceMap {
+            portal: "transport".to_owned(),
+            surveyed: "2026-08-03".to_owned(),
+            resources: vec![crate::resource_map::MappedResource {
+                collection: "stops".to_owned(),
+                dataset: "stops".to_owned(),
+                resource_id: "c7b11fad-3da8-4f67-a8da-c7ef33cd1233".to_owned(),
+                title: "Stops".to_owned(),
+                rows_when_surveyed: 250,
+                columns: [("name", "nom"), ("latitude", "lat"), ("longitude", "lon")]
+                    .into_iter()
+                    .map(|(field, column)| (field.to_owned(), column.to_owned()))
+                    .collect(),
+                map_file: "test.toml".to_owned(),
+            }],
+        };
+
+        let mut seen = Vec::new();
+        let mut offset = None;
+        let mut calls = 0;
+        loop {
+            let args = FindArgs {
+                query: None,
+                near_latitude: None,
+                near_longitude: None,
+                within_km: None,
+                limit: Some(100),
+                offset,
+            };
+            let found = find_in(&client, &map, crate::PortalId::Transport, "stops", &args)
+                .await
+                .expect("the stops answer");
+            calls += 1;
+            assert_eq!(found.data.matched, 250, "matched counts the whole listing");
+            seen.extend(found.data.places.iter().map(|p| p.name.clone()));
+            match found.data.next_offset {
+                Some(next) => offset = Some(next),
+                None => break,
+            }
+            assert!(calls < 10, "next_offset never ran out");
+        }
+        assert_eq!(calls, 3, "250 places at 100 a page is three pages");
+        assert_eq!(seen.len(), 250, "a place was missed or repeated");
+        let distinct: std::collections::BTreeSet<&String> = seen.iter().collect();
+        assert_eq!(distinct.len(), 250, "a place came back on two pages");
     }
 }
