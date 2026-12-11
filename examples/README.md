@@ -27,11 +27,20 @@ gh attestation verify tn-gov-data-mcp-<version>-<target>.tar.gz \
 **3. Put it somewhere and point a client at it:**
 
 ```sh
-sudo install -m 755 tn-opendata-mcp /usr/local/bin/
+# Built from a clone, from the repository root:
+sudo install -m 755 target/release/tn-opendata-mcp /usr/local/bin/
+# From inside an unpacked release archive instead:
+# sudo install -m 755 tn-opendata-mcp /usr/local/bin/
 ```
 
 - Claude Desktop → [`claude-desktop/config.json`](claude-desktop/config.json)
 - Cursor → [`cursor/mcp.json`](cursor/mcp.json)
+- Claude Code → no file to edit; run this once, then check it with `claude mcp list`
+  or `/mcp` inside a session:
+
+  ```sh
+  claude mcp add --transport stdio --scope user tn-opendata -- /usr/local/bin/tn-opendata-mcp
+  ```
 
 **4. Restart the client and ask it something** from
 [`prompts/flagship-path.md`](prompts/flagship-path.md).
