@@ -30,11 +30,11 @@ A later instruction added: keep everything on record so a session limit loses no
 | Tracking issue | #94 |
 | Draft pull request | #95 |
 | Scratchpad (live working copy) | `/tmp/claude-0/s/915362962993/scratchpad/audit/` |
-| This copy | `audit-work/` on the working branch, written by `tools/checkpoint.sh` |
+| This copy | `docs/05-architecture/audit-2026-12/_work/` on the working branch, written by `tools/checkpoint.sh` (markdown stored as `*.md.txt`) |
 
 ## How to resume
 
-1. If the scratchpad directory above is empty or missing, run `audit-work/tools/restore.sh`
+1. If the scratchpad directory above is empty or missing, run `docs/05-architecture/audit-2026-12/_work/tools/restore.sh`
    from the repository root. It copies this directory back to the scratchpad, renames the
    `*.md.txt` working notes back to `*.md`, and re-fetches the existing GitHub issues.
 2. Run `python3 <scratchpad>/tools/status.py` to see what is done. Progress is **derived from
@@ -137,20 +137,20 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-11 19:26 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-11 19:34 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
-| U01 | missing | missing | missing |
+| U01 | partial (sections missing: none, no completion marker) | partial (OK: 2 findings, 0 debt items; not marked complete) | missing |
 | U02 | missing | missing | missing |
 | U03 | missing | missing | missing |
 | U04 | missing | missing | missing |
 | U05 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
-| U06 | missing | missing | missing |
+| U06 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
 | U07 | missing | missing | missing |
 | U08 | missing | missing | missing |
 | U09 | missing | missing | missing |
-| U10 | missing | missing | missing |
+| U10 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
 | U11 | missing | missing | missing |
 | U12 | missing | missing | missing |
 | U13 | missing | missing | missing |
@@ -162,8 +162,8 @@ _Derived from the files on 2026-12-11 19:26 UTC by `tools/status.py`._
 
 | Research note | State |
 |---|---|
-| R1 | partial (474 chars, no completion marker) |
-| R2 | missing |
+| R1 | partial (52891 chars, no completion marker) |
+| R2 | partial (40207 chars, no completion marker) |
 | R3 | missing |
 | R4 | missing |
 
@@ -171,7 +171,7 @@ _Derived from the files on 2026-12-11 19:26 UTC by `tools/status.py`._
 |---|---|
 | (none yet) | |
 
-Synthesis files: (none yet)
+Synthesis files: review_all.json
 <!-- progress:end -->
 
 ## Session log
@@ -200,3 +200,11 @@ Synthesis files: (none yet)
   at a time in each. A background job (`tools/autocheckpoint.sh`) checkpoints the scratchpad
   to the branch every eight minutes when something changed. The sweeps X1 to X5 start once
   the unit maps exist.
+- **19:55** — A conformance test (`the_hand_written_layout_names_every_top_level_directory`)
+  fails on any top-level directory the architecture document does not name, so the working
+  copy moved from `audit-work/` at the repository root to
+  `docs/05-architecture/audit-2026-12/_work/`, with every markdown file stored as `*.md.txt`.
+  Cause of the `cargo deny` failure established: `serde`, `serde_core` and `serde_derive`
+  1.0.229 are yanked and `deny.toml` sets `yanked = "deny"`; `cargo update` offers 1.0.230.
+  Wrote `workflows/w2-answers.js` (23 answer chunks, each followed by an adversarial verifier)
+  and `tools/consolidate_review.py` (merges review files with their verdicts).

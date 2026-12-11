@@ -1,0 +1,39 @@
+{
+  "unit": "U01",
+  "complete": false,
+  "summary": "In progress.",
+  "what_looks_good": [
+    "(in progress)"
+  ],
+  "findings": [
+    {
+      "id": "U01-F01",
+      "kind": "correctness",
+      "title": "Deep-research `search` returns an empty, successful result when every portal failed",
+      "file": "crates/tn-ckan-server/src/server.rs",
+      "line_start": 1161,
+      "line_end": 1202,
+      "severity": "high",
+      "description": "`search` fans out to every configured portal with `each_within`, logs each portal that failed or timed out (`tracing::info!(... \"search went on without a portal\")`, server.rs:1167-1175) and then builds `SearchHits` from whatever answered (server.rs:1177-1202). There is no branch for the case where nothing answered, and `SearchHits` has no field for a caveat (crates/tn-mcp-common/src/discovery.rs:76-80). So when all portals are down, still connecting, refused, or reject the query, the tool answers `{\"results\": []}` with `isError: false` - indistinguishable from 'no dataset matches'. Every per-portal error kind is swallowed the same way (`Missed::Failed(e.to_string())`, server.rs:1518), including `invalid_arguments` and a CKAN/Solr query-syntax error for a query that `catalog::split_accented` sends verbatim (crates/tn-ckan-server/src/catalog.rs:242-251). Partial misses (some portals answered) are also invisible to the model, which the prior audit's TOOL-09 'done when' asked to be said in a caveat.",
+      "failure_scenario": "A search-and-fetch-only client calls `search {\"query\":\"eau\"}` on `tn-opendata-mcp` while no portal can be reached (network outage, or the first ten seconds to five minutes after launch behind a dropping network; on `tn-transport-mcp` this was the steady state for the nine weeks the transport portal was dark). The call returns `{\"results\": []}`, isError=false, and the model reports that Tunisia publishes no open data about water.",
+      "evidence": "Reproduced with the audit-commit binary behind a loopback blackhole proxy (the technique of servers/tn-opendata-mcp/tests/first_response.rs; script scratch/U01/repro_search_empty.py): `{\"tool\": \"search\", \"args\": {\"query\": \"eau\"}, \"seconds\": 10.7, \"isError\": false, \"structuredContent\": {\"results\": []}}`. Code: server.rs:1161 `let (answered, missed) = each_within(jobs, self.search_budget).await;` ... server.rs:1202 `Ok(Json(tn_mcp_common::SearchHits { results }))` with no check of `answered.is_empty()`.",
+      "suggested_fix": "When `answered` is empty and `missed` is not, return a `ToolFailure`: `PortalUnavailable` (retryable) naming each portal and its reason, or the first non-availability error (e.g. `InvalidArguments`) when every portal returned the same argument error. For partial misses, say so in the one place the contract leaves free: append a synthetic final hit or, better, add an optional `metadata`/`_meta` caveat list to `SearchHits` (tool results may carry `_meta`), and add a test for 'all portals down' and 'one portal down'.",
+      "already_tracked": "TOOL-09 (AUDIT-2026-11-27.md:552-559) asked for a PartialCoverage caveat naming a portal that timed out; concurrency and the budget were delivered, the caveat was not, and the all-portals-failed case is not mentioned there. Still present."
+    },
+    {
+      "id": "U01-F02",
+      "kind": "correctness",
+      "title": "Arguments are validated after the portal lookup, so a malformed id waits ten seconds and is reported as a portal outage",
+      "file": "crates/tn-ckan-server/src/server.rs",
+      "line_start": 893,
+      "line_end": 896,
+      "severity": "low",
+      "description": "`get_dataset_metadata` and `get_resource_schema` call `self.portal(id).await?` (which may wait `WAIT_FOR_CHECK` = 10 s, registry.rs:82 and :881-890) before `catalog::checked_dataset_id` / `checked_resource_id` (server.rs:893-896 and 988-991). A call whose identifier can never be valid is therefore answered with a retryable `portal_unavailable` after a wait, and the model is told to try again in a minute with the same bad argument. `get_climate_observations` does it the other way round on purpose (server.rs:631-633: 'Before the portal: a malformed date is the model's to fix, now and offline').",
+      "failure_scenario": "`get_dataset_metadata {\"dataset\": \"NOT A VALID ID !!\"}` while `data-gov-tn` is still on its first check or is down: the answer after 10.0 s is `portal_unavailable ... Try again in a minute`, `retryable: true`. The model retries the same invalid call instead of fixing the argument.",
+      "evidence": "Reproduced (scratch/U01/repro_search_empty.py): `{\"tool\": \"get_dataset_metadata\", \"args\": {\"dataset\": \"NOT A VALID ID !!\"}, \"seconds\": 10.0, \"isError\": true ... \"error\":\"portal_unavailable\" ... \"retryable\":true}`. Code: server.rs:894 `let (client, profile) = self.portal(id).await?;` precedes :896 `let dataset_id = catalog::checked_dataset_id(&args.dataset)?;`.",
+      "suggested_fix": "Validate the identifier first in both tools (move the `checked_*` call above `self.portal(id)`), as `get_climate_observations` already does, and add a test that an invalid id on a down portal is `invalid_arguments`.",
+      "already_tracked": null
+    }
+  ],
+  "debt": []
+}

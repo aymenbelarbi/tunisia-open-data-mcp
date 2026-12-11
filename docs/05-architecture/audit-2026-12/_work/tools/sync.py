@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Mirror the audit working directory between the scratchpad and the repository.
-  sync.py to-repo   <scratchpad_dir> <repo_audit_work_dir>   (agent markdown is stored as *.md.txt; extraneous files in the target are removed)
+  sync.py to-repo   <scratchpad_dir> <repo_audit_work_dir>   (all markdown is stored as *.md.txt; extraneous files in the target are removed)
   sync.py from-repo <repo_audit_work_dir> <scratchpad_dir>   (*.md.txt is restored to *.md; nothing is deleted)
 """
 import os, shutil, sys, fnmatch, filecmp
@@ -16,7 +16,7 @@ for root, dirs, files in os.walk(src):
         if mode == 'to-repo' and excluded(f): continue
         s = os.path.join(root, f)
         name = f
-        if mode == 'to-repo' and f.endswith('.md') and not (rel == '.' and f == 'STATUS.md'): name = f + '.txt'
+        if mode == 'to-repo' and f.endswith('.md'): name = f + '.txt'
         if mode == 'from-repo' and f.endswith('.md.txt'): name = f[:-4]
         d = os.path.normpath(os.path.join(dst, rel, name))
         wanted.add(d)

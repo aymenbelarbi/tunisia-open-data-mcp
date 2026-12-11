@@ -45,7 +45,14 @@ def answers_state():
         for f in sorted(os.listdir(d)):
             if f.endswith('.json') and not f.endswith('.verified.json'):
                 ok, msg = run(sys.executable, os.path.join(T, 'validate_answers.py'), os.path.join(d, f))
-                out[f] = ('valid: ' if ok else 'INVALID: ') + msg
+                vf = os.path.join(d, f[:-5] + '.verified.json'); nv = 0
+                if os.path.isfile(vf):
+                    try: nv = len(json.load(open(vf, encoding='utf-8')).get('verdicts', []))
+                    except Exception: nv = -1
+                try: nr = len(json.load(open(os.path.join(d, f), encoding='utf-8')).get('records', []))
+                except Exception: nr = 0
+                ver = 'not verified' if nv == 0 else ('verification file unreadable' if nv < 0 else ('verified' if nv >= nr else 'verification partial (%d of %d)' % (nv, nr)))
+                out[f] = ('valid: ' if ok else 'INVALID: ') + msg + '; ' + ver
     return out
 state = {
     'units': {u: {'map': map_state(u), 'review': review_state(u), 'verify': verify_state(u)} for u in UNITS},

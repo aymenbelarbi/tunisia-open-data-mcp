@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Rebuild the scratchpad working directory from the repository's audit-work/ copy.
+# Rebuild the scratchpad working directory from the repository copy in docs/05-architecture/audit-2026-12/_work/.
 # Run this first when a new session finds the scratchpad empty.
 set -euo pipefail
 A=/tmp/claude-0/s/915362962993/scratchpad/audit
-W=/home/user/tn-gov-data-mcp/audit-work
-[ -d "$W" ] || { echo "no audit-work/ in the repository"; exit 1; }
+W=/home/user/tn-gov-data-mcp/docs/05-architecture/audit-2026-12/_work
+[ -d "$W" ] || { echo "no working copy in the repository at $W"; exit 1; }
 mkdir -p "$A"
 python3 "$W/tools/sync.py" from-repo "$W" "$A"
 mkdir -p "$A"/{maps,review,research,answers,synth,scratch,logs,gh,workflows}

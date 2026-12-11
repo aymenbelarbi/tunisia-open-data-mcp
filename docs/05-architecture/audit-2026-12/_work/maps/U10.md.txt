@@ -1,0 +1,33 @@
+# U10 — Security primitives, observability, and the remote (Streamable HTTP) edge
+
+Scope: `crates/tn-mcp-security/`, `crates/tn-observability/`, `crates/tn-mcp-remote/`. Audit commit `ce34489` (in-scope sources identical at checkpoint HEAD `93f9ed9`; `git diff --stat ce34489 HEAD -- crates/ servers/ docs/ README.md tests/` is empty).
+
+STATUS: DRAFT IN PROGRESS — all source files in scope have been read; sections below are being filled.
+
+## 1. Purpose and ownership
+
+(rough notes) tn-mcp-security: Budget, Sanitiser, is_hidden_format, Redacted, redact_url, validate::{cache_key, ckan_name, ckan_uuid, ckan_name_or_uuid}, SafeKey, SecurityError. tn-observability: logging init, CallId/tool_call_span, Metrics, DriftSignal/Baseline. tn-mcp-remote: Transport, RemoteConfig, Authenticator, serve_http/serve_on, HealthReport, runtime::run/preflight, slow-client wrappers.
+
+## 2. Public surface
+
+## 3. Execution traces
+
+## 4. Data model and semantics
+
+## 5. State and resource control
+
+## 6. Failure semantics
+
+## 7. Security-relevant behaviour
+
+## 8. Observability and performance hooks
+
+## 9. Configuration
+
+## 10. Tests
+
+## 11. Tunisia-specific handling
+
+## 12. Stubs, dead code, duplication, implicit contracts, hidden coupling, doc-vs-code contradictions
+
+## 13. Open unknowns

@@ -1,0 +1,38 @@
+# U01 — CKAN server core: tool registry, server, runtime, portal profiles, and the five CKAN binaries
+
+Audit commit `ce34489844a60e6f81ae974727da98f8d1a5994b`. Status: IN PROGRESS (analyst pass started 2026-12-11).
+Files read so far: (none yet)
+
+## 1. Purpose and ownership
+
+## 2. Public surface
+
+## 3. Execution traces
+
+## 4. Data model and semantics
+
+## 5. State and resource control
+
+## 6. Failure semantics
+
+## 7. Security-relevant behaviour
+
+## 8. Observability and performance hooks
+
+## 9. Configuration
+
+## 10. Tests
+
+## 11. Tunisia-specific handling
+
+## 12. Stubs, dead code, duplication, implicit contracts, hidden coupling, doc-vs-code contradictions
+
+## 13. Open unknowns
+
+<!-- ROUGH NOTES (interim, will be folded into the sections above; citations already checked) -->
+### interim notes after Cargo.toml, lib.rs, runtime.rs, profile.rs, registry.rs
+- deps: crates/tn-ckan-server/Cargo.toml:11-36 (futures, rmcp[server,macros,schemars,transport-io], schemars, serde, serde_json, tn-cache, tn-ckan-client[mcp], tn-http, thiserror, toml, tn-mcp-common, tn-mcp-remote, tn-observability, tn-mcp-security, tn-tabular[mcp], url, tokio, tracing, tracing-subscriber); feature `live-tests` :51-54.
+- lib.rs: 12 private modules :45-56; re-exports :58-94. Module doc says four portals/one implementation :3-11; degrade-not-fail :13-29.
+- runtime.rs: `serve(name, portals)` :57-97 = preflight :63 -> Metrics :65 -> check_pinned_certificate :66 -> PortalRegistry::start_watched :68-71 -> PortalReporter health closure :74-87 -> CkanMcpServer::with_metrics :93 -> tn_mcp_remote::run :95. `run_binary` :116-124 builds multi-thread runtime, block_on(serve), shutdown_timeout(1 s). RunError :133-141. watchers_for :158-164; capability_drift :166-202 (Baseline::default_path None => no drift; std Mutex + sync file load/save inside OnAvailable callback, called from the async check task registry.rs:489-491). check_pinned_certificate :210-226. init_tracing re-export :234. One unit test :242-264.
+- profile.rs: PortalId enum 4 variants kebab-case :17-30; ALL fixed order :38-43; as_str :47-54; parse -> InvalidArguments listing valid ids :62-79; envelope() uses base_url + SystemClock.now_unix :94-101. DatastoreCoverage Measured{active,sampled,measured}/Unsampled :118-132, share_percent :137-144, describe :148-164. PortalProfile fields :174-198; of() :203-272 (data-gov-tn https://catalog.data.gov.tn 2,946 datasets measured 2026-12-11, coverage 192/5157 2026-08-17; agridata https://catalog.agridata.tn 1,164, 284/455 2026-08; transport https://catalogue-data.transport.tn 136 measured 2026-08-01 Unsampled; openculture http://www.openculture.gov.tn 328 Unsampled plaintext). host() literals :276-286; tls() via TlsProfile::for_host :295-297; is_plaintext :304-306; client_config :314-321. Tests :330-444.
+- registry.rs: constants RECHECK_EVERY 5 min :74, WAIT_FOR_CHECK 10 s :82, WAIT_FOR_RECHECK 3 s :90, CHECK_BUDGET 10 min :98, STOPPED_AFTER 3 :112, TIMER_TICK 60 s :118. PortalStatus Connecting/Available(Box<Capabilities>)/Unavailable(String)/Refused(String) :121-138. PortalSnapshot :158-167. OnAvailable :174. Connector trait :181-185, Network :188-194, Prepared :216-227. Watchers :197-204. Silence :247-325 (AtomicU32 run counter; gave_up counts only Transport/UpstreamServerError :311-324; host argument ignored). Slot/Live (tokio watch) :328-352; claim_check_if_due atomic via send_if_modified :376-387. Unanswered drop guard :396-427. check() :430-519 (timeout CHECK_BUDGET :445-455; on Ok stores client + silence, logs, calls on_available :489-491; on Err stores reason, warn once). recheck_on_a_timer :522-539 (jittered TIMER_TICK; exits when all slots dropped). report_when_settled :542-566. jittered +-10% using RandomState hasher :570-582. PortalRegistry :590-593; connect_all :610; connect :623; start :639; start_watched :650-658 (reads tn_http::plaintext_refused()); from_clients :673-681 (no timer); start_refusing :697-746 (Refused status for plaintext portals when refusing :716-731). settled/settled_within :749-762; snapshot in ALL order :769-782; ids :786-791; available_count :795-800; went_unanswered :814-827; not_served -> InvalidArguments + suggestion :837-852; client() :869-947; pinned() :964-978; for_document() :990-1002; with_alternatives :1018-1040; connect_one uses describe_with_causes :1044-1062. Tests :1223-1869 (paused clock; Scripted connector :1080-1153).

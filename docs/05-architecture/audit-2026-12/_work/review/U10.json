@@ -1,0 +1,10 @@
+{
+  "unit": "U10",
+  "complete": false,
+  "summary": "IN PROGRESS. Three small, heavily documented and unit-tested crates (security primitives, observability, remote edge).",
+  "what_looks_good": [
+    "crates/tn-mcp-security/src/hidden.rs:153-186 checks is_hidden_format against the whole Default_Ignorable_Code_Point table for every char, so an off-by-one range fails a test."
+  ],
+  "findings": [],
+  "debt": []
+}

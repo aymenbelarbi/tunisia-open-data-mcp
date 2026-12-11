@@ -1,0 +1,37 @@
+# U06 — Tabular and PDF ingestion (crates/tn-tabular, fuzz/, fixtures/xlsx, fixtures/csv)
+
+Audit commit ce34489844a60e6f81ae974727da98f8d1a5994b. STATUS: IN PROGRESS (rough notes; files read so far: Cargo.toml, lib.rs, limits.rs)
+
+## 1. Purpose and ownership
+(in progress)
+- Crate `tn-tabular` 0.6.0 (workspace version): "Safe XLSX/XLS/CSV ingestion with inferred column types and header confidence" `crates/tn-tabular/Cargo.toml:1-3`.
+- Modules: error, format, limits, mcp (feature `mcp`), parse, pdf, pdf_guard, table `crates/tn-tabular/src/lib.rs:54-64`.
+- Dependencies: calamine, zip, csv, pdf-extract, lopdf, flate2, weezl, encoding_rs, serde, thiserror, tracing; optional tn-mcp-common, serde_json, tn-mcp-security behind feature `mcp` `crates/tn-tabular/Cargo.toml:21-46`.
+
+## 2. Public surface
+(in progress)
+- Re-exports: `TabularError`, `TabularFormat`, `IngestLimits`, `parse`, `parse_sheet`, `sheet_key`, `PdfError`, `PdfText`, `extract_pdf_pages`, `extract_pdf_text`, `pdf_page_reads_as_text`, `Cell`, `Column`, `ColumnType`, `HeaderConfidence`, `TabularTable` `crates/tn-tabular/src/lib.rs:66-87`.
+
+## 3. Execution traces
+
+## 4. Data model and semantics
+
+## 5. State and resource control
+- `IngestLimits::default()`: max_input_bytes 64 MiB, max_uncompressed_bytes 256 MiB, max_compression_ratio 200, max_rows 100_000, max_columns 512, max_cell_bytes 32 KiB, max_cells 5_000_000, max_parsed_bytes 1 GiB `crates/tn-tabular/src/limits.rs:51-74`. `preview()` = default with max_rows 100 `crates/tn-tabular/src/limits.rs:78-84`; `with_max_rows` `crates/tn-tabular/src/limits.rs:87-91`.
+
+## 6. Failure semantics
+
+## 7. Security-relevant behaviour
+
+## 8. Observability and performance hooks
+
+## 9. Configuration
+
+## 10. Tests
+
+## 11. Tunisia-specific handling
+
+## 12. Stubs, dead code, duplication, implicit contracts, hidden coupling, doc-vs-code contradictions
+- lib.rs crate doc says "Format allowlist. XLSX, XLS, CSV, TSV. Nothing else — notably not PDF." `crates/tn-tabular/src/lib.rs:16` while the same crate exports PDF text extraction `crates/tn-tabular/src/lib.rs:83-86` (to confirm: TabularFormat rejects PDF; PDF is a separate entry point).
+
+## 13. Open unknowns
