@@ -920,7 +920,7 @@ branches. A name does not identify an indicator; the key does. Always
 
 | Tool | What it does | Arguments |
 |---|---|---|
-| `search_interior_datasets` | Searches the 210 datasets the interior ministry publishes, by title, type, category or producing directorate — all in French. Returns every filter value the catalogue actually uses, so you can narrow without guessing. | `query`, `dataset_type`, `category`, `producer`, `limit` (1–200, default 25), `offset` |
+| `search_interior_datasets` | Searches the 210 datasets the interior ministry publishes (2026-08-17), by title in French or Arabic, and by type, category or producing directorate in French. An Arabic query is matched against the portal's Arabic titles, which each result then carries as `title_ar`. Returns every filter value the catalogue actually uses, so you can narrow without guessing. | `query`, `dataset_type`, `category`, `producer`, `limit` (1–200, default 25), `offset` |
 | `get_interior_dataset` | Reads one dataset: its metadata and its data tables, with the column names exactly as the portal publishes them, and the ministry's own totals row where the page prints one (`published_totals`). | **`slug`** (required) |
 | `get_administrative_divisions` | All 24 governorates with their delegation counts, imada counts, delegation names and capital coordinates. The portal publishes **two delegation datasets that disagree — 264 against 274** — so both figures come back with the dataset that states each, and the eight governorates they differ on are listed. It joins four datasets and **answers from whichever of them respond** — a total whose dataset is missing comes back absent rather than as a zero. | `governorate` (French or Arabic), `include_delegation_names` |
 

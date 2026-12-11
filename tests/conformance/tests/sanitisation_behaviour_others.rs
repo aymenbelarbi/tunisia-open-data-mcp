@@ -867,3 +867,54 @@ async fn an_interior_search_hit_cites_its_dataset_page() {
         );
     }
 }
+
+/// An Arabic query finds datasets by their Arabic titles, and each result carries both
+/// titles (TOOL-18). It used to be refused: the index held only the French listing,
+/// though the portal publishes the same catalogue, under the same slugs, in Arabic.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_arabic_interior_query_finds_datasets_by_their_arabic_titles() {
+    let (base, asked) = upstream(|asked| {
+        let page = if asked.path.starts_with("/ar/") {
+            read_fixture(&format!(
+                "{INTERIOR_FIXTURES}/interieur-listing-ar-2026-12-11.html"
+            ))
+        } else {
+            read_fixture(&format!(
+                "{INTERIOR_FIXTURES}/interieur-listing-2026-08-15.html"
+            ))
+        };
+        ("200 OK", "text/html; charset=utf-8", page.into_bytes())
+    })
+    .await;
+    let client = tn_html_crawl::InterieurClient::over(
+        loopback_http(&base),
+        url::Url::parse(&format!("{base}/")).expect("root"),
+    );
+    let server = tn_html_crawl::InterieurMcpServer::over(client);
+    let search = |query: &str| {
+        server.search_interior_datasets(rmcp::handler::server::wrapper::Parameters(
+            serde_json::from_value(serde_json::json!({ "query": query })).expect("args"),
+        ))
+    };
+
+    // A French query reads the French listing only, and carries no Arabic title.
+    let french = search("acces a l'information").await.expect("searched").0;
+    assert!(french.data.matched >= 2, "{:?}", french.data.datasets);
+    assert!(french.data.datasets.iter().all(|d| d.title_ar.is_none()));
+    assert!(
+        !asked.lock().unwrap().iter().any(|p| p.starts_with("/ar/")),
+        "a French query read the Arabic listing"
+    );
+
+    // An Arabic query: the same datasets, found by their Arabic titles.
+    let arabic = search("النفاذ إلى المعلومة").await.expect("searched").0;
+    assert!(arabic.data.matched >= 2, "{:?}", arabic.data.datasets);
+    for dataset in &arabic.data.datasets {
+        let title_ar = dataset.title_ar.as_deref().expect("an Arabic title");
+        assert!(title_ar.contains("النفاذ"), "{title_ar}");
+        assert!(dataset.title.contains("information"), "{}", dataset.title);
+    }
+    // Spelling variance folds away: the same query with a hamza-less alef finds them too.
+    let unhamzated = search("النفاذ الى المعلومة").await.expect("searched").0;
+    assert_eq!(unhamzated.data.matched, arabic.data.matched);
+}

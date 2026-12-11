@@ -54,6 +54,30 @@ async fn the_catalogue_crawls_and_matches_the_recorded_total() {
     );
 }
 
+/// An Arabic word finds datasets by their Arabic titles (TOOL-18). The portal publishes
+/// the same catalogue in Arabic under the same slugs; on 2026-12-11 its access-to-
+/// information reports were titled `تقرير … حول النفاذ إلى المعلومة`.
+#[tokio::test]
+#[ignore = "crawls both locales of opendata.interieur.gov.tn; run deliberately"]
+async fn an_arabic_word_finds_datasets_by_their_arabic_titles() {
+    let server = InterieurMcpServer::new().expect("server builds");
+    let found = server
+        .search_interior_datasets(Parameters(SearchArgs {
+            query: Some("النفاذ".to_owned()),
+            limit: Some(50),
+            ..SearchArgs::default()
+        }))
+        .await
+        .expect("an Arabic query is answered");
+    let data = &found.0.data;
+    println!("النفاذ: {} of {}", data.matched, data.total_in_catalogue);
+    assert!(data.matched >= 1, "no Arabic title contains النفاذ");
+    for dataset in &data.datasets {
+        let title_ar = dataset.title_ar.as_deref().expect("an Arabic title");
+        assert!(title_ar.contains("النفاذ"), "{title_ar}");
+    }
+}
+
 /// A filter narrows, and the vocabulary it offers actually works.
 #[tokio::test]
 #[ignore = "crawls opendata.interieur.gov.tn; run deliberately"]

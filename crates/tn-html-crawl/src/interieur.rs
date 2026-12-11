@@ -94,6 +94,19 @@ pub const LISTING_PAGE: &str = "https://opendata.interieur.gov.tn/fr/datas/index
 /// [`LISTING_PAGE`]'s path, which the client joins onto its root.
 const LISTING_PATH: &str = "/fr/datas/index";
 
+/// The listing's path in `locale`, which the client joins onto its root.
+fn listing_path(locale: Locale) -> String {
+    match locale {
+        Locale::French => LISTING_PATH.to_owned(),
+        Locale::Arabic => format!("/{}/datas/index", locale.path()),
+    }
+}
+
+/// The catalogue's Arabic listing: the same 210 datasets under the same slugs, with
+/// Arabic titles and labels (TOOL-18). Read on 2026-12-11: 21 pages of 10, the same
+/// markup as the French listing.
+pub const LISTING_PAGE_AR: &str = "https://opendata.interieur.gov.tn/ar/datas/index";
+
 /// Datasets the portal publishes, as the portal itself states.
 ///
 /// Measured 2026-08-15: the paginator says 210 on the first page, the last
@@ -214,7 +227,10 @@ pub fn stated_total(html: &str) -> Option<usize> {
     // so the number is separated from its label by markup. Taking the digits
     // immediately after the label finds nothing at all — the first draft did
     // exactly that and returned `None` on a page that plainly says 210.
-    let at = html.find("enregistrement(s) sur")?;
+    // The Arabic listing reads `عرض <strong>10</strong> بيانات على <strong>210</strong>`.
+    let at = html
+        .find("enregistrement(s) sur")
+        .or_else(|| html.find("بيانات على"))?;
     let window = html.get(at..)?.get(..80)?;
     let digits: String = window
         .chars()
@@ -848,14 +864,24 @@ impl InterieurClient {
     /// portal answers 200 with its home page rather than 404 for some
     /// out-of-range routes.
     pub async fn listing_page(&self, page: usize) -> Result<String, CrawlError> {
+        self.listing_page_in(Locale::French, page).await
+    }
+
+    /// Fetch one listing page in one locale, one-based.
+    ///
+    /// # Errors
+    ///
+    /// As [`listing_page`](Self::listing_page).
+    pub async fn listing_page_in(&self, locale: Locale, page: usize) -> Result<String, CrawlError> {
         // GET, never HEAD: this server resets HEAD requests. Recorded in
         // issue #33 and unchanged since.
         // Path-absolute, so they replace the root's path: a relative `page:2` would
         // parse as a URL with the scheme `page`.
+        let path = listing_path(locale);
         let url = if page <= 1 {
-            self.root.join(LISTING_PATH)?
+            self.root.join(&path)?
         } else {
-            self.root.join(&format!("{LISTING_PATH}/page:{page}"))?
+            self.root.join(&format!("{path}/page:{page}"))?
         };
         self.text(&url).await
     }
@@ -921,6 +947,35 @@ mod tests {
             .join(&format!("{LISTING_PATH}/page:2"))
             .unwrap();
         assert_eq!(second.as_str(), format!("{LISTING_PAGE}/page:2"));
+        let arabic = InterieurClient::base()
+            .unwrap()
+            .join(&listing_path(Locale::Arabic))
+            .unwrap();
+        assert_eq!(arabic.as_str(), LISTING_PAGE_AR);
+        assert_eq!(listing_path(Locale::French), LISTING_PATH);
+    }
+
+    /// The Arabic listing, recorded on 2026-12-11, parses with the French listing's
+    /// parser: the same markup, Arabic titles, the same slugs, and a total its own
+    /// paginator states in Arabic (TOOL-18).
+    #[test]
+    fn the_arabic_listing_parses_like_the_french_one() {
+        let html = include_str!("../fixtures/interieur-listing-ar-2026-12-11.html");
+        let rows = parse_listing(html).expect("the Arabic listing parses");
+        assert_eq!(rows.len(), ROWS_PER_PAGE);
+        assert!(
+            rows.iter().all(|row| row
+                .title
+                .chars()
+                .any(|c| ('\u{600}'..='\u{6FF}').contains(&c))),
+            "{rows:?}"
+        );
+        assert!(
+            rows.iter()
+                .any(|row| row.slug
+                    == "rapport-du-second-trimestre-2022-sur-l-acces-a-l-information")
+        );
+        assert_eq!(stated_total(html), Some(EXPECTED_DATASETS));
     }
 
     const LISTING: &str = include_str!("../fixtures/interieur-listing-2026-08-15.html");

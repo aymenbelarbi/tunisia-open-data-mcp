@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Fixed — interior datasets can be searched in Arabic (TOOL-18, M12 #74)
+
+`search_interior_datasets` refused any Arabic query, because its index held only the
+portal's French listing. The portal publishes the same catalogue in Arabic, under the
+same slugs.
+
+- **An Arabic query is matched against the Arabic listing's titles**
+  (`/ar/datas/index`, 21 pages, recorded in RECON § 6.3). It is crawled and cached on its
+  own, and only when an Arabic query arrives. Results keep the French metadata and add
+  `title_ar`, the title that matched; Arabic spelling variance folds away.
+- **Live**: `النفاذ` finds 16 of the 210 datasets.
+- **Held by**:
+  - a test that the recorded Arabic listing parses, with its Arabic total;
+  - a URL test for the Arabic listing;
+  - an end-to-end test over a fake portal serving both listings, which checks that a
+    French query never reads the Arabic one;
+  - `an_arabic_word_finds_datasets_by_their_arabic_titles`, live;
+  - break-its for the matching, the total and the cache key.
+
 ### Fixed — an unaccented word finds what the accented one finds (TOOL-16, M12 #74)
 
 CKAN's full-text search treats accents inconsistently. On 2026-12-11 the national

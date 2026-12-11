@@ -614,7 +614,7 @@
       "readOnlyHint": true,
       "title": "Search interior ministry datasets"
     },
-    "description": "Search the datasets published by Tunisia's Ministry of the Interior, 210 when counted on 2026-08-17: road safety, administrative divisions, municipal and regional figures. Filters on title, type, category and producing directorate, all in French. Most of this catalogue dates from 2013-2015, so the coverage dates are returned with every result and should be quoted.",
+    "description": "Search the datasets published by Tunisia's Ministry of the Interior, 210 when counted on 2026-08-17: road safety, administrative divisions, municipal and regional figures. Matches a title in French or Arabic, and filters on type, category and producing directorate in French. Most of this catalogue dates from 2013-2015, so the coverage dates are returned with every result and should be quoted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -660,7 +660,7 @@
           ]
         },
         "query": {
-          "description": "Text to match against titles, case- and accent-insensitively.\n\nFrench only. The catalogue's French listing carries French labels\nthroughout, so an Arabic query matches nothing — this is rejected with\nan explanation rather than answered with an empty list.",
+          "description": "Text to match against titles, case- and accent-insensitively, in French or\nArabic. An Arabic query is matched against the portal's Arabic titles, which each\nresult then carries as `title_ar`.",
           "type": [
             "string",
             "null"
@@ -753,6 +753,12 @@
                   },
                   "title": {
                     "type": "string"
+                  },
+                  "title_ar": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [

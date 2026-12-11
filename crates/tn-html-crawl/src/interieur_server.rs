@@ -179,11 +179,9 @@ pub struct AdministrativeDivisions {
 /// Arguments to `search_interior_datasets`.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 pub struct SearchArgs {
-    /// Text to match against titles, case- and accent-insensitively.
-    ///
-    /// French only. The catalogue's French listing carries French labels
-    /// throughout, so an Arabic query matches nothing — this is rejected with
-    /// an explanation rather than answered with an empty list.
+    /// Text to match against titles, case- and accent-insensitively, in French or
+    /// Arabic. An Arabic query is matched against the portal's Arabic titles, which each
+    /// result then carries as `title_ar`.
     #[serde(default)]
     pub query: Option<String>,
     /// Dataset type, e.g. `Documents`. Substring, case-insensitive.
@@ -216,8 +214,11 @@ pub struct DatasetArgs {
 pub struct InteriorDataset {
     /// Pass this to `get_interior_dataset`.
     pub slug: String,
-    /// Title as published.
+    /// Title as published, in French.
     pub title: String,
+    /// The Arabic listing's title, given when the query was Arabic: the one it matched.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title_ar: Option<String>,
     /// Type, when the row states one. One row of 210 states nothing at all.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dataset_type: Option<String>,
@@ -618,10 +619,26 @@ impl InterieurMcpServer {
     /// `Caveat::Stale`. The whole interior catalogue can be a day old and the answer said
     /// it had just been read.
     async fn catalogue(&self) -> Result<tn_cache::Cached<Arc<Vec<DatasetSummary>>>, ToolFailure> {
-        let key = tn_mcp_common::cache_key("interieur-index")?;
+        self.catalogue_in(Locale::French).await
+    }
+
+    /// [`Self::catalogue`] in one locale: the Arabic listing holds the same datasets
+    /// under the same slugs, with Arabic titles (TOOL-18). Each locale is crawled and
+    /// cached on its own, and the Arabic one only when an Arabic query asks for it.
+    async fn catalogue_in(
+        &self,
+        locale: Locale,
+    ) -> Result<tn_cache::Cached<Arc<Vec<DatasetSummary>>>, ToolFailure> {
+        let key = tn_mcp_common::cache_key(match locale {
+            Locale::French => "interieur-index",
+            Locale::Arabic => "interieur-index-ar",
+        })?;
         let client = Arc::clone(&self.client);
 
-        tn_mcp_common::progress::phase("reading the ministry's dataset list");
+        tn_mcp_common::progress::phase(match locale {
+            Locale::French => "reading the ministry's dataset list",
+            Locale::Arabic => "reading the ministry's Arabic dataset list",
+        });
         let cached = self
             .index
             .get_or_refresh(&key, || async move {
@@ -634,7 +651,10 @@ impl InterieurMcpServer {
                     if page > pages {
                         break;
                     }
-                    let html = client.listing_page(page).await.map_err(to_failure)?;
+                    let html = client
+                        .listing_page_in(locale, page)
+                        .await
+                        .map_err(to_failure)?;
                     // Every page states the catalogue total, and every page is
                     // checked against it: a page that suddenly parses to zero
                     // rows while still claiming 210 is a markup change, and
@@ -737,8 +757,8 @@ impl InterieurMcpServer {
             open_world_hint = true
         ),
         description = "Search the datasets published by Tunisia's Ministry of the Interior, 210 when \
-            counted on 2026-08-17: road safety, administrative divisions, municipal and regional figures. Filters on title, \
-            type, category and producing directorate, all in French. Most of this catalogue dates \
+            counted on 2026-08-17: road safety, administrative divisions, municipal and regional figures. Matches a title in French or \
+            Arabic, and filters on type, category and producing directorate in French. Most of this catalogue dates \
             from 2013-2015, so the coverage dates are returned with every result and should be \
             quoted."
     )]
@@ -746,28 +766,29 @@ impl InterieurMcpServer {
         &self,
         Parameters(args): Parameters<SearchArgs>,
     ) -> Result<Json<ResultEnvelope<DatasetSearch>>, ToolFailure> {
-        // An Arabic query is a guaranteed zero against a French index, and this
-        // project does not report a guaranteed zero as a successful empty
-        // result — it says why.
-        if let Some(query) = args.query.as_deref()
-            && is_arabic(query)
-        {
-            return Err(ToolFailure::new(
-                ToolErrorKind::InvalidArguments,
-                "this catalogue index holds the portal's French labels, so an Arabic query \
-               matches nothing"
-                    .to_owned(),
-            )
-            .suggesting(
-                "Search in French — `Documents` rather than وثائق. Calling this tool with no \
-               arguments lists every type, category and producer in use.",
-            ));
-        }
-
         let cached = self.catalogue().await?;
-        let stale_age = cached.freshness.stale_age();
+        let mut stale_age = cached.freshness.stale_age();
         let rows = cached.value;
         let total_in_catalogue = rows.len();
+
+        // An Arabic query is matched against the Arabic listing's titles, joined to the
+        // French rows by slug (TOOL-18). It used to be refused: the index held only the
+        // French listing, though the portal publishes the same catalogue in Arabic.
+        let arabic_titles: Option<std::collections::HashMap<String, String>> =
+            match args.query.as_deref() {
+                Some(query) if is_arabic(query) => {
+                    let arabic = self.catalogue_in(Locale::Arabic).await?;
+                    stale_age = stale_age.max(arabic.freshness.stale_age());
+                    Some(
+                        arabic
+                            .value
+                            .iter()
+                            .map(|row| (row.slug.clone(), row.title.clone()))
+                            .collect(),
+                    )
+                }
+                _ => None,
+            };
 
         let matches: Vec<&DatasetSummary> = rows
             .iter()
@@ -776,7 +797,11 @@ impl InterieurMcpServer {
                     None => true,
                     Some(n) => hay.is_some_and(|h| fold(h).contains(&fold(n))),
                 };
-                keep(args.query.as_ref(), Some(&row.title))
+                let title = match &arabic_titles {
+                    Some(titles) => titles.get(&row.slug),
+                    None => Some(&row.title),
+                };
+                keep(args.query.as_ref(), title)
                     && keep(args.dataset_type.as_ref(), row.dataset_type.as_ref())
                     && keep(args.category.as_ref(), row.category.as_ref())
                     && keep(args.producer.as_ref(), row.producer.as_ref())
@@ -800,6 +825,12 @@ impl InterieurMcpServer {
                 // CMS's text like any other (SEC-10).
                 slug: clean.identifier(&row.slug),
                 title: clean.text(&row.title),
+                title_ar: clean.optional(
+                    arabic_titles
+                        .as_ref()
+                        .and_then(|titles| titles.get(&row.slug))
+                        .map(String::as_str),
+                ),
                 dataset_type: clean.optional(row.dataset_type.as_deref()),
                 category: clean.optional(row.category.as_deref()),
                 producer: clean.optional(row.producer.as_deref()),
@@ -1787,8 +1818,9 @@ mod tests {
         );
     }
 
+    /// Which index a query is matched against: Arabic script goes to the Arabic listing.
     #[test]
-    fn an_arabic_query_is_refused_rather_than_answered_with_nothing() {
+    fn an_arabic_query_is_recognised_by_its_script() {
         assert!(is_arabic("وثائق"));
         assert!(!is_arabic("Documents"));
         assert!(!is_arabic("Ministère de l'Intérieur"));
