@@ -4,7 +4,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Describe an INS cube"
     },
     "description": "Describe one INS cube: its dimensions, what each dimension is for, and what can currently be retrieved from it. Accepts a cube id from list_ins_cubes; an unknown id returns suggestions rather than an arbitrary near match.",
     "inputSchema": {
@@ -259,7 +260,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Fetch an INS statistics cube"
     },
     "description": "Read one cube returned by `search`: what it measures and the dimensions it is indexed by. Takes an `id` from a `search` result, copied exactly — cube ids are case-sensitive. Use `get_ins_observations` to read the values themselves.",
     "inputSchema": {
@@ -342,7 +344,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Get INS observations"
     },
     "description": "Fetch observation values for one or more INS indicators, optionally narrowed to a region and a range of years. Get the indicator key from search_ins_indicators first. An empty result is never ambiguous: it reports either that data exists outside the years requested — naming the years that do exist — or that the selection has no data at all.",
     "inputSchema": {
@@ -816,7 +819,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "List INS statistics cubes"
     },
     "description": "List the 78 statistical cubes published by Tunisia's National Institute of Statistics, with what each one covers. Start here, then use describe_ins_cube for a cube's dimensions and search_ins_indicators to find a specific indicator's key.",
     "inputSchema": {
@@ -1050,7 +1054,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Search INS statistics"
     },
     "description": "Search Tunisia's national statistics cubes by name. Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer `search_ins_indicators` to find a specific measure, and `get_ins_observations` to read values.",
     "inputSchema": {
@@ -1118,7 +1123,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Search INS indicators"
     },
     "description": "Search an INS cube's indicator dictionary by name, ignoring accents. Returns each hit with its numeric key, its full path through the indicator tree — names repeat across branches, so the path is what identifies it — and the source attribution the portal states for it.",
     "inputSchema": {

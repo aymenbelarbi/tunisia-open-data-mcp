@@ -168,6 +168,13 @@ async fn every_tool_is_annotated_read_only_and_titled() {
                 .annotations
                 .as_ref()
                 .unwrap_or_else(|| panic!("{at} has no annotations"));
+            // `2025-03-26` has annotations and no top-level `title`: there, the
+            // annotations' own title is the only name a person is shown.
+            assert_eq!(
+                annotations.title.as_deref(),
+                Some(title),
+                "{at}: annotations.title, which a 2025-03-26 client shows"
+            );
             assert_eq!(annotations.read_only_hint, Some(true), "{at}: readOnlyHint");
             assert_eq!(
                 annotations.destructive_hint,

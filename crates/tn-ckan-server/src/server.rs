@@ -250,6 +250,7 @@ impl CkanMcpServer {
         name = "find_cultural_sites",
         title = "Find cultural sites",
         annotations(
+            title = "Find cultural sites",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -273,6 +274,7 @@ impl CkanMcpServer {
         name = "find_cultural_events",
         title = "Find cultural events",
         annotations(
+            title = "Find cultural events",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -299,6 +301,7 @@ impl CkanMcpServer {
         name = "read_pdf_resource",
         title = "Read a PDF resource",
         annotations(
+            title = "Read a PDF resource",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -327,6 +330,7 @@ impl CkanMcpServer {
         name = "find_transport_stops",
         title = "Find transport stops",
         annotations(
+            title = "Find transport stops",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -353,6 +357,7 @@ impl CkanMcpServer {
         name = "list_climate_stations",
         title = "List climate stations",
         annotations(
+            title = "List climate stations",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -380,6 +385,7 @@ impl CkanMcpServer {
         name = "find_taxi_lines",
         title = "Find shared-taxi lines",
         annotations(
+            title = "Find shared-taxi lines",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -406,6 +412,7 @@ impl CkanMcpServer {
         name = "find_crop_production_data",
         title = "Find crop production data",
         annotations(
+            title = "Find crop production data",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -433,6 +440,7 @@ impl CkanMcpServer {
         name = "find_water_resource_data",
         title = "Find water resource data",
         annotations(
+            title = "Find water resource data",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -460,6 +468,7 @@ impl CkanMcpServer {
         name = "find_agricultural_cooperatives",
         title = "Find agricultural cooperatives",
         annotations(
+            title = "Find agricultural cooperatives",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -494,6 +503,7 @@ impl CkanMcpServer {
         name = "get_climate_observations",
         title = "Get climate observations",
         annotations(
+            title = "Get climate observations",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -532,6 +542,7 @@ impl CkanMcpServer {
         name = "list_portals",
         title = "List open-data portals",
         annotations(
+            title = "List open-data portals",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -625,6 +636,7 @@ impl CkanMcpServer {
         name = "list_themes",
         title = "List dataset themes",
         annotations(
+            title = "List dataset themes",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -674,6 +686,7 @@ impl CkanMcpServer {
         name = "list_organizations",
         title = "List publishing organizations",
         annotations(
+            title = "List publishing organizations",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -721,6 +734,7 @@ impl CkanMcpServer {
         name = "search_tunisian_open_data",
         title = "Search Tunisian open data",
         annotations(
+            title = "Search Tunisian open data",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -748,6 +762,7 @@ impl CkanMcpServer {
         name = "get_dataset_metadata",
         title = "Get dataset metadata",
         annotations(
+            title = "Get dataset metadata",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -829,6 +844,7 @@ impl CkanMcpServer {
         name = "get_resource_schema",
         title = "Get a resource schema",
         annotations(
+            title = "Get a resource schema",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -911,6 +927,7 @@ impl CkanMcpServer {
         name = "query_tabular_dataset",
         title = "Query a tabular dataset",
         annotations(
+            title = "Query a tabular dataset",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -937,6 +954,7 @@ impl CkanMcpServer {
         name = "read_tabular_resource",
         title = "Read a tabular resource",
         annotations(
+            title = "Read a tabular resource",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -967,6 +985,7 @@ impl CkanMcpServer {
         name = "search",
         title = "Search open-data datasets",
         annotations(
+            title = "Search open-data datasets",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -1060,6 +1079,7 @@ impl CkanMcpServer {
         name = "fetch",
         title = "Fetch an open-data dataset",
         annotations(
+            title = "Fetch an open-data dataset",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -1074,6 +1094,13 @@ impl CkanMcpServer {
         Parameters(args): Parameters<DeepFetchArgs>,
     ) -> Result<Json<tn_mcp_common::FetchedDocument>, ToolFailure> {
         let id = tn_mcp_common::DocumentId::parse(&args.id)?;
+        // Every key `search` issues here is a CKAN UUID, datasets and resources
+        // alike. Checked first, with `fetch`'s own remedy, rather than by the named
+        // tools' validators, whose remedies point at tools a search-and-fetch
+        // client cannot call — and, for a dataset, named a resource id.
+        if tn_mcp_security::validate::ckan_uuid(id.key()).is_err() {
+            return Err(id.not_issued("its key is not a CKAN id"));
+        }
         let portal = self.configured_portal(&id)?;
         let (client, profile) = self.portal(portal).await?;
         let client = &*client;
@@ -1109,14 +1136,19 @@ impl CkanMcpServer {
             .copied()
             .find(|candidate| candidate.as_str() == id.portal())
             .ok_or_else(|| {
-                let configured: Vec<&str> = ids.iter().map(|id| id.as_str()).collect();
+                let configured: Vec<String> =
+                    ids.iter().map(|id| format!("`{}`", id.as_str())).collect();
+                let configured = if configured.is_empty() {
+                    "no portal".to_owned()
+                } else {
+                    configured.join(", ")
+                };
                 ToolFailure::new(
                     tn_mcp_common::ToolErrorKind::InvalidArguments,
                     format!(
-                        "this server does not front `{}`; it fronts {}. \
+                        "this server does not front `{}`; it fronts {configured}. \
                        Ids come from this server's own `search` results.",
                         id.portal(),
-                        configured.join(", ")
                     ),
                 )
             })
@@ -1522,17 +1554,19 @@ impl ServerHandler for CkanMcpServer {
     ///
     /// `#[tool_handler]` would generate `self.tool_router.list_all()` — the raw
     /// `schemars` output, with the `$ref` and `oneOf` that several clients
-    /// cannot read, and no `ttlMs` or `cacheScope`. `tn_mcp_common::tool_list`
-    /// is that output through `tn_mcp_common::advertised`, cacheable by anyone
-    /// for an hour, and `tool_router_surface` goes through the same function:
-    /// that is what stops the conformance suite certifying one surface while
-    /// clients receive another.
+    /// cannot read, and no `ttlMs` or `cacheScope`. This serves
+    /// `tool_router_surface` — that output through `tn_mcp_common::advertised`,
+    /// the list the conformance suite certifies — with the cache hints
+    /// `tn_mcp_common::tool_list` adds, which is what stops the suite certifying
+    /// one surface while clients receive another.
     async fn list_tools(
         &self,
         _request: Option<rmcp::model::PaginatedRequestParams>,
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
-        Ok(tn_mcp_common::tool_list(self.tool_router.list_all()))
+        // The very list the conformance suite certifies, not a second
+        // expression that happens to agree with it today.
+        Ok(tn_mcp_common::tool_list(self.tool_router_surface()))
     }
 
     /// The same treatment for a single tool, which some clients fetch instead
@@ -1595,11 +1629,16 @@ impl CkanMcpServer {
     /// more surface to keep in step, not less.
     #[must_use]
     pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
-        // Through `tool_list`, so this and the wire cannot disagree. The
-        // conformance suite reads *this*; a client reads `list_tools`. Shape
-        // only one of them and the guard certifies a surface nobody is served
-        // — which is the shape of defect this repository keeps finding.
-        tn_mcp_common::tool_list(self.tool_router.list_all()).tools
+        // `list_tools` serves exactly this, so this and the wire cannot
+        // disagree. The conformance suite reads *this*; a client reads
+        // `list_tools`. Shape only one of them and the guard certifies a surface
+        // nobody is served — which is the shape of defect this repository keeps
+        // finding.
+        self.tool_router
+            .list_all()
+            .into_iter()
+            .map(tn_mcp_common::advertised)
+            .collect()
     }
 }
 

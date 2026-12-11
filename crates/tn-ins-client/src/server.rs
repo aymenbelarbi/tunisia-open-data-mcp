@@ -457,6 +457,7 @@ impl InsMcpServer {
         name = "list_ins_cubes",
         title = "List INS statistics cubes",
         annotations(
+            title = "List INS statistics cubes",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -506,6 +507,7 @@ impl InsMcpServer {
         name = "describe_ins_cube",
         title = "Describe an INS cube",
         annotations(
+            title = "Describe an INS cube",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -554,6 +556,7 @@ impl InsMcpServer {
         name = "search_ins_indicators",
         title = "Search INS indicators",
         annotations(
+            title = "Search INS indicators",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -651,6 +654,7 @@ impl InsMcpServer {
         name = "get_ins_observations",
         title = "Get INS observations",
         annotations(
+            title = "Get INS observations",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -979,6 +983,7 @@ impl InsMcpServer {
         name = "search",
         title = "Search INS statistics",
         annotations(
+            title = "Search INS statistics",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -1036,6 +1041,7 @@ impl InsMcpServer {
         name = "fetch",
         title = "Fetch an INS statistics cube",
         annotations(
+            title = "Fetch an INS statistics cube",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -1238,17 +1244,19 @@ impl ServerHandler for InsMcpServer {
     ///
     /// `#[tool_handler]` would generate `self.tool_router.list_all()` — the raw
     /// `schemars` output, with the `$ref` and `oneOf` that several clients
-    /// cannot read, and no `ttlMs` or `cacheScope`. `tn_mcp_common::tool_list`
-    /// is that output through `tn_mcp_common::advertised`, cacheable by anyone
-    /// for an hour, and `tool_router_surface` goes through the same function:
-    /// that is what stops the conformance suite certifying one surface while
-    /// clients receive another.
+    /// cannot read, and no `ttlMs` or `cacheScope`. This serves
+    /// `tool_router_surface` — that output through `tn_mcp_common::advertised`,
+    /// the list the conformance suite certifies — with the cache hints
+    /// `tn_mcp_common::tool_list` adds, which is what stops the suite certifying
+    /// one surface while clients receive another.
     async fn list_tools(
         &self,
         _request: Option<rmcp::model::PaginatedRequestParams>,
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
-        Ok(tn_mcp_common::tool_list(self.tool_router.list_all()))
+        // The very list the conformance suite certifies, not a second
+        // expression that happens to agree with it today.
+        Ok(tn_mcp_common::tool_list(self.tool_router_surface()))
     }
 
     /// The same treatment for a single tool, which some clients fetch instead
@@ -1308,11 +1316,16 @@ impl InsMcpServer {
     /// more surface to keep in step, not less.
     #[must_use]
     pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
-        // Through `tool_list`, so this and the wire cannot disagree. The
-        // conformance suite reads *this*; a client reads `list_tools`. Shape
-        // only one of them and the guard certifies a surface nobody is served
-        // — which is the shape of defect this repository keeps finding.
-        tn_mcp_common::tool_list(self.tool_router.list_all()).tools
+        // `list_tools` serves exactly this, so this and the wire cannot
+        // disagree. The conformance suite reads *this*; a client reads
+        // `list_tools`. Shape only one of them and the guard certifies a surface
+        // nobody is served — which is the shape of defect this repository keeps
+        // finding.
+        self.tool_router
+            .list_all()
+            .into_iter()
+            .map(tn_mcp_common::advertised)
+            .collect()
     }
 }
 

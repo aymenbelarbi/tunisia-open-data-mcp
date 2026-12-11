@@ -383,47 +383,87 @@ async fn fetch_refuses_an_id_from_another_server_rather_than_resolving_it() {
         "data-gov-tn:parcel:0123abcd",
     ];
 
-    for (name, client) in clients(ProtocolVersion::V_2025_06_18).await {
-        for stranger in strangers {
-            let outcome = client
-                .call_tool(
-                    CallToolRequestParams::new("fetch").with_arguments(arguments("id", stranger)),
-                )
-                .await;
-
-            // A tool error, not a JSON-RPC `-32602` (MCP-06): a protocol error
-            // carries a message and nothing else, and many clients do not show
-            // the model even that — so the one sentence it can act on, where
-            // ids come from, would never reach it.
-            let message = match outcome {
-                Err(ServiceError::McpError(e)) => panic!(
-                    "{name} / fetch(`{stranger}`) was refused as a protocol error, which a \
-                     client may not show the model at all: {}",
-                    e.message
-                ),
-                Err(other) => panic!("{name} / fetch(`{stranger}`) failed oddly: {other}"),
-                Ok(result) if result.is_error == Some(true) => text_of(&result),
-                Ok(result) => panic!(
-                    "{name} / fetch accepted `{stranger}` and returned a document. An id \
-                     this server did not issue must never resolve: {:.300}",
-                    text_of(&result)
-                ),
+    // At every revision: MCP-06 made these tool errors, and a revision this skipped
+    // is one where nothing checked a client could read the refusal.
+    for version in REVISIONS {
+        for (name, client) in clients(version.clone()).await {
+            // A well-formed id for this server's own portal and kind, with a key its
+            // `search` could not have issued. The server checks the key, and must
+            // answer with `fetch`'s remedy, not a named tool's — a client that has
+            // only `search` and `fetch` cannot follow `get_dataset_metadata`.
+            // The statistics and environment servers can only tell a forged key by
+            // asking the portal, so they are not offline cases here; their `fetch`
+            // refusals are `describe_ins_cube`'s and `read_environment_inventory`'s.
+            let forged: &[&str] = match name {
+                "tn-opendata-mcp" => &["data-gov-tn:dataset:referentiel-national-d-arret"],
+                "tn-interieur-mcp" => &["interieur:dataset:Not_A_Slug"],
+                _ => &[],
             };
+            for stranger in strangers.iter().chain(forged).copied() {
+                let outcome = client
+                    .call_tool(
+                        CallToolRequestParams::new("fetch")
+                            .with_arguments(arguments("id", stranger)),
+                    )
+                    .await;
 
-            assert!(
-                message.contains("search"),
-                "{name} / fetch(`{stranger}`) refused without telling the caller where ids \
+                // A tool error, not a JSON-RPC `-32602` (MCP-06): a protocol error
+                // carries a message and nothing else, and many clients do not show
+                // the model even that — so the one sentence it can act on, where
+                // ids come from, would never reach it.
+                let message = match outcome {
+                    Err(ServiceError::McpError(e)) => panic!(
+                        "{name} / fetch(`{stranger}`) was refused as a protocol error, which a \
+                     client may not show the model at all: {}",
+                        e.message
+                    ),
+                    Err(other) => panic!("{name} / fetch(`{stranger}`) failed oddly: {other}"),
+                    Ok(result) if result.is_error == Some(true) => text_of(&result),
+                    Ok(result) => panic!(
+                        "{name} / fetch accepted `{stranger}` and returned a document. An id \
+                     this server did not issue must never resolve: {:.300}",
+                        text_of(&result)
+                    ),
+                };
+
+                assert!(
+                    message.contains("search"),
+                    "{name} / fetch(`{stranger}`) refused without telling the caller where ids \
                  come from, which is the one thing the model can act on: {message}"
-            );
-            // The refusal is an error message, not a catalogue. `edge.rs` makes
-            // the same assertion about the `401` body.
-            assert!(
-                !message.contains("read_tabular_resource"),
-                "{name} / the refusal lists tools: {message}"
-            );
-        }
+                );
+                // A forged key is refused by `fetch` itself, before any portal is asked:
+                // offline, a refusal that waited for the portal would say the portal is
+                // unreachable and hide which remedy it would have given.
+                if forged.contains(&stranger) {
+                    assert!(
+                        message.contains("is not an id this server's `search` issued"),
+                        "{name} / fetch(`{stranger}`) was not refused as an id `search` could \
+                     not have issued: {message}"
+                    );
+                }
+                // The refusal is an error message, not a catalogue, and it names no tool
+                // but `search`. `edge.rs` makes the same assertion about the `401` body.
+                for other in [
+                    "read_tabular_resource",
+                    "get_dataset_metadata",
+                    "search_interior_datasets",
+                    "get_interior_dataset",
+                    "describe_ins_cube",
+                    "list_ins_cubes",
+                    "list_environment_inventories",
+                    "read_environment_inventory",
+                ] {
+                    assert!(
+                        !message.contains(other),
+                        "{name} / fetch(`{stranger}`) at {} sends the model to `{other}`, \
+                     which a search-and-fetch client cannot call: {message}",
+                        version.as_str()
+                    );
+                }
+            }
 
-        let _ = client.cancel().await;
+            let _ = client.cancel().await;
+        }
     }
 }
 
@@ -603,12 +643,12 @@ async fn an_initialize_naming_the_stateless_revision_meets_the_newest_with_a_han
     }
 }
 
-/// A modern client is told the tool list may be cached, by anyone, for an hour.
+/// A modern client is told the tool list may be cached, by anyone, for five minutes.
 ///
 /// The 2026-07-28 revision makes `ttlMs` and `cacheScope` required on `tools/list`
 /// and `server/discover`. The SDK fills them when a server leaves them out, with
 /// zero and private, which is correct for a surface that varies and wrong for one
-/// compiled in: every modern client re-fetched thirty-five schemas on every
+/// compiled in: every modern client re-fetched a whole tool list on every
 /// connection (MCP-03, MCP-20).
 #[tokio::test]
 async fn a_modern_client_is_told_the_surface_is_cacheable() {
@@ -761,5 +801,37 @@ async fn an_argument_the_tool_does_not_take_is_refused_by_name() {
             text_of(&result)
         );
         let _ = client.cancel().await;
+    }
+}
+
+/// What a client is served is exactly what the conformance suite certifies.
+///
+/// Every surface test — schemas, annotations, the golden record — reads
+/// `tool_router_surface`, and a client reads `tools/list`. Each server serves the one
+/// from the other, and this is the check that it goes on doing so: compared whole, as
+/// JSON, on every server, at the pinned revision and an older one (M11 review).
+#[tokio::test]
+async fn the_served_tool_list_is_the_certified_one() {
+    let certified: std::collections::BTreeMap<&str, serde_json::Value> = tn_conformance::surfaces()
+        .await
+        .into_iter()
+        .map(|s| {
+            (
+                s.server,
+                serde_json::to_value(&s.tools).expect("serialises"),
+            )
+        })
+        .collect();
+    for version in [ProtocolVersion::V_2026_07_28, ProtocolVersion::V_2025_06_18] {
+        for (name, client) in clients(version.clone()).await {
+            let served = client.list_tools(None).await.expect("tools/list").tools;
+            assert_eq!(
+                Some(&serde_json::to_value(&served).expect("serialises")),
+                certified.get(name),
+                "{name} at {} serves a tool list other than the one the suite certifies",
+                version.as_str()
+            );
+            let _ = client.cancel().await;
+        }
     }
 }

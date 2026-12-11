@@ -46,8 +46,11 @@ has one (rmcp 3.2, "keep initialize on legacy protocol versions"). That is corre
 a downgrade of a modern client, because a modern client does not send it.
 `tests/conformance/tests/client_simulation.rs` connects a client at each of `2024-11-05`,
 `2025-03-26`, `2025-06-18` and `2025-11-25` through `initialize`, and at `2026-07-28`
-through `server/discover`, and runs its whole suite at all five; it also sends an
-`initialize` naming `2026-07-28` to every server and asserts it is met at `2025-11-25`.
+through `server/discover`. Negotiation, readable answers without structured content,
+refused ids, refused arguments and unadvertised methods are checked at all five; the
+cache hints at `2026-07-28`, where they exist, and their absence at the four before it.
+It also sends an `initialize` naming `2026-07-28` to every server and asserts it is met
+at `2025-11-25`.
 
 ## What a client is told besides the tools
 
@@ -55,9 +58,12 @@ Three things every server says on every revision that has them, each checked by 
 conformance test that fails when the line that sets it is removed:
 
 - **The surface may be cached.** `tools/list` and `server/discover` carry
-  `ttlMs: 3600000` and `cacheScope: public`, set once in `tn-mcp-common`'s `surface.rs`.
+  `ttlMs: 300000` and `cacheScope: public`, set once in `tn-mcp-common`'s `surface.rs`.
   The tool list is compiled in and the same for every caller, the hosted server's
-  authenticated ones included, so an hour is safe and sharing is correct. The SDK's
+  authenticated ones included, so sharing is correct. It can change across a deploy, and
+  nothing can tell a client so — no server declares `listChanged`, and a restarted
+  stateless server has no subscription to send it on — so five minutes is the bound on
+  how long a client may act on a list a deploy replaced. The SDK's
   default, `0` and `private`, made every modern client fetch the whole surface again on
   every connection. Clients on revisions before `2026-07-28` are sent neither field:
   rmcp removes them, and `client_simulation.rs` checks it did

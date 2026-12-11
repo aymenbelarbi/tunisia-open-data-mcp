@@ -26,7 +26,8 @@
 //! *tool execution errors*, which clients "SHOULD provide to language models" so they
 //! can correct the call. Eight sites wrote a remedy with `.suggesting(…)` for exactly
 //! that — an ambiguous station name and its candidates, one coordinate without the
-//! other, a URL passed where an id belongs — and every one was dropped, because a
+//! other, an unknown governorate, an empty list of indicators — and every one was
+//! dropped, because a
 //! JSON-RPC `-32602` carries a message and nothing else, and many clients do not show
 //! the model even that (MCP-06). `retryable: false` is what stops the identical call.
 //!

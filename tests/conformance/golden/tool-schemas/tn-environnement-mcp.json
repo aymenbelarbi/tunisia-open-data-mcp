@@ -4,7 +4,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Fetch an environment inventory"
     },
     "description": "Read one inventory returned by `search`. Takes an `id` from a `search` result, copied exactly. An id that was guessed rather than copied is refused rather than resolved against the wrong workbook.",
     "inputSchema": {
@@ -87,7 +88,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "List environment inventories"
     },
     "description": "List the seven data inventories published by Tunisia's Ministry of Environment, one per agency (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Each is a spreadsheet cataloguing what data that agency holds. Returns an error rather than an empty list if the ministry's page changes shape.",
     "inputSchema": {
@@ -323,7 +325,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Read an environment inventory"
     },
     "description": "Download and parse one agency's inventory spreadsheet, returning typed rows. Column types are inferred from the data rather than declared, and an uncertain header row is flagged rather than presented as tidy.",
     "inputSchema": {
@@ -597,7 +600,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Search environment inventories"
     },
     "description": "Search the Tunisian environment ministry's published data inventories by agency name or file name. Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer `list_environment_inventories`, which returns more.",
     "inputSchema": {

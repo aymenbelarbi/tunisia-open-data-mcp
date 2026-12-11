@@ -103,10 +103,10 @@ const REVISION: ProtocolVersion = ProtocolVersion::V_2025_06_18;
 ///
 /// The refusal is *returned* rather than panicked on, and that distinction is
 /// the whole reason this helper exists. `fetch` rejecting an id it cannot read
-/// arrives as a JSON-RPC error — `ToolErrorKind::InvalidArguments` is a protocol
-/// error, by design — which looks identical to the server being broken. Only the
-/// caller knows which it is asking about, so only the caller can say what a
-/// refusal means. An earlier version panicked here, and the most important
+/// arrives as an `isError` tool result (MCP-06 made `InvalidArguments` one), and
+/// at the level of this helper a refusal and a broken server both come back as
+/// "no document". Only the caller knows which it is asking about, so only the
+/// caller can say what a refusal means. An earlier version panicked here, and the most important
 /// message in this file was unreachable: breaking `search` so it emitted a slug
 /// instead of a UUID failed with *"failed as a protocol error"* instead of
 /// naming the round trip.

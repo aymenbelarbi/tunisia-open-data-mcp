@@ -697,9 +697,10 @@ hide. Its text is one JSON object:
 | `suggestion` | What to try instead, when there is something. Absent rather than a platitude |
 
 An argument the tool refuses — an ambiguous weather-station name, one coordinate without
-the other, a web address where a `fetch` id belongs — is an `invalid_arguments` failure
-of this kind, with the candidates or the remedy in `suggestion`, so the model can correct
-the call. So is an argument the tool does not take at all, a misspelling or one the model
+the other, a governorate the interior ministry does not list — is an `invalid_arguments`
+failure of this kind, with the candidates or the remedy in `suggestion`, so the model can
+correct the call. A web address passed to `fetch` where an id belongs is refused the same
+way, with the remedy — copy an id from a `search` result — in `message`. So is an argument the tool does not take at all, a misspelling or one the model
 invented: it is refused by name before anything runs, and `suggestion` lists the
 arguments the tool does take. It used to be dropped silently, and the answer came back as
 if it had not been asked. The same object is under the result's `_meta`, at `tn-gov-data/error`, for code
@@ -723,8 +724,9 @@ Every tool also tells your client two things a name cannot. It has a **title** a
 can read — *Search Tunisian open data* rather than `search_tunisian_open_data` — which
 clients show in their tool pickers. And it is **marked read-only** (`readOnlyHint`, and
 not destructive): a client that would otherwise treat each call as a possible change, and
-ask before every one, can let these through. A client may cache the tool list for an hour,
-since it cannot change while a server runs.
+ask before every one, can let these through. A client may cache the tool list for five
+minutes: it cannot change while a server runs, and five minutes bounds how long a client
+may go on using a list a redeployed server has replaced.
 
 ### The six you will actually use
 
@@ -1171,7 +1173,7 @@ and Windows test legs still need a CI runner.
 | Panics | Denied by those lints here, but a dependency can still panic on a hostile file. A tool call that panics is caught at dispatch and answered as an internal error, never left unanswered |
 | Output safety | `sanitisation_behaviour.rs` and `sanitisation_behaviour_others.rs` in `tests/conformance` serve every server a poisoned upstream from loopback and check every byte of every tool's answer; a new tool is covered without being named |
 | Time | Parsers run on the blocking pool, two at a time: a parse waits at most 30 s for a slot, then runs at most 30 s before it is abandoned. A call the client cancels is stopped, and any call is stopped after 10 minutes, which can cut short an INS request still retrying |
-| Protocol | MCP revision **2026-07-28** via `rmcp` 3.12; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover`. `client_simulation.rs` connects a client at every revision the SDK knows to every server, and fails if the SDK learns one it does not test; `remote_lifecycle.rs` does the same for both lifecycles over real HTTP. `tools/list` and `server/discover` are cacheable by anyone for an hour; tool errors are text, never `structuredContent` |
+| Protocol | MCP revision **2026-07-28** via `rmcp` 3.12; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover`. `client_simulation.rs` connects a client at every revision the SDK knows to every server, and fails if the SDK learns one it does not test; `remote_lifecycle.rs` does the same for both lifecycles over real HTTP. `tools/list` and `server/discover` are cacheable by anyone for five minutes; tool errors are text, never `structuredContent` |
 | Layout | 11 library crates in `crates/`, 8 binaries in `servers/`, conformance suite in `tests/conformance/` |
 
 **Live portal tests** open real sockets to ministry websites, so they are gated twice —

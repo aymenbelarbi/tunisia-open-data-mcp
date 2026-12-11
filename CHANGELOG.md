@@ -8,9 +8,11 @@
   true`, instead of a JSON-RPC `-32602`. The 2026-07-28 revision lists input validation
   among tool execution errors, which clients should show the model so it can correct the
   call; a protocol error carries a message and nothing else, and many clients show the
-  model not even that. Eight refusals had written a remedy — the candidate stations for an
-  ambiguous name, the other half of a coordinate pair, where `fetch` ids come from — and
-  every one was dropped on the old path. `retryable: false` still says the identical call
+  model not even that. Eight refusals had written a remedy with `.suggesting` — the
+  candidate stations for an ambiguous name, the other half of a coordinate pair, the
+  governorates the interior ministry lists, a non-empty list of indicators — and every one
+  was dropped on the old path. (`fetch`'s remedy for a malformed id was always in the
+  message, for that reason, and still is.) `retryable: false` still says the identical call
   will fail again. Protocol errors are left for an unknown tool name and a server bug.
 - **A tool error carries no `structuredContent`.** Every tool declares an output schema,
   the specification says structured content must conform to it, and an error object
@@ -38,17 +40,59 @@ error from all four servers at every revision. Each fails with its fix reverted.
   specification's defaults — not read-only, destructive — and may ask before every call.
   Each tool declares them in its own `#[tool]`, so a tool that wrote would have to say so;
   `tests/conformance/tests/protocol.rs`'s `every_tool_is_annotated_read_only_and_titled`
-  asserts all four hints and a distinct title on every tool of every server.
-- **`tools/list` and `server/discover` are cacheable by anyone for an hour**
-  (`ttlMs: 3600000`, `cacheScope: public`). The SDK's defaults, `0` and `private`, made
-  every 2026-07-28 client fetch thirty-five schemas again on every connection, for a list
-  compiled into the binary and identical for every caller. Older clients are sent neither
-  field. `client_simulation.rs`: `a_modern_client_is_told_the_surface_is_cacheable` (all
+  asserts all four hints and a distinct title on every tool of every server. The title is
+  in `annotations.title` as well, which is the only name a `2025-03-26` client shows.
+- **`tools/list` and `server/discover` are cacheable by anyone for five minutes**
+  (`ttlMs: 300000`, `cacheScope: public`). The SDK's defaults, `0` and `private`, made
+  every 2026-07-28 client fetch a server's whole tool list again on every connection, for
+  a list compiled into the binary and identical for every caller. Five minutes, not
+  longer, because a redeploy can change the list and nothing can tell a client so: no
+  server declares `listChanged`, and a restarted stateless server has no subscription to
+  send the notification on, so the TTL alone bounds how long a client acts on a replaced
+  surface. (This was an hour until the M11 review found the notification it relied on
+  could not be sent.) Older clients are sent neither field. `client_simulation.rs`: `a_modern_client_is_told_the_surface_is_cacheable` (all
   four servers, both methods) and `an_older_client_is_not_sent_cache_hints`.
 - **One body for what a server advertises** (CODE-23, part). The four servers each wrote
   the `ListToolsResult` literal by hand, field by field; they now call
   `tn_mcp_common::tool_list`, `advertised` and `discovery` in the new `surface.rs`, so what
   a client is told about caching is decided in one file.
+
+### Fixed — from the adversarial review of the M11 protocol changes
+
+Four reviewers and a skeptic each; nine findings confirmed, five refuted. Fixed:
+
+- **The cache lifetime is five minutes, not an hour.** The hour was justified by
+  `notifications/tools/list_changed`, which nothing can send: no server declares
+  `listChanged`, and a restarted stateless server has no subscription to send it on. So
+  the TTL alone bounds how long a client acts on a list a deploy replaced.
+- **Titles are in `annotations.title` too.** `2025-03-26` has annotations and no top-level
+  `title`, so a client of it was shown snake_case names.
+  `every_tool_is_annotated_read_only_and_titled` asserts both.
+- **What a client is served is what the suite certifies.** `list_tools` had become a
+  second expression beside `tool_router_surface` in each server; it now serves
+  `tool_router_surface` itself, and `client_simulation.rs`'s
+  `the_served_tool_list_is_the_certified_one` compares the two whole, as JSON, on every
+  server.
+- **`fetch` refuses a key its `search` could not have issued with its own remedy.** The
+  CKAN `fetch` checked a dataset key with the resource validator, whose remedy said to use
+  a resource id from `get_dataset_metadata`; the interior `fetch` borrowed
+  `get_interior_dataset`'s, which named `search_interior_datasets`. A client with only
+  `search` and `fetch` can call neither. `DocumentId::not_issued` points only at `search`,
+  and `fetch_refuses_an_id_from_another_server_rather_than_resolving_it` now runs at every
+  revision, with a forged key per server where it can be refused offline.
+- **A single-portal server names the portal it serves** when refusing another, and says
+  `tn-opendata-mcp` fronts all four. Nine tools read one fixed portal, so on those binaries
+  the model may have no argument to change; the refusal said only "not configured".
+- **Docs that overstated**: the README example of a `suggestion` used `fetch`, whose remedy
+  is in `message`; the CHANGELOG counted `fetch` among the eight dropped suggestions, which
+  it never was; `COMPATIBILITY.md` said the whole simulation ran at all five revisions;
+  `metrics.rs` and `deep_research_live.rs` still called a refused argument a protocol
+  error.
+
+Refuted, with reasons recorded in the review: the README's example error is a real
+outage's message beside a real suggestion; a portal URL with no host is refused as
+`host_not_allowed` before it could become an internal error; `get_tool` feeds only header
+validation that no schema here uses; "thirty-five" counts the family, not one server.
 
 ### Changed — an argument a tool does not take is refused by name (TOOL-08, MCP-23, MCP-22, M11)
 

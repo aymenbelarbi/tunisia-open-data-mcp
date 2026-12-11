@@ -150,7 +150,7 @@ async fn a_modern_client_discovers_and_calls_over_http() {
         version.as_str()
     );
 
-    // Over HTTP as over a pipe: the surface is cacheable, by anyone, for an hour.
+    // Over HTTP as over a pipe: the surface is cacheable, by anyone, for five minutes.
     let listed = client.list_tools(None).await.expect("tools/list");
     assert_eq!(listed.ttl_ms, Some(tn_mcp_common::SURFACE_TTL_MS));
     assert_eq!(listed.cache_scope, Some(CacheScope::Public));

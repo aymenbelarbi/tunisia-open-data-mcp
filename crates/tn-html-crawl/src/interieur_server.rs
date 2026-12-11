@@ -402,11 +402,16 @@ impl InterieurMcpServer {
     /// more surface to keep in step, not less.
     #[must_use]
     pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
-        // Through `tool_list`, so this and the wire cannot disagree. The
-        // conformance suite reads *this*; a client reads `list_tools`. Shape
-        // only one of them and the guard certifies a surface nobody is served
-        // — which is the shape of defect this repository keeps finding.
-        tn_mcp_common::tool_list(self.tool_router.list_all()).tools
+        // `list_tools` serves exactly this, so this and the wire cannot
+        // disagree. The conformance suite reads *this*; a client reads
+        // `list_tools`. Shape only one of them and the guard certifies a surface
+        // nobody is served — which is the shape of defect this repository keeps
+        // finding.
+        self.tool_router
+            .list_all()
+            .into_iter()
+            .map(tn_mcp_common::advertised)
+            .collect()
     }
 
     // ----------------------------------------- the deep-research two-tool door
@@ -416,6 +421,7 @@ impl InterieurMcpServer {
         name = "search",
         title = "Search interior ministry data",
         annotations(
+            title = "Search interior ministry data",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -493,6 +499,7 @@ impl InterieurMcpServer {
         name = "fetch",
         title = "Fetch an interior ministry dataset",
         annotations(
+            title = "Fetch an interior ministry dataset",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -518,6 +525,18 @@ impl InterieurMcpServer {
                     args.id
                 ),
             ));
+        }
+
+        // Slugs are `[a-z0-9-]`, the shape `get_interior_dataset` checks. Checked
+        // here first, so a key no `search` issued is refused with `fetch`'s remedy
+        // rather than that tool's, which names `search_interior_datasets`.
+        if id.key().is_empty()
+            || !id
+                .key()
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        {
+            return Err(id.not_issued("its key is not a dataset slug"));
         }
 
         // Through the existing tool rather than around it. `get_interior_dataset`
@@ -689,6 +708,7 @@ impl InterieurMcpServer {
         name = "search_interior_datasets",
         title = "Search interior ministry datasets",
         annotations(
+            title = "Search interior ministry datasets",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -810,6 +830,7 @@ impl InterieurMcpServer {
         name = "get_administrative_divisions",
         title = "Get administrative divisions",
         annotations(
+            title = "Get administrative divisions",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -1078,6 +1099,7 @@ impl InterieurMcpServer {
         name = "get_interior_dataset",
         title = "Get an interior ministry dataset",
         annotations(
+            title = "Get an interior ministry dataset",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -1423,17 +1445,19 @@ impl ServerHandler for InterieurMcpServer {
     ///
     /// `#[tool_handler]` would generate `self.tool_router.list_all()` — the raw
     /// `schemars` output, with the `$ref` and `oneOf` that several clients
-    /// cannot read, and no `ttlMs` or `cacheScope`. `tn_mcp_common::tool_list`
-    /// is that output through `tn_mcp_common::advertised`, cacheable by anyone
-    /// for an hour, and `tool_router_surface` goes through the same function:
-    /// that is what stops the conformance suite certifying one surface while
-    /// clients receive another.
+    /// cannot read, and no `ttlMs` or `cacheScope`. This serves
+    /// `tool_router_surface` — that output through `tn_mcp_common::advertised`,
+    /// the list the conformance suite certifies — with the cache hints
+    /// `tn_mcp_common::tool_list` adds, which is what stops the suite certifying
+    /// one surface while clients receive another.
     async fn list_tools(
         &self,
         _request: Option<rmcp::model::PaginatedRequestParams>,
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
-        Ok(tn_mcp_common::tool_list(self.tool_router.list_all()))
+        // The very list the conformance suite certifies, not a second
+        // expression that happens to agree with it today.
+        Ok(tn_mcp_common::tool_list(self.tool_router_surface()))
     }
 
     /// The same treatment for a single tool, which some clients fetch instead

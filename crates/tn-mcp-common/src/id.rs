@@ -160,8 +160,8 @@ impl DocumentId {
     ///
     /// # Errors
     ///
-    /// [`ToolErrorKind::InvalidArguments`], with a suggestion to copy an id
-    /// from a `search` result, for anything that is not exactly three
+    /// [`ToolErrorKind::InvalidArguments`], with the remedy — copy an id from a
+    /// `search` result — in the message, for anything that is not exactly three
     /// non-empty segments with a key in the admitted alphabet.
     pub fn parse(raw: &str) -> Result<Self, ToolFailure> {
         // Trimmed once at the outer edge only: clients paste ids with a
@@ -212,6 +212,25 @@ impl DocumentId {
     #[must_use]
     pub fn key(&self) -> &str {
         &self.key
+    }
+
+    /// A refusal of an id that parses but that this server could not have issued.
+    ///
+    /// For `fetch`, whose caller may be a client that can call `search` and `fetch`
+    /// and nothing else. Its key is checked by the server that owns the namespace, and
+    /// that server's validators were written for its named tools: their remedies send
+    /// the model to `get_dataset_metadata` or `search_interior_datasets`, a tool such a
+    /// client cannot reach, and on the CKAN side named the wrong kind of id (M11
+    /// review). This one points only where `fetch` ids come from.
+    #[must_use]
+    pub fn not_issued(&self, why: &str) -> ToolFailure {
+        ToolFailure::new(
+            ToolErrorKind::InvalidArguments,
+            format!(
+                "`{self}` is not an id this server's `search` issued: {why}. {}",
+                crate::discovery::FETCH_TAKES_A_SEARCH_ID
+            ),
+        )
     }
 }
 

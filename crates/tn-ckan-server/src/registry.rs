@@ -826,6 +826,30 @@ impl PortalRegistry {
         }
     }
 
+    /// A refusal of a portal this server does not front, saying which it does.
+    ///
+    /// The single-portal binaries serve all twenty tools, and nine of them read one
+    /// fixed portal, so this reaches a model that may have no argument to change. It
+    /// said only "not configured on this server", which as a protocol error many
+    /// clients did not show the model; as the tool error it is since M11, it has to say
+    /// what to do: name the portal this server does serve, and where the others are.
+    fn not_served(&self, id: PortalId) -> ToolFailure {
+        let served: Vec<String> = self.ids().iter().map(|p| format!("`{p}`")).collect();
+        let served = if served.is_empty() {
+            "no portal".to_owned()
+        } else {
+            served.join(", ")
+        };
+        ToolFailure::new(
+            ToolErrorKind::InvalidArguments,
+            format!("portal `{id}` is not served here: this server fronts {served}"),
+        )
+        .suggesting(format!(
+            "Pass a portal this server fronts ({served}) where the tool takes one; a tool \
+             that always reads `{id}` needs `tn-opendata-mcp`, which fronts all four portals."
+        ))
+    }
+
     /// The client for a portal.
     ///
     /// Starts a check first if the portal is unavailable and due one. Waits up to
@@ -842,12 +866,7 @@ impl PortalRegistry {
     /// [`ToolErrorKind::InvalidArguments`] for a portal this server does not
     /// front.
     pub async fn client(&self, id: PortalId) -> Result<Arc<CkanClient>, ToolFailure> {
-        let slot = self.slots.get(&id).ok_or_else(|| {
-            ToolFailure::new(
-                ToolErrorKind::InvalidArguments,
-                format!("portal `{id}` is not configured on this server"),
-            )
-        })?;
+        let slot = self.slots.get(&id).ok_or_else(|| self.not_served(id))?;
 
         let claimed = slot.claim_check_if_due(Instant::now());
         if claimed {
@@ -1193,6 +1212,18 @@ pub(crate) mod tests {
         assert!(
             !err.kind().is_protocol_error(),
             "the model can fix this by naming a portal this binary serves, so it is told"
+        );
+        assert!(
+            err.message().contains("`agridata`"),
+            "the refusal names the portal this server does serve: {}",
+            err.message()
+        );
+        assert!(
+            err.suggestion()
+                .unwrap_or_default()
+                .contains("tn-opendata-mcp"),
+            "and where the others are: {:?}",
+            err.suggestion()
         );
     }
 

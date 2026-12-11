@@ -4,7 +4,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Fetch an open-data dataset"
     },
     "description": "Read one document returned by `search`. Takes an `id` from a `search` result, copied exactly. Ids are opaque and encode which portal the document is on; one that was guessed rather than copied is refused rather than resolved against the wrong portal.",
     "inputSchema": {
@@ -87,7 +88,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Find agricultural cooperatives"
     },
     "description": "Find the agriculture portal's queryable tables on agricultural cooperatives — SMSA, Sociétés Mutuelles de Services Agricoles — returning each table's real columns and row count so you can read the right one with query_tabular_dataset. Searches the word the portal actually uses: `cooperative` finds one dataset where the subject has sixteen, because they are titled `mutuelle`. Coverage is regional rather than national: 13 of Tunisia's 24 governorates publish a cooperative dataset and the rest publish none, and the tables actually returned are a smaller subset again — only those keyed by a period and an area — so a total summed across them is not a national figure and not even a figure for all thirteen. The result states this in a caveat and names the producing organisation on every table, which is the only coverage the payload itself can evidence. Like the crop and water tools it returns tables rather than figures, because the subject's queryable resources share no schema.",
     "inputSchema": {
@@ -398,7 +400,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Find crop production data"
     },
     "description": "Find the agriculture portal's queryable tables on crop, livestock and fisheries output, returning each table's real columns and row count so you can read the right one with query_tabular_dataset. It returns tables, not figures: a survey found 309 distinct schemas across 360 resources, with the crop and the unit written into column names rather than a shared vocabulary, so no normalised production record can be built without inventing one. Only tables keyed by a period and an area are offered.",
     "inputSchema": {
@@ -709,7 +712,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Find cultural events"
     },
     "description": "Find Tunisian festivals by name or near a point, with coordinates, venue and category where the portal records them. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names the dataset it came from, because these cover different years and regions. Use find_cultural_sites for museums and monuments.",
     "inputSchema": {
@@ -1020,7 +1024,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Find cultural sites"
     },
     "description": "Find Tunisian museums, classified monuments, archaeological sites and regional libraries by name or near a point, with coordinates. Reads five pinned resources on the culture portal — 1,452 rows — rather than returning datasets to search yourself. Use find_cultural_events for festivals, which are dated rather than permanent.",
     "inputSchema": {
@@ -1331,7 +1336,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Find shared-taxi lines"
     },
     "description": "Search Tunisia's collective-taxi (louage) lines by text or governorate. Each line comes back as the portal's own free-text description, verbatim — mostly Arabic script, French on some governorates — so search in the language the file uses. There are no origin, destination or line-id fields to filter on: every resource in the dataset consumed its header row into its column name, so one free-text blob per row is all that exists, and splitting it would invent structure that cannot be checked against the source.",
     "inputSchema": {
@@ -1602,7 +1608,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Find transport stops"
     },
     "description": "Find Tunisian bus, metro and rail stops by name or near a point, with coordinates. Reads five pinned resources on the transport portal — 10,902 stops covering the national reference, the TRANSTU network in Tunis, the metro and two GTFS station files. Each row names the dataset it came from, because the resources overlap and disagree.",
     "inputSchema": {
@@ -1913,7 +1920,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Find water resource data"
     },
     "description": "Find the agriculture portal's queryable tables on dams, aquifers, irrigation and drinking-water supply, returning each table's real columns and row count so you can read the right one with query_tabular_dataset. Like the crop tool it returns tables rather than figures, because the portal's water resources share no schema — 33 water tables measured, 33 different column sets. Only tables keyed by a period and an area are offered.",
     "inputSchema": {
@@ -2224,7 +2232,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Get climate observations"
     },
     "description": "Fetch hourly weather readings from one Tunisian climate station, optionally narrowed to a measurement and a date range. Values are returned as numbers with their unit; readings the portal stores as non-numeric text are excluded and counted rather than coerced. Take the measurement name from list_climate_stations: stations do not share a vocabulary, and a name matching more than one of theirs is an error listing the candidates rather than a silent choice between them. A name the station does not use returns no observations and says what it does record.",
     "inputSchema": {
@@ -2512,7 +2521,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Get dataset metadata"
     },
     "description": "Fetch one dataset's full metadata, including every resource with its format, size, and whether its rows are queryable. Each resource carries an `access` sentence naming the tool to use on it next. Accepts either the dataset's slug or its UUID.",
     "inputSchema": {
@@ -2913,7 +2923,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Get a resource schema"
     },
     "description": "Describe a resource's columns. For DataStore-backed resources this is the real field list with types. For the majority that are plain files it says so plainly and names the tool that can read them, because a missing schema is the normal case here rather than an error.",
     "inputSchema": {
@@ -3216,7 +3227,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "List climate stations"
     },
     "description": "List Tunisia's automatic climate stations, publishing hourly readings of temperature, humidity, rainfall, solar radiation and wind. Returns each station's identifier, which get_climate_observations needs, and the measurements that station itself records — they differ per station, and some are named in French and some in English. Call this first: the identifiers are long portal slugs that cannot be guessed, and the measurement names must be copied exactly as returned.",
     "inputSchema": {
@@ -3486,7 +3498,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "List publishing organizations"
     },
     "description": "List a portal's publishing bodies, for use as an `organization:` filter on search_tunisian_open_data. There is no other way to learn the slugs: they are things like `dgacta` and `avfa`, and search matches dataset text, not publisher. Measured 2026-08-03: 220 on the national catalog, 55 on agriculture. Slugs only — fetching a title for each would be 220 requests to answer a question asked in one.",
     "inputSchema": {
@@ -3717,7 +3730,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "List open-data portals"
     },
     "description": "List the Tunisian open-data portals this server can reach, with each portal's live availability, detected CKAN capabilities, measured DataStore coverage, and whether it is served over plain HTTP. Call this first when unsure which portal holds the data you need.",
     "inputSchema": {
@@ -4052,7 +4066,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "List dataset themes"
     },
     "description": "List a portal's theme slugs, for use as the `theme` filter on search_tunisian_open_data. Themes come from CKAN groups, which are clean and indexed — unlike the portal's `national_theme` field, which is polluted with test values and raw UUIDs and is deliberately not used.",
     "inputSchema": {
@@ -4283,7 +4298,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Query a tabular dataset"
     },
     "description": "Query rows from a resource loaded into CKAN's DataStore, with exact-match column filters, full-text search, field selection and paging. When the resource has no DataStore entry — the common case, since only 3.7% of the national catalog does — this returns a successful result saying so, with the download URL and the name of the tool that can read the file, rather than an error.",
     "inputSchema": {
@@ -4668,7 +4684,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Read a PDF resource"
     },
     "description": "Extract the text of a PDF resource, page by page. Most Tunisian government PDFs are reports, decrees and price lists with a real text layer — 28 of 29 sampled — and this reads those. A PDF that is a scanned image is refused with a clear reason rather than returned empty, because there is no text in it to find. Use read_tabular_resource for XLSX, XLS and CSV.",
     "inputSchema": {
@@ -4931,7 +4948,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Read a tabular resource"
     },
     "description": "Download a resource file and return typed rows. This is how most of the catalog is actually read: XLSX, CSV and XLS resources vastly outnumber DataStore-backed ones. Column types are inferred from the data rather than from any declaration, and results say plainly when the header row is uncertain or when rows were truncated. PDF and other formats are refused rather than guessed at.",
     "inputSchema": {
@@ -5252,7 +5270,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Search open-data datasets"
     },
     "description": "Search Tunisian government open data by free text, across every portal this server fronts. Returns documents with ids that `fetch` reads. Matches French and Arabic titles, descriptions and tags. Generic entry point, for clients that can only call `search` and `fetch`. Every other tool on this server returns more: typed fields, coverage caveats and portal provenance. Prefer them when you can call them.",
     "inputSchema": {
@@ -5320,7 +5339,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Search Tunisian open data"
     },
     "description": "Search Tunisian government open data by free text and filters. The query matches French and Arabic titles, descriptions and tags. Filters cover theme, resource format, geographic scope and update frequency. Results say how many resources of each dataset are DataStore-queryable, which decides how to read them next. Spatial and temporal filters are sparsely populated on the national catalog and unmeasured on the other three; any result using one carries a caveat saying which of those it is.",
     "inputSchema": {

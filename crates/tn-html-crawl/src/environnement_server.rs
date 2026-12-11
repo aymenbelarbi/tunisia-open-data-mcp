@@ -227,6 +227,7 @@ impl EnvironnementMcpServer {
         name = "list_environment_inventories",
         title = "List environment inventories",
         annotations(
+            title = "List environment inventories",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -289,6 +290,7 @@ impl EnvironnementMcpServer {
         name = "read_environment_inventory",
         title = "Read an environment inventory",
         annotations(
+            title = "Read an environment inventory",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -423,6 +425,7 @@ impl EnvironnementMcpServer {
         name = "search",
         title = "Search environment inventories",
         annotations(
+            title = "Search environment inventories",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -485,6 +488,7 @@ impl EnvironnementMcpServer {
         name = "fetch",
         title = "Fetch an environment inventory",
         annotations(
+            title = "Fetch an environment inventory",
             read_only_hint = true,
             destructive_hint = false,
             idempotent_hint = true,
@@ -638,17 +642,19 @@ impl ServerHandler for EnvironnementMcpServer {
     ///
     /// `#[tool_handler]` would generate `self.tool_router.list_all()` — the raw
     /// `schemars` output, with the `$ref` and `oneOf` that several clients
-    /// cannot read, and no `ttlMs` or `cacheScope`. `tn_mcp_common::tool_list`
-    /// is that output through `tn_mcp_common::advertised`, cacheable by anyone
-    /// for an hour, and `tool_router_surface` goes through the same function:
-    /// that is what stops the conformance suite certifying one surface while
-    /// clients receive another.
+    /// cannot read, and no `ttlMs` or `cacheScope`. This serves
+    /// `tool_router_surface` — that output through `tn_mcp_common::advertised`,
+    /// the list the conformance suite certifies — with the cache hints
+    /// `tn_mcp_common::tool_list` adds, which is what stops the suite certifying
+    /// one surface while clients receive another.
     async fn list_tools(
         &self,
         _request: Option<rmcp::model::PaginatedRequestParams>,
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
-        Ok(tn_mcp_common::tool_list(self.tool_router.list_all()))
+        // The very list the conformance suite certifies, not a second
+        // expression that happens to agree with it today.
+        Ok(tn_mcp_common::tool_list(self.tool_router_surface()))
     }
 
     /// The same treatment for a single tool, which some clients fetch instead
@@ -714,11 +720,16 @@ impl EnvironnementMcpServer {
     /// more surface to keep in step, not less.
     #[must_use]
     pub fn tool_router_surface(&self) -> Vec<rmcp::model::Tool> {
-        // Through `tool_list`, so this and the wire cannot disagree. The
-        // conformance suite reads *this*; a client reads `list_tools`. Shape
-        // only one of them and the guard certifies a surface nobody is served
-        // — which is the shape of defect this repository keeps finding.
-        tn_mcp_common::tool_list(self.tool_router.list_all()).tools
+        // `list_tools` serves exactly this, so this and the wire cannot
+        // disagree. The conformance suite reads *this*; a client reads
+        // `list_tools`. Shape only one of them and the guard certifies a surface
+        // nobody is served — which is the shape of defect this repository keeps
+        // finding.
+        self.tool_router
+            .list_all()
+            .into_iter()
+            .map(tn_mcp_common::advertised)
+            .collect()
     }
 }
 

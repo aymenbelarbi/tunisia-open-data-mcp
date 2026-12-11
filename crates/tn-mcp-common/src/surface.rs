@@ -1,6 +1,6 @@
 //! What a server advertises about itself, and for how long a client may keep it.
 //!
-//! # The surface does not change while a binary runs
+//! # The surface does not change while a process runs
 //!
 //! Every server in this family compiles its tools in. `tools/list` returns the same
 //! names, schemas and descriptions to every caller for as long as the process lives,
@@ -10,16 +10,27 @@
 //!
 //! The SDK fills both when a server leaves them out, with the most conservative values
 //! it can: zero milliseconds, private. That is correct for a server whose tool list
-//! depends on who is asking or changes at runtime, and wrong for this one. It made every
-//! modern client re-fetch thirty-five schemas on every connection, and told every cache
-//! between client and server that a list identical for all callers was per-user.
+//! depends on who is asking or changes at runtime, and wrong for this one. It made a
+//! modern client fetch a server's whole tool list again on every connection — twenty
+//! schemas for the bundled server — and told every cache between client and server that
+//! a list identical for all callers was per-user.
 //!
-//! So both are set here, once, for all four servers: an hour, public. An hour because a
-//! deployment that adds a tool restarts the process, and a client that reconnects within
-//! the hour can still be told about it by `notifications/tools/list_changed` if one is
-//! ever sent; nothing in this family sends one, because nothing changes. Public because
-//! nothing in either result depends on the caller: the hosted server authenticates
-//! requests, but it shows every authenticated caller the same surface.
+//! # Five minutes, because a deploy can change it and nothing can say so
+//!
+//! The list cannot change while a process runs, but it can change across a deploy: a
+//! hosted server restarted with an argument renamed or removed serves a new list, and a
+//! client still holding the old one sends arguments the new server refuses. Nothing
+//! here can tell that client to drop its copy. No server declares
+//! `tools.listChanged`, and in the stateless 2026-07-28 lifecycle a restarted process
+//! has no subscription through which to send `notifications/tools/list_changed` to a
+//! client of the process it replaced. So the TTL is the whole bound on how long a client
+//! may act on a replaced surface, and it is set to what that should cost: five minutes,
+//! not the hour this first said — an hour justified by a notification that could not be
+//! sent (M11 review). Five minutes still saves a client the list on every call of a
+//! working session.
+//!
+//! **Public** because nothing in either result depends on the caller: the hosted server
+//! authenticates requests, but it shows every authenticated caller the same surface.
 //!
 //! A peer that negotiated an older revision never sees either field: rmcp strips them
 //! from results sent to legacy peers, so this costs them nothing.
@@ -39,24 +50,31 @@ use rmcp::model::{
 
 use crate::portable::portable;
 
-/// How long a client may reuse `tools/list` and `server/discover`: one hour.
-pub const SURFACE_TTL_MS: u64 = 60 * 60 * 1000;
+/// How long a client may reuse `tools/list` and `server/discover`: five minutes.
+///
+/// See the module documentation for why it is not longer.
+pub const SURFACE_TTL_MS: u64 = 5 * 60 * 1000;
 
 /// One tool as a client is shown it: schemas in the subset every client reads.
 ///
-/// [`portable`] is applied here rather than at each call site, so `tools/list` and
-/// `ServerHandler::get_tool` cannot disagree about a tool's schema.
+/// Each server's `tool_router_surface` and `ServerHandler::get_tool` both go through
+/// this, so the list and a single lookup cannot disagree about a tool's schema.
 #[must_use]
 pub fn advertised(tool: Tool) -> Tool {
     portable(tool)
 }
 
-/// The answer to `tools/list`: every tool, complete, cacheable for an hour by anyone.
+/// The answer to `tools/list`: every tool, complete, cacheable by anyone for
+/// [`SURFACE_TTL_MS`].
+///
+/// `tools` are served as given: pass a server's `tool_router_surface`, which is
+/// already [`advertised`], so the list served is the list the conformance suite
+/// certifies, not a second computation of it.
 #[must_use]
 pub fn tool_list(tools: Vec<Tool>) -> ListToolsResult {
-    // `with_all_items` sets `resultType: complete` and no cursor: thirty-five tools are
-    // one page, and the 2026-07-28 revision requires the discriminator.
-    ListToolsResult::with_all_items(tools.into_iter().map(advertised).collect())
+    // `with_all_items` sets `resultType: complete` and no cursor: a server's whole
+    // list is one page, and the 2026-07-28 revision requires the discriminator.
+    ListToolsResult::with_all_items(tools)
         .with_ttl_ms(SURFACE_TTL_MS)
         .with_cache_scope(CacheScope::Public)
 }
@@ -77,9 +95,9 @@ mod tests {
     use rmcp::model::{Implementation, ResultType, ServerCapabilities};
 
     #[test]
-    fn a_tool_list_is_complete_and_public_for_an_hour() {
+    fn a_tool_list_is_complete_and_public_for_five_minutes() {
         let list = tool_list(Vec::new());
-        assert_eq!(list.ttl_ms, Some(3_600_000));
+        assert_eq!(list.ttl_ms, Some(300_000));
         assert_eq!(list.cache_scope, Some(CacheScope::Public));
         assert_eq!(list.result_type, Some(ResultType::COMPLETE));
         assert!(list.next_cursor.is_none());

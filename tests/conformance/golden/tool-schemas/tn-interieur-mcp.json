@@ -4,7 +4,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Fetch an interior ministry dataset"
     },
     "description": "Read one dataset returned by `search`. Takes an `id` from a `search` result, copied exactly. An id that was guessed rather than copied is refused: this portal answers an unknown address with HTTP 200 and its home page, so a guess would otherwise look like a document.",
     "inputSchema": {
@@ -87,7 +88,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Get administrative divisions"
     },
     "description": "Tunisia's administrative hierarchy from the interior ministry's own datasets: all 24 governorates with their delegation counts, imada (territorial sector) counts, delegation names, and capital coordinates. The portal publishes two delegation datasets that disagree — 264 against 274 — so both figures are returned with the dataset that states each, and the per-governorate differences are listed. Do not quote a single delegation total without saying which dataset it came from. If one of the four source datasets does not answer, the rest are still returned: `sources` names what was read, `sources_unavailable` names what was not, and that dataset's totals are absent rather than zero.",
     "inputSchema": {
@@ -501,7 +503,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Get an interior ministry dataset"
     },
     "description": "Read one interior-ministry dataset by slug: its metadata and its data tables, returned with the column names exactly as the portal publishes them. Every dataset has its own schema, so nothing is renamed or normalised. A slug the portal does not know is refused rather than returned as empty.",
     "inputSchema": {
@@ -801,7 +804,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Search interior ministry data"
     },
     "description": "Search the Tunisian interior ministry's open-data catalogue by free text over dataset titles, categories and producers. Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer `search_interior_datasets`, which filters and returns more.",
     "inputSchema": {
@@ -869,7 +873,8 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true,
-      "readOnlyHint": true
+      "readOnlyHint": true,
+      "title": "Search interior ministry datasets"
     },
     "description": "Search the 210 datasets published by Tunisia's Ministry of the Interior: road safety, administrative divisions, municipal and regional figures. Filters on title, type, category and producing directorate, all in French. Most of this catalogue dates from 2013-2015, so the coverage dates are returned with every result and should be quoted.",
     "inputSchema": {

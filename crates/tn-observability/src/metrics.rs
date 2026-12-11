@@ -33,8 +33,9 @@ const LATENCY_BUCKETS_MS: [u64; 7] = [10, 50, 250, 1_000, 5_000, 30_000, u64::MA
 /// How a tool call ended.
 ///
 /// The split between the two error arms mirrors `tn_mcp_common::ToolErrorKind`:
-/// a protocol error means *this client is broken*, a tool error means *the
-/// portal or the request was*. Counting them together would hide a client bug
+/// a protocol error means *a tool name that does not exist, or this server is
+/// broken*; a tool error means *the portal or the request was*, a refused
+/// argument included. Counting them together would hide a client or server bug
 /// behind portal flakiness, which is the more common noise.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
@@ -42,7 +43,8 @@ pub enum Outcome {
     Ok,
     /// The model was told why it could not be answered.
     ToolError,
-    /// The call never reached the tool: bad arguments, unknown name.
+    /// A tool name that does not exist, or an invariant this server broke — a caught
+    /// panic among them. A refused argument is a [`Outcome::ToolError`] (M11).
     ProtocolError,
     /// The client withdrew the call, or its connection closed, before an answer: the
     /// call's work was dropped and nothing was sent. Neither the client's fault nor the

@@ -26,8 +26,8 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.model
 ```
 
 One JSON object comes back: twenty tools, each with a title and marked read-only,
-and `"ttlMs":3600000,"cacheScope":"public"`, which tells a client it may keep the
-list for an hour. Diagnostics go to stderr, which is why `2>/dev/null` leaves
+and `"ttlMs":300000,"cacheScope":"public"`, which tells a client it may keep the
+list for five minutes. Diagnostics go to stderr, which is why `2>/dev/null` leaves
 clean JSON — and why a stray `println!` in server code would corrupt the protocol.
 
 A request without the two `_meta` keys, and without an `initialize` before it, is
