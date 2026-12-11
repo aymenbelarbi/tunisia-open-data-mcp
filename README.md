@@ -58,9 +58,15 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 >   on every server, proved by running every tool against a hostile upstream; outbound
 >   requests are held to the family's hosts, standard ports and public addresses; remote
 >   mode validates `Origin` and closes connections that stop making progress.
+> - **Protocol correctness on MCP 2026-07-28, proved on the wire** ([M11](../../issues/73)):
+>   every tool is titled and marked read-only; a failure is a result the model reads, with
+>   its remedy; an argument a tool does not take, or out of its range, is refused or
+>   brought into range and said so; every revision from `2024-11-05` is connected to every
+>   server in tests, over stdio and HTTP; and the advertised surface is pinned whole and
+>   less than half the size it was.
 >
-> Next is protocol correctness on MCP 2026-07-28, proved on the wire
-> ([M11](../../issues/73)). Whether Actions
+> Next is the tool surface itself: descriptions, defaults and citations that steer a model
+> to the right call ([M12](../../issues/74)). Whether Actions
 > runners are available is not written here: it changed four times in three months, and every
 > dated sentence about it went false. The Actions tab is the record, and
 > [`after-pushing.md`](docs/06-runbooks/after-pushing.md) is how to read it.
