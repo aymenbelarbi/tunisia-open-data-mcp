@@ -97,8 +97,10 @@
       "additionalProperties": false,
       "properties": {
         "limit": {
+          "default": 10,
           "description": "How many tables to describe, 1–25. Defaults to 10.",
-          "minimum": 0,
+          "maximum": 25,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -409,8 +411,10 @@
       "additionalProperties": false,
       "properties": {
         "limit": {
+          "default": 10,
           "description": "How many tables to describe, 1–25. Defaults to 10.",
-          "minimum": 0,
+          "maximum": 25,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -721,8 +725,10 @@
       "additionalProperties": false,
       "properties": {
         "limit": {
+          "default": 50,
           "description": "How many results to return, 1–200. Defaults to 50.",
-          "minimum": 0,
+          "maximum": 200,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -730,6 +736,8 @@
         },
         "near_latitude": {
           "description": "Latitude of a point to search near, in decimal degrees.\n\nBoth `near_latitude` and `near_longitude` must be given, or neither.",
+          "maximum": 90.0,
+          "minimum": -90.0,
           "type": [
             "number",
             "null"
@@ -737,6 +745,8 @@
         },
         "near_longitude": {
           "description": "Longitude of a point to search near, in decimal degrees.",
+          "maximum": 180.0,
+          "minimum": -180.0,
           "type": [
             "number",
             "null"
@@ -751,6 +761,7 @@
         },
         "within_km": {
           "description": "How far from that point to look, in kilometres. Defaults to 25.",
+          "minimum": 0.0,
           "type": [
             "number",
             "null"
@@ -1033,8 +1044,10 @@
       "additionalProperties": false,
       "properties": {
         "limit": {
+          "default": 50,
           "description": "How many results to return, 1–200. Defaults to 50.",
-          "minimum": 0,
+          "maximum": 200,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -1042,6 +1055,8 @@
         },
         "near_latitude": {
           "description": "Latitude of a point to search near, in decimal degrees.\n\nBoth `near_latitude` and `near_longitude` must be given, or neither.",
+          "maximum": 90.0,
+          "minimum": -90.0,
           "type": [
             "number",
             "null"
@@ -1049,6 +1064,8 @@
         },
         "near_longitude": {
           "description": "Longitude of a point to search near, in decimal degrees.",
+          "maximum": 180.0,
+          "minimum": -180.0,
           "type": [
             "number",
             "null"
@@ -1063,6 +1080,7 @@
         },
         "within_km": {
           "description": "How far from that point to look, in kilometres. Defaults to 25.",
+          "minimum": 0.0,
           "type": [
             "number",
             "null"
@@ -1352,8 +1370,10 @@
           ]
         },
         "limit": {
+          "default": 50,
           "description": "How many lines to return, 1–200. Defaults to 50.",
-          "minimum": 0,
+          "maximum": 200,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -1617,8 +1637,10 @@
       "additionalProperties": false,
       "properties": {
         "limit": {
+          "default": 50,
           "description": "How many results to return, 1–200. Defaults to 50.",
-          "minimum": 0,
+          "maximum": 200,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -1626,6 +1648,8 @@
         },
         "near_latitude": {
           "description": "Latitude of a point to search near, in decimal degrees.\n\nBoth `near_latitude` and `near_longitude` must be given, or neither.",
+          "maximum": 90.0,
+          "minimum": -90.0,
           "type": [
             "number",
             "null"
@@ -1633,6 +1657,8 @@
         },
         "near_longitude": {
           "description": "Longitude of a point to search near, in decimal degrees.",
+          "maximum": 180.0,
+          "minimum": -180.0,
           "type": [
             "number",
             "null"
@@ -1647,6 +1673,7 @@
         },
         "within_km": {
           "description": "How far from that point to look, in kilometres. Defaults to 25.",
+          "minimum": 0.0,
           "type": [
             "number",
             "null"
@@ -1929,8 +1956,10 @@
       "additionalProperties": false,
       "properties": {
         "limit": {
+          "default": 10,
           "description": "How many tables to describe, 1–25. Defaults to 10.",
-          "minimum": 0,
+          "maximum": 25,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -2242,14 +2271,17 @@
       "properties": {
         "from": {
           "description": "Earliest observation to return, `YYYY-MM-DD` or a full\n`YYYY-MM-DD HH:MM:SS`.\n\nCompared as text, which is exact for this format because it sorts\nchronologically. Filtering happens here, not upstream: the DataStore has\nno comparison operators.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2}:\\d{2})?$",
           "type": [
             "string",
             "null"
           ]
         },
         "limit": {
+          "default": 100,
           "description": "How many observations to return, 1–500. Defaults to 100.",
-          "minimum": 0,
+          "maximum": 500,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -2268,6 +2300,7 @@
         },
         "to": {
           "description": "Latest observation to return, same formats as `from`.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2}:\\d{2})?$",
           "type": [
             "string",
             "null"
@@ -4318,7 +4351,11 @@
         },
         "filters": {
           "additionalProperties": {
-            "type": "string"
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
           },
           "description": "Exact-match column filters, as `{\"column\": \"value\"}`.\n\nCKAN's DataStore supports equality and full text only — there are no\ncomparisons. The SQL endpoint that would provide them returns HTTP 500\non the national catalog and is not used.",
           "type": [
@@ -4327,8 +4364,10 @@
           ]
         },
         "limit": {
+          "default": 50,
           "description": "Rows to return, 1–500. Defaults to 50.",
-          "minimum": 0,
+          "maximum": 500,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -4693,8 +4732,10 @@
       "additionalProperties": false,
       "properties": {
         "pages": {
+          "default": 10,
           "description": "Pages to return, 1–50. Defaults to 10.\n\nSmall by default because a page of a government report is far more text\nthan a row of a table, and the budget is the model's context.",
-          "minimum": 0,
+          "maximum": 50,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -4957,8 +4998,10 @@
       "additionalProperties": false,
       "properties": {
         "limit": {
+          "default": 50,
           "description": "Rows to return, 1–500. Defaults to 50.",
-          "minimum": 0,
+          "maximum": 500,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -5362,8 +5405,10 @@
           ]
         },
         "limit": {
+          "default": 10,
           "description": "Results per page, 1–50. Defaults to 10.",
-          "minimum": 0,
+          "maximum": 50,
+          "minimum": 1,
           "type": [
             "integer",
             "null"

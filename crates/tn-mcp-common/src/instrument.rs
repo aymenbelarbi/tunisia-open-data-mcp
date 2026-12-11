@@ -203,8 +203,19 @@ where
     let declared = router.get(&tool);
     let known = declared.is_some();
     let accepted = declared.map(accepted_arguments).unwrap_or_default();
-    let refused =
-        declared.and_then(|_| unknown_arguments(&tool, &accepted, context.arguments.as_ref()));
+    let mut context = context;
+    let mut adjusted = Vec::new();
+    let refused = declared.and_then(|declared| {
+        unknown_arguments(&tool, &accepted, context.arguments.as_ref()).or_else(
+            || match into_range(declared, context.arguments.as_mut()) {
+                Ok(notes) => {
+                    adjusted = notes;
+                    None
+                }
+                Err(failure) => Some(failure),
+            },
+        )
+    });
 
     let call = CallId::next();
     let span = tool_call_span(server, &tool, call);
@@ -264,6 +275,7 @@ where
         }
     };
     let result = in_family_shape(result, &tool, &accepted);
+    let result = noting(result, &adjusted);
     // Before the outcome is classified, so a refused oversize result is counted
     // as the tool error it becomes rather than as the success it was.
     let result = within_budget(result, &tool, &Budget::default());
@@ -435,6 +447,139 @@ fn unknown_arguments(
         ))
         .suggesting(takes(accepted)),
     )
+}
+
+/// A schema keyword's number, if the property states one.
+fn bound(property: &serde_json::Value, keyword: &str) -> Option<f64> {
+    property.get(keyword).and_then(serde_json::Value::as_f64)
+}
+
+/// Whether a property's `type` admits integers only (with or without `null`).
+fn is_integer(property: &serde_json::Value) -> bool {
+    match property.get("type") {
+        Some(serde_json::Value::String(kind)) => kind == "integer",
+        Some(serde_json::Value::Array(kinds)) => {
+            kinds.iter().any(|k| k == "integer") && !kinds.iter().any(|k| k == "number")
+        }
+        _ => false,
+    }
+}
+
+/// Numbers outside the range their schema advertises, dealt with before the tool runs
+/// (TOOL-11, TOOL-12).
+///
+/// - **A count** — an integer: `limit`, `pages`, `offset` — is brought inside the
+///   range, and the note this returns becomes a caveat on the answer. A model that
+///   asks for a thousand rows from a tool that returns five hundred gets the five
+///   hundred and is told why; until M11 it got them and was not told.
+/// - **A measurement** — any other number: a latitude, a distance — is refused.
+///   Latitude 95 is not "90, roughly": it is a mistake, and an answer for the pole
+///   would be a wrong one that looks right.
+///
+/// Every bound comes from the advertised schema, so a tool's limits are stated once,
+/// where its argument is declared, and enforced here for every tool alike.
+fn into_range(
+    tool: &rmcp::model::Tool,
+    arguments: Option<&mut rmcp::model::JsonObject>,
+) -> Result<Vec<String>, crate::ToolFailure> {
+    let mut notes = Vec::new();
+    let Some(arguments) = arguments else {
+        return Ok(notes);
+    };
+    let Some(properties) = tool
+        .input_schema
+        .get("properties")
+        .and_then(serde_json::Value::as_object)
+    else {
+        return Ok(notes);
+    };
+    for (name, value) in arguments.iter_mut() {
+        let (Some(property), Some(given)) = (properties.get(name), value.as_f64()) else {
+            continue;
+        };
+        let (minimum, maximum) = (bound(property, "minimum"), bound(property, "maximum"));
+        let below = minimum.filter(|min| given < *min);
+        let above = maximum.filter(|max| given > *max);
+        let Some(limit) = below.or(above) else {
+            continue;
+        };
+        if !is_integer(property) {
+            let range = match (minimum, maximum) {
+                (Some(min), Some(max)) => format!("between {min} and {max}"),
+                (Some(min), None) => format!("at least {min}"),
+                (None, Some(max)) => format!("at most {max}"),
+                (None, None) => "in range".to_owned(),
+            };
+            return Err(crate::ToolFailure::invalid_arguments(format!(
+                "`{name}` is {given}; it must be {range}. Nothing was run."
+            )));
+        }
+        // A schema bound on an integer property is a small integer; `as` saturates
+        // rather than wraps if one ever is not.
+        let used = limit as i64;
+        let which = if below.is_some() {
+            "below this tool's minimum"
+        } else {
+            "above this tool's maximum"
+        };
+        notes.push(format!(
+            "`{name}` was {given}, {which} of {used}, so {used} was used."
+        ));
+        *value = serde_json::Value::from(used);
+    }
+    Ok(notes)
+}
+
+/// The notes [`into_range`] made, added to a successful answer's caveats.
+///
+/// Added to the envelope's `caveats` and `warnings` both, and to the text copy, which
+/// is the same JSON: a client reading either half is told. An answer that is not an
+/// envelope, or a failure, is left as it is — a failure says what went wrong itself.
+fn noting(
+    result: Result<CallToolResponse, ErrorData>,
+    notes: &[String],
+) -> Result<CallToolResponse, ErrorData> {
+    if notes.is_empty() {
+        return result;
+    }
+    let Ok(CallToolResponse::Complete(mut complete)) = result else {
+        return result;
+    };
+    let is_envelope = complete
+        .structured_content
+        .as_ref()
+        .and_then(serde_json::Value::as_object)
+        .is_some_and(|object| object.contains_key("data") && object.contains_key("source"));
+    if complete.is_error == Some(true) || !is_envelope {
+        return Ok(CallToolResponse::Complete(complete));
+    }
+    if let Some(serde_json::Value::Object(envelope)) = complete.structured_content.as_mut() {
+        for note in notes {
+            let caveat = crate::Caveat::PartialCoverage {
+                detail: note.clone(),
+            };
+            let sentence = serde_json::Value::String(caveat.describe());
+            if let Ok(tagged) = serde_json::to_value(&caveat) {
+                append(envelope, "caveats", tagged);
+            }
+            append(envelope, "warnings", sentence);
+        }
+    }
+    if let Some(structured) = complete.structured_content.as_ref() {
+        complete.content = vec![rmcp::model::ContentBlock::text(structured.to_string())];
+    }
+    Ok(CallToolResponse::Complete(complete))
+}
+
+/// Push onto an envelope's list, creating it: `caveats` and `warnings` are left out
+/// of an envelope that has none.
+fn append(envelope: &mut rmcp::model::JsonObject, key: &str, value: serde_json::Value) {
+    if let serde_json::Value::Array(items) = envelope
+        .entry(key)
+        .or_insert_with(|| serde_json::Value::Array(Vec::new()))
+    {
+        items.push(value);
+    }
 }
 
 /// rmcp's words, before any tool runs, for arguments it could not deserialise.

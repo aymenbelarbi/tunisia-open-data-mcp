@@ -57,7 +57,8 @@ pub struct QueryArgs {
     /// CKAN's DataStore supports equality and full text only — there are no
     /// comparisons. The SQL endpoint that would provide them returns HTTP 500
     /// on the national catalog and is not used.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "tn_mcp_common::filters::scalar_map")]
+    #[schemars(transform = tn_mcp_common::filters::scalar_values)]
     pub filters: Option<std::collections::BTreeMap<String, String>>,
     /// Full-text search within the resource.
     #[serde(default)]
@@ -70,6 +71,7 @@ pub struct QueryArgs {
     pub sort: Option<String>,
     /// Rows to return, 1–500. Defaults to 50.
     #[serde(default)]
+    #[schemars(transform = ROWS.schema())]
     pub limit: Option<u32>,
     /// Rows to skip.
     #[serde(default)]
@@ -86,6 +88,7 @@ pub struct ReadArgs {
     pub resource_id: String,
     /// Rows to return, 1–500. Defaults to 50.
     #[serde(default)]
+    #[schemars(transform = ROWS.schema())]
     pub limit: Option<u32>,
     /// Rows to skip.
     #[serde(default)]
@@ -521,6 +524,7 @@ pub struct PdfArgs {
     /// Small by default because a page of a government report is far more text
     /// than a row of a table, and the budget is the model's context.
     #[serde(default)]
+    #[schemars(transform = PAGES.schema())]
     pub pages: Option<u32>,
 }
 
@@ -941,6 +945,22 @@ mod tests {
     )]
 
     use super::*;
+
+    /// TOOL-12: a model sends a year as a number, and the portal compares text.
+    #[test]
+    fn a_numeric_filter_value_is_accepted_as_its_text() {
+        let args: QueryArgs = serde_json::from_value(serde_json::json!({
+            "resource_id": "x",
+            "filters": {"Annee": 2019, "Gouvernorat": "Tunis"}
+        }))
+        .expect("accepted");
+        let filters = args.filters.expect("present");
+        assert_eq!(filters.get("Annee").map(String::as_str), Some("2019"));
+        assert_eq!(
+            filters.get("Gouvernorat").map(String::as_str),
+            Some("Tunis")
+        );
+    }
 
     #[tokio::test]
     async fn the_parsed_files_cache_shares_tables_and_weighs_them() {

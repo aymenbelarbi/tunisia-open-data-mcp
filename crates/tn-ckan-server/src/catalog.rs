@@ -129,6 +129,7 @@ pub struct SearchArgs {
 
     /// Results per page, 1–50. Defaults to 10.
     #[serde(default)]
+    #[schemars(transform = RESULTS.schema())]
     pub limit: Option<u32>,
 
     /// Offset for paging. Defaults to 0.

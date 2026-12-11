@@ -114,6 +114,16 @@ what it broke was an answer that silently ignored part of the question. rmcp's o
 of arguments it cannot read (`invalid type: integer`, `unknown variant`) is reshaped into
 the same `invalid_arguments` failure, keeping rmcp's words.
 
+**Schemas state what the code applies**, since M11, and dispatch holds calls to them. Each
+count — `limit`, `pages` — advertises `minimum: 1`, its `maximum` and its `default`, written
+from the `Window` constant the tool uses; a count outside that range is brought inside it
+and the answer carries a `partial_coverage` caveat, so a call that worked still works.
+Measurements are refused when out of range: latitude and longitude, a distance below
+zero. Years are four digits and climate bounds `YYYY-MM-DD` with an optional time,
+refused otherwise — a climate bound in another shape used to filter silently and wrongly.
+Filter values may be numbers or booleans as well as strings, which widens the input.
+Tightening was accepted without a major bump for the reason above.
+
 Two consequences of that revision shape the code:
 
 - **Stateless core.** No hidden per-connection business state. In remote mode

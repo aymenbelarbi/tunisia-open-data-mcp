@@ -95,6 +95,7 @@ pub struct ReadArgs {
     pub agency: String,
     /// Rows to return, 1–500. Defaults to 50.
     #[serde(default)]
+    #[schemars(transform = READ_ROWS.schema())]
     pub limit: Option<u32>,
     /// Rows to skip.
     #[serde(default)]

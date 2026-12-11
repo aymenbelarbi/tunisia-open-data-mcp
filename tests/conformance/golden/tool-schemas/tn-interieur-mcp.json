@@ -896,8 +896,10 @@
           ]
         },
         "limit": {
+          "default": 25,
           "description": "How many datasets to return, 1–200. Defaults to 25.",
-          "minimum": 0,
+          "maximum": 200,
+          "minimum": 1,
           "type": [
             "integer",
             "null"

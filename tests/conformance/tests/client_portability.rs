@@ -35,7 +35,12 @@
 //! server's `Outcome` and `Frequency` once each. `every_output_union_is_one_we_chose`
 //! lists them, so a new one is a decision rather than a side effect.
 
-#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 
 use serde_json::{Map, Value};
 use tn_conformance::surfaces;
@@ -419,4 +424,145 @@ async fn every_input_schema_is_closed_and_uses_only_standard_keywords() {
         }
     }
     assert!(offenders.is_empty(), "{}", offenders.join("\n"));
+}
+
+/// The numbers in "`1–500`. Defaults to 50." as `(min, max, default)`, if all three.
+fn stated_window(text: &str) -> Option<(u64, u64, u64)> {
+    let numbers = |s: &str| -> Vec<u64> {
+        s.split(|c: char| !c.is_ascii_digit())
+            .filter(|run| !run.is_empty())
+            .filter_map(|run| run.parse().ok())
+            .collect()
+    };
+    let dash = text.find('–')?;
+    let before = numbers(text.get(..dash)?);
+    let after = numbers(text.get(dash..)?);
+    let default_at = text.find("Defaults to ")?;
+    let default = numbers(text.get(default_at..)?);
+    Some((*before.last()?, *after.first()?, *default.first()?))
+}
+
+/// Every count states its bounds and default in the schema, as the prose does (TOOL-11).
+///
+/// The window was typed twice — in the doc comment the model reads and in the constant
+/// the code applies — and only the prose reached a schema: every count advertised
+/// `minimum: 0`, no maximum and `default: null`. `Window::schema` now writes the constant
+/// into the schema, and this checks every argument whose description states a window
+/// carries the same three numbers, and that no `limit` or `pages` argument lacks a
+/// maximum.
+#[tokio::test]
+async fn every_count_states_its_window_in_the_schema() {
+    let mut offenders = Vec::new();
+    let mut checked = 0;
+    for surface in surfaces().await {
+        for tool in &surface.tools {
+            let schema = schema_value(&tool.input_schema);
+            let Some(properties) = schema.get("properties").and_then(Value::as_object) else {
+                continue;
+            };
+            for (name, property) in properties {
+                let at = format!("{} / {} / {name}", surface.server, tool.name);
+                let text = ["title", "description"]
+                    .iter()
+                    .filter_map(|k| property.get(*k).and_then(Value::as_str))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                if let Some((min, max, default)) = stated_window(&text) {
+                    checked += 1;
+                    for (keyword, stated) in
+                        [("minimum", min), ("maximum", max), ("default", default)]
+                    {
+                        if property.get(keyword).and_then(Value::as_u64) != Some(stated) {
+                            offenders.push(format!(
+                                "{at}: says {min}–{max}, default {default}, but `{keyword}` is {:?}",
+                                property.get(keyword)
+                            ));
+                        }
+                    }
+                } else if (name == "limit" || name == "pages") && property.get("maximum").is_none()
+                {
+                    offenders.push(format!("{at}: a count with no maximum"));
+                }
+            }
+        }
+    }
+    assert!(
+        checked >= 15,
+        "only {checked} windows found: the parser is reading nothing"
+    );
+    assert!(offenders.is_empty(), "{}", offenders.join("\n"));
+}
+
+/// Years, dates, coordinates and filter values say what they accept (TOOL-12).
+#[tokio::test]
+async fn value_formats_are_stated_in_the_schema() {
+    let mut found = std::collections::BTreeMap::new();
+    for surface in surfaces().await {
+        for tool in &surface.tools {
+            if let Some(properties) = schema_value(&tool.input_schema)
+                .get("properties")
+                .and_then(Value::as_object)
+            {
+                for (name, property) in properties {
+                    found.insert(format!("{}.{name}", tool.name), property.clone());
+                }
+            }
+        }
+    }
+    let get = |key: &str| {
+        found
+            .get(key)
+            .unwrap_or_else(|| panic!("no argument {key}"))
+            .clone()
+    };
+    for year in [
+        "get_ins_observations.from_year",
+        "get_ins_observations.to_year",
+    ] {
+        assert_eq!(get(year)["pattern"], r"^\d{4}$", "{year}");
+    }
+    for bound in [
+        "get_climate_observations.from",
+        "get_climate_observations.to",
+    ] {
+        assert!(
+            get(bound)["pattern"]
+                .as_str()
+                .is_some_and(|p| p.contains(r"\d{4}-\d{2}-\d{2}")),
+            "{bound}"
+        );
+    }
+    for tool in [
+        "find_cultural_sites",
+        "find_cultural_events",
+        "find_transport_stops",
+    ] {
+        let latitude = get(&format!("{tool}.near_latitude"));
+        assert_eq!(
+            (latitude["minimum"].as_f64(), latitude["maximum"].as_f64()),
+            (Some(-90.0), Some(90.0)),
+            "{tool}"
+        );
+        let longitude = get(&format!("{tool}.near_longitude"));
+        assert_eq!(
+            (longitude["minimum"].as_f64(), longitude["maximum"].as_f64()),
+            (Some(-180.0), Some(180.0)),
+            "{tool}"
+        );
+        assert_eq!(
+            get(&format!("{tool}.within_km"))["minimum"].as_f64(),
+            Some(0.0),
+            "{tool}"
+        );
+    }
+    for filters in [
+        "query_tabular_dataset.filters",
+        "get_ins_observations.filters",
+    ] {
+        assert_eq!(
+            get(filters)["additionalProperties"]["type"],
+            serde_json::json!(["string", "number", "boolean"]),
+            "{filters}"
+        );
+    }
 }

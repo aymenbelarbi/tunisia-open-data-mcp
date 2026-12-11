@@ -92,6 +92,7 @@ pub struct TaxiArgs {
 
     /// How many lines to return, 1–200. Defaults to 50.
     #[serde(default)]
+    #[schemars(transform = LINES.schema())]
     pub limit: Option<u32>,
 }
 

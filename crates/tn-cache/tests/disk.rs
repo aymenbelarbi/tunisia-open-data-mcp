@@ -62,7 +62,13 @@ async fn logged<F: std::future::Future>(run: F) -> (F::Output, String) {
         .with_writer(move || writer.clone())
         .with_ansi(false)
         .finish();
+    // While only one dispatcher exists, `tracing` decides whether a call site is wanted
+    // by asking the thread that reaches it first; a test on another thread with no
+    // subscriber can cache "nobody" for a line this capture needs. A second dispatcher
+    // kept alive makes it ask every subscriber, and the rebuild drops what was cached.
+    let _second = tracing::Dispatch::new(tracing::subscriber::NoSubscriber::default());
     let _guard = tracing::subscriber::set_default(subscriber);
+    tracing::callsite::rebuild_interest_cache();
     let output = run.await;
     let text = String::from_utf8_lossy(&sink.0.lock().unwrap()).into_owned();
     (output, text)

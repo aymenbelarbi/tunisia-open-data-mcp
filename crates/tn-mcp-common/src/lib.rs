@@ -61,6 +61,7 @@ pub mod blocking;
 
 pub mod discovery;
 pub mod error;
+pub mod filters;
 pub mod id;
 pub mod instrument;
 pub mod portable;

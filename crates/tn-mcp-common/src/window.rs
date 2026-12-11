@@ -96,6 +96,32 @@ impl Window {
         self.max
     }
 
+    /// Write this window into the schema of the argument it governs (TOOL-11).
+    ///
+    /// `minimum: 1`, `maximum`, and `default`: the numbers the code uses, from the
+    /// constant the code uses, so the schema cannot state a limit the tool does not
+    /// apply. Until M11 every one of these arguments advertised `minimum: 0`, no
+    /// maximum and `default: null`, and the real bounds lived only in prose — so a
+    /// client that validates, or a model that reads schemas rather than sentences,
+    /// asked for a thousand rows and got five hundred without being told.
+    ///
+    /// ```ignore
+    /// /// Rows to return, 1–500. Defaults to 50.
+    /// #[serde(default)]
+    /// #[schemars(transform = ROWS.schema())]
+    /// pub limit: Option<u32>,
+    /// ```
+    ///
+    /// A function returning the transform rather than the window itself, because the
+    /// attribute takes `&mut` of its expression, and of a `const` that is a lint.
+    pub fn schema(self) -> impl FnMut(&mut schemars::Schema) {
+        move |schema: &mut schemars::Schema| {
+            schema.insert("minimum".to_owned(), 1.into());
+            schema.insert("maximum".to_owned(), self.max.into());
+            schema.insert("default".to_owned(), self.default.into());
+        }
+    }
+
     /// Whether a parameter description states this window.
     ///
     /// The description is what the model reads; the window is what the code

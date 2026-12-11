@@ -2584,6 +2584,8 @@ version = "0.6.0"
 dependencies = [
  "reqwest",
  "rmcp",
+ "schemars",
+ "serde",
  "serde_json",
  "tn-cache",
  "tn-ckan-client",

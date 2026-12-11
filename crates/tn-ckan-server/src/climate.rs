@@ -151,14 +151,17 @@ pub struct ObservationArgs {
     /// chronologically. Filtering happens here, not upstream: the DataStore has
     /// no comparison operators.
     #[serde(default)]
+    #[schemars(pattern(r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$"))]
     pub from: Option<String>,
 
     /// Latest observation to return, same formats as `from`.
     #[serde(default)]
+    #[schemars(pattern(r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$"))]
     pub to: Option<String>,
 
     /// How many observations to return, 1–500. Defaults to 100.
     #[serde(default)]
+    #[schemars(transform = OBSERVATIONS.schema())]
     pub limit: Option<u32>,
 }
 
@@ -552,6 +555,23 @@ pub async fn list_stations(
     Ok(result)
 }
 
+/// Whether `value` is `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`, the two shapes the
+/// bounds are compared in.
+///
+/// Compared as text, a bound in any other shape filters silently and wrongly:
+/// `2019/01/01` sorts after every `2019-…` timestamp, so it kept nothing and said
+/// nothing (TOOL-12).
+fn is_timestamp(value: &str) -> bool {
+    let shape = |text: &str, pattern: &str| {
+        text.len() == pattern.len()
+            && text.chars().zip(pattern.chars()).all(|(c, p)| match p {
+                'd' => c.is_ascii_digit(),
+                other => c == other,
+            })
+    };
+    shape(value, "dddd-dd-dd") || shape(value, "dddd-dd-dd dd:dd:dd")
+}
+
 /// Read observations from one station.
 ///
 /// # Errors
@@ -562,6 +582,17 @@ pub async fn observations(
     client: &Arc<CkanClient>,
     args: &ObservationArgs,
 ) -> Result<ResultEnvelope<Observations>, ToolFailure> {
+    for (name, bound) in [("from", &args.from), ("to", &args.to)] {
+        if let Some(value) = bound.as_deref().map(str::trim)
+            && !value.is_empty()
+            && !is_timestamp(value)
+        {
+            return Err(ToolFailure::invalid_arguments(format!(
+                "`{name}` is `{value}`; it must be `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`"
+            ))
+            .suggesting("For example `from: \"2019-01-01\"`."));
+        }
+    }
     let mut clean = Sanitiser::new(Budget::default());
 
     let index = station_index(client, &mut clean).await?;
@@ -799,6 +830,23 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    #[test]
+    fn a_bound_is_a_date_or_a_timestamp_and_nothing_else() {
+        for good in ["2019-01-01", "2019-01-01 13:05:00"] {
+            assert!(is_timestamp(good), "{good}");
+        }
+        // Each of these compared as text would have filtered wrongly without a word.
+        for bad in [
+            "2019/01/01",
+            "01-01-2019",
+            "2019-1-1",
+            "2019-01-01T13:05:00",
+            "2019",
+        ] {
+            assert!(!is_timestamp(bad), "{bad}");
+        }
+    }
 
     #[test]
     fn get_climate_observations_documents_the_window_it_applies() {

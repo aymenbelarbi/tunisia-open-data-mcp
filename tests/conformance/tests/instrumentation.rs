@@ -20,7 +20,12 @@
 //! when every portal is down — so `list_portals` answers with nothing to
 //! connect to.
 
-#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 
 use std::sync::Arc;
 
@@ -161,6 +166,54 @@ mod bloat {
         pub(crate) async fn panic_on_purpose(&self) -> Json<String> {
             panic!("a bug in a tool, standing in for a parser that panicked on a file")
         }
+
+        /// Answers with the `limit` it was given, in the family's envelope, so a test can
+        /// see what dispatch let through and what it said about it.
+        #[tool(name = "echo_limit", description = "Returns the limit it receives.")]
+        pub(crate) async fn echo_limit(
+            &self,
+            rmcp::handler::server::wrapper::Parameters(args): rmcp::handler::server::wrapper::Parameters<LimitArgs>,
+        ) -> Json<tn_mcp_common::ResultEnvelope<u32>> {
+            // As received, not resolved: what dispatch let through is the point.
+            Json(tn_mcp_common::ResultEnvelope::for_portal(
+                args.limit.unwrap_or_default(),
+                "test",
+                "https://example.invalid/",
+                0,
+            ))
+        }
+
+        /// Answers with where it was asked about, so a test can see it never ran.
+        #[tool(name = "near", description = "Returns the latitude it receives.")]
+        pub(crate) async fn near(
+            &self,
+            rmcp::handler::server::wrapper::Parameters(args): rmcp::handler::server::wrapper::Parameters<NearArgs>,
+        ) -> Json<tn_mcp_common::ResultEnvelope<f64>> {
+            Json(tn_mcp_common::ResultEnvelope::for_portal(
+                args.latitude,
+                "test",
+                "https://example.invalid/",
+                0,
+            ))
+        }
+    }
+
+    /// The window `echo_limit` advertises: ten unasked, fifty at most.
+    pub(crate) const ROWS: tn_mcp_common::Window = tn_mcp_common::Window::new(10, 50);
+
+    #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
+    pub(crate) struct LimitArgs {
+        /// Rows, 1–50. Defaults to 10.
+        #[serde(default)]
+        #[schemars(transform = ROWS.schema())]
+        pub(crate) limit: Option<u32>,
+    }
+
+    #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
+    pub(crate) struct NearArgs {
+        /// A latitude.
+        #[schemars(range(min = -90.0, max = 90.0))]
+        pub(crate) latitude: f64,
     }
 
     /// Sets its flag when the future holding it is dropped, finished or not.
@@ -660,7 +713,15 @@ async fn logged<F: std::future::Future>(run: F) -> (F::Output, String) {
         .json()
         .with_writer(move || writer.clone())
         .finish();
+    // `tracing` caches, per call site, whether anyone wants its events, and while only
+    // one dispatcher exists it asks *the registering thread's* default rather than
+    // every dispatcher. So a test on another thread, with no subscriber, that reaches
+    // `tool call failed` first — the argument-refusal tests do — caches "nobody", and
+    // this subscriber never hears it. A second dispatcher kept alive for the capture
+    // makes `tracing` ask them all; the rebuild drops whatever was cached before.
+    let _second = tracing::Dispatch::new(tracing::subscriber::NoSubscriber::default());
     let _guard = tracing::subscriber::set_default(subscriber);
+    tracing::callsite::rebuild_interest_cache();
     let output = run.await;
     let text = String::from_utf8_lossy(
         &sink
@@ -968,4 +1029,85 @@ async fn every_server_routes_its_calls_through_dispatch() {
         reaches_dispatch(ins, ins_metrics).await,
         "tn-ins-mcp does not route through dispatch"
     );
+}
+
+/// A count above a tool's advertised maximum is brought inside it, and the answer
+/// says so (TOOL-11).
+///
+/// Every window is in its argument's schema now, and dispatch holds a call to it: the
+/// tool receives the maximum, and the result carries a `partial_coverage` caveat in both
+/// halves a client might read. Until M11 the tool clamped on its own and nothing said so.
+#[tokio::test]
+async fn a_count_past_the_maximum_is_clamped_and_the_answer_says_so() {
+    let metrics = Arc::new(Metrics::new());
+    let client = connect_bloat(Arc::clone(&metrics)).await;
+
+    let mut asked = serde_json::Map::new();
+    asked.insert("limit".into(), 9_999.into());
+    let result = call(&client, "echo_limit", asked).await.expect("answered");
+    assert_ne!(
+        result.is_error,
+        Some(true),
+        "a count past the maximum is not an error"
+    );
+    let structured = result.structured_content.clone().expect("an envelope");
+    assert_eq!(
+        structured["data"], 50,
+        "the tool received the maximum: {structured}"
+    );
+    let detail = structured["caveats"][0]["detail"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(
+        detail.contains("`limit` was 9999") && detail.contains("maximum of 50"),
+        "{structured}"
+    );
+    assert!(
+        structured["warnings"][0]
+            .as_str()
+            .unwrap_or_default()
+            .contains("9999"),
+        "the sentence a model reads says so too: {structured}"
+    );
+    let text = result
+        .content
+        .iter()
+        .find_map(|c| c.as_text().map(|t| t.text.clone()))
+        .unwrap_or_default();
+    let mirrored: serde_json::Value = serde_json::from_str(&text).expect("the text is JSON");
+    assert_eq!(
+        mirrored, structured,
+        "the text copy carries the caveat as well"
+    );
+
+    // The control: inside the window, nothing is said.
+    let mut asked = serde_json::Map::new();
+    asked.insert("limit".into(), 20.into());
+    let result = call(&client, "echo_limit", asked).await.expect("answered");
+    let structured = result.structured_content.expect("an envelope");
+    assert_eq!(structured["data"], 20);
+    assert!(structured.get("caveats").is_none(), "{structured}");
+
+    client.cancel().await.ok();
+}
+
+/// A measurement outside its range is refused, and the tool never runs (TOOL-12).
+#[tokio::test]
+async fn a_latitude_past_the_pole_is_refused_before_the_tool_runs() {
+    let metrics = Arc::new(Metrics::new());
+    let client = connect_bloat(Arc::clone(&metrics)).await;
+    let mut asked = serde_json::Map::new();
+    asked.insert("latitude".into(), 95.0.into());
+    let result = call(&client, "near", asked).await.expect("a tool error");
+    assert_eq!(result.is_error, Some(true), "latitude 95 was accepted");
+    let payload = tn_mcp_common::failure_payload(&result).expect("the family's fields");
+    assert_eq!(payload["error"], "invalid_arguments");
+    assert!(
+        payload["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("between -90 and 90"),
+        "{payload:?}"
+    );
+    client.cancel().await.ok();
 }

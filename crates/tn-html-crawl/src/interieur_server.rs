@@ -197,6 +197,7 @@ pub struct SearchArgs {
     pub producer: Option<String>,
     /// How many datasets to return, 1–200. Defaults to 25.
     #[serde(default)]
+    #[schemars(transform = SEARCH_ROWS.schema())]
     pub limit: Option<u32>,
     /// Datasets to skip.
     #[serde(default)]

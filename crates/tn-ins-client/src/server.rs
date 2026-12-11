@@ -192,6 +192,7 @@ pub struct SearchArgs {
     pub query: String,
     /// How many hits to return, 1–50. Defaults to 10.
     #[serde(default)]
+    #[schemars(transform = SEARCH_HITS.schema())]
     pub limit: Option<u32>,
 }
 
@@ -231,13 +232,18 @@ pub struct ObservationArgs {
     /// per period. Measured on `OBJ6943049`, *Projection de la population*: one indicator,
     /// no other filters, **9,774 observations across 31 years — 54 per year**. The result
     /// says so in a caveat when it happens, and this is how to stop it happening.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "tn_mcp_common::filters::scalar_map")]
+    #[schemars(transform = tn_mcp_common::filters::scalar_values)]
     pub filters: Option<std::collections::BTreeMap<String, String>>,
-    /// First year, as `yyyy`. Both bounds or neither.
+    /// First year, as `yyyy`. Alone, the window runs to the last year the cube
+    /// declares, and the answer says so.
     #[serde(default)]
+    #[schemars(pattern(r"^\d{4}$"))]
     pub from_year: Option<String>,
-    /// Last year, as `yyyy`. Both bounds or neither.
+    /// Last year, as `yyyy`. Alone, the window starts at the first year the cube
+    /// declares, and the answer says so.
     #[serde(default)]
+    #[schemars(pattern(r"^\d{4}$"))]
     pub to_year: Option<String>,
 }
 
@@ -751,12 +757,15 @@ impl InsMcpServer {
         let available: Vec<String> = cube.dimensions.iter().map(|d| d.id.clone()).collect();
         selection.validate_against(&available).map_err(to_failure)?;
 
-        let period = match (args.from_year.as_deref(), args.to_year.as_deref()) {
-            (Some(from), Some(to)) => Some((from, to)),
-            // A half-open range is a request for everything: sending only one
-            // bound would silently become a point query.
-            _ => None,
-        };
+        let (from_year, to_year) = (
+            year("from_year", args.from_year.as_deref())?,
+            year("to_year", args.to_year.as_deref())?,
+        );
+        let (period, window_caveat) = window(cube_id, from_year, to_year, cube.declared_period)?;
+        let period_text = period.map(|(from, to)| (from.to_string(), to.to_string()));
+        let period = period_text
+            .as_ref()
+            .map(|(from, to)| (from.as_str(), to.as_str()));
 
         // Reject a window the cube cannot possibly cover, before spending a
         // request on a portal that is slow and fragile. Declared coverage is a
@@ -967,6 +976,9 @@ impl InsMcpServer {
         }
         if let Some(caveat) = truncated {
             envelope = envelope.with_caveat(caveat);
+        }
+        if let Some(detail) = window_caveat {
+            envelope = envelope.with_caveat(Caveat::PartialCoverage { detail });
         }
         Ok(Json(envelope))
     }
@@ -1329,11 +1341,117 @@ impl InsMcpServer {
     }
 }
 
+/// A year bound as four digits, or `None` when absent or blank (TOOL-12).
+fn year(name: &str, value: Option<&str>) -> Result<Option<i64>, ToolFailure> {
+    let Some(value) = value.map(str::trim).filter(|v| !v.is_empty()) else {
+        return Ok(None);
+    };
+    if value.len() == 4 && value.chars().all(|c| c.is_ascii_digit()) {
+        Ok(value.parse().ok())
+    } else {
+        Err(ToolFailure::invalid_arguments(format!(
+            "`{name}` is `{value}`; it must be a year, as four digits"
+        ))
+        .suggesting("For example `from_year: \"2014\"`."))
+    }
+}
+
+/// A year window, if any, and the sentence saying how it was completed, if it was.
+type YearWindow = (Option<(i64, i64)>, Option<String>);
+
+/// The window to ask INS for, and what to say about how it was completed.
+///
+/// One bound alone used to be dropped, and the whole series came back as if neither had
+/// been sent: "since 2010" answered with 1990 onwards, and nothing said so. The missing
+/// bound is now the cube's own declared limit, and the returned sentence becomes a
+/// caveat naming the year used. A cube that declares no period cannot complete the
+/// window, so that one is refused rather than guessed.
+fn window(
+    cube_id: &str,
+    from: Option<i64>,
+    to: Option<i64>,
+    declared: Option<crate::catalogue::DeclaredPeriod>,
+) -> Result<YearWindow, ToolFailure> {
+    let cannot_complete = |given: &str, missing: &str| {
+        ToolFailure::invalid_arguments(format!(
+            "only `{given}` was given, and cube `{cube_id}` declares no period to complete \
+             the window with"
+        ))
+        .suggesting(format!("Pass `{missing}` as well, or neither."))
+    };
+    match (from, to, declared) {
+        (Some(from), Some(to), _) if from > to => Err(ToolFailure::invalid_arguments(format!(
+            "`from_year` {from} is after `to_year` {to}"
+        ))),
+        (Some(from), Some(to), _) => Ok((Some((from, to)), None)),
+        (Some(from), None, Some(declared)) => {
+            let to = declared.finish_year.max(from);
+            Ok((
+                Some((from, to)),
+                Some(format!(
+                    "only `from_year` was given, so the window ran to {to}, the last year \
+                     cube `{cube_id}` declares"
+                )),
+            ))
+        }
+        (None, Some(to), Some(declared)) => {
+            let from = declared.start_year.min(to);
+            Ok((
+                Some((from, to)),
+                Some(format!(
+                    "only `to_year` was given, so the window started at {from}, the first \
+                     year cube `{cube_id}` declares"
+                )),
+            ))
+        }
+        (Some(_), None, None) => Err(cannot_complete("from_year", "to_year")),
+        (None, Some(_), None) => Err(cannot_complete("to_year", "from_year")),
+        (None, None, _) => Ok((None, None)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    #[test]
+    fn a_year_is_four_digits() {
+        assert_eq!(year("from_year", Some("2014")).unwrap(), Some(2014));
+        assert_eq!(year("from_year", Some(" ")).unwrap(), None);
+        assert_eq!(year("from_year", None).unwrap(), None);
+        for bad in ["14", "2014-01", "deux mille", "20145"] {
+            let failure = year("from_year", Some(bad)).expect_err(bad);
+            assert_eq!(failure.kind(), ToolErrorKind::InvalidArguments, "{bad}");
+        }
+    }
+
+    #[test]
+    fn one_bound_is_completed_from_the_declared_period_and_said() {
+        let declared = Some(crate::catalogue::DeclaredPeriod {
+            start_year: 1990,
+            finish_year: 2024,
+        });
+        let (period, said) = window("C", Some(2010), None, declared).unwrap();
+        assert_eq!(period, Some((2010, 2024)), "since 2010, not since 1990");
+        assert!(said.unwrap_or_default().contains("ran to 2024"));
+        let (period, said) = window("C", None, Some(2000), declared).unwrap();
+        assert_eq!(period, Some((1990, 2000)));
+        assert!(said.unwrap_or_default().contains("started at 1990"));
+        assert_eq!(window("C", None, None, declared).unwrap(), (None, None));
+        assert_eq!(
+            window("C", Some(2001), Some(2003), declared).unwrap(),
+            (Some((2001, 2003)), None)
+        );
+    }
+
+    #[test]
+    fn a_window_that_cannot_be_completed_or_runs_backwards_is_refused() {
+        assert!(window("C", Some(2010), None, None).is_err());
+        assert!(window("C", None, Some(2010), None).is_err());
+        assert!(window("C", Some(2020), Some(2010), None).is_err());
+    }
 
     #[tokio::test]
     async fn every_cache_and_the_client_report_to_this_servers_counters() {

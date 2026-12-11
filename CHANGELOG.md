@@ -57,6 +57,41 @@ error from all four servers at every revision. Each fails with its fix reverted.
   `tn_mcp_common::tool_list`, `advertised` and `discovery` in the new `surface.rs`, so what
   a client is told about caching is decided in one file.
 
+### Changed — schemas state the limits the code applies, and arguments are checked against them (TOOL-11, TOOL-12, M11)
+
+- **Every count states its window in its schema**: `minimum: 1`, `maximum` and `default`,
+  written by `Window::schema` from the constant the tool applies, on all fifteen `limit`
+  and `pages` arguments. They advertised `minimum: 0`, no maximum and `default: null`, with
+  the real numbers only in prose. `client_portability.rs`'s
+  `every_count_states_its_window_in_the_schema` compares every stated window with its
+  schema.
+- **A count past its maximum is clamped at dispatch and the answer says so**, as a
+  `partial_coverage` caveat in `caveats`, `warnings` and the text copy. It was clamped
+  silently. `instrumentation.rs`'s
+  `a_count_past_the_maximum_is_clamped_and_the_answer_says_so`.
+- **A measurement out of range is refused before the tool runs** — latitude past ±90,
+  longitude past ±180, a negative distance — from the ranges in the schema, for every tool
+  alike (`a_latitude_past_the_pole_is_refused_before_the_tool_runs`).
+- **Years are four digits, and one alone is honoured.** `get_ins_observations` took
+  `from_year` without `to_year` and dropped it: "since 2010" came back from 1990, with
+  nothing said. The missing bound is now the cube's declared limit, and a caveat names the
+  year used; a cube that declares none refuses the half window rather than guess.
+- **Climate bounds must be `YYYY-MM-DD`, with an optional time.** Compared as text, a
+  bound like `2019/01/01` filtered everything out without a word.
+- **Filter values may be numbers or booleans.** `{"Annee": 2019}` was refused with "expected
+  a string"; it now means `"2019"`, which is what the portal compares. Lists and objects
+  are still refused, by column (`tn_mcp_common::filters`).
+
+### Fixed — a log capture that depended on which test ran first
+
+`instrumentation.rs`'s `a_failed_call_is_logged_with_its_kind_and_reason` began failing
+every run once another test in the binary refused an argument. While only one tracing
+dispatcher exists, `tracing` decides whether a call site is wanted by asking the thread
+that reaches it first; a test thread with no subscriber reached `tool call failed` first
+and cached "nobody", and the capturing test's subscriber never heard the line. The
+capture now keeps a second dispatcher alive, so every subscriber is asked, and rebuilds
+the cache. `crates/tn-cache/tests/disk.rs` had the same capture and gets the same fix.
+
 ### Fixed — from the adversarial review of the M11 protocol changes
 
 Four reviewers and a skeptic each; nine findings confirmed, five refuted. Fixed:

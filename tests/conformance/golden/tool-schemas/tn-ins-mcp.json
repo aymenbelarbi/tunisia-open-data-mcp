@@ -361,7 +361,11 @@
         },
         "filters": {
           "additionalProperties": {
-            "type": "string"
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
           },
           "description": "Any other dimension of the cube, as `dimension id` to `element key`.\n\nCall `describe_ins_cube` for the ids and what each is for, then\n`search_ins_indicators` with that `dimension` for its element keys.\n\n**Omitting one does not mean \"the total\".** The portal answers with every\ncombination of the elements you did not constrain, so a cube stratified by sex and\nage band returns one figure per (sex, age) pair per period rather than one figure\nper period. Measured on `OBJ6943049`, *Projection de la population*: one indicator,\nno other filters, **9,774 observations across 31 years — 54 per year**. The result\nsays so in a caveat when it happens, and this is how to stop it happening.",
           "type": [
@@ -370,7 +374,8 @@
           ]
         },
         "from_year": {
-          "description": "First year, as `yyyy`. Both bounds or neither.",
+          "description": "First year, as `yyyy`. Alone, the window runs to the last year the cube\ndeclares, and the answer says so.",
+          "pattern": "^\\d{4}$",
           "type": [
             "string",
             "null"
@@ -391,7 +396,8 @@
           ]
         },
         "to_year": {
-          "description": "Last year, as `yyyy`. Both bounds or neither.",
+          "description": "Last year, as `yyyy`. Alone, the window starts at the first year the cube\ndeclares, and the answer says so.",
+          "pattern": "^\\d{4}$",
           "type": [
             "string",
             "null"
@@ -1146,8 +1152,10 @@
           ]
         },
         "limit": {
+          "default": 10,
           "description": "How many hits to return, 1–50. Defaults to 10.",
-          "minimum": 0,
+          "maximum": 50,
+          "minimum": 1,
           "type": [
             "integer",
             "null"

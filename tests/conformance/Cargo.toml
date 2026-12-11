@@ -43,6 +43,9 @@ rmcp = { workspace = true, features = [
 reqwest.workspace = true
 tn-mcp-remote.workspace = true
 serde_json.workspace = true
+# `instrumentation.rs` declares argument structs for its test server, with schemas.
+serde.workspace = true
+schemars.workspace = true
 # `decisions_live.rs` re-runs the counts that closed decisions, which means
 # talking to the portals directly rather than through a server: the figures were
 # taken with `package_search`, so that is what has to be re-asked.

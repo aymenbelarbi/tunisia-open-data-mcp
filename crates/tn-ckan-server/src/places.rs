@@ -127,15 +127,19 @@ pub struct FindArgs {
     ///
     /// Both `near_latitude` and `near_longitude` must be given, or neither.
     #[serde(default)]
+    #[schemars(range(min = -90.0, max = 90.0))]
     pub near_latitude: Option<f64>,
     /// Longitude of a point to search near, in decimal degrees.
     #[serde(default)]
+    #[schemars(range(min = -180.0, max = 180.0))]
     pub near_longitude: Option<f64>,
     /// How far from that point to look, in kilometres. Defaults to 25.
     #[serde(default)]
+    #[schemars(range(min = 0.0))]
     pub within_km: Option<f64>,
     /// How many results to return, 1–200. Defaults to 50.
     #[serde(default)]
+    #[schemars(transform = FOUND.schema())]
     pub limit: Option<u32>,
 }
 

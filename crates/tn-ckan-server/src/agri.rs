@@ -223,6 +223,7 @@ pub struct DataArgs {
 
     /// How many tables to describe, 1–25. Defaults to 10.
     #[serde(default)]
+    #[schemars(transform = TABLES.schema())]
     pub limit: Option<u32>,
 }
 

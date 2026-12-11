@@ -703,7 +703,13 @@ correct the call. A web address passed to `fetch` where an id belongs is refused
 way, with the remedy — copy an id from a `search` result — in `message`. So is an argument the tool does not take at all, a misspelling or one the model
 invented: it is refused by name before anything runs, and `suggestion` lists the
 arguments the tool does take. It used to be dropped silently, and the answer came back as
-if it had not been asked. The same object is under the result's `_meta`, at `tn-gov-data/error`, for code
+if it had not been asked. A latitude past the pole, a year that is not four digits or a
+date in another shape is refused the same way.
+
+A count is treated differently: asking for more rows than a tool returns — `limit: 1000`
+where the maximum is 500 — is not an error. You get the 500, with a `partial_coverage`
+caveat saying the limit was reduced. Every count's range and default are in the tool's
+schema, from the same constant the tool applies. The same object is under the result's `_meta`, at `tn-gov-data/error`, for code
 that wants fields. It is never put in `structuredContent`: every tool declares an output
 schema for its answers, and some clients check an error against that schema and replace
 it with their own complaint.
@@ -800,7 +806,7 @@ Every tool below takes an optional `portal` argument
 | `search_tunisian_open_data` | Free-text search over French and Arabic titles, descriptions and tags. Says how many resources of each hit are DataStore-queryable. | `query`, `theme`, `format`, `spatial_name`, `spatial_level`, `temporal_frequency`, `datastore_only`, `limit` (1–50, default 10), `offset` |
 | `get_dataset_metadata` | One dataset's full metadata: every resource with format, size, queryability, and an `access` sentence naming the tool to use next. Accepts slug or UUID. | **`dataset`** (required) |
 | `get_resource_schema` | A resource's columns. Real field list for DataStore resources; for plain files it says so and names the tool that can read them. | **`resource_id`** (required) |
-| `query_tabular_dataset` | Rows from a DataStore-backed resource: exact-match filters, full-text search, field selection, sorting, paging. If the resource is not in the DataStore it returns a **successful** result saying so with the download URL — not an error. | **`resource_id`**, `filters` (`{"col":"value"}`), `query`, `fields`, `sort`, `limit` (1–500, default 50), `offset` |
+| `query_tabular_dataset` | Rows from a DataStore-backed resource: exact-match filters, full-text search, field selection, sorting, paging. If the resource is not in the DataStore it returns a **successful** result saying so with the download URL — not an error. | **`resource_id`**, `filters` (`{"col": value}`, a string, number or boolean), `query`, `fields`, `sort`, `limit` (1–500, default 50), `offset` |
 | `read_tabular_resource` | Downloads and parses the file: XLSX, XLS, CSV. Types inferred from data. Unknown formats are refused rather than guessed at. | **`resource_id`**, `limit` (1–500, default 50), `offset` |
 | `read_pdf_resource` | Extracts a PDF's text, page by page. A scanned-image PDF is **refused with a reason**, never returned empty — there is no text in it to find. A PDF built to exhaust memory or send the parser into a loop is refused before it is parsed. | **`resource_id`**, `pages` (1–50, default 10) |
 | `find_cultural_sites` | Museums, classified monuments, archaeological sites and regional libraries, by name or near a point. Reads **five pinned resources — 1,452 rows** — rather than making you search. | `query`, `near_latitude`, `near_longitude`, `within_km` (default 25), `limit` (1–200, default 50) |
@@ -868,7 +874,7 @@ Every tool below takes an optional `portal` argument
 | `list_ins_cubes` | The 78 statistical cubes and what each covers. **Start here.** | *(none)* |
 | `describe_ins_cube` | One cube's dimensions and what can be retrieved from it. An unknown id returns suggestions, not an arbitrary near match. | **`cube`** (e.g. `C_NSO`) |
 | `search_ins_indicators` | Searches a cube's indicator dictionary, ignoring accents (`irriguee` matches `irriguée`). Returns each hit's **numeric key**, its full path through the indicator tree, and the source attribution the portal states. | **`query`**, `cube` (default `C_NSO`), `dimension`, `limit` (1–50, default 10) |
-| `get_ins_observations` | The actual numbers, for one or more indicators, optionally by region and year range. An empty result is never ambiguous: it says either "data exists but not in those years — here are the years that do exist" or "this selection has no data". | **`indicators`** (array of keys), `cube`, `region`, `from_year`, `to_year` |
+| `get_ins_observations` | The actual numbers, for one or more indicators, optionally by region and year range. An empty result is never ambiguous: it says either "data exists but not in those years — here are the years that do exist" or "this selection has no data". | **`indicators`** (array of keys), `cube`, `region`, `from_year`, `to_year` (`yyyy`; one alone runs to the cube's declared limit, and the answer says which year it used) |
 
 **Why keys, not names:** the indicator tree is seven levels deep and names repeat across
 branches. A name does not identify an indicator; the key does. Always
