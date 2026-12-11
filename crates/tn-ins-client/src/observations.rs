@@ -941,7 +941,7 @@ mod tests {
 // The attribution invariant
 // ---------------------------------------------------------------------------
 
-/// An observation that is safe to return to a model.
+/// One series: an indicator at fixed elements of the cube's other dimensions, over time.
 ///
 /// `MCP-03` §3 makes attribution a hard rule: *"Do not allow an observation
 /// payload without source attribution."* [`Observation`] cannot satisfy that on
@@ -952,11 +952,18 @@ mod tests {
 /// [`AttributedSeries::build`], which fails unless every observation has an
 /// attribution to attach. Emitting an unattributed value is therefore not
 /// something a caller can forget to avoid; it is something they cannot express.
+///
+/// # One series, its provenance stated once (TOOL-15)
+///
+/// This used to be one object per value, each repeating the indicator's name, its
+/// attribution line, its unit and a raw value with ten decimal places, with element keys
+/// and no names. A 31-year series was 31 copies of the same provenance. The attribution
+/// is still on every value — it is on the series every value belongs to — and a value
+/// cannot be built outside one.
 #[derive(Debug, Clone, serde::Serialize, schemars::JsonSchema)]
-pub struct AttributedObservation {
-    /// When, where and how much.
-    #[serde(flatten)]
-    observation: Observation,
+pub struct AttributedLine {
+    /// The indicator's element key.
+    indicator_key: String,
     /// The indicator's name, so a value is readable without a second lookup.
     indicator: String,
     /// Who published it, as one line.
@@ -968,15 +975,34 @@ pub struct AttributedObservation {
     /// Unit of measure, when the portal states one.
     #[serde(skip_serializing_if = "Option::is_none")]
     unit: Option<String>,
+    /// The series' other coordinates: dimension id to element key, e.g.
+    /// `RDS_DICT_REGIONS_NSO` to `0`. Pass a key back in `filters` to narrow to it.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    coordinates: BTreeMap<String, String>,
+    /// What each of those elements is called, where the cube's dimension names it:
+    /// `RDS_DICT_REGIONS_NSO` to `Tunisie`.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    coordinate_labels: BTreeMap<String, String>,
+    /// How often.
+    frequency: Frequency,
+    /// The values, oldest first.
+    points: Vec<Point>,
 }
 
-impl AttributedObservation {
-    /// The underlying value.
-    #[must_use]
-    pub const fn observation(&self) -> &Observation {
-        &self.observation
-    }
+/// One value of a series.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, schemars::JsonSchema)]
+pub struct Point {
+    /// The period — `2000` for annual data.
+    pub period: String,
+    /// The value, when it parses as a number.
+    pub value: Option<f64>,
+    /// The value exactly as sent, only when it does not parse as a number: a value that
+    /// cannot be read is reported, not dropped.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub raw_value: Option<String>,
+}
 
+impl AttributedLine {
     /// The attribution line. Never empty.
     #[must_use]
     pub fn attribution(&self) -> &str {
@@ -987,6 +1013,24 @@ impl AttributedObservation {
     #[must_use]
     pub fn indicator(&self) -> &str {
         &self.indicator
+    }
+
+    /// The values, oldest first.
+    #[must_use]
+    pub fn points(&self) -> &[Point] {
+        &self.points
+    }
+
+    /// The series' other coordinates, dimension id to element key.
+    #[must_use]
+    pub const fn coordinates(&self) -> &BTreeMap<String, String> {
+        &self.coordinates
+    }
+
+    /// The names of those elements, where known.
+    #[must_use]
+    pub const fn coordinate_labels(&self) -> &BTreeMap<String, String> {
+        &self.coordinate_labels
     }
 }
 
@@ -1001,19 +1045,29 @@ pub struct IndicatorAttribution {
     pub unit: Option<String>,
 }
 
-/// Observations, every one of them attributed.
+/// Element names for the coordinates of a result: `(dimension id, element key)` to name.
+pub type CoordinateLabels = BTreeMap<(String, String), String>;
+
+/// What makes two observations one series: the indicator key, the other coordinates,
+/// and the frequency.
+type SeriesKey = (String, Vec<(String, String)>, String);
+
+/// Observations, grouped into series, every one of them attributed.
 #[derive(Debug, Clone, serde::Serialize, schemars::JsonSchema)]
+#[serde(transparent)]
 pub struct AttributedSeries {
-    /// The values.
-    observations: Vec<AttributedObservation>,
+    /// The series, by indicator key and then by their other coordinates.
+    series: Vec<AttributedLine>,
 }
 
 impl AttributedSeries {
-    /// Attach attribution to every observation, or fail.
+    /// Group the observations into series and attach attribution to each, or fail.
     ///
     /// `attributions` maps an indicator element key to what is known about it,
     /// which the caller will already have from `GetDimensionElements` — the
-    /// same request that produced the key being queried.
+    /// same request that produced the key being queried. `labels` names the elements of
+    /// the other dimensions, where the caller could read them; a coordinate without one
+    /// keeps its key alone.
     ///
     /// # Errors
     ///
@@ -1031,11 +1085,14 @@ impl AttributedSeries {
         series: Series,
         indicator_dimension: &str,
         attributions: &BTreeMap<String, IndicatorAttribution>,
+        labels: &CoordinateLabels,
         clean: &mut tn_mcp_security::Sanitiser,
     ) -> Result<Self, InsError> {
-        let mut observations = Vec::with_capacity(series.observations.len());
+        // Keyed by indicator, then the other coordinates, then frequency: the order the
+        // answer is read in, and the same on every call, so an offset pages through it.
+        let mut grouped: BTreeMap<SeriesKey, AttributedLine> = BTreeMap::new();
 
-        for mut observation in series.observations {
+        for observation in series.observations {
             let key = observation
                 .coordinates
                 .get(indicator_dimension)
@@ -1045,9 +1102,10 @@ impl AttributedSeries {
                         "an observation carries no `{indicator_dimension}` coordinate, so it \
                          cannot be attributed"
                     ),
-                })?;
+                })?
+                .clone();
 
-            let known = attributions.get(key).ok_or_else(|| InsError::Malformed {
+            let known = attributions.get(&key).ok_or_else(|| InsError::Malformed {
                 operation: "GetData",
                 detail: format!(
                     "no attribution for indicator `{key}`; a value may not be returned \
@@ -1066,59 +1124,113 @@ impl AttributedSeries {
             // be altered cannot silently miss its attribution — the lookup
             // used the portal's own spelling and the caller sees the cleaned
             // one, with a caveat saying cleaning happened.
-            observation.raw_value = clean.text(&observation.raw_value);
-            observation.period.label = clean.text(&observation.period.label);
-            observation.period.raw = clean.text(&observation.period.raw);
-            if let Frequency::Other(tag) = &observation.period.frequency {
-                observation.period.frequency = Frequency::Other(clean.text(tag));
+            let mut coordinates = BTreeMap::new();
+            let mut coordinate_labels = BTreeMap::new();
+            for (dimension, element) in &observation.coordinates {
+                if dimension == indicator_dimension {
+                    continue;
+                }
+                if let Some(name) = labels.get(&(dimension.clone(), element.clone())) {
+                    coordinate_labels.insert(clean.identifier(dimension), clean.text(name));
+                }
+                coordinates.insert(clean.identifier(dimension), clean.text(element));
             }
-            observation.coordinates = observation
-                .coordinates
-                .iter()
-                .map(|(k, v)| (clean.text(k), clean.text(v)))
-                .collect();
+            let frequency = match observation.period.frequency {
+                Frequency::Other(tag) => Frequency::Other(clean.text(&tag)),
+                other => other,
+            };
+            let point = Point {
+                period: clean.text(&observation.period.label),
+                value: observation.value,
+                raw_value: observation
+                    .value
+                    .is_none()
+                    .then(|| clean.text(&observation.raw_value)),
+            };
 
-            observations.push(AttributedObservation {
-                observation,
-                indicator: clean.text(&known.name),
-                attribution: clean.text(&known.attribution),
-                unit: clean.optional(known.unit.as_deref()),
-            });
+            let group = (
+                key.clone(),
+                coordinates.clone().into_iter().collect(),
+                format!("{frequency:?}"),
+            );
+            grouped
+                .entry(group)
+                .or_insert_with(|| AttributedLine {
+                    indicator_key: clean.identifier(&key),
+                    indicator: clean.text(&known.name),
+                    attribution: clean.text(&known.attribution),
+                    unit: clean.optional(known.unit.as_deref()),
+                    coordinates,
+                    coordinate_labels,
+                    frequency,
+                    points: Vec::new(),
+                })
+                .points
+                .push(point);
         }
 
-        Ok(Self { observations })
+        let mut series: Vec<AttributedLine> = grouped.into_values().collect();
+        for line in &mut series {
+            line.points.sort_by(|a, b| a.period.cmp(&b.period));
+        }
+        Ok(Self { series })
     }
 
-    /// How many values.
+    /// How many values, across every series.
     #[must_use]
     pub fn len(&self) -> usize {
-        self.observations.len()
+        self.series.iter().map(|line| line.points.len()).sum()
     }
 
     /// Whether there are none.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.observations.is_empty()
+        self.len() == 0
     }
 
-    /// The values.
+    /// The series.
     #[must_use]
-    pub fn observations(&self) -> &[AttributedObservation] {
-        &self.observations
+    pub fn series(&self) -> &[AttributedLine] {
+        &self.series
     }
 
-    /// Keep at most `limit`, returning the caveat owed if anything was dropped.
+    /// One page of values: the first `offset` skipped, then `limit` kept, counted across
+    /// the series in order. A series cut by the window keeps its provenance.
     ///
-    /// The caveat rather than a `bool` deliberately. This used to hand back a
-    /// flag and the caller rebuilt `Caveat::Truncated` from it thirty-four lines
-    /// later, retyping the limit by hand — the same arrangement under which both
-    /// agridata tools shipped dropping tables and saying nothing, because a
-    /// forgotten `if truncated` is invisible and a dropped `#[must_use]` is a
-    /// warning.
+    /// Returns the caveat owed when values remain after the page, and the offset of the
+    /// next page, as [`tn_mcp_common::page`] does for a flat list.
     #[must_use]
-    pub fn truncate_to(mut self, limit: usize) -> (Self, Option<tn_mcp_common::Caveat>) {
-        let caveat = tn_mcp_common::truncate(&mut self.observations, limit);
-        (self, caveat)
+    pub fn page(
+        self,
+        offset: usize,
+        limit: usize,
+    ) -> (Self, Option<tn_mcp_common::Caveat>, Option<u32>) {
+        let total = self.len();
+        let mut skip = offset;
+        let mut room = limit;
+        let mut kept = Vec::new();
+        for mut line in self.series {
+            let points = line.points.len();
+            if skip >= points {
+                skip -= points;
+                continue;
+            }
+            if room == 0 {
+                break;
+            }
+            line.points.drain(..skip);
+            skip = 0;
+            line.points.truncate(room);
+            room -= line.points.len();
+            kept.push(line);
+        }
+        let page = Self { series: kept };
+        let returned = page.len();
+        let consumed = offset.saturating_add(returned);
+        let caveat =
+            (consumed < total).then_some(tn_mcp_common::Caveat::Truncated { returned, limit });
+        let next = tn_mcp_common::next_offset(offset, returned, total);
+        (page, caveat, next)
     }
 }
 
@@ -1128,7 +1240,7 @@ mod attribution_tests {
 
     use super::*;
 
-    /// [`AttributedSeries::build`] with a throwaway sanitiser.
+    /// [`AttributedSeries::build`] with a throwaway sanitiser and no labels.
     ///
     /// Shadows the real one for the tests about attribution rather than about
     /// cleaning; the cleaning tests call the real function.
@@ -1143,6 +1255,7 @@ mod attribution_tests {
                 series,
                 indicator_dimension,
                 attributions,
+                &CoordinateLabels::new(),
                 &mut tn_mcp_security::Sanitiser::default(),
             )
         }
@@ -1164,19 +1277,118 @@ mod attribution_tests {
         map
     }
 
+    /// `count` annual values of the recorded indicator, in the recorded file's shape.
+    fn annual(count: u32) -> String {
+        let sets: String = (0..count)
+            .map(|i| {
+                format!(
+                    "<Set Period=\"YEARS:{}\" UNITS=\"1\" RDS_DICT_INDICATORS_NSO=\"27523489\" \
+                     RDS_DICT_REGIONS_NSO=\"0\">{}.0000000000</Set>",
+                    1984 + i,
+                    9_000_000 + i * 1_000
+                )
+            })
+            .collect();
+        format!(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?><Series State=\"Success\">{sets}</Series>"
+        )
+    }
+
     #[test]
-    fn every_observation_comes_out_attributed() {
+    fn every_value_comes_out_in_an_attributed_series() {
         let series = parse_series(SERIES).unwrap();
         let attributed = AttributedSeries::build(series, DIM, &known()).expect("builds");
 
         assert_eq!(attributed.len(), 15);
-        for observation in attributed.observations() {
-            assert!(
-                !observation.attribution().trim().is_empty(),
-                "an unattributed value escaped"
-            );
-            assert!(observation.indicator().contains("SAU"));
-        }
+        let [line] = attributed.series() else {
+            panic!("one indicator at one region is one series");
+        };
+        assert!(
+            !line.attribution().trim().is_empty(),
+            "an unattributed value escaped"
+        );
+        assert!(line.indicator().contains("SAU"));
+        assert_eq!(line.points().len(), 15);
+        let periods: Vec<&str> = line.points().iter().map(|p| p.period.as_str()).collect();
+        let mut sorted = periods.clone();
+        sorted.sort_unstable();
+        assert_eq!(periods, sorted, "a series reads oldest first");
+    }
+
+    /// Provenance once per series, not once per value, and small enough to read: a
+    /// 31-year series in under 4 KB (TOOL-15). It was one object per value, each
+    /// repeating the name, the attribution, the unit and a ten-decimal raw value.
+    #[test]
+    fn a_series_states_its_attribution_once_and_stays_small() {
+        let series = parse_series(&annual(31)).unwrap();
+        let attributed = AttributedSeries::build(series, DIM, &known()).unwrap();
+        let json = serde_json::to_string(&attributed).unwrap();
+        assert_eq!(
+            json.matches("Source: Ministère de l'Agriculture").count(),
+            1,
+            "the attribution is repeated: {json}"
+        );
+        assert!(
+            json.len() < 4_096,
+            "a 31-point series is {} bytes",
+            json.len()
+        );
+        assert!(
+            !json.contains("0000000000"),
+            "a raw value that parsed is repeated beside its number"
+        );
+    }
+
+    /// Each combination of the other coordinates is its own series, named where the
+    /// cube's dimension names it.
+    #[test]
+    fn each_coordinate_combination_is_its_own_labelled_series() {
+        let xml = SERIES.replacen(
+            "RDS_DICT_REGIONS_NSO=\"0\">9031580",
+            "RDS_DICT_REGIONS_NSO=\"11\">9031580",
+            1,
+        );
+        let series = parse_series(&xml).unwrap();
+        let mut labels = CoordinateLabels::new();
+        labels.insert(
+            ("RDS_DICT_REGIONS_NSO".to_owned(), "0".to_owned()),
+            "Tunisie".to_owned(),
+        );
+        let attributed = super::AttributedSeries::build(
+            series,
+            DIM,
+            &known(),
+            &labels,
+            &mut tn_mcp_security::Sanitiser::default(),
+        )
+        .unwrap();
+        let [national, tunis] = attributed.series() else {
+            panic!("two regions are two series: {:?}", attributed.series());
+        };
+        assert_eq!(national.points().len(), 14);
+        assert_eq!(
+            national
+                .coordinate_labels()
+                .get("RDS_DICT_REGIONS_NSO")
+                .map(String::as_str),
+            Some("Tunisie")
+        );
+        assert_eq!(tunis.points().len(), 1);
+        assert_eq!(
+            tunis
+                .coordinates()
+                .get("RDS_DICT_REGIONS_NSO")
+                .map(String::as_str),
+            Some("11")
+        );
+        assert!(
+            tunis.coordinate_labels().is_empty(),
+            "no name is invented for `11`"
+        );
+        assert!(
+            !national.coordinates().contains_key(DIM),
+            "the indicator is the series' key, not one of its coordinates"
+        );
     }
 
     #[test]
@@ -1215,43 +1427,61 @@ mod attribution_tests {
     }
 
     #[test]
-    fn the_serialised_shape_keeps_the_value_flat_and_adds_provenance() {
-        let series = parse_series(SERIES).unwrap();
+    fn a_value_that_does_not_parse_keeps_what_the_portal_sent() {
+        let xml = SERIES.replacen(">9031580.0000000000<", ">n/d<", 1);
+        let series = parse_series(&xml).unwrap();
         let attributed = AttributedSeries::build(series, DIM, &known()).unwrap();
-        let json = serde_json::to_value(attributed.observations().first().unwrap()).unwrap();
-
-        // Flattened, so a value reads as one object rather than nesting the
-        // number a level down from its own provenance.
-        assert!(json.get("period").is_some(), "{json}");
-        assert!(json.get("value").is_some(), "{json}");
-        assert!(json.get("attribution").is_some(), "{json}");
-        assert_eq!(
-            json.pointer("/unit").and_then(|u| u.as_str()),
-            Some("Hectare")
-        );
+        let point = attributed
+            .series()
+            .first()
+            .and_then(|line| line.points().first())
+            .cloned()
+            .expect("a point");
+        assert_eq!(point.value, None);
+        assert_eq!(point.raw_value.as_deref(), Some("n/d"));
     }
 
+    /// Paging walks the values across series in order, each once (TOOL-15): the answer
+    /// was capped at 1,000 with nothing past the cap reachable.
     #[test]
-    fn truncation_reports_whether_anything_was_dropped() {
+    fn a_long_answer_pages_through_its_values_once_each() {
         let series = parse_series(SERIES).unwrap();
         let attributed = AttributedSeries::build(series, DIM, &known()).unwrap();
 
-        let (kept, dropped) = attributed.clone().truncate_to(5);
-        assert_eq!(kept.len(), 5);
-        assert_eq!(
-            dropped,
-            Some(tn_mcp_common::Caveat::Truncated {
-                returned: 5,
-                limit: 5
-            }),
-            "the caveat carries the cap that was applied, not the count that was found"
-        );
+        let mut seen = Vec::new();
+        let mut offset = 0;
+        let mut calls = 0;
+        loop {
+            let (page, caveat, next) = attributed.clone().page(offset, 4);
+            calls += 1;
+            assert_eq!(
+                caveat.is_some(),
+                next.is_some(),
+                "a cut page says so, and only then"
+            );
+            for line in page.series() {
+                assert!(!line.attribution().is_empty(), "a page lost its provenance");
+                seen.extend(line.points().iter().map(|p| p.period.clone()));
+            }
+            match next {
+                Some(at) => offset = at as usize,
+                None => break,
+            }
+        }
+        assert_eq!(calls, 4, "15 values at 4 a page");
+        let all: Vec<String> = attributed
+            .series()
+            .iter()
+            .flat_map(|line| line.points().iter().map(|p| p.period.clone()))
+            .collect();
+        assert_eq!(seen, all, "a value was missed or repeated");
 
-        let (kept, dropped) = attributed.truncate_to(100);
-        assert_eq!(kept.len(), 15);
-        assert!(
-            dropped.is_none(),
-            "nothing was dropped, so nothing should be claimed"
+        let (whole, caveat, next) = attributed.page(0, 100);
+        assert_eq!(whole.len(), 15);
+        assert_eq!(
+            (caveat, next),
+            (None, None),
+            "nothing was dropped, so nothing is claimed"
         );
     }
 }

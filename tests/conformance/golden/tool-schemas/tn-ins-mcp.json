@@ -263,6 +263,25 @@
           },
           "type": "array"
         },
+        "limit": {
+          "default": 500,
+          "description": "Values to return, counted across every series, 1–1000. Defaults to 500.",
+          "maximum": 1000,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "offset": {
+          "description": "Values to skip: the `next_offset` a result gave.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "region": {
           "description": "Region element key, from `search_ins_indicators` on the region dimension.\n\n**Omitting this does not reliably mean \"the national total\".** It sends no region\nconstraint, and what the portal does with that is per-cube. Measured 2026-08-20:\non `C_NSO` the answer comes back with `RDS_DICT_REGIONS_NSO: \"0\"` — Tunisie, the\nnational total, exactly as the old wording here promised. On `OBJ6943049` the same\nomission returned **all 31 regions** on 2026-08-20. This said \"Omit for the national total\"\nflatly, and for the second cube that was a wrong instruction, not an imprecise\none.\n\nWhen a region expands, it appears in `stratified_by` and the result carries a\ncaveat. Name a key here to be certain.",
           "type": [
@@ -343,97 +362,13 @@
             "indicator_dimension": {
               "type": "string"
             },
-            "observations": {
-              "properties": {
-                "observations": {
-                  "items": {
-                    "properties": {
-                      "attribution": {
-                        "type": "string"
-                      },
-                      "coordinates": {
-                        "additionalProperties": {
-                          "type": "string"
-                        },
-                        "type": "object"
-                      },
-                      "indicator": {
-                        "type": "string"
-                      },
-                      "period": {
-                        "properties": {
-                          "frequency": {
-                            "oneOf": [
-                              {
-                                "const": "annual",
-                                "type": "string"
-                              },
-                              {
-                                "const": "monthly",
-                                "type": "string"
-                              },
-                              {
-                                "additionalProperties": false,
-                                "properties": {
-                                  "other": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "other"
-                                ],
-                                "type": "object"
-                              }
-                            ]
-                          },
-                          "label": {
-                            "type": "string"
-                          },
-                          "raw": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "frequency",
-                          "label",
-                          "raw"
-                        ],
-                        "type": "object"
-                      },
-                      "raw_value": {
-                        "type": "string"
-                      },
-                      "unit": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "value": {
-                        "format": "double",
-                        "type": [
-                          "number",
-                          "null"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "period",
-                      "coordinates",
-                      "value",
-                      "raw_value",
-                      "indicator",
-                      "attribution"
-                    ],
-                    "type": "object"
-                  },
-                  "type": "array"
-                }
-              },
-              "required": [
-                "observations"
-              ],
-              "type": "object"
+            "next_offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "outcome": {
               "oneOf": [
@@ -485,6 +420,100 @@
                 }
               ]
             },
+            "series": {
+              "items": {
+                "properties": {
+                  "attribution": {
+                    "type": "string"
+                  },
+                  "coordinate_labels": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "coordinates": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "frequency": {
+                    "oneOf": [
+                      {
+                        "const": "annual",
+                        "type": "string"
+                      },
+                      {
+                        "const": "monthly",
+                        "type": "string"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "other": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "other"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "indicator": {
+                    "type": "string"
+                  },
+                  "indicator_key": {
+                    "type": "string"
+                  },
+                  "points": {
+                    "items": {
+                      "properties": {
+                        "period": {
+                          "type": "string"
+                        },
+                        "raw_value": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "value": {
+                          "format": "double",
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "period",
+                        "value"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "unit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "indicator_key",
+                  "indicator",
+                  "attribution",
+                  "frequency",
+                  "points"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
             "stratified_by": {
               "items": {
                 "properties": {
@@ -515,7 +544,7 @@
             "indicator_dimension",
             "outcome",
             "count",
-            "observations"
+            "series"
           ],
           "type": "object"
         },

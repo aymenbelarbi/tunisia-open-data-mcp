@@ -322,7 +322,7 @@ const CHOSEN_UNIONS: &[(&str, &str)] = &[
     ),
     (
         "get_ins_observations",
-        "$.properties.data.properties.observations.properties.observations.items.properties.period.properties.frequency",
+        "$.properties.data.properties.series.items.properties.frequency",
     ),
 ];
 

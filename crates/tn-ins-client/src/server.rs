@@ -250,7 +250,22 @@ pub struct ObservationArgs {
     #[serde(default)]
     #[schemars(pattern(r"^\d{4}$"))]
     pub to_year: Option<String>,
+    /// Values to return, counted across every series, 1–1000. Defaults to 500.
+    #[serde(default)]
+    #[schemars(transform = POINTS.schema())]
+    pub limit: Option<u32>,
+    /// Values to skip: the `next_offset` a result gave.
+    #[serde(default)]
+    pub offset: Option<u32>,
 }
+
+/// The value window for `get_ins_observations`: 500 unasked, 1,000 at most.
+///
+/// A value costs about 35 bytes in a series, so 500 is about 18 KB, under the 10,000
+/// tokens at which a client starts warning about one result. Before TOOL-15 the cap was
+/// the sanitiser's 1,000 rows, each repeating its provenance, and nothing past it could
+/// be reached.
+const POINTS: Window = Window::new(500, 1_000);
 
 /// What `get_ins_observations` returns.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -268,22 +283,26 @@ pub struct ObservationResult {
     /// 1970–2050 while the data behind one of its indicators runs 2000–2014.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub declared_period: Option<crate::catalogue::DeclaredPeriod>,
-    /// How many observations the portal returned, before any truncation.
+    /// How many values the portal returned, before the window was applied.
     pub count: usize,
+    /// Offset for the next page of values, absent at the end.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<u32>,
     /// Dimensions that varied across the result and were not constrained.
     ///
-    /// Empty in the ordinary case. When it is not, the observations are a **cross
-    /// product**, not a time series: several figures share each period and differ only in
-    /// their `coordinates`. Reading the first value for a year as *the* value for that
-    /// year would then be wrong, which is why this is a field and a caveat rather than
-    /// something a caller has to notice.
+    /// Empty in the ordinary case. When it is not, the answer is a **cross product**: one
+    /// series per combination of these dimensions' elements, each a different figure for
+    /// the same periods. Reading one series as *the* value for a year would then be wrong,
+    /// which is why this is a field and a caveat rather than something a caller has to
+    /// notice.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub stratified_by: Vec<StratifyingDimension>,
-    /// The values, each carrying its own attribution.
+    /// The values, as series: one per indicator and combination of the other
+    /// coordinates, each stating its attribution, name and unit once.
     ///
-    /// The type makes that structural: `AttributedSeries` has no constructor
-    /// that skips attribution, so a tool cannot emit a bare number.
-    pub observations: crate::observations::AttributedSeries,
+    /// The type makes attribution structural: `AttributedSeries` has no constructor
+    /// that skips it, so a tool cannot emit a bare number.
+    pub series: crate::observations::AttributedSeries,
 }
 
 /// A dimension the answer is split across.
@@ -902,6 +921,32 @@ impl InsMcpServer {
             );
         }
 
+        // Names for the elements of the other dimensions, from the same cached dimension
+        // reads `search_ins_indicators` uses. A dimension that cannot be read leaves its
+        // keys unnamed rather than failing an answer that has its numbers (TOOL-15).
+        let mut labels = crate::observations::CoordinateLabels::new();
+        let mut labels_age = None;
+        let other_dimensions: std::collections::BTreeSet<String> = series
+            .observations
+            .iter()
+            .flat_map(|o| o.coordinates.keys())
+            .filter(|d| **d != indicator_dimension)
+            .cloned()
+            .collect();
+        for dimension in &other_dimensions {
+            let Ok((dimension_elements, age)) = self.dimension(&cube.id, dimension).await else {
+                continue;
+            };
+            labels_age = [labels_age, age].into_iter().flatten().max();
+            for observation in &series.observations {
+                if let Some(key) = observation.coordinates.get(dimension)
+                    && let Some(element) = dimension_elements.by_key(key)
+                {
+                    labels.insert((dimension.clone(), key.clone()), element.name.clone());
+                }
+            }
+        }
+
         let count = series.len();
         // Period labels, dimension coordinates, raw values and every
         // attribution line, cleaned at the one boundary they all cross.
@@ -910,12 +955,14 @@ impl InsMcpServer {
             series,
             &indicator_dimension,
             &attributions,
+            &labels,
             &mut clean,
         )
         .map_err(to_failure)?;
 
-        let budget = Budget::default();
-        let (attributed, truncated) = attributed.truncate_to(budget.max_rows);
+        let limit = POINTS.resolve_usize(args.limit);
+        let offset = args.offset.unwrap_or(0) as usize;
+        let (attributed, truncated, next_offset) = attributed.page(offset, limit);
 
         // Detected from the raw series above, because the comparison has to see the ids as
         // the portal sent them; cleaned here, before either the field or the caveat quotes
@@ -955,15 +1002,19 @@ impl InsMcpServer {
             outcome: outcome.clone(),
             declared_period: cube.declared_period,
             count,
+            next_offset,
             stratified_by,
-            observations: attributed,
+            series: attributed,
         };
 
         // The **oldest** of the two things this answer rests on. The catalogue gives the
         // cube's shape and the dimension elements give the attribution printed beside every
         // figure; an answer built from a fresh catalogue and a day-old dimension is a
         // day-old answer, and citing the newer half would be the same misdating this fixes.
-        let stale_age = [stale_age, elements_age].into_iter().flatten().max();
+        let stale_age = [stale_age, elements_age, labels_age]
+            .into_iter()
+            .flatten()
+            .max();
         let mut envelope = note_cleaning(self.envelope(result, stale_age), &clean);
         match &outcome {
             crate::observations::Outcome::Data => {}
@@ -1709,8 +1760,11 @@ mod tests {
             .and_then(|d| d.as_object())
             .expect("the schema defines its types");
 
-        // Any type carrying a measured `value` is an observation payload, and
-        // every one of them must carry its provenance alongside.
+        // Any type carrying a measured `value` is an observation payload. Since TOOL-15
+        // a value is a point of a series, and its provenance is on the series: so every
+        // type that holds such a payload must require `attribution` and `indicator`, and
+        // the payload must appear nowhere else.
+        let reference = |name: &str| format!("\"#/$defs/{name}\"");
         let mut checked = 0;
         for (name, definition) in definitions {
             let Some(properties) = definition.get("properties").and_then(|p| p.as_object()) else {
@@ -1720,23 +1774,35 @@ mod tests {
                 continue;
             }
             checked += 1;
+            let holders: Vec<(&String, &serde_json::Value)> = definitions
+                .iter()
+                .filter(|(_, d)| d.to_string().contains(&reference(name)))
+                .collect();
             assert!(
-                properties.contains_key("attribution"),
-                "`{name}` carries a value with no attribution"
+                !holders.is_empty(),
+                "`{name}` carries a value and nothing holds it"
             );
+            for (holder, holding) in holders {
+                let required: Vec<&str> = holding
+                    .get("required")
+                    .and_then(|r| r.as_array())
+                    .map(|r| r.iter().filter_map(serde_json::Value::as_str).collect())
+                    .unwrap_or_default();
+                for field in ["attribution", "indicator"] {
+                    assert!(
+                        required.contains(&field),
+                        "`{holder}` holds `{name}` values without requiring `{field}`"
+                    );
+                }
+            }
+            // Nor may the result reach it except through such a holder.
             assert!(
-                properties.contains_key("indicator"),
-                "`{name}` carries a value with no indicator name, which is unreadable"
-            );
-
-            let required: Vec<&str> = definition
-                .get("required")
-                .and_then(|r| r.as_array())
-                .map(|r| r.iter().filter_map(serde_json::Value::as_str).collect())
-                .unwrap_or_default();
-            assert!(
-                required.contains(&"attribution"),
-                "`{name}` makes attribution optional; it must be required"
+                !schema
+                    .get("properties")
+                    .map(serde_json::Value::to_string)
+                    .unwrap_or_default()
+                    .contains(&reference(name)),
+                "the result reaches `{name}` directly, outside an attributed series"
             );
         }
         assert_eq!(

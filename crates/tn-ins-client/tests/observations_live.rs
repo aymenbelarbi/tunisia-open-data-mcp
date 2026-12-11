@@ -154,6 +154,8 @@ fn stratified_args(
     filters: Option<std::collections::BTreeMap<String, String>>,
 ) -> tn_ins_client::ObservationArgs {
     tn_ins_client::ObservationArgs {
+        limit: None,
+        offset: None,
         cube: Some(STRATIFIED_CUBE.to_owned()),
         indicators: vec![STRATIFIED_INDICATOR.to_owned()],
         region: None,

@@ -89,8 +89,9 @@ pub use client::{BASE_URL, InsClient, Operation};
 pub use elements::{Attribution, DimensionElements, Element, Match, parse_dimension_elements};
 pub use error::InsError;
 pub use observations::{
-    AttributedObservation, AttributedSeries, DataBorders, Frequency, IndicatorAttribution,
-    Observation, Outcome, Period, Selection, Series, parse_borders, parse_series,
+    AttributedLine, AttributedSeries, CoordinateLabels, DataBorders, Frequency,
+    IndicatorAttribution, Observation, Outcome, Period, Point, Selection, Series, parse_borders,
+    parse_series,
 };
 pub use server::{
     CubeDetail, CubeList, CubeSummary, IndicatorMatch, IndicatorSearch, InsMcpServer,

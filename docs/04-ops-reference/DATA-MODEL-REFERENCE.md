@@ -114,7 +114,7 @@ always gets provenance and caveats alongside the data.
 | Rows from a file | `rows::TabularResult` | `read_tabular_resource` |
 | Pages from a PDF | `rows::PdfResult` | `read_pdf_resource` |
 | An agency inventory | `tn_html_crawl::InventoryTable` | `read_environment_inventory` |
-| An INS observation | `observations::AttributedObservation`, in `AttributedSeries` | `get_ins_observations` |
+| An INS series | `observations::AttributedLine` (attribution once, coordinates and their names, `Point`s), in `AttributedSeries` | `get_ins_observations` |
 | An INS indicator | `server::IndicatorMatch`, in `IndicatorSearch` | `search_ins_indicators` |
 | An INS cube | `server::CubeSummary` / `CubeDetail` | `list_ins_cubes`, `describe_ins_cube` |
 

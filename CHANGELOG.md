@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Changed — INS figures come back as series, each attributed once, and can be paged (TOOL-15, M12 #74)
+
+`get_ins_observations` returned one object per value, each repeating the indicator's
+name, its attribution line, its unit and a raw value with ten decimal places, beside
+element keys with no names (`RDS_DICT_REGIONS_NSO: "0"`). Up to 1,000 of them, the
+sanitiser's row cap, and nothing past that could be reached: the one measured cube
+returned 9,774 values for one indicator.
+
+- **`series` replaces `observations`.** One entry per indicator and combination of the
+  other coordinates, with `indicator_key`, `indicator`, `attribution` and `unit` once,
+  `coordinates`, `coordinate_labels` naming each element where the cube names it
+  (`Tunisie`), the `frequency`, and `points` of `period` and `value`, oldest first. A
+  value that does not parse keeps the portal's text as `raw_value`; one that parses no
+  longer repeats it.
+- **Attribution is still required.** The guard that no type carrying a value can lack
+  attribution now checks that every type holding the values requires `attribution` and
+  `indicator`, and that the result reaches them only through it. Proved by making the
+  field optional.
+- **`limit` and `offset` over values**, counted across the series, 500 by default and
+  1,000 at most, with `next_offset` while values remain. A series cut by a page keeps its
+  provenance.
+- **Element names** come from the cube's dimensions, read and cached as
+  `search_ins_indicators` reads them. A dimension that cannot be read leaves its keys
+  unnamed rather than failing the answer, and its age counts toward the answer's.
+- **Measured on the recorded `C_NSO` series:** 31 years of one indicator serialise to
+  under 4 KB, the attribution appearing once. A test holds it, and fails if the raw
+  value comes back.
+- **Not checked live:** INS refused this network on 2026-12-11 (`REVERIFY-2026-12-11.md`),
+  so the labels and the paging were tested against recorded responses only. The live
+  suite, `observations_live`, will exercise them once INS answers again.
+
 ### Fixed — the flagship example matches what ships (DOC-10, M12 #74)
 
 `examples/prompts/flagship-path.md`, linked from the README as the place to start, said
