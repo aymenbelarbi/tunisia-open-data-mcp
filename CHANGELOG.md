@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### Fixed — every dataset says which portal holds it, and a copy names its original (TOOL-25, M12 #74)
+
+A search hit carried no portal of its own, only the page's, and `get_dataset_metadata`
+defaults to the national catalog. A model that dropped `portal` between calls got the
+national catalog's copy of a dataset, presented as the dataset itself. On 2026-12-11
+1,440 of the national catalog's datasets were copies harvested from other portals:
+openbaladiati.tn (772), catalog.industrie.gov.tn (261), openculture (232),
+data.transport.tn (136) and agridata.tn (39). A copy can have other resources, another
+DataStore status, or downloads on a host that no longer answers.
+
+- **`portal` on every dataset and resource** in `search_tunisian_open_data`,
+  `get_dataset_metadata` and the tools that list resources, and the `dataset` argument
+  says to prefer the UUID with the portal the result named.
+- **A harvested dataset says it is a copy.** The harvester records the original's page
+  in the `harvesting_dataset_url_fr` extra; its last segment is the original's UUID,
+  which resolved with `package_show` on openculture and agridata that day. The caveat
+  names that portal and id and the call that reads the original. Copies from a portal
+  this server does not read name the host and what it answers today. Transport's copies
+  name `data.transport.tn`, an older host whose ids could not be checked against the
+  transport catalogue, which did not answer, so they are not mapped to it.
+- **Only a host and a UUID are taken from that page**, so nothing else the portal wrote
+  there reaches the caveat.
+- **Held by** a recorded harvested dataset (`package_show_harvested_2026-12-11.json`,
+  personal fields redacted) read by unit tests and by `get_dataset_metadata` against a
+  fake portal, plus tests for a copy from an unread portal and for pages that do not end
+  in a UUID. Each proved by removing the caveat or loosening the id check.
+- **The tool-list budget for `tn-opendata-mcp` rises to 61,000 bytes**, for these
+  fields (60,313).
+
 ### Fixed — a long report and a long listing can be read to the end (TOOL-20, M12 #74)
 
 `read_pdf_resource` returned at most 50 pages and always started at page 1. The six
@@ -25,8 +54,9 @@ pages, so five of them could not be read to the end. The `find_*` tools returned
   `paging.rs`, which fails if any tool that takes `limit` or `pages` has no `offset` or
   `from_page`, or never answers with the next position. Each proved by restoring the old
   code or renaming the field.
-- **The tool list stays under its 60 KB budget** (59,919 bytes for `tn-opendata-mcp`):
-  the new descriptions were cut to fit rather than the budget raised.
+- **The tool list stayed under its 60 KB budget** (59,919 bytes for `tn-opendata-mcp`):
+  the new descriptions were cut to fit rather than the budget raised. TOOL-25 then
+  raised it, above.
 
 ### Fixed — an English question is searched in French or Arabic (TOOL-19, M12 #74)
 

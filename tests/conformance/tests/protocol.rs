@@ -574,8 +574,12 @@ fn differences(
 ///
 /// Measured after TOOL-14 — 55, 13, 6 and 11 KB — and set a little above, so growth is
 /// a decision. The bundled server was 136 KB, 106 KB of it output schemas.
+///
+/// `tn-opendata-mcp` was raised from 60,000 on 2026-12-11, for TOOL-25's `portal` on
+/// every dataset and resource (60,313 bytes). TOOL-19 and TOOL-20 had been cut to fit
+/// under the old figure first.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 60_000),
+    ("tn-opendata-mcp", 61_000),
     ("tn-ins-mcp", 15_000),
     ("tn-environnement-mcp", 7_000),
     ("tn-interieur-mcp", 13_000),

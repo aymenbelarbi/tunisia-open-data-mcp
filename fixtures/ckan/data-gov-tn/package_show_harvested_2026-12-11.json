@@ -1,0 +1,168 @@
+{
+ "help": "https://catalog.data.gov.tn/api/3/action/help_show?name=package_show",
+ "success": true,
+ "result": {
+  "author": "redacted",
+  "author_email": "redacted@example.org",
+  "creator_user_id": "24d12f3b-913a-48ea-a495-00dfd3fbca7f",
+  "id": "987a03fc-e505-4e8a-acd2-5de181daa2d3",
+  "isopen": false,
+  "license_id": "other-open",
+  "license_title": "other-open",
+  "maintainer": "redacted",
+  "maintainer_email": "",
+  "metadata_created": "2023-02-19T23:06:10.040106",
+  "metadata_modified": "2026-12-11T01:33:23.638311",
+  "name": "les-visiteurs-des-musees-nationaux-avec-ces-coordonnees-geographique",
+  "national_theme": "",
+  "notes": "Ce jeu de données contient le nombre de visiteurs des musées nationaux avec ces cordonnées géographique qui facilitent aux visiteurs l'accès et la localisation des musées.",
+  "notes_ar": "Ce jeu de données contient le nombre de visiteurs des musées nationaux avec ces cordonnées géographique qui facilitent aux visiteurs l'accès et la localisation des musées.",
+  "num_resources": 2,
+  "num_tags": 3,
+  "organization": {
+   "id": "5b8c95ab-dc3c-4425-aa12-a8c1d053f7c5",
+   "name": "institut-national-du-patrimoine-tunisie",
+   "title": "Institut National du Patrimoine",
+   "type": "organization",
+   "description": "Institut National du Patrimoine Tunisie",
+   "image_url": "https://data.gov.tn/media/images/logo_institut_national_du_patrimoi.2e16d0ba.fill-341x308.png",
+   "created": "2023-02-14T08:19:22.943796",
+   "is_organization": true,
+   "approval_status": "approved",
+   "state": "active"
+  },
+  "owner_org": "5b8c95ab-dc3c-4425-aa12-a8c1d053f7c5",
+  "private": false,
+  "spatial_geoLevel": "",
+  "spatial_geoName": "",
+  "spatial_locationType": "",
+  "spatial_locationValue": "",
+  "state": "active",
+  "temporal_endDate": "",
+  "temporal_frequency": "",
+  "temporal_startDate": "",
+  "title": "Statistiques des revenus des visites  des musées en 2018",
+  "title_ar": "Statistiques des revenus des visites  des musées en 2018",
+  "type": "dataset",
+  "url": null,
+  "version": null,
+  "extras": [
+   {
+    "key": "harvesting_action",
+    "value": "CREATE"
+   },
+   {
+    "key": "harvesting_dataset_url_ar",
+    "value": "http://www.openculture.gov.tn/ar/dataset/32afba52-3d39-4351-902d-39746437a226"
+   },
+   {
+    "key": "harvesting_dataset_url_fr",
+    "value": "http://www.openculture.gov.tn/fr/dataset/32afba52-3d39-4351-902d-39746437a226"
+   },
+   {
+    "key": "harvesting_date",
+    "value": "2023-03-12 07:59:17.042753+00:00"
+   },
+   {
+    "key": "harvesting_owner_name_ar",
+    "value": "None ( Institut National du Patrimoine ) "
+   },
+   {
+    "key": "harvesting_owner_name_fr",
+    "value": "None ( Institut National du Patrimoine ) "
+   }
+  ],
+  "groups": [
+   {
+    "description": "Culture",
+    "display_name": "Culture",
+    "id": "530777fb-7148-4dde-b154-c33e606c1f8c",
+    "image_display_url": "https://data.gov.tn/media/images/Group_74.2e16d0ba.fill-341x308.png",
+    "name": "culture",
+    "title": "Culture"
+   }
+  ],
+  "resources": [
+   {
+    "cache_last_updated": null,
+    "cache_url": null,
+    "created": "2023-02-19T23:06:10.044113",
+    "datastore_active": false,
+    "description": "",
+    "description_ar": "",
+    "downloads_count": 0,
+    "downloads_count_cms": 78,
+    "format": "XLSX",
+    "hash": "",
+    "id": "189f21af-6c29-458f-bcef-8597bd82b526",
+    "last_modified": null,
+    "metadata_modified": "2023-02-28T09:35:51.334225",
+    "mimetype": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "mimetype_inner": null,
+    "name": "Les visiteurs des musées nationaux avec ces coordonnées géographique",
+    "name_ar": "Les visiteurs des musées nationaux avec ces coordonnées géographique",
+    "package_id": "987a03fc-e505-4e8a-acd2-5de181daa2d3",
+    "position": 0,
+    "resource_type": null,
+    "size": null,
+    "state": "active",
+    "url": "http://www.openculture.gov.tn/dataset/32afba52-3d39-4351-902d-39746437a226/resource/a6c0e5b0-d9c2-464c-b6c1-94a99ca2e749/download/les-coordonnees-musees-nationaux-governorat.xlsx",
+    "url_type": null
+   },
+   {
+    "cache_last_updated": null,
+    "cache_url": null,
+    "created": "2023-02-19T23:06:10.044118",
+    "datastore_active": false,
+    "description": "",
+    "description_ar": "",
+    "downloads_count": 0,
+    "downloads_count_cms": 95,
+    "format": "CSV",
+    "hash": "",
+    "id": "505856c9-6937-4ae0-93a3-09fea2807f13",
+    "last_modified": null,
+    "metadata_modified": "2023-02-28T09:35:51.334357",
+    "mimetype": "text/csv",
+    "mimetype_inner": null,
+    "name": "Les visiteurs des musées nationaux avec ces coordonnées géographique",
+    "name_ar": "Les visiteurs des musées nationaux avec ces coordonnées géographique",
+    "package_id": "987a03fc-e505-4e8a-acd2-5de181daa2d3",
+    "position": 1,
+    "resource_type": null,
+    "size": null,
+    "state": "active",
+    "url": "http://www.openculture.gov.tn/dataset/32afba52-3d39-4351-902d-39746437a226/resource/3529f302-7d08-4d19-ab8e-857f775eb7be/download/les-coordonnees-musees-nationaux-governorat.csv",
+    "url_type": null
+   }
+  ],
+  "tags": [
+   {
+    "display_name": "Statistique",
+    "id": "8994f8cd-a3ab-4e7e-813e-b75844b71af4",
+    "name": "Statistique",
+    "state": "active",
+    "vocabulary_id": null
+   },
+   {
+    "display_name": "VIsiteurs",
+    "id": "fe765b4e-af99-408b-b3eb-6f53f921bec0",
+    "name": "VIsiteurs",
+    "state": "active",
+    "vocabulary_id": null
+   },
+   {
+    "display_name": "musée",
+    "id": "92d30c1d-3953-40df-b6cb-d0be565e70b1",
+    "name": "musée",
+    "state": "active",
+    "vocabulary_id": null
+   }
+  ],
+  "reuses_list": [],
+  "relationships_as_subject": [],
+  "relationships_as_object": [],
+  "rating": 0,
+  "ratings_count": 0
+ }
+}

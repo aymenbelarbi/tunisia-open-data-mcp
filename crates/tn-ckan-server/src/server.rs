@@ -849,7 +849,7 @@ impl CkanMcpServer {
             resources,
         };
 
-        let envelope = note_portal_text(
+        let mut envelope = note_portal_text(
             ResultEnvelope::for_portal(
                 detail,
                 id.as_str(),
@@ -858,6 +858,11 @@ impl CkanMcpServer {
             ),
             &clean,
         );
+        // A copy is presented as the dataset asked about unless it says it is one, and the
+        // original may hold other resources or working downloads (TOOL-25).
+        if let Some(caveat) = catalog::harvest_caveat(&package) {
+            envelope = envelope.with_caveat(caveat);
+        }
         Ok(Json(self.apply_transport_caveat(envelope, profile)))
     }
 
@@ -1449,7 +1454,8 @@ pub struct DatasetArgs {
     /// Portal holding the dataset. Defaults to `data-gov-tn`.
     #[serde(default)]
     pub portal: Option<PortalId>,
-    /// Dataset slug or UUID, from a search result.
+    /// Dataset UUID or slug, from a search result, with the `portal` that result named.
+    /// Prefer the UUID: a slug can name another dataset on another portal.
     pub dataset: String,
 }
 
@@ -2103,6 +2109,49 @@ pub(crate) mod tests {
     /// — `…/api/3/action/package_show`, with the id stripped — which CKAN answers with an
     /// error, and every `search` hit cited that same URL. A citation that is the same
     /// for every record names the portal, not the source.
+    /// A dataset the national catalogue copied says so, names the original, and every
+    /// resource in it names its portal (TOOL-25). Before, the copy was presented as the
+    /// dataset asked about.
+    #[tokio::test]
+    async fn a_harvested_copy_says_where_its_original_is() {
+        let recorded = include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json"
+        );
+        let server = server_routing(vec![("package_show", recorded.to_owned())]).await;
+        let Json(detail) = server
+            .get_dataset_metadata(Parameters(
+                serde_json::from_value(serde_json::json!({
+                    "dataset": "les-visiteurs-des-musees-nationaux-avec-ces-coordonnees-geographique",
+                }))
+                .expect("args"),
+            ))
+            .await
+            .expect("the dataset answers");
+        let copy = detail
+            .caveats
+            .iter()
+            .find_map(|caveat| match caveat {
+                Caveat::PartialCoverage { detail } if detail.contains("copy of dataset") => {
+                    Some(detail.as_str())
+                }
+                _ => None,
+            })
+            .expect("the copy is not called one");
+        assert!(
+            copy.contains("`32afba52-3d39-4351-902d-39746437a226` on `openculture`"),
+            "{copy}"
+        );
+        assert!(!detail.data.resources.is_empty());
+        assert!(
+            detail
+                .data
+                .resources
+                .iter()
+                .all(|r| r.portal == PortalId::DataGovTn),
+            "a resource does not say which portal holds it"
+        );
+    }
+
     #[tokio::test]
     async fn every_record_is_cited_by_a_url_that_names_it() {
         let recorded: serde_json::Value = serde_json::from_str(include_str!(

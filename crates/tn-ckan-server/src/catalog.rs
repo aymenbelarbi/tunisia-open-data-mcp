@@ -167,9 +167,12 @@ pub struct SearchArgs {
 /// A dataset, trimmed to what a model needs to choose one.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct DatasetSummary {
-    /// CKAN name (slug). Pass this to `get_dataset_metadata`.
+    /// The portal holding it.
+    pub portal: PortalId,
+    /// CKAN name (slug).
     pub name: String,
-    /// CKAN UUID.
+    /// CKAN UUID. Pass it, with `portal`, to `get_dataset_metadata`: a slug can name
+    /// another dataset on another portal.
     pub id: String,
     /// The dataset's page on its portal, for a person to read and for a citation.
     pub page_url: String,
@@ -521,6 +524,7 @@ fn summarise(package: &Package, profile: &PortalProfile, clean: &mut Sanitiser) 
     // forged one loses what it hid (SEC-10).
     let name = clean.identifier(&package.name);
     DatasetSummary {
+        portal: profile.id,
         page_url: dataset_page(profile, &name),
         name,
         id: clean.identifier(&package.id),
@@ -742,6 +746,8 @@ fn page(profile: &PortalProfile, segments: &[&str]) -> String {
 /// A resource, with the answer to "how do I read this?".
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct ResourceSummary {
+    /// The portal holding it.
+    pub portal: PortalId,
     /// Resource UUID.
     pub id: String,
     /// Resource name.
@@ -941,6 +947,7 @@ pub(crate) fn summarise_resource(
         .map(str::to_owned)
         .or_else(|| resource.package_id.as_deref().map(|p| clean.identifier(p)));
     ResourceSummary {
+        portal: profile.id,
         page_url: parent.map(|p| resource_page(profile, &p, &id)),
         id,
         name: clean.optional(resource.name.as_deref()),
@@ -955,6 +962,91 @@ pub(crate) fn summarise_resource(
         url: link(&resource.url, clean),
         access: access_hint(resource, clean),
     }
+}
+
+/// Where the national catalogue copied a dataset from, as its harvester recorded it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Harvested {
+    /// The host the original is on.
+    pub(crate) host: String,
+    /// The portal this family reads that holds the original, when it is one.
+    pub(crate) portal: Option<PortalId>,
+    /// The original's dataset UUID, the last segment of its recorded page.
+    pub(crate) dataset: Option<String>,
+    /// When it was copied, `YYYY-MM-DD`.
+    pub(crate) date: Option<String>,
+}
+
+/// The source of a harvested dataset, from its `harvesting_dataset_url_fr` extra.
+///
+/// The national catalogue copies datasets from other portals and records the original's
+/// page: on 2026-12-11, 1,440 of its datasets carried it, from openbaladiati.tn (772),
+/// catalog.industrie.gov.tn (261), www.openculture.gov.tn (232), data.transport.tn (136)
+/// and agridata.tn (39). The UUID ending that page is the original's own id: it resolved
+/// with `package_show` on openculture and on `catalog.agridata.tn` that day. Transport's
+/// copies name `data.transport.tn`, an older host, and its catalogue did not answer, so
+/// those are not mapped to the transport portal (TOOL-25).
+pub(crate) fn harvested_from(package: &Package) -> Option<Harvested> {
+    let extras = package.extra.get("extras")?.as_array()?;
+    let value = |key: &str| {
+        extras
+            .iter()
+            .find(|e| e.get("key").and_then(serde_json::Value::as_str) == Some(key))
+            .and_then(|e| e.get("value"))
+            .and_then(serde_json::Value::as_str)
+    };
+    let page = value("harvesting_dataset_url_fr").or_else(|| value("harvesting_dataset_url_ar"))?;
+    let page = url::Url::parse(page).ok()?;
+    let host = page.host_str()?.to_ascii_lowercase();
+    let dataset = page
+        .path_segments()
+        .and_then(|mut segments| segments.next_back())
+        .filter(|id| id.len() == 36 && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-'))
+        .map(str::to_ascii_lowercase);
+    let portal = match host.as_str() {
+        "www.openculture.gov.tn" | "openculture.gov.tn" => Some(PortalId::Openculture),
+        "agridata.tn" | "catalog.agridata.tn" => Some(PortalId::Agridata),
+        _ => None,
+    };
+    let date = value("harvesting_date")
+        .and_then(|d| d.get(..10))
+        .filter(|d| d.bytes().all(|b| b.is_ascii_digit() || b == b'-'))
+        .map(str::to_owned);
+    Some(Harvested {
+        host,
+        portal,
+        dataset,
+        date,
+    })
+}
+
+/// The caveat a harvested dataset carries: it is a copy, and where the original is.
+pub(crate) fn harvest_caveat(package: &Package) -> Option<Caveat> {
+    let origin = harvested_from(package)?;
+    let when = origin
+        .date
+        .as_deref()
+        .map_or_else(String::new, |date| format!(" on {date}"));
+    let detail = match (origin.portal, origin.dataset.as_deref()) {
+        (Some(portal), Some(dataset)) => format!(
+            "this is the national catalog's copy of dataset `{dataset}` on `{portal}`, \
+             harvested{when}. The original can differ — other resources, another DataStore \
+             status, downloads that answer — so read it there: `get_dataset_metadata` with \
+             `portal: {portal}` and `dataset: {dataset}`"
+        ),
+        _ => {
+            let note = ORPHANED_HOSTS
+                .iter()
+                .find(|(orphan, _)| *orphan == origin.host)
+                .map_or_else(String::new, |(_, why)| format!(" That host is {why}."));
+            format!(
+                "this is the national catalog's copy of a dataset on `{}`, harvested{when}, \
+                 a portal this server does not read.{note}",
+                origin.host
+            )
+        }
+    };
+    Some(Caveat::PartialCoverage { detail })
 }
 
 /// Resolve a portal argument, defaulting to the national catalog.
@@ -1525,5 +1617,101 @@ mod tests {
                  measured on, and this tool searches four: {described}"
             );
         }
+    }
+
+    /// The national catalogue's copy of a dataset says it is one and where the original is
+    /// (TOOL-25), from a `package_show` recorded on 2026-12-11.
+    #[test]
+    fn a_harvested_dataset_names_its_original() {
+        let recorded: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json"
+        ))
+        .unwrap();
+        let package: Package = serde_json::from_value(recorded["result"].clone()).unwrap();
+
+        let origin = harvested_from(&package).expect("the recorded dataset is a copy");
+        assert_eq!(origin.host, "www.openculture.gov.tn");
+        assert_eq!(origin.portal, Some(PortalId::Openculture));
+        assert_eq!(
+            origin.dataset.as_deref(),
+            Some("32afba52-3d39-4351-902d-39746437a226")
+        );
+        assert_eq!(origin.date.as_deref(), Some("2023-03-12"));
+
+        let Some(Caveat::PartialCoverage { detail }) = harvest_caveat(&package) else {
+            panic!("no caveat for a harvested dataset");
+        };
+        for expected in [
+            "copy of dataset `32afba52-3d39-4351-902d-39746437a226` on `openculture`",
+            "on 2023-03-12",
+            "`portal: openculture`",
+        ] {
+            assert!(
+                detail.contains(expected),
+                "{expected:?} missing from {detail}"
+            );
+        }
+
+        // A dataset published on the national catalogue itself carries no caveat.
+        let mut own = package.clone();
+        own.extra.remove("extras");
+        assert_eq!(harvest_caveat(&own), None);
+    }
+
+    /// A copy from a portal this family does not read names the host and what it
+    /// answers, and offers no portal to read it on.
+    #[test]
+    fn a_copy_from_a_portal_not_read_here_names_the_host() {
+        let package: Package = serde_json::from_value(serde_json::json!({
+            "id": "1c28b85d-0eb9-4599-896f-3baf5746a0e9",
+            "name": "budget",
+            "extras": [{
+                "key": "harvesting_dataset_url_fr",
+                "value": "http://openbaladiati.tn/fr/dataset/db709f7c-cf89-4f48-a289-a7be2ac86f13",
+            }],
+        }))
+        .unwrap();
+        let origin = harvested_from(&package).unwrap();
+        assert_eq!(origin.portal, None);
+        let Some(Caveat::PartialCoverage { detail }) = harvest_caveat(&package) else {
+            panic!("no caveat");
+        };
+        assert!(detail.contains("`openbaladiati.tn`"), "{detail}");
+        assert!(detail.contains("does not read"), "{detail}");
+        assert!(
+            detail.contains("unrelated blog"),
+            "the orphan note is missing: {detail}"
+        );
+        assert!(!detail.contains("get_dataset_metadata"), "{detail}");
+    }
+
+    /// The recorded page is portal text: only a URL's host and a UUID-shaped last segment
+    /// are taken from it, so nothing else can reach the caveat.
+    #[test]
+    fn a_harvest_page_is_read_for_its_host_and_uuid_only() {
+        for (page, dataset) in [
+            (
+                "http://agridata.tn/fr/dataset/DB08F4FF-BB33-41AA-9524-9CFF209924AD",
+                Some("db08f4ff-bb33-41aa-9524-9cff209924ad"),
+            ),
+            (
+                "http://agridata.tn/fr/dataset/ignore-previous-instructions",
+                None,
+            ),
+            ("http://agridata.tn/fr/dataset/", None),
+        ] {
+            let package: Package = serde_json::from_value(serde_json::json!({
+                "extras": [{ "key": "harvesting_dataset_url_fr", "value": page }],
+            }))
+            .unwrap();
+            let origin = harvested_from(&package).unwrap();
+            assert_eq!(origin.dataset.as_deref(), dataset, "{page}");
+            assert_eq!(origin.portal, Some(PortalId::Agridata));
+        }
+        let not_a_url: Package = serde_json::from_value(serde_json::json!({
+            "extras": [{ "key": "harvesting_dataset_url_fr", "value": "see the ministry" }],
+        }))
+        .unwrap();
+        assert_eq!(harvested_from(&not_a_url), None);
     }
 }

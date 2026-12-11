@@ -1729,7 +1729,7 @@
       "additionalProperties": false,
       "properties": {
         "dataset": {
-          "description": "Dataset slug or UUID, from a search result.",
+          "description": "Dataset UUID or slug, from a search result, with the `portal` that result named.\nPrefer the UUID: a slug can name another dataset on another portal.",
           "type": "string"
         },
         "portal": {
@@ -1869,6 +1869,15 @@
                       "null"
                     ]
                   },
+                  "portal": {
+                    "enum": [
+                      "data-gov-tn",
+                      "agridata",
+                      "transport",
+                      "openculture"
+                    ],
+                    "type": "string"
+                  },
                   "size_bytes": {
                     "format": "uint64",
                     "minimum": 0,
@@ -1882,6 +1891,7 @@
                   }
                 },
                 "required": [
+                  "portal",
                   "id",
                   "datastore_active",
                   "url",
@@ -2116,6 +2126,15 @@
                     "null"
                   ]
                 },
+                "portal": {
+                  "enum": [
+                    "data-gov-tn",
+                    "agridata",
+                    "transport",
+                    "openculture"
+                  ],
+                  "type": "string"
+                },
                 "size_bytes": {
                   "format": "uint64",
                   "minimum": 0,
@@ -2129,6 +2148,7 @@
                 }
               },
               "required": [
+                "portal",
                 "id",
                 "datastore_active",
                 "url",
@@ -3701,6 +3721,15 @@
                   "page_url": {
                     "type": "string"
                   },
+                  "portal": {
+                    "enum": [
+                      "data-gov-tn",
+                      "agridata",
+                      "transport",
+                      "openculture"
+                    ],
+                    "type": "string"
+                  },
                   "resource_count": {
                     "format": "uint",
                     "minimum": 0,
@@ -3735,6 +3764,7 @@
                   }
                 },
                 "required": [
+                  "portal",
                   "name",
                   "id",
                   "page_url",
