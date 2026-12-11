@@ -550,19 +550,27 @@ impl PortalClient {
             });
         }
 
-        if status.is_server_error() {
-            return Err(HttpError::UpstreamServerError {
-                host: host.to_owned(),
-                status: status.as_u16(),
-                attempts: attempt,
-            });
-        }
-
-        if status.is_client_error() {
+        if status.is_server_error() || status.is_client_error() {
             let body = self
                 .read_capped(response, host, attempt)
                 .await
                 .unwrap_or_default();
+            // A web firewall's block page arrives as an error status, a 500 on the national
+            // catalogue. It is the request's text being refused, not the portal failing,
+            // so it is reported as itself and not retried (see `HttpError::FirewallBlocked`).
+            if let Some(attack_id) = crate::error::firewall_block(&content_type, &body) {
+                return Err(HttpError::FirewallBlocked {
+                    host: host.to_owned(),
+                    attack_id,
+                });
+            }
+            if status.is_server_error() {
+                return Err(HttpError::UpstreamServerError {
+                    host: host.to_owned(),
+                    status: status.as_u16(),
+                    attempts: attempt,
+                });
+            }
             let excerpt = redact_excerpt(&String::from_utf8_lossy(&body));
             return Err(HttpError::UpstreamClientError {
                 host: host.to_owned(),

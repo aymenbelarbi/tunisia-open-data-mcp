@@ -387,6 +387,15 @@ should know them before pointing new code at these hosts.
   then, treat openculture as a portal that may expose more than it means to — it is also
   the one serving no HTTPS at all, so anything it returns crosses the network in the clear.
 
+- **`catalog.data.gov.tn` sits behind a web firewall that blocks some searches.** On
+  2026-12-11 it answered `fq=spatial_geoName:("Sfax" OR "Safaqis")` with HTTP 500 and a
+  "Web Page Blocked … Attack ID: 20000008" page, while the same two names in the other
+  order passed: a signature on the request's text, most likely for SQL injection. Tools
+  report it as `upstream_rejected`, naming the attack id and saying the request's content
+  is the cause, and do not retry it. The place filter sends only names a dataset is filed
+  under, which all 24 governorates' groups pass. Details:
+  [`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) § 5.
+
 ## Reliability limitations
 
 | Portal | Observed behaviour |

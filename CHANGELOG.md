@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Fixed — a portal's web firewall is reported as such, not as an outage (M12 #74)
+
+`catalog.data.gov.tn` sits behind a web firewall that judges a request's text. On
+2026-12-11 it answered `fq=spatial_geoName:("Sfax" OR "Safaqis")` with HTTP 500 and a
+"Web Page Blocked … Attack ID: 20000008" page, while the same two names in the other
+order passed. The client read the 500 as the portal failing. It retried five times with
+backoff, and the tool told the model the portal was intermittently unavailable and to
+retry, though the same request is blocked every time.
+
+- **`HttpError::FirewallBlocked`** is recognised by the block page's own text. Both its
+  "has been blocked" and its "Attack ID" line are required, and the page is read only
+  when served as HTML. It is never retried and not counted as a portal failure.
+- **The model reads `upstream_rejected`**, naming the attack id, saying the request's
+  content is the cause and the portal is not down, and suggesting fewer or simpler
+  values, one at a time.
+- **Held by** a loopback test serving the recorded page
+  (`fixtures/http/firewall-block-2026-12-11.html`, client address replaced). It checks
+  that one request is made, against an ordinary 500 that is still retried four times. A
+  unit test checks the page is recognised and nothing else is, and a mapping test that
+  the error is not a retryable outage. Each was proved by restoring the old behaviour.
+- **Recorded** in `REVERIFY-2026-12-11.md` § 5, with the requests that were and were not
+  blocked, and in `KNOWN-LIMITATIONS.md`. No test triggers the firewall on purpose.
+
 ### Fixed — Arabic and French names of a place reach the same data (TOOL-17, M12 #74)
 
 Arabic was compared byte for byte: `أريانة` did not match `اريانة`, and a word with its

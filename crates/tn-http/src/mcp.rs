@@ -60,6 +60,9 @@ impl From<&HttpError> for ToolFailure {
                 ToolErrorKind::NotFound
             }
             HttpError::UpstreamClientError { .. } => ToolErrorKind::UpstreamRejected,
+            // The portal answered — its firewall did — and refused this request for what
+            // it says. Not `PortalUnavailable`, whose suggestion is to retry.
+            HttpError::FirewallBlocked { .. } => ToolErrorKind::UpstreamRejected,
 
             // A redirect off the allowlist sits with `HostNotAllowed` because it is the
             // same refusal reached one hop later: this family declined to contact a host,
@@ -102,6 +105,12 @@ impl From<&HttpError> for ToolFailure {
             | HttpError::RateLimited { .. } => failure.suggesting(
                 "This portal is intermittently unavailable. Retry, or try the national \
                  catalog at catalog.data.gov.tn, which harvests the sector portals.",
+            ),
+            HttpError::FirewallBlocked { .. } => failure.suggesting(
+                "The portal's web firewall refused this request because of what it contained, \
+                 not because the portal is down. The same request will be refused again. \
+                 Search with fewer or simpler values, one at a time; several quoted values \
+                 joined by OR have tripped it.",
             ),
             HttpError::CertificateRejected { .. } => failure.suggesting(
                 "Retrying will not help: the portal will present the same certificate and \
@@ -266,6 +275,30 @@ mod tests {
                 failure.suggestion()
             );
         }
+    }
+
+    /// A firewall block is the request being refused, not the portal failing: the model
+    /// is told so, and not told to retry (see `HttpError::FirewallBlocked`).
+    #[test]
+    fn a_firewall_block_is_not_an_outage_to_retry() {
+        let failure: ToolFailure = HttpError::FirewallBlocked {
+            host: "catalog.data.gov.tn".to_owned(),
+            attack_id: Some("20000008".to_owned()),
+        }
+        .into();
+        assert_eq!(failure.kind(), ToolErrorKind::UpstreamRejected);
+        assert!(!failure.kind().is_retryable());
+        assert!(
+            failure.message().contains("web firewall"),
+            "{}",
+            failure.message()
+        );
+        let suggestion = failure.suggestion().expect("a suggestion");
+        assert!(
+            suggestion.contains("not because the portal is down"),
+            "{suggestion}"
+        );
+        assert!(!suggestion.contains("Retry,"), "{suggestion}");
     }
 
     #[test]

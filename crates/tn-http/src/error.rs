@@ -180,6 +180,23 @@ pub enum HttpError {
         attempts: u32,
     },
 
+    /// The portal's web firewall refused the request and answered with its block page.
+    ///
+    /// `catalog.data.gov.tn` sits behind one. On 2026-12-11 it answered
+    /// `fq=spatial_geoName:("Sfax" OR "Safaqis")` with HTTP 500 and a page reading "The
+    /// URL you requested has been blocked … Attack ID: 20000008", while each name alone,
+    /// and the same two in the other order, passed: it judges the request's text, not
+    /// the portal's health. So this is not an [`Self::UpstreamServerError`]: that is
+    /// retried five times and reported as an outage worth retrying, and the same request
+    /// is blocked every time. Not retried, and not counted as a portal failure.
+    #[error("{host}'s web firewall blocked this request{}", attack_suffix(.attack_id.as_deref()))]
+    FirewallBlocked {
+        /// The host whose firewall answered.
+        host: String,
+        /// The firewall's attack id, digits only, when its page gave one.
+        attack_id: Option<String>,
+    },
+
     /// The portal answered with a 4xx. Not retried — the request itself is wrong.
     #[error("{host} returned HTTP {status}: {body_excerpt}")]
     UpstreamClientError {
@@ -238,6 +255,7 @@ impl HttpError {
     /// bearing rather than decorative.
     #[must_use]
     pub fn is_transient(&self) -> bool {
+        // `FirewallBlocked` is absent on purpose: the same request is blocked again.
         matches!(
             self,
             Self::Transport { .. } | Self::UpstreamServerError { .. } | Self::RateLimited { .. }
@@ -307,11 +325,82 @@ impl HttpError {
     }
 }
 
+/// ` (attack id N)`, or nothing when the block page gave none.
+fn attack_suffix(attack_id: Option<&str>) -> String {
+    attack_id.map_or_else(String::new, |id| format!(" (attack id {id})"))
+}
+
+/// Whether `body`, served with `content_type`, is a web firewall's block page, and if
+/// so its attack id.
+///
+/// Both phrases are required — the page's "has been blocked" and its "Attack ID" line —
+/// so an ordinary error page that mentions blocking is not mistaken for one. Only the
+/// start of the body is read: the recorded page is 39 KB, its text near the end, so 64
+/// KB covers it. The id is kept to digits, so nothing else from the page reaches a
+/// message.
+#[must_use]
+pub(crate) fn firewall_block(content_type: &str, body: &[u8]) -> Option<Option<String>> {
+    if !(content_type.is_empty() || content_type.to_ascii_lowercase().contains("html")) {
+        return None;
+    }
+    let head = String::from_utf8_lossy(body.get(..body.len().min(64 * 1024)).unwrap_or(body));
+    if !(head.contains("has been blocked") && head.contains("Attack ID")) {
+        return None;
+    }
+    let id = head.split_once("Attack ID").map(|(_, rest)| {
+        rest.trim_start_matches(|c: char| c == ':' || c.is_whitespace())
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .take(20)
+            .collect::<String>()
+    });
+    Some(id.filter(|id| !id.is_empty()))
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    const BLOCK_PAGE: &str = include_str!("../../../fixtures/http/firewall-block-2026-12-11.html");
+
+    /// The national catalogue's block page, recorded on 2026-12-11, is recognised, and
+    /// its attack id read; nothing else is (see `HttpError::FirewallBlocked`).
+    #[test]
+    fn the_firewall_block_page_is_recognised_and_nothing_else_is() {
+        assert_eq!(
+            firewall_block("text/html", BLOCK_PAGE.as_bytes()),
+            Some(Some("20000008".to_owned()))
+        );
+        // Served with no content type at all, it is still the page.
+        assert!(firewall_block("", BLOCK_PAGE.as_bytes()).is_some());
+        // Not as JSON: an API's error body that quotes the phrase is not the firewall.
+        assert_eq!(
+            firewall_block("application/json", BLOCK_PAGE.as_bytes()),
+            None
+        );
+        // An ordinary error page, and one that mentions blocking without the id line.
+        for page in [
+            "<html><body><h1>500 Internal Server Error</h1></body></html>",
+            "<html><body>Your account has been blocked.</body></html>",
+        ] {
+            assert_eq!(firewall_block("text/html", page.as_bytes()), None, "{page}");
+        }
+        // An id that is not digits gives no id, and never the page's other text.
+        let odd = "has been blocked. Attack ID: <script>";
+        assert_eq!(firewall_block("text/html", odd.as_bytes()), Some(None));
+        let blocked = HttpError::FirewallBlocked {
+            host: "catalog.data.gov.tn".to_owned(),
+            attack_id: Some("20000008".to_owned()),
+        };
+        assert!(!blocked.is_transient(), "the same request is blocked again");
+        assert!(!blocked.is_portal_failure(), "the portal answered");
+        assert_eq!(
+            blocked.to_string(),
+            "catalog.data.gov.tn's web firewall blocked this request (attack id 20000008)"
+        );
+    }
 
     #[test]
     fn a_refused_certificate_is_never_retried() {

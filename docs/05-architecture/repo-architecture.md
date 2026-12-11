@@ -245,6 +245,7 @@ fixtures/
 ├── ckan/     15 files
 ├── csv/      2 files
 ├── html/     2 files
+├── http/     1 file
 ├── ins/      15 files
 ├── portals/  3 files
 ├── tls/      11 files
