@@ -52,17 +52,35 @@ fn scheduled_tests(root: &Path) -> BTreeSet<String> {
             continue;
         }
         let source = std::fs::read_to_string(&suite).expect("suite");
-        for line in source.lines() {
-            let line = line.trim_start();
-            let rest = line
-                .strip_prefix("async fn ")
-                .or_else(|| line.strip_prefix("fn "));
-            if let Some(name) = rest.and_then(|r| r.split('(').next()) {
-                tests.insert(name.trim().to_owned());
-            }
-        }
+        tests.extend(test_functions(&source));
     }
     tests
+}
+
+/// The functions in `source` that are tests: those whose attributes include `#[test]` or
+/// `#[tokio::test…]`. A helper — `client`, `count`, `curl` — is not a check, and a doc
+/// that backticks one must not count as naming one (review CODE-05).
+fn test_functions(source: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut attributed = false;
+    for line in source.lines() {
+        let line = line.trim_start();
+        if line.starts_with("#[test]") || line.starts_with("#[tokio::test") {
+            attributed = true;
+            continue;
+        }
+        if line.starts_with("#[") || line.starts_with("///") || line.is_empty() {
+            continue;
+        }
+        let rest = line
+            .strip_prefix("async fn ")
+            .or_else(|| line.strip_prefix("fn "));
+        if attributed && let Some(name) = rest.and_then(|r| r.split('(').next()) {
+            out.push(name.trim().to_owned());
+        }
+        attributed = false;
+    }
+    out
 }
 
 fn collect_live(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
@@ -164,6 +182,23 @@ fn every_revisit_trigger_names_what_checks_it() {
         let text = std::fs::read_to_string(&path).expect("document");
         let lines: Vec<&str> = text.lines().collect();
         for (at, line) in lines.iter().enumerate() {
+            // Under a `| Revisit |` header every row is its own condition, backed by its
+            // own row: one checked row does not back the others (review CODE-05).
+            if line.contains("| Revisit |") {
+                for (row_at, row) in lines
+                    .iter()
+                    .enumerate()
+                    .skip(at + 1)
+                    .take_while(|(_, l)| l.trim_start().starts_with('|'))
+                    .filter(|(_, l)| !l.trim_start().starts_with("|---"))
+                {
+                    found += 1;
+                    if !backed(row, &tests) {
+                        unbacked.push(format!("{name}:{}: {}", row_at + 1, row.trim()));
+                    }
+                }
+                continue;
+            }
             if !states_a_trigger(line) {
                 continue;
             }
@@ -206,6 +241,9 @@ fn a_trigger_without_a_check_is_caught() {
     assert!(backed(&window(&manual, 0).join("\n"), &tests));
     let undated = ["**Revisit when** it moves (manual, checked recently)."];
     assert!(!backed(&window(&undated, 0).join("\n"), &tests));
+    // Helpers are not checks.
+    let suite = "fn client() {}\n#[tokio::test]\n#[ignore = \"live\"]\nasync fn holds() {}\n";
+    assert_eq!(test_functions(suite), ["holds"]);
     // A table row carries its own evidence; the row below is another decision's.
     let rows = [
         "| a | not built; revisit when it moves |",

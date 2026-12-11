@@ -239,6 +239,19 @@ fn recorded_ratio(host: &str) -> Option<(usize, usize)> {
         .map(|(_, live, tried)| (*live, *tried))
 }
 
+/// Recorded hosts gone from this catalogue that are still recorded, with the reason.
+///
+/// `41.231.38.254` left the national catalogue between 2026-12-07 and 2026-12-11. In
+/// August about half its 122 resources were listed elsewhere, most likely on transport's
+/// own catalogue, which has not answered since 2026-10-12. Taking it out of
+/// `ORPHANED_HOSTS` on this catalogue's evidence alone would stop `access_hint` warning
+/// about those URLs the day transport answers again (review CODE-13).
+const LEFT_THIS_CATALOGUE: &[(&str, &str)] = &[(
+    "41.231.38.254",
+    "gone from the national catalogue by 2026-12-11; transport's, which held the rest, \
+     could not be checked",
+)];
+
 #[allow(
     dead_code,
     reason = "kept as the dated record the list above derives from"
@@ -707,6 +720,7 @@ async fn every_resource_host_still_does_what_it_was_recorded_doing() {
     let departed: Vec<(&str, Verdict)> = recorded
         .iter()
         .filter(|(host, _)| !by_host.contains_key(**host))
+        .filter(|(host, _)| !LEFT_THIS_CATALOGUE.iter().any(|(left, _)| left == *host))
         .map(|(host, verdict)| (*host, *verdict))
         .collect();
 

@@ -976,6 +976,30 @@ impl PortalRegistry {
         })
     }
 
+    /// [`Self::client`], for `fetch`, whose only argument is an id naming the portal.
+    ///
+    /// `fetch` cannot be sent elsewhere — an id resolved against another portal is
+    /// refused — so [`Self::client`]'s "try portal `data-gov-tn`" was advice it could not
+    /// follow, as it was for the shortcuts ([`Self::pinned`], review CODE-04).
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::client`], with that suggestion replaced for
+    /// [`ToolErrorKind::PortalUnavailable`].
+    pub async fn for_document(&self, id: PortalId) -> Result<Arc<CkanClient>, ToolFailure> {
+        self.client(id).await.map_err(|failure| {
+            if failure.kind() == ToolErrorKind::PortalUnavailable {
+                failure.suggesting(format!(
+                    "This document is on `{id}`, and `fetch` reads it only there. Try again \
+                     later; or `search` again, because the national catalog's copy of a \
+                     harvested dataset, where there is one, has an id of its own."
+                ))
+            } else {
+                failure
+            }
+        })
+    }
+
     /// The profile for a portal, whether or not it is reachable.
     #[must_use]
     pub fn profile(&self, id: PortalId) -> Option<&PortalProfile> {

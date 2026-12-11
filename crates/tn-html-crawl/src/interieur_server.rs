@@ -569,6 +569,16 @@ impl InterieurMcpServer {
                 text.push_str(&row.join(" | "));
             }
         }
+        // The ministry's own totals, which `get_interior_dataset` returns as
+        // `published_totals`: a client reading through `fetch` gets them too (review
+        // CODE-12).
+        if !detail.data.published_totals.is_empty() {
+            text.push_str("\n\nPublished totals:");
+            for row in &detail.data.published_totals {
+                text.push('\n');
+                text.push_str(&row.join(" | "));
+            }
+        }
 
         Ok(Json(tn_mcp_common::FetchedDocument {
             id: id.to_string(),

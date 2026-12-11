@@ -12,6 +12,7 @@
 //! | MCP-09 registre, not built | `?status=open` is non-zero, or the inventory nears fifty | [`registre_still_lists_nothing_open_and_almost_nothing_at_all`] |
 //! | MCP-10 openbaladiati, parked | a CKAN or DKAN API answers at `data.` or `catalog.`, or `/wp-json/` gains a dataset route | [`openbaladiati_still_publishes_no_dataset_interface`] |
 //! | `ttf-parser` advisory, accepted | `pdf-extract` publishes past 0.12 | [`pdf_extract_has_published_nothing_past_0_12`] |
+//! | the same | the advisory becomes a vulnerability, or gains a patch | [`the_ttf_parser_advisory_is_still_only_unmaintained`] |
 //!
 //! Each condition was written in a spec and checked by hand, when someone remembered. The
 //! audit of 2026-11-27 found one that had already fired without anyone noticing (MCP-08's
@@ -268,6 +269,38 @@ async fn pdf_extract_has_published_nothing_past_0_12() {
         "pdf-extract has published {newest}. The ttf-parser acceptance in \
          docs/01-program/SECURITY-MODEL.md § Accepted advisories is to be revisited: check \
          whether {newest} still pulls ttf-parser through lopdf"
+    );
+}
+
+/// The accepted `ttf-parser` advisory is still informational, with nothing patched.
+///
+/// Both scanners ignore RUSTSEC-2026-0192 by id (`deny.toml`, `.cargo/audit.toml`), so if
+/// it were reclassified as a vulnerability, `security-scan` would not say so. This reads
+/// the advisory itself.
+#[tokio::test]
+#[ignore = "reads one advisory from the RustSec database on GitHub"]
+async fn the_ttf_parser_advisory_is_still_only_unmaintained() {
+    let host = "raw.githubusercontent.com";
+    let url = Url::parse(&format!(
+        "https://{host}/rustsec/advisory-db/main/crates/ttf-parser/RUSTSEC-2026-0192.md"
+    ))
+    .expect("url");
+    let advisory = match client(TlsProfile::Standard, host).get_bytes(&url).await {
+        Ok(body) => String::from_utf8_lossy(&body).into_owned(),
+        Err(error) => {
+            println!(
+                "the advisory database did not answer ({}); skipping, which proves nothing",
+                why(&error)
+            );
+            return;
+        }
+    };
+    println!("RUSTSEC-2026-0192: {} bytes", advisory.len());
+    assert!(
+        advisory.contains("informational = \"unmaintained\"") && advisory.contains("patched = []"),
+        "RUSTSEC-2026-0192 is no longer an unpatched, informational advisory. The \
+         ttf-parser acceptance in docs/01-program/SECURITY-MODEL.md § Accepted advisories \
+         is to be revisited now: both scanners ignore this id, so nothing else will say so"
     );
 }
 

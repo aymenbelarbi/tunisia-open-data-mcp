@@ -70,7 +70,7 @@ assumed:
 
 | Host | Resources | What it actually does |
 |---|---|---|
-| ~~`41.231.38.254`~~ | ~~122~~ | CKAN download URLs behind a bare IP. Recorded as answering **HTTP 503**; on 2026-08-17 it **does not answer at all** — `http` times out, `https` refuses at TLS. **Gone by 2026-12-11:** no catalogue lists a resource on it any more, so `access_hint` no longer warns about it. |
+| `41.231.38.254` | 122 | CKAN download URLs behind a bare IP. Recorded as answering **HTTP 503**; on 2026-08-17 it **does not answer at all** — `http` times out, `https` refuses at TLS. **On 2026-12-11** the national catalogue no longer listed it, and neither did agridata or openculture. Transport's catalogue, which probably held the other half, could not be checked, so it is still recorded and `access_hint` still warns. |
 | `catalog.industrie.gov.tn` | 20 | CKAN download URLs. nginx/1.4.6 answers **301 to the identical URL** — an infinite redirect loop. See #39. |
 
 The bare IP is worth a second note: an IP host cannot be verified by hostname, and the

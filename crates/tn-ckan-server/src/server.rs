@@ -1106,7 +1106,13 @@ impl CkanMcpServer {
             return Err(id.not_issued("its key is not a CKAN id"));
         }
         let portal = self.configured_portal(&id)?;
-        let (client, profile) = self.portal(portal).await?;
+        let client = self.registry.for_document(portal).await?;
+        let profile = self.registry.profile(portal).ok_or_else(|| {
+            ToolFailure::new(
+                tn_mcp_common::ToolErrorKind::Internal,
+                format!("portal `{portal}` has a client but no profile"),
+            )
+        })?;
         let client = &*client;
 
         match id.kind() {
@@ -1928,8 +1934,52 @@ mod tests {
         );
     }
 
+    /// `fetch` on a document whose portal is down says what `fetch` can do, not "try
+    /// another portal" (review CODE-04).
+    #[tokio::test(start_paused = true)]
+    async fn fetch_on_a_down_portal_offers_what_fetch_can_do() {
+        use crate::registry::tests::{Outcome, Scripted, scripted, settle};
+
+        let connector = Scripted::new(&[Outcome::Down]);
+        let registry = Arc::new(scripted(&PortalId::ALL, &connector, false));
+        settle(&registry).await;
+        let server = CkanMcpServer::new("test", registry);
+        let id = tn_mcp_common::DocumentId::new(
+            "agridata",
+            tn_mcp_common::DocumentKind::Dataset,
+            "00000000-0000-0000-0000-000000000000",
+        )
+        .expect("an id");
+        let failure = server
+            .fetch(Parameters(DeepFetchArgs { id: id.to_string() }))
+            .await
+            .err()
+            .expect("agridata is down");
+        assert_eq!(
+            failure.kind(),
+            tn_mcp_common::ToolErrorKind::PortalUnavailable
+        );
+        let response = failure.into_tool_response().expect("a readable tool error");
+        let rmcp::model::CallToolResponse::Complete(result) = response else {
+            unreachable!("tool errors complete")
+        };
+        let suggestion = tn_mcp_common::failure_payload(&result)
+            .and_then(|v| {
+                v.get("suggestion")
+                    .and_then(|s| s.as_str())
+                    .map(str::to_owned)
+            })
+            .expect("a suggestion");
+        assert!(!suggestion.contains("Try portal"), "{suggestion}");
+        assert!(
+            suggestion.contains("`fetch` reads it only there"),
+            "{suggestion}"
+        );
+    }
+
     /// Every tool that asks for one fixed portal is a shortcut, and asks through
-    /// `pinned`; a call through `client` would bring back the suggestion above.
+    /// `pinned`; a call through `client` would bring back the suggestion above. `fetch`
+    /// asks through `for_document`, for the same reason.
     #[test]
     fn every_fixed_portal_is_asked_for_through_pinned() {
         let source = include_str!("server.rs");
@@ -1945,6 +1995,15 @@ mod tests {
                 .count(),
             9,
             "the nine shortcuts"
+        );
+        let fetch = source
+            .split(&format!("pub async {}", "fn fetch("))
+            .nth(1)
+            .and_then(|rest| rest.split("pub async fn").next())
+            .expect("fetch's body");
+        assert!(
+            fetch.contains(&format!("registry.{}", "for_document(")),
+            "fetch reaches its portal without `for_document`"
         );
     }
 

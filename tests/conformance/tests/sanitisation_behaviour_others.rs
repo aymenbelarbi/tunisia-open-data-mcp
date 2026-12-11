@@ -788,3 +788,40 @@ fn the_poisoner_touches_text_and_chosen_attributes_only() {
     assert!(!leaks("Texte PAYLOAD"));
     assert!(leaks("\\u{202e}") && leaks("\\u202E") && leaks("\\udb40\\udc49"));
 }
+
+/// `fetch` carries the ministry's totals row, as `get_interior_dataset` does (review
+/// CODE-12): the totals were "dropped without a word", and a client reading through
+/// `fetch` was still not told them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_interior_fetch_carries_the_published_totals() {
+    let (base, _) = upstream(|asked| {
+        let page = if asked.path.starts_with("/fr/catalog/") {
+            read_fixture("crates/tn-html-crawl/fixtures/interieur-totals-table-2026-08-17.html")
+        } else {
+            read_fixture(&format!(
+                "{INTERIOR_FIXTURES}/interieur-listing-2026-08-15.html"
+            ))
+        };
+        ("200 OK", "text/html; charset=utf-8", page.into_bytes())
+    })
+    .await;
+    let client = tn_html_crawl::InterieurClient::over(
+        loopback_http(&base),
+        url::Url::parse(&format!("{base}/")).expect("root"),
+    );
+    let server = tn_html_crawl::InterieurMcpServer::over(client);
+    let fetched = server
+        .fetch(rmcp::handler::server::wrapper::Parameters(
+            tn_html_crawl::InteriorFetchArgs {
+                id: "interieur:dataset:recorded".to_owned(),
+            },
+        ))
+        .await
+        .expect("fetched")
+        .0;
+    assert!(
+        fetched.text.contains("Published totals:"),
+        "{}",
+        fetched.text
+    );
+}

@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Fixed — from the adversarial review of M16: the tools and the checks behind the docs (#78)
+
+The code half of the review's 30 confirmed findings. Each fix has a test that fails
+without it.
+
+- **`fetch` on a portal that is down gave advice it could not follow.** It suggested
+  trying portal `data-gov-tn`, but an id names its portal and `fetch` refuses it anywhere
+  else. It now says the document is read only there, to try again later, or to `search`
+  again for the national catalogue's own copy of a harvested dataset. The guard that holds
+  every shortcut to `pinned` also holds `fetch` to `for_document`.
+- **The interior ministry's totals were missing from `fetch`.** `get_interior_dataset`
+  returned them as `published_totals`, but the `fetch` text stopped at the rows. They
+  follow under *Published totals:*.
+- **A revisit trigger could be "checked" by a helper.** Any `fn` in a live suite counted
+  as the check a trigger names; only a `#[test]` or `#[tokio::test]` now does. In a table
+  of decisions, each row needs its own check: one row's evidence no longer covers the
+  row above it.
+- **The `ttf-parser` advisory's reopening condition had no check.** Its decision is to
+  accept the advisory while it says only "unmaintained" and offers no patch.
+  `the_ttf_parser_advisory_is_still_only_unmaintained` now reads the advisory database
+  weekly and fails if either changes. `SECURITY-MODEL.md` names that test and says both
+  scanners ignore the id.
+- **`41.231.38.254` was dropped too early.** It has left the national catalogue, but in
+  August about half its resources were on another catalogue, most likely transport's,
+  which could not be checked. It is recorded as dead again, so `access_hint` still warns
+  about it; `resource_liveness_live` no longer expects to find it in the national
+  catalogue.
+
 ### Fixed — from the adversarial review of M16: what the weekly runs report, and when (#78)
 
 Three reviewers, each followed by a skeptic, read the M16 changes. 30 findings were
@@ -135,9 +163,10 @@ The README, `PORTAL-MATRIX.md` and the specs were still quoting August's measure
   RECON verified, and its home page answered 403. GitHub's runners got data on 2026-12-07.
   Recorded, not acted on; the next weekly run will tell whether the API or the access
   changed.
-- **`41.231.38.254` has left the catalogue.** `resource_liveness_live` and the host survey
-  both said so, and it leaves `ORPHANED_HOSTS`, so `access_hint` no longer warns about URLs
-  that no longer exist.
+- **`41.231.38.254` has left the national catalogue.** `resource_liveness_live` and the
+  host survey both said so. It stays recorded as dead: in August about half of its 122
+  resources were on another catalogue, most likely transport's, which could not be checked
+  (corrected by the review, CODE-13).
 - **The eleven kept drift logs are tabulated.** The openculture map was intact on every
   run, transport has not answered since 2026-10-12, and INS passed every week through
   2026-12-07. `KNOWN-LIMITATIONS.md` § Open unknowns cites them. The interior detail-page

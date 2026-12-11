@@ -57,6 +57,8 @@ pub use interieur::{
     MAX_LISTING_PAGES, ROWS_PER_PAGE, is_soft_404, parse_detail, parse_detail_in, parse_listing,
     stated_total,
 };
+/// `fetch`'s argument on the interior server, named apart from the other servers' own.
+pub use interieur_server::DeepFetchArgs as InteriorFetchArgs;
 pub use interieur_server::{
     AdministrativeDivisions, CountDisagreement, DatasetArgs, DatasetSearch, DeeperLevel,
     DivisionArgs, GovernorateRow, InterieurMcpServer, InteriorDataset, InteriorDatasetDetail,

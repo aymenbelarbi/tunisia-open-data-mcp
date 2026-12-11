@@ -79,7 +79,7 @@ accepted therefore has to be written down in three places that agree:
 
 | Advisory | Crate | Kind | Accepted | Revisit |
 |---|---|---|---|---|
-| [RUSTSEC-2026-0192](https://rustsec.org/advisories/RUSTSEC-2026-0192) | `ttf-parser` 0.25.1 | **unmaintained**, not a vulnerability | 2026-08-04 | when `pdf-extract` publishes past 0.12 — checked weekly by `pdf_extract_has_published_nothing_past_0_12` — or if the advisory becomes a vulnerability, which `security-scan` reports |
+| [RUSTSEC-2026-0192](https://rustsec.org/advisories/RUSTSEC-2026-0192) | `ttf-parser` 0.25.1 | **unmaintained**, not a vulnerability | 2026-08-04 | when `pdf-extract` publishes past 0.12 — checked weekly by `pdf_extract_has_published_nothing_past_0_12` — or if the advisory becomes a vulnerability or gains a patch, checked weekly by `the_ttf_parser_advisory_is_still_only_unmaintained`. Both scanners ignore this id, so `security-scan` would not report either |
 
 **What it is.** The author has stated `ttf-parser` will receive no further fixes.
 `patched = []` because there is nothing to patch — no CVE, no known defect. The

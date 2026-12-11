@@ -25,8 +25,9 @@
 //! - `41.231.38.254`, 122 resources, all CKAN download URLs behind a bare IP
 //!   address. It answers **HTTP 503**. Allowlisting it would buy nothing today,
 //!   and an IP host cannot be verified by hostname at all — the TunTrust anchor
-//!   explicitly excludes every IP address for exactly this reason. **Gone by
-//!   2026-12-11**: no catalogue lists a resource on it, so it left `KNOWN_OUTSIDE`.
+//!   explicitly excludes every IP address for exactly this reason. On 2026-12-11 the
+//!   three catalogues that answered no longer listed it; transport's could not be
+//!   checked, so it stays in `KNOWN_OUTSIDE`.
 //! - `catalog.industrie.gov.tn`, 20 resources, also CKAN download URLs.
 //!   nginx/1.4.6 answers **301 to the identical URL**, an infinite redirect
 //!   loop. Related to issue #39, which records `data.industrie.gov.tn` as down;
@@ -96,6 +97,13 @@ enum Outside {
 /// should not be contacted, and the reason is what a future reader needs in
 /// order to overturn it.
 const KNOWN_OUTSIDE: &[(&str, Outside, &str)] = &[
+    (
+        "41.231.38.254",
+        Outside::Unreachable,
+        "CKAN download URLs behind a bare IP; measured 2026-08-16, HTTP 503. Gone from \
+         the three catalogues that answered on 2026-12-11; kept until transport's, which \
+         held about half of its 122, can be surveyed (review CODE-13)",
+    ),
     (
         "c-jemmel.tn",
         Outside::NotData,
