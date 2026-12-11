@@ -144,6 +144,14 @@ pub struct TabularTable {
     pub header_confidence: HeaderConfidence,
     /// Sheet the data came from, for workbooks.
     pub sheet_name: Option<String>,
+    /// Every sheet the workbook has, in order, the one read included. Empty for a file
+    /// without sheets.
+    ///
+    /// Until 2026-12-11 the first sheet with rows was read and the other names were
+    /// dropped, so a workbook with one sheet per year came back as one year and nothing
+    /// said there were others (TOOL-05).
+    #[serde(default)]
+    pub sheet_names: Vec<String>,
 }
 
 impl TabularTable {
@@ -285,6 +293,7 @@ mod tests {
             dropped_columns: false,
             header_confidence: HeaderConfidence::High,
             sheet_name: None,
+            sheet_names: Vec::new(),
         }
     }
 
@@ -345,6 +354,7 @@ mod tests {
             dropped_columns: false,
             header_confidence: HeaderConfidence::High,
             sheet_name: None,
+            sheet_names: Vec::new(),
         };
         assert!(!t.needs_caveat());
 

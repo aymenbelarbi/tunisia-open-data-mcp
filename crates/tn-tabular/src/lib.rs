@@ -66,6 +66,19 @@ mod table;
 pub use error::TabularError;
 pub use format::TabularFormat;
 pub use limits::IngestLimits;
-pub use parse::parse;
+pub use parse::{parse, parse_sheet};
+
+/// A sheet's name as it can appear in a cache key: 16 hex digits of its FNV-1a hash.
+///
+/// A sheet name is the workbook's own text, and a cache key becomes a file name, so the
+/// name is hashed rather than embedded. Not a security boundary: two names that collide
+/// share an entry, and both belong to the same file.
+#[must_use]
+pub fn sheet_key(sheet: &str) -> String {
+    let hash = sheet.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    });
+    format!("{hash:016x}")
+}
 pub use pdf::{PdfError, PdfText, extract_text as extract_pdf_text};
 pub use table::{Cell, Column, ColumnType, HeaderConfidence, TabularTable};

@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Fixed — a workbook's other sheets are named, and any one can be read (TOOL-05, M12 #74)
+
+`read_tabular_resource` and `read_environment_inventory` read the first sheet with rows
+and dropped the other sheet names. Ministry workbooks keep one sheet per year or per
+governorate, so a file came back as one year of several, and nothing said there were
+others: a truncated answer presented as the whole one. Now:
+
+- every result lists the workbook's sheets in `sheets`;
+- a read that named no sheet carries a `partial_coverage` caveat naming the others;
+- both tools take `sheet`, matched exactly and then ignoring case. A sheet that is not
+  there is refused with the ones that are, and asking a CSV for one says it has none.
+
+The parsed-file cache keeps one entry per sheet. `tn_tabular::parse_sheet` is the new
+entry point, `parse` reads the first sheet as before, and `one_implementation.rs` holds
+both to running off the async workers. `sheets.rs` builds a three-sheet workbook — a
+cover sheet, then a year per sheet — and checks each of these.
+
 ### Added — search by publisher and by tag (TOOL-04, M12 #74)
 
 `list_organizations` offered its slugs *for use as an `organization:` filter on

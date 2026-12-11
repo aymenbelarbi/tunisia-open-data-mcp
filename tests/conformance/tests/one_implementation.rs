@@ -382,6 +382,7 @@ const fn american_colon() -> char {
 /// long as the file takes: 3.04 s for the audit's sparse workbook, 3.49 s for a 1.5 MB PDF.
 const PARSERS: &[&str] = &[
     "tn_tabular::parse(",
+    "tn_tabular::parse_sheet(",
     "tn_tabular::extract_pdf_text(",
     "parse_listing(",
     "parse_detail_in(",

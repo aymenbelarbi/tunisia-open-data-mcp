@@ -68,6 +68,10 @@ pub struct InventoryTable {
     /// Sheet read.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sheet: Option<String>,
+    /// Every sheet the workbook has, in order, the one read included. Pass one as
+    /// `sheet` to read it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sheets: Vec<String>,
     /// Column names, verbatim from the file.
     pub columns: Vec<String>,
     /// Types inferred from the data.
@@ -102,6 +106,10 @@ pub struct ReadArgs {
     /// Rows to skip.
     #[serde(default)]
     pub offset: Option<u32>,
+    /// Sheet to read, matched ignoring case. Omitted, the first sheet with rows is read,
+    /// and the result lists the others in `sheets`.
+    #[serde(default)]
+    pub sheet: Option<String>,
 }
 
 /// The one argument `search` takes. See `tn_mcp_common::discovery`.
@@ -327,7 +335,22 @@ impl EnvironnementMcpServer {
                 ))
             })?;
 
-        let key = tn_mcp_common::cache_key(&format!("env-{}", workbook.agency))?;
+        // One cache entry per sheet read; the name is hashed, as in `read_tabular_resource`.
+        let wanted = args
+            .sheet
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
+        let key = tn_mcp_common::cache_key(&match &wanted {
+            None => format!("env-{}", workbook.agency),
+            Some(name) => format!(
+                "env-{}-sheet-{}",
+                workbook.agency,
+                tn_tabular::sheet_key(name)
+            ),
+        })?;
+        let parse_sheet = wanted.clone();
 
         let client = Arc::clone(&self.client);
         let url = workbook.url.clone();
@@ -343,8 +366,13 @@ impl EnvironnementMcpServer {
                 // Both arms produce a `ToolFailure`: the download via
                 // `to_failure`, the parse via tn-tabular's `mcp` feature.
                 tn_mcp_common::off_the_workers("parsing the workbook", move || {
-                    tn_tabular::parse(&bytes, TabularFormat::Xlsx, &parse_with)
-                        .map_err(ToolFailure::from)
+                    tn_tabular::parse_sheet(
+                        &bytes,
+                        TabularFormat::Xlsx,
+                        &parse_with,
+                        parse_sheet.as_deref(),
+                    )
+                    .map_err(ToolFailure::from)
                 })
                 .await
             })
@@ -393,6 +421,12 @@ impl EnvironnementMcpServer {
         let columns: Vec<String> = table.columns.iter().map(|c| clean.text(&c.name)).collect();
         let agency = clean.text(&workbook.agency);
         let sheet = clean.optional(table.sheet_name.as_deref());
+        let sheets: Vec<String> = table.sheet_names.iter().map(|s| clean.text(s)).collect();
+        caveats.extend(tn_tabular::mcp::other_sheets(
+            sheet.as_deref(),
+            &sheets,
+            wanted.is_some(),
+        ));
         // After every field, not before: `changed` is only the truth once the
         // last of them has been through.
         caveats.extend(text_caveats(&clean));
@@ -402,6 +436,7 @@ impl EnvironnementMcpServer {
                 InventoryTable {
                     agency,
                     sheet,
+                    sheets,
                     columns,
                     // Not cleaned: these are this crate's own inferred-type names,
                     // not anything the spreadsheet said.
@@ -516,6 +551,7 @@ impl EnvironnementMcpServer {
                 agency: id.key().to_owned(),
                 limit: None,
                 offset: None,
+                sheet: None,
             }))
             .await?
             .0;

@@ -1233,6 +1233,7 @@ impl CkanMcpServer {
             resource_id: id.key().to_owned(),
             limit: None,
             offset: None,
+            sheet: None,
         };
         let envelope =
             rows::read_tabular(client, profile, &self.parsed_files, &self.downloads, &args).await?;

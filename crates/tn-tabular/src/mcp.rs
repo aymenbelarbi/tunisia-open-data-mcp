@@ -174,11 +174,58 @@ pub fn cell_to_json(cell: &Cell, clean: &mut impl FnMut(&str) -> String) -> serd
     }
 }
 
+/// The caveat a workbook read without naming a sheet carries, when it has others (TOOL-05).
+///
+/// `read` is the sheet returned, `sheets` every sheet the workbook has (both already
+/// cleaned: they are the file's text), and `asked` whether the caller named one. A caller
+/// who named a sheet knows the workbook has sheets; one who did not was handed the first
+/// with rows, and is told what else there is. Whether the others have rows is not known
+/// without reading them, so it is not said.
+#[must_use]
+pub fn other_sheets(read: Option<&str>, sheets: &[String], asked: bool) -> Option<Caveat> {
+    if asked || sheets.len() < 2 {
+        return None;
+    }
+    let others: Vec<String> = sheets
+        .iter()
+        .filter(|s| Some(s.as_str()) != read)
+        .map(|s| format!("`{s}`"))
+        .collect();
+    Some(Caveat::PartialCoverage {
+        detail: format!(
+            "this workbook has {} sheets; this is `{}`, the first with rows. The others are \
+             {}. Pass `sheet` to read one.",
+            sheets.len(),
+            read.unwrap_or_default(),
+            others.join(", ")
+        ),
+    })
+}
+
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::expect_used, clippy::unwrap_used)]
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    #[test]
+    fn a_workbook_read_without_a_sheet_names_its_other_sheets() {
+        let sheets: Vec<String> = ["Notice", "2022", "2023"].map(String::from).to_vec();
+        let Some(Caveat::PartialCoverage { detail }) = other_sheets(Some("2022"), &sheets, false)
+        else {
+            panic!("three sheets, one read, none named: the others must be said");
+        };
+        assert!(
+            detail.contains("3 sheets") && detail.contains("`2022`"),
+            "{detail}"
+        );
+        assert!(detail.contains("`Notice`, `2023`"), "{detail}");
+        assert!(detail.contains("`sheet`"), "{detail}");
+        // A caller who named the sheet, or a file with one, is told nothing.
+        assert!(other_sheets(Some("2022"), &sheets, true).is_none());
+        assert!(other_sheets(Some("S"), &["S".to_owned()], false).is_none());
+        assert!(other_sheets(None, &[], false).is_none());
+    }
     use crate::format::TabularFormat;
 
     #[test]
@@ -238,6 +285,7 @@ mod tests {
             dropped_columns: false,
             header_confidence: HeaderConfidence::High,
             sheet_name: None,
+            sheet_names: Vec::new(),
         };
 
         let preview = IngestLimits::preview();

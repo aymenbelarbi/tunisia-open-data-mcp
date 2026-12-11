@@ -30,6 +30,25 @@ pub fn parse(
     format: TabularFormat,
     limits: &IngestLimits,
 ) -> Result<TabularTable, TabularError> {
+    parse_sheet(data, format, limits, None)
+}
+
+/// [`parse`], reading the named sheet of a workbook rather than the first with rows.
+///
+/// The name is matched exactly, then ignoring case and surrounding space. `None` reads the
+/// first sheet that has rows, as [`parse`] does. Either way the table lists every sheet
+/// the workbook has, in [`TabularTable::sheet_names`].
+///
+/// # Errors
+///
+/// See [`TabularError`]; [`TabularError::NoSuchSheet`] names the sheets there are when the
+/// one asked for is not among them, or when a sheet is asked of a CSV.
+pub fn parse_sheet(
+    data: &[u8],
+    format: TabularFormat,
+    limits: &IngestLimits,
+    sheet: Option<&str>,
+) -> Result<TabularTable, TabularError> {
     let len = data.len() as u64;
     if len > limits.max_input_bytes {
         return Err(TabularError::InputTooLarge {
@@ -42,9 +61,17 @@ pub fn parse(
         check_archive_safety(data, limits)?;
     }
 
-    match format {
-        TabularFormat::Xlsx | TabularFormat::Xls => parse_workbook(data, format, limits),
-        TabularFormat::Csv | TabularFormat::Tsv => parse_delimited(data, format, limits),
+    match (format, sheet) {
+        (TabularFormat::Xlsx | TabularFormat::Xls, _) => {
+            parse_workbook(data, format, limits, sheet)
+        }
+        (TabularFormat::Csv | TabularFormat::Tsv, None) => parse_delimited(data, format, limits),
+        (TabularFormat::Csv | TabularFormat::Tsv, Some(requested)) => {
+            Err(TabularError::NoSuchSheet {
+                requested: Some(requested.to_owned()),
+                available: Vec::new(),
+            })
+        }
     }
 }
 
@@ -204,14 +231,36 @@ impl StyleScan {
     }
 }
 
+/// The sheets to try, in order: all of them, or the one asked for.
+fn candidates(names: &[String], wanted: Option<&str>) -> Result<Vec<String>, TabularError> {
+    let Some(wanted) = wanted else {
+        return Ok(names.to_vec());
+    };
+    let folded = wanted.trim().to_lowercase();
+    names
+        .iter()
+        .find(|name| name.as_str() == wanted)
+        .or_else(|| {
+            names
+                .iter()
+                .find(|name| name.trim().to_lowercase() == folded)
+        })
+        .map(|name| vec![name.clone()])
+        .ok_or_else(|| TabularError::NoSuchSheet {
+            requested: Some(wanted.to_owned()),
+            available: names.to_vec(),
+        })
+}
+
 fn parse_workbook(
     data: &[u8],
     format: TabularFormat,
     limits: &IngestLimits,
+    wanted: Option<&str>,
 ) -> Result<TabularTable, TabularError> {
     let cursor = Cursor::new(data.to_vec());
 
-    let (sheet_name, rows, dropped_columns) = match format {
+    let (sheet_name, rows, dropped_columns, sheet_names) = match format {
         TabularFormat::Xls => {
             // `Xls` expands every sheet when it opens, before a row cap here can apply, and
             // calamine's own ceiling is 100 million cells. Passing `max_cells` down is the
@@ -230,25 +279,32 @@ fn parse_workbook(
                     detail: other.to_string(),
                 },
             })?;
-            read_first_sheet(&mut wb, format, limits)?
+            let names = wb.sheet_names().to_vec();
+            let (name, rows, dropped) = read_first_sheet(&mut wb, format, limits, wanted)?;
+            (name, rows, dropped, names)
         }
         _ => {
             let mut wb = calamine::Xlsx::new(cursor).map_err(|e| TabularError::Malformed {
                 format,
                 detail: e.to_string(),
             })?;
-            let sheet = read_first_xlsx_sheet(&mut wb, format, limits)?;
-            return build_table(
+            let names = wb.sheet_names().to_vec();
+            let sheet = read_first_xlsx_sheet(&mut wb, format, limits, wanted)?;
+            let mut table = build_table(
                 sheet.rows,
                 Some(sheet.name),
                 limits,
                 sheet.dropped_columns,
                 sheet.rows_cut,
-            );
+            )?;
+            table.sheet_names = names;
+            return Ok(table);
         }
     };
 
-    build_table(rows, Some(sheet_name), limits, dropped_columns, false)
+    let mut table = build_table(rows, Some(sheet_name), limits, dropped_columns, false)?;
+    table.sheet_names = sheet_names;
+    Ok(table)
 }
 
 /// Read the first sheet that actually contains rows.
@@ -282,16 +338,20 @@ fn read_first_sheet<R>(
     workbook: &mut R,
     format: TabularFormat,
     limits: &IngestLimits,
+    wanted: Option<&str>,
 ) -> Result<(String, Vec<Vec<Cell>>, bool), TabularError>
 where
     R: Reader<Cursor<Vec<u8>>>,
 {
     let names: Vec<String> = workbook.sheet_names().to_vec();
     if names.is_empty() {
-        return Err(TabularError::NoSuchSheet { requested: None });
+        return Err(TabularError::NoSuchSheet {
+            requested: wanted.map(str::to_owned),
+            available: Vec::new(),
+        });
     }
 
-    for name in names {
+    for name in candidates(&names, wanted)? {
         let Ok(range) = workbook.worksheet_range(&name) else {
             continue;
         };
@@ -319,10 +379,18 @@ where
         }
     }
 
-    Err(TabularError::Malformed {
+    Err(no_rows(format, wanted))
+}
+
+/// The failure when nothing read had rows: the one sheet asked for, or all of them.
+fn no_rows(format: TabularFormat, wanted: Option<&str>) -> TabularError {
+    TabularError::Malformed {
         format,
-        detail: "workbook contained no sheet with rows".to_owned(),
-    })
+        detail: match wanted {
+            Some(name) => format!("sheet `{name}` holds no rows"),
+            None => "workbook contained no sheet with rows".to_owned(),
+        },
+    }
 }
 
 /// One worksheet as read: its name, its rows, and what the caps left out.
@@ -354,15 +422,19 @@ fn read_first_xlsx_sheet(
     workbook: &mut calamine::Xlsx<Cursor<Vec<u8>>>,
     format: TabularFormat,
     limits: &IngestLimits,
+    wanted: Option<&str>,
 ) -> Result<SheetRead, TabularError> {
     let names: Vec<String> = workbook.sheet_names().to_vec();
     if names.is_empty() {
-        return Err(TabularError::NoSuchSheet { requested: None });
+        return Err(TabularError::NoSuchSheet {
+            requested: wanted.map(str::to_owned),
+            available: Vec::new(),
+        });
     }
     let max_columns = u32::try_from(limits.max_columns).unwrap_or(u32::MAX);
     let budget = u32::try_from(row_budget(limits)).unwrap_or(u32::MAX);
 
-    for name in names {
+    for name in candidates(&names, wanted)? {
         let Ok(mut reader) = workbook.worksheet_cells_reader(&name) else {
             continue;
         };
@@ -477,10 +549,7 @@ fn read_first_xlsx_sheet(
         });
     }
 
-    Err(TabularError::Malformed {
-        format,
-        detail: "workbook contained no sheet with rows".to_owned(),
-    })
+    Err(no_rows(format, wanted))
 }
 
 /// The bytes of text a cell keeps.
@@ -789,6 +858,8 @@ fn build_table(
         dropped_columns,
         header_confidence: confidence,
         sheet_name,
+        // Filled in by the workbook path, which is the only one that has sheets.
+        sheet_names: Vec::new(),
     })
 }
 

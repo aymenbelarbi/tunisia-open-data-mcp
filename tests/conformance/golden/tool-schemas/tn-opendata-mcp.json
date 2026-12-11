@@ -3106,6 +3106,13 @@
         "resource_id": {
           "description": "Resource UUID, from `get_dataset_metadata`.",
           "type": "string"
+        },
+        "sheet": {
+          "description": "Sheet to read, for a workbook, matched ignoring case. Omitted, the first sheet\nwith rows is read, and the result lists the others in `sheets`.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -3202,6 +3209,12 @@
                 "string",
                 "null"
               ]
+            },
+            "sheets": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             },
             "source_url": {
               "type": "string"

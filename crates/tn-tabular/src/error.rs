@@ -51,10 +51,12 @@ pub enum TabularError {
     },
 
     /// The workbook has no sheets, or the named sheet is absent.
-    #[error("no readable sheet found (looked for {requested:?})")]
+    #[error("{}", missing_sheet(.requested.as_deref(), .available))]
     NoSuchSheet {
         /// The sheet asked for, if any.
         requested: Option<String>,
+        /// Every sheet the file has, in order; empty for a file without sheets.
+        available: Vec<String>,
     },
 
     /// The file parsed but contained no rows at all.
@@ -136,4 +138,26 @@ pub enum TabularError {
         /// The byte budget.
         limit: u64,
     },
+}
+
+/// The sentence for [`TabularError::NoSuchSheet`]: what was asked for, and what there is.
+fn missing_sheet(requested: Option<&str>, available: &[String]) -> String {
+    /// Sheets named in the message; a workbook can hold hundreds.
+    const NAMED: usize = 30;
+    let listed = available
+        .iter()
+        .take(NAMED)
+        .map(|name| format!("`{name}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let more = available.len().saturating_sub(NAMED);
+    let has = match (available.len(), more) {
+        (0, _) => "it has no sheets".to_owned(),
+        (_, 0) => format!("its sheets are {listed}"),
+        (_, more) => format!("its sheets are {listed} and {more} more"),
+    };
+    match requested {
+        Some(name) => format!("no sheet named `{name}` in this file; {has}"),
+        None => format!("no readable sheet found; {has}"),
+    }
 }

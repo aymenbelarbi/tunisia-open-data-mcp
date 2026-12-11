@@ -93,6 +93,10 @@ pub struct ReadArgs {
     /// Rows to skip.
     #[serde(default)]
     pub offset: Option<u32>,
+    /// Sheet to read, for a workbook, matched ignoring case. Omitted, the first sheet
+    /// with rows is read, and the result lists the others in `sheets`.
+    #[serde(default)]
+    pub sheet: Option<String>,
 }
 
 /// What came back from a row query.
@@ -163,6 +167,10 @@ pub struct TabularResult {
     /// Sheet, for workbooks.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sheet: Option<String>,
+    /// Every sheet the workbook has, in order, the one read included. Pass one as
+    /// `sheet` to read it. Absent for a file without sheets.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sheets: Vec<String>,
     /// Columns with types inferred from the data, not from any declaration.
     pub columns: Vec<TabularColumn>,
     /// The row window requested.
@@ -395,7 +403,22 @@ pub async fn read_tabular(
         )
     })?;
 
-    let key = tn_mcp_common::cache_key(&format!("tabular-{resource_id}"))?;
+    // One entry per sheet read: the first sheet with rows under the resource's own key,
+    // as before, and a named sheet under a key of its own. The name is hashed rather than
+    // embedded, because a sheet name is the workbook's text and a key is a file name.
+    let sheet = args
+        .sheet
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    let key = tn_mcp_common::cache_key(&match &sheet {
+        None => format!("tabular-{resource_id}"),
+        Some(name) => format!(
+            "tabular-{resource_id}-sheet-{}",
+            tn_tabular::sheet_key(name)
+        ),
+    })?;
 
     // One binding, used to parse and then to report: `caveats` needs the cap
     // that was applied, and it cannot read it back off the table.
@@ -423,12 +446,14 @@ pub async fn read_tabular(
     //   download. This is the site that fetches whole spreadsheets, so it was
     //   the worst place in the family to be missing it.
     let downloads = Arc::clone(downloads);
+    let wanted = sheet.clone();
     tn_mcp_common::progress::phase("downloading and parsing the file");
     let table = cache
         .get_or_refresh(&key, || async move {
             let bytes = downloads.fetch(&fetch_from).await?;
             tn_mcp_common::off_the_workers("parsing the spreadsheet", move || {
-                tn_tabular::parse(&bytes, format, &parse_with).map_err(ToolFailure::from)
+                tn_tabular::parse_sheet(&bytes, format, &parse_with, wanted.as_deref())
+                    .map_err(ToolFailure::from)
             })
             .await
         })
@@ -461,7 +486,13 @@ pub async fn read_tabular(
     let returned = window.len();
     let next_offset = tn_mcp_common::next_offset(offset, returned, total);
 
-    let sheet = clean.optional(table.sheet_name.as_deref());
+    let read = clean.optional(table.sheet_name.as_deref());
+    let sheets: Vec<String> = table.sheet_names.iter().map(|s| clean.text(s)).collect();
+    caveats.extend(tn_tabular::mcp::other_sheets(
+        read.as_deref(),
+        &sheets,
+        sheet.is_some(),
+    ));
     let columns: Vec<TabularColumn> = table
         .columns
         .iter()
@@ -478,7 +509,8 @@ pub async fn read_tabular(
         portal: profile.id,
         resource_id: resource_id.to_owned(),
         format: format.to_string(),
-        sheet,
+        sheet: read,
+        sheets,
         columns,
         rows: window,
         returned,

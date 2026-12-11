@@ -49,6 +49,7 @@ async fn a_harvested_file_fetched_over_plain_http_carries_the_caveat() {
             resource_id: HARVESTED_XLSX.to_owned(),
             limit: Some(1),
             offset: None,
+            sheet: None,
         },
     )
     .await

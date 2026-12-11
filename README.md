@@ -828,7 +828,7 @@ is refused, like any argument a tool does not declare.
 | `get_dataset_metadata` | One dataset's full metadata: every resource with format, size, queryability, and an `access` sentence naming the tool to use next. Accepts slug or UUID. | **`dataset`** (required), `portal` |
 | `get_resource_schema` | A resource's columns. Real field list for DataStore resources; for plain files it says so and names the tool that can read them. | **`resource_id`** (required), `portal` |
 | `query_tabular_dataset` | Rows from a DataStore-backed resource: exact-match filters, full-text search, field selection, sorting, paging. If the resource is not in the DataStore it returns a **successful** result saying so with the download URL — not an error. | **`resource_id`**, `filters` (`{"col": value}`, a string, number or boolean; `null` is refused), `query`, `fields`, `sort`, `limit` (1–500, default 50), `offset`, `portal` |
-| `read_tabular_resource` | Downloads and parses the file: XLSX, XLS, CSV. Types inferred from data. Unknown formats are refused rather than guessed at. | **`resource_id`**, `limit` (1–500, default 50), `offset`, `portal` |
+| `read_tabular_resource` | Downloads and parses the file: XLSX, XLS, CSV. Types inferred from data. A workbook's result lists every sheet in `sheets`, and says so when it read only the first with rows. PDFs go to `read_pdf_resource`; other formats are refused rather than guessed at. | **`resource_id`**, `sheet`, `limit` (1–500, default 50), `offset`, `portal` |
 | `read_pdf_resource` | Extracts a PDF's text, page by page. A scanned-image PDF is **refused with a reason**, never returned empty — there is no text in it to find. A PDF built to exhaust memory or send the parser into a loop is refused before it is parsed. | **`resource_id`**, `pages` (1–50, default 10), `portal` |
 | `find_cultural_sites` | Museums, classified monuments, archaeological sites and regional libraries, by name or near a point. Reads **five pinned resources — 1,452 rows** — rather than making you search. | `query`, `near_latitude`, `near_longitude`, `within_km` (default 25), `limit` (1–200, default 50) |
 | `find_cultural_events` | Festivals, with venue and category where recorded. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names its source dataset. | same as above |
@@ -908,7 +908,7 @@ branches. A name does not identify an indicator; the key does. Always
 | Tool | What it does | Arguments |
 |---|---|---|
 | `list_environment_inventories` | The seven agency inventories (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Returns an **error** rather than an empty list if the ministry's page changes shape — zero workbooks means the HTML changed, not that agencies withdrew data. | *(none)* |
-| `read_environment_inventory` | Parses one agency's spreadsheet into typed rows. | **`agency`** (e.g. `ANPE`), `limit` (1–500, default 50), `offset` |
+| `read_environment_inventory` | Parses one agency's spreadsheet into typed rows, listing every sheet it has. | **`agency`** (e.g. `ANPE`), `sheet`, `limit` (1–500, default 50), `offset` |
 
 **Plus `search` and `fetch`**, described [above](#search-and-fetch--the-generic-pair) — the generic pair every server offers for clients that can call nothing else.
 

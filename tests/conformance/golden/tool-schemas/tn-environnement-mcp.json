@@ -232,6 +232,13 @@
             "integer",
             "null"
           ]
+        },
+        "sheet": {
+          "description": "Sheet to read, matched ignoring case. Omitted, the first sheet with rows is read,\nand the result lists the others in `sheets`.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -307,6 +314,12 @@
                 "string",
                 "null"
               ]
+            },
+            "sheets": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             },
             "total_rows": {
               "format": "uint",

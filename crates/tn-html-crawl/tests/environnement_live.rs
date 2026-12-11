@@ -244,6 +244,7 @@ async fn every_listed_inventory_parses_into_named_columns() {
             agency: workbook.agency.clone(),
             limit: Some(5),
             offset: None,
+            sheet: None,
         };
         match server.read_environment_inventory(Parameters(args)).await {
             Ok(json) => {
@@ -324,6 +325,7 @@ async fn an_unknown_agency_is_refused_by_name_rather_than_returning_someone_else
         agency: "NOT-AN-AGENCY".to_owned(),
         limit: Some(1),
         offset: None,
+        sheet: None,
     };
     let Err(error) = server.read_environment_inventory(Parameters(args)).await else {
         panic!("an unknown agency must not return another agency's inventory");
@@ -360,6 +362,7 @@ async fn paging_moves_the_window_instead_of_repeating_it() {
                 agency: agency.to_owned(),
                 limit: Some(3),
                 offset: Some(offset),
+                sheet: None,
             }))
             .await
             .ok()
