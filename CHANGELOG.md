@@ -50,6 +50,34 @@ error from all four servers at every revision. Each fails with its fix reverted.
   `tn_mcp_common::tool_list`, `advertised` and `discovery` in the new `surface.rs`, so what
   a client is told about caching is decided in one file.
 
+### Changed — an argument a tool does not take is refused by name (TOOL-08, MCP-23, MCP-22, M11)
+
+- **Undeclared arguments are refused**, before the tool runs, with the stray names and
+  the arguments the tool does take. `{"organisation": "x"}`, `{"limt": 3}` and `{"lang":
+  "fr"}` on a tool that takes none were dropped silently, and the answer came back as if
+  they had been honoured. Every input schema now says `additionalProperties: false`, set
+  once in `portable`, and `dispatch` enforces it — one place, so a new tool cannot be
+  without it, and the three tools that take no arguments are covered too.
+  `client_simulation.rs`'s `an_argument_the_tool_does_not_take_is_refused_by_name` runs on
+  all four servers at every revision.
+- **rmcp's refusal of arguments it cannot read is reshaped** into the family's
+  `invalid_arguments` failure, keeping rmcp's words and adding the arguments the tool
+  takes, so every failure a model reads has the documented shape. The log now says
+  `invalid_arguments` where it said `unstructured`.
+- **Input schemas lose what no client can use**: 29 `format`s that are Rust's names
+  (`uint32`, `double`) rather than JSON Schema's, and 71 `"default": null`.
+  `client_portability.rs`'s `every_input_schema_is_closed_and_uses_only_standard_keywords`.
+- **An unknown tool is `-32602`**, as rmcp and the specification's example answer it, not
+  `-32600` (MCP-22).
+- **Methods no server advertises are pinned as not found** (`-32601`): resources,
+  resource templates and prompts, on every server at every revision (MCP-19). rmcp 3.11
+  fixed the behaviour; nothing checked it.
+- `client_portability.rs` said nineteen unions were left in output schemas; there are 31,
+  and `every_output_union_is_one_we_chose` now names each (MCP-21).
+
+**Compatibility.** A call that sent an undeclared argument now fails where it used to
+succeed. No release carried the old behaviour; see `COMPATIBILITY.md`.
+
 ### Added — the whole tool surface is pinned, not just its names (CODE-18, M11)
 
 `tests/conformance/golden/tool-schemas/<server>.json` holds every tool as served —

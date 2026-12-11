@@ -699,7 +699,10 @@ hide. Its text is one JSON object:
 An argument the tool refuses — an ambiguous weather-station name, one coordinate without
 the other, a web address where a `fetch` id belongs — is an `invalid_arguments` failure
 of this kind, with the candidates or the remedy in `suggestion`, so the model can correct
-the call. The same object is under the result's `_meta`, at `tn-gov-data/error`, for code
+the call. So is an argument the tool does not take at all, a misspelling or one the model
+invented: it is refused by name before anything runs, and `suggestion` lists the
+arguments the tool does take. It used to be dropped silently, and the answer came back as
+if it had not been asked. The same object is under the result's `_meta`, at `tn-gov-data/error`, for code
 that wants fields. It is never put in `structuredContent`: every tool declares an output
 schema for its answers, and some clients check an error against that schema and replace
 it with their own complaint.

@@ -35,7 +35,24 @@
 //! measures. A budget is not a measurement, it is a limit, and a limit that
 //! politely declines to apply is not a limit. The rule that remains is
 //! narrower and still holds — **nothing here converts one kind of failure into
-//! another.** Errors pass through untouched.
+//! another.** A protocol error stays one, and a tool error stays one.
+//!
+//! # Why arguments are checked here
+//!
+//! Every input schema declares `additionalProperties: false` (see `portable`), and
+//! this is where it is made true: an argument the tool does not take is refused
+//! before the tool runs, naming it and the arguments the tool does take (TOOL-08).
+//! Until then `{"organisation": "x"}` and `{"limt": 3}` were dropped by `serde`
+//! without a word, and the answer came back as if the filter had been applied. Here
+//! rather than as `deny_unknown_fields` on twenty-seven argument structs because a
+//! twenty-eighth would not have it, and because the three tools that take no
+//! arguments have no struct to put it on.
+//!
+//! rmcp's own refusal of arguments it cannot deserialise — "invalid type: integer
+//! `2019`, expected a string" — is a tool error in its own words. It is reshaped
+//! into this family's `invalid_arguments` failure, with the same message, so every
+//! failure a model reads has the one shape the README documents. Reshaped, not
+//! reclassified: it was a tool error and it still is.
 //!
 //! # Why a panic is caught here
 //!
@@ -183,7 +200,11 @@ where
     // Asked *before* dispatch, and used to keep unrecognised names out of the
     // metrics map — see `Metrics::record_call`. A caller looping over random
     // tool names would otherwise grow it without bound.
-    let known = router.get(&tool).is_some();
+    let declared = router.get(&tool);
+    let known = declared.is_some();
+    let accepted = declared.map(accepted_arguments).unwrap_or_default();
+    let refused =
+        declared.and_then(|_| unknown_arguments(&tool, &accepted, context.arguments.as_ref()));
 
     let call = CallId::next();
     let span = tool_call_span(server, &tool, call);
@@ -210,33 +231,39 @@ where
     let too_late = tokio::time::sleep(deadline);
     let mut too_late = std::pin::pin!(too_late);
     let mut withdrawn = false;
-    let result = loop {
-        tokio::select! {
-            // A client that has said it no longer wants the answer is not made to
-            // wait for it, and neither is anything the call was doing.
-            biased;
-            () = cancelled.cancelled() => {
-                withdrawn = true;
-                // rmcp sends nothing for a cancelled request, so this answer goes nowhere;
-                // it exists only to give the handler something to return.
-                break Err(ErrorData::internal_error(
-                    format!("the call to `{tool}` was cancelled"),
-                    None,
-                ));
-            }
-            () = &mut too_late => break too_slow(&tool, deadline),
-            caught = &mut call => {
-                break caught.unwrap_or_else(|payload| panicked(&tool, payload.as_ref(), &span));
-            }
-            // Never ready without a progress token. Sent here, with nothing else polled,
-            // so a notification is written before the call's answer can be.
-            () = progress::Heartbeat::due(&mut heartbeat) => {
-                if let Some(beat) = heartbeat.as_mut() {
-                    beat.send().await;
+    let result = if let Some(refused) = refused {
+        // The tool never runs: `call` is dropped unpolled.
+        refused.into_tool_response()
+    } else {
+        loop {
+            tokio::select! {
+                // A client that has said it no longer wants the answer is not made to
+                // wait for it, and neither is anything the call was doing.
+                biased;
+                () = cancelled.cancelled() => {
+                    withdrawn = true;
+                    // rmcp sends nothing for a cancelled request, so this answer goes nowhere;
+                    // it exists only to give the handler something to return.
+                    break Err(ErrorData::internal_error(
+                        format!("the call to `{tool}` was cancelled"),
+                        None,
+                    ));
+                }
+                () = &mut too_late => break too_slow(&tool, deadline),
+                caught = &mut call => {
+                    break caught.unwrap_or_else(|payload| panicked(&tool, payload.as_ref(), &span));
+                }
+                // Never ready without a progress token. Sent here, with nothing else polled,
+                // so a notification is written before the call's answer can be.
+                () = progress::Heartbeat::due(&mut heartbeat) => {
+                    if let Some(beat) = heartbeat.as_mut() {
+                        beat.send().await;
+                    }
                 }
             }
         }
     };
+    let result = in_family_shape(result, &tool, &accepted);
     // Before the outcome is classified, so a refused oversize result is counted
     // as the tool error it becomes rather than as the success it was.
     let result = within_budget(result, &tool, &Budget::default());
@@ -298,7 +325,8 @@ const REASON_CHARS: usize = 300;
 /// A tool error without the family's structured payload is reported as
 /// `unstructured`, with its text as the reason. rmcp 3.12 answers arguments it
 /// cannot deserialise that way — "failed to deserialize parameters: unknown
-/// variant …" — before any tool of ours runs.
+/// variant …" — before any tool of ours runs, but [`in_family_shape`] reshapes that
+/// one before it gets here; `unstructured` is for whatever else a future SDK says.
 fn described(result: &Result<CallToolResponse, ErrorData>) -> (String, String) {
     let (kind, reason) = match result {
         Err(error) => (
@@ -338,6 +366,111 @@ fn clipped(text: &str, limit: usize) -> String {
 }
 
 /// The answer to a tool call that outran the deadline: a tool error the model can read.
+/// The arguments a tool declares, in its schema's order.
+fn accepted_arguments(tool: &rmcp::model::Tool) -> Vec<String> {
+    tool.input_schema
+        .get("properties")
+        .and_then(serde_json::Value::as_object)
+        .map(|properties| properties.keys().cloned().collect())
+        .unwrap_or_default()
+}
+
+/// How many refused names a failure quotes, and how much of each.
+///
+/// The names are the caller's own words, so they are echoed — that is the point — but
+/// a model looping on a hallucinated argument list should not be able to make the
+/// refusal the longest thing in its context.
+const QUOTED_NAMES: usize = 5;
+const QUOTED_NAME_CHARS: usize = 64;
+
+/// "It takes `a`, `b` and `c`", or that it takes none.
+fn takes(accepted: &[String]) -> String {
+    match accepted {
+        [] => "It takes no arguments: call it with `{}`.".to_owned(),
+        [only] => format!("It takes one argument, `{only}`."),
+        _ => format!(
+            "It takes {}.",
+            accepted
+                .iter()
+                .map(|name| format!("`{name}`"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    }
+}
+
+/// A refusal of every argument `tool` does not declare, or `None` when there is none.
+fn unknown_arguments(
+    tool: &str,
+    accepted: &[String],
+    arguments: Option<&rmcp::model::JsonObject>,
+) -> Option<crate::ToolFailure> {
+    let unknown: Vec<&String> = arguments?
+        .keys()
+        .filter(|name| !accepted.contains(name))
+        .collect();
+    if unknown.is_empty() {
+        return None;
+    }
+    let quoted: Vec<String> = unknown
+        .iter()
+        .take(QUOTED_NAMES)
+        .map(|name| {
+            format!(
+                "`{}`",
+                name.chars().take(QUOTED_NAME_CHARS).collect::<String>()
+            )
+        })
+        .collect();
+    let more = unknown.len().saturating_sub(QUOTED_NAMES);
+    let listed = if more == 0 {
+        quoted.join(", ")
+    } else {
+        format!("{} and {more} more", quoted.join(", "))
+    };
+    Some(
+        crate::ToolFailure::invalid_arguments(format!(
+            "`{tool}` does not take {listed}; nothing was run. An argument it does not \
+             declare would otherwise be ignored, and the answer would not reflect it."
+        ))
+        .suggesting(takes(accepted)),
+    )
+}
+
+/// rmcp's words, before any tool runs, for arguments it could not deserialise.
+const RMCP_DESERIALIZE_PREFIX: &str = "failed to deserialize parameters:";
+
+/// rmcp's refusal of arguments it could not read, in the family's failure shape.
+///
+/// Only that one refusal is touched: a tool error that is not rmcp's deserialisation
+/// message, or that already carries the family's fields, passes through unchanged.
+fn in_family_shape(
+    result: Result<CallToolResponse, ErrorData>,
+    tool: &str,
+    accepted: &[String],
+) -> Result<CallToolResponse, ErrorData> {
+    let Ok(CallToolResponse::Complete(complete)) = &result else {
+        return result;
+    };
+    if complete.is_error != Some(true) || crate::error::failure_payload(complete).is_some() {
+        return result;
+    }
+    let Some(reason) = complete
+        .content
+        .iter()
+        .find_map(|block| block.as_text())
+        .and_then(|text| text.text.strip_prefix(RMCP_DESERIALIZE_PREFIX))
+        .map(str::trim)
+    else {
+        return result;
+    };
+    crate::ToolFailure::invalid_arguments(format!(
+        "`{tool}` could not read its arguments: {reason}"
+    ))
+    .suggesting(takes(accepted))
+    .into_tool_response()
+}
+
 fn too_slow(tool: &str, deadline: Duration) -> Result<CallToolResponse, ErrorData> {
     ToolFailure::new(
         ToolErrorKind::PortalUnavailable,
@@ -515,6 +648,118 @@ mod tests {
     use rmcp::model::CallToolResult;
 
     use super::*;
+
+    fn object(pairs: &[(&str, serde_json::Value)]) -> rmcp::model::JsonObject {
+        pairs
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), v.clone()))
+            .collect()
+    }
+
+    fn names(list: &[&str]) -> Vec<String> {
+        list.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    #[test]
+    fn an_argument_the_tool_does_not_declare_is_refused_by_name() {
+        let accepted = names(&["portal", "query", "limit"]);
+        let sent = object(&[("query", "eau".into()), ("organisation", "x".into())]);
+        let failure = unknown_arguments("search_tunisian_open_data", &accepted, Some(&sent))
+            .expect("refused");
+        assert_eq!(failure.kind(), ToolErrorKind::InvalidArguments);
+        assert!(
+            failure.message().contains("`organisation`"),
+            "{}",
+            failure.message()
+        );
+        assert!(
+            !failure.message().contains("`query`"),
+            "a declared argument is not blamed: {}",
+            failure.message()
+        );
+        let suggestion = failure.suggestion().unwrap_or_default();
+        assert!(
+            suggestion.contains("`portal`, `query`, `limit`"),
+            "{suggestion}"
+        );
+    }
+
+    #[test]
+    fn declared_arguments_and_none_at_all_pass() {
+        let accepted = names(&["portal"]);
+        assert!(unknown_arguments("t", &accepted, None).is_none());
+        assert!(unknown_arguments("t", &accepted, Some(&object(&[]))).is_none());
+        assert!(
+            unknown_arguments(
+                "t",
+                &accepted,
+                Some(&object(&[("portal", "agridata".into())]))
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn a_tool_with_no_arguments_says_so() {
+        let failure = unknown_arguments("list_portals", &[], Some(&object(&[("x", 1.into())])))
+            .expect("refused");
+        assert!(
+            failure
+                .suggestion()
+                .unwrap_or_default()
+                .contains("takes no arguments"),
+            "{failure:?}"
+        );
+    }
+
+    #[test]
+    fn a_flood_of_invented_names_is_quoted_briefly() {
+        let long = "n".repeat(10_000);
+        let mut sent = rmcp::model::JsonObject::new();
+        for i in 0..50 {
+            sent.insert(format!("{long}{i}"), serde_json::Value::Null);
+        }
+        let failure = unknown_arguments("t", &[], Some(&sent)).expect("refused");
+        assert!(
+            failure.message().len() < 1_000,
+            "{}",
+            failure.message().len()
+        );
+        assert!(
+            failure.message().contains("and 45 more"),
+            "{}",
+            failure.message()
+        );
+    }
+
+    #[test]
+    fn rmcps_deserialisation_refusal_is_reshaped_and_nothing_else_is() {
+        let rmcp_said = Ok(CallToolResponse::Complete(CallToolResult::error(vec![
+            rmcp::model::ContentBlock::text(
+                "failed to deserialize parameters: invalid type: integer `2019`, expected a string",
+            ),
+        ])));
+        let reshaped = in_family_shape(rmcp_said, "query_tabular_dataset", &names(&["filters"]));
+        let Ok(CallToolResponse::Complete(result)) = &reshaped else {
+            panic!("still a tool error")
+        };
+        let payload = crate::error::failure_payload(result).expect("the family's fields");
+        assert_eq!(payload["error"], "invalid_arguments");
+        assert!(
+            payload["message"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("invalid type: integer `2019`, expected a string"),
+            "rmcp's words are kept: {payload:?}"
+        );
+
+        // Any other unstructured tool error, a success, or a protocol error: untouched.
+        let other = CallToolResult::error(vec![rmcp::model::ContentBlock::text("something")]);
+        let kept = in_family_shape(Ok(CallToolResponse::Complete(other.clone())), "t", &[]);
+        assert!(matches!(kept, Ok(CallToolResponse::Complete(r)) if r == other));
+        let protocol = in_family_shape(Err(ErrorData::internal_error("x", None)), "t", &[]);
+        assert!(protocol.is_err());
+    }
 
     #[test]
     fn a_failure_is_described_by_its_kind_and_its_reason() {

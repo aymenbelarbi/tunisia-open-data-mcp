@@ -585,7 +585,14 @@ async fn an_unknown_tool_is_a_protocol_error_folded_into_one_bucket() {
 
     for tool in ["no_such_tool", "also_missing", "../../etc/passwd"] {
         let outcome = client.call_tool(CallToolRequestParams::new(tool)).await;
-        assert!(outcome.is_err(), "{tool} should not dispatch");
+        match outcome {
+            Err(rmcp::ServiceError::McpError(error)) => assert_eq!(
+                error.code,
+                rmcp::model::ErrorCode::INVALID_PARAMS,
+                "{tool}: an unknown tool is -32602, as the specification's example has it"
+            ),
+            other => panic!("{tool} should be refused as a protocol error: {other:?}"),
+        }
     }
 
     let snapshot = metrics.snapshot();
@@ -771,9 +778,11 @@ async fn a_failed_call_is_logged_with_its_kind_and_reason() {
 }
 
 #[tokio::test]
-async fn a_failure_without_the_family_payload_is_still_logged_with_its_text() {
+async fn rmcps_refusal_of_unreadable_arguments_arrives_in_the_family_shape() {
     // rmcp answers arguments it cannot deserialise before any tool of ours runs,
-    // as a tool error with plain text. The log says so rather than going blank.
+    // as a tool error in its own words. Dispatch reshapes it into this family's
+    // `invalid_arguments`, keeping those words, so the model reads one shape of
+    // failure and the log names the kind rather than `unstructured`.
     let metrics = Arc::new(Metrics::new());
     let ((), log) = logged(async {
         let client = connect(Arc::clone(&metrics)).await;
@@ -784,12 +793,25 @@ async fn a_failure_without_the_family_payload_is_still_logged_with_its_text() {
             .await
             .expect("a tool error");
         assert_eq!(result.is_error, Some(true));
+        let payload = tn_mcp_common::failure_payload(&result).expect("the family's fields");
+        assert_eq!(
+            payload.get("error").and_then(serde_json::Value::as_str),
+            Some("invalid_arguments")
+        );
+        let suggestion = payload
+            .get("suggestion")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default();
+        assert!(
+            suggestion.contains("`portal`") && suggestion.contains("`dataset`"),
+            "the refusal lists what the tool takes: {suggestion}"
+        );
         client.cancel().await.ok();
     })
     .await;
 
     let failure = failure_line(&log);
-    assert_eq!(logged_field(&failure, "kind"), "unstructured");
+    assert_eq!(logged_field(&failure, "kind"), "invalid_arguments");
     assert!(
         logged_field(&failure, "reason").contains("unknown variant `datagovtn`"),
         "{failure}"

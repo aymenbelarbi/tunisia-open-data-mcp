@@ -66,9 +66,63 @@ use serde_json::{Map, Value};
 /// chokes on `$ref` chokes on it in either position.
 #[must_use]
 pub fn portable(mut tool: Tool) -> Tool {
-    tool.input_schema = Arc::new(flatten(&tool.input_schema));
+    let mut input = flatten(&tool.input_schema);
+    tidy_input(&mut input);
+    tool.input_schema = Arc::new(input);
     tool.output_schema = tool.output_schema.map(|schema| Arc::new(flatten(&schema)));
     tool
+}
+
+/// The formats JSON Schema defines that an argument here can carry.
+///
+/// `schemars` writes `uint32` and `double`, which are Rust's names, not JSON Schema's:
+/// a validator ignores them at best, and a strict function-calling translator may
+/// refuse the argument. The range they imply is already in `minimum`.
+const STANDARD_FORMATS: &[&str] = &["date", "date-time", "uri", "email"];
+
+/// What an input schema says beyond its shape, made true and portable (MCP-23, TOOL-08).
+///
+/// - **No argument the tool does not declare.** The root gets
+///   `additionalProperties: false`, which `dispatch` enforces: a misspelt or invented
+///   argument — `organisation`, `lang`, `page` — used to be dropped without a word,
+///   and the call answered as if it had not been sent.
+/// - **No `"default": null`.** `schemars` writes it on every optional argument, which
+///   tells a client nothing it did not know from `"type": [..., "null"]` and costs
+///   seventy-one keys across the family. A real default is kept.
+/// - **No non-standard `format`**: see [`STANDARD_FORMATS`].
+///
+/// Input only. An output schema describes what this server sends, which no client
+/// validates its own arguments against, and is left as `schemars` wrote it.
+fn tidy_input(root: &mut Map<String, Value>) {
+    root.entry("additionalProperties".to_owned())
+        .or_insert(Value::Bool(false));
+    tidy_node(root);
+}
+
+fn tidy_node(object: &mut Map<String, Value>) {
+    if object.get("default").is_some_and(Value::is_null) {
+        object.remove("default");
+    }
+    if object
+        .get("format")
+        .and_then(Value::as_str)
+        .is_some_and(|format| !STANDARD_FORMATS.contains(&format))
+    {
+        object.remove("format");
+    }
+    for value in object.values_mut() {
+        match value {
+            Value::Object(inner) => tidy_node(inner),
+            Value::Array(items) => {
+                for item in items {
+                    if let Value::Object(inner) = item {
+                        tidy_node(inner);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Inline the definitions, then simplify what inlining exposed.
@@ -401,6 +455,62 @@ mod tests {
             "a reference this pass cannot follow is one a client cannot either; \
              dropping it would advertise an argument with no constraints at all"
         );
+    }
+
+    /// An input schema declares every argument and nothing a client cannot read.
+    #[test]
+    fn an_input_schema_is_closed_and_free_of_rust_formats_and_null_defaults() {
+        let schema = json!({
+            "type": "object",
+            "properties": {
+                "limit": {"type": ["integer", "null"], "format": "uint32", "minimum": 0,
+                          "default": null},
+                "near": {"type": ["number", "null"], "format": "double", "default": null},
+                "since": {"type": "string", "format": "date"},
+                "rows": {"type": "integer", "default": 50},
+                "filters": {"type": "object", "additionalProperties": {"type": "string"}}
+            }
+        });
+        let tool = portable(Tool::new(
+            "t",
+            "d",
+            Arc::new(schema.as_object().expect("an object").clone()),
+        ));
+        let input = Value::Object((*tool.input_schema).clone());
+        assert_eq!(input["additionalProperties"], json!(false));
+        assert!(input["properties"]["limit"].get("format").is_none());
+        assert!(input["properties"]["limit"].get("default").is_none());
+        assert_eq!(
+            input["properties"]["limit"]["minimum"],
+            json!(0),
+            "the range stays"
+        );
+        assert!(input["properties"]["near"].get("format").is_none());
+        assert_eq!(input["properties"]["since"]["format"], json!("date"));
+        assert_eq!(
+            input["properties"]["rows"]["default"],
+            json!(50),
+            "a real default stays"
+        );
+        assert_eq!(
+            input["properties"]["filters"]["additionalProperties"],
+            json!({"type": "string"}),
+            "only the root is closed; a map argument keeps its value schema"
+        );
+    }
+
+    /// An output schema is described, not tidied.
+    #[test]
+    fn an_output_schema_keeps_what_schemars_wrote() {
+        let schema = json!({
+            "type": "object",
+            "properties": {"n": {"type": "integer", "format": "uint32", "default": null}}
+        });
+        let object = schema.as_object().expect("an object").clone();
+        let mut tool = Tool::new("t", "d", Arc::new(object.clone()));
+        tool.output_schema = Some(Arc::new(object.clone()));
+        let tool = portable(tool);
+        assert_eq!(*tool.output_schema.expect("kept"), object);
     }
 
     /// Applied to both schemas a tool carries.

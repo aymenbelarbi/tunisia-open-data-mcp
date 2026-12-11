@@ -9,6 +9,7 @@
     "description": "Read one document returned by `search`. Takes an `id` from a `search` result, copied exactly. Ids are opaque and encode which portal the document is on; one that was guessed rather than copied is refused rather than resolved against the wrong portal.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "id": {
           "description": "An `id` from a `search` result, copied exactly.",
@@ -91,11 +92,10 @@
     "description": "Find the agriculture portal's queryable tables on agricultural cooperatives — SMSA, Sociétés Mutuelles de Services Agricoles — returning each table's real columns and row count so you can read the right one with query_tabular_dataset. Searches the word the portal actually uses: `cooperative` finds one dataset where the subject has sixteen, because they are titled `mutuelle`. Coverage is regional rather than national: 13 of Tunisia's 24 governorates publish a cooperative dataset and the rest publish none, and the tables actually returned are a smaller subset again — only those keyed by a period and an area — so a total summed across them is not a national figure and not even a figure for all thirteen. The result states this in a caveat and names the producing organisation on every table, which is the only coverage the payload itself can evidence. Like the crop and water tools it returns tables rather than figures, because the subject's queryable resources share no schema.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "limit": {
-          "default": null,
           "description": "How many tables to describe, 1–25. Defaults to 10.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -103,7 +103,6 @@
           ]
         },
         "query": {
-          "default": null,
           "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\".",
           "type": [
             "string",
@@ -404,11 +403,10 @@
     "description": "Find the agriculture portal's queryable tables on crop, livestock and fisheries output, returning each table's real columns and row count so you can read the right one with query_tabular_dataset. It returns tables, not figures: a survey found 309 distinct schemas across 360 resources, with the crop and the unit written into column names rather than a shared vocabulary, so no normalised production record can be built without inventing one. Only tables keyed by a period and an area are offered.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "limit": {
-          "default": null,
           "description": "How many tables to describe, 1–25. Defaults to 10.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -416,7 +414,6 @@
           ]
         },
         "query": {
-          "default": null,
           "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\".",
           "type": [
             "string",
@@ -717,11 +714,10 @@
     "description": "Find Tunisian festivals by name or near a point, with coordinates, venue and category where the portal records them. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names the dataset it came from, because these cover different years and regions. Use find_cultural_sites for museums and monuments.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "limit": {
-          "default": null,
           "description": "How many results to return, 1–200. Defaults to 50.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -729,25 +725,20 @@
           ]
         },
         "near_latitude": {
-          "default": null,
           "description": "Latitude of a point to search near, in decimal degrees.\n\nBoth `near_latitude` and `near_longitude` must be given, or neither.",
-          "format": "double",
           "type": [
             "number",
             "null"
           ]
         },
         "near_longitude": {
-          "default": null,
           "description": "Longitude of a point to search near, in decimal degrees.",
-          "format": "double",
           "type": [
             "number",
             "null"
           ]
         },
         "query": {
-          "default": null,
           "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored.",
           "type": [
             "string",
@@ -755,9 +746,7 @@
           ]
         },
         "within_km": {
-          "default": null,
           "description": "How far from that point to look, in kilometres. Defaults to 25.",
-          "format": "double",
           "type": [
             "number",
             "null"
@@ -1036,11 +1025,10 @@
     "description": "Find Tunisian museums, classified monuments, archaeological sites and regional libraries by name or near a point, with coordinates. Reads five pinned resources on the culture portal — 1,452 rows — rather than returning datasets to search yourself. Use find_cultural_events for festivals, which are dated rather than permanent.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "limit": {
-          "default": null,
           "description": "How many results to return, 1–200. Defaults to 50.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -1048,25 +1036,20 @@
           ]
         },
         "near_latitude": {
-          "default": null,
           "description": "Latitude of a point to search near, in decimal degrees.\n\nBoth `near_latitude` and `near_longitude` must be given, or neither.",
-          "format": "double",
           "type": [
             "number",
             "null"
           ]
         },
         "near_longitude": {
-          "default": null,
           "description": "Longitude of a point to search near, in decimal degrees.",
-          "format": "double",
           "type": [
             "number",
             "null"
           ]
         },
         "query": {
-          "default": null,
           "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored.",
           "type": [
             "string",
@@ -1074,9 +1057,7 @@
           ]
         },
         "within_km": {
-          "default": null,
           "description": "How far from that point to look, in kilometres. Defaults to 25.",
-          "format": "double",
           "type": [
             "number",
             "null"
@@ -1355,9 +1336,9 @@
     "description": "Search Tunisia's collective-taxi (louage) lines by text or governorate. Each line comes back as the portal's own free-text description, verbatim — mostly Arabic script, French on some governorates — so search in the language the file uses. There are no origin, destination or line-id fields to filter on: every resource in the dataset consumed its header row into its column name, so one free-text blob per row is all that exists, and splitting it would invent structure that cannot be checked against the source.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "governorate": {
-          "default": null,
           "description": "Governorate to restrict to, e.g. `Sfax`. Substring, case-insensitive.\n\nTaken from the resource title, not from the rows: the data itself does\nnot name its governorate.",
           "type": [
             "string",
@@ -1365,9 +1346,7 @@
           ]
         },
         "limit": {
-          "default": null,
           "description": "How many lines to return, 1–200. Defaults to 50.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -1375,7 +1354,6 @@
           ]
         },
         "query": {
-          "default": null,
           "description": "Substring to match against the line description, case- and\naccent-insensitively.\n\nMatched against the portal's text as sent. That text is Arabic script on\nmost governorates and French on some, so a Latin query will not find an\nArabic-only line and vice versa — search in the language the file uses.",
           "type": [
             "string",
@@ -1629,11 +1607,10 @@
     "description": "Find Tunisian bus, metro and rail stops by name or near a point, with coordinates. Reads five pinned resources on the transport portal — 10,902 stops covering the national reference, the TRANSTU network in Tunis, the metro and two GTFS station files. Each row names the dataset it came from, because the resources overlap and disagree.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "limit": {
-          "default": null,
           "description": "How many results to return, 1–200. Defaults to 50.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -1641,25 +1618,20 @@
           ]
         },
         "near_latitude": {
-          "default": null,
           "description": "Latitude of a point to search near, in decimal degrees.\n\nBoth `near_latitude` and `near_longitude` must be given, or neither.",
-          "format": "double",
           "type": [
             "number",
             "null"
           ]
         },
         "near_longitude": {
-          "default": null,
           "description": "Longitude of a point to search near, in decimal degrees.",
-          "format": "double",
           "type": [
             "number",
             "null"
           ]
         },
         "query": {
-          "default": null,
           "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored.",
           "type": [
             "string",
@@ -1667,9 +1639,7 @@
           ]
         },
         "within_km": {
-          "default": null,
           "description": "How far from that point to look, in kilometres. Defaults to 25.",
-          "format": "double",
           "type": [
             "number",
             "null"
@@ -1948,11 +1918,10 @@
     "description": "Find the agriculture portal's queryable tables on dams, aquifers, irrigation and drinking-water supply, returning each table's real columns and row count so you can read the right one with query_tabular_dataset. Like the crop tool it returns tables rather than figures, because the portal's water resources share no schema — 33 water tables measured, 33 different column sets. Only tables keyed by a period and an area are offered.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "limit": {
-          "default": null,
           "description": "How many tables to describe, 1–25. Defaults to 10.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -1960,7 +1929,6 @@
           ]
         },
         "query": {
-          "default": null,
           "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\".",
           "type": [
             "string",
@@ -2261,9 +2229,9 @@
     "description": "Fetch hourly weather readings from one Tunisian climate station, optionally narrowed to a measurement and a date range. Values are returned as numbers with their unit; readings the portal stores as non-numeric text are excluded and counted rather than coerced. Take the measurement name from list_climate_stations: stations do not share a vocabulary, and a name matching more than one of theirs is an error listing the candidates rather than a silent choice between them. A name the station does not use returns no observations and says what it does record.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "from": {
-          "default": null,
           "description": "Earliest observation to return, `YYYY-MM-DD` or a full\n`YYYY-MM-DD HH:MM:SS`.\n\nCompared as text, which is exact for this format because it sorts\nchronologically. Filtering happens here, not upstream: the DataStore has\nno comparison operators.",
           "type": [
             "string",
@@ -2271,9 +2239,7 @@
           ]
         },
         "limit": {
-          "default": null,
           "description": "How many observations to return, 1–500. Defaults to 100.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -2281,7 +2247,6 @@
           ]
         },
         "measurement": {
-          "default": null,
           "description": "Measurement name, as `list_climate_stations` reports it for this station.\n\nMatched against the station's own `nom_fr` values, case- and\naccent-insensitively, so `temperature` reaches `Température`. Stations do\n**not** share a vocabulary: a name matching more than one of this\nstation's measurements is an error listing them, and a name it does not\nuse returns no observations plus a caveat naming what it does record.\nOmit for every measurement the station holds.",
           "type": [
             "string",
@@ -2293,7 +2258,6 @@
           "type": "string"
         },
         "to": {
-          "default": null,
           "description": "Latest observation to return, same formats as `from`.",
           "type": [
             "string",
@@ -2553,13 +2517,13 @@
     "description": "Fetch one dataset's full metadata, including every resource with its format, size, and whether its rows are queryable. Each resource carries an `access` sentence naming the tool to use on it next. Accepts either the dataset's slug or its UUID.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "dataset": {
           "description": "Dataset slug or UUID, from a search result.",
           "type": "string"
         },
         "portal": {
-          "default": null,
           "description": "Portal holding the dataset. Defaults to `data-gov-tn`.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
@@ -2954,9 +2918,9 @@
     "description": "Describe a resource's columns. For DataStore-backed resources this is the real field list with types. For the majority that are plain files it says so plainly and names the tool that can read them, because a missing schema is the normal case here rather than an error.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "portal": {
-          "default": null,
           "description": "Portal holding the resource. Defaults to `data-gov-tn`.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
@@ -3257,9 +3221,9 @@
     "description": "List Tunisia's automatic climate stations, publishing hourly readings of temperature, humidity, rainfall, solar radiation and wind. Returns each station's identifier, which get_climate_observations needs, and the measurements that station itself records — they differ per station, and some are named in French and some in English. Call this first: the identifiers are long portal slugs that cannot be guessed, and the measurement names must be copied exactly as returned.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "query": {
-          "default": null,
           "description": "Substring to match against the station name, case-insensitively.\n\nOmit to list all of them. Matching is substring because the names are\nlong portal slugs nobody types exactly.",
           "type": [
             "string",
@@ -3527,9 +3491,9 @@
     "description": "List a portal's publishing bodies, for use as an `organization:` filter on search_tunisian_open_data. There is no other way to learn the slugs: they are things like `dgacta` and `avfa`, and search matches dataset text, not publisher. Measured 2026-08-03: 220 on the national catalog, 55 on agriculture. Slugs only — fetching a title for each would be 220 requests to answer a question asked in one.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "portal": {
-          "default": null,
           "description": "Portal to query. Defaults to `data-gov-tn`.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
@@ -3757,6 +3721,7 @@
     },
     "description": "List the Tunisian open-data portals this server can reach, with each portal's live availability, detected CKAN capabilities, measured DataStore coverage, and whether it is served over plain HTTP. Call this first when unsure which portal holds the data you need.",
     "inputSchema": {
+      "additionalProperties": false,
       "properties": {},
       "type": "object"
     },
@@ -4092,9 +4057,9 @@
     "description": "List a portal's theme slugs, for use as the `theme` filter on search_tunisian_open_data. Themes come from CKAN groups, which are clean and indexed — unlike the portal's `national_theme` field, which is polluted with test values and raw UUIDs and is deliberately not used.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "portal": {
-          "default": null,
           "description": "Portal to query. Defaults to `data-gov-tn`.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
@@ -4323,9 +4288,9 @@
     "description": "Query rows from a resource loaded into CKAN's DataStore, with exact-match column filters, full-text search, field selection and paging. When the resource has no DataStore entry — the common case, since only 3.7% of the national catalog does — this returns a successful result saying so, with the download URL and the name of the tool that can read the file, rather than an error.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "fields": {
-          "default": null,
           "description": "Columns to return. Empty or absent returns all.",
           "items": {
             "type": "string"
@@ -4339,7 +4304,6 @@
           "additionalProperties": {
             "type": "string"
           },
-          "default": null,
           "description": "Exact-match column filters, as `{\"column\": \"value\"}`.\n\nCKAN's DataStore supports equality and full text only — there are no\ncomparisons. The SQL endpoint that would provide them returns HTTP 500\non the national catalog and is not used.",
           "type": [
             "object",
@@ -4347,9 +4311,7 @@
           ]
         },
         "limit": {
-          "default": null,
           "description": "Rows to return, 1–500. Defaults to 50.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -4357,9 +4319,7 @@
           ]
         },
         "offset": {
-          "default": null,
           "description": "Rows to skip.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -4367,7 +4327,6 @@
           ]
         },
         "portal": {
-          "default": null,
           "description": "Portal holding the resource. Defaults to `data-gov-tn`.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
@@ -4382,7 +4341,6 @@
           ]
         },
         "query": {
-          "default": null,
           "description": "Full-text search within the resource.",
           "type": [
             "string",
@@ -4394,7 +4352,6 @@
           "type": "string"
         },
         "sort": {
-          "default": null,
           "description": "Sort expression, such as `annee desc`.",
           "type": [
             "string",
@@ -4716,11 +4673,10 @@
     "description": "Extract the text of a PDF resource, page by page. Most Tunisian government PDFs are reports, decrees and price lists with a real text layer — 28 of 29 sampled — and this reads those. A PDF that is a scanned image is refused with a clear reason rather than returned empty, because there is no text in it to find. Use read_tabular_resource for XLSX, XLS and CSV.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "pages": {
-          "default": null,
           "description": "Pages to return, 1–50. Defaults to 10.\n\nSmall by default because a page of a government report is far more text\nthan a row of a table, and the budget is the model's context.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -4728,7 +4684,6 @@
           ]
         },
         "portal": {
-          "default": null,
           "description": "Portal holding the resource. Defaults to `data-gov-tn`.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
@@ -4981,11 +4936,10 @@
     "description": "Download a resource file and return typed rows. This is how most of the catalog is actually read: XLSX, CSV and XLS resources vastly outnumber DataStore-backed ones. Column types are inferred from the data rather than from any declaration, and results say plainly when the header row is uncertain or when rows were truncated. PDF and other formats are refused rather than guessed at.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "limit": {
-          "default": null,
           "description": "Rows to return, 1–500. Defaults to 50.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -4993,9 +4947,7 @@
           ]
         },
         "offset": {
-          "default": null,
           "description": "Rows to skip.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -5003,7 +4955,6 @@
           ]
         },
         "portal": {
-          "default": null,
           "description": "Portal holding the resource. Defaults to `data-gov-tn`.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
@@ -5306,6 +5257,7 @@
     "description": "Search Tunisian government open data by free text, across every portal this server fronts. Returns documents with ids that `fetch` reads. Matches French and Arabic titles, descriptions and tags. Generic entry point, for clients that can only call `search` and `fetch`. Every other tool on this server returns more: typed fields, coverage caveats and portal provenance. Prefer them when you can call them.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "query": {
           "description": "What to look for. Matches French and Arabic titles, descriptions and tags.",
@@ -5373,9 +5325,9 @@
     "description": "Search Tunisian government open data by free text and filters. The query matches French and Arabic titles, descriptions and tags. Filters cover theme, resource format, geographic scope and update frequency. Results say how many resources of each dataset are DataStore-queryable, which decides how to read them next. Spatial and temporal filters are sparsely populated on the national catalog and unmeasured on the other three; any result using one carries a caveat saying which of those it is.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "datastore_only": {
-          "default": null,
           "description": "Keep only datasets with at least one DataStore-queryable resource.\n\nApplied to the returned page, not in the query — CKAN does not index\n`datastore_active` — so it narrows the page rather than the search.",
           "type": [
             "boolean",
@@ -5383,7 +5335,6 @@
           ]
         },
         "format": {
-          "default": null,
           "description": "Resource format, such as `CSV`, `XLSX` or `XLS`. Matches datasets\nhaving at least one resource in that format.",
           "type": [
             "string",
@@ -5391,9 +5342,7 @@
           ]
         },
         "limit": {
-          "default": null,
           "description": "Results per page, 1–50. Defaults to 10.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -5401,9 +5350,7 @@
           ]
         },
         "offset": {
-          "default": null,
           "description": "Offset for paging. Defaults to 0.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",
@@ -5411,7 +5358,6 @@
           ]
         },
         "portal": {
-          "default": null,
           "description": "Portal to search. Defaults to `data-gov-tn`, the national catalog,\nwhich harvests the sector portals.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
@@ -5426,7 +5372,6 @@
           ]
         },
         "query": {
-          "default": null,
           "description": "Free-text query. Matches French and Arabic titles, descriptions and\ntags, because CKAN indexes `title`, `title_ar`, `tag_string_fr` and\n`tag_string_ar` together.",
           "type": [
             "string",
@@ -5434,7 +5379,6 @@
           ]
         },
         "spatial_level": {
-          "default": null,
           "description": "Geographic level, lowercase English such as `national`. Present on ~7.2% of the\nnational catalog's datasets; unmeasured elsewhere.",
           "type": [
             "string",
@@ -5442,7 +5386,6 @@
           ]
         },
         "spatial_name": {
-          "default": null,
           "description": "Geographic name. **Values are in Arabic** on the national catalog, where only\n~1.8% of datasets carry the field at all. Coverage on the other three portals is\nunmeasured — see the caveat any filtered result carries.",
           "type": [
             "string",
@@ -5450,7 +5393,6 @@
           ]
         },
         "temporal_frequency": {
-          "default": null,
           "description": "Update frequency, such as `monthly` or `annual`. Present on ~21.7% of the national\ncatalog's datasets; unmeasured elsewhere.",
           "type": [
             "string",
@@ -5458,7 +5400,6 @@
           ]
         },
         "theme": {
-          "default": null,
           "description": "Theme slug from `list_themes`, for example\n`agriculture-ressources-hydrauliques-et-peche-maritime`.",
           "type": [
             "string",

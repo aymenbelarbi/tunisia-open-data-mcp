@@ -247,7 +247,10 @@ impl ToolFailure {
 
         if self.kind.is_protocol_error() {
             return Err(match self.kind {
-                ToolErrorKind::UnknownTool => ErrorData::invalid_request(message, None),
+                // `-32602`, as rmcp answers an unknown name itself and as the
+                // specification's own example does; `-32600` says the request was
+                // malformed, which it was not (MCP-22).
+                ToolErrorKind::UnknownTool => ErrorData::invalid_params(message, None),
                 _ => ErrorData::internal_error(message, None),
             });
         }
@@ -664,6 +667,14 @@ mod tests {
             Some(false),
             "the identical call will be refused again"
         );
+    }
+
+    #[test]
+    fn an_unknown_tool_is_answered_as_rmcp_and_the_specification_answer_it() {
+        let error = ToolFailure::new(ToolErrorKind::UnknownTool, "no tool `x`")
+            .into_tool_response()
+            .expect_err("a protocol error");
+        assert_eq!(error.code, rmcp::model::ErrorCode::INVALID_PARAMS);
     }
 
     #[test]

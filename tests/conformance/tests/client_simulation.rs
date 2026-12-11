@@ -661,3 +661,105 @@ async fn an_older_client_is_not_sent_cache_hints() {
         }
     }
 }
+
+/// A method a server does not advertise is refused as not found (MCP-19).
+///
+/// Every server declares the tools capability and nothing else. Until rmcp 3.11 the
+/// SDK's defaults still answered `resources/list`, `prompts/list` and the rest with an
+/// empty `200`, so a client probing what a server offers got two contradictory answers.
+/// rmcp now refuses them with `-32601` unless the capability is declared; this keeps
+/// it that way, at every revision, on every server — until a server declares
+/// resources or prompts, when this list is the place to say so.
+#[tokio::test]
+async fn an_unadvertised_method_is_not_found() {
+    use rmcp::ServiceError;
+    use rmcp::model::ErrorCode;
+
+    fn not_found<T: std::fmt::Debug>(
+        outcome: Result<T, ServiceError>,
+        name: &str,
+        method: &str,
+        version: &str,
+    ) {
+        match outcome {
+            Err(ServiceError::McpError(error)) => assert_eq!(
+                error.code,
+                ErrorCode::METHOD_NOT_FOUND,
+                "{name} answered {method} at {version} with {error:?}"
+            ),
+            other => panic!("{name} answered {method} at {version}: {other:?}"),
+        }
+    }
+
+    for version in REVISIONS {
+        for (name, client) in clients(version.clone()).await {
+            let at = version.as_str();
+            not_found(
+                client.list_resources(None).await,
+                name,
+                "resources/list",
+                at,
+            );
+            not_found(
+                client.list_resource_templates(None).await,
+                name,
+                "resources/templates/list",
+                at,
+            );
+            not_found(client.list_prompts(None).await, name, "prompts/list", at);
+            let _ = client.cancel().await;
+        }
+    }
+}
+
+/// An argument the tool does not take is refused by name, on every server (TOOL-08).
+///
+/// Every input schema says `additionalProperties: false`, and dispatch makes it true.
+/// Until M11 a misspelt or invented argument was dropped without a word: a search
+/// with `organisation` came back as an unfiltered search, a correct-looking answer
+/// to a question nobody asked. `fetch` is asked on every server because every server
+/// has it and it needs no portal; `list_portals` because it takes no arguments at all.
+#[tokio::test]
+async fn an_argument_the_tool_does_not_take_is_refused_by_name() {
+    for version in REVISIONS {
+        for (name, client) in clients(version.clone()).await {
+            let mut sent = arguments("id", "not-an-id");
+            sent.insert("organisation".into(), "x".into());
+            let result = client
+                .call_tool(CallToolRequestParams::new("fetch").with_arguments(sent))
+                .await
+                .unwrap_or_else(|e| panic!("{name}: refused as a protocol error: {e}"));
+            assert_eq!(
+                result.is_error,
+                Some(true),
+                "{name} accepted `organisation`"
+            );
+            let text = text_of(&result);
+            assert!(
+                text.contains("`organisation`") && text.contains("`id`"),
+                "{name} at {}: the refusal must name the stray argument and the one \
+                 `fetch` takes: {text}",
+                version.as_str()
+            );
+            assert!(
+                !text.contains("is not a document id"),
+                "{name}: the tool ran before its arguments were checked: {text}"
+            );
+            let _ = client.cancel().await;
+        }
+        let client = connect(ckan().await, version.clone()).await;
+        let result = client
+            .call_tool(
+                CallToolRequestParams::new("list_portals").with_arguments(arguments("lang", "fr")),
+            )
+            .await
+            .expect("a tool error");
+        assert_eq!(result.is_error, Some(true), "list_portals accepted `lang`");
+        assert!(
+            text_of(&result).contains("takes no arguments"),
+            "{}",
+            text_of(&result)
+        );
+        let _ = client.cancel().await;
+    }
+}

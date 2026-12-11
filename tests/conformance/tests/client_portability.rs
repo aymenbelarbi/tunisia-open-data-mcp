@@ -30,8 +30,10 @@
 //! removed without lying. `Caveat` is a tagged union whose variants carry
 //! different fields — `Stale` has an age, `Truncated` has two counts — and
 //! flattening it would either drop those fields or claim every variant has all
-//! of them. Nineteen `oneOf`s remain in the output schemas and all nineteen are
-//! that type.
+//! of them. Every `oneOf` left in the output schemas is a union of that kind: `Caveat`
+//! in every envelope, and `DatastoreCoverage`, `QueryOutcome` and the statistics
+//! server's `Outcome` and `Frequency` once each. `every_output_union_is_one_we_chose`
+//! lists them, so a new one is a decision rather than a side effect.
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
@@ -291,4 +293,130 @@ async fn every_server_offers_search_and_fetch_with_one_string_argument() {
         servers, 4,
         "expected all four server types to be checked, saw {servers}"
     );
+}
+
+/// The unions left in output schemas, beyond the caveat union every envelope carries.
+///
+/// `(tool, path)`, the path in `occurrences`' dotted form.
+const CHOSEN_UNIONS: &[(&str, &str)] = &[
+    // `DatastoreCoverage`: measured, or not measurable, with different fields.
+    (
+        "list_portals",
+        "$.properties.data.items.properties.datastore_coverage",
+    ),
+    // `QueryOutcome`: rows, or "not in the DataStore" with a download URL.
+    ("query_tabular_dataset", "$.properties.data"),
+    // The statistics server's `Outcome` and `Frequency`.
+    (
+        "get_ins_observations",
+        "$.properties.data.properties.outcome",
+    ),
+    (
+        "get_ins_observations",
+        "$.properties.data.properties.observations.properties.observations.items.properties.period.properties.frequency",
+    ),
+];
+
+/// Where every envelope's caveat union sits.
+const CAVEAT_UNION: &str = "$.properties.caveats.items";
+
+/// Every `oneOf` in an output schema is one this file names (MCP-21).
+///
+/// This module's note used to say "nineteen", and there were thirty-one: the number
+/// was written once and never checked. Now the list is the check, and a union added by
+/// a new output type fails here until it is named — or flattened, which for a union
+/// whose variants carry different fields would be a lie.
+#[tokio::test]
+async fn every_output_union_is_one_we_chose() {
+    let mut found = Vec::new();
+    for surface in surfaces().await {
+        for tool in &surface.tools {
+            let Some(schema) = tool.output_schema.as_ref() else {
+                continue;
+            };
+            let mut paths = Vec::new();
+            occurrences(&schema_value(schema), "oneOf", "$".to_owned(), &mut paths);
+            for path in paths {
+                found.push((surface.server, tool.name.to_string(), path));
+            }
+        }
+    }
+
+    let unexpected: Vec<String> = found
+        .iter()
+        .filter(|(_, tool, path)| {
+            path != CAVEAT_UNION && !CHOSEN_UNIONS.iter().any(|(t, p)| t == tool && p == path)
+        })
+        .map(|(server, tool, path)| format!("{server} / {tool}: {path}"))
+        .collect();
+    assert!(
+        unexpected.is_empty(),
+        "an output schema has a union nobody chose:\n{}",
+        unexpected.join("\n")
+    );
+
+    for (tool, path) in CHOSEN_UNIONS {
+        assert!(
+            found.iter().any(|(_, t, p)| t == tool && p == path),
+            "{tool}: {path} is listed here and no longer exists; remove it"
+        );
+    }
+    let caveats = found.iter().filter(|(_, _, p)| p == CAVEAT_UNION).count();
+    eprintln!(
+        "{} output unions: {caveats} caveat unions, {} others",
+        found.len(),
+        found.len() - caveats
+    );
+}
+
+/// Every input schema is closed, and says nothing a client cannot read (TOOL-08, MCP-23).
+///
+/// `additionalProperties: false` at the root, because dispatch refuses an argument the
+/// tool does not declare; no `format` JSON Schema does not define (`schemars` wrote
+/// Rust's `uint32` and `double` on twenty-nine arguments); and no `"default": null`,
+/// which said nothing and cost seventy-one keys.
+#[tokio::test]
+async fn every_input_schema_is_closed_and_uses_only_standard_keywords() {
+    const STANDARD_FORMATS: &[&str] = &["date", "date-time", "uri", "email"];
+    let mut offenders = Vec::new();
+    for surface in surfaces().await {
+        for tool in &surface.tools {
+            let at = format!("{} / {}", surface.server, tool.name);
+            let schema = schema_value(&tool.input_schema);
+            if schema.get("additionalProperties") != Some(&Value::Bool(false)) {
+                offenders.push(format!("{at}: root is not `additionalProperties: false`"));
+            }
+            let mut formats = Vec::new();
+            occurrences(&schema, "format", "$".to_owned(), &mut formats);
+            let mut defaults = Vec::new();
+            occurrences(&schema, "default", "$".to_owned(), &mut defaults);
+            let pointer = |path: &str| -> String {
+                path.trim_start_matches('$')
+                    .split('.')
+                    .filter(|s| !s.is_empty())
+                    .fold(String::new(), |acc, key| format!("{acc}/{key}"))
+            };
+            // `search_tunisian_open_data` has an argument *named* `format`: a key
+            // under `properties` is a name, not the keyword.
+            let keyword = |path: &String| !path.ends_with(".properties");
+            for path in formats.iter().filter(|p| keyword(p)) {
+                let value = schema
+                    .pointer(&format!("{}/format", pointer(path)))
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                if !STANDARD_FORMATS.contains(&value) {
+                    offenders.push(format!("{at}: `format: {value}` at {path}"));
+                }
+            }
+            for path in defaults.iter().filter(|p| keyword(p)) {
+                if schema
+                    .pointer(&format!("{}/default", pointer(path)))
+                    .is_some_and(Value::is_null)
+                {
+                    offenders.push(format!("{at}: `default: null` at {path}"));
+                }
+            }
+        }
+    }
+    assert!(offenders.is_empty(), "{}", offenders.join("\n"));
 }

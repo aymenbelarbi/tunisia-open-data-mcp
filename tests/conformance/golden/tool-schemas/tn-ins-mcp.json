@@ -9,6 +9,7 @@
     "description": "Describe one INS cube: its dimensions, what each dimension is for, and what can currently be retrieved from it. Accepts a cube id from list_ins_cubes; an unknown id returns suggestions rather than an arbitrary near match.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "cube": {
           "description": "Cube id, such as `C_NSO`. Get one from `list_ins_cubes`.",
@@ -263,6 +264,7 @@
     "description": "Read one cube returned by `search`: what it measures and the dimensions it is indexed by. Takes an `id` from a `search` result, copied exactly — cube ids are case-sensitive. Use `get_ins_observations` to read the values themselves.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "id": {
           "description": "An `id` from a `search` result, copied exactly.",
@@ -345,9 +347,9 @@
     "description": "Fetch observation values for one or more INS indicators, optionally narrowed to a region and a range of years. Get the indicator key from search_ins_indicators first. An empty result is never ambiguous: it reports either that data exists outside the years requested — naming the years that do exist — or that the selection has no data at all.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "cube": {
-          "default": null,
           "description": "Cube id. Defaults to `C_NSO`, the main socio-economic cube.",
           "type": [
             "string",
@@ -358,7 +360,6 @@
           "additionalProperties": {
             "type": "string"
           },
-          "default": null,
           "description": "Any other dimension of the cube, as `dimension id` to `element key`.\n\nCall `describe_ins_cube` for the ids and what each is for, then\n`search_ins_indicators` with that `dimension` for its element keys.\n\n**Omitting one does not mean \"the total\".** The portal answers with every\ncombination of the elements you did not constrain, so a cube stratified by sex and\nage band returns one figure per (sex, age) pair per period rather than one figure\nper period. Measured on `OBJ6943049`, *Projection de la population*: one indicator,\nno other filters, **9,774 observations across 31 years — 54 per year**. The result\nsays so in a caveat when it happens, and this is how to stop it happening.",
           "type": [
             "object",
@@ -366,7 +367,6 @@
           ]
         },
         "from_year": {
-          "default": null,
           "description": "First year, as `yyyy`. Both bounds or neither.",
           "type": [
             "string",
@@ -381,7 +381,6 @@
           "type": "array"
         },
         "region": {
-          "default": null,
           "description": "Region element key, from `search_ins_indicators` on the region dimension.\n\n**Omitting this does not reliably mean \"the national total\".** It sends no region\nconstraint, and what the portal does with that is per-cube. Measured 2026-08-20:\non `C_NSO` the answer comes back with `RDS_DICT_REGIONS_NSO: \"0\"` — Tunisie, the\nnational total, exactly as the old wording here promised. On `OBJ6943049` the same\nomission returns **all 31 regions**. This said \"Omit for the national total\"\nflatly, and for the second cube that was a wrong instruction, not an imprecise\none.\n\nWhen a region expands, it appears in `stratified_by` and the result carries a\ncaveat. Name a key here to be certain.",
           "type": [
             "string",
@@ -389,7 +388,6 @@
           ]
         },
         "to_year": {
-          "default": null,
           "description": "Last year, as `yyyy`. Both bounds or neither.",
           "type": [
             "string",
@@ -822,6 +820,7 @@
     },
     "description": "List the 78 statistical cubes published by Tunisia's National Institute of Statistics, with what each one covers. Start here, then use describe_ins_cube for a cube's dimensions and search_ins_indicators to find a specific indicator's key.",
     "inputSchema": {
+      "additionalProperties": false,
       "properties": {},
       "type": "object"
     },
@@ -1056,6 +1055,7 @@
     "description": "Search Tunisia's national statistics cubes by name. Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer `search_ins_indicators` to find a specific measure, and `get_ins_observations` to read values.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "query": {
           "description": "What to look for.",
@@ -1123,9 +1123,9 @@
     "description": "Search an INS cube's indicator dictionary by name, ignoring accents. Returns each hit with its numeric key, its full path through the indicator tree — names repeat across branches, so the path is what identifies it — and the source attribution the portal states for it.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
       "properties": {
         "cube": {
-          "default": null,
           "description": "Cube id. Defaults to `C_NSO`, the main socio-economic cube.",
           "type": [
             "string",
@@ -1133,7 +1133,6 @@
           ]
         },
         "dimension": {
-          "default": null,
           "description": "Dimension id. Defaults to the cube's indicator dimension.",
           "type": [
             "string",
@@ -1141,9 +1140,7 @@
           ]
         },
         "limit": {
-          "default": null,
           "description": "How many hits to return, 1–50. Defaults to 10.",
-          "format": "uint32",
           "minimum": 0,
           "type": [
             "integer",

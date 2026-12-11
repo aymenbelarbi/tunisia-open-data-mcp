@@ -96,7 +96,17 @@ Two choices in that, both made in M11:
   message; it was not reproduced here. A client that read error fields from `structuredContent`
   reads them from `_meta` or from the text instead.
 
-Protocol errors are left for a tool name that does not exist and a bug in the server.
+Protocol errors are left for a tool name that does not exist (`-32602`, as rmcp and the
+specification's own example answer it) and a bug in the server (`-32603`).
+
+**Arguments a tool does not declare are refused**, since M11: every input schema says
+`additionalProperties: false`, and dispatch refuses an undeclared argument by name before
+the tool runs, listing those it takes. That narrows what a call may send — a call with a
+stray key used to succeed, ignoring it — which this policy counts as breaking. It is
+accepted without a major bump because no release carried the old behaviour, and because
+what it broke was an answer that silently ignored part of the question. rmcp's own refusal
+of arguments it cannot read (`invalid type: integer`, `unknown variant`) is reshaped into
+the same `invalid_arguments` failure, keeping rmcp's words.
 
 Two consequences of that revision shape the code:
 
