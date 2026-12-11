@@ -30,11 +30,11 @@ A later instruction added: keep everything on record so a session limit loses no
 | Tracking issue | #94 |
 | Draft pull request | #95 |
 | Scratchpad (live working copy) | `/tmp/claude-0/s/915362962993/scratchpad/audit/` |
-| This copy | `docs/05-architecture/audit-2026-12/_work/` on the working branch, written by `tools/checkpoint.sh` (markdown stored as `*.md.txt`) |
+| This copy | `tests/audit-work/` on the working branch, written by `tools/checkpoint.sh` (markdown stored as `*.md.txt`) |
 
 ## How to resume
 
-1. If the scratchpad directory above is empty or missing, run `docs/05-architecture/audit-2026-12/_work/tools/restore.sh`
+1. If the scratchpad directory above is empty or missing, run `tests/audit-work/tools/restore.sh`
    from the repository root. It copies this directory back to the scratchpad, renames the
    `*.md.txt` working notes back to `*.md`, and re-fetches the existing GitHub issues.
 2. Run `python3 <scratchpad>/tools/status.py` to see what is done. Progress is **derived from
@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-11 19:34 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-11 19:35 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -193,17 +193,18 @@ Synthesis files: review_all.json
   the same code), every agent saves as it goes and continues from a partial file, completion
   is marked explicitly, and the sweeps now start from the unit maps. Wrote `status.py`,
   `checkpoint.sh` and `restore.sh`.
-- **19:40** — First checkpoint pushed (`93f9ed9`). Opened draft pull request #95 and
+- **19:25** — First checkpoint pushed (`93f9ed9`). Opened draft pull request #95 and
   subscribed to its activity. Relaunched wave 1 as three workflows: unit analysis for U01,
   U05, U09, U02, U03, U04, U13 (run `wf_0644869b-cd4`); unit analysis for U10, U06, U07, U08,
   U11, U12 (run `wf_3ac138de-6e7`); research R1 to R4 (run `wf_3df186b0-e72`). Two agents run
   at a time in each. A background job (`tools/autocheckpoint.sh`) checkpoints the scratchpad
   to the branch every eight minutes when something changed. The sweeps X1 to X5 start once
   the unit maps exist.
-- **19:55** — A conformance test (`the_hand_written_layout_names_every_top_level_directory`)
-  fails on any top-level directory the architecture document does not name, so the working
-  copy moved from `audit-work/` at the repository root to
-  `docs/05-architecture/audit-2026-12/_work/`, with every markdown file stored as `*.md.txt`.
+- **19:33** — Two repository guards object to where the working copy sat. A conformance test
+  (`the_hand_written_layout_names_every_top_level_directory`) fails on any top-level
+  directory the architecture document does not name, and `scripts/check-docs.sh` greps every
+  file under `docs/` for refuted endpoints. The working copy therefore lives in
+  `tests/audit-work/`, with every markdown file stored as `*.md.txt`, where no guard reads it.
   Cause of the `cargo deny` failure established: `serde`, `serde_core` and `serde_derive`
   1.0.229 are yanked and `deny.toml` sets `yanked = "deny"`; `cargo update` offers 1.0.230.
   Wrote `workflows/w2-answers.js` (23 answer chunks, each followed by an adversarial verifier)

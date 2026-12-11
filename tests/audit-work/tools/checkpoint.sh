@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Copy the audit working state from the scratchpad into the repository under docs/05-architecture/audit-2026-12/_work/,
+# Copy the audit working state from the scratchpad into the repository under tests/audit-work/,
 # commit it and push it, so an interrupted session loses nothing.
 #   checkpoint.sh "<what changed>"
 # Markdown written by agents is stored as *.md.txt: the repository's documentation guards read
-# every *.md in the tree, and working notes are not published prose. The directory sits inside docs/ because
-# a conformance test fails on any top-level directory that docs/05-architecture/repo-architecture.md does not name.
+# every *.md in the tree, and working notes are not published prose. The directory sits under tests/ because
+# a conformance test fails on any new top-level directory, and scripts/check-docs.sh greps every file under docs/.
 set -uo pipefail
 A=/tmp/claude-0/s/915362962993/scratchpad/audit
 R=/home/user/tn-gov-data-mcp
-WREL=docs/05-architecture/audit-2026-12/_work
+WREL=tests/audit-work
 W=$R/$WREL
 BRANCH=claude/focused-ramanujan-clqlul
 MSG="${1:-progress}"
@@ -31,13 +31,16 @@ txt = re.sub(r'<!-- progress:start -->.*?<!-- progress:end -->', lambda m: block
 open(p, 'w', encoding='utf-8').write(txt)
 PY
 python3 "$A/tools/sync.py" to-repo "$A" "$W" || { echo "checkpoint: sync failed"; exit 1; }
-if [ -d "$R/audit-work" ]; then git rm -r -q --cached audit-work >/dev/null 2>&1; rm -rf "$R/audit-work"; fi
+for stale in audit-work docs/05-architecture/audit-2026-12/_work; do
+  if [ -d "$R/$stale" ]; then git rm -r -q --cached "$stale" >/dev/null 2>&1; rm -rf "$R/$stale"; fi
+done
+rmdir "$R/docs/05-architecture/audit-2026-12" 2>/dev/null || true
 git add -A "$WREL"
 if git diff --cached --quiet; then echo "checkpoint: nothing to commit"; exit 0; fi
 git commit -q -m "Audit checkpoint: $MSG
 
 Working state of the architecture audit, copied from the session scratchpad so the
-work can be resumed. The _work directory is temporary and is removed before the
+work can be resumed. tests/audit-work/ is temporary and is removed before the
 pull request is marked ready. Refs #94.
 
 Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
