@@ -438,7 +438,11 @@ fn poison_ins(xml: &str) -> String {
         "Status" | "State" | "DimensionType" | "Period" | "Frequency" | "Key" => false,
         n if n.starts_with("xmlns") => false,
         "Id" => (element == "Source" || element == "Dimension") && !INS_KEPT_IDS.contains(&value),
-        "KEY" => value != INS_INDICATOR,
+        // Numeric keys left as they are: the series names its coordinates `0`, `1`, `11`,
+        // and a poisoned element key matched none of them, so no label was ever looked up
+        // and the hostile names never reached `coordinate_labels` (review TEST-03). Keys
+        // with letters in them are still poisoned.
+        "KEY" => value != INS_INDICATOR && value.chars().any(char::is_alphabetic),
         _ => element != "Set" && value.chars().any(char::is_alphabetic),
     })
 }
@@ -485,6 +489,26 @@ fn ins_answer(asked: &Asked) -> Answer {
     ("200 OK", xml, body.into_bytes())
 }
 
+/// The same upstream with nothing poisoned and the recorded series as it was recorded.
+fn ins_answer_recorded(asked: &Asked) -> Answer {
+    let xml = "text/xml; charset=utf-8";
+    let operation = asked.path.rsplit('/').next().unwrap_or_default();
+    let body = match operation {
+        "GetStructure" => read_fixture("fixtures/ins/get_structure.xml"),
+        "GetDimensionElements" => read_fixture(if asked.body.contains("RDS_DICT_REGIONS_NSO") {
+            "fixtures/ins/dimension_regions.xml"
+        } else if asked.body.contains(">UNITS<") {
+            "fixtures/ins/dimension_units.xml"
+        } else {
+            "fixtures/ins/dimension_indicators_sample.xml"
+        }),
+        "GetData" => read_fixture("fixtures/ins/getdata_series.xml"),
+        "GetDataBorders" => read_fixture("fixtures/ins/getdataborders_range.xml"),
+        _ => return ("404 Not Found", xml, Vec::new()),
+    };
+    ("200 OK", xml, body.into_bytes())
+}
+
 /// The second cube's id as the poisoned catalogue serves it: a caller passing it back
 /// reaches `describe_ins_cube` with a cube whose id is forged.
 fn second_cube_poisoned_id() -> String {
@@ -498,6 +522,122 @@ fn second_cube_poisoned_id() -> String {
         .to_owned();
     assert!(!INS_KEPT_IDS.contains(&second.as_str()));
     format!("{second}{HOSTILE}")
+}
+
+/// An attribute in GetData that the cube does not declare costs no request: one label
+/// lookup went out per distinct attribute name, so the response chose how many requests a
+/// call made (review SEC-03).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_undeclared_attribute_in_the_data_asks_for_nothing() {
+    use rmcp::handler::server::wrapper::Parameters;
+    let lookups = Arc::new(Mutex::new(Vec::<String>::new()));
+    let seen = Arc::clone(&lookups);
+    let (base, _) = upstream(move |asked: &Asked| {
+        let operation = asked.path.rsplit('/').next().unwrap_or_default();
+        if operation == "GetDimensionElements" {
+            seen.lock().unwrap().push(asked.body.clone());
+        }
+        if operation == "GetData" {
+            let series = read_fixture("fixtures/ins/getdata_series.xml")
+                .replace(" UNITS=\"1\"", " UNITS=\"1\" NOT_A_DIMENSION=\"1\"");
+            return ("200 OK", "text/xml; charset=utf-8", series.into_bytes());
+        }
+        ins_answer_recorded(asked)
+    })
+    .await;
+    let client =
+        tn_ins_client::InsClient::over(loopback_http(&base), url::Url::parse(&base).expect("base"));
+    let server = tn_ins_client::InsMcpServer::over(
+        client,
+        tn_cache::Cache::in_memory(tn_cache::policy::presets::ins_catalogue()),
+    );
+    let answer = server
+        .get_ins_observations(Parameters(
+            serde_json::from_value(json!({"cube": "C_NSO", "indicators": [INS_INDICATOR]}))
+                .expect("args"),
+        ))
+        .await
+        .expect("the observations answer");
+    assert!(answer.0.data.count > 0);
+    let asked = lookups.lock().unwrap().clone();
+    assert!(
+        asked
+            .iter()
+            .any(|body| body.contains("RDS_DICT_REGIONS_NSO")),
+        "no declared dimension was looked up, so this proves nothing: {asked:?}"
+    );
+    assert!(
+        !asked.iter().any(|body| body.contains("NOT_A_DIMENSION")),
+        "a label lookup went out for an attribute the cube does not declare"
+    );
+}
+
+/// `get_ins_observations` through the server, offline (review TEST-02): the element names
+/// reach `coordinate_labels`, `limit` and `offset` reach the pager, and following
+/// `next_offset` returns each of the recorded fifteen values once. Only the pager itself was
+/// tested, with labels supplied by hand, and INS refuses this network, so the live suite
+/// could not stand in.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ins_observations_name_their_coordinates_and_page_through() {
+    use rmcp::ServiceExt as _;
+    let (base, _) = upstream(ins_answer_recorded).await;
+    let client =
+        tn_ins_client::InsClient::over(loopback_http(&base), url::Url::parse(&base).expect("base"));
+    let server = tn_ins_client::InsMcpServer::over(
+        client,
+        tn_cache::Cache::in_memory(tn_cache::policy::presets::ins_catalogue()),
+    );
+    let (ours, theirs) = tokio::io::duplex(1 << 20);
+    tokio::spawn(async move {
+        if let Ok(running) = server.serve(ours).await {
+            let _ = running.waiting().await;
+        }
+    });
+    let peer = ().serve(theirs).await.expect("handshake");
+    let mut periods = Vec::new();
+    let mut offset: Option<u64> = None;
+    let mut calls = 0;
+    loop {
+        let mut arguments = json!({
+            "cube": "C_NSO",
+            "indicators": [INS_INDICATOR],
+            "limit": 6,
+        });
+        if let Some(at) = offset {
+            arguments["offset"] = json!(at);
+        }
+        let answer = peer
+            .call_tool(
+                rmcp::model::CallToolRequestParams::new("get_ins_observations")
+                    .with_arguments(arguments.as_object().cloned().expect("an object")),
+            )
+            .await
+            .expect("the call answers");
+        assert_ne!(answer.is_error, Some(true), "{answer:?}");
+        let data = answer.structured_content.expect("structured")["data"].clone();
+        calls += 1;
+        for line in data["series"].as_array().expect("series") {
+            assert_eq!(
+                line["coordinate_labels"]["RDS_DICT_REGIONS_NSO"], "Tunisie",
+                "the region's name did not reach the series: {line}"
+            );
+            for point in line["points"].as_array().expect("points") {
+                periods.push(point["period"].as_str().expect("a period").to_owned());
+            }
+        }
+        match data["next_offset"].as_u64() {
+            Some(next) => offset = Some(next),
+            None => break,
+        }
+        assert!(calls < 10, "next_offset never ran out");
+    }
+    assert_eq!(calls, 3, "fifteen values at six a page");
+    let expected: Vec<String> = (2000..2015).map(|y| y.to_string()).collect();
+    assert_eq!(
+        periods, expected,
+        "a value was missed, repeated or out of order"
+    );
+    let _ = peer.cancel().await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -543,6 +683,17 @@ async fn no_ins_tool_returns_a_hidden_character_from_a_hostile_portal() {
             .any(|(tool, text)| tool == "get_ins_observations" && text.contains("split across")),
         "the observations were not reported as split, so the caveat that quotes a \
          dimension's name was not exercised"
+    );
+    // The element names a series carries come from the poisoned dimension reads; an answer
+    // with no `coordinate_labels` would mean that path was never reached (review TEST-03).
+    assert!(
+        report
+            .answers
+            .iter()
+            .any(|(tool, text)| tool == "get_ins_observations"
+                && text.contains("\"coordinate_labels\":{\"")),
+        "no observation carried a coordinate label, so the poisoned element names were not \
+         exercised"
     );
     // INS has no page per cube to cite, so the fetched document names the cube (TOOL-07).
     assert!(

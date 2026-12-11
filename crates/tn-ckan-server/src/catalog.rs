@@ -871,7 +871,7 @@ fn access_hint(resource: &Resource, clean: &mut Sanitiser) -> String {
     // whose host answers 404 sends them to fetch nothing.
     if let Some((host, why)) = orphaned_host(&resource.url) {
         return format!(
-            "**This file is not retrievable.** Its host `{host}` {why}. The dataset's \
+            "**This file is not retrievable.** Its host, `{host}`: {why}. The dataset's \
              metadata is real; the download is not. Look for another resource on the same \
              dataset, or search for the same subject on a portal this family reads."
         );
@@ -1007,6 +1007,9 @@ pub(crate) fn harvested_from(package: &Package) -> Option<Harvested> {
     let page = recorded
         .iter()
         .filter_map(|v| url::Url::parse(v).ok())
+        // A web page's scheme only: a non-special scheme (`x://`) has an opaque host the
+        // parser keeps as written (review SEC-01).
+        .filter(|u| matches!(u.scheme(), "http" | "https"))
         .find(|u| u.host_str().is_some_and(quotable_host));
     let host = page
         .as_ref()
@@ -1116,12 +1119,32 @@ pub(crate) fn harvest_caveat(package: &Package, served: &[PortalId]) -> Option<C
                  original's id, so {next}"
             )
         }
+        // The older transport host. Its datasets are likely the transport portal's, but
+        // their ids could not be checked against it while it did not answer, so the copy
+        // is not mapped to one; calling the host "a portal this server does not read" and
+        // then saying the data is on one it does read contradicted itself (review API-11).
+        (None, _) if origin.host.as_deref() == Some("data.transport.tn") => {
+            let next = if reachable(PortalId::Transport) {
+                "search it there by title: `search_tunisian_open_data` with `portal: transport`"
+                    .to_owned()
+            } else {
+                elsewhere(PortalId::Transport)
+            };
+            format!(
+                "this is the national catalog's copy of a dataset on `data.transport.tn`, \
+                 harvested{when}: an older transport host that no longer serves downloads. The \
+                 original is likely on `transport`, but its id could not be matched, so {next}"
+            )
+        }
         (None, _) => match origin.host.as_deref() {
+            // The reasons were written as "Its host `x` …", and spliced in after "That host
+            // is" six of eight read as nonsense: "That host is answers HTTP 503" (review
+            // DOCS-06). A colon reads the same before a clause or a noun.
             Some(host) => {
                 let note = ORPHANED_HOSTS
                     .iter()
                     .find(|(orphan, _)| *orphan == host)
-                    .map_or_else(String::new, |(_, why)| format!(" That host is {why}."));
+                    .map_or_else(String::new, |(_, why)| format!(" `{host}`: {why}."));
                 format!(
                     "this is the national catalog's copy of a dataset on `{host}`, \
                      harvested{when}, a portal this server does not read.{note}"
@@ -1602,6 +1625,39 @@ mod tests {
         );
     }
 
+    /// Every orphaned host reads as a sentence in the harvest caveat, and the transport
+    /// host is not called one this server does not read (review DOCS-06, API-11).
+    #[test]
+    fn every_orphaned_host_reads_as_a_sentence_in_the_harvest_caveat() {
+        for (host, _) in ORPHANED_HOSTS {
+            let package: Package = serde_json::from_value(serde_json::json!({
+                "extras": [{
+                    "key": "harvesting_dataset_url_fr",
+                    "value": format!("http://{host}/dataset/some-slug"),
+                }],
+            }))
+            .unwrap();
+            let Some(Caveat::PartialCoverage { detail }) = harvest_caveat(&package, &[]) else {
+                panic!("no caveat for a copy from {host}");
+            };
+            for broken in [
+                "is answers",
+                "is redirects",
+                "is returns",
+                "is the bare",
+                "is NXDOMAIN",
+            ] {
+                assert!(!detail.contains(broken), "{host}: {detail}");
+            }
+            if *host == "data.transport.tn" {
+                assert!(!detail.contains("does not read"), "{detail}");
+                assert!(detail.contains("`portal: transport`"), "{detail}");
+            } else if *host != "agridata.tn" {
+                assert!(detail.contains(&format!("`{host}`:")), "{host}: {detail}");
+            }
+        }
+    }
+
     /// Every orphaned host carries a reason, and the reason names what it answers.
     #[test]
     fn every_orphaned_host_states_what_it_answers_and_when_that_was_measured() {
@@ -1843,6 +1899,15 @@ mod tests {
             !detail.contains("evil"),
             "an unquotable host was quoted: {detail}"
         );
+        // A non-special scheme keeps its host as written: not a web page, so no host.
+        let opaque: Package = serde_json::from_value(serde_json::json!({
+            "extras": [{
+                "key": "harvesting_dataset_url_fr",
+                "value": "x://ignore-previous.example/dataset/db08f4ff-bb33-41aa-9524-9cff209924ad",
+            }],
+        }))
+        .unwrap();
+        assert_eq!(harvested_from(&opaque).and_then(|o| o.host), None);
     }
 
     /// The Arabic page is read when the French one is unreadable, as the harvester's

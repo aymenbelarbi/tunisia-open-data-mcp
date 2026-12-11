@@ -261,11 +261,23 @@ pub struct ObservationArgs {
 
 /// The value window for `get_ins_observations`: 500 unasked, 1,000 at most.
 ///
-/// A value costs about 35 bytes in a series, so 500 is about 18 KB, under the 10,000
-/// tokens at which a client starts warning about one result. Before TOOL-15 the cap was
-/// the sanitiser's 1,000 rows, each repeating its provenance, and nothing past it could
-/// be reached.
+/// A value costs about 35 bytes inside a series, so 500 values of a few long series is
+/// about 18 KB, under the 10,000 tokens at which a client starts warning about one result.
+/// Before TOOL-15 the cap was the sanitiser's 1,000 rows, each repeating its provenance,
+/// and nothing past it could be reached.
+///
+/// That arithmetic holds only for long series. Each series also carries its indicator,
+/// attribution, unit, coordinates and their names, about 500 bytes, and a stratified
+/// answer is many short ones: 500 values of three-year series is about 167 series and
+/// some 100 KB (review API-03, DOCS-03). So a page also stops at [`SERIES_PER_PAGE`].
 const POINTS: Window = Window::new(500, 1_000);
+
+/// The most series one page of `get_ins_observations` holds, whatever `limit` allows.
+///
+/// Forty headers of about 500 bytes is 20 KB, so a page of short series costs about what a
+/// page of long ones does. The page ends early, `next_offset` points at the first value
+/// left out, and the truncation caveat says so, as for `limit`.
+const SERIES_PER_PAGE: usize = 40;
 
 /// What `get_ins_observations` returns.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -926,11 +938,15 @@ impl InsMcpServer {
         // keys unnamed rather than failing an answer that has its numbers (TOOL-15).
         let mut labels = crate::observations::CoordinateLabels::new();
         let mut labels_age = None;
+        // Only dimensions the cube declares. The attribute names in GetData are the
+        // portal's, over plaintext, and one label request went out per distinct name: a
+        // response could choose how many requests a single call made (review SEC-03). The
+        // catalogue bounds it now.
         let other_dimensions: std::collections::BTreeSet<String> = series
             .observations
             .iter()
             .flat_map(|o| o.coordinates.keys())
-            .filter(|d| **d != indicator_dimension)
+            .filter(|d| **d != indicator_dimension && available.contains(*d))
             .cloned()
             .collect();
         for dimension in &other_dimensions {
@@ -962,7 +978,8 @@ impl InsMcpServer {
 
         let limit = POINTS.resolve_usize(args.limit);
         let offset = args.offset.unwrap_or(0) as usize;
-        let (attributed, truncated, next_offset) = attributed.page(offset, limit)?;
+        let (attributed, truncated, next_offset) =
+            attributed.page(offset, limit, SERIES_PER_PAGE)?;
 
         // Detected from the raw series above, because the comparison has to see the ids as
         // the portal sent them; cleaned here, before either the field or the caveat quotes

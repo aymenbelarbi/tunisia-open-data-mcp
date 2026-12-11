@@ -966,8 +966,10 @@ mod tests {
 /// This used to be one object per value, each repeating the indicator's name, its
 /// attribution line, its unit and a raw value with ten decimal places, with element keys
 /// and no names. A 31-year series was 31 copies of the same provenance. The attribution
-/// is still on every value — it is on the series every value belongs to — and a value
-/// cannot be built outside one.
+/// is still on every value: it is on the series every value belongs to. A [`Point`] can be
+/// built on its own, since its fields are public, but no tool output holds one outside an
+/// `AttributedLine`; `no_tool_can_emit_an_observation_without_attribution` checks every
+/// output schema for that, rather than the type system (review DOCS-12).
 #[derive(Debug, Clone, serde::Serialize, schemars::JsonSchema)]
 pub struct AttributedLine {
     /// The indicator's element key.
@@ -1240,7 +1242,8 @@ impl AttributedSeries {
     }
 
     /// One page of values: the first `offset` skipped, then `limit` kept, counted across
-    /// the series in order. A series cut by the window keeps its provenance.
+    /// the series in order, and no more than `max_series` series. A series cut by the
+    /// window keeps its provenance.
     ///
     /// Returns the caveat owed when values remain after the page, and the offset of the
     /// next page, as [`tn_mcp_common::page`] does for a flat list.
@@ -1253,6 +1256,7 @@ impl AttributedSeries {
         self,
         offset: usize,
         limit: usize,
+        max_series: usize,
     ) -> Result<(Self, Option<tn_mcp_common::Caveat>, Option<u32>), tn_mcp_common::PastTheEnd> {
         let total = self.len();
         tn_mcp_common::check_offset(offset, total)?;
@@ -1265,7 +1269,9 @@ impl AttributedSeries {
                 skip -= points;
                 continue;
             }
-            if room == 0 {
+            // Full on values, or on series: each series repeats its provenance, so a page
+            // of many short ones is large whatever its value count (review API-03).
+            if room == 0 || kept.len() == max_series {
                 break;
             }
             line.points.drain(..skip);
@@ -1624,7 +1630,7 @@ mod attribution_tests {
             let mut seen = Vec::new();
             let mut offset = 0;
             loop {
-                let (page, _, next) = attributed.clone().page(offset, size).unwrap();
+                let (page, _, next) = attributed.clone().page(offset, size, usize::MAX).unwrap();
                 seen.extend(key(&page));
                 match next {
                     Some(at) => offset = at as usize,
@@ -1635,13 +1641,44 @@ mod attribution_tests {
         }
 
         // Skipping the first two series entirely lands on the third's first value.
-        let (page, _, next) = attributed.clone().page(12, 2).unwrap();
+        let (page, _, next) = attributed.clone().page(12, 2, usize::MAX).unwrap();
         assert_eq!(Some(key(&page).as_slice()), whole.get(12..14));
         assert_eq!(next, Some(14));
         // Starting late in one series and running into the next.
-        let (page, _, _) = attributed.clone().page(5, 4).unwrap();
+        let (page, _, _) = attributed.clone().page(5, 4, usize::MAX).unwrap();
         assert_eq!(Some(key(&page).as_slice()), whole.get(5..9));
         assert_eq!(page.series().len(), 2, "the window spans two series");
+    }
+
+    /// A page stops at `max_series` series even with values to spare, and the next page
+    /// starts at the first value it left out (review API-03): a stratified answer is many
+    /// short series, each repeating its provenance.
+    #[test]
+    fn a_page_of_short_series_stops_at_its_series_cap() {
+        let xml = SERIES
+            .replacen(
+                "RDS_DICT_REGIONS_NSO=\"0\"",
+                "RDS_DICT_REGIONS_NSO=\"11\"",
+                5,
+            )
+            .replacen(
+                "RDS_DICT_REGIONS_NSO=\"0\"",
+                "RDS_DICT_REGIONS_NSO=\"21\"",
+                3,
+            );
+        let attributed =
+            AttributedSeries::build(parse_series(&xml).unwrap(), DIM, &known()).unwrap();
+        let (page, caveat, next) = attributed.clone().page(0, 100, 2).unwrap();
+        assert_eq!(page.series().len(), 2);
+        assert_eq!(page.len(), 12, "seven and five values");
+        assert_eq!(next, Some(12));
+        assert!(
+            caveat.is_some(),
+            "a page cut by the series cap did not say so"
+        );
+        let (rest, caveat, next) = attributed.page(12, 100, 2).unwrap();
+        assert_eq!(rest.len(), 3);
+        assert_eq!((caveat, next), (None, None));
     }
 
     /// An offset past the end is refused, naming how many values there are, rather than
@@ -1650,10 +1687,10 @@ mod attribution_tests {
     fn an_offset_past_the_end_is_refused() {
         let attributed =
             AttributedSeries::build(parse_series(SERIES).unwrap(), DIM, &known()).unwrap();
-        let err = attributed.clone().page(15, 4).unwrap_err();
+        let err = attributed.clone().page(15, 4, usize::MAX).unwrap_err();
         assert_eq!((err.offset, err.total), (15, 15));
-        assert!(attributed.clone().page(14, 4).is_ok());
-        assert!(attributed.page(0, 4).is_ok());
+        assert!(attributed.clone().page(14, 4, usize::MAX).is_ok());
+        assert!(attributed.page(0, 4, usize::MAX).is_ok());
     }
 
     /// Paging walks the values across series in order, each once (TOOL-15): the answer
@@ -1667,7 +1704,7 @@ mod attribution_tests {
         let mut offset = 0;
         let mut calls = 0;
         loop {
-            let (page, caveat, next) = attributed.clone().page(offset, 4).unwrap();
+            let (page, caveat, next) = attributed.clone().page(offset, 4, usize::MAX).unwrap();
             calls += 1;
             assert_eq!(
                 caveat.is_some(),
@@ -1691,7 +1728,7 @@ mod attribution_tests {
             .collect();
         assert_eq!(seen, all, "a value was missed or repeated");
 
-        let (whole, caveat, next) = attributed.page(0, 100).unwrap();
+        let (whole, caveat, next) = attributed.page(0, 100, usize::MAX).unwrap();
         assert_eq!(whole.len(), 15);
         assert_eq!(
             (caveat, next),

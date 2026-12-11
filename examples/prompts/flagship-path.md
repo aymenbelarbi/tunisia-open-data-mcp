@@ -115,9 +115,9 @@ saying so outlived it.
 One caveat is worth knowing before you call it: a `<Dimension Id>` the portal
 does not recognise is **not rejected**. The filter is silently dropped and the
 whole cube comes back, `State="Success"` and all — 251,141 observations and 29 MB
-on `C_NSO`. `get_ins_observations` therefore resolves dimension ids from the
-cube's own declared dimensions and never from a tool argument; you supply element
-keys, not dimension ids.
+on `C_NSO`. `get_ins_observations` therefore checks every dimension id in `filters`
+against the cube's own declared dimensions before it sends anything, and refuses an
+id the cube does not have: a mistyped one is an error here, not the whole cube.
 
 **Environment** (`tn-environnement-mcp`):
 

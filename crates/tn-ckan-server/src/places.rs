@@ -187,6 +187,8 @@ pub struct Place {
 /// What a find tool returns.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct Places {
+    /// Pass as `portal` with a `source_dataset`.
+    pub portal: &'static str,
     /// Which collection was searched.
     pub collection: String,
     /// Rows matching, nearest first when a point was given.
@@ -620,6 +622,7 @@ pub(crate) async fn find_in_on(
 
     let mut envelope = ResultEnvelope::for_portal(
         Places {
+            portal: portal.as_str(),
             collection: collection.to_owned(),
             places,
             matched,
@@ -1314,6 +1317,9 @@ mod tests {
                 .expect("the stops answer");
             calls += 1;
             assert_eq!(found.data.matched, 250, "matched counts the whole listing");
+            // Named, so a `source_dataset` is not read against the national catalog (review
+            // API-07).
+            assert_eq!(found.data.portal, crate::PortalId::Transport.as_str());
             seen.extend(found.data.places.iter().map(|p| p.name.clone()));
             match found.data.next_offset {
                 Some(next) => offset = Some(next),

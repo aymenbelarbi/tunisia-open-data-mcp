@@ -121,6 +121,22 @@ fn a_failing_check_is_not_stamped() {
     assert_eq!(map, BEFORE);
 }
 
+/// A day the month does not have fails the map's own load check, at startup.
+#[test]
+fn a_day_the_month_does_not_have_is_refused() {
+    for date in ["2026-02-30", "2025-02-29", "2026-04-31"] {
+        let (code, map) = stamp(
+            &scratch(&format!("impossible-{date}"), PASSED, 0),
+            &["openculture", date],
+        );
+        assert_eq!(code, Some(2), "{date}");
+        assert_eq!(map, BEFORE, "{date}");
+    }
+    let (code, map) = stamp(&scratch("leap", PASSED, 0), &["openculture", "2024-02-29"]);
+    assert_eq!(code, Some(0), "a leap day was refused");
+    assert!(map.contains("2024-02-29"));
+}
+
 /// A date after today would read as "checked today" until the calendar caught up.
 #[test]
 fn a_date_after_today_is_refused() {

@@ -29,6 +29,21 @@ if ! [[ "$date" =~ ^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$ ]]; the
   echo "not a YYYY-MM-DD date: $date" >&2
   exit 2
 fi
+# A real day of that month: 2026-02-30 matches the pattern, and a map stamped with it fails
+# to load, which no one would see until the server started (review API-13). Arithmetic
+# rather than `date -d`, which macOS's date does not take.
+year=$((10#${date:0:4}))
+month=$((10#${date:5:2}))
+day=$((10#${date:8:2}))
+case "$month" in
+  4 | 6 | 9 | 11) last=30 ;;
+  2) if (( (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 )); then last=29; else last=28; fi ;;
+  *) last=31 ;;
+esac
+if ((day > last)); then
+  echo "$date is not a day: month $month of $year has $last days" >&2
+  exit 2
+fi
 # A date the map has not reached yet would read as "checked today" for as long as it stays
 # in the future. The servers treat one as unchecked; this refuses to write one.
 if [[ "$date" > "$today" ]]; then

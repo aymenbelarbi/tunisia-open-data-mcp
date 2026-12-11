@@ -84,8 +84,8 @@ async fn every_capped_tool_can_read_past_its_cap() {
         "a capped answer the model cannot read past:\n{}",
         stuck.join("\n")
     );
-    // Fifteen on 2026-12-11. Far fewer means the arguments were renamed and this stopped
-    // looking at them.
+    // Sixteen on 2026-12-11 (fifteen before TOOL-15 gave get_ins_observations a `limit`).
+    // Far fewer means the arguments were renamed and this stopped looking at them.
     assert!(capped >= 13, "only {capped} capped tools were found");
 }
 

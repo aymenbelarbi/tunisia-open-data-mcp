@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Fixed — the rest of the second M12 batch's review: series pages, label requests, portals named, and docs that match (#74)
+
+- **A statistics page also stops at 40 series.** The 500-value default was sized for long
+  series at about 35 bytes a value, but every series repeats its indicator, attribution,
+  unit and coordinate names, about 500 bytes, and a stratified answer is many short ones:
+  500 values was some 100 KB. `next_offset` points at the first value left out.
+- **Element names are looked up only for dimensions the cube declares.** One request went
+  out per attribute name in the portal's GetData response, so the response chose how many
+  requests a call made. Tested with an attribute the cube does not have.
+- **Every agriculture and places answer names its portal** (`agridata`, `openculture`,
+  `transport`), and the agriculture next step says to pass `portal: agridata`: the tools
+  that take a dataset or resource id default to the national catalog.
+- **The harvest caveat reads as a sentence for every host this server does not read**, and
+  the older transport host points to the transport portal rather than calling itself one
+  this server does not read. Only `http` and `https` pages are read.
+- **The hostile-portal test now reaches coordinate names**, and an offline server test
+  pages `get_ins_observations` through its fifteen recorded values and checks each series
+  names its region. The live suite checks the same once INS answers.
+- **The stamp script refuses a day the month does not have**, such as 2026-02-30, which
+  would have stopped the map loading at startup.
+- **Docs:** the README says to ask in any language and that the search runs in French or
+  Arabic, with the 2026-12-11 counts, as the TOOL-19 entry claimed it did. The flagship
+  example and the INS spec say dimension ids in `filters` are checked against the cube,
+  not refused. COMPATIBILITY.md says how a breaking change lands before the first release,
+  and the TOOL-15 entry maps each old field to its new form. Stale comments corrected.
+
 ### Fixed — paging that reads every item once, harvest caveats that are true, and dated maps that cannot lie (review of the second M12 batch, #74)
 
 An adversarial review of TOOL-15, 19, 20, 25, 26 and DOC-10 confirmed 73 findings and refuted 6.
@@ -126,6 +152,13 @@ element keys with no names (`RDS_DICT_REGIONS_NSO: "0"`). Up to 1,000 of them, t
 sanitiser's row cap, and nothing past that could be reached: the one measured cube
 returned 9,774 values for one indicator.
 
+- **Migration, old to new** (the shape changed in one step because no release has been
+  published; see COMPATIBILITY.md, "Before the first release"):
+  `data.observations[]` → `data.series[].points[]`; each value's `period` object
+  (`frequency`, `label`, `raw`) → the series' `frequency` and the point's `period`
+  (the label); `indicator_key`, `indicator`, `attribution`, `unit` and `coordinates` →
+  once per series; `raw_value` → present only when the value is not a number; the
+  default cap of 1,000 → a `limit` of 500 by default, up to 1,000, with `offset`.
 - **`series` replaces `observations`.** One entry per indicator and combination of the
   other coordinates, with `indicator_key`, `indicator`, `attribution` and `unit` once,
   `coordinates`, `coordinate_labels` naming each element where the cube names it

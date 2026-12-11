@@ -351,6 +351,13 @@ Step 3 is the one that costs something and the one worth keeping. A rename that
 lands and removes in the same release gives users no version where both work,
 which makes an unattended upgrade a breakage.
 
+**Before the first release.** No version of this project has been published, so no
+user has a version to upgrade from, and steps 1–3 begin with the first release.
+Until then a breaking change lands in one step, but step 4's migration note is still
+written in `CHANGELOG.md`, naming each old field and its new form, so a reader of the
+history can follow it. TOOL-15's change to `get_ins_observations` is the first case
+(review API-02).
+
 ## Verifying a build
 
 Releases carry SLSA provenance and an SBOM attestation:

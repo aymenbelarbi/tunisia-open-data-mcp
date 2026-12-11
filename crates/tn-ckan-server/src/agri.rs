@@ -264,6 +264,8 @@ pub struct DataTable {
 /// What the discovery tools return.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct DataTables {
+    /// `agridata`: pass it as `portal` with these ids.
+    pub portal: &'static str,
     /// The tables, largest first.
     pub tables: Vec<DataTable>,
     /// How many datasets the subject search matched.
@@ -506,14 +508,15 @@ pub async fn find_tables(
     let returned = tables.len();
 
     let mut result = envelope(DataTables {
+        portal: PortalId::Agridata.as_str(),
         tables,
         datasets_matched: matched_in_catalogue,
         datasets_considered: considered,
         inspected,
         returned,
         next_offset,
-        next_step: "Pass a resource_id to query_tabular_dataset, using the column spellings \
-                    exactly as returned here."
+        next_step: "Pass a resource_id to query_tabular_dataset with `portal: agridata`, using \
+                    the column spellings exactly as returned here."
             .to_owned(),
     });
 
@@ -700,6 +703,9 @@ mod tests {
                     .await
                     .expect("the tables");
                 calls += 1;
+                // Named, so a `resource_id` is not queried on the national catalog (review
+                // API-07).
+                assert_eq!(found.data.portal, PortalId::Agridata.as_str());
                 assert!(found.data.tables.len() <= limit as usize);
                 seen.extend(found.data.tables.iter().map(|t| t.resource_id.clone()));
                 match found.data.next_offset {

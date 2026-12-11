@@ -217,6 +217,50 @@ async fn unconstrained_dimensions_are_named_rather_than_flattened_in_silence() {
         loose.caveats
     );
 
+    // TOOL-15's labels and paging, live (review DOCS-04). 1,782 values is more than one
+    // page holds, so there is a next page, and it holds values this one did not; and the
+    // region coordinate is named, from the cube's own dimension.
+    let next = loose
+        .data
+        .next_offset
+        .expect("1,782 values fit on one page; the paging was not reached");
+    assert!(
+        loose.data.series.series().iter().any(|line| line
+            .coordinate_labels()
+            .values()
+            .any(|name| !name.is_empty())),
+        "no series named any of its coordinates"
+    );
+    let mut args = stratified_args(None);
+    args.offset = Some(next);
+    let later = server
+        .get_ins_observations(Parameters(args))
+        .await
+        .expect("the next page")
+        .0;
+    let first_page: std::collections::BTreeSet<String> = loose
+        .data
+        .series
+        .series()
+        .iter()
+        .flat_map(|line| {
+            line.points()
+                .iter()
+                .map(move |p| format!("{:?} {}", line.coordinates(), p.period))
+        })
+        .collect();
+    assert!(
+        later
+            .data
+            .series
+            .series()
+            .iter()
+            .all(|line| line.points().iter().all(|p| {
+                !first_page.contains(&format!("{:?} {}", line.coordinates(), p.period))
+            })),
+        "the second page repeated a value from the first"
+    );
+
     // Constraining both collapses the split — which is what the caveat tells the caller
     // to do, so it has to work.
     let mut filters = std::collections::BTreeMap::new();

@@ -173,6 +173,12 @@ down — you are not given a plausible-looking guess.
 Real questions, and the tool that answers each one. You do not type tool names — your
 assistant picks them. This table is here so you can judge whether this is useful to you.
 
+**Ask in any language; the search runs in French or Arabic.** The portals match words, not
+meanings, and their titles are French and Arabic. On 2026-12-11 the national catalog found
+nothing for `water`, 128 datasets for `eau` and 43 for `مياه`. Every server's instructions,
+and every `query` argument, tell your assistant to translate an English query before it
+searches, so you can ask in English and it searches in French or Arabic.
+
 | You ask… | Tool used | Portal |
 |---|---|---|
 | "Which museums and archaeological sites are within 20 km of Sousse?" | `find_cultural_sites` | Culture |
@@ -1126,7 +1132,7 @@ deprecated upstream and deliberately not implemented.
 | A call says a portal "has not answered yet", or `list_portals` shows it `connecting` | Portals are checked in the background after launch, and this one has not answered its first check: it is slow, or failing and retrying | Ask again in a minute. A call gives a portal's first check ten seconds before saying so; the reason it failed, once its check gives up, is in `list_portals` and in the log |
 | One portal is always unavailable | That portal is genuinely down; several are flaky | Use `tn-opendata-mcp`, which can often answer from the national catalog instead. No restart is needed when it comes back: an unavailable portal is checked again every five minutes, and by the first call that needs it after that |
 | A portal that was working turns `unavailable` mid-session, and `list_portals` says it "stopped answering" | Three requests to it in a row got no answer: each failed after its retries (the connection failed, timed out, or the portal answered with a server error), or a search gave up waiting for it. Any answer in between, even "not found", starts the count again | Nothing to do. It is checked again five minutes later, like any unavailable portal, and used again once it answers |
-| A search returns nothing for an obvious term | Titles are in French and Arabic | Try the French term (`sites archéologiques`, not `archaeological sites`) |
+| A search returns nothing for an obvious term | Titles are in French and Arabic, and the search matches words, not meanings | Try the French or Arabic term (`sites archéologiques`, not `archaeological sites`). On 2026-12-11, `water` found 0 datasets, `eau` 128 and `مياه` 43 |
 | `query_tabular_dataset` says the resource isn't queryable | Normal — only 3.7% of the national catalog is | Use `read_tabular_resource` on the same `resource_id` |
 | A PDF resource cannot be read | It is a scan — a photograph of a page, with no text layer. `read_pdf_resource` refuses it rather than returning empty | None: extracting text from an image needs OCR, which is not implemented. Most national-catalog PDFs *do* have a text layer (23 of 35 sampled on 2026-12-07), so try another resource |
 | A PDF is refused before it is read, as `budget_exceeded` or as encrypted | Its streams would expand past 256 MB, its objects would take more than 1 GiB once parsed, something in it would recurse without end (page tree, forms, stream lengths, font programs), or it is encrypted *and* has a cross-reference or object stream, which the parser would decrypt and inflate with no chance to measure first | Open it from the download URL in the error. These are properties of the file: retrying gives the same answer |

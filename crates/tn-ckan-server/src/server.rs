@@ -2208,12 +2208,6 @@ pub(crate) mod tests {
         base
     }
 
-    /// Every result that is about one record cites a URL that names it (TOOL-07).
-    ///
-    /// Until then, every dataset, resource and row query cited the bare Action endpoint
-    /// — `…/api/3/action/package_show`, with the id stripped — which CKAN answers with an
-    /// error, and every `search` hit cited that same URL. A citation that is the same
-    /// for every record names the portal, not the source.
     /// A dataset the national catalogue copied says so, names the original, and every
     /// resource in it names its portal (TOOL-25). Before, the copy was presented as the
     /// dataset asked about.
@@ -2326,6 +2320,12 @@ pub(crate) mod tests {
         );
     }
 
+    /// Every result that is about one record cites a URL that names it (TOOL-07).
+    ///
+    /// Until then, every dataset, resource and row query cited the bare Action endpoint
+    /// — `…/api/3/action/package_show`, with the id stripped — which CKAN answers with an
+    /// error, and every `search` hit cited that same URL. A citation that is the same
+    /// for every record names the portal, not the source.
     #[tokio::test]
     async fn every_record_is_cited_by_a_url_that_names_it() {
         let recorded: serde_json::Value = serde_json::from_str(include_str!(

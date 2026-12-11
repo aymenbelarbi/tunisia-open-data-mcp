@@ -171,6 +171,9 @@
             "next_step": {
               "type": "string"
             },
+            "portal": {
+              "type": "string"
+            },
             "returned": {
               "format": "uint",
               "minimum": 0,
@@ -238,6 +241,7 @@
             }
           },
           "required": [
+            "portal",
             "tables",
             "datasets_matched",
             "datasets_considered",
@@ -379,6 +383,9 @@
             "next_step": {
               "type": "string"
             },
+            "portal": {
+              "type": "string"
+            },
             "returned": {
               "format": "uint",
               "minimum": 0,
@@ -446,6 +453,7 @@
             }
           },
           "required": [
+            "portal",
             "tables",
             "datasets_matched",
             "datasets_considered",
@@ -653,6 +661,9 @@
               },
               "type": "array"
             },
+            "portal": {
+              "type": "string"
+            },
             "resources_read": {
               "items": {
                 "type": "string"
@@ -667,6 +678,7 @@
             }
           },
           "required": [
+            "portal",
             "collection",
             "places",
             "matched",
@@ -873,6 +885,9 @@
               },
               "type": "array"
             },
+            "portal": {
+              "type": "string"
+            },
             "resources_read": {
               "items": {
                 "type": "string"
@@ -887,6 +902,7 @@
             }
           },
           "required": [
+            "portal",
             "collection",
             "places",
             "matched",
@@ -1268,6 +1284,9 @@
               },
               "type": "array"
             },
+            "portal": {
+              "type": "string"
+            },
             "resources_read": {
               "items": {
                 "type": "string"
@@ -1282,6 +1301,7 @@
             }
           },
           "required": [
+            "portal",
             "collection",
             "places",
             "matched",
@@ -1422,6 +1442,9 @@
             "next_step": {
               "type": "string"
             },
+            "portal": {
+              "type": "string"
+            },
             "returned": {
               "format": "uint",
               "minimum": 0,
@@ -1489,6 +1512,7 @@
             }
           },
           "required": [
+            "portal",
             "tables",
             "datasets_matched",
             "datasets_considered",

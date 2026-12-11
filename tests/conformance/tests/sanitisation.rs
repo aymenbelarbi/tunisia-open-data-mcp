@@ -290,9 +290,10 @@ const ASSEMBLERS: &[Assembler] = &[
         }],
         portal_text: true,
     },
-    // The values themselves are attributed in `observations.rs`, which is where
-    // the cleaning has to happen — the server module never sees an
-    // `AttributedObservation`'s fields.
+    // The values themselves are attributed in `observations.rs`, which is where the
+    // cleaning has to happen: `AttributedSeries::build` cleans every field of an
+    // `AttributedLine` and its `Point`s. The element names are fetched in `server.rs` and
+    // cleaned there too, inside `build`, with everything else.
     Assembler {
         tool: "get_ins_observations",
         modules: &[

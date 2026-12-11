@@ -52,8 +52,9 @@ makes the invariant structural rather than a step someone must remember.
 
 An unrecognised `<Dimension Id>` is **not rejected** — the portal drops the constraint and
 returns the whole cube. One mistyped id on `C_NSO` returns **251,141 observations and
-29 MB** with `State="Success"`. Dimension ids are therefore resolved from the cube rather
-than accepted as tool arguments, and validated before any request is sent.
+29 MB** with `State="Success"`. So every dimension id a caller passes in `filters` is
+checked against the cube's declared dimensions before any request is sent, and one the cube
+does not have is refused locally instead of being sent.
 
 ## 1. Domain and use cases
 The INS portal holds statistical cubes for GDP, employment, population, CPI, trade, SDGs, and related time-series data.
