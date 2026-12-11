@@ -206,8 +206,9 @@ impl PortalProfile {
                 id,
                 title: "Tunisian national open data catalog",
                 base_url: "https://catalog.data.gov.tn",
-                dataset_count: 2_897,
-                dataset_count_measured: "2026-08-17",
+                // 2,897 on 2026-08-17; re-counted for REVERIFY-2026-12-11.
+                dataset_count: 2_946,
+                dataset_count_measured: "2026-12-11",
                 // **Not a sample.** Every resource on the portal was enumerated on
                 // 2026-08-17 — 26 requests at `rows=200` — and 192 of 5,157 are
                 // DataStore-active.
@@ -232,8 +233,9 @@ impl PortalProfile {
                 id,
                 title: "Agriculture, water resources and fisheries",
                 base_url: "https://catalog.agridata.tn",
-                dataset_count: 1_132,
-                dataset_count_measured: "2026-08-01",
+                // 1,132 on 2026-08-01; re-counted for REVERIFY-2026-12-11.
+                dataset_count: 1_164,
+                dataset_count_measured: "2026-12-11",
                 datastore_coverage: DatastoreCoverage::Measured {
                     active: 284,
                     sampled: 455,
@@ -258,8 +260,9 @@ impl PortalProfile {
                 id,
                 title: "Culture",
                 base_url: "http://www.openculture.gov.tn",
+                // Unchanged since 2026-08-01; re-counted for REVERIFY-2026-12-11.
                 dataset_count: 328,
-                dataset_count_measured: "2026-08-01",
+                dataset_count_measured: "2026-12-11",
                 datastore_coverage: DatastoreCoverage::Unsampled,
                 notes: "Serves no HTTPS at all — port 443 resets — so every request and \
                         response crosses the network unauthenticated. Results carry a \

@@ -9,11 +9,11 @@
 
 | MCP | Status |
 |---|---|
-| 01 data.gov.tn | Live — CKAN 2.9.7, 2,897 datasets, TLS pin required |
-| 02 agridata | Live — CKAN 2.10.4, 1,132 datasets, 62% DataStore |
+| 01 data.gov.tn | Live — CKAN 2.9.7, 2,946 datasets (2026-12-11), TLS pin required |
+| 02 agridata | Live — CKAN 2.10.4, 1,164 datasets (2026-12-11), 62% DataStore |
 | 03 INS | Live — Prognoz POX, 78 cubes, HTTP only |
 | 04 transport | Live at corrected host, 136 datasets |
-| 05 openculture | Live — CKAN 2.5.3, 328 datasets, HTTP only |
+| 05 openculture | Live — CKAN 2.11.7 (2.5.3 until 2026), 328 datasets, HTTP only |
 | 06 interieur | No API — CakePHP, 210 datasets. **Unreachable since 2026-08-03** (RECON § 6.2) |
 | 07 environnement | Live — 7 xlsx files at corrected path |
 | 08 industrie | **Dead** — HTTP 503 everywhere; cause not observable since 2026-08-17 |

@@ -39,6 +39,8 @@
 // through six files to be unwrapped at each one.
 #![allow(clippy::expect_used)]
 
+pub mod drift;
+
 use std::path::{Path, PathBuf};
 
 /// The workspace root, canonicalised.

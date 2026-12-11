@@ -2,8 +2,9 @@
 //!
 //! Two rules govern this module, both learned from measurement:
 //!
-//! 1. **Tolerate variance.** These types must deserialise across CKAN 2.5.3, 2.9.7 and
-//!    2.10.4 with different extension sets. Almost every field is optional with a default,
+//! 1. **Tolerate variance.** These types must deserialise across CKAN 2.5.3 (openculture
+//!    until its upgrade to 2.11.7, by 2026-12-11), 2.9.7, 2.10.4 and 2.11.7 with different
+//!    extension sets. Almost every field is optional with a default,
 //!    and unrecognised fields are preserved rather than dropped.
 //! 2. **Keep the raw payload.** The per-MCP specs require raw source fields to stay
 //!    available alongside normalised ones, so every type carries an `extra` map.

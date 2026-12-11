@@ -41,7 +41,7 @@ curl -sS -X POST "http://dataportal.ins.tn/WebApi/GetStructure" \
 # MCP-04 — expect ~136
 curl -sS "https://catalogue-data.transport.tn/api/3/action/package_search?rows=0" | jq -r '.result.count'
 
-# MCP-05 — expect 2.5.3, ~328 (HTTP only — https resets)
+# MCP-05 — expect 2.11.7 (2.5.3 until 2026), 328 (HTTP only — https resets)
 curl -sS "http://www.openculture.gov.tn/api/3/action/status_show" | jq -r '.result.ckan_version'
 
 # MCP-06 — expect "sur 210" in the listing

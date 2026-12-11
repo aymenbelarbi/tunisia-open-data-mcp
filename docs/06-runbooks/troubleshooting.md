@@ -147,8 +147,9 @@ Check in order:
    `data.transport.tn`. openculture's prefix is `/api/3/action/`, not `/apiaction/`.
 2. **`/en/` locale.** data.gov.tn and agridata serve only `fr` and `ar`; `/en/api/3/action/`
    returns 404. Use the bare `/api/3/action/`.
-3. **CKAN 2.5.3.** openculture is a 2016 release and lacks parts of the modern Action API.
-   Check the detected capability rather than assuming parity.
+3. **openculture's CKAN changed under us.** It ran 2016-era 2.5.3, which lacks parts of the
+   modern Action API, and reported 2.11.7 on 2026-12-11. Check the detected capability
+   rather than assuming either.
 
 ---
 

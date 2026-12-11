@@ -265,7 +265,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::places::FindArgs>,
     ) -> Result<Json<ResultEnvelope<crate::places::Places>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Openculture).await?;
+        let client = self.registry.pinned(PortalId::Openculture).await?;
         crate::places::find(&client, "sites", &args).await.map(Json)
     }
 
@@ -290,7 +290,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::places::FindArgs>,
     ) -> Result<Json<ResultEnvelope<crate::places::Places>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Openculture).await?;
+        let client = self.registry.pinned(PortalId::Openculture).await?;
         crate::places::find(&client, "events", &args)
             .await
             .map(Json)
@@ -346,7 +346,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::places::FindArgs>,
     ) -> Result<Json<ResultEnvelope<crate::places::Places>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Transport).await?;
+        let client = self.registry.pinned(PortalId::Transport).await?;
         crate::places::find_transport(&client, &args)
             .await
             .map(Json)
@@ -374,7 +374,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::climate::StationArgs>,
     ) -> Result<Json<ResultEnvelope<crate::climate::Stations>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Agridata).await?;
+        let client = self.registry.pinned(PortalId::Agridata).await?;
         crate::climate::list_stations(&client, &args)
             .await
             .map(Json)
@@ -403,7 +403,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::taxi::TaxiArgs>,
     ) -> Result<Json<ResultEnvelope<crate::taxi::TaxiLines>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Transport).await?;
+        let client = self.registry.pinned(PortalId::Transport).await?;
         crate::taxi::find_lines(&client, &args).await.map(Json)
     }
 
@@ -429,7 +429,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::agri::DataArgs>,
     ) -> Result<Json<ResultEnvelope<crate::agri::DataTables>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Agridata).await?;
+        let client = self.registry.pinned(PortalId::Agridata).await?;
         crate::agri::find_tables(&client, crate::agri::CROP_PRODUCTION, &args)
             .await
             .map(Json)
@@ -457,7 +457,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::agri::DataArgs>,
     ) -> Result<Json<ResultEnvelope<crate::agri::DataTables>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Agridata).await?;
+        let client = self.registry.pinned(PortalId::Agridata).await?;
         crate::agri::find_tables(&client, crate::agri::WATER_RESOURCES, &args)
             .await
             .map(Json)
@@ -492,7 +492,7 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::agri::DataArgs>,
     ) -> Result<Json<ResultEnvelope<crate::agri::DataTables>>, ToolFailure> {
-        let client = self.registry.client(PortalId::Agridata).await?;
+        let client = self.registry.pinned(PortalId::Agridata).await?;
         crate::agri::find_tables(&client, crate::agri::COOPERATIVES, &args)
             .await
             .map(Json)
@@ -523,7 +523,7 @@ impl CkanMcpServer {
     ) -> Result<Json<ResultEnvelope<crate::climate::Observations>>, ToolFailure> {
         // Before the portal: a malformed date is the model's to fix, now and offline.
         crate::climate::bounds(&args)?;
-        let client = self.registry.client(PortalId::Agridata).await?;
+        let client = self.registry.pinned(PortalId::Agridata).await?;
         crate::climate::observations(&client, &args).await.map(Json)
     }
 
@@ -1885,6 +1885,64 @@ mod tests {
             "{caveats}"
         );
         assert!(caveats.contains("every five minutes"), "{caveats}");
+    }
+
+    /// TOOL-02: a shortcut over a down portal says there is no other portal to try,
+    /// rather than suggesting a `portal` argument it would refuse.
+    #[tokio::test(start_paused = true)]
+    async fn a_shortcut_over_a_down_portal_says_there_is_no_fallback() {
+        use crate::registry::tests::{Outcome, Scripted, scripted, settle};
+
+        let connector = Scripted::new(&[Outcome::Down]);
+        let registry = Arc::new(scripted(&PortalId::ALL, &connector, false));
+        settle(&registry).await;
+        let server = CkanMcpServer::new("test", registry);
+        let args: crate::places::FindArgs =
+            serde_json::from_value(serde_json::json!({})).expect("no arguments");
+        let failure = server
+            .find_transport_stops(Parameters(args))
+            .await
+            .err()
+            .expect("transport is down");
+        assert_eq!(
+            failure.kind(),
+            tn_mcp_common::ToolErrorKind::PortalUnavailable
+        );
+        let response = failure.into_tool_response().expect("a readable tool error");
+        let rmcp::model::CallToolResponse::Complete(result) = response else {
+            unreachable!("tool errors complete")
+        };
+        let suggestion = tn_mcp_common::failure_payload(&result)
+            .and_then(|v| {
+                v.get("suggestion")
+                    .and_then(|s| s.as_str())
+                    .map(str::to_owned)
+            })
+            .expect("a suggestion");
+        assert!(
+            suggestion.contains("no other portal to try"),
+            "{suggestion}"
+        );
+    }
+
+    /// Every tool that asks for one fixed portal is a shortcut, and asks through
+    /// `pinned`; a call through `client` would bring back the suggestion above.
+    #[test]
+    fn every_fixed_portal_is_asked_for_through_pinned() {
+        let source = include_str!("server.rs");
+        let needle = format!("registry.client({}", "PortalId::");
+        assert!(
+            !source.contains(&needle),
+            "a tool asks `client` for a fixed portal; use `pinned`, which does not \
+             suggest a portal the tool cannot take"
+        );
+        assert_eq!(
+            source
+                .matches(&format!("registry.pinned({}", "PortalId::"))
+                .count(),
+            9,
+            "the nine shortcuts"
+        );
     }
 
     /// A portal on a local socket: answers every request with `body` as JSON, or,

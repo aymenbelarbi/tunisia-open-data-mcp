@@ -2,13 +2,14 @@
 //!
 //! # Why not version detection
 //!
-//! The family spans CKAN 2.5.3, 2.9.7 and 2.10.4, and **two of the four portals omit
+//! The family spans CKAN 2.9.7, 2.10.4 and 2.11.7 (openculture ran 2.5.3 until 2026; the
+//! client must still read both), and **two of the four portals omit
 //! `ckan_version` from `status_show` entirely** — measured, not assumed:
 //!
 //! | Portal | `ckan_version` |
 //! |---|---|
 //! | catalog.data.gov.tn | `2.9.7` |
-//! | www.openculture.gov.tn | `2.5.3` |
+//! | www.openculture.gov.tn | `2.5.3` when measured; `2.11.7` on 2026-12-11 |
 //! | catalog.agridata.tn | **absent** |
 //! | catalogue-data.transport.tn | **absent** |
 //!

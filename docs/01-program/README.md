@@ -25,8 +25,8 @@ XLS files. This is why tabular file reading is a core shared crate rather than a
 concern, and why "this resource is not queryable" is a normal result carrying a download
 link rather than an error.
 
-**Three CKAN versions, two of which do not report their version.** 2.5.3, 2.9.7 and 2.10.4
-across four portals; `status_show` omits `ckan_version` on two of them. The shared client
+**Three CKAN versions, two of which do not report their version.** 2.9.7, 2.10.4 and 2.11.7
+across four portals (openculture ran 2.5.3 until it was upgraded from 2.5.3 to 2.11.7 between 2026-08 and 2026-12-11); `status_show` omits `ckan_version` on two of them. The shared client
 detects capabilities at runtime from the `extensions` list. Version assumptions are unsafe.
 
 **The upstream estate is unreliable in specific, documented ways.** One portal ships a

@@ -2,8 +2,8 @@
 //!
 //! # Why capability detection, not version detection
 //!
-//! The family spans CKAN 2.5.3 (openculture, 2016-era), 2.9.7 (data.gov.tn) and 2.10.4
-//! (agridata) — and **two of the four portals omit `ckan_version` from `status_show`
+//! The family spans CKAN 2.9.7 (data.gov.tn), 2.10.4 (agridata) and 2.11.7 (openculture,
+//! which ran 2016-era 2.5.3 until it was upgraded between 2026-08 and 2026-12-11) — and **two of the four portals omit `ckan_version` from `status_show`
 //! entirely**. A version number is not reliably available to branch on, so behaviour keys
 //! off the `extensions` list that `status_show` reports instead, read each time a client
 //! connects. See [`Capabilities`].

@@ -79,7 +79,7 @@ accepted therefore has to be written down in three places that agree:
 
 | Advisory | Crate | Kind | Accepted | Revisit |
 |---|---|---|---|---|
-| [RUSTSEC-2026-0192](https://rustsec.org/advisories/RUSTSEC-2026-0192) | `ttf-parser` 0.25.1 | **unmaintained**, not a vulnerability | 2026-08-04 | when `pdf-extract` publishes past 0.12, or if the advisory becomes a vulnerability |
+| [RUSTSEC-2026-0192](https://rustsec.org/advisories/RUSTSEC-2026-0192) | `ttf-parser` 0.25.1 | **unmaintained**, not a vulnerability | 2026-08-04 | when `pdf-extract` publishes past 0.12 — checked weekly by `pdf_extract_has_published_nothing_past_0_12` — or if the advisory becomes a vulnerability, which `security-scan` reports |
 
 **What it is.** The author has stated `ttf-parser` will receive no further fixes.
 `patched = []` because there is nothing to patch — no CVE, no known defect. The
@@ -147,7 +147,10 @@ Two portals serve no HTTPS at all — `www.openculture.gov.tn` and `dataportal.i
 reset connections on port 443 — so their content is readable and modifiable in transit.
 Certificate verification is **never** disabled to compensate; `catalog.data.gov.tn`
 serves an incomplete chain and is handled by pinning the correct Sectigo intermediate,
-and CI fails any change that reintroduces a bypass.
+and CI fails any change that reintroduces a bypass. A pinned anchor is not checked for
+revocation by a TLS handshake, so `security-scan.yml` checks it weekly
+(`scripts/check-pinned-intermediate.sh`): signed by the expected root, absent from that
+root's CRL, and not within 180 days of expiry (SEC-29).
 
 **The rule: plaintext is disclosed, never silent.** Every result that crossed the network
 in the clear carries a `plaintext_transport` caveat naming the host, plus the sentence

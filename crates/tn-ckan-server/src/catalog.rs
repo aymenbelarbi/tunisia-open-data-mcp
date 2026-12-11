@@ -625,11 +625,6 @@ pub const ORPHANED_HOSTS: &[(&str, &str)] = &[
          resources, measured 2026-08-17)",
     ),
     (
-        "41.231.38.254",
-        "answers HTTP 503 on every path, and is a bare IP address that cannot be verified by \
-         hostname (61 resources, measured 2026-08-17)",
-    ),
-    (
         "c-jemmel.tn",
         "returns HTTP 404; these URLs are municipal CMS pages rather than files (20 \
          resources, measured 2026-08-17)",

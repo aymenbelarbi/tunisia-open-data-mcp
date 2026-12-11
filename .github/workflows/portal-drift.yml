@@ -20,7 +20,8 @@ name: Portal drift
 # with nothing to say why.
 #
 # `resource_map_live` detects exactly that. It had existed and never run when
-# this workflow was written (#44); it has run twice since, both times green.
+# this workflow was written (#44). It now runs every Monday, and the issue labelled
+# `portal-unreachable` keeps count of every host it could not reach (CI-05).
 #
 # Every `*_live.rs` suite in the tree is now named below, and
 # `documented_counts.rs` fails the build if one is added and not scheduled. Nine
@@ -150,7 +151,7 @@ jobs:
             run_suite tn-html-crawl "$suite"
           done
           run_suite tn-ins-client observations_live
-          for suite in decisions_live deep_research_live; do
+          for suite in decisions_live deep_research_live parked_live; do
             run_suite tn-conformance "$suite"
           done
 
@@ -184,6 +185,8 @@ jobs:
           # unreachable on runs where all nine of its resources validated (CI-04).
           # The script is held to a fixture log by tests/conformance/tests/drift_report.rs.
           UNREACHABLE=$(./scripts/drift-unreachable.sh drift.log || true)
+          # For the step that keeps count, below.
+          printf '%s\n' "$UNREACHABLE" > drift-unreachable.txt
           if [ -n "$UNREACHABLE" ]; then
             echo "Portals that did not answer:"
             echo "$UNREACHABLE" | sed 's/^/  /'
@@ -217,62 +220,113 @@ jobs:
             echo "timed_out=" >> "$GITHUB_OUTPUT"
           fi
 
+          # Whether a host missing from the list above can be said to have answered.
+          # Not when a suite was cut short, and not when nothing ran at all: a build
+          # that failed contacts no portal, and every host would look recovered.
+          if [ -z "$TIMED_OUT" ] && grep -q '^test result:' drift.log \
+            && ! grep -q 'error: could not compile' drift.log; then
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "complete=false" >> "$GITHUB_OUTPUT"
+          fi
+
           # Per-suite wall clock, so the budget above stays derived from measurement
           # rather than from the last time someone guessed.
           echo "Suite durations:"
           grep -oE 'suite [a-z_]+ finished in [0-9]+s \(exit [0-9]+\)' drift.log \
             | sed 's/^/  /' || echo "  (none recorded)"
 
+      # SEC-29: tn-http pins a Sectigo intermediate because these hosts send their leaf
+      # without it, and `security-scan.yml` checks that pin weekly for revocation. The
+      # better outcome is that the pin goes: the day a host sends its whole chain, an
+      # ordinary client verifies it, and this says so. curl exit 60 is a chain it could
+      # not build; anything else is the host, not the chain.
+      - name: Do the pinned hosts send their whole chain yet?
+        if: always()
+        run: |
+          for host in catalog.data.gov.tn registre.data.gov.tn opendata.interieur.gov.tn; do
+            set +e
+            curl -sS -o /dev/null --max-time 30 "https://$host/" 2>/dev/null
+            status=$?
+            set -e
+            case $status in
+              0) echo "chain complete: yes — $host; the pin can be removed for it (SEC-29)" ;;
+              60) echo "chain complete: no — $host" ;;
+              *) echo "chain complete: unknown — $host (curl exit $status)" ;;
+            esac
+          done | tee -a drift.log
+
       # A portal that cannot be reached is not a portal that has been checked.
       #
       # Separate from the drift alert below, because they are different facts
       # with different fixes: a pinned id that changed needs the map updated, a
-      # portal that will not answer needs someone to find out why. Conflating
-      # them is how "we have not verified transport's five pins since August"
-      # becomes a thing nobody knows.
-      - name: Say so when a portal could not be checked at all
-        if: always() && steps.coverage.outputs.unreachable != ''
+      # portal that will not answer needs someone to find out why.
+      #
+      # # It keeps count, and it escalates (CI-05, ISS-24)
+      #
+      # This step used to post the same comment every week. `catalogue-data.transport.tn`
+      # stopped answering on 2026-10-12, and #66 collected seven identical comments with
+      # no count, while the docs went on calling the portal reachable. The issue body now
+      # holds each failing host's first failed run and its count of failed runs in a row.
+      # A host that fails three weekly runs fails this job, retitles the issue and labels
+      # it P1, and once every host answers, the issue closes. The logic is
+      # `tn_conformance::drift`, tested there; this step only feeds it and applies what
+      # it decides.
+      - name: Keep count of hosts that do not answer
+        id: state
+        if: always() && steps.coverage.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMPLETE: ${{ steps.coverage.outputs.complete }}
+        run: |
+          set -euo pipefail
+          ISSUE=$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&labels=portal-unreachable&per_page=1" \
+            --jq '.[0].number // empty')
+          BODY=()
+          if [ -n "$ISSUE" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/issues/${ISSUE}" --jq '.body // ""' > drift-issue.md
+            BODY=(--issue-body drift-issue.md)
+          fi
+          cargo run -q --locked -p tn-conformance --bin drift-state -- \
+            --today "$(date -u +%F)" --unreachable drift-unreachable.txt \
+            --complete "${COMPLETE:-false}" --run-url "$RUN_URL" "${BODY[@]}" > drift-decision.json
+          echo "issue=${ISSUE}" >> "$GITHUB_OUTPUT"
+
+      - name: Report it in the issue
+        if: always() && steps.state.outcome == 'success'
         uses: actions/github-script@v7
+        env:
+          ISSUE: ${{ steps.state.outputs.issue }}
         with:
           script: |
-            const unreachable = `${{ steps.coverage.outputs.unreachable }}`
-              .split('\n').map(s => s.trim()).filter(Boolean);
-            const title = 'Portal drift: some portals could not be checked';
-            const existing = await github.rest.issues.listForRepo({
-              owner: context.repo.owner, repo: context.repo.repo,
-              state: 'open', labels: 'portal-unreachable',
-            });
-            const body = [
-              'The weekly drift run could not reach these hosts, so whatever they pin or',
-              'serve went **unverified** on this run:',
-              '',
-              ...unreachable.map(h => `- \`${h}\``),
-              '',
-              'This is not a failure — the suites skip rather than fail when a portal is',
-              'down, and that is deliberate. It is recorded because the alternative is a',
-              'green tick that certifies nothing, which is what this workflow produced on',
-              'its first run: 18 tests passed and 7 of them contacted a portal.',
-              '',
-              'If a host appears here for several consecutive weeks, its pinned resources',
-              'have not been validated for that long and the map should be treated as',
-              'unverified rather than current.',
-              '',
-              `Run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
-              '',
-              '---',
-              '_Generated by [Claude Code](https://claude.ai/code)_',
-            ].join('\n');
-
-            if (existing.data.length > 0) {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner, repo: context.repo.repo,
-                issue_number: existing.data[0].number, body,
+            const decision = JSON.parse(require('fs').readFileSync('drift-decision.json', 'utf8'));
+            const repo = { owner: context.repo.owner, repo: context.repo.repo };
+            let number = Number(process.env.ISSUE) || null;
+            if (decision.action === 'create') {
+              const created = await github.rest.issues.create({
+                ...repo, title: decision.title, body: decision.body,
+                labels: [...decision.labels, 'area:ckan'],
               });
-            } else {
-              await github.rest.issues.create({
-                owner: context.repo.owner, repo: context.repo.repo,
-                title, body, labels: ['portal-unreachable', 'area:ckan'],
-              });
+              number = created.data.number;
+            } else if (decision.action === 'update' || decision.action === 'close') {
+              if (decision.comment) {
+                await github.rest.issues.createComment({ ...repo, issue_number: number, body: decision.comment });
+              }
+              const patch = { ...repo, issue_number: number, body: decision.body };
+              if (decision.title) patch.title = decision.title;
+              if (decision.action === 'close') {
+                patch.state = 'closed';
+                patch.state_reason = 'completed';
+              }
+              await github.rest.issues.update(patch);
+              if (decision.labels.length > 0) {
+                await github.rest.issues.addLabels({ ...repo, issue_number: number, labels: decision.labels });
+              }
+            }
+            await core.summary.addRaw(`drift-state: ${decision.action}${number ? ` #${number}` : ''}\n`).write();
+            if (decision.fail) {
+              core.setFailed(`${decision.title}: a host has not answered for three weekly runs. See #${number}.`);
             }
 
       # An issue rather than a red cross, and only when the map itself broke.
@@ -301,9 +355,6 @@ jobs:
               `Log: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
               '',
               'If an id changed, update the map and record the new `surveyed` date.',
-              '',
-              '---',
-              '_Generated by [Claude Code](https://claude.ai/code)_',
             ].join('\n');
 
             if (existing.data.length > 0) {

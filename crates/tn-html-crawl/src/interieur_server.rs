@@ -295,6 +295,10 @@ pub struct InteriorDatasetDetail {
     pub metadata: Vec<MetadataField>,
     /// The dataset's tables. Most datasets publish exactly one.
     pub tables: Vec<PublishedTable>,
+    /// The rows of the separate totals table the ministry prints beside the data on
+    /// about a third of pages (`Total | 8924 | 1208 | 12495`), cell by cell, as
+    /// published. Its columns are the data table's. Empty when the page has none.
+    pub published_totals: Vec<Vec<String>>,
     /// Downloadable files, where the dataset offers any. Most do not.
     pub files: Vec<PublishedFile>,
     /// The page this came from.
@@ -1221,6 +1225,11 @@ impl InterieurMcpServer {
                 })
                 .collect(),
             tables,
+            published_totals: parsed
+                .totals
+                .iter()
+                .map(|row| row.iter().map(|c| clean.text(c)).collect())
+                .collect(),
             files: parsed
                 .files
                 .iter()

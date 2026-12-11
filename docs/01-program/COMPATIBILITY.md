@@ -497,7 +497,8 @@ health datasets, none of them open. Reachability is the *second* reason and it i
 recorded in #34), but recording it first said something untrue about the decision.
 
 **Revisit when** `?status=open` returns a non-zero count, or the inventory passes roughly
-fifty non-test entries. Both are one request to check.
+fifty non-test entries. Both are one request to check, made weekly by
+`registre_still_lists_nothing_open_and_almost_nothing_at_all` in `parked_live.rs`.
 
 ### MCP-06 — interior · built 2026-08-15
 
@@ -508,7 +509,7 @@ division lookup, road-safety lookup.
 |---|---|
 | minimal discovery | ships as **`search_interior_datasets`** + **`get_interior_dataset`** |
 | administrative division lookup | **Built 2026-08-17 as `get_administrative_divisions`, after a refusal whose two stated reasons were both false.** The subset is **six** on a strict reading and **eight** including the municipality directory and governorate-capital coordinates, not two; and it has now been read. It is the most complete reference data on the portal: 24 governorates → delegations → imadas → municipalities, with coordinates for every governorate capital. The hazard the sampling exposed shaped the tool rather than blocking it: **the two primary datasets disagree, 264 delegations against 274**, differing in eight governorates and always in the same direction, so the tool returns both figures with the dataset that states each and never picks one. Was #60 |
-| road-safety lookup | **not built.** Re-measured 2026-08-17 across all 210 catalogue titles, matching `{accident, securite routiere, police/garde de la circulation, infractions routieres, accidents routiers}` accent-folded: **41 datasets, 29 of them naming 2013 or earlier, and 2015 is the newest year any title names.** A tool called `get_road_safety_statistics` promises a national, current lookup and would deliver a decade-old fragment — the `listagriculturalcooperatives` mistake with a different subject. **Re-check trigger:** the newest year moving past 2016 means the ministry resumed publishing and this should be rebuilt. Guarded by `decisions_live.rs` |
+| road-safety lookup | **not built.** Re-measured 2026-08-17 across all 210 catalogue titles, matching `{accident, securite routiere, police/garde de la circulation, infractions routieres, accidents routiers}` accent-folded: **41 datasets, 29 of them naming 2013 or earlier, and 2015 is the newest year any title names.** A tool called `get_road_safety_statistics` promises a national, current lookup and would deliver a decade-old fragment — the `listagriculturalcooperatives` mistake with a different subject. **Re-check trigger:** the newest year moving past 2016 means the ministry resumed publishing and this should be rebuilt. Guarded weekly by `the_road_safety_subset_is_still_an_archive_rather_than_a_feed` in `decisions_live.rs` |
 
 This spec was recorded as **blocked** until 2026-08-15, on the grounds that the portal did
 not answer. It answered the whole time. `TlsProfile::for_host` mapped

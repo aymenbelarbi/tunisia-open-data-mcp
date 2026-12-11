@@ -6,7 +6,7 @@
 - **Source portal:** https://catalog.agridata.tn
 - **Underlying platform:** CKAN 2.10.4 with DataStore and xloader
 - **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
-- **Scale:** 1,132 datasets, 43+ organizations, 62% of resources DataStore-active
+- **Scale:** 1,164 datasets, 55 organizations (2026-12-11; 1,132 and 43+ on 2026-08-01), 62% of resources DataStore-active (2026-08)
 - **Target language:** Rust
 - **Dependency model:** Reuses `tn-ckan-client` from MCP-01.
 

@@ -65,7 +65,8 @@ complete list of anything.
 |---|---|---|
 | MCP-01, 02, 03, 04, 05, 07 | MCP-06, 09 | MCP-08 (dead portal), MCP-10 (**domain repurposed — no municipal data, 2026-08-17**) |
 
-Four portals run CKAN across **three different versions** (2.5.3 / 2.9.7 / 2.10.4), two of
+Four portals run CKAN across **three different versions** (2.9.7 / 2.10.4 / 2.11.7 —
+openculture upgraded from 2.5.3 to 2.11.7 between 2026-08 and 2026-12-11), two of
 which do not report their version — the shared client detects capabilities at runtime.
 Two portals serve **no HTTPS at all**. One portal requires a **pinned TLS intermediate**
 because it ships a broken certificate chain.

@@ -945,6 +945,37 @@ impl PortalRegistry {
         }
     }
 
+    /// [`Self::client`], for a shortcut: a tool that reads resources pinned on one portal
+    /// and takes no `portal` argument — the culture, transport and agriculture tools.
+    ///
+    /// Their resources are read by id on that portal, so when it is down there is nowhere
+    /// else to send the call. [`Self::client`]'s suggestion — try the national catalog, or
+    /// one of the portals still up — is right for a tool that takes `portal` and wrong for
+    /// these: since TOOL-08 a `portal` sent to them is refused, and before it was ignored.
+    /// `find_transport_stops` gave that advice for nine weeks while
+    /// `catalogue-data.transport.tn` was dark (TOOL-02). An outage now says there is no
+    /// fallback, and where the reason is.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::client`], with that suggestion replaced for
+    /// [`ToolErrorKind::PortalUnavailable`].
+    pub async fn pinned(&self, id: PortalId) -> Result<Arc<CkanClient>, ToolFailure> {
+        self.client(id).await.map_err(|failure| {
+            if failure.kind() == ToolErrorKind::PortalUnavailable {
+                failure.suggesting(format!(
+                    "This tool reads resources pinned on `{id}`, and no other portal serves \
+                     them, so there is no other portal to try. `list_portals` says why `{id}` \
+                     is unavailable and when it was last checked. \
+                     `search_tunisian_open_data` may find related datasets on another \
+                     portal, but not these resources."
+                ))
+            } else {
+                failure
+            }
+        })
+    }
+
     /// The profile for a portal, whether or not it is reachable.
     #[must_use]
     pub fn profile(&self, id: PortalId) -> Option<&PortalProfile> {
@@ -1177,6 +1208,39 @@ pub(crate) mod tests {
         );
         let suggestion = suggestion(err).expect("a suggestion");
         assert!(suggestion.contains("data-gov-tn"), "{suggestion}");
+    }
+
+    /// TOOL-02: a shortcut takes no `portal`, so an outage must not tell the model to
+    /// send one, whichever portals are still up.
+    #[tokio::test]
+    async fn a_shortcut_over_a_down_portal_offers_no_portal_to_try() {
+        for others in [
+            &[(PortalId::DataGovTn, true)][..],
+            &[(PortalId::Agridata, true), (PortalId::Openculture, true)][..],
+            &[][..],
+        ] {
+            let mut portals = vec![(PortalId::Transport, false)];
+            portals.extend_from_slice(others);
+            let reg = registry(&portals);
+            let err = reg.pinned(PortalId::Transport).await.unwrap_err();
+            assert_eq!(err.kind(), ToolErrorKind::PortalUnavailable);
+            assert!(
+                err.message().contains("connection reset"),
+                "{}",
+                err.message()
+            );
+            let suggestion = suggestion(err).expect("a suggestion");
+            assert!(!suggestion.contains("Try portal"), "{suggestion}");
+            assert!(!suggestion.contains("still reachable"), "{suggestion}");
+            assert!(
+                suggestion.contains("no other portal to try"),
+                "{suggestion}"
+            );
+        }
+        // A portal this binary does not front is still an argument error.
+        let reg = registry(&[(PortalId::Agridata, true)]);
+        let err = reg.pinned(PortalId::Transport).await.unwrap_err();
+        assert_eq!(err.kind(), ToolErrorKind::InvalidArguments);
     }
 
     #[tokio::test]

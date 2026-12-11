@@ -11,10 +11,10 @@ request on 2026-08-01.** Evidence and re-verification commands are in
 
 | Portal | Base URL | CKAN version | Datasets |
 |---|---|---|---|
-| data.gov.tn | `https://catalog.data.gov.tn/api/3/action/` | 2.9.7 | 2,897 |
-| agridata | `https://catalog.agridata.tn/api/3/action/` | 2.10.4 | 1,132 |
+| data.gov.tn | `https://catalog.data.gov.tn/api/3/action/` | 2.9.7 | 2,946 (2026-12-11) |
+| agridata | `https://catalog.agridata.tn/api/3/action/` | 2.10.4 | 1,164 (2026-12-11) |
 | transport | `https://catalogue-data.transport.tn/api/3/action/` | 2.x (unreported) | 136 |
-| openculture | `http://www.openculture.gov.tn/api/3/action/` | 2.5.3 | 328 |
+| openculture | `http://www.openculture.gov.tn/api/3/action/` | 2.11.7 (2.5.3 until 2026) | 328 |
 
 Locale prefixes (`/fr/api/3/action/`) work on all four but are unnecessary. **`/en/` returns
 404** on data.gov.tn and agridata — only `fr` and `ar` locales exist.
@@ -210,7 +210,8 @@ Django, no API. Same broken TLS chain as data.gov.tn.
 | Host | TLS |
 |---|---|
 | catalog.data.gov.tn, registre.data.gov.tn | HTTPS, **broken chain — pin the Sectigo intermediate** |
-| catalog.agridata.tn, catalogue-data.transport.tn, www.environnement.gov.tn | HTTPS, valid |
+| catalog.agridata.tn, www.environnement.gov.tn | HTTPS, valid |
+| catalogue-data.transport.tn | HTTPS, valid when last reached (2026-10-05); **443 resets after the ClientHello and 80 times out since 2026-10-12** (`KNOWN-LIMITATIONS.md`) |
 | www.openculture.gov.tn | **HTTP only** — 443 resets |
 | dataportal.ins.tn | **HTTP only** — 443 resets |
 | agridata.tn (apex) | Certificate covers `www.` only |

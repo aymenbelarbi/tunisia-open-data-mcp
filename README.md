@@ -64,6 +64,11 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 >   brought into range and said so; every revision from `2024-11-05` is connected to every
 >   server in tests, over stdio and HTTP; and the advertised surface is pinned whole and
 >   less than half the size it was.
+> - **CI hardening** ([M13](../../issues/75)): every job bounded, no token where nothing
+>   pushes, no input spliced into a shell, every commit tied to an issue.
+> - **Portal facts kept current** ([M16](../../issues/78), in progress): the weekly drift
+>   run counts an outage and escalates it, the conditions for reopening a parked decision
+>   are checked every week, and the portal facts were re-measured on 2026-12-11.
 >
 > Next is the tool surface itself: descriptions, defaults and citations that steer a model
 > to the right call ([M12](../../issues/74)). Whether Actions
@@ -85,7 +90,8 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 > **Where the facts come from.** Every claim in this file about what a portal contains,
 > how fast it answers or which endpoint works is measured and dated in
 > [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md), re-tested in
-> [`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md). If this README and
+> [`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md) and
+> [`REVERIFY-2026-12-11.md`](docs/07-reference/REVERIFY-2026-12-11.md). If this README and
 > those documents ever disagree, they are right and this one has a bug.
 <!-- release-status:end -->
 
@@ -911,7 +917,7 @@ branches. A name does not identify an indicator; the key does. Always
 | Tool | What it does | Arguments |
 |---|---|---|
 | `search_interior_datasets` | Searches the 210 datasets the interior ministry publishes, by title, type, category or producing directorate — all in French. Returns every filter value the catalogue actually uses, so you can narrow without guessing. | `query`, `dataset_type`, `category`, `producer`, `limit` (1–200, default 25), `offset` |
-| `get_interior_dataset` | Reads one dataset: its metadata and its data tables, with the column names exactly as the portal publishes them. | **`slug`** (required) |
+| `get_interior_dataset` | Reads one dataset: its metadata and its data tables, with the column names exactly as the portal publishes them, and the ministry's own totals row where the page prints one (`published_totals`). | **`slug`** (required) |
 | `get_administrative_divisions` | All 24 governorates with their delegation counts, imada counts, delegation names and capital coordinates. The portal publishes **two delegation datasets that disagree — 264 against 274** — so both figures come back with the dataset that states each, and the eight governorates they differ on are listed. It joins four datasets and **answers from whichever of them respond** — a total whose dataset is missing comes back absent rather than as a zero. | `governorate`, `include_delegation_names` |
 
 > **Note on this portal.** It has **no API at all** — no CKAN, no `/data.json`, and the XML
@@ -939,10 +945,10 @@ branches. A name does not identify an indicator; the key does. Always
 
 | Portal | Covers | Size | Counted | DataStore coverage | Transport |
 |---|---|---|---|---|---|
-| [catalog.data.gov.tn](https://catalog.data.gov.tn) | National catalog; harvests the sector portals | 2,897 datasets | 2026-08-17 | **192 of 5,157 — every resource, not a sample (3.7%)** | HTTPS (pinned intermediate) |
-| [catalog.agridata.tn](https://catalog.agridata.tn) | Agriculture, water, fisheries; hourly climate stations | 1,132 datasets | 2026-08-01 | **284 of 455 sampled (62%)** — best in the family | HTTPS |
+| [catalog.data.gov.tn](https://catalog.data.gov.tn) | National catalog; harvests the sector portals | 2,946 datasets | 2026-12-11 | **192 of 5,157 — every resource, not a sample (3.7%)** | HTTPS (pinned intermediate) |
+| [catalog.agridata.tn](https://catalog.agridata.tn) | Agriculture, water, fisheries; hourly climate stations | 1,164 datasets | 2026-12-11 | **284 of 455 sampled (62%)** — best in the family | HTTPS |
 | [catalogue-data.transport.tn](https://catalogue-data.transport.tn) | Stops, collective taxi lines, GTFS | 136 datasets | 2026-08-01 | not sampled | HTTPS |
-| [www.openculture.gov.tn](http://www.openculture.gov.tn) | Museums, festivals, heritage, libraries | 328 datasets | 2026-08-01 | not sampled | ⚠️ **plain HTTP only** |
+| [www.openculture.gov.tn](http://www.openculture.gov.tn) | Museums, festivals, heritage, libraries | 328 datasets | 2026-12-11 | not sampled | ⚠️ **plain HTTP only** |
 | [dataportal.ins.tn](http://dataportal.ins.tn) | National accounts, census, CPI, employment | 78 cubes, 7,361 indicators | 2026-08-01 | n/a (not CKAN) | ⚠️ **plain HTTP only** |
 | [environnement.gov.tn](https://www.environnement.gov.tn/open-data) | Agency data inventories | 7 workbooks | 2026-08-01 | n/a (plain website) | HTTPS |
 | [opendata.interieur.gov.tn](https://opendata.interieur.gov.tn) | Road safety, administrative divisions, municipal figures | 210 datasets | 2026-08-17 | n/a (CakePHP, not CKAN) | HTTPS (pinned intermediate) |
@@ -950,8 +956,23 @@ branches. A name does not identify an indicator; the key does. Always
 Every figure above is a measurement with a date rather than an estimate, and where a
 column says **not sampled** that is the honest answer rather than a gap — see
 [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) and
-[`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md), which re-ran them
-and records what changed.
+[`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md) and
+[`REVERIFY-2026-12-11.md`](docs/07-reference/REVERIFY-2026-12-11.md), which re-ran them
+and record what changed. On 2026-12-11 the three CKAN portals that answered were
+re-counted. `www.openculture.gov.tn` now runs CKAN 2.11.7 rather than 2.5.3, and
+`dataportal.ins.tn` refused every request from the development network, although GitHub's
+runners got data from it on 2026-12-07. The next weekly run will say which of the two
+changed.
+
+> **`catalogue-data.transport.tn` has not answered since 2026-10-12.** It last answered the
+> weekly drift run on 2026-10-05. Port 443 resets every TLS handshake, whatever server name
+> is sent, and port 80 does not connect. That was re-probed on 2026-12-11, and it is the same
+> from GitHub's runners. `find_transport_stops` and `find_taxi_lines` fail with
+> `portal_unavailable` and say there is no other portal to try. The figures in its row and
+> in those tools' descriptions were last confirmed on or before 2026-10-05. Whether it is
+> down or refuses foreign addresses cannot be told from outside Tunisia; see
+> [`KNOWN-LIMITATIONS.md`](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)
+> and #66, where the weekly run keeps count.
 
 **The *Counted* column is new, and the sentence above it is why.** That sentence has claimed
 since it was written that every figure here is dated, while the Size column carried no date
@@ -967,7 +988,8 @@ profile rather than the portal's — see
 `tn-interieur-mcp`.
 
 **Not covered:** `registre.data.gov.tn`, which holds 6 records of which 3 are test data.
-`data.industrie.gov.tn` is down entirely (Drupal 7 with a failed database) and
+`data.industrie.gov.tn` answers HTTP 503 on every path, with a generic maintenance page that
+shows nothing of the cause, and
 `catalog.industrie.gov.tn` answers HTTP 301 to its own URL, an infinite redirect loop
 measured 2026-08-16. Its datasets are reachable through the national catalog: the
 organisation `ministere-industrie` holds **221**, and a `text:industrie` full-text search
@@ -1163,6 +1185,7 @@ likely to affect you:
 |---|---|
 | Scanned PDFs are not readable | `read_pdf_resource` reads any PDF carrying a text layer: 28 of 29 sampled national-catalog PDFs did on 2026-08-03, 23 of 35 on 2026-12-07. A scan has none, and needs OCR, which is not implemented |
 | No arbitrary SQL | `datastore_search_sql` is refused by design — arbitrary SQL from a model is an injection surface. It was also broken upstream when that was decided; as of 2026-08-17 it works again, and the refusal stands on its own. |
+| The transport portal has not answered since 2026-10-12 | `find_transport_stops` and `find_taxi_lines` fail with `portal_unavailable`. Their resources are on that portal alone, so the error says there is nowhere else to try. `list_portals` gives the reason and when it was checked, and #66 counts the weeks. See §8. |
 | `data.industrie.gov.tn` is down | HTTP 503 on every path. Its datasets are reachable via the national catalog — 221 under `ministere-industrie`, mostly XLS and CSV, which `read_tabular_resource` reads. |
 | Spatial and temporal filters are sparse | `spatial_name` on ~1.8% of datasets, `spatial_level` ~7.2%, `temporal_frequency` ~21.7%. Any result using one carries a caveat saying how much of the catalog it excluded. |
 | No business-register server | `registre.data.gov.tn` publishes 6 records, 3 of them test data. Nothing reads it, and nothing is planned to: there is no data there to reach. |
@@ -1231,6 +1254,7 @@ Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 | [`docs/00-index/DOCS-INDEX.md`](docs/00-index/DOCS-INDEX.md) | Map of every document |
 | [`docs/07-reference/RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) | **Measured portal facts — read before trusting any endpoint claim** |
 | [`docs/07-reference/REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md) | The above re-tested sixteen days later, and what had already stopped being true |
+| [`docs/07-reference/REVERIFY-2026-12-11.md`](docs/07-reference/REVERIFY-2026-12-11.md) | Re-measured four months on: new counts, two portals that stopped answering, one that changed CKAN version |
 | [`docs/02-server-specs/`](docs/02-server-specs/) | Per-portal specifications |
 | [`docs/01-program/ARCHITECTURE.md`](docs/01-program/ARCHITECTURE.md) | Shared architecture |
 | [`docs/01-program/SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md) | Threat model and controls |

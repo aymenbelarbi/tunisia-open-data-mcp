@@ -186,7 +186,8 @@ async fn plaintext_only_portals_are_reachable() {
         .pointer("/result/ckan_version")
         .and_then(serde_json::Value::as_str)
         .expect("status_show should report ckan_version");
-    assert_eq!(version, "2.5.3", "openculture CKAN version drifted");
+    // 2.5.3 when this was written; 2.11.7, behind Caddy, by 2026-12-11 (REVERIFY-2026-12-11).
+    assert_eq!(version, "2.11.7", "openculture CKAN version drifted");
 }
 
 /// Plain HTTP against a TLS-capable host must be refused, not silently downgraded.

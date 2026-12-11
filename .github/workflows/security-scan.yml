@@ -105,9 +105,25 @@ jobs:
   # finds; this does the same for advisories, so a red scan is a notification
   # rather than a page someone has to remember to open. Pull requests are
   # excluded: their failures belong in the review, not in the tracker.
+  # SEC-29: tn-http trusts the Sectigo intermediate `*.data.gov.tn` omits as an anchor,
+  # and a TLS handshake never checks an anchor for revocation. So this does, weekly: the
+  # intermediate is signed by the expected root, is not on that root's CRL, and is not
+  # about to expire. Not on push or pull request, because it depends on Sectigo's CRL
+  # server rather than on the commit.
+  pinned-intermediate:
+    name: Pinned intermediate not revoked
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: ./scripts/check-pinned-intermediate.sh
+
   report:
     name: Report
-    needs: [audit, deny, sbom]
+    needs: [audit, deny, sbom, pinned-intermediate]
     if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -119,6 +135,7 @@ jobs:
           AUDIT: ${{ needs.audit.result }}
           DENY: ${{ needs.deny.result }}
           SBOM: ${{ needs.sbom.result }}
+          PINNED: ${{ needs.pinned-intermediate.result }}
           IDS: ${{ needs.audit.outputs.ids }}
         with:
           script: |
@@ -126,8 +143,10 @@ jobs:
               'cargo-audit': process.env.AUDIT,
               'cargo-deny': process.env.DENY,
               'SBOM': process.env.SBOM,
+              'pinned intermediate': process.env.PINNED,
             };
-            const failed = Object.entries(results).filter(([, r]) => r !== 'success');
+            // The pinned-intermediate check runs only on the schedule and by hand.
+            const failed = Object.entries(results).filter(([, r]) => r !== 'success' && r !== 'skipped');
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const { data: open } = await github.rest.issues.listForRepo({
               ...context.repo, state: 'open', labels: 'security-scan', per_page: 10,

@@ -61,6 +61,17 @@ or the portal changed certificates.
 Return a clear source-unavailable error. Do not serve stale observation data as current —
 this is explicit in the INS spec and is the SEV1 failure mode.
 
+**The weekly drift run counts an outage for you.** The open issue labelled
+`portal-unreachable` (#66) holds, for each host that did not answer, the date of its first
+failed run and the number of runs in a row it has failed; the table in its body is that
+state. From the third weekly run the job fails, the issue is retitled with the host and the
+weeks, and it is labelled `priority:P1`. When every host answers, the next run closes it.
+What is above the bot's section in the issue body is yours and is kept. To start a count
+from an earlier date — an outage that began before the run kept state — write the state
+by hand, in the same form:
+`<!-- drift-state:begin {"host":{"since":"YYYY-MM-DD","runs":N}} -->` and
+`<!-- drift-state:end -->`.
+
 For a *dead* portal, follow the MCP-08 precedent: park the server, document the failure
 with evidence, route users to the national catalog if it carries the content, and record a
 re-check trigger. Do not leave a server pointed at a host that cannot answer.

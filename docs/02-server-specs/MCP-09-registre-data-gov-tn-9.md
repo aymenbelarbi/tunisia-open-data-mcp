@@ -26,6 +26,8 @@ consistent with detail pages showing `Donnée non ouverte`.
 
 **Recommendation:** do not build a dedicated binary for six records. Expose the register
 as a thin metadata tool on the bundled server, and revisit if the inventory grows.
+*(Superseded: nothing was built; see § 8. The inventory is checked weekly by
+`registre_still_lists_nothing_open_and_almost_nothing_at_all` in `parked_live.rs`.)*
 
 The register tracks metadata about public datasets: title, theme, source, collection period, frequency, and status.
 
@@ -122,7 +124,9 @@ Inventory entries should be normalized into a local model and cross-linked to po
 > `tn-registre-mcp`, no `inventorycrawl.rs`, no `cataloguecache.rs`. The decision not to
 > build is recorded in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md) § MCP-09 with
 > its reopening condition — *revisit when `?status=open` returns a non-zero count, or the
-> inventory passes roughly fifty non-test entries* — and both are one request to check.
+> inventory passes roughly fifty non-test entries* — and both are one request to check,
+> made weekly by `registre_still_lists_nothing_open_and_almost_nothing_at_all` in
+> `parked_live.rs`.
 > Kept because the plan is part of the record; it describes nothing that exists.
 
 - `tn-registre-mcp`

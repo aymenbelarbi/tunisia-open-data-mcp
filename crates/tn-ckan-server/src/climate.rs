@@ -19,9 +19,13 @@
 //! `fixtures/ckan/agridata_datastore_schemas.json` and
 //! `scripts/survey-portal.sh agridata`.
 //!
-//! The rest of the portal — water tables, fisheries, rainfall summaries — is
-//! **not** covered here for the same reason it is not covered by a map: 151
-//! schemas is a pinning job of a different size, tracked on issue #42.
+//! The rest of the portal is not covered here. Water tables and fisheries are reached by
+//! `find_water_resource_data` and `find_crop_production_data` (`agri.rs`), which search
+//! by subject rather than pinning 151 schemas. Rainfall summaries, irrigated perimeters,
+//! development groups and some hill lakes are reached by no shortcut. Issue #92 tabulates
+//! all 183 queryable resources by subject and holds that decision. This said "tracked on
+//! issue #42" after #42 had closed, and called water and fisheries uncovered when two
+//! tools covered them.
 //!
 //! # One schema is not one vocabulary
 //!

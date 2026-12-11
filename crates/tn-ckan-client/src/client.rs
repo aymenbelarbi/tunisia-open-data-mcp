@@ -73,7 +73,8 @@ impl CkanClientConfig {
         Self::new("https://catalogue-data.transport.tn")
     }
 
-    /// `www.openculture.gov.tn` — CKAN 2.5.3, ~328 datasets.
+    /// `www.openculture.gov.tn` — CKAN 2.11.7 (2.5.3 until it was upgraded, between 2026-08
+    /// and 2026-12-11), 328 datasets.
     ///
     /// **Plain HTTP**: this portal resets connections on port 443, so there is no TLS to
     /// negotiate. Traffic is in the clear.

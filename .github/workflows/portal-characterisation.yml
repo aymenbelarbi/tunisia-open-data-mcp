@@ -51,9 +51,12 @@ jobs:
     # has stopped answering hold a runner for an hour.
     timeout-minutes: 45
     permissions:
+      # A branch for the measurement, a pull request for it, and a CI run on it.
       contents: write
+      pull-requests: write
+      actions: write
     steps:
-      # Credentials kept: this job commits and pushes its measurements.
+      # Credentials kept: this job pushes its measurement to a branch of its own.
       - uses: actions/checkout@v5
 
       - uses: dtolnay/rust-toolchain@stable
@@ -140,8 +143,17 @@ jobs:
       # it and means to derive configuration from it — not automatically,
       # because a run where five portals were unreachable would otherwise
       # overwrite a good measurement with a bad one.
-      - name: Commit the measurement
+      #
+      # # A pull request, not a push to main (CI-29)
+      #
+      # This pushed to the branch it ran on, which was `main`, and a push made with
+      # the job's own token starts no workflow, so the commit never got CI. It now goes
+      # to a branch of its own, opens a pull request, and dispatches `ci.yml` on that
+      # branch — `workflow_dispatch` is the one event the job's token may start.
+      - name: Propose the measurement
         if: always() && inputs.commit_fixture
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -151,13 +163,22 @@ jobs:
             echo "No change to commit."
             exit 0
           fi
+          BRANCH="measure/characterisation-$(date -u +%Y-%m-%d)-${GITHUB_RUN_ID}"
+          RUN="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           # Two -m flags rather than one multi-line string: a bare newline
           # inside a `run: |` block has to stay indented, and a commit message
           # that silently loses its body is the kind of thing nobody notices.
+          # `[no-issue]` because check-commit-refs.sh requires a reference or a reason.
+          git checkout -b "$BRANCH"
           git commit \
             -m "measure: portal characterisation $(date -u +%Y-%m-%d)" \
-            -m "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+            -m "Run: ${RUN}" \
+            -m "[no-issue] a measurement recorded by the portal-characterisation workflow"
+          git push origin "$BRANCH"
+          gh pr create --base "${GITHUB_REF_NAME}" --head "$BRANCH" \
+            --title "measure: portal characterisation $(date -u +%Y-%m-%d)" \
+            --body "The measurement from ${RUN}. Read it before merging: a run where a portal did not answer records less than the last one."
+          gh workflow run ci.yml --ref "$BRANCH"
 
       # The measuring step is allowed to fail; being unable to measure *any*
       # portal is different, and should be visible as a red cross rather than a

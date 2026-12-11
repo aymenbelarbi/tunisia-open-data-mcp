@@ -80,6 +80,8 @@ permit `openbaladiati.tn` and `app.openbaladiati.tn` as resource-download hosts,
 Revisit only if the municipality publishes a machine-readable interface. Signals worth
 watching: a CKAN or DKAN instance appearing at a `data.` or `catalog.` subdomain, or a
 `/wp-json/` REST route exposing structured dataset records rather than page content.
+Checked weekly by `openbaladiati_still_publishes_no_dataset_interface` in `parked_live.rs`,
+which fails when either appears.
 
 ## 6. Known limitations
 

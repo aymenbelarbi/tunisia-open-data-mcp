@@ -16,6 +16,20 @@ Mitigation: pin the correct intermediate as an extra trust anchor. **Never disab
 certificate verification** — CI enforces this. Worth reporting upstream to
 `opendata@tunisia.gov.tn`; if fixed, the pin can be dropped.
 
+**Still broken on 2026-12-11**, for `catalog.data.gov.tn`, `registre.data.gov.tn` and
+`opendata.interieur.gov.tn`: an ordinary client (`curl`) fails to build the chain on all
+three (exit 60). Two checks now run every week, so neither the fix nor a problem with the
+pin waits for someone to look:
+
+- The drift run prints `chain complete: yes|no` for each host. A `yes` means the pin can
+  be removed for that host.
+- An anchor is not checked for revocation by a TLS handshake. So `security-scan.yml` runs
+  `scripts/check-pinned-intermediate.sh`, which checks three things. The pin must be signed
+  by Sectigo Public Server Authentication Root R46, identified by its SHA-256 and not by
+  the download's say-so. It must not be on that root's CRL. And it must not expire within
+  180 days. On 2026-12-11, serial `397A66CC2756362E0DAA87CA6EABE3B1` was not revoked; the
+  CRL listed one other serial, and the pin expires 2036-03-21 (SEC-29).
+
 ### `datastore_search_sql` is not used — and no longer returns HTTP 500
 Recorded 2026-08-01 as returning a 39 KB HTML error page rather than JSON. **Re-tested
 2026-08-17: it works** — `?sql=SELECT 1` answers HTTP 200 with `"success": true` and a real
@@ -56,7 +70,7 @@ assumed:
 
 | Host | Resources | What it actually does |
 |---|---|---|
-| `41.231.38.254` | 122 | CKAN download URLs behind a bare IP. Recorded as answering **HTTP 503**; on 2026-08-17 it **does not answer at all** — `http` times out, `https` refuses at TLS. |
+| ~~`41.231.38.254`~~ | ~~122~~ | CKAN download URLs behind a bare IP. Recorded as answering **HTTP 503**; on 2026-08-17 it **does not answer at all** — `http` times out, `https` refuses at TLS. **Gone by 2026-12-11:** no catalogue lists a resource on it any more, so `access_hint` no longer warns about it. |
 | `catalog.industrie.gov.tn` | 20 | CKAN download URLs. nginx/1.4.6 answers **301 to the identical URL** — an infinite redirect loop. See #39. |
 
 The bare IP is worth a second note: an IP host cannot be verified by hostname, and the
@@ -265,11 +279,50 @@ and before the cap is checked. A small XLS built that way can still exhaust memo
 open in #70, beside the owner's decision on keeping XLS (#68).
 
 ### Three CKAN versions, two of which do not report their version
-2.5.3 (openculture) / 2.9.7 (data.gov.tn) / 2.10.4 (agridata). `status_show` omits
+2.11.7 (openculture) / 2.9.7 (data.gov.tn) / 2.10.4 (agridata). `status_show` omits
 `ckan_version` on agridata and transport. Capability detection at runtime is required.
-CKAN 2.5.3 is from 2016 and lacks much of the modern Action API surface.
+
+**Openculture changed version without notice.** It ran CKAN 2.5.3, from 2016, which lacks
+much of the modern Action API surface. On 2026-12-11 it reported **2.11.7**, behind Caddy,
+still serving no HTTPS. Its 9 pinned resources validated, and `culture_live` passed 5 of 5.
+That is because capabilities are detected at runtime rather than assumed from the version,
+which is the reason for this section. The workarounds written for 2.5.3 elsewhere in these
+docs may no longer be needed; they have not been re-measured
+([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md)).
 
 ## Portals that are unavailable
+
+### MCP-04 transport — unreachable since 2026-10-12
+
+`catalogue-data.transport.tn` last answered the weekly drift run on **2026-10-05**, and has
+not answered one since: every Monday run from 2026-10-12 to 2026-12-07 recorded *transport
+failure contacting catalogue-data.transport.tn after 5 attempt(s)* (#66). Probed again from
+this project's development network on **2026-12-11**
+([`RECON-2026-08.md`](../07-reference/RECON-2026-08.md), MCP-04, *2026-12-11*):
+
+- **443** accepts the connection through the proxy and resets it after the TLS ClientHello,
+  with the portal's own server name, with another (`www.transport.tn`), and with none. So it
+  is not a filter on this one name.
+- **80** does not accept a connection: the proxy answers 503 *upstream connect error …
+  connection timeout*.
+- `www.transport.tn`, on another address in the same network, answers 200 over HTTPS.
+
+From outside Tunisia, a dead TLS service and a filter on foreign addresses look the same.
+Telling them apart needs a probe from a Tunisian network or a word with the portal's
+contact (`opendata-to@transport.tn`), which is #68's to do.
+
+**What a caller sees.** `find_transport_stops` and `find_taxi_lines` fail with
+`portal_unavailable`. They say there is no other portal to try, because their resources are
+read by id on this portal alone. Until 2026-12-11 they suggested trying `data-gov-tn`,
+which a tool that takes no `portal` cannot do. `list_portals` reports transport as
+unavailable, with the reason and when it was checked. The generic tools refuse
+`portal: transport` the same way, and for those `data-gov-tn` is a real suggestion: the
+national catalog harvests the transport catalog's metadata.
+
+**What is unverified.** The five pinned transport resources, the 10,902 stops and 1,251
+taxi lines the README cites, and the 136-dataset count were all last confirmed on or before
+2026-10-05. The weekly run counts the weeks in #66, and from the third it fails and labels
+the issue P1, so the outage cannot go quiet again.
 
 ### MCP-08 industrie — dead
 **HTTP 503 on every path**, with a 798-byte generic maintenance page: no `<title>`, no
@@ -348,8 +401,13 @@ CI** — they would produce false failures.
   they failed *structurally*: the portal answers anything it does not understand with an
   identical 63-byte document, so there was no signal to iterate against. `GetStructure`
   (78 cubes) and `GetData` are both mapped; `get_ins_observations` ships.
-- The interior portal's dataset **detail-page URL pattern** is undetermined — row links did
-  not match the guessed `/fr/datas/view/…`.
+- ~~The interior portal's dataset **detail-page URL pattern** was undetermined — row links did
+  not match the guessed `/fr/datas/view/…`.~~ **Settled when `tn-interieur-mcp` was built
+  (M5, #33):** a dataset's page is `https://opendata.interieur.gov.tn/fr/catalog/<slug>`, or
+  `/ar/catalog/<slug>` for the datasets whose French page is a placeholder.
+  `get_interior_dataset` reads it and returns it as `source_page`, and `interieur_live.rs`
+  (11 tests) reads real pages every week. The last run, on 2026-12-11, passed all 11. This
+  bullet stayed open for four months after the answer was in the code (ISS-11).
 - ~~Whether transport's Keycloak protects any non-public action; only anonymous reads were
   tested.~~ **Probed 2026-08-06.** The question as written cannot be settled without
   credentials, so it was replaced with the one that matters: *does it withhold anything

@@ -53,7 +53,7 @@ when it moves. Specifically:
 
 | Row | Guarded |
 |---|---|
-| contracts — 12 datasets, 0 active | **yes**, both figures; the zero is an `Exact` revisit trigger |
+| contracts — 12 datasets, 0 active | **yes**, both figures; the zero is an `Exact` revisit trigger, checked weekly by `petroleum_contracts_still_have_no_queryable_resource` |
 | the wider subject — 32 datasets, 2 active | **yes**, both figures |
 | `getusefuladdresses` — 49 datasets | **yes**; the 26 active is printed but asserted only as `> 0` |
 | `text:energie` / `text:mine` — 275 / 274 | **no absolute assertion.** What is guarded is that the two stay *converged*, since the finding is that they measure one group rather than two subjects. Either number could drift a long way without failing anything |
@@ -157,7 +157,8 @@ The sibling `http://www.industrie.gov.tn/` returns **503**, suggesting wider tro
 
 If `http://data.industrie.gov.tn/` ever returns **anything other than a 503**, re-run
 reconnaissance and decide deliberately whether a dedicated server is warranted, given that
-MCP-01 already serves this portal's content.
+MCP-01 already serves this portal's content. Checked weekly by
+`industrie_still_answers_only_503` in `parked_live.rs`.
 
 *This used to read "anything other than the database error page" — a condition that had
 already fired by the time it was read again: the database error page is gone, replaced by

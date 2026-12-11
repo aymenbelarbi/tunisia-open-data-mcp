@@ -528,6 +528,14 @@ pub struct DatasetDetail {
     pub fields: Vec<(String, String)>,
     /// Inline tables, in page order.
     pub tables: Vec<DataTable>,
+    /// Rows of the separate totals table about a third of pages print beside the data
+    /// table (`Total | 8924 | 1208 | 12495`), as published, cell by cell. Empty when the
+    /// page has none.
+    ///
+    /// Kept apart from [`Self::tables`] on purpose — see [`parse_detail_in`] — and kept
+    /// at all because they are the ministry's own figures: until 2026-12-11 they were
+    /// dropped without a word (#58's follow-up, ISS-12).
+    pub totals: Vec<Vec<String>>,
     /// Downloadable files.
     pub files: Vec<DataFile>,
     /// Which locale this page was read in.
@@ -671,11 +679,33 @@ pub fn parse_detail_in(
     let by_id: Vec<ElementRef<'_>> = document
         .select(&selector("table[id^='datatable']")?)
         .collect();
+    // The tables in `.datas` the id selector did not take: the totals table, where a
+    // page has one. Read separately below rather than as a dataset table.
+    let beside: Vec<ElementRef<'_>> = if by_id.is_empty() {
+        Vec::new()
+    } else {
+        document
+            .select(&selector("div.datas table")?)
+            .filter(|table| !by_id.iter().any(|taken| taken.id() == table.id()))
+            .collect()
+    };
     let found: Vec<ElementRef<'_>> = if by_id.is_empty() {
         document.select(&selector("div.datas table")?).collect()
     } else {
         by_id
     };
+    let mut totals = Vec::new();
+    for table in beside {
+        for row in table.select(&selector("tr")?) {
+            let cells: Vec<String> = row
+                .select(&selector("td, th")?)
+                .map(|c| text_of(&c))
+                .collect();
+            if !cells.is_empty() {
+                totals.push(cells);
+            }
+        }
+    }
 
     // `td, th` rather than `td`. Some of these tables put their column names in
     // a `<thead>` of `<th>` cells; selecting only `td` skipped that row
@@ -743,6 +773,7 @@ pub fn parse_detail_in(
         title,
         fields,
         tables,
+        totals,
         files,
         locale,
         french_only_placeholder: html.contains(FRENCH_PLACEHOLDER),
@@ -1093,6 +1124,33 @@ mod tests {
             "the marked table covers 24 governorates; {} rows means the totals table \
              was taken instead of it",
             table.rows.len()
+        );
+    }
+
+    /// ISS-12: the totals table is not a dataset table, and it is not dropped either.
+    #[test]
+    fn the_totals_table_beside_the_data_is_returned_as_published() {
+        let detail = parse_detail(TOTALS, "recorded", &base()).expect("parses");
+        assert_eq!(
+            detail.tables.len(),
+            1,
+            "the totals are not a second dataset table"
+        );
+        assert_eq!(detail.totals.len(), 1, "{:?}", detail.totals);
+        let row = detail.totals.first().expect("the totals row");
+        assert!(
+            row.first()
+                .is_some_and(|label| label.to_lowercase().contains("total")),
+            "{row:?}"
+        );
+        assert!(row.iter().skip(1).all(|cell| !cell.is_empty()), "{row:?}");
+        // A page with no totals table has none, and the fallback page takes every
+        // table as data, as before.
+        assert!(
+            parse_detail(DETAIL, "recorded", &base())
+                .expect("parses")
+                .totals
+                .is_empty()
         );
     }
 

@@ -8,7 +8,7 @@
 - **Target language:** Rust
 - **Spec status:** Ready for implementation
 - **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
-- **Scale:** 2,897 datasets, 220 organizations
+- **Scale:** 2,946 datasets, 220 organizations (2026-12-11; 2,897 on 2026-08-17)
 - **Dependency model:** Base CKAN adapter crate reused by other CKAN-backed MCPs.
 
 

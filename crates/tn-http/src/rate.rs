@@ -201,7 +201,8 @@ impl RateProfile {
             // Measured, and deliberately **not** raised.
             //
             // It climbed the ladder to 24 on both runs. It has also been
-            // recorded 503ing in earlier work, it is CKAN 2.5.3 from 2016, and
+            // recorded 503ing in earlier work, it ran CKAN 2.5.3 from 2016 when measured (2.11.7 by
+            // 2026-12-11), and
             // it serves no HTTPS at all. Two good days do not overturn that,
             // and this project has repeatedly caught itself setting a threshold
             // from one sample — four times, by the changelog's own count.

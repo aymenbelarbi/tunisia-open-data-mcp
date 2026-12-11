@@ -346,3 +346,31 @@ fn references_and_reasoned_exemptions_pass() {
     assert!(!passed, "`[no-issue]` with no reason passed:\n{output}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// CI-29: the characterisation workflow proposes its measurement on a branch of its own,
+/// with a pull request and a CI run, rather than pushing to the branch it ran on — which
+/// was `main`, where a push made with the job's token starts no workflow, so the commit
+/// was never tested.
+#[test]
+fn a_measurement_is_proposed_rather_than_pushed_to_main() {
+    let text = std::fs::read_to_string(
+        tn_conformance::root().join(".github/workflows/portal-characterisation.yml"),
+    )
+    .expect("portal-characterisation.yml");
+    let script = scripts(&text).join("\n");
+    assert!(
+        !script.contains("HEAD:${GITHUB_REF_NAME}") && !script.contains("HEAD:main"),
+        "portal-characterisation.yml pushes to the branch it ran on"
+    );
+    for step in [
+        "git push origin \"$BRANCH\"",
+        "gh pr create",
+        "gh workflow run ci.yml --ref \"$BRANCH\"",
+        "[no-issue]",
+    ] {
+        assert!(
+            script.contains(step),
+            "portal-characterisation.yml lost `{step}`"
+        );
+    }
+}

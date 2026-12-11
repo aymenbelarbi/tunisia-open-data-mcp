@@ -4,7 +4,7 @@
 - **MCP name:** tn-openculture-mcp
 - **Tier:** 2
 - **Source portal:** http://www.openculture.gov.tn — **HTTP only, no TLS available**
-- **Underlying platform:** CKAN 2.5.3 (2016-era) with DataStore and datapusher
+- **Underlying platform:** CKAN 2.11.7 since an upgrade between 2026-08 and 2026-12-11; CKAN 2.5.3 (2016-era) with DataStore and datapusher before it
 - **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
 - **Scale:** 328 datasets
 - **Target language:** Rust
@@ -87,7 +87,12 @@ configuration and logs, surfaced to operators, and recorded in `KNOWN-LIMITATION
 never silently downgraded.
 
 ### CKAN 2.5.3 compatibility
-This is a 2016 release and predates much of the modern Action API surface — no `activity`
+
+> **Upgraded to 2.11.7 by 2026-12-11** ([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md)).
+> What follows describes the 2.5.3 the server was built against; runtime capability
+> detection is why the upgrade broke nothing.
+
+This was a 2016 release and predates much of the modern Action API surface — no `activity`
 plugin, different `package_search` facet behaviour. The shared client must detect
 capabilities at runtime rather than assuming parity with the 2.9/2.10 portals.
 

@@ -444,6 +444,15 @@
               },
               "type": "array"
             },
+            "published_totals": {
+              "items": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
             "slug": {
               "type": "string"
             },
@@ -492,6 +501,7 @@
             "title",
             "metadata",
             "tables",
+            "published_totals",
             "files",
             "source_page"
           ],
