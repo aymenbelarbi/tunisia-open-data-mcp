@@ -6,12 +6,12 @@
 
 Five reviewers, each finding challenged by a skeptic, examined the changes from
 TOOL-10 to TOOL-17. They raised 33 findings: 24 confirmed and 9 refuted. This entry
-covers the seven about citations; the rest follow in their own entries.
+covers the eight about citations; the rest follow in their own entries.
 
 - **A resource that cannot be queried no longer cites the query it never ran.**
   `query_resource_rows` on a resource with no DataStore cited
   `datastore_search?resource_id=…`, a call that fails. It now cites the record it read,
-  `resource_show?id=…` (CORR-01).
+  `resource_show?id=…` (CORR-01, SEC-01).
 - **The test now reaches the row path.** The citation test's fake portal answered every
   call alike, so the DataStore branch was never taken. It now routes by action: one case
   returns rows and checks the `datastore_search` citation, the other checks the
