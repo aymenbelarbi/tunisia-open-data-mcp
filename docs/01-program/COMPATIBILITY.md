@@ -135,6 +135,15 @@ and the count of tools in that file is asserted against the numeral written in t
 README — so a rename or an addition cannot land while the user-facing documentation still
 claims the old number.
 
+Names are half of it. Each server's whole advertised surface — every tool's title,
+description, input and output schema and annotations, as a client is served them — is
+kept in [`tests/conformance/golden/tool-schemas/`](../../tests/conformance/golden/tool-schemas/),
+one file per server, and `protocol.rs` compares it as JSON. A reworded argument, a
+narrowed type or a dropped output field fails the build with the JSON path that changed,
+per tool — `query_tabular_dataset/inputSchema/properties/query/description changed` — and
+the `cp` that accepts it. Whether accepting it is a major, minor or patch change is this
+table's call, not the test's.
+
 ### The one genuinely awkward row
 
 **Adding an enum variant is a minor bump**, but a client that exhaustively

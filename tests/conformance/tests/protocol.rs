@@ -426,3 +426,137 @@ async fn the_tool_surface_matches_the_golden_record() {
          tests/conformance/golden/tool-surface.txt to:\n\n{actual}\n"
     );
 }
+
+/// Every tool's whole advertised shape — title, description, both schemas and
+/// annotations — matches a reviewed record (CODE-18).
+///
+/// `tool-surface.txt` pins names, and a name is only half of what a client binds to.
+/// Renaming an argument, narrowing its type, dropping an output field or rewording the
+/// description a model chooses by merged without a diff anyone had to read. Each server's
+/// surface is now kept whole in `golden/tool-schemas/<server>.json`, as served —
+/// after `portable`, with titles and annotations — and compared as JSON, so line endings
+/// and key order do not matter and everything else does.
+///
+/// On a mismatch the test writes what it saw under `target/` — never into the source
+/// tree — and names each differing JSON path per tool, then prints the `cp` that accepts
+/// it. Accepting it is a decision: `COMPATIBILITY.md` says which changes are breaking.
+#[tokio::test]
+async fn the_tool_schemas_match_the_golden_record() {
+    let golden_dir = tn_conformance::root().join("tests/conformance/golden/tool-schemas");
+    let seen_dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("tool-schemas");
+    let mut failures = Vec::new();
+
+    for surface in surfaces().await {
+        let actual = serde_json::to_value(&surface.tools).expect("tools serialise");
+        let file = format!("{}.json", surface.server);
+        let golden = std::fs::read_to_string(golden_dir.join(&file))
+            .ok()
+            .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok());
+        if golden.as_ref() == Some(&actual) {
+            continue;
+        }
+
+        std::fs::create_dir_all(&seen_dir).expect("target dir");
+        let mut rendered = serde_json::to_string_pretty(&actual).expect("renders");
+        rendered.push('\n');
+        std::fs::write(seen_dir.join(&file), rendered).expect("write what was seen");
+
+        let mut paths = Vec::new();
+        match &golden {
+            Some(golden) => differences(golden, &actual, &mut String::new(), &mut paths),
+            None => paths.push("(no golden record, or it is not JSON)".to_owned()),
+        }
+        let shown = paths.len().min(40);
+        failures.push(format!(
+            "{} — {} differing path(s){}:\n  {}\n  accept with: cp {} {}",
+            surface.server,
+            paths.len(),
+            if paths.len() > shown {
+                ", first 40"
+            } else {
+                ""
+            },
+            paths.get(..shown).unwrap_or_default().join("\n  "),
+            seen_dir.join(&file).display(),
+            golden_dir.join(&file).display(),
+        ));
+    }
+
+    assert!(
+        failures.is_empty(),
+        "\nThe advertised tool schemas changed. If deliberate — and COMPATIBILITY.md says \
+         whether it is a breaking change — accept each file below.\n\n{}\n",
+        failures.join("\n\n")
+    );
+}
+
+/// JSON pointers at which `golden` and `actual` differ, tools named rather than numbered.
+fn differences(
+    golden: &serde_json::Value,
+    actual: &serde_json::Value,
+    at: &mut String,
+    out: &mut Vec<String>,
+) {
+    use serde_json::Value;
+    match (golden, actual) {
+        (Value::Object(a), Value::Object(b)) => {
+            let keys: std::collections::BTreeSet<&String> = a.keys().chain(b.keys()).collect();
+            for key in keys {
+                let len = at.len();
+                at.push('/');
+                at.push_str(&key.replace('~', "~0").replace('/', "~1"));
+                match (a.get(key), b.get(key)) {
+                    (Some(x), Some(y)) => differences(x, y, at, out),
+                    (Some(_), None) => out.push(format!("{at} removed")),
+                    (None, Some(_)) => out.push(format!("{at} added")),
+                    (None, None) => {}
+                }
+                at.truncate(len);
+            }
+        }
+        // The top level is a list of tools: pair them by name, so one added tool is
+        // one difference rather than every tool after it.
+        (Value::Array(a), Value::Array(b)) if at.is_empty() => {
+            let named = |list: &Vec<Value>| -> BTreeMap<String, Value> {
+                list.iter()
+                    .map(|tool| {
+                        let name = tool
+                            .get("name")
+                            .and_then(Value::as_str)
+                            .unwrap_or("?")
+                            .to_owned();
+                        (name, tool.clone())
+                    })
+                    .collect()
+            };
+            let (a, b) = (named(a), named(b));
+            let names: std::collections::BTreeSet<&String> = a.keys().chain(b.keys()).collect();
+            for name in names {
+                let len = at.len();
+                at.push_str(name);
+                match (a.get(name), b.get(name)) {
+                    (Some(x), Some(y)) => differences(x, y, at, out),
+                    (Some(_), None) => out.push(format!("{at} removed")),
+                    (None, Some(_)) => out.push(format!("{at} added")),
+                    (None, None) => {}
+                }
+                at.truncate(len);
+            }
+        }
+        (Value::Array(a), Value::Array(b)) => {
+            for index in 0..a.len().max(b.len()) {
+                let len = at.len();
+                at.push_str(&format!("/{index}"));
+                match (a.get(index), b.get(index)) {
+                    (Some(x), Some(y)) => differences(x, y, at, out),
+                    (Some(_), None) => out.push(format!("{at} removed")),
+                    (None, Some(_)) => out.push(format!("{at} added")),
+                    (None, None) => {}
+                }
+                at.truncate(len);
+            }
+        }
+        (x, y) if x != y => out.push(format!("{at} changed")),
+        _ => {}
+    }
+}

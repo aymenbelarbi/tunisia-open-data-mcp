@@ -1,0 +1,1222 @@
+[
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Read one dataset returned by `search`. Takes an `id` from a `search` result, copied exactly. An id that was guessed rather than copied is refused: this portal answers an unknown address with HTTP 200 and its home page, so a guess would otherwise look like a document.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "id": {
+          "description": "An `id` from a `search` result, copied exactly.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "fetch",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "id": {
+          "description": "The identifier that was asked for, echoed so a caller can correlate.",
+          "type": "string"
+        },
+        "metadata": {
+          "description": "Everything this family would otherwise put in an envelope.\n\nThe contract leaves this open, and it is where provenance and caveats go\nrather than being dropped: which portal, when it was retrieved, and any\nqualification the caller is owed about what came back.\n\nProvenance and caveats, in the one field the contract leaves free.",
+          "properties": {
+            "caveats": {
+              "description": "What the caller must know before trusting it.\n\nThe same list every other tool attaches, rendered as sentences: a\nclient reading `metadata` will show strings, not a tagged union.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "portal": {
+              "description": "The portal, by the name used across this project's docs.",
+              "type": "string"
+            },
+            "retrieved_at": {
+              "description": "When it was fetched, RFC 3339 in UTC.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "The document, as readable text.\n\nProse or a rendered table — never a serialised envelope. See the module\nnote.",
+          "type": "string"
+        },
+        "title": {
+          "description": "What the publisher called it.",
+          "type": "string"
+        },
+        "url": {
+          "description": "Where it came from, with query string and credentials removed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "text"
+      ],
+      "type": "object"
+    },
+    "title": "Fetch an interior ministry dataset"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Tunisia's administrative hierarchy from the interior ministry's own datasets: all 24 governorates with their delegation counts, imada (territorial sector) counts, delegation names, and capital coordinates. The portal publishes two delegation datasets that disagree — 264 against 274 — so both figures are returned with the dataset that states each, and the per-governorate differences are listed. Do not quote a single delegation total without saying which dataset it came from. If one of the four source datasets does not answer, the rest are still returned: `sources` names what was read, `sources_unavailable` names what was not, and that dataset's totals are absent rather than zero.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "governorate": {
+          "description": "One governorate, matched without accents or the definite article. Omit\nfor all 24.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "include_delegation_names": {
+          "description": "Include each governorate's delegation names. Defaults to true.\n\n264 names in total, so a caller who wants only the counts can say so.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "name": "get_administrative_divisions",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "description": "What is wrong with it. Empty means nothing is.",
+          "items": {
+            "description": "Something the caller must know before trusting the data.\n\nEvery variant is a real condition observed in this corpus, not a\nhypothetical.",
+            "oneOf": [
+              {
+                "description": "Served from cache because a refresh failed.\n\nFrom `tn_cache::Freshness::Stale`. The portal was asked and did not\nanswer; this is the last complete value.",
+                "properties": {
+                  "age_seconds": {
+                    "description": "How long ago the data was fetched.",
+                    "format": "uint64",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "caveat": {
+                    "const": "stale",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "age_seconds"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "Rows were dropped to fit a budget.\n\nNever present a truncated result as the whole answer.",
+                "properties": {
+                  "caveat": {
+                    "const": "truncated",
+                    "type": "string"
+                  },
+                  "limit": {
+                    "description": "The cap that was applied.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "returned": {
+                    "description": "How many rows are in this result.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "returned",
+                  "limit"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "The column names may not be column names.\n\nFrom `tn_tabular::HeaderConfidence`. Transport's `taxis-collectifs`\nresource is the cautionary case: its header row was consumed as a column\nname upstream, leaving a field id that is a whole line of text.",
+                "properties": {
+                  "caveat": {
+                    "const": "uncertain_header",
+                    "type": "string"
+                  },
+                  "detail": {
+                    "description": "What made the header doubtful.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "detail"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "The answer covers less than the question implied.\n\nOnly 3.7% of national-catalog resources are DataStore-queryable, so a\nsearch restricted to queryable resources is answering a narrower\nquestion than it was asked.",
+                "properties": {
+                  "caveat": {
+                    "const": "partial_coverage",
+                    "type": "string"
+                  },
+                  "detail": {
+                    "description": "What was left out, and why.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "detail"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "The data crossed the network unauthenticated.\n\n`www.openculture.gov.tn` and `dataportal.ins.tn` serve no HTTPS — port\n443 resets — so their content is readable and modifiable in transit.\nThat is a property of the answer and belongs in the answer.",
+                "properties": {
+                  "caveat": {
+                    "const": "plaintext_transport",
+                    "type": "string"
+                  },
+                  "host": {
+                    "description": "The host that was reached over plain HTTP.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "host"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "Free text in this result was written by the portal, not by this server.\n\nDataset titles and descriptions are attacker-influencable in the general\ncase. This crate bounds them (`tn_mcp_security::Budget`) and labels\nthem; it does not claim to have made them safe.",
+                "properties": {
+                  "caveat": {
+                    "const": "portal_sourced_text",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "data": {
+          "description": "The answer.",
+          "properties": {
+            "deeper_levels": {
+              "description": "Levels below the governorate, and the datasets that hold them.",
+              "items": {
+                "description": "A level of the hierarchy this tool does not return, and where it lives.",
+                "properties": {
+                  "dataset": {
+                    "description": "The slug to pass to `get_interior_dataset`.",
+                    "type": "string"
+                  },
+                  "holds": {
+                    "description": "What it holds, and in which language.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dataset",
+                  "holds"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "delegations_counted_total": {
+              "description": "Delegations, summed from `nombre-de-delegations-par-gouvernorat`.\n\nAbsent, rather than zero, when that dataset did not answer.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "delegations_listed_total": {
+              "description": "Delegations, summed from `delegations-par-gouvernorats-de-la-republique`.\n\nAbsent, rather than zero, when that dataset did not answer.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "disagreements": {
+              "description": "Every per-governorate figure the two delegation datasets disagree on.\n\nEmpty when only one of them answered — which means *not compared*, not\n*no disagreement*, so read it against `sources_unavailable`.",
+              "items": {
+                "description": "Two datasets stating different figures for the same governorate.",
+                "properties": {
+                  "figures": {
+                    "description": "The slug and the figure it states, one entry per source.",
+                    "items": {
+                      "description": "One source's figure.",
+                      "properties": {
+                        "dataset": {
+                          "description": "The dataset that states it.",
+                          "type": "string"
+                        },
+                        "value": {
+                          "description": "What it states.",
+                          "format": "uint32",
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "dataset",
+                        "value"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "subject": {
+                    "description": "What is counted, and where.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "subject",
+                  "figures"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "governorates": {
+              "description": "The governorates, filtered if the caller asked for one.",
+              "items": {
+                "description": "One governorate, as every source that mentions it describes it.",
+                "properties": {
+                  "also_spelled": {
+                    "description": "Other spellings the portal uses for the same governorate.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "capital": {
+                    "description": "The capital's name, as the coordinates dataset spells it.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "delegation_names": {
+                    "description": "Delegations named by `delegations-par-gouvernorats-de-la-republique`.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "delegations_counted": {
+                    "description": "The delegation count `nombre-de-delegations-par-gouvernorat` states.",
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "delegations_listed": {
+                    "description": "The delegation count `delegations-par-gouvernorats-de-la-republique` states.",
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "imadas": {
+                    "description": "The *imada* count `nombre-de-secteurs-par-gouvernorat` states.",
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "latitude": {
+                    "description": "Degrees north.",
+                    "format": "double",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "longitude": {
+                    "description": "Degrees east.",
+                    "format": "double",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "description": "The name, as `nombre-de-delegations-par-gouvernorat` spells it — or, if\nthat dataset did not answer, as whichever source did.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "also_spelled",
+                  "delegation_names",
+                  "delegations_listed",
+                  "delegations_counted",
+                  "imadas",
+                  "capital",
+                  "latitude",
+                  "longitude"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "imadas_total": {
+              "description": "Imadas, summed from `nombre-de-secteurs-par-gouvernorat`.\n\nAbsent, rather than zero, when that dataset did not answer.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "sources": {
+              "description": "The datasets this answer was actually assembled from.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "sources_unavailable": {
+              "description": "The datasets that did not answer, each with why.\n\nEmpty on a complete answer. Non-empty means every figure those datasets\nstate is missing from this result rather than zero in it.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "total_governorates": {
+              "description": "Governorates in the republic, before any filter.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "governorates",
+            "total_governorates",
+            "delegations_listed_total",
+            "delegations_counted_total",
+            "imadas_total",
+            "disagreements",
+            "sources",
+            "sources_unavailable",
+            "deeper_levels"
+          ],
+          "type": "object"
+        },
+        "source": {
+          "description": "Where it came from.",
+          "properties": {
+            "portal": {
+              "description": "The portal, by the name used across this project's docs.",
+              "type": "string"
+            },
+            "retrieved_at": {
+              "description": "When it was fetched, RFC 3339 in UTC.",
+              "type": "string"
+            },
+            "url": {
+              "description": "The URL the data came from, with query string and credentials removed.\n\nPass it through `tn_mcp_security::redact_url` — this field is echoed\nback to the caller.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "description": "The caveats as sentences.\n\nRedundant with `caveats` on purpose. The structured form is for code;\nthis is what a model actually reads, and leaving it to be reconstructed\nfrom tags is how a caveat ends up ignored.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Get administrative divisions"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Read one interior-ministry dataset by slug: its metadata and its data tables, returned with the column names exactly as the portal publishes them. Every dataset has its own schema, so nothing is renamed or normalised. A slug the portal does not know is refused rather than returned as empty.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "slug": {
+          "description": "The dataset's slug, from `search_interior_datasets`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug"
+      ],
+      "type": "object"
+    },
+    "name": "get_interior_dataset",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "description": "What is wrong with it. Empty means nothing is.",
+          "items": {
+            "description": "Something the caller must know before trusting the data.\n\nEvery variant is a real condition observed in this corpus, not a\nhypothetical.",
+            "oneOf": [
+              {
+                "description": "Served from cache because a refresh failed.\n\nFrom `tn_cache::Freshness::Stale`. The portal was asked and did not\nanswer; this is the last complete value.",
+                "properties": {
+                  "age_seconds": {
+                    "description": "How long ago the data was fetched.",
+                    "format": "uint64",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "caveat": {
+                    "const": "stale",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "age_seconds"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "Rows were dropped to fit a budget.\n\nNever present a truncated result as the whole answer.",
+                "properties": {
+                  "caveat": {
+                    "const": "truncated",
+                    "type": "string"
+                  },
+                  "limit": {
+                    "description": "The cap that was applied.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "returned": {
+                    "description": "How many rows are in this result.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "returned",
+                  "limit"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "The column names may not be column names.\n\nFrom `tn_tabular::HeaderConfidence`. Transport's `taxis-collectifs`\nresource is the cautionary case: its header row was consumed as a column\nname upstream, leaving a field id that is a whole line of text.",
+                "properties": {
+                  "caveat": {
+                    "const": "uncertain_header",
+                    "type": "string"
+                  },
+                  "detail": {
+                    "description": "What made the header doubtful.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "detail"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "The answer covers less than the question implied.\n\nOnly 3.7% of national-catalog resources are DataStore-queryable, so a\nsearch restricted to queryable resources is answering a narrower\nquestion than it was asked.",
+                "properties": {
+                  "caveat": {
+                    "const": "partial_coverage",
+                    "type": "string"
+                  },
+                  "detail": {
+                    "description": "What was left out, and why.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "detail"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "The data crossed the network unauthenticated.\n\n`www.openculture.gov.tn` and `dataportal.ins.tn` serve no HTTPS — port\n443 resets — so their content is readable and modifiable in transit.\nThat is a property of the answer and belongs in the answer.",
+                "properties": {
+                  "caveat": {
+                    "const": "plaintext_transport",
+                    "type": "string"
+                  },
+                  "host": {
+                    "description": "The host that was reached over plain HTTP.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "host"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "Free text in this result was written by the portal, not by this server.\n\nDataset titles and descriptions are attacker-influencable in the general\ncase. This crate bounds them (`tn_mcp_security::Budget`) and labels\nthem; it does not claim to have made them safe.",
+                "properties": {
+                  "caveat": {
+                    "const": "portal_sourced_text",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "data": {
+          "description": "The answer.",
+          "properties": {
+            "files": {
+              "description": "Downloadable files, where the dataset offers any. Most do not.",
+              "items": {
+                "description": "A file the dataset's page offers.",
+                "properties": {
+                  "format": {
+                    "description": "Extension from the URL, which is the only reliable format signal — the\ndirectory is not: a PDF is published under `/content/doc/`.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "url": {
+                    "description": "Where to download it.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "metadata": {
+              "description": "The page's own metadata rows, as label/value pairs in page order.",
+              "items": {
+                "description": "One metadata row.",
+                "properties": {
+                  "label": {
+                    "description": "The portal's own label for the field.",
+                    "type": "string"
+                  },
+                  "value": {
+                    "description": "Its value, as published.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "slug": {
+              "description": "The slug read.",
+              "type": "string"
+            },
+            "source_page": {
+              "description": "The page this came from.",
+              "type": "string"
+            },
+            "tables": {
+              "description": "The dataset's tables. Most datasets publish exactly one.",
+              "items": {
+                "description": "One table on a dataset's page, exactly as published.",
+                "properties": {
+                  "columns": {
+                    "description": "Column names as the portal wrote them. Empty cells stay empty.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "index": {
+                    "description": "Position on the page. Some datasets publish more than one table.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "rows": {
+                    "description": "The rows, as text. Nothing is parsed into numbers or dates: the\ncatalogue mixes comma decimals, Arabic script and blank cells, and\nguessing a type would be inventing one.",
+                    "items": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "index",
+                  "columns",
+                  "rows"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "title": {
+              "description": "Title as published.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "slug",
+            "title",
+            "metadata",
+            "tables",
+            "files",
+            "source_page"
+          ],
+          "type": "object"
+        },
+        "source": {
+          "description": "Where it came from.",
+          "properties": {
+            "portal": {
+              "description": "The portal, by the name used across this project's docs.",
+              "type": "string"
+            },
+            "retrieved_at": {
+              "description": "When it was fetched, RFC 3339 in UTC.",
+              "type": "string"
+            },
+            "url": {
+              "description": "The URL the data came from, with query string and credentials removed.\n\nPass it through `tn_mcp_security::redact_url` — this field is echoed\nback to the caller.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "description": "The caveats as sentences.\n\nRedundant with `caveats` on purpose. The structured form is for code;\nthis is what a model actually reads, and leaving it to be reconstructed\nfrom tags is how a caveat ends up ignored.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Get an interior ministry dataset"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Search the Tunisian interior ministry's open-data catalogue by free text over dataset titles, categories and producers. Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer `search_interior_datasets`, which filters and returns more.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "query": {
+          "description": "What to look for.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "name": "search",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "results": {
+          "description": "The hits, most relevant first.",
+          "items": {
+            "description": "One hit, as the contract names its fields.",
+            "properties": {
+              "id": {
+                "description": "Identifier `fetch` accepts.\n\nOpaque to the caller and **must be copied, not constructed**: it encodes\nwhich portal and which kind of object, because a server fronting four\nportals cannot resolve a bare name. See `id::DocumentId`.",
+                "type": "string"
+              },
+              "text": {
+                "description": "Enough text to rank the hit against the others.\n\nA snippet, not the document — `fetch` is what returns the document, and\na search that returned everything would defeat the two-step the contract\nis built around.",
+                "type": "string"
+              },
+              "title": {
+                "description": "What the publisher called it.",
+                "type": "string"
+              },
+              "url": {
+                "description": "Where it came from, with query string and credentials removed.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "text"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "results"
+      ],
+      "type": "object"
+    },
+    "title": "Search interior ministry data"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Search the 210 datasets published by Tunisia's Ministry of the Interior: road safety, administrative divisions, municipal and regional figures. Filters on title, type, category and producing directorate, all in French. Most of this catalogue dates from 2013-2015, so the coverage dates are returned with every result and should be quoted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "category": {
+          "default": null,
+          "description": "Category, e.g. `Le Ministère`. Substring, case-insensitive.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dataset_type": {
+          "default": null,
+          "description": "Dataset type, e.g. `Documents`. Substring, case-insensitive.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "limit": {
+          "default": null,
+          "description": "How many datasets to return, 1–200. Defaults to 25.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "offset": {
+          "default": null,
+          "description": "Datasets to skip.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "producer": {
+          "default": null,
+          "description": "Producing directorate. Substring, case-insensitive.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "query": {
+          "default": null,
+          "description": "Text to match against titles, case- and accent-insensitively.\n\nFrench only. The catalogue's French listing carries French labels\nthroughout, so an Arabic query matches nothing — this is rejected with\nan explanation rather than answered with an empty list.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "name": "search_interior_datasets",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "description": "What is wrong with it. Empty means nothing is.",
+          "items": {
+            "description": "Something the caller must know before trusting the data.\n\nEvery variant is a real condition observed in this corpus, not a\nhypothetical.",
+            "oneOf": [
+              {
+                "description": "Served from cache because a refresh failed.\n\nFrom `tn_cache::Freshness::Stale`. The portal was asked and did not\nanswer; this is the last complete value.",
+                "properties": {
+                  "age_seconds": {
+                    "description": "How long ago the data was fetched.",
+                    "format": "uint64",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "caveat": {
+                    "const": "stale",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "age_seconds"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "Rows were dropped to fit a budget.\n\nNever present a truncated result as the whole answer.",
+                "properties": {
+                  "caveat": {
+                    "const": "truncated",
+                    "type": "string"
+                  },
+                  "limit": {
+                    "description": "The cap that was applied.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "returned": {
+                    "description": "How many rows are in this result.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "returned",
+                  "limit"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "The column names may not be column names.\n\nFrom `tn_tabular::HeaderConfidence`. Transport's `taxis-collectifs`\nresource is the cautionary case: its header row was consumed as a column\nname upstream, leaving a field id that is a whole line of text.",
+                "properties": {
+                  "caveat": {
+                    "const": "uncertain_header",
+                    "type": "string"
+                  },
+                  "detail": {
+                    "description": "What made the header doubtful.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "detail"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "The answer covers less than the question implied.\n\nOnly 3.7% of national-catalog resources are DataStore-queryable, so a\nsearch restricted to queryable resources is answering a narrower\nquestion than it was asked.",
+                "properties": {
+                  "caveat": {
+                    "const": "partial_coverage",
+                    "type": "string"
+                  },
+                  "detail": {
+                    "description": "What was left out, and why.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "detail"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "The data crossed the network unauthenticated.\n\n`www.openculture.gov.tn` and `dataportal.ins.tn` serve no HTTPS — port\n443 resets — so their content is readable and modifiable in transit.\nThat is a property of the answer and belongs in the answer.",
+                "properties": {
+                  "caveat": {
+                    "const": "plaintext_transport",
+                    "type": "string"
+                  },
+                  "host": {
+                    "description": "The host that was reached over plain HTTP.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat",
+                  "host"
+                ],
+                "type": "object"
+              },
+              {
+                "description": "Free text in this result was written by the portal, not by this server.\n\nDataset titles and descriptions are attacker-influencable in the general\ncase. This crate bounds them (`tn_mcp_security::Budget`) and labels\nthem; it does not claim to have made them safe.",
+                "properties": {
+                  "caveat": {
+                    "const": "portal_sourced_text",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "caveat"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "data": {
+          "description": "The answer.",
+          "properties": {
+            "available_categories": {
+              "description": "Every category in use.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "available_producers": {
+              "description": "Every producer in use.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "available_types": {
+              "description": "Every value the catalogue actually uses, so a caller can filter without\nguessing. Computed over the whole index rather than the matches.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "datasets": {
+              "description": "The matches.",
+              "items": {
+                "description": "One dataset in a search result.",
+                "properties": {
+                  "category": {
+                    "description": "Category, absent on nine rows.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dataset_type": {
+                    "description": "Type, when the row states one. One row of 210 states nothing at all.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "producer": {
+                    "description": "Producing directorate, absent on five rows.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "published": {
+                    "description": "Publication date, `YYYY/MM/DD`.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "slug": {
+                    "description": "Pass this to `get_interior_dataset`.",
+                    "type": "string"
+                  },
+                  "temporal_coverage": {
+                    "description": "The period the data covers, as published.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "title": {
+                    "description": "Title as published.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "slug",
+                  "title"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "matched": {
+              "description": "How many matched before the window was applied.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "next_offset": {
+              "description": "Offset for the next window, absent at the end.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "returned": {
+              "description": "How many are in this window.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "source_page": {
+              "description": "Where the catalogue was read.",
+              "type": "string"
+            },
+            "total_in_catalogue": {
+              "description": "Datasets in the whole catalogue, as the portal states it.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "total_in_catalogue",
+            "matched",
+            "returned",
+            "datasets",
+            "available_types",
+            "available_categories",
+            "available_producers",
+            "source_page"
+          ],
+          "type": "object"
+        },
+        "source": {
+          "description": "Where it came from.",
+          "properties": {
+            "portal": {
+              "description": "The portal, by the name used across this project's docs.",
+              "type": "string"
+            },
+            "retrieved_at": {
+              "description": "When it was fetched, RFC 3339 in UTC.",
+              "type": "string"
+            },
+            "url": {
+              "description": "The URL the data came from, with query string and credentials removed.\n\nPass it through `tn_mcp_security::redact_url` — this field is echoed\nback to the caller.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "description": "The caveats as sentences.\n\nRedundant with `caveats` on purpose. The structured form is for code;\nthis is what a model actually reads, and leaving it to be reconstructed\nfrom tags is how a caveat ends up ignored.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Search interior ministry datasets"
+  }
+]

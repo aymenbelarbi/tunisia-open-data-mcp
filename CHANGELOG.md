@@ -50,6 +50,17 @@ error from all four servers at every revision. Each fails with its fix reverted.
   `tn_mcp_common::tool_list`, `advertised` and `discovery` in the new `surface.rs`, so what
   a client is told about caching is decided in one file.
 
+### Added — the whole tool surface is pinned, not just its names (CODE-18, M11)
+
+`tests/conformance/golden/tool-schemas/<server>.json` holds every tool as served —
+title, description, both schemas, annotations — and `protocol.rs`'s
+`the_tool_schemas_match_the_golden_record` compares it as JSON. A mismatch names each
+differing path per tool (`query_tabular_dataset/inputSchema/properties/query/description
+changed`), writes what it saw under `target/`, never into the tree, and prints the `cp`
+that accepts it. The baseline: `tn-opendata-mcp` serves 135 KB of tool definitions, 106 KB
+of them output schemas; the INS server 33 KB, the interior server 27 KB, the environment
+server 14 KB.
+
 ### Added — both lifecycles over real HTTP, and examples that use the handshake they name (MCP-02, DOC-22, M11)
 
 - **`tests/conformance/tests/remote_lifecycle.rs`** connects rmcp's own Streamable HTTP
