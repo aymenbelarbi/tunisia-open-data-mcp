@@ -2,7 +2,7 @@
 name: Portal drift
 about: An upstream portal changed — moved endpoint, altered schema, vanished resource
 title: "[drift] "
-labels: ["type:bug", "blocked:upstream"]
+labels: ["portal-drift", "area:ckan", "type:bug", "blocked:upstream"]
 ---
 
 ## Which portal

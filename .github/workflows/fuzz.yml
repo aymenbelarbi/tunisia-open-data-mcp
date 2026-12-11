@@ -32,6 +32,9 @@ jobs:
         target: [tabular_xlsx, tabular_xls, tabular_csv, pdf_text, ins_xml, interieur_html]
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Nothing here pushes; a token left in .git/config is one a step could misuse.
+          persist-credentials: false
       # A dated nightly rather than "nightly": a fuzz failure should be a
       # finding about this code, not about a compiler that changed overnight.
       # Named on every cargo command too, because rust-toolchain.toml at the

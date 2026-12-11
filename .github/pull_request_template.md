@@ -12,9 +12,17 @@
 
 ## Checks
 
-- [ ] `cargo fmt --all --check`
-- [ ] `cargo clippy --workspace --all-targets --all-features -- -D warnings`
-- [ ] `cargo test --workspace`
+- [ ] `./scripts/ci-local.sh` — every step `ci.yml` and `docs-check.yml` run, read from the
+      workflows, each reported. Or the same commands one by one, under
+      `RUSTFLAGS="-D warnings"`, as CI spells them:
+  - `cargo fmt --all --check`
+  - `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`
+  - `cargo test --workspace --all-targets --no-fail-fast --locked`
+  - `cargo test --workspace --doc --no-fail-fast --locked`
+  - `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked`
+  - `cargo +1.89 check --workspace --all-features --locked`
+  - `./scripts/check-docs.sh`
+- [ ] Each commit message references its issue (`#NN`), or says `[no-issue]` and why
 - [ ] No write operations added to any portal client
 - [ ] No `danger_accept_invalid_certs` or equivalent TLS bypass
 - [ ] Docs updated if behaviour, endpoints or limitations changed

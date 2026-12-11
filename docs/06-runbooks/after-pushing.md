@@ -11,6 +11,21 @@ design, because they need the advisory database.
 
 ## The check
 
+The runs for the commit you pushed, with the `gh` CLI (REST, so it works where GraphQL is
+refused):
+
+```sh
+sha=$(git rev-parse HEAD)
+gh api "repos/{owner}/{repo}/actions/runs?head_sha=$sha" \
+  --jq '.workflow_runs[] | [.name, .status, .conclusion // "-", .html_url] | @tsv'
+# and each job of one run, with the runner it got:
+gh api "repos/{owner}/{repo}/actions/runs/<run-id>/jobs" \
+  --jq '.jobs[] | [.name, .conclusion // .status, .runner_id, (.steps | length)] | @tsv'
+```
+
+`gh run list --commit "$sha"` prints the same when `gh`'s GraphQL commands are available.
+A run that never started shows `0` as its runner and no steps; see below.
+
 - [ ] `CI` — concluded, and **`success`**. A *cancelled* run is not a pass; it is a commit
       with no verdict.
 - [ ] `Security scan` — `cargo-audit`, `cargo-deny` and the SBOM. Fails on informational

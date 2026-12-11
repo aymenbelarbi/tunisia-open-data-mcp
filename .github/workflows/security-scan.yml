@@ -16,18 +16,34 @@ jobs:
   audit:
     name: cargo-audit
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       ids: ${{ steps.ids.outputs.ids }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Nothing here pushes; a token left in .git/config is one a step could misuse.
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          # Saved even when the scan fails, which is when it runs most (CI-22). The
+          # cache holds `~/.cargo/bin`; saved only on success, it was never saved on a
+          # red scan, and cargo-audit was compiled from source on every run — 351 of
+          # the job's 375 seconds.
+          cache-on-failure: true
       # Pinned: `--locked` pins this tool's dependencies, not the tool. An
       # advisory scanner that changes under you turns a green run into an
       # unreproducible one — and the version that flagged something is the first
       # thing anyone asks about. 0.22.2, read from the sparse index 2026-08-16.
+      # Skipped when the cached binary is already this version.
       - name: Install cargo-audit
-        run: cargo install cargo-audit --version 0.22.2 --locked
+        run: |
+          if cargo audit --version 2>/dev/null | grep -qx 'cargo-audit 0.22.2'; then
+            echo "cargo-audit 0.22.2 from the cache"
+          else
+            cargo install cargo-audit --version 0.22.2 --locked
+          fi
       - name: cargo audit --deny warnings
         run: |
           set -o pipefail
@@ -45,8 +61,12 @@ jobs:
   deny:
     name: cargo-deny
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Nothing here pushes; a token left in .git/config is one a step could misuse.
+          persist-credentials: false
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check advisories bans licenses sources
@@ -54,8 +74,12 @@ jobs:
   sbom:
     name: SBOM
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Nothing here pushes; a token left in .git/config is one a step could misuse.
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       # The same version `release.yml` pins. Two workflows generating a bill
@@ -86,6 +110,7 @@ jobs:
     needs: [audit, deny, sbom]
     if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       issues: write
     steps:
@@ -160,11 +185,15 @@ jobs:
     name: Held back by the MSRV
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       issues: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Nothing here pushes; a token left in .git/config is one a step could misuse.
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - name: Updates that need a newer Rust
         id: held

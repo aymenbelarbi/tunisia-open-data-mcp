@@ -65,10 +65,10 @@ seventh is the documentation check `docs-check.yml` runs:
 export RUSTFLAGS="-D warnings"                     # ci.yml sets this for every job
 
 cargo fmt --all --check
-cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo test --workspace --all-targets --no-fail-fast
-cargo test --workspace --doc --no-fail-fast
-RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
+cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+cargo test --workspace --all-targets --no-fail-fast --locked
+cargo test --workspace --doc --no-fail-fast --locked
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked
 cargo +1.89 check --workspace --all-features --locked   # the MSRV, pinned in Cargo.toml
 
 ./scripts/check-docs.sh            # indexes, links, stubs, and the generated regions
@@ -170,7 +170,10 @@ cannot be reviewed for correctness anyway.
 ## Commits and PRs
 
 - Explain *why*, not just what. The reasoning behind a workaround is the part that decays.
-- Reference the issue number.
+- Reference the issue number: `Refs #75`, or `Fixes #75` to close it. A commit that serves
+  no issue says `[no-issue]` and why, on the same line. CI's `Commit references` job runs
+  `./scripts/check-commit-refs.sh` over the pushed range and fails on a commit that does
+  neither; run it before pushing, with no arguments, to check what you have not pushed.
 - Update `CHANGELOG.md` for anything user-visible.
 - Tool name and schema changes are **API changes**: they need a migration note.
 

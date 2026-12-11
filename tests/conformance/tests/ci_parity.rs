@@ -39,6 +39,13 @@ use tn_conformance::{bash, collapse_whitespace, posix_path, root};
 const WORKFLOW: &str = ".github/workflows/ci.yml";
 const CONTRIBUTING: &str = "CONTRIBUTING.md";
 
+/// Every document that tells a contributor what to run before pushing.
+///
+/// The pull-request template listed three commands — `cargo test --workspace` among them,
+/// the exact weaker command this file was written about — for months after
+/// `CONTRIBUTING.md` was fixed, because only `CONTRIBUTING.md` was checked (DOC-06).
+const GAUNTLETS: &[&str] = &[CONTRIBUTING, ".github/pull_request_template.md"];
+
 /// Every `run:` step in `ci.yml` whose command is a `cargo` invocation.
 ///
 /// Returned with the environment prefix intact — `RUSTDOCFLAGS="-D warnings"
@@ -67,10 +74,15 @@ fn cargo_invocations(workflow: &str) -> Vec<String> {
 
 #[test]
 fn every_cargo_invocation_ci_runs_is_one_contributing_tells_you_to_run() {
+    for document in GAUNTLETS {
+        every_cargo_invocation_ci_runs_is_in(document);
+    }
+}
+
+fn every_cargo_invocation_ci_runs_is_in(document: &str) {
     let root = root();
     let workflow = std::fs::read_to_string(root.join(WORKFLOW)).expect("ci.yml is readable");
-    let guide =
-        collapse_whitespace(&std::fs::read_to_string(root.join(CONTRIBUTING)).expect("guide"));
+    let guide = collapse_whitespace(&std::fs::read_to_string(root.join(document)).expect("guide"));
 
     let invocations = cargo_invocations(&workflow);
     assert!(
@@ -87,7 +99,7 @@ fn every_cargo_invocation_ci_runs_is_one_contributing_tells_you_to_run() {
 
     assert!(
         missing.is_empty(),
-        "{CONTRIBUTING} does not tell a contributor to run what CI requires:\n  {}\n\n\
+        "{document} does not tell a contributor to run what CI requires:\n  {}\n\n\
          A local gauntlet that is weaker than CI reports green on a commit CI will fail — \
          which is what happened on 2026-09-03, for two weeks and twelve commits. Add the \
          command to the Workflow section exactly as {WORKFLOW} spells it, or, if a prefix \

@@ -53,6 +53,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Credentials kept: this job commits and pushes its measurements.
       - uses: actions/checkout@v5
 
       - uses: dtolnay/rust-toolchain@stable

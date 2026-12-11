@@ -37,3 +37,9 @@ labels: ["type:bug"]
       served as live, mis-parsed table presented as tidy. Treat as highest severity.
 - [ ] Tool errors or server will not start
 - [ ] Degraded but correct
+
+## Priority and area
+
+<!-- P0 (wrong data returned as if correct, or a server down) to P3 (polish), and the
+     area: ckan, ins, crawl, http, cache, security, docs, ci. A maintainer adds the
+     matching labels. -->

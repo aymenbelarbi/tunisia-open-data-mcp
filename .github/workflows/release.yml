@@ -37,6 +37,7 @@ jobs:
   verify:
     name: Verify
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # What is being built, from which ref, and whether it is for real. Resolved
     # once here and read by every job below.
     #
@@ -54,6 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          persist-credentials: false
           # A publishing dispatch must verify, build and package the *tag's*
           # tree rather than whatever the default branch holds — otherwise the
           # archive carries the branch head under the tag's version, which is
@@ -77,11 +79,16 @@ jobs:
       # and a dry run otherwise.
       - name: Resolve what is being built
         id: resolve
+        # Inputs through the environment, never spliced into the script (CI-23).
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            version="${{ inputs.version }}"
-            publish="${{ inputs.publish }}"
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            version="$INPUT_VERSION"
+            publish="$INPUT_PUBLISH"
           else
             version="${GITHUB_REF_NAME#v}"
             publish=true
@@ -134,6 +141,7 @@ jobs:
     name: Build ${{ matrix.target }}
     needs: verify
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -157,6 +165,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          persist-credentials: false
           # The tag's tree on a publish, the default branch on a dry run.
           ref: ${{ needs.verify.outputs.ref }}
 
@@ -204,8 +213,12 @@ jobs:
     name: SBOM
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Nothing here pushes; a token left in .git/config is one a step could misuse.
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       # Pinned, because `--locked` pins this tool's *dependencies* and not the
@@ -246,6 +259,7 @@ jobs:
     # run, which expires.
     if: needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
       id-token: write
@@ -253,6 +267,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          persist-credentials: false
           ref: ${{ needs.verify.outputs.ref }}
 
       - uses: actions/download-artifact@v4
@@ -347,6 +362,7 @@ jobs:
     needs: [verify, build]
     if: needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -355,6 +371,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          persist-credentials: false
           ref: ${{ needs.verify.outputs.ref }}
 
       - uses: actions/download-artifact@v4

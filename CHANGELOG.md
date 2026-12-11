@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+### Changed — CI hardened: every job bounded, no token where it is not needed, no input spliced into shell, no lost verdicts (M13, #75)
+
+- **Every job in every workflow has a timeout** (CI-19). The default is six hours; one
+  hung macOS leg at that length cost about twice the monthly allowance.
+- **Every workflow declares its permissions**; `ci.yml` had none and inherited the
+  repository default (SEC-16). **No checkout leaves the token in `.git/config`** in a
+  workflow that never pushes (CI-28).
+- **No workflow input is spliced into a script** (CI-23). `tag.yml` and `release.yml`
+  substituted `${{ inputs.version }}` into shell, so a version string was shell; every
+  input now arrives through the environment.
+- **A push to `main` keeps its verdict** (CI-15). `cancel-in-progress: false` did not
+  stop it: a concurrency group holds one pending run, and a newer one cancels it, which is
+  how four commits on 2026-09-03 got none. Each commit to `main` now has a group of its
+  own.
+- **CI builds from the lockfile**: `--locked` on every cargo command (CI-28).
+- **macOS and Windows run on pull requests, by hand and nightly, Linux on every push**
+  (CI-18). They were 85% of a push's cost, and their regressions still surface within a
+  day.
+- **The scan keeps `cargo-audit` between runs** (CI-22): its cache is saved on failure too,
+  and the install is skipped when the cached binary is the pinned version. It was compiled
+  from source on every run — 351 of 375 seconds.
+- **The docs check runs on every pull request** (DOC-28): its path filter missed changes to
+  what documents are derived from. The after-pushing runbook gives the commands that read a
+  commit's runs.
+- **The pull-request template lists what CI runs** (DOC-06, ISS-19): it still listed
+  `cargo test --workspace`, the weaker command that let twelve commits go out red;
+  `ci_parity.rs` now holds the template to `ci.yml` as it holds `CONTRIBUTING.md`. Issues
+  start from a template (`config.yml`, with the private route for vulnerabilities), a drift
+  reported by hand carries the label the bot files under, and bug and task reports ask for
+  priority and area.
+- **Every commit names its issue** (ISS-20): `Refs #NN`, or `[no-issue]` and a reason.
+  `scripts/check-commit-refs.sh` checks a range, and CI's `Commit references` job runs it
+  on each push and pull request; 133 of 203 commits on `main` since August named none.
+
+`tests/conformance/tests/workflow_hygiene.rs` checks each of these on the files, so a
+change that undoes one fails `cargo test` locally; each was proved by undoing it. Not done
+here, and why: pinning actions by commit SHA (CI-21, SEC-15) needs the SHAs read from each
+action's repository, which this work did not reach; branch protection, CODEOWNERS and the
+stale branches (CI-13, SEC-23, CI-24, CI-25, ISS-07) are the owner's.
+
 ### Changed — a failure is a result the model reads, and an argument error says how to fix it (MCP-05, MCP-06, M11)
 
 - **An argument a tool refuses is now a tool error**, `invalid_arguments`, with `isError:

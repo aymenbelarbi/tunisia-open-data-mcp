@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-9 scripts, 8 workflows, 26 conformance suites.
+10 scripts, 8 workflows, 27 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -215,7 +215,8 @@ tests/
         ├── sanitisation_behaviour.rs
         ├── sanitisation_behaviour_others.rs
         ├── sbom.rs
-        └── security_floors.rs
+        ├── security_floors.rs
+        └── workflow_hygiene.rs
 ```
 <!-- derived-tests:end -->
 
@@ -261,6 +262,7 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 <!-- derived-scripts:start -->
 | Script | Does |
 |---|---|
+| `check-commit-refs.sh` | Every commit in a range references the issue it serves, or says why it does not (ISS-20). |
 | `check-docs.sh` | Validate the documentation tree. |
 | `check-release-tag.sh` | Answer what release.yml asks about a version: taggable, its notes, its kind. |
 | `ci-local.sh` | Run, on this machine, the steps CI runs: every `run:` step of |
@@ -292,7 +294,7 @@ before.
 <!-- derived-workflows:start -->
 | Workflow | Name | Runs on |
 |---|---|---|
-| `ci.yml` | CI | push to `main`, pull request, manual |
+| `ci.yml` | CI | push to `main`, pull request, schedule `17 2 * * *`, manual |
 | `docs-check.yml` | Docs check | push to `main`, pull request, manual |
 | `fuzz.yml` | Fuzz | schedule `43 3 * * 0`, manual |
 | `portal-characterisation.yml` | Portal characterisation | manual |

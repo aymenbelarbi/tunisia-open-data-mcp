@@ -1181,7 +1181,9 @@ It runs every `run:` step of `ci.yml` and `docs-check.yml` under the workflows' 
 With the `x86_64-pc-windows-gnu` target and a MinGW C compiler installed it also compiles
 every target for Windows, which catches what platform-gated code breaks there.
 The same commands one by one are in [`CONTRIBUTING.md`](CONTRIBUTING.md#workflow). The macOS
-and Windows test legs still need a CI runner.
+and Windows test legs still need a CI runner: they run on pull requests, by hand and every
+night, and Linux on every push. Each commit names the issue it serves (`Refs #NN`), and CI
+checks it.
 
 | | |
 |---|---|

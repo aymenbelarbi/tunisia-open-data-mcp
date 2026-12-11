@@ -3,12 +3,11 @@ name: Docs check
 on:
   push:
     branches: [main]
+  # Every pull request, with no path filter (DOC-28). The filter listed documents and
+  # missed what documents are derived from: a renamed crate, a new script or workflow,
+  # a changed example rewrites an inventory, and a pull request touching only those was
+  # never checked. The job takes seconds.
   pull_request:
-    paths:
-      - "docs/**"
-      - "*.md"
-      - "scripts/check-docs.sh"
-      - ".github/workflows/docs-check.yml"
   workflow_dispatch:
 
 permissions:
@@ -18,8 +17,12 @@ jobs:
   structure:
     name: Doc tree consistency
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Nothing here pushes; a token left in .git/config is one a step could misuse.
+          persist-credentials: false
       - name: Validate doc tree
         run: ./scripts/check-docs.sh
 
