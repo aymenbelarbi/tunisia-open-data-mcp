@@ -276,6 +276,13 @@ mod tests {
         assert_eq!(fold("مؤسسة"), fold("موسسة"));
         assert_eq!(fold("سنة ٢٠٢٤"), "سنه 2024");
         assert_eq!(fold("۱۴۰۲"), "1402");
+        // The rest of the arms, each held (review TEST-05): alef madda and wasla, the
+        // superscript alef, and the Persian yeh and kaf a Persian keyboard types.
+        assert_eq!(fold("آمنة"), fold("امنه"));
+        assert_eq!(fold("ٱلله"), fold("الله"));
+        assert_eq!(fold("هٰذا"), fold("هذا"));
+        assert_eq!(fold("علی"), fold("علي"));
+        assert_eq!(fold("کتاب"), fold("كتاب"));
         // And the French ligatures.
         assert_eq!(fold("Cœur"), "coeur");
         assert_eq!(fold("ÆQUO"), "aequo");

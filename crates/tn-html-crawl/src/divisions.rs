@@ -343,9 +343,8 @@ pub fn assemble(sources: Sources<'_>) -> Result<Divisions, CrawlError> {
         let key = key_of(name);
         // **Two ways the spine can silently collapse, both now refused.**
         //
-        // `key_of` keeps only ASCII alphanumerics, and `tn_mcp_common::fold`
-        // leaves Arabic alone by design — so an Arabic governorate name folds to
-        // the **empty string**, and so does a bare `-`. Every such row then
+        // `key_of` keeps only ASCII alphanumerics after folding, so an Arabic
+        // governorate name keys to the **empty string**, and so does a bare `-`. Every such row then
         // shares one key: `BTreeMap::insert` overwrites while `order` keeps the
         // duplicate, and the rebuild below hands back N copies of the last one.
         //
@@ -767,6 +766,41 @@ mod tests {
         assert_eq!(divisions.governorates.len(), GOVERNORATES);
     }
 
+    /// Every governorate is found by its Arabic name, and only that one (TOOL-17). The
+    /// key this module joins on keeps ASCII letters only, so an Arabic query reduced to
+    /// nothing and matched no row at all. Without its article, or after `ولاية`, it is
+    /// the same name (review CORR-05).
+    #[test]
+    fn every_governorate_is_found_by_its_arabic_name() {
+        let divisions = built();
+        for governorate in &tn_mcp_common::GOVERNORATES {
+            let bare = governorate
+                .arabic
+                .strip_prefix("ال")
+                .unwrap_or(governorate.arabic);
+            for asked in [
+                governorate.arabic.to_owned(),
+                bare.to_owned(),
+                format!("ولاية {}", governorate.arabic),
+            ] {
+                let found: Vec<&str> = divisions
+                    .governorates
+                    .iter()
+                    .filter(|row| names_governorate(row, &asked))
+                    .map(|row| row.name.as_str())
+                    .collect();
+                let [only] = found.as_slice() else {
+                    panic!("{asked} found {found:?}");
+                };
+                assert_eq!(
+                    tn_mcp_common::governorate(only),
+                    Some(governorate),
+                    "{asked} found {only}"
+                );
+            }
+        }
+    }
+
     /// The join is the whole module, and accents are how it fails.
     ///
     /// # The counterfactual, measured rather than asserted
@@ -790,31 +824,6 @@ mod tests {
     /// folding at all. The counterfactual is now computed here from the same
     /// recorded pages, so the claim fails with the real numbers rather than
     /// being believed.
-    /// Every governorate is found by its Arabic name, and only that one (TOOL-17). The
-    /// key this module joins on keeps ASCII letters only, so an Arabic query reduced to
-    /// nothing and matched no row at all.
-    #[test]
-    fn every_governorate_is_found_by_its_arabic_name() {
-        let divisions = built();
-        for governorate in &tn_mcp_common::GOVERNORATES {
-            let found: Vec<&str> = divisions
-                .governorates
-                .iter()
-                .filter(|row| names_governorate(row, governorate.arabic))
-                .map(|row| row.name.as_str())
-                .collect();
-            let [only] = found.as_slice() else {
-                panic!("{} found {found:?}", governorate.arabic);
-            };
-            assert_eq!(
-                tn_mcp_common::governorate(only),
-                Some(governorate),
-                "{} found {only}",
-                governorate.arabic
-            );
-        }
-    }
-
     #[test]
     fn a_governorate_is_found_under_every_spelling_the_portal_uses() {
         let divisions = built();
@@ -1053,8 +1062,8 @@ mod tests {
 
     /// A name this module cannot key on is refused, not collapsed.
     ///
-    /// `fold` leaves Arabic alone, so an Arabic governorate name keys to the
-    /// empty string — and before this guard every such row shared that key,
+    /// `key_of` keeps only ASCII alphanumerics after folding, so an Arabic
+    /// governorate name keys to the empty string — and before this guard every such row shared that key,
     /// `insert` overwrote, and the rebuild handed back N copies of the last
     /// one. Running it: 24 Arabic names gave 24 identical governorates and a
     /// delegation total of 168 rather than 274, with no error.

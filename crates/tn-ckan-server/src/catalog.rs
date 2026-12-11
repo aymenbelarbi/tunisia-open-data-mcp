@@ -37,8 +37,9 @@
 //! lowercase English (`national`). A caller filtering for `"Sfax"` found one
 //! dataset. Re-read on 2026-12-11, the place names are mostly French in each
 //! publisher's own spelling (`Mednine`, `Kbelli`, `Bizert`), and Arabic for
-//! nationwide scope; the field is matched exactly, so a governorate is sent under
-//! every name it goes by (see `spatial_names`).
+//! nationwide scope; the field is matched exactly, so a governorate is sent under its
+//! French and Arabic names and the spellings the catalogue used on 2026-12-11 (see
+//! `spatial_names`). A dataset filed under any other spelling is not found.
 //!
 //! # `national_theme` is not used
 //!
@@ -128,8 +129,9 @@ pub struct SearchArgs {
 
     /// Geographic name, matched exactly as the publisher wrote it: mostly French in the
     /// publisher's own spelling on 2026-12-11 (`Mednine`, `Kbelli`), Arabic for
-    /// nationwide scope. A governorate is matched under every name it goes by, in either
-    /// script. Only ~1.8% of the national catalog's datasets carried the field in 2026-08. Coverage on the other three portals is
+    /// nationwide scope. A governorate is matched under its French and Arabic names and the
+    /// spellings the catalogue used on 2026-12-11; a dataset filed under any other spelling
+    /// is not found. Only ~1.8% of the national catalog's datasets carried the field in 2026-08. Coverage on the other three portals is
     /// unmeasured — see the caveat any filtered result carries.
     #[serde(default)]
     pub spatial_name: Option<String>,
@@ -1121,7 +1123,8 @@ mod tests {
 
     /// The place filter is matched byte for byte, and Kébili's one dataset is filed as
     /// `Kbelli`: on 2026-12-11 `spatial_geoName:"Kébili"` matched nothing. A governorate
-    /// is sent under every name it goes by, in either script (TOOL-17).
+    /// is sent under its French and Arabic names and the catalogue's own spellings, whichever
+    /// of its names it is asked by (TOOL-17).
     #[test]
     fn a_governorate_is_filtered_under_every_name_it_goes_by() {
         for asked in ["Kébili", "kebili", "قبلي", "Qibili"] {

@@ -30,6 +30,26 @@ covers the seven about citations; the rest follow in their own entries.
 - **Held by** the routed citation test and the live climate assertion, each proved by
   restoring the old citation.
 
+### Fixed — from the same review: Arabic names without their article, and a live test that could fail (M12 #74)
+
+- **`منستير`, `كاف`, `قيروان` and `مهدية` name their governorates**, and so does
+  `ولاية صفاقس`. The table's key kept the Arabic article and the word for "governorate",
+  so a name written without the article matched nothing, while the divisions tool's
+  description and its error said the article was ignored (CORR-05).
+- **The live governorate test can fail.** It compared asking by the French name with
+  asking by the Arabic one, but both send the same filter, so it compared a request with
+  itself. It now asks the portal for each name the catalogue files a governorate under,
+  alone, and requires the group to find at least as much, and 23 of the 24 governorates
+  to find a dataset, as they did on 2026-12-11. Dropping `Bizert` from the table fails it
+  (TEST-02).
+- **Five fold arms are tested:** `آ`, `ٱ`, the superscript alef, and the Persian `ی`
+  and `ک`. Removing any of them passed every test before (TEST-05, DOCS-10).
+- **Docs corrected:** the table's module doc said the catalogue's place names are
+  Arabic (DOCS-07); two divisions comments said `fold` leaves Arabic alone (DOCS-09); a
+  test had taken over another test's doc comment (TEST-08, DOCS-08); and the
+  `spatial_name` description said a governorate is matched "under every name it goes
+  by", when the transliterations are never sent (DOCS-11).
+
 ### Fixed — from the same review: figures the date check could not see (M12 #74)
 
 `dated_figures.rs` counted a number as a measurement only when a known noun followed
@@ -132,8 +152,9 @@ matched no governorate.
 - **`fold` unifies Arabic spelling variance**: vowel marks, the superscript alef and
   tatweel are dropped; `أ إ آ ٱ` become `ا`, `ة` becomes `ه`, `ى ئ` become `ي`, `ؤ`
   becomes `و`; Persian `ی ک` and both sets of Arabic-Indic digits are mapped. And the
-  ligatures `œ` and `æ` become `oe` and `ae`. Every in-memory matcher already folds both
-  sides, so all of them gain it.
+  ligatures `œ` and `æ` become `oe` and `ae`. Every in-memory matcher folds both sides,
+  so each gains it, except the interior divisions join, whose key keeps ASCII letters
+  only; it reaches Arabic through the table below.
 - **A table of the 24 governorates** in `tn-mcp-common`, with French and Arabic names,
   common Latin spellings, and the national catalogue's own spellings. `find_taxi_lines`
   and `get_administrative_divisions` take a governorate in either script.
@@ -151,10 +172,10 @@ matched no governorate.
   `a_governorate_is_found_under_every_name_it_goes_by` runs all 24 groups against the
   portal. The client still reports such a block as the portal being unavailable; that is
   the next fix.
-- **Held by** tests for every folded variant, the taxi filter in both scripts, every
-  recorded taxi title resolving to a known governorate, each governorate found by its
-  Arabic name in the recorded divisions, and the exact filter sent for Kébili; each
-  proved by restoring the old code.
+- **Held by** fold tests (five arms were left untested; see the review entry above),
+  the taxi filter in both scripts, every recorded taxi title resolving to a known
+  governorate, each governorate found by its Arabic name in the recorded divisions, and
+  the exact filter sent for Kébili; each proved by restoring the old code.
 
 ### Fixed — a citation names the record, not the portal (TOOL-07, M12 #74)
 

@@ -250,8 +250,10 @@ async fn a_publisher_filter_returns_that_publisher_only() {
 ///
 /// On 2026-12-11 the national catalog's one Kébili dataset was filed as `Kbelli`, so
 /// `spatial_name: "Kébili"` matched nothing, and `sfax` matched nothing while `Sfax`
-/// matched one. Now French, Arabic and a lowercase spelling all find what the
-/// publisher's own spelling finds.
+/// matched one. Now a governorate asked by its Arabic name finds at least what each name
+/// the catalogue files it under finds alone, sent as a raw filter that bypasses the
+/// table. Asking by French or Arabic sends the same filter, which a unit test holds, so
+/// comparing the two here would compare a request with itself (review TEST-02).
 #[tokio::test]
 #[ignore = "reaches catalog.data.gov.tn; run deliberately"]
 async fn a_governorate_is_found_under_every_name_it_goes_by() {
@@ -274,19 +276,45 @@ async fn a_governorate_is_found_under_every_name_it_goes_by() {
                 .total_matched
         }
     };
-    // Every governorate: the group goes through the portal's web firewall, which
-    // blocked `("Sfax" OR "Safaqis")` on 2026-12-11, and the Arabic name finds what
-    // the French one does.
+    // One name alone, as the portal is asked without the table.
+    let alone = |name: &'static str| {
+        let client = &client;
+        let query = tn_ckan_client::SearchQuery {
+            filters: vec![format!("spatial_geoName:\"{name}\"")],
+            rows: 0,
+            ..tn_ckan_client::SearchQuery::default()
+        };
+        async move {
+            client
+                .package_search(&query)
+                .await
+                .expect("a single name answers")
+                .count
+        }
+    };
+    let mut found = 0;
     for governorate in &tn_mcp_common::GOVERNORATES {
-        let french = count(governorate.french).await;
-        let arabic = count(governorate.arabic).await;
-        println!("{}: {french}", governorate.french);
-        assert_eq!(
-            arabic, french,
-            "{} against {}",
-            governorate.arabic, governorate.french
-        );
+        // The whole group goes through the portal's web firewall, which blocked
+        // `("Sfax" OR "Safaqis")` on 2026-12-11.
+        let group = count(governorate.arabic).await;
+        println!("{}: {group}", governorate.french);
+        for name in governorate.filed_as() {
+            let single = alone(name).await;
+            assert!(
+                group >= single,
+                "{} found {group}, fewer than `{name}` alone ({single})",
+                governorate.french
+            );
+        }
+        if group > 0 {
+            found += 1;
+        }
     }
+    // Kasserine had no dataset on 2026-12-11; every other governorate had one at least.
+    assert!(
+        found >= 23,
+        "only {found} of 24 governorates found a dataset by their Arabic name"
+    );
     // And the case that found nothing: Kébili's dataset, filed as `Kbelli`.
     for asked in ["Kébili", "kebili", "قبلي"] {
         assert!(

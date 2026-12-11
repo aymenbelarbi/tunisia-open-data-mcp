@@ -3,13 +3,16 @@
 //! The portals name a governorate in French, in Arabic, or in a Latin spelling of the
 //! Arabic, and rarely the same way twice: the transport portal's taxi resources say
 //! `gouvernorat de Beja`, the interior ministry's datasets say `Béja`, `Kef`, `ElKef` and
-//! `Le kef`, and the national catalogue's `spatial_geoName` is in Arabic. A caller writes
-//! whichever they know. Folding (see [`crate::fold`]) closes the accent and case gaps; it
+//! `Le kef`, and the national catalogue's `spatial_geoName` held, on 2026-12-11, mostly
+//! French names in each publisher's own spelling (`Kbelli`, `Bizert`, `Mednine`) and
+//! Arabic only for nationwide scope. A caller writes whichever they know. Folding (see [`crate::fold`]) closes the accent and case gaps; it
 //! cannot take `صفاقس` to `Sfax`. This table does (TOOL-17).
 //!
 //! The names are the governorates' official French and Arabic names, with the Latin
 //! spellings in common use beside them. They are matched folded and without spaces,
-//! hyphens or apostrophes, so `Sidi-Bouzid`, `sidi bouzid` and `SIDI BOUZID` are one key.
+//! hyphens or apostrophes, so `Sidi-Bouzid`, `sidi bouzid` and `SIDI BOUZID` are one key,
+//! and without the Arabic article or a leading `ولاية` ("governorate of"), so `الكاف`,
+//! `كاف` and `ولاية الكاف` are one key too.
 
 use crate::fold;
 
@@ -103,10 +106,18 @@ const fn governorate_entry(
 /// A name as a key: folded, without the spaces, hyphens and apostrophes that the
 /// portals put in and leave out at random.
 fn key(name: &str) -> String {
-    fold(name)
+    let joined: String = fold(name)
         .chars()
         .filter(|c| !matches!(c, ' ' | '-' | '_' | '\'' | '’' | '.'))
-        .collect()
+        .collect();
+    // `ولاية`, "governorate of", folded: its `ة` is `ه` by now.
+    let bare = joined.strip_prefix("ولايه").unwrap_or(&joined);
+    // The article, where a name remains after it: `الكاف` is `كاف`. Every Arabic
+    // name in the table that starts with `ال` starts with the article.
+    match bare.strip_prefix("ال") {
+        Some(rest) if rest.chars().count() >= 3 => rest.to_owned(),
+        _ => bare.to_owned(),
+    }
 }
 
 /// The governorate `name` names, under any of its names.
@@ -172,6 +183,15 @@ mod tests {
         // Arabic spelling variants fold together, so either finds it.
         assert!(same_place("Ariana", "اريانة"));
         assert!(same_place("Ariana", "أريانه"));
+        // The Arabic article and "governorate of" are not part of the name (review
+        // CORR-05): `منستير` and `كاف` were matched to nothing.
+        assert!(same_place("Monastir", "منستير"));
+        assert!(same_place("Le Kef", "كاف"));
+        assert!(same_place("Kairouan", "قيروان"));
+        assert!(same_place("Mahdia", "مهدية"));
+        assert!(same_place("Sfax", "ولاية صفاقس"));
+        assert!(same_place("Le Kef", "ولاية الكاف"));
+        assert_eq!(governorate("كاف").map(|g| g.french), Some("Le Kef"));
         // Two governorates never match, whatever the script.
         assert!(!same_place("Sfax", "سوسة"));
         assert!(!same_place("Kebili", "قابس"));
