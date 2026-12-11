@@ -57,7 +57,7 @@ the client withdrew is `info` with `outcome: cancelled`; a failure is `tool call
 | Field | What it holds |
 |---|---|
 | `outcome` | `tool_error` (the model read it) or `protocol_error` (the client was refused) |
-| `kind` | The error tag the model read — `portal_unavailable`, `budget_exceeded`, `not_found`, … — or `protocol_<code>` for a JSON-RPC error, or `unstructured` for a tool error without this family's payload (rmcp's own refusal of arguments it cannot deserialise) |
+| `kind` | The error tag the model read — `portal_unavailable`, `budget_exceeded`, `not_found`, … — or `protocol_<code>` for a JSON-RPC error, or `unstructured` for a tool error without this family's payload. rmcp's own refusal of arguments it cannot deserialise is reshaped into `invalid_arguments` before it is logged, so `unstructured` is only what a future SDK might say |
 | `reason` | The message the model read, cut at 300 characters |
 | `duration_ms` | How long the call ran |
 
@@ -106,8 +106,9 @@ Three deliberate choices:
   is broken*, or this server is; a tool error means *the portal or the request was*.
   An argument a tool refuses is a tool error, `invalid_arguments`, since M11 — the
   model is told how to fix it — so `protocol_errors` now counts only unknown tool
-  names and server bugs. (rmcp already answered arguments it cannot deserialise as a
-  tool error, logged with kind `unstructured`.) Counting them
+  names and server bugs. (rmcp answers arguments it cannot deserialise as a tool
+  error of its own; since M11 that is reshaped into `invalid_arguments`, and logged
+  as such, before anything records it.) Counting them
   together hides a client bug behind portal flakiness, which is the more common
   noise in this corpus. A call the client withdrew, or whose connection closed,
   is neither: it is `cancelled`, logged at `info`, and no answer was sent. Until

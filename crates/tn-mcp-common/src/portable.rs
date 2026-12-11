@@ -58,12 +58,16 @@ use serde_json::{Map, Value};
 
 /// Rewrite a tool's schemas into the JSON Schema subset every client reads.
 ///
-/// Lossless: every constraint survives, and documentation that was reachable
-/// only by resolving a `$ref` is moved somewhere a client will show it.
+/// The flattening is lossless: every constraint survives, and documentation that was
+/// reachable only by resolving a `$ref` is moved somewhere a client will show it. It is
+/// applied to `input_schema` and `output_schema` alike, because a client that chokes on
+/// `$ref` chokes on it in either position.
 ///
-/// Applied to `input_schema` and `output_schema` alike. The output schema is
-/// advisory — a client may use it to shape its expectations — and a client that
-/// chokes on `$ref` chokes on it in either position.
+/// After it, each is shaped for what it is. An input schema is closed and stripped of
+/// what no client can use (`tidy_input`). An output schema keeps its shape and loses
+/// its prose, and the caveat union becomes its list of tags (`shape_only`) — which is
+/// not lossless, on purpose: what was dropped is documentation, said to the model in
+/// every answer's `warnings` and to people in the README.
 #[must_use]
 pub fn portable(mut tool: Tool) -> Tool {
     let mut input = flatten(&tool.input_schema);
@@ -165,8 +169,25 @@ fn drop_prose(object: &mut Map<String, Value>) {
 ///
 /// `schemars` writes `uint32` and `double`, which are Rust's names, not JSON Schema's:
 /// a validator ignores them at best, and a strict function-calling translator may
-/// refuse the argument. The range they imply is already in `minimum`.
+/// refuse the argument. `schemars` writes the lower half of an integer format's range as
+/// `minimum` and not the upper; [`format_ceiling`] supplies it when the format goes, so
+/// an `offset` still says it ends at `u32::MAX`.
 const STANDARD_FORMATS: &[&str] = &["date", "date-time", "uri", "email"];
+
+/// The largest value a Rust integer format holds, for the formats `schemars` writes.
+fn format_ceiling(format: &str) -> Option<Value> {
+    Some(match format {
+        "uint8" => Value::from(u8::MAX),
+        "uint16" => Value::from(u16::MAX),
+        "uint32" => Value::from(u32::MAX),
+        "uint64" | "uint" => Value::from(u64::MAX),
+        "int8" => Value::from(i8::MAX),
+        "int16" => Value::from(i16::MAX),
+        "int32" => Value::from(i32::MAX),
+        "int64" | "int" => Value::from(i64::MAX),
+        _ => return None,
+    })
+}
 
 /// What an input schema says beyond its shape, made true and portable (MCP-23, TOOL-08).
 ///
@@ -180,7 +201,7 @@ const STANDARD_FORMATS: &[&str] = &["date", "date-time", "uri", "email"];
 /// - **No non-standard `format`**: see [`STANDARD_FORMATS`].
 ///
 /// Input only. An output schema describes what this server sends, which no client
-/// validates its own arguments against, and is left as `schemars` wrote it.
+/// validates its own arguments against; it goes through [`shape_only`] instead.
 fn tidy_input(root: &mut Map<String, Value>) {
     root.entry("additionalProperties".to_owned())
         .or_insert(Value::Bool(false));
@@ -191,12 +212,16 @@ fn tidy_node(object: &mut Map<String, Value>) {
     if object.get("default").is_some_and(Value::is_null) {
         object.remove("default");
     }
-    if object
+    if let Some(format) = object
         .get("format")
         .and_then(Value::as_str)
-        .is_some_and(|format| !STANDARD_FORMATS.contains(&format))
+        .map(str::to_owned)
+        && !STANDARD_FORMATS.contains(&format.as_str())
     {
         object.remove("format");
+        if let Some(ceiling) = format_ceiling(&format) {
+            object.entry("maximum".to_owned()).or_insert(ceiling);
+        }
     }
     for value in object.values_mut() {
         match value {
@@ -568,6 +593,11 @@ mod tests {
         assert_eq!(input["additionalProperties"], json!(false));
         assert!(input["properties"]["limit"].get("format").is_none());
         assert!(input["properties"]["limit"].get("default").is_none());
+        assert_eq!(
+            input["properties"]["limit"]["maximum"],
+            json!(u32::MAX),
+            "the ceiling the dropped `uint32` implied is kept"
+        );
         assert_eq!(
             input["properties"]["limit"]["minimum"],
             json!(0),

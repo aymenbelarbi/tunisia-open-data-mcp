@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+### Fixed — from the adversarial review of the M11 schema changes (#73)
+
+Eight agents reviewed and cross-checked the schema, argument and surface changes; 18 findings
+were confirmed and 5 refuted. Each fix has a test that fails without it.
+
+- **Only a count is clamped.** `limit` and `pages` past their maximum still come back
+  reduced, with a `partial_coverage` caveat. Every other number outside its advertised range
+  is refused, as it was before M11: a negative `offset` used to be answered with the first
+  page and a caveat that looked like any other. A fractional value for a whole-number
+  argument is refused whatever its size (`600.5` was clamped while `50.5` was refused), and
+  a whole number written as a float — `50.0`, which Python bridges send — is read as 50 at
+  any size, not only past the maximum.
+- **`offset` states its upper bound.** Dropping the non-standard `format: uint32` dropped
+  the only statement of its ceiling, so a value a client's validator accepted was refused;
+  the ceiling is now `maximum`.
+- **A number in `filters` means the text the portal holds.** `3.0` is `"3"` and `1e3` is
+  `"1000"`; a number with no plain whole or decimal text is refused, and so is `null`,
+  rather than being dropped and widening the query.
+- **Climate bounds.** `from` and `to` take `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or a full
+  timestamp, with `T` and `Z` accepted. A short `to` covers the whole of its year, month or
+  day — `to: "2019"` used to stop at midnight on 1 January. A window whose start is after
+  its end is refused. The bounds are checked, trimmed, before the portal is asked, and the
+  filter uses the same trimmed text it checked.
+- **INS years.** A malformed `from_year` or `to_year` is refused before the catalogue is
+  read. When only one bound is given, the other is completed from the years INS actually
+  has figures for; the cube's declared period is used only when that cannot be measured,
+  and the answer calls it a claim.
+- **Docs.** The README's note on where the failure object sits had been split by the count
+  paragraph, so it read as if the clamp caveat went in `_meta`; the `portal` argument is
+  listed on exactly the tools that take it; OBSERVABILITY says rmcp's own argument
+  refusals are logged as `invalid_arguments`; COMPATIBILITY and this changelog say the
+  caveat union was loosened, not left unchanged.
+
 ### Changed — CI hardened: every job bounded, no token where it is not needed, no input spliced into shell, no lost verdicts (M13, #75)
 
 - **Every job in every workflow has a timeout** (CI-19). The default is six hours; one
@@ -108,9 +141,12 @@ KB of it output schemas, carrying 72 Rust paths (`tn_mcp_security::redact_url`,
 collapses the caveat union to its six tags. The lists are 55, 13, 6 and 11 KB.
 `protocol.rs`'s `every_tool_list_fits_its_budget` and
 `nothing_advertised_names_a_rust_path` hold them there; `client_portability.rs` now finds
-four output unions where it found thirty-one. Shapes are unchanged, so clients validating
-`structuredContent` see no difference; what fields mean is where a model reads it — the
-tool description, the instructions and each answer's `warnings`.
+four output unions where it found thirty-one. Every shape but one is unchanged: a caveat
+item is now advertised as `{caveat: <one of six tags>}`, without the fields only some
+caveats carry. That schema admits everything the old one did, so a client validating
+`structuredContent` accepts every answer it did before; a client that generated types from
+the old union loses the per-variant fields. What fields mean is where a model reads it —
+the tool description, the instructions and each answer's `warnings`.
 
 ### Changed — schemas state the limits the code applies, and arguments are checked against them (TOOL-11, TOOL-12, M11)
 

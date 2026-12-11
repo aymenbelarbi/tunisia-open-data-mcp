@@ -151,12 +151,12 @@ pub struct ObservationArgs {
     /// chronologically. Filtering happens here, not upstream: the DataStore has
     /// no comparison operators.
     #[serde(default)]
-    #[schemars(pattern(r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$"))]
+    #[schemars(pattern(r"^\d{4}(-\d{2}(-\d{2}([ T]\d{2}:\d{2}:\d{2}Z?)?)?)?$"))]
     pub from: Option<String>,
 
     /// Latest observation to return, same formats as `from`.
     #[serde(default)]
-    #[schemars(pattern(r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$"))]
+    #[schemars(pattern(r"^\d{4}(-\d{2}(-\d{2}([ T]\d{2}:\d{2}:\d{2}Z?)?)?)?$"))]
     pub to: Option<String>,
 
     /// How many observations to return, 1–500. Defaults to 100.
@@ -364,10 +364,14 @@ fn within(observed_at: &str, from: Option<&str>, to: Option<&str>) -> bool {
         return false;
     }
     if let Some(to) = to {
-        let inclusive = if to.len() == 10 {
-            format!("{to} 23:59:59")
-        } else {
-            to.to_owned()
+        // A short `to` means the whole of its year, month or day. The month end is
+        // written as day 31 whatever the month: as text it sorts after every real day
+        // of that month and before the next.
+        let inclusive = match to.len() {
+            4 => format!("{to}-12-31 23:59:59"),
+            7 => format!("{to}-31 23:59:59"),
+            10 => format!("{to} 23:59:59"),
+            _ => to.to_owned(),
         };
         if observed_at > inclusive.as_str() {
             return false;
@@ -555,13 +559,15 @@ pub async fn list_stations(
     Ok(result)
 }
 
-/// Whether `value` is `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`, the two shapes the
-/// bounds are compared in.
+/// A bound in the form the observations are compared in, or `None` if it is not a date.
 ///
-/// Compared as text, a bound in any other shape filters silently and wrongly:
-/// `2019/01/01` sorts after every `2019-…` timestamp, so it kept nothing and said
-/// nothing (TOOL-12).
-fn is_timestamp(value: &str) -> bool {
+/// `YYYY`, `YYYY-MM`, `YYYY-MM-DD` and `YYYY-MM-DD HH:MM:SS` compare correctly as text
+/// against the portal's `YYYY-MM-DD HH:MM:SS`, because that format sorts
+/// chronologically; [`within`] extends a short `to` to the end of its year, month or day.
+/// ISO's `T` separator, and a trailing `Z`, are read as the space form, since that is
+/// the shape a model writes by default. Anything else — `2019/01/01`, `01-01-2019` — sorts
+/// wrongly as text, kept nothing, and said nothing; it is refused (TOOL-12).
+fn as_bound(value: &str) -> Option<String> {
     let shape = |text: &str, pattern: &str| {
         text.len() == pattern.len()
             && text.chars().zip(pattern.chars()).all(|(c, p)| match p {
@@ -569,7 +575,63 @@ fn is_timestamp(value: &str) -> bool {
                 other => c == other,
             })
     };
-    shape(value, "dddd-dd-dd") || shape(value, "dddd-dd-dd dd:dd:dd")
+    let value = value
+        .strip_suffix('Z')
+        .unwrap_or(value)
+        .replacen('T', " ", 1);
+    ["dddd", "dddd-dd", "dddd-dd-dd", "dddd-dd-dd dd:dd:dd"]
+        .iter()
+        .any(|pattern| shape(&value, pattern))
+        .then_some(value)
+}
+
+/// The `from` and `to` bounds as compared, or the refusal of one that is not a date.
+///
+/// Checked by `get_climate_observations` before it asks for a portal, so a malformed
+/// bound is refused at once and offline, rather than after the portal is reached — or
+/// not, when it is down.
+///
+/// # Errors
+///
+/// [`ToolFailure`] for a bound that is not a date, or a window that runs backwards.
+pub(crate) fn bounds(
+    args: &ObservationArgs,
+) -> Result<(Option<String>, Option<String>), ToolFailure> {
+    // Trimmed once, and the trimmed value is what is both checked and compared: a blank
+    // bound is no bound, and a padded one is the date inside it. Checking the trimmed text
+    // and filtering on the raw one let `" 2019-01-01"` through the check and then compare
+    // as a different string.
+    let bound = |value: &Option<String>| {
+        value
+            .as_deref()
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .map(str::to_owned)
+    };
+    let checked = |name: &str, value: Option<String>| -> Result<Option<String>, ToolFailure> {
+        value
+            .map(|value| {
+                as_bound(&value).ok_or_else(|| {
+                    ToolFailure::invalid_arguments(format!(
+                        "`{name}` is `{value}`; it must be a date: `YYYY`, `YYYY-MM`, \
+                         `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`"
+                    ))
+                    .suggesting("For example `from: \"2019-01-01\"`.")
+                })
+            })
+            .transpose()
+    };
+    let from = checked("from", bound(&args.from))?;
+    let to = checked("to", bound(&args.to))?;
+    if let (Some(start), Some(end)) = (&from, &to)
+        && start.as_str() > end.as_str()
+        && !start.starts_with(end.as_str())
+    {
+        return Err(ToolFailure::invalid_arguments(format!(
+            "`from` {start} is after `to` {end}"
+        )));
+    }
+    Ok((from, to))
 }
 
 /// Read observations from one station.
@@ -582,17 +644,7 @@ pub async fn observations(
     client: &Arc<CkanClient>,
     args: &ObservationArgs,
 ) -> Result<ResultEnvelope<Observations>, ToolFailure> {
-    for (name, bound) in [("from", &args.from), ("to", &args.to)] {
-        if let Some(value) = bound.as_deref().map(str::trim)
-            && !value.is_empty()
-            && !is_timestamp(value)
-        {
-            return Err(ToolFailure::invalid_arguments(format!(
-                "`{name}` is `{value}`; it must be `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`"
-            ))
-            .suggesting("For example `from: \"2019-01-01\"`."));
-        }
-    }
+    let (from, to) = bounds(args)?;
     let mut clean = Sanitiser::new(Budget::default());
 
     let index = station_index(client, &mut clean).await?;
@@ -717,11 +769,7 @@ pub async fn observations(
     for row in &page.records {
         match observation_from_row(row, &mut clean) {
             Some(observation) => {
-                if within(
-                    &observation.observed_at,
-                    args.from.as_deref(),
-                    args.to.as_deref(),
-                ) {
+                if within(&observation.observed_at, from.as_deref(), to.as_deref()) {
                     readings.push(observation);
                 }
             }
@@ -833,19 +881,70 @@ mod tests {
 
     #[test]
     fn a_bound_is_a_date_or_a_timestamp_and_nothing_else() {
-        for good in ["2019-01-01", "2019-01-01 13:05:00"] {
-            assert!(is_timestamp(good), "{good}");
+        for (given, read) in [
+            ("2019", "2019"),
+            ("2019-06", "2019-06"),
+            ("2019-01-01", "2019-01-01"),
+            ("2019-01-01 13:05:00", "2019-01-01 13:05:00"),
+            ("2019-01-01T13:05:00", "2019-01-01 13:05:00"),
+            ("2019-01-01T13:05:00Z", "2019-01-01 13:05:00"),
+        ] {
+            assert_eq!(as_bound(given).as_deref(), Some(read), "{given}");
         }
         // Each of these compared as text would have filtered wrongly without a word.
         for bad in [
             "2019/01/01",
             "01-01-2019",
             "2019-1-1",
-            "2019-01-01T13:05:00",
-            "2019",
+            "19",
+            "2019-01-01 13:05",
         ] {
-            assert!(!is_timestamp(bad), "{bad}");
+            assert!(as_bound(bad).is_none(), "{bad}");
         }
+    }
+
+    /// The window is checked trimmed, filtered on what was checked, and in order.
+    #[test]
+    fn the_window_is_trimmed_checked_and_in_order() {
+        let args = |from: Option<&str>, to: Option<&str>| ObservationArgs {
+            station: "s".into(),
+            measurement: None,
+            from: from.map(str::to_owned),
+            to: to.map(str::to_owned),
+            limit: None,
+        };
+        // A padded bound is the date inside it, and a blank one is no bound.
+        assert_eq!(
+            bounds(&args(Some(" 2019-01-01 "), Some("  "))).expect("accepted"),
+            (Some("2019-01-01".to_owned()), None)
+        );
+        // `T` and `Z` are read as the portal writes its timestamps.
+        assert_eq!(
+            bounds(&args(Some("2019-01-01T08:00:00Z"), None))
+                .expect("accepted")
+                .0
+                .as_deref(),
+            Some("2019-01-01 08:00:00")
+        );
+        // A reversed window is refused rather than answered with nothing.
+        let reversed = bounds(&args(Some("2020-01-01"), Some("2019-12-31"))).expect_err("refused");
+        assert!(reversed.to_string().contains("is after"), "{reversed}");
+        // A start inside a short end is not reversed: `to: 2019` covers all of 2019.
+        assert!(bounds(&args(Some("2019-06-01"), Some("2019"))).is_ok());
+        assert!(bounds(&args(Some("2019-06-01 08:00:00"), Some("2019-06-01"))).is_ok());
+        // A malformed bound names itself.
+        let malformed = bounds(&args(None, Some("2019/12/31"))).expect_err("refused");
+        assert!(malformed.to_string().contains("`to`"), "{malformed}");
+    }
+
+    #[test]
+    fn a_short_to_covers_the_whole_of_its_year_month_or_day() {
+        assert!(within("2019-12-31 23:00:00", None, Some("2019")));
+        assert!(!within("2020-01-01 00:00:00", None, Some("2019")));
+        assert!(within("2019-06-30 23:00:00", None, Some("2019-06")));
+        assert!(!within("2019-07-01 00:00:00", None, Some("2019-06")));
+        assert!(within("2019-06-01 08:00:00", Some("2019-06"), None));
+        assert!(!within("2019-05-31 23:00:00", Some("2019-06"), None));
     }
 
     #[test]

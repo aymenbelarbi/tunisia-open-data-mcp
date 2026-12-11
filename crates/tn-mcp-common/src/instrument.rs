@@ -468,16 +468,21 @@ fn is_integer(property: &serde_json::Value) -> bool {
 /// Numbers outside the range their schema advertises, dealt with before the tool runs
 /// (TOOL-11, TOOL-12).
 ///
-/// - **A count** — an integer: `limit`, `pages`, `offset` — is brought inside the
-///   range, and the note this returns becomes a caveat on the answer. A model that
-///   asks for a thousand rows from a tool that returns five hundred gets the five
+/// - **A count** — an argument whose schema states a window, a `maximum` *and* a
+///   `default`, as every `limit` and `pages` does through `Window::schema` — is brought
+///   inside the range, and the note this returns becomes a caveat on the answer. A model
+///   that asks for a thousand rows from a tool that returns five hundred gets the five
 ///   hundred and is told why; until M11 it got them and was not told.
-/// - **A measurement** — any other number: a latitude, a distance — is refused.
-///   Latitude 95 is not "90, roughly": it is a mistake, and an answer for the pole
-///   would be a wrong one that looks right.
+/// - **Any other number out of range is refused**: a latitude, a distance, a negative
+///   `offset`. Latitude 95 is not "90, roughly", and offset −5 is not "the first page":
+///   each is a mistake, and an answer to the nearest valid question would be a wrong one
+///   that looks right.
+/// - **An integer argument takes a whole number.** `50.0` is fifty, and is passed on as
+///   `50`, in range or not — `serde` refused it in range while the clamp accepted it out
+///   of range. `2.5` is refused.
 ///
-/// Every bound comes from the advertised schema, so a tool's limits are stated once,
-/// where its argument is declared, and enforced here for every tool alike.
+/// Every bound comes from the schema, so a tool's limits are stated once, where its
+/// argument is declared, and enforced here for every tool alike.
 fn into_range(
     tool: &rmcp::model::Tool,
     arguments: Option<&mut rmcp::model::JsonObject>,
@@ -497,35 +502,50 @@ fn into_range(
         let (Some(property), Some(given)) = (properties.get(name), value.as_f64()) else {
             continue;
         };
+        let integer = is_integer(property);
+        if integer && given.fract() != 0.0 {
+            return Err(crate::ToolFailure::invalid_arguments(format!(
+                "`{name}` is {given}; it must be a whole number. Nothing was run."
+            )));
+        }
         let (minimum, maximum) = (bound(property, "minimum"), bound(property, "maximum"));
         let below = minimum.filter(|min| given < *min);
         let above = maximum.filter(|max| given > *max);
-        let Some(limit) = below.or(above) else {
-            continue;
-        };
-        if !is_integer(property) {
-            let range = match (minimum, maximum) {
-                (Some(min), Some(max)) => format!("between {min} and {max}"),
-                (Some(min), None) => format!("at least {min}"),
-                (None, Some(max)) => format!("at most {max}"),
-                (None, None) => "in range".to_owned(),
-            };
-            return Err(crate::ToolFailure::invalid_arguments(format!(
-                "`{name}` is {given}; it must be {range}. Nothing was run."
-            )));
+        let is_count = integer && maximum.is_some() && property.get("default").is_some();
+        match below.or(above) {
+            None => {
+                // In range. An integral float is passed on as the integer it is.
+                if integer && !value.is_i64() && !value.is_u64() {
+                    // Whole, and inside a range a schema states in small integers.
+                    *value = serde_json::Value::from(given as i64);
+                }
+            }
+            Some(limit) if is_count => {
+                // A schema bound on a count is a small integer; `as` saturates
+                // rather than wraps if one ever is not.
+                let used = limit as i64;
+                let which = if below.is_some() {
+                    "below this tool's minimum"
+                } else {
+                    "above this tool's maximum"
+                };
+                notes.push(format!(
+                    "`{name}` was {given}, {which} of {used}, so {used} was used."
+                ));
+                *value = serde_json::Value::from(used);
+            }
+            Some(_) => {
+                let range = match (minimum, maximum) {
+                    (Some(min), Some(max)) => format!("between {min} and {max}"),
+                    (Some(min), None) => format!("at least {min}"),
+                    (None, Some(max)) => format!("at most {max}"),
+                    (None, None) => "in range".to_owned(),
+                };
+                return Err(crate::ToolFailure::invalid_arguments(format!(
+                    "`{name}` is {given}; it must be {range}. Nothing was run."
+                )));
+            }
         }
-        // A schema bound on an integer property is a small integer; `as` saturates
-        // rather than wraps if one ever is not.
-        let used = limit as i64;
-        let which = if below.is_some() {
-            "below this tool's minimum"
-        } else {
-            "above this tool's maximum"
-        };
-        notes.push(format!(
-            "`{name}` was {given}, {which} of {used}, so {used} was used."
-        ));
-        *value = serde_json::Value::from(used);
     }
     Ok(notes)
 }
@@ -788,7 +808,12 @@ fn classify(result: &Result<CallToolResponse, ErrorData>) -> Outcome {
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+    #![allow(
+        clippy::expect_used,
+        clippy::unwrap_used,
+        clippy::panic,
+        clippy::indexing_slicing
+    )]
 
     use rmcp::model::CallToolResult;
 
@@ -875,6 +900,70 @@ mod tests {
             "{}",
             failure.message()
         );
+    }
+
+    fn tool_with(properties: serde_json::Value) -> rmcp::model::Tool {
+        let schema = serde_json::json!({"type": "object", "properties": properties});
+        let serde_json::Value::Object(schema) = schema else {
+            unreachable!("built as an object")
+        };
+        rmcp::model::Tool::new("t", "d", std::sync::Arc::new(schema))
+    }
+
+    #[test]
+    fn only_a_count_is_clamped_and_every_other_bound_refuses() {
+        let tool = tool_with(serde_json::json!({
+            "limit": {"type": ["integer", "null"], "minimum": 1, "maximum": 50, "default": 10},
+            "offset": {"type": ["integer", "null"], "minimum": 0, "maximum": 4_294_967_295_u64},
+            "near": {"type": ["number", "null"], "minimum": -90.0, "maximum": 90.0}
+        }));
+        let mut asked = object(&[("limit", 500.into())]);
+        let notes = into_range(&tool, Some(&mut asked)).expect("clamped");
+        assert_eq!(asked["limit"], 50);
+        assert_eq!(notes.len(), 1, "{notes:?}");
+
+        let mut asked = object(&[("limit", 0.into())]);
+        into_range(&tool, Some(&mut asked)).expect("clamped");
+        assert_eq!(asked["limit"], 1, "below the minimum is raised to it");
+
+        for (name, value) in [
+            ("offset", serde_json::json!(-1)),
+            ("near", serde_json::json!(91.5)),
+        ] {
+            let mut asked = object(&[(name, value.clone())]);
+            let failure = into_range(&tool, Some(&mut asked)).expect_err(name);
+            assert_eq!(failure.kind(), ToolErrorKind::InvalidArguments, "{name}");
+            assert_eq!(
+                asked[name], value,
+                "{name}: a refused value is not rewritten"
+            );
+        }
+    }
+
+    #[test]
+    fn an_integer_argument_takes_a_whole_number_however_written() {
+        let tool = tool_with(serde_json::json!({
+            "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 10}
+        }));
+        let mut asked = object(&[("limit", serde_json::json!(20.0))]);
+        assert!(into_range(&tool, Some(&mut asked)).expect("ok").is_empty());
+        assert!(
+            asked["limit"].is_i64(),
+            "20.0 is passed on as 20: {:?}",
+            asked["limit"]
+        );
+        let mut asked = object(&[("limit", serde_json::json!(2.5))]);
+        assert!(
+            into_range(&tool, Some(&mut asked)).is_err(),
+            "a fraction is refused"
+        );
+        // A number type is not an integer type.
+        assert!(!is_integer(
+            &serde_json::json!({"type": ["number", "null"]})
+        ));
+        assert!(is_integer(
+            &serde_json::json!({"type": ["integer", "null"]})
+        ));
     }
 
     #[test]

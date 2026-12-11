@@ -521,6 +521,8 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<crate::climate::ObservationArgs>,
     ) -> Result<Json<ResultEnvelope<crate::climate::Observations>>, ToolFailure> {
+        // Before the portal: a malformed date is the model's to fix, now and offline.
+        crate::climate::bounds(&args)?;
         let client = self.registry.client(PortalId::Agridata).await?;
         crate::climate::observations(&client, &args).await.map(Json)
     }

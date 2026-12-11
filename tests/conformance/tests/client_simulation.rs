@@ -835,3 +835,78 @@ async fn the_served_tool_list_is_the_certified_one() {
         }
     }
 }
+
+/// A malformed date or year is refused by the real tool, at once and offline (TOOL-12).
+///
+/// The schema states the shapes; this proves the tools enforce them, and do so before
+/// any portal is asked — a refusal the model can act on should not wait on a slow
+/// portal, or be replaced by its outage.
+#[tokio::test]
+async fn a_malformed_date_or_year_is_refused_before_any_portal_is_asked() {
+    let ckan = connect(ckan().await, ProtocolVersion::V_2026_07_28).await;
+    let mut climate = arguments("station", "Bizerte");
+    climate.insert("from".into(), "2019/01/01".into());
+    let refused = ckan
+        .call_tool(CallToolRequestParams::new("get_climate_observations").with_arguments(climate))
+        .await
+        .expect("a tool error");
+    assert_eq!(refused.is_error, Some(true));
+    let text = text_of(&refused);
+    assert!(
+        text.contains("`from`") && text.contains("YYYY-MM-DD"),
+        "{text}"
+    );
+    let _ = ckan.cancel().await;
+
+    // An INS that counts who reaches it: the refusal must come before anything does.
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let base = format!("http://{}", listener.local_addr().expect("address"));
+    let reached = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counter = Arc::clone(&reached);
+    let accepting = tokio::spawn(async move {
+        while let Ok((socket, _)) = listener.accept().await {
+            counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            drop(socket);
+        }
+    });
+    let http = tn_http::PortalClient::with_profile(
+        tn_http::TlsProfile::PlaintextHttp,
+        tn_http::HostAllowlist::from_hosts([base.trim_start_matches("http://")]),
+        tn_http::PortalClientConfig {
+            retry: tn_http::RetryPolicy::none(),
+            refuse_plaintext: false,
+            ..tn_http::PortalClientConfig::default()
+        },
+    )
+    .expect("client builds");
+    let ins = connect(
+        tn_ins_client::InsMcpServer::over(
+            tn_ins_client::InsClient::over(http, url::Url::parse(&base).expect("base")),
+            tn_cache::Cache::in_memory(tn_cache::policy::presets::ins_catalogue()),
+        ),
+        ProtocolVersion::V_2026_07_28,
+    )
+    .await;
+    let mut observations = serde_json::Map::new();
+    observations.insert("indicators".into(), serde_json::json!(["x"]));
+    observations.insert("from_year".into(), "14".into());
+    let refused = ins
+        .call_tool(CallToolRequestParams::new("get_ins_observations").with_arguments(observations))
+        .await
+        .expect("a tool error");
+    assert_eq!(refused.is_error, Some(true));
+    let text = text_of(&refused);
+    assert!(
+        text.contains("`from_year`") && text.contains("four digits"),
+        "{text}"
+    );
+    assert_eq!(
+        reached.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "INS was asked before the year was checked"
+    );
+    let _ = ins.cancel().await;
+    accepting.abort();
+}

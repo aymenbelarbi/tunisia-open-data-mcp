@@ -1418,7 +1418,7 @@
       "properties": {
         "from": {
           "description": "Earliest observation to return, `YYYY-MM-DD` or a full\n`YYYY-MM-DD HH:MM:SS`.\n\nCompared as text, which is exact for this format because it sorts\nchronologically. Filtering happens here, not upstream: the DataStore has\nno comparison operators.",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2}:\\d{2})?$",
+          "pattern": "^\\d{4}(-\\d{2}(-\\d{2}([ T]\\d{2}:\\d{2}:\\d{2}Z?)?)?)?$",
           "type": [
             "string",
             "null"
@@ -1447,7 +1447,7 @@
         },
         "to": {
           "description": "Latest observation to return, same formats as `from`.",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2}:\\d{2})?$",
+          "pattern": "^\\d{4}(-\\d{2}(-\\d{2}([ T]\\d{2}:\\d{2}:\\d{2}Z?)?)?)?$",
           "type": [
             "string",
             "null"
@@ -2683,6 +2683,7 @@
         },
         "offset": {
           "description": "Rows to skip.",
+          "maximum": 4294967295,
           "minimum": 0,
           "type": [
             "integer",
@@ -3081,6 +3082,7 @@
         },
         "offset": {
           "description": "Rows to skip.",
+          "maximum": 4294967295,
           "minimum": 0,
           "type": [
             "integer",
@@ -3361,6 +3363,7 @@
         },
         "offset": {
           "description": "Offset for paging. Defaults to 0.",
+          "maximum": 4294967295,
           "minimum": 0,
           "type": [
             "integer",

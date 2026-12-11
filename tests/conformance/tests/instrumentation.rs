@@ -174,9 +174,10 @@ mod bloat {
             &self,
             rmcp::handler::server::wrapper::Parameters(args): rmcp::handler::server::wrapper::Parameters<LimitArgs>,
         ) -> Json<tn_mcp_common::ResultEnvelope<u32>> {
-            // As received, not resolved: what dispatch let through is the point.
+            // As received, not resolved: what dispatch let through is the point. The
+            // offset is added so it is read; the tests send one or the other.
             Json(tn_mcp_common::ResultEnvelope::for_portal(
-                args.limit.unwrap_or_default(),
+                args.limit.unwrap_or_default() + args.offset.unwrap_or_default(),
                 "test",
                 "https://example.invalid/",
                 0,
@@ -189,6 +190,7 @@ mod bloat {
             &self,
             rmcp::handler::server::wrapper::Parameters(args): rmcp::handler::server::wrapper::Parameters<NearArgs>,
         ) -> Json<tn_mcp_common::ResultEnvelope<f64>> {
+            super::NEAR_RAN.store(true, std::sync::atomic::Ordering::SeqCst);
             Json(tn_mcp_common::ResultEnvelope::for_portal(
                 args.latitude,
                 "test",
@@ -207,6 +209,9 @@ mod bloat {
         #[serde(default)]
         #[schemars(transform = ROWS.schema())]
         pub(crate) limit: Option<u32>,
+        /// Rows to skip: a position, not a count, so it has no window.
+        #[serde(default)]
+        pub(crate) offset: Option<u32>,
     }
 
     #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -1091,14 +1096,21 @@ async fn a_count_past_the_maximum_is_clamped_and_the_answer_says_so() {
     client.cancel().await.ok();
 }
 
+/// Set when the `near` tool body runs, so a test can see a refusal came first.
+static NEAR_RAN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// A measurement outside its range is refused, and the tool never runs (TOOL-12).
 #[tokio::test]
 async fn a_latitude_past_the_pole_is_refused_before_the_tool_runs() {
     let metrics = Arc::new(Metrics::new());
     let client = connect_bloat(Arc::clone(&metrics)).await;
     let mut asked = serde_json::Map::new();
-    asked.insert("latitude".into(), 95.0.into());
+    asked.insert("latitude".into(), (-95.0).into());
     let result = call(&client, "near", asked).await.expect("a tool error");
+    assert!(
+        !NEAR_RAN.load(std::sync::atomic::Ordering::SeqCst),
+        "the tool ran before its argument was checked"
+    );
     assert_eq!(result.is_error, Some(true), "latitude 95 was accepted");
     let payload = tn_mcp_common::failure_payload(&result).expect("the family's fields");
     assert_eq!(payload["error"], "invalid_arguments");
@@ -1108,6 +1120,87 @@ async fn a_latitude_past_the_pole_is_refused_before_the_tool_runs() {
             .unwrap_or_default()
             .contains("between -90 and 90"),
         "{payload:?}"
+    );
+    client.cancel().await.ok();
+}
+
+/// A count written as a float is the whole number it is; a fraction is not a count
+/// (M11 review). `serde` refused `50.0` in range while the clamp accepted `1000.0` out of
+/// it, so whether a call worked depended on whether it was also too large.
+#[tokio::test]
+async fn a_count_is_a_whole_number_however_it_is_written() {
+    let metrics = Arc::new(Metrics::new());
+    let client = connect_bloat(Arc::clone(&metrics)).await;
+
+    let mut asked = serde_json::Map::new();
+    asked.insert("limit".into(), serde_json::json!(20.0));
+    let result = call(&client, "echo_limit", asked).await.expect("answered");
+    assert_ne!(result.is_error, Some(true), "{result:?}");
+    let structured = result.structured_content.expect("an envelope");
+    assert_eq!(structured["data"], 20);
+    assert!(structured.get("caveats").is_none(), "{structured}");
+
+    let mut asked = serde_json::Map::new();
+    asked.insert("limit".into(), serde_json::json!(2.5));
+    let result = call(&client, "echo_limit", asked)
+        .await
+        .expect("a tool error");
+    assert_eq!(
+        result.is_error,
+        Some(true),
+        "a fractional count was accepted"
+    );
+    let payload = tn_mcp_common::failure_payload(&result).expect("the family's fields");
+    assert!(
+        payload["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("whole number"),
+        "{payload:?}"
+    );
+    client.cancel().await.ok();
+}
+
+/// A position out of range is refused, not moved: offset −5 is not "the first page"
+/// (M11 review). Only a count — an argument with a window — is clamped.
+#[tokio::test]
+async fn a_negative_offset_is_refused_rather_than_clamped() {
+    let metrics = Arc::new(Metrics::new());
+    let client = connect_bloat(Arc::clone(&metrics)).await;
+    let mut asked = serde_json::Map::new();
+    asked.insert("offset".into(), (-5).into());
+    let result = call(&client, "echo_limit", asked)
+        .await
+        .expect("a tool error");
+    assert_eq!(result.is_error, Some(true), "offset -5 was answered");
+    let payload = tn_mcp_common::failure_payload(&result).expect("the family's fields");
+    assert!(
+        payload["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("at least 0"),
+        "{payload:?}"
+    );
+    client.cancel().await.ok();
+}
+
+/// A count below its minimum is raised to it, and the answer says so — the other side
+/// of the window from `a_count_past_the_maximum_is_clamped_and_the_answer_says_so`.
+#[tokio::test]
+async fn a_count_below_the_minimum_is_raised_and_the_answer_says_so() {
+    let metrics = Arc::new(Metrics::new());
+    let client = connect_bloat(Arc::clone(&metrics)).await;
+    let mut asked = serde_json::Map::new();
+    asked.insert("limit".into(), 0.into());
+    let result = call(&client, "echo_limit", asked).await.expect("answered");
+    let structured = result.structured_content.expect("an envelope");
+    assert_eq!(structured["data"], 1, "{structured}");
+    assert!(
+        structured["caveats"][0]["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("below this tool's minimum of 1"),
+        "{structured}"
     );
     client.cancel().await.ok();
 }

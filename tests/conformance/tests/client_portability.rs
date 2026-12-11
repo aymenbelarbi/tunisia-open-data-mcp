@@ -26,14 +26,17 @@
 //! weaker rule: no `$ref` or `$defs`, because a pointer nothing can resolve is
 //! useless wherever it appears, but a self-contained `oneOf` is allowed.
 //!
-//! That exception is not a loophole, it is the one construct that cannot be
-//! removed without lying. `Caveat` is a tagged union whose variants carry
-//! different fields — `Stale` has an age, `Truncated` has two counts — and
-//! flattening it would either drop those fields or claim every variant has all
-//! of them. Every `oneOf` left in the output schemas is a union of that kind: `Caveat`
-//! in every envelope, and `DatastoreCoverage`, `QueryOutcome` and the statistics
-//! server's `Outcome` and `Frequency` once each. `every_output_union_is_one_we_chose`
-//! lists them, so a new one is a decision rather than a side effect.
+//! That exception is not a loophole: a tagged union whose variants carry different
+//! fields cannot be flattened into one object without either dropping fields or
+//! claiming every variant has all of them. Four are left: `DatastoreCoverage`,
+//! `QueryOutcome` and the statistics server's `Outcome` and `Frequency`, once each.
+//! `every_output_union_is_one_we_chose` names them, so a new one is a decision rather
+//! than a side effect.
+//!
+//! `Caveat` was the fifth, in every envelope — twenty-seven of thirty-one. Since TOOL-14
+//! the output schemas carry shape and no prose, and its union is the list of its six
+//! tags: what each caveat's extra fields mean is said in every answer's `warnings` and
+//! documented in the README, and the schema admits every caveat a server sends.
 
 #![allow(
     clippy::expect_used,
@@ -300,7 +303,8 @@ async fn every_server_offers_search_and_fetch_with_one_string_argument() {
     );
 }
 
-/// The unions left in output schemas, beyond the caveat union every envelope carries.
+/// The unions left in output schemas. Since TOOL-14 the caveat union is not one of them:
+/// it is collapsed to its tags, and [`CAVEAT_UNION`] is where that is checked.
 ///
 /// `(tool, path)`, the path in `occurrences`' dotted form.
 const CHOSEN_UNIONS: &[(&str, &str)] = &[
@@ -329,8 +333,10 @@ const CAVEAT_UNION: &str = "$.properties.caveats.items";
 ///
 /// This module's note used to say "nineteen", and there were thirty-one: the number
 /// was written once and never checked. Now the list is the check, and a union added by
-/// a new output type fails here until it is named — or flattened, which for a union
-/// whose variants carry different fields would be a lie.
+/// a new output type fails here until it is named — or flattened. Flattening a union
+/// whose variants carry different fields drops those fields from the schema, as TOOL-14
+/// did for `Caveat`; that is acceptable only where every answer says what they mean in
+/// its `warnings`, so it is a decision too, recorded in COMPATIBILITY.md.
 #[tokio::test]
 async fn every_output_union_is_one_we_chose() {
     let mut found = Vec::new();
@@ -522,10 +528,11 @@ async fn value_formats_are_stated_in_the_schema() {
         "get_climate_observations.from",
         "get_climate_observations.to",
     ] {
-        assert!(
-            get(bound)["pattern"]
-                .as_str()
-                .is_some_and(|p| p.contains(r"\d{4}-\d{2}-\d{2}")),
+        // A year, a month, a day or a timestamp, as the tool reads them; the tool's own
+        // test (`a_bound_is_a_date_or_a_timestamp_and_nothing_else`) holds the reading.
+        assert_eq!(
+            get(bound)["pattern"],
+            r"^\d{4}(-\d{2}(-\d{2}([ T]\d{2}:\d{2}:\d{2}Z?)?)?)?$",
             "{bound}"
         );
     }

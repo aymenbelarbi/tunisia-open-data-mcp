@@ -712,19 +712,21 @@ An argument the tool refuses — an ambiguous weather-station name, one coordina
 the other, a governorate the interior ministry does not list — is an `invalid_arguments`
 failure of this kind, with the candidates or the remedy in `suggestion`, so the model can
 correct the call. A web address passed to `fetch` where an id belongs is refused the same
-way, with the remedy — copy an id from a `search` result — in `message`. So is an argument the tool does not take at all, a misspelling or one the model
-invented: it is refused by name before anything runs, and `suggestion` lists the
-arguments the tool does take. It used to be dropped silently, and the answer came back as
-if it had not been asked. A latitude past the pole, a year that is not four digits or a
-date in another shape is refused the same way.
+way, with the remedy — copy an id from a `search` result — in `message`. So is an argument
+the tool does not take at all, a misspelling or one the model invented: it is refused by
+name before anything runs, and `suggestion` lists the arguments the tool does take. It used
+to be dropped silently, and the answer came back as if it had not been asked. A latitude past the pole, a negative `offset`, a year that is not
+four digits or a date in another shape is refused the same way.
+
+The failure object is also under the result's `_meta`, at `tn-gov-data/error`, for code that
+wants fields. It is never put in `structuredContent`: every tool declares an output schema
+for its answers, and some clients check an error against that schema and replace it with
+their own complaint.
 
 A count is treated differently: asking for more rows than a tool returns — `limit: 1000`
 where the maximum is 500 — is not an error. You get the 500, with a `partial_coverage`
 caveat saying the limit was reduced. Every count's range and default are in the tool's
-schema, from the same constant the tool applies. The same object is under the result's `_meta`, at `tn-gov-data/error`, for code
-that wants fields. It is never put in `structuredContent`: every tool declares an output
-schema for its answers, and some clients check an error against that schema and replace
-it with their own complaint.
+schema, from the same constant the tool applies; `50.0` is read as 50.
 
 Only two failures are protocol errors: a tool name that does not exist, and a bug in the
 server. Neither is something the model can act on.
@@ -807,25 +809,26 @@ their shape is fixed by the client contract, so provenance moves into each docum
 
 #### `tn-opendata-mcp` — open data catalogs (20 tools)
 
-Every tool below takes an optional `portal` argument
-(`data-gov-tn` · `agridata` · `transport` · `openculture`), defaulting to
-`data-gov-tn`.
+The tools that list `portal` below take it as an optional argument
+(`data-gov-tn` · `agridata` · `transport` · `openculture`), defaulting to `data-gov-tn`.
+The shortcuts read the portal their subject lives on and take no `portal`; one sent to them
+is refused, like any argument a tool does not declare.
 
 | Tool | What it does | Arguments |
 |---|---|---|
 | `list_portals` | Lists the four portals with live availability, detected CKAN capabilities, measured DataStore coverage and whether the portal is plain HTTP. **Call this first if unsure.** | *(none)* |
 | `list_themes` | Theme slugs for the `theme` filter on search. Uses CKAN groups, not the portal's `national_theme` field — that one is polluted with test values and raw UUIDs. | `portal` |
-| `search_tunisian_open_data` | Free-text search over French and Arabic titles, descriptions and tags. Says how many resources of each hit are DataStore-queryable. | `query`, `theme`, `format`, `spatial_name`, `spatial_level`, `temporal_frequency`, `datastore_only`, `limit` (1–50, default 10), `offset` |
-| `get_dataset_metadata` | One dataset's full metadata: every resource with format, size, queryability, and an `access` sentence naming the tool to use next. Accepts slug or UUID. | **`dataset`** (required) |
-| `get_resource_schema` | A resource's columns. Real field list for DataStore resources; for plain files it says so and names the tool that can read them. | **`resource_id`** (required) |
-| `query_tabular_dataset` | Rows from a DataStore-backed resource: exact-match filters, full-text search, field selection, sorting, paging. If the resource is not in the DataStore it returns a **successful** result saying so with the download URL — not an error. | **`resource_id`**, `filters` (`{"col": value}`, a string, number or boolean), `query`, `fields`, `sort`, `limit` (1–500, default 50), `offset` |
-| `read_tabular_resource` | Downloads and parses the file: XLSX, XLS, CSV. Types inferred from data. Unknown formats are refused rather than guessed at. | **`resource_id`**, `limit` (1–500, default 50), `offset` |
-| `read_pdf_resource` | Extracts a PDF's text, page by page. A scanned-image PDF is **refused with a reason**, never returned empty — there is no text in it to find. A PDF built to exhaust memory or send the parser into a loop is refused before it is parsed. | **`resource_id`**, `pages` (1–50, default 10) |
+| `search_tunisian_open_data` | Free-text search over French and Arabic titles, descriptions and tags. Says how many resources of each hit are DataStore-queryable. | `query`, `theme`, `format`, `spatial_name`, `spatial_level`, `temporal_frequency`, `datastore_only`, `limit` (1–50, default 10), `offset`, `portal` |
+| `get_dataset_metadata` | One dataset's full metadata: every resource with format, size, queryability, and an `access` sentence naming the tool to use next. Accepts slug or UUID. | **`dataset`** (required), `portal` |
+| `get_resource_schema` | A resource's columns. Real field list for DataStore resources; for plain files it says so and names the tool that can read them. | **`resource_id`** (required), `portal` |
+| `query_tabular_dataset` | Rows from a DataStore-backed resource: exact-match filters, full-text search, field selection, sorting, paging. If the resource is not in the DataStore it returns a **successful** result saying so with the download URL — not an error. | **`resource_id`**, `filters` (`{"col": value}`, a string, number or boolean; `null` is refused), `query`, `fields`, `sort`, `limit` (1–500, default 50), `offset`, `portal` |
+| `read_tabular_resource` | Downloads and parses the file: XLSX, XLS, CSV. Types inferred from data. Unknown formats are refused rather than guessed at. | **`resource_id`**, `limit` (1–500, default 50), `offset`, `portal` |
+| `read_pdf_resource` | Extracts a PDF's text, page by page. A scanned-image PDF is **refused with a reason**, never returned empty — there is no text in it to find. A PDF built to exhaust memory or send the parser into a loop is refused before it is parsed. | **`resource_id`**, `pages` (1–50, default 10), `portal` |
 | `find_cultural_sites` | Museums, classified monuments, archaeological sites and regional libraries, by name or near a point. Reads **five pinned resources — 1,452 rows** — rather than making you search. | `query`, `near_latitude`, `near_longitude`, `within_km` (default 25), `limit` (1–200, default 50) |
 | `find_cultural_events` | Festivals, with venue and category where recorded. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names its source dataset. | same as above |
 | `find_transport_stops` | Bus, metro and rail stops by name or near a point. Reads **five pinned resources — 10,902 stops** — covering the national reference, TRANSTU in Tunis, the metro and two GTFS files. | same arguments as the culture tools |
 | `list_climate_stations` | Tunisia's automatic weather stations, with the identifier `get_climate_observations` needs and **the measurements that station itself records**. **Call this first** — the identifiers are long portal slugs, and stations do not all measure the same things. | `query` (substring) |
-| `get_climate_observations` | Hourly readings from one station: temperature, humidity, rainfall, solar radiation, wind. Values come back as numbers with their unit. | **`station`**, `measurement`, `from`, `to` (`YYYY-MM-DD` or full timestamp), `limit` (1–500, default 100) |
+| `get_climate_observations` | Hourly readings from one station: temperature, humidity, rainfall, solar radiation, wind. Values come back as numbers with their unit. | **`station`**, `measurement`, `from`, `to` (`YYYY`, `YYYY-MM`, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`; a short `to` covers the whole year, month or day, and `from` after `to` is refused), `limit` (1–500, default 100) |
 | `find_crop_production_data` | **Finds tables, not figures.** Which agriculture-portal tables cover crop, livestock and fisheries output, with each one's real columns and row count, so you can read the right one with `query_tabular_dataset`. | `query` (substring), `limit` (1–25, default 10) |
 | `find_water_resource_data` | Same, for dams, aquifers, irrigation and drinking-water supply. | same as above |
 | `find_agricultural_cooperatives` | Same, for agricultural cooperatives — SMSA, *Sociétés Mutuelles de Services Agricoles*. Searches the word the portal actually uses: `cooperative` finds **one** dataset where the subject has **16**, because they are titled `mutuelle`. **Coverage is regional, not national** — 13 of 24 governorates publish one and the rest publish none, and the tables returned are a smaller subset again. The result says so in a caveat and names the producing organisation on every table. | `query` (substring), `limit` (1–25, default 10) |
@@ -886,7 +889,7 @@ Every tool below takes an optional `portal` argument
 | `list_ins_cubes` | The 78 statistical cubes and what each covers. **Start here.** | *(none)* |
 | `describe_ins_cube` | One cube's dimensions and what can be retrieved from it. An unknown id returns suggestions, not an arbitrary near match. | **`cube`** (e.g. `C_NSO`) |
 | `search_ins_indicators` | Searches a cube's indicator dictionary, ignoring accents (`irriguee` matches `irriguée`). Returns each hit's **numeric key**, its full path through the indicator tree, and the source attribution the portal states. | **`query`**, `cube` (default `C_NSO`), `dimension`, `limit` (1–50, default 10) |
-| `get_ins_observations` | The actual numbers, for one or more indicators, optionally by region and year range. An empty result is never ambiguous: it says either "data exists but not in those years — here are the years that do exist" or "this selection has no data". | **`indicators`** (array of keys), `cube`, `region`, `from_year`, `to_year` (`yyyy`; one alone runs to the cube's declared limit, and the answer says which year it used) |
+| `get_ins_observations` | The actual numbers, for one or more indicators, optionally by region and year range. An empty result is never ambiguous: it says either "data exists but not in those years — here are the years that do exist" or "this selection has no data". | **`indicators`** (array of keys), `cube`, `region`, `from_year`, `to_year` (`yyyy`; one alone runs to the first or last year INS has figures for, or to the year the cube declares when that cannot be measured — the answer says which year it used and where it came from) |
 
 **Why keys, not names:** the indicator tree is seven levels deep and names repeat across
 branches. A name does not identify an indicator; the key does. Always

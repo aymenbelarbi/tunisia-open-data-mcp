@@ -83,8 +83,14 @@ conformance test that fails when the line that sets it is removed:
   maintainers — Rust paths among it — and made the bundled server's tool list 136 KB; it
   is 55 KB now, and `protocol.rs` holds each server to a budget and fails on any Rust path
   in what a client is sent. What fields mean is in tool descriptions, the server's
-  instructions, the README, and each answer's `warnings`. Removing prose changes no shape,
-  so this is not a breaking change under the table below.
+  instructions, the README, and each answer's `warnings`. Removing prose changes no shape.
+  Collapsing the caveat union does loosen one: a caveat item is now advertised as
+  `{caveat: <one of six tags>}`, and the fields only some caveats carry (`returned`,
+  `limit`, `attempts`, …) are no longer in the schema. The new schema admits everything
+  the old one did, so a client validating `structuredContent` against it accepts every
+  answer it accepted before; a client that generated types from the old union loses the
+  per-variant fields. No release carried the old schema, so this is recorded here rather
+  than under the table below.
 
 ## Errors
 

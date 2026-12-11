@@ -4,8 +4,11 @@
 //! `{"column": "value"}`, and both send every value upstream as text. Declared as a map of
 //! strings, they refused `{"Annee": 2019}` — the call a model makes first for a year —
 //! with serde's "invalid type: integer `2019`, expected a string", and the model had to
-//! guess that the fix was quotation marks. A number or a boolean now means its text, which
-//! is what the portal compares; anything else, a list or an object, is still refused.
+//! guess that the fix was quotation marks. A whole number now means its digits and a
+//! decimal its shortest exact text, which is what a portal stores for a year or a rate; a
+//! boolean means `true` or `false`. A column that holds `Oui` or `2019.0` still needs the
+//! string. A list, an object, a `null` or a number only writable in exponent form is
+//! refused, by column.
 
 use std::collections::BTreeMap;
 
@@ -15,11 +18,14 @@ use serde_json::Value;
 /// `filters` as text, from strings, numbers or booleans.
 ///
 /// For `#[serde(default, deserialize_with = "tn_mcp_common::filters::scalar_map")]` on
-/// an `Option<BTreeMap<String, String>>`. A `null` value is dropped, as an absent filter.
+/// an `Option<BTreeMap<String, String>>`.
 ///
 /// # Errors
 ///
-/// When a value is a list or an object, naming the column.
+/// When a value is a list, an object, a `null` or a number with no plain decimal text,
+/// naming the column. A `null` is refused rather than dropped: dropping it widened the
+/// query while the answer read as if the column had been filtered, and the DataStore
+/// cannot match an empty cell by equality anyway.
 pub fn scalar_map<'de, D>(deserializer: D) -> Result<Option<BTreeMap<String, String>>, D::Error>
 where
     D: Deserializer<'de>,
@@ -31,9 +37,19 @@ where
     for (column, value) in raw {
         let text = match value {
             Value::String(text) => text,
-            Value::Number(number) => number.to_string(),
+            Value::Number(number) => as_text(&number).ok_or_else(|| {
+                serde::de::Error::custom(format!(
+                    "filter `{column}` is {number}, which has no plain decimal text; pass \
+                     the value as the column writes it, as a string"
+                ))
+            })?,
             Value::Bool(flag) => flag.to_string(),
-            Value::Null => continue,
+            Value::Null => {
+                return Err(serde::de::Error::custom(format!(
+                    "filter `{column}` is null; the DataStore cannot match an empty cell by \
+                     equality. Omit the column to leave it unfiltered"
+                )));
+            }
             Value::Array(_) | Value::Object(_) => {
                 return Err(serde::de::Error::custom(format!(
                     "filter `{column}` must be a string, a number or a boolean; one value \
@@ -44,6 +60,33 @@ where
         out.insert(column, text);
     }
     Ok(Some(out))
+}
+
+/// A number as the text a portal stores it as.
+///
+/// A whole number is written without a fraction however it arrived: JSON parses `2019.0`
+/// and `1e3` as floating point, and their text would be `2019.0` and `1000.0`, which no
+/// `Annee` column holds. Anything else keeps its shortest exact text, `4.5`.
+///
+/// `None` for a number whose text would be in exponent form — `1.2345678901234567e+19` —
+/// which no column holds.
+fn as_text(number: &serde_json::Number) -> Option<String> {
+    if let Some(whole) = number.as_i64() {
+        return Some(whole.to_string());
+    }
+    if let Some(whole) = number.as_u64() {
+        return Some(whole.to_string());
+    }
+    match number.as_f64() {
+        // 2^53: past it a float no longer holds every whole number exactly.
+        Some(float) if float.fract() == 0.0 && float.abs() < 9_007_199_254_740_992.0 => {
+            Some((float as i64).to_string())
+        }
+        _ => {
+            let text = number.to_string();
+            (!text.contains(['e', 'E'])).then_some(text)
+        }
+    }
 }
 
 /// Advertise what [`scalar_map`] accepts: `{"column": string | number | boolean}`.
@@ -75,22 +118,35 @@ mod tests {
 
     #[test]
     fn a_number_or_a_boolean_means_its_text() {
-        let args =
-            parse(r#"{"filters": {"Annee": 2019, "Taux": 4.5, "Actif": true, "Region": "Tunis"}}"#)
-                .expect("accepted");
+        let args = parse(
+            r#"{"filters": {"Annee": 2019, "Taux": 4.5, "Actif": true, "Region": "Tunis",
+                             "Mois": 3.0, "Total": 1e3}}"#,
+        )
+        .expect("accepted");
         let filters = args.filters.expect("present");
         assert_eq!(filters["Annee"], "2019");
         assert_eq!(filters["Taux"], "4.5");
         assert_eq!(filters["Actif"], "true");
         assert_eq!(filters["Region"], "Tunis");
+        assert_eq!(
+            filters["Mois"], "3",
+            "a whole number has no fraction, however written"
+        );
+        assert_eq!(filters["Total"], "1000");
     }
 
     #[test]
-    fn absent_null_and_empty_are_no_filter() {
+    fn absent_filters_are_no_filter_and_a_null_value_is_refused() {
         assert!(parse("{}").expect("ok").filters.is_none());
         assert!(parse(r#"{"filters": null}"#).expect("ok").filters.is_none());
-        let only_null = parse(r#"{"filters": {"Annee": null}}"#).expect("ok");
-        assert!(only_null.filters.expect("present").is_empty());
+        let error = parse(r#"{"filters": {"Annee": null}}"#).expect_err("refused");
+        assert!(error.to_string().contains("`Annee`"), "{error}");
+    }
+
+    #[test]
+    fn a_number_with_no_plain_text_is_refused() {
+        let error = parse(r#"{"filters": {"Code": 1.5e300}}"#).expect_err("refused");
+        assert!(error.to_string().contains("`Code`"), "{error}");
     }
 
     #[test]
