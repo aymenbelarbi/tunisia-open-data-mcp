@@ -18,17 +18,22 @@ certificate verification** — CI enforces this. Worth reporting upstream to
 
 **Still broken on 2026-12-11**, for `catalog.data.gov.tn`, `registre.data.gov.tn` and
 `opendata.interieur.gov.tn`: an ordinary client (`curl`) fails to build the chain on all
-three (exit 60). Two checks now run every week, so neither the fix nor a problem with the
-pin waits for someone to look:
+three (exit 60). Two checks now run every week:
 
-- The drift run prints `chain complete: yes|no` for each host. A `yes` means the pin can
-  be removed for that host.
+- The drift run prints `chain complete: yes|no` for each host, in the kept log and, for
+  a `yes`, as a notice on the run's summary page. A `yes` means the pin can be removed
+  for that host. Nothing is filed: someone has to read the run (review DOC-13).
 - An anchor is not checked for revocation by a TLS handshake. So `security-scan.yml` runs
-  `scripts/check-pinned-intermediate.sh`, which checks three things. The pin must be signed
-  by Sectigo Public Server Authentication Root R46, identified by its SHA-256 and not by
-  the download's say-so. It must not be on that root's CRL. And it must not expire within
-  180 days. On 2026-12-11, serial `397A66CC2756362E0DAA87CA6EABE3B1` was not revoked; the
-  CRL listed one other serial, and the pin expires 2036-03-21 (SEC-29).
+  `scripts/check-pinned-intermediate.sh`, which opens or updates the `security-scan`
+  issue when a check fails. It checks three things, for both anchors tn-http vendors: the
+  Sectigo intermediate, and TunTrust Services CA, the only anchor for agridata and
+  transport. Each must be signed by its root (Sectigo Public Server Authentication Root
+  R46, TunTrust Root CA), identified by its SHA-256 and not by the download's say-so. It
+  must not be on that root's CRL. And it must not expire within 180 days. On 2026-12-11
+  neither was revoked: Sectigo's serial `397A66CC2756362E0DAA87CA6EABE3B1`, which
+  expires 2036-03-21, against a CRL of one other serial; TunTrust's
+  `601A7C2F6093B7A673DA5F8C9C885F37A75897C0`, which expires 2039-04-26, against a CRL
+  of two (SEC-29).
 
 ### `datastore_search_sql` is not used — and no longer returns HTTP 500
 Recorded 2026-08-01 as returning a 39 KB HTML error page rather than JSON. **Re-tested

@@ -246,7 +246,7 @@ fixtures/
 ├── html/     2 files
 ├── ins/      15 files
 ├── portals/  3 files
-├── tls/      8 files
+├── tls/      11 files
 └── xlsx/     2 files
 ```
 <!-- derived-fixtures:end -->
@@ -268,7 +268,7 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 |---|---|
 | `check-commit-refs.sh` | Every commit in a range references the issue it serves, or says why it does not (ISS-20). |
 | `check-docs.sh` | Validate the documentation tree. |
-| `check-pinned-intermediate.sh` | Is the pinned Sectigo intermediate still one a browser would accept? (SEC-29) |
+| `check-pinned-intermediate.sh` | Is each pinned intermediate still one a browser would accept? (SEC-29) |
 | `check-release-tag.sh` | Answer what release.yml asks about a version: taggable, its notes, its kind. |
 | `ci-local.sh` | Run, on this machine, the steps CI runs: every `run:` step of |
 | `drift-complete.sh` | Whether a portal-drift run finished every suite it set out to run. Prints `true` or |

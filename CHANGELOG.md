@@ -29,6 +29,23 @@ without it.
   which could not be checked. It is recorded as dead again, so `access_hint` still warns
   about it; `resource_liveness_live` no longer expects to find it in the national
   catalogue.
+- **The second pinned anchor was never checked.** tn-http trusts TunTrust Services CA as
+  the only anchor for agridata and transport, and an anchor is no more checked for
+  revocation than the Sectigo one. `check-pinned-intermediate.sh` now checks both, each
+  against its own root's fingerprint and CRL. TunTrust publishes its root as a bare DER
+  certificate, which the script now reads. On 2026-12-11 neither was revoked.
+  `every_vendored_anchor_is_checked` fails if a third is vendored without a check.
+- **Two of the check's three failures were never tested.** A pin about to expire and a
+  fetched CRL past its next update had no failing case. A one-day certificate in
+  `fixtures/tls/test-ca/` and a clock the test can set (`NOW_EPOCH`) now cover both, the
+  second in both directions, so a date the shell misreads cannot pass for a current CRL.
+  A next-update date the shell cannot read is reported as such, not as an expired CRL.
+- **On Windows the check could never match a fingerprint.** A Windows openssl writes CRLF
+  to a pipe, and every value the script read kept its `\r`. They are stripped now;
+  `an_openssl_that_writes_crlf_still_passes` puts a shim that adds them ahead of openssl.
+- **`KNOWN-LIMITATIONS.md` said nothing waits for someone to look.** The chain check
+  files nothing: a `yes` is a line in the kept log and a notice on the run. It now says
+  so.
 
 ### Fixed — from the adversarial review of M16: what the weekly runs report, and when (#78)
 

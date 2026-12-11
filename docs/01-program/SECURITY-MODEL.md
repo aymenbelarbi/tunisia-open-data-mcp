@@ -148,9 +148,12 @@ reset connections on port 443 — so their content is readable and modifiable in
 Certificate verification is **never** disabled to compensate; `catalog.data.gov.tn`
 serves an incomplete chain and is handled by pinning the correct Sectigo intermediate,
 and CI fails any change that reintroduces a bypass. A pinned anchor is not checked for
-revocation by a TLS handshake, so `security-scan.yml` checks it weekly
-(`scripts/check-pinned-intermediate.sh`): signed by the expected root, absent from that
-root's CRL, and not within 180 days of expiry (SEC-29).
+revocation by a TLS handshake, so `security-scan.yml` checks both of them weekly
+(`scripts/check-pinned-intermediate.sh`): the Sectigo intermediate and TunTrust Services
+CA, the only anchor for agridata and transport. Each must be signed by its expected root,
+absent from that root's CRL, and not within 180 days of expiry (SEC-29; TunTrust added by
+review CODE-11). `every_vendored_anchor_is_checked` fails if a third anchor is vendored
+without a check.
 
 **The rule: plaintext is disclosed, never silent.** Every result that crossed the network
 in the clear carries a `plaintext_transport` caveat naming the host, plus the sentence

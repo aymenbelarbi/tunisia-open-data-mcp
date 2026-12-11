@@ -105,13 +105,13 @@ jobs:
   # finds; this does the same for advisories, so a red scan is a notification
   # rather than a page someone has to remember to open. Pull requests are
   # excluded: their failures belong in the review, not in the tracker.
-  # SEC-29: tn-http trusts the Sectigo intermediate `*.data.gov.tn` omits as an anchor,
-  # and a TLS handshake never checks an anchor for revocation. So this does, weekly: the
-  # intermediate is signed by the expected root, is not on that root's CRL, and is not
-  # about to expire. Not on push or pull request, because it depends on Sectigo's CRL
-  # server rather than on the commit.
+  # SEC-29: tn-http trusts two intermediates as anchors, the Sectigo one `*.data.gov.tn`
+  # omits and TunTrust Services CA, and a TLS handshake never checks an anchor for
+  # revocation. So this does, weekly: each is signed by its expected root, is not on that
+  # root's CRL, and is not about to expire. Not on push or pull request, because it
+  # depends on Sectigo's and TunTrust's CRL servers rather than on the commit.
   pinned-intermediate:
-    name: Pinned intermediate not revoked
+    name: Pinned intermediates not revoked
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10

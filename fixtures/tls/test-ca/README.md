@@ -10,6 +10,7 @@ serial, which is not the pinned one, so it cannot show that.
 | `intermediate-0BADC0DE.pem` | An intermediate it signed, serial `0BADC0DE` |
 | `revokes-0BADC0DE.crl` | Its CRL, DER, revoking that intermediate |
 | `revokes-nothing.crl` | Its CRL, DER, revoking nothing |
+| `expires-soon-0E5D1E.pem` | Self-signed, serial `0E5D1E`, valid for one day from 2026-12-11, so it is "within 180 days of expiry" for good: the expiry check's failing case |
 
 No private key is kept; nothing here can sign anything again. None of it is trusted
 anywhere.
