@@ -1,0 +1,89 @@
+{
+ "unit": "X4",
+ "verdicts": [
+  {
+   "id": "X4-F01",
+   "verdict": "CONFIRMED",
+   "reasoning": "tls.rs:185-198 maps *.interieur.gov.tn to Pinned; check_pinned_certificate is called only from tn-ckan-server runtime.rs:66; interieur/ins/environnement mains use #[tokio::main]. The in-repo rationale at tn-mcp-remote/src/runtime.rs:35-41 ('exactly one host, catalog.data.gov.tn') is stale against tls.rs, which itself supports the finding. Shutdown-hang on the non-CKAN binaries is unmeasured (doc admits no test can reproduce it); cert expires 2036 so low severity holds.",
+   "how_checked": "Read runtime.rs:55-125,205-226, tls.rs:150-200, servers/*/main.rs, tn-mcp-remote/src/runtime.rs:15-70; grep pinned_certificate across crates/servers.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X4-F02",
+   "verdict": "CONFIRMED",
+   "reasoning": "ARCHITECTURE.md says 'all fifteen' rmcp references are in server.rs; grep -c rmcp gives 19 in server.rs and 1 in registry.rs (some are comments/doc lines). Portal branches exist (catalog.rs:338, 1027-1028, PORTAL_TOOLS server.rs:236-246). The 'never a branch' sentence is at ARCHITECTURE.md:43, outside cited range 78-92. Trivial drift, low/nit severity.",
+   "how_checked": "grep -c/-n rmcp on server.rs and registry.rs; grep PortalId:: in catalog.rs; read ARCHITECTURE.md:43,76-92.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X4-D01",
+   "verdict": "CONFIRMED",
+   "reasoning": "grep for trait Source/Adapter finds nothing; catalogue-data.transport.tn appears in exactly 22 .rs/.toml/.yml files (counted, though several are tests/live tests); surfaces() in tests/conformance/src/lib.rs:155-188 is a hand-written list of four servers. '15+ places' is inflated by test files but the absence of an adapter contract is real.",
+   "how_checked": "grep -rl on host across rs/toml/yml (22), read lib.rs:150-190, grep trait.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X4-D02",
+   "verdict": "CONFIRMED",
+   "reasoning": "list_tools/get_tool/discover/call_tool/tool_router_surface are near-identical in all four servers (ckan server.rs:1697-1775, ins server.rs:1359-1437, interieur_server.rs:409-415,1515-1526, environnement_server.rs:692-703,763-769); each crate defines its own DeepSearchArgs/DeepFetchArgs and to_failure; ins has note_cleaning, ckan note_portal_text. Bodies are thin wrappers over shared tn_mcp_common::dispatch/tool_list so duplication is boilerplate, not logic; scores reasonable.",
+   "how_checked": "Read ins server.rs:1355-1440; grep of struct/fn names across crates.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X4-D03",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "Facts hold: registre RetryPolicy with 'Unvalidated... Nothing in this workspace fetches registre' (retry.rs:60-76), registre in API_HOSTS and rate UNMEASURED, mcp.rs/ckan-client mcp.rs example hosts. Overstated: openbaladiati.tn hosts are in RESOURCE_HOSTS because data.gov.tn harvested resource URLs point at them (allowlist.rs:79-90), and catalog.rs:818-824 is an active refusal-reason table, not dead config. 'No code contacts' is true only for registre.",
+   "how_checked": "Read retry.rs:56-78, allowlist.rs:64-130, catalog.rs:795-824, rate.rs:395-445.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X4-D04",
+   "verdict": "CONFIRMED",
+   "reasoning": "server.rs line counts match (ins 1934, ckan 2797, interieur 1895, env 903); tn-html-crawl hosts two servers and depends on rmcp and tn-tabular; tn-ckan-server depends on tn-mcp-remote and hosts runtime.rs; tn-http/tn-ckan-client have feature-gated mcp modules (lib.rs:67,74). ARCHITECTURE.md:74 says layer C is deliberately not uniform. Cohesion debt, subjective but scores defensible.",
+   "how_checked": "wc -l, Cargo.toml greps, lib.rs greps, ARCHITECTURE.md:74.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X4-D05",
+   "verdict": "CONFIRMED",
+   "reasoning": "Absence holds: grep entity.resolution|canonical finds only unrelated hits (rate_evidence, record_fixtures, id.rs, validate.rs, pdf_guard.rs); DocumentKind has Dataset/Resource/Sheet/Cube (id.rs:81-90); governorates.rs is 207 lines. Observation, not a defect.",
+   "how_checked": "grep -rniE, read id.rs:78-92, wc governorates.rs.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X4-D06",
+   "verdict": "CONFIRMED",
+   "reasoning": "Absence holds: no QueryPlan/query engine hits; 'tenant' only in tn-mcp-remote lib.rs:58 comment and TRANSPORTS.md:78 ('Multi-tenant isolation: Not attempted'); no api_key/client_id code beyond a redaction test string; no entitlement/metering/billing code. Minor inaccuracies in the stated greps: 'tenant' also matches a lib.rs comment, and 'quota' matches the governor rate-limit Quota in tn-http (not entitlement), api_key appears in a redact.rs test.",
+   "how_checked": "Ran the four greps over crates/servers; read TRANSPORTS.md:74-80.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X4-D07",
+   "verdict": "CONFIRMED",
+   "reasoning": "Golden dir has tool-schemas for exactly four servers, tool-surface.txt and single-portal-surface.txt (names only, single_portal.rs:147-167). ResultEnvelope (envelope.rs:302-317) has data/source/caveats/warnings and no version field. Slight overstatement: a few envelope unit tests assert warning substrings (envelope.rs:519,588) and the output schema pins Caveat tags (envelope.rs:620), so caveat wording is loosely, not wholly, unguarded.",
+   "how_checked": "ls golden; read single_portal.rs, envelope.rs:295-320, grep assert contains.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X4-D08",
+   "verdict": "CONFIRMED",
+   "reasoning": "21 distinct TN_*/RUST_LOG names read in code (grep -o count 21); 13 TN_MCP_* in tn-mcp-remote/config.rs, TN_REFUSE_PLAINTEXT in tn-http/client.rs, TN_INS_CACHE_DIR in tn-ins-client/server.rs, TN_LOG_*/TN_DRIFT_BASELINE/RUST_LOG in observability; disk cache wiring only in ins server and tn-ins-mcp main. Count of files is nearer 7-8 than exact, claim about typo'd variables ignored is inference.",
+   "how_checked": "grep -rhoE of variable names with uniq -c, file list, grep disk_cache.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X4-D09",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "Numbers check out (tests dir 17,669 lines, 14 named files sum 7,875, documented_counts 1,885; surfaces() hand-written). But the 14 files are not all doc/prose coupling: read_only.rs (1,193) is a source-code scan for write endpoints and pinned_intermediate/sbom reference docs only once, so '45% coupling cargo test to prose' is inflated. The concern about doc/CI policing is real for documented_counts, dated_figures, derived_docs, ci_parity, workflow_hygiene, release_tag.",
+   "how_checked": "find|cat|wc, wc -l on named files, grep -c doc references in four of them, read read_only.rs header.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X4-D10",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "Parked-portal references exist in 25 .rs/.toml files (counted) and parked_live.rs 313 / revisit_triggers.rs 253 lines match. 'Dead weight' is overstated for the same reasons as X4-D03: openbaladiati hosts are harvest download targets and the catalog.rs industrie entry is an active refusal explanation; only registre has genuinely uncontacted runtime config.",
+   "how_checked": "grep -rlE count, wc -l, allowlist.rs and catalog.rs reads.",
+   "corrected_severity": null
+  }
+ ]
+}

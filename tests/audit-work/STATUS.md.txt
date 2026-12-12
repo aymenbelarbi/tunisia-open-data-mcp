@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-12 21:03 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-12 21:10 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -154,11 +154,11 @@ _Derived from the files on 2026-12-12 21:03 UTC by `tools/status.py`._
 | U11 | done | done (OK: 13 findings, 7 debt items) | done (OK {'CONFIRMED': 13, 'PLAUSIBLE': 6, 'REFUTED': 1}) |
 | U12 | done | done (OK: 17 findings, 7 debt items) | done (OK {'CONFIRMED': 20, 'PLAUSIBLE': 4}) |
 | U13 | done | done (OK: 17 findings, 11 debt items) | done (OK {'CONFIRMED': 14, 'PLAUSIBLE': 14}) |
-| X1 (sweep) | n/a | done (OK: 2 findings, 5 debt items) | missing |
-| X2 (sweep) | n/a | done (OK: 8 findings, 3 debt items) | missing |
-| X3 (sweep) | n/a | missing | missing |
-| X4 (sweep) | n/a | missing | missing |
-| X5 (sweep) | n/a | missing | missing |
+| X1 (sweep) | n/a | done (OK: 2 findings, 5 debt items) | done (OK {'CONFIRMED': 6, 'PLAUSIBLE': 1}) |
+| X2 (sweep) | n/a | done (OK: 8 findings, 3 debt items) | done (OK {'CONFIRMED': 10, 'PLAUSIBLE': 1}) |
+| X3 (sweep) | n/a | done (OK: 6 findings, 4 debt items) | done (OK {'CONFIRMED': 5, 'REFUTED': 1, 'PLAUSIBLE': 4}) |
+| X4 (sweep) | n/a | done (OK: 2 findings, 10 debt items) | done (OK {'CONFIRMED': 9, 'PLAUSIBLE': 3}) |
+| X5 (sweep) | n/a | done (OK: 0 findings, 3 debt items) | done (OK {'CONFIRMED': 3}) |
 
 | Research note | State |
 |---|---|
@@ -243,3 +243,4 @@ Synthesis files: 00-audit-method-and-scope.md, adr, answers_digest.md, category,
 - 2026-12-12 21:00 UTC — With the working copy at `tests/audit-work/`, `cargo test -p tn-conformance --no-fail-fast --locked` and `./scripts/check-docs.sh` were re-run to completion (log `logs/conformance_with_workcopy.log`; result recorded on the next line by hand). All 13 units analysed; verification done for U01–U06, U09–U12, running for U07, U08, U13; sweeps X1–X5 running; current-state document being written (`w1b-current-state.js`, writer `sonnet`, verifier `opus`). Drafted `synth/00-audit-method-and-scope.md` (the renderer fills in verification counts, final checks from `synth/final-checks.md`, and the external-source list). Added `tools/validate_mermaid.js`, `tools/validate_docs.sh` (final Stage 11 checks; needs the node tools under the scratchpad's `node-tools/`, reinstall with `npm install mermaid@11 markdownlint-cli2` if the scratchpad was rebuilt).
 - Result of that run: conformance suite 39 test binaries, 274 tests passed, 0 failed (`EXIT 0`); `./scripts/check-docs.sh` printed "Doc tree OK." So the branch passes the repository's own guards with the working copy at `tests/audit-work/`.
 - 2026-12-12 21:02 UTC — All 13 units verified. `tools/consolidate_review.py` run (stats in `synth/review_all.json`). Checkpoint commits now carry `[skip ci]`: each push was starting the whole continuous-integration matrix (13 jobs, three operating systems) for a snapshot of working files, every job fails within seconds on the account's billing block anyway, and once billing is restored those runs would spend the owner's Actions minutes for nothing. The commits that add the audit documents will NOT carry it, so the real checks run on them. One PR comment about the billing block exists (id 7659437831); no further comment is needed for the same failure.
+- 2026-12-12 21:10 UTC — Sweeps X1–X5 complete and verified. Consolidated review: 180 findings kept (0 critical, 10 high, 55 medium, 115 low; 155 confirmed, 25 plausible, 3 refuted and dropped) and 126 debt items (84 confirmed, 42 plausible). Current-state document written (15 sections, marker present); its verifier (stronger tier) is correcting it in place. A one-off safety-net wake-up is scheduled for 2026-12-13 01:45 UTC (after the usage window resets) to relaunch anything the limit may have stopped. Decision: answer batches run with writer and verifier both on the cheaper tier, followed later by a stronger-tier sampling check across categories; the method document says so.

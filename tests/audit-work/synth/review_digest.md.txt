@@ -9,22 +9,24 @@
 - U01-F01 [high, correctness, CONFIRMED] crates/tn-ckan-server/src/server.rs:1161 — Deep-research `search` returns an empty, successful result when every portal failed (already tracked: TOOL-09 (AUDIT-2026-11-27.md:552-559) asked for a PartialCoverage caveat naming a portal that timed out; concurrency and the budget were delivered, the caveat was not, and the all-portals-failed case is not mentioned there. Still present.)
 - U08-F01 [high, security, CONFIRMED] crates/tn-ins-client/src/elements.rs:110 — Unbounded element nesting in GetDimensionElements aborts the whole process (recursive walk/drop, no depth cap)
 - U06-F02 [high, security, CONFIRMED] crates/tn-tabular/src/parse.rs:264 — A 1.2 MB XLS takes 7.7 GB: shared strings are copied per cell by calamine at open, again by worksheet_range, and again by read_first_sheet with no text budget (already tracked: Issue #70 'Still open' (XLS per-cell copying) and #68 item 14; docs/04-ops-reference/KNOWN-LIMITATIONS.md:281-284. Still present at the audit commit; measured here.)
+- X3-F02 [high, correctness, CONFIRMED] crates/tn-tabular/src/parse.rs:421 — XLSX merged cells are not expanded: rows under a merged label cell come back with a null label and cannot be attributed
 - U06-F03 [high, correctness, CONFIRMED] crates/tn-tabular/src/parse.rs:664 — A semicolon-delimited CSV with decimal commas is returned as a garbled table with header confidence High and no caveat
 - U06-F01 [high, security, CONFIRMED] crates/tn-tabular/src/pdf.rs:278 — A 1 KB PDF passes pdf_guard and makes pdf-extract write gigabytes of text: ToUnicode destinations are not charged per glyph shown
 - U12-F08 [medium, correctness, CONFIRMED] .github/workflows/ci.yml:137 — ci.yml 'references' job rejects every Dependabot commit, so each dependency PR will be red
 - U12-F07 [medium, security, CONFIRMED] .github/workflows/fuzz.yml:42 — Every GitHub Action is referenced by mutable tag or branch, including in jobs with id-token/attestations/packages write (already tracked: CI-21 / SEC-15 (AUDIT-2026-11-27, #93); still present)
 - U12-F06 [medium, maintainability, PLAUSIBLE] .github/workflows/release.yml:360 — publish and image are independent; image and :latest can ship while the Release fails (and attestations may be impossible on a private repo) (already tracked: CI-07 (AUDIT-2026-11-27, #55, #68 item 1); still present)
-- X2-F04 [medium, performance, UNVERIFIED] crates/tn-cache/src/cache.rs:540 — A stale complete value is served only after the refresh has failed, so a degraded portal makes every post-TTL read wait out the whole retry window (already tracked: U04-F07 (extends))
-- X2-F05 [medium, performance, UNVERIFIED] crates/tn-cache/src/cache.rs:566 — Expensive failures are never remembered: an oversize or too-slow file is re-downloaded and re-parsed on every call, and abandoned parses keep the only two slots (already tracked: extends U06-F02/U06-F07 and blocking.rs design note (#68))
+- X2-F04 [medium, performance, CONFIRMED] crates/tn-cache/src/cache.rs:540 — A stale complete value is served only after the refresh has failed, so a degraded portal makes every post-TTL read wait out the whole retry window (already tracked: U04-F07 (extends))
+- X2-F05 [medium, performance, CONFIRMED] crates/tn-cache/src/cache.rs:566 — Expensive failures are never remembered: an oversize or too-slow file is re-downloaded and re-parsed on every call, and abandoned parses keep the only two slots (already tracked: extends U06-F02/U06-F07 and blocking.rs design note (#68))
+- X3-F01 [medium, correctness, CONFIRMED] crates/tn-cache/src/entry.rs:46 — A fresh cache hit up to 12-24 h old is stamped as retrieved now, in the interior, environment and INS servers (and CKAN file reads) (already tracked: U02-F01 (CKAN rows only))
 - U04-F05 [medium, test-gap, CONFIRMED] crates/tn-ckan-client/src/client.rs:203 — No offline test of the client call path, local projection, dcat_page or null handling
-- X2-F06 [medium, performance, UNVERIFIED] crates/tn-ckan-server/src/climate.rs:530 — Fan-out tools issue N uncached requests per call with unbounded join_all and no single-flight, so identical concurrent calls multiply upstream load (already tracked: extends U03-F08 and U01-F03)
+- X2-F06 [medium, performance, CONFIRMED] crates/tn-ckan-server/src/climate.rs:530 — Fan-out tools issue N uncached requests per call with unbounded join_all and no single-flight, so identical concurrent calls multiply upstream load (already tracked: extends U03-F08 and U01-F03)
 - U03-F02 [medium, correctness, CONFIRMED] crates/tn-ckan-server/src/places.rs:338 — Places rows dropped by the mapper (no name, bad coordinates, outside the box) are not counted or reported
 - U03-F10 [medium, test-gap, CONFIRMED] crates/tn-ckan-server/src/places.rs:480 — No offline test reaches the partial-failure and caveat branches of list_stations, find_in_on, find_tables or find_lines (already tracked: CODE-11 (partly addressed: offline paging tests were added for four tools; caveat/failure paths still untested))
 - U02-F03 [medium, correctness, CONFIRMED] crates/tn-ckan-server/src/rows.rs:223 — Columns whose names contain C1 control characters cannot be addressed by name
 - U02-F02 [medium, correctness, CONFIRMED] crates/tn-ckan-server/src/rows.rs:341 — query_tabular_dataset still tells the model that nothing here can read a PDF (already tracked: TOOL-03 (AUDIT-2026-11-27.md:946-949): fixed in catalog.rs only; still present in rows.rs)
-- X2-F01 [medium, performance, UNVERIFIED] crates/tn-ckan-server/src/rows.rs:398 — Every page of a file read, and every read when a portal is degraded, starts with an uncached resource_show that sits in front of the cache
+- X2-F01 [medium, performance, CONFIRMED] crates/tn-ckan-server/src/rows.rs:398 — Every page of a file read, and every read when a portal is degraded, starts with an uncached resource_show that sits in front of the cache
 - U02-F01 [medium, correctness, CONFIRMED] crates/tn-ckan-server/src/rows.rs:461 — A cached file parse up to 24 h old is reported as freshly retrieved
-- X2-F02 [medium, performance, UNVERIFIED] crates/tn-ckan-server/src/rows.rs:462 — Downloaded file bytes are held in memory before a parse slot is granted, so the 2-slot semaphore does not bound memory (already tracked: CODE-28 (the to_vec copy only; still present at parse.rs:261))
+- X2-F02 [medium, performance, CONFIRMED] crates/tn-ckan-server/src/rows.rs:462 — Downloaded file bytes are held in memory before a parse slot is granted, so the 2-slot semaphore does not bound memory (already tracked: CODE-28 (the to_vec copy only; still present at parse.rs:261))
 - U01-F04 [medium, correctness, CONFIRMED] crates/tn-ckan-server/src/server.rs:1000 — `get_resource_schema` reports a failed `datastore_search` as 'this resource exposes no column schema'
 - U01-F12 [medium, correctness, CONFIRMED] crates/tn-ckan-server/src/server.rs:1147 — Deep `search` truncates to the first 10 datasets per portal and concatenates portals, with no total, offset or truncation signal (already tracked: TOOL-23 (docs/07-reference/AUDIT-2026-11-27.md:1955-1961) covers 'unranked' and duplicates for the deep search; concurrency was fixed (TOOL-09) but ranking, dedup and the missing truncation signal are still present.)
 - U01-F03 [medium, correctness, CONFIRMED] crates/tn-ckan-server/src/server.rs:1161 — A healthy portal is declared 'stopped answering' when `search` calls queue behind this process's own rate limiter
@@ -36,12 +38,13 @@
 - U07-F03 [medium, correctness, CONFIRMED] crates/tn-html-crawl/src/interieur_server.rs:326 — Generic `search` on the interior server advertises Arabic but matches only French titles and silently returns nothing (already tracked: TOOL-18 (fixed for search_interior_datasets only))
 - U07-F06 [medium, maintainability, CONFIRMED] crates/tn-html-crawl/src/interieur_server.rs:652 — Interior server emits no drift signal or incomplete-refresh record when its markup changes; only the environment server does
 - U07-F01 [medium, correctness, CONFIRMED] crates/tn-html-crawl/src/interieur_server.rs:1210 — Failed Arabic fallback is reported as 'Arabic page carries nothing either. Both were read.'
-- X2-F03 [medium, performance, UNVERIFIED] crates/tn-http/src/client.rs:417 — A tool call's worst-case latency is far above any client timeout and, for INS, above the tool deadline; there is no overall retry budget
+- X2-F03 [medium, performance, CONFIRMED] crates/tn-http/src/client.rs:417 — A tool call's worst-case latency is far above any client timeout and, for INS, above the tool deadline; there is no overall retry budget
 - U05-F01 [medium, correctness, CONFIRMED] crates/tn-http/src/tls.rs:495 — Redirect hop cap and non-redirect 3xx responses are returned as successful bodies
 - U08-F02 [medium, correctness, CONFIRMED] crates/tn-ins-client/src/catalogue.rs:271 — Entity references in catalogue descriptions are silently dropped, gluing words together
 - U08-F03 [medium, correctness, CONFIRMED] crates/tn-ins-client/src/server.rs:898 — A requested indicator that returns nothing is silently absent when others return data
 - U08-F05 [medium, performance, CONFIRMED] crates/tn-ins-client/src/server.rs:945 — Label lookup does an O(tree) allocating walk per observation per dimension, on the async worker
 - U09-F02 [medium, correctness, CONFIRMED] crates/tn-mcp-common/src/text.rs:138 — fold() does not strip combining marks, so decomposed (NFD) accents never match
+- X1-F02 [medium, security, CONFIRMED] crates/tn-mcp-remote/src/serve.rs:467 — The edge rate limiter is one global bucket charged for every authenticated /mcp request, so one caller (anyone, in public mode) can starve all others without touching a portal
 - U10-F01 [medium, security, CONFIRMED] crates/tn-mcp-remote/src/slow.rs:60 — Request-body timeout limits idle gaps, not total time: a trickling client can hold a connection slot indefinitely (already tracked: Related to SEC-17 (half-open connections, fixed for idle/header cases); the trickle residual is not tracked)
 - U10-F02 [medium, correctness, CONFIRMED] crates/tn-observability/src/drift.rs:297 — Drift baseline is shared by all CKAN binaries with only an in-process mutex and a fixed temp filename
 - U10-F03 [medium, correctness, CONFIRMED] crates/tn-observability/src/drift.rs:321 — Drift is reported once, then absorbed into the baseline, so a missed log line makes the degraded state permanent and silent
@@ -49,8 +52,10 @@
 - U06-F10 [medium, correctness, CONFIRMED] crates/tn-tabular/src/parse.rs:618 — Impossible Excel date serials are rendered as plausible clamped dates (9999-12-31, 1899-12-31)
 - U06-F04 [medium, correctness, CONFIRMED] crates/tn-tabular/src/parse.rs:648 — Cell values are cut at 32 KiB with no flag, so a CSV with one unbalanced quote loses every later row and still reports truncated=false
 - U06-F05 [medium, correctness, CONFIRMED] crates/tn-tabular/src/parse.rs:748 — Any non-UTF-8 CSV is decoded as Windows-1252 with no signal: Windows-1256 Arabic comes back as Latin mojibake under header confidence High
+- X3-F03 [medium, correctness, CONFIRMED] crates/tn-tabular/src/parse.rs:874 — A header row made of year labels is classed as data: column names are lost and the header comes back as a data row
 - U06-F07 [medium, performance, CONFIRMED] crates/tn-tabular/src/pdf.rs:278 — Page count makes PDF reading super-quadratic: a 1.2 MB, 8,000-page PDF takes 28 s, nearly the 30 s deadline, and ignores the requested window (already tracked: Partly: CPU time unbounded for the process is listed as open (issue #70 'Still open', #68 item 13; pdf_guard.rs:83-87). The page-count amplification and the ignored window are not mentioned.)
 - U06-F06 [medium, performance, CONFIRMED] crates/tn-tabular/src/pdf_guard.rs:1551 — pdf_guard's own /Length resolution is quadratic and outside its work allowance: a 4 MB PDF spends 42 s in scan_raw before any parser runs (already tracked: Partly: CPU time in general is listed as unbounded (issue #70 'Still open', #68 item 13), but this loop is in the guard itself, which claims its own work is capped.)
+- X3-F04 [medium, correctness, CONFIRMED] crates/tn-tabular/src/table.rs:47 — Inferred column types and Cell::as_f64 misjudge numbers: '1,234' is Float 1.234, '01' Integer, '1E3' codes Float, 'NaN'/'inf' Float (already tracked: U06-F13 (adjacent, Float for integers))
 - U12-F01 [medium, security, CONFIRMED] deny.toml:5 — Lockfile pins yanked serde 1.0.229; both cargo-deny and cargo-audit --deny warnings fail
 - U13-F02 [medium, doc-drift, CONFIRMED] docs/04-ops-reference/KNOWN-LIMITATIONS.md:157 — Docs say INS dimension ids are never tool arguments; get_ins_observations takes a filters map
 - U13-F01 [medium, doc-drift, CONFIRMED] docs/04-ops-reference/OBSERVABILITY.md:139 — Three of six documented drift signals are never emitted
@@ -91,6 +96,7 @@
 - U02-F07 [low, correctness, CONFIRMED] crates/tn-ckan-server/src/rows.rs:254 — Offset past the end returns an empty page with no error or caveat
 - U02-F06 [low, correctness, CONFIRMED] crates/tn-ckan-server/src/rows.rs:336 — query_tabular_dataset points at read_tabular_resource for files on hosts known to be dead
 - U02-F04 [low, correctness, CONFIRMED] crates/tn-ckan-server/src/rows.rs:402 — An empty-string format hides a usable mimetype, so readable files are refused
+- X4-F01 [low, correctness, CONFIRMED] crates/tn-ckan-server/src/runtime.rs:58 — Pinned-intermediate expiry signal exists only on the CKAN binaries, though tn-interieur-mcp also depends on the pinned certificate
 - U01-F06 [low, doc-drift, CONFIRMED] crates/tn-ckan-server/src/server.rs:57 — A portal refused by TN_REFUSE_PLAINTEXT is reported with fields whose documented meaning is 'will be re-checked' and 'first check still running'
 - U03-F14 [low, doc-drift, PLAUSIBLE] crates/tn-ckan-server/src/server.rs:363 — Docs and tool descriptions give taxi and culture figures that the code does not deliver (already tracked: Related to AUDIT-2026-11-27 undated-figure item (partly fixed: dated in the map, not in descriptions))
 - U01-F02 [low, correctness, CONFIRMED] crates/tn-ckan-server/src/server.rs:893 — Arguments are validated after the portal lookup, so a malformed id waits ten seconds and is reported as a portal outage
@@ -110,8 +116,9 @@
 - U07-F12 [low, correctness, CONFIRMED] crates/tn-html-crawl/src/interieur_server.rs:819 — Offset beyond the end returns an empty page instead of being refused, unlike the shared paging convention
 - U07-F14 [low, test-gap, CONFIRMED] crates/tn-html-crawl/tests/interieur_live.rs:12 — All of crates/tn-html-crawl/tests/ is live-gated and ignored, and the offline suite leaves the highest-risk branches untested
 - U05-F05 [low, doc-drift, CONFIRMED] crates/tn-http/assets/tuntrust-services-ca.pem:57 — Vendored TunTrust asset header cites a nonexistent test and misstates scope
+- X1-F01 [low, security, CONFIRMED] crates/tn-http/src/allowlist.rs:81 — Third-party-controlled and dead domains stay on the HTTPS allowlist with the public-CA trust profile, so a portal-listed https URL to them is fetched and parsed (already tracked: #59 (closed) chose to keep the entries; the TLS reachability consequence was not recorded. Still present at the audit commit.)
 - U05-F02 [low, correctness, CONFIRMED] crates/tn-http/src/client.rs:215 — Retry and request-timeout passed by callers are silently replaced by for_host
-- X2-F07 [low, performance, UNVERIFIED] crates/tn-http/src/client.rs:304 — JSON response bodies up to 32 MiB are deserialised on the async worker, outside the blocking helper
+- X2-F07 [low, performance, CONFIRMED] crates/tn-http/src/client.rs:304 — JSON response bodies up to 32 MiB are deserialised on the async worker, outside the blocking helper
 - U05-F07 [low, doc-drift, CONFIRMED] crates/tn-http/src/rate.rs:255 — Rate-profile comments cite a run-1 environnement measurement that is not in the repository
 - U05-F08 [low, security, PLAUSIBLE] crates/tn-http/src/tls.rs:540 — HTTP proxy environment variables bypass the DNS public-address guard
 - U05-F04 [low, correctness, CONFIRMED] crates/tn-http/tests/portal_characterisation.rs:851 — Characterisation 'concurrency 24' rung never has more than 20 requests in flight
@@ -146,9 +153,11 @@
 - U06-F11 [low, doc-drift, CONFIRMED] crates/tn-tabular/src/mcp.rs:63 — Model-facing error and crate docs say PDFs cannot be read by this server, but read_pdf_resource reads them
 - U06-F09 [low, correctness, CONFIRMED] crates/tn-tabular/src/parse.rs:354 — A sheet that fails to open is skipped silently: the next sheet is presented as 'the first with rows', and a named sheet is reported as empty
 - U06-F13 [low, correctness, CONFIRMED] crates/tn-tabular/src/parse.rs:565 — Integer-valued XLSX numbers are returned as Float, so years and counts serialise as 2011.0 and the column is typed float
+- X3-F05 [low, correctness, CONFIRMED] crates/tn-tabular/src/parse.rs:748 — The CP850 repair in fold() is unreachable through the CSV decoder: a DOS-codepage export decodes to symbols, not to U+0082/U+008A (already tracked: U06-F05 (extended))
 - U12-F15 [low, doc-drift, CONFIRMED] deny.toml:56 — deny.toml says 'no copyleft' but allows MPL-2.0, which four dependencies use
+- X4-F02 [low, doc-drift, CONFIRMED] docs/01-program/ARCHITECTURE.md:78 — ARCHITECTURE.md states properties of the layering that the code no longer matches (rmcp reference count, 'never a branch copied into a server')
 - U13-F07 [low, doc-drift, PLAUSIBLE] docs/01-program/COMPATIBILITY.md:332 — COMPATIBILITY claims only tn-ins-mcp caches across calls
-- X2-F08 [low, doc-drift, UNVERIFIED] docs/01-program/TESTING-STRATEGY.md:17 — TESTING-STRATEGY says remote mode has per-client rate caps; the edge limiter is a single global bucket that counts HTTP requests (already tracked: #57 (per-client limits deferred); the doc claim itself not previously recorded)
+- X2-F08 [low, doc-drift, CONFIRMED] docs/01-program/TESTING-STRATEGY.md:17 — TESTING-STRATEGY says remote mode has per-client rate caps; the edge limiter is a single global bucket that counts HTTP requests (already tracked: #57 (per-client limits deferred); the doc claim itself not previously recorded)
 - U13-F16 [low, doc-drift, CONFIRMED] docs/02-server-specs/MCP-01-data-gov-tn.md:255 — Specs and setup guide say 'fourteen' env variables; code and README have 18 (already tracked: DOC-30)
 - U13-F09 [low, doc-drift, PLAUSIBLE] docs/02-server-specs/MCP-02-agridata-tn-2.md:244 — Server specs describe caches and guards that do not exist
 - U13-F04 [low, doc-drift, CONFIRMED] docs/04-ops-reference/DEPLOYMENT.md:154 — DEPLOYMENT states 2-4 rps per portal; rate profile is 5/10/2
@@ -179,9 +188,13 @@
 - U12-D01 [infrastructure, impact 5, risk 4, effort 1, priority 45, CONFIRMED] GitHub Actions starts no job: the project has no CI verdict since 5e9ca31 (already tracked: #93, #68 item 2, CI-17)
 - U13-D01 [documentation, impact 4, risk 4, effort 2, priority 32, PLAUSIBLE] No data licence inventory, terms-of-use or commercial-use position
 - U13-D02 [documentation, impact 3, risk 4, effort 2, priority 28, PLAUSIBLE] No privacy or data-protection position
+- X3-D03 [test, impact 3, risk 4, effort 2, priority 28, PLAUSIBLE] No end-to-end test that cached answers carry their true age (already tracked: X3-F01)
 - U12-D02 [infrastructure, impact 5, risk 4, effort 3, priority 27, CONFIRMED] First release has never been executed: publish and image jobs untested, no tag, no GitHub Release (already tracked: #55, #77, DOC-07)
 - U06-D04 [code, impact 2, risk 3, effort 1, priority 25, CONFIRMED] TabularTable::needs_caveat ignores dropped_columns and is documented as the one flag callers must check
 - U12-D07 [documentation, impact 2, risk 3, effort 1, priority 25, CONFIRMED] Release and tag documentation contradicts workflow behaviour and carries stale status text (already tracked: CI-06, DOC-29)
+- X1-D03 [code, impact 3, risk 2, effort 1, priority 25, PLAUSIBLE] Parsed-file cache key tabular-{resource_id} has no portal, URL or format component and the cache is shared across portals (already tracked: Related: U02-F01 (stale parse reported as fresh))
+- X1-D01 [architecture, impact 4, risk 4, effort 3, priority 24, CONFIRMED] No success-path sanitisation backstop: only per-tool opt-in, although dispatch already sees every result (already tracked: SEC-10 / CODE-25 (errors and URLs done; success path still per-tool; behavioural test covers hidden characters only per U11-F02))
+- X3-D01 [code, impact 4, risk 4, effort 3, priority 24, PLAUSIBLE] Number and date parsing are re-implemented ad hoc in five crates with different semantics
 - U01-D02 [documentation, impact 3, risk 3, effort 2, priority 24, CONFIRMED] Hand-maintained statistics repeated in tool descriptions, instructions, profile and README (already tracked: issue #62 (stale coverage figure); pattern still present)
 - U01-D03 [test, impact 3, risk 3, effort 2, priority 24, CONFIRMED] Failure paths of the deep search/fetch door and get_resource_schema are untested; source-text tests stand in for behaviour
 - U02-D01 [code, impact 3, risk 3, effort 2, priority 24, CONFIRMED] Format-to-tool routing duplicated in three places (already tracked: TOOL-03)
@@ -192,9 +205,14 @@
 - U12-D03 [dependency, impact 3, risk 3, effort 2, priority 24, CONFIRMED] Eight Dependabot PRs open since 2026-12-07 with no CI; one is harmful (already tracked: #84-#91, SEC-14/CI-20)
 - U12-D04 [infrastructure, impact 3, risk 3, effort 2, priority 24, PLAUSIBLE] No enforced review or required checks: CODEOWNERS names a single owner and rulesets are unavailable (already tracked: #68 item 5, SEC-23)
 - U13-D03 [documentation, impact 3, risk 3, effort 2, priority 24, PLAUSIBLE] No performance objectives or SLOs
-- X2-D01 [test, impact 3, risk 3, effort 2, priority 24, UNVERIFIED] No benchmarks, load tests or latency budgets anywhere in the workspace (already tracked: CODE-28 (benchmarks part; still absent))
+- X2-D01 [test, impact 3, risk 3, effort 2, priority 24, CONFIRMED] No benchmarks, load tests or latency budgets anywhere in the workspace (already tracked: CODE-28 (benchmarks part; still absent))
+- X3-D04 [test, impact 3, risk 3, effort 2, priority 24, PLAUSIBLE] tn-tabular has no fixtures for the layouts Tunisian workbooks actually use
+- X4-D02 [architecture, impact 3, risk 3, effort 2, priority 24, CONFIRMED] ServerHandler, dispatch, deep search/fetch args, to_failure, note_cleaning and envelope helpers are copied in all four server families (extends U07-D01)
+- X4-D07 [test, impact 3, risk 3, effort 2, priority 24, CONFIRMED] Frozen contract covers tool names and schemas for four servers only: single-portal binaries by name, no payload or caveat text, no envelope version
+- X5-D02 [dependency, impact 3, risk 3, effort 2, priority 24, CONFIRMED] Parser crates are on stale pre-1.0 lines, one parser appears in two majors, and security_floors.rs has no floor for any of them (already tracked: CODE-27 (partly: duplicates, see AUDIT-2026-11-27.md:1781); Dependabot PRs #84-#91 for the bumps)
 - U03-D01 [architecture, impact 4, risk 3, effort 3, priority 21, CONFIRMED] Climate date ranges cannot reach beyond the newest 2,000 rows
 - U13-D04 [documentation, impact 4, risk 3, effort 3, priority 21, PLAUSIBLE] No ADR set; decisions scattered in prose and changelog
+- X3-D02 [architecture, impact 3, risk 4, effort 3, priority 21, PLAUSIBLE] Governorate matching exists in three non-agreeing implementations plus hardcoded lists
 - U01-D01 [code, impact 3, risk 2, effort 2, priority 20, CONFIRMED] server.rs mixes tool handlers, deep-search/fetch adapter, report types and 1,000 lines of tests in one 2,797-line file
 - U03-D02 [code, impact 2, risk 3, effort 2, priority 20, CONFIRMED] Survey numbers and dates are baked into per-call caveats and tool descriptions
 - U04-D01 [code, impact 2, risk 3, effort 2, priority 20, CONFIRMED] SearchQuery strings (fq, q, sort, facet.field) are unvalidated; safety depends on every caller
@@ -226,7 +244,8 @@
 - U13-D05 [documentation, impact 3, risk 3, effort 3, priority 18, PLAUSIBLE] No data dictionary and no quota/billing/tenant documentation
 - U13-D07 [documentation, impact 3, risk 3, effort 3, priority 18, CONFIRMED] README is 1,344 lines and the 2,600-line Unreleased changelog is unreadable (already tracked: DOC-25 / DOC-07)
 - U13-D09 [test, impact 3, risk 3, effort 3, priority 18, PLAUSIBLE] Hand-written counts and cache/rate numbers lack guards
-- X2-D02 [architecture, impact 3, risk 3, effort 3, priority 18, UNVERIFIED] No per-portal concurrency cap or queue-depth bound; one slow portal can occupy shared capacity
+- X1-D05 [architecture, impact 3, risk 3, effort 3, priority 18, CONFIRMED] Bearer tokens are shared and anonymous: no per-client identity, revocation or attribution anywhere on the edge (already tracked: #57 (OAuth 2.1), SEC-24; U10-D04)
+- X2-D02 [architecture, impact 3, risk 3, effort 3, priority 18, PLAUSIBLE] No per-portal concurrency cap or queue-depth bound; one slow portal can occupy shared capacity
 - U11-D01 [test, impact 4, risk 4, effort 4, priority 16, PLAUSIBLE] Source-text ledgers (sanitisation, provenance, cache freshness) should be replaced by behavioural checks (already tracked: SEC-10 / CODE-25)
 - U01-D06 [architecture, impact 2, risk 2, effort 2, priority 16, PLAUSIBLE] PortalProfile keeps host, base_url and TLS profile as separate sources of truth
 - U02-D05 [code, impact 2, risk 2, effort 2, priority 16, PLAUSIBLE] Column resolver heuristics are tuned to four surveys
@@ -241,7 +260,11 @@
 - U10-D01 [code, impact 2, risk 2, effort 2, priority 16, CONFIRMED] Latency histogram is non-cumulative with String keys that serialise out of numeric order
 - U10-D04 [code, impact 2, risk 2, effort 2, priority 16, CONFIRMED] Token handling limits: restart needed to rotate, length counted in bytes, token file has no comment support (already tracked: SEC-24 (bearer rotation needs a restart) - still present)
 - U13-D08 [documentation, impact 2, risk 2, effort 2, priority 16, CONFIRMED] Handbook has unresolved [cite:N] markers and is generic (already tracked: DOC-26)
-- X2-D03 [code, impact 2, risk 2, effort 2, priority 16, UNVERIFIED] Cache disk persistence serialises on the async worker and sits on the refresh path
+- X1-D04 [infrastructure, impact 2, risk 2, effort 2, priority 16, CONFIRMED] Disk cache and token file are trusted without permission, ownership or size checks
+- X2-D03 [code, impact 2, risk 2, effort 2, priority 16, CONFIRMED] Cache disk persistence serialises on the async worker and sits on the refresh path
+- X4-D03 [architecture, impact 2, risk 2, effort 2, priority 16, PLAUSIBLE] Portal-specific knowledge lives in the shared tn-http, tn-mcp-common and tn-ckan-client crates, including config for parked portals no code contacts
+- X4-D08 [architecture, impact 2, risk 2, effort 2, priority 16, CONFIRMED] Configuration is read ad hoc in seven files with no single registry; only INS has a disk cache setting
+- X4-D10 [architecture, impact 2, risk 2, effort 2, priority 16, PLAUSIBLE] Parked portals (industrie, registre, openbaladiati) persist as code, config, tests and docs without a lifecycle
 - U02-D04 [test, impact 3, risk 2, effort 3, priority 15, PLAUSIBLE] Fixtures are schema-only and recorded through an intercepting proxy
 - U05-D03 [code, impact 3, risk 2, effort 3, priority 15, CONFIRMED] Per-host tables keyed by exact string with inconsistent normalisation
 - U06-D02 [code, impact 3, risk 2, effort 3, priority 15, PLAUSIBLE] pdf_guard.rs is the workspace's largest file (2,866 lines) holding six separable concerns
@@ -249,13 +272,17 @@
 - U10-D03 [architecture, impact 3, risk 2, effort 3, priority 15, CONFIRMED] No metrics export path for long-running remote mode beyond /readyz and a shutdown snapshot (already tracked: #35 (remote mode metrics surface) - check status in existing_issues_index.md)
 - U11-D03 [architecture, impact 3, risk 2, effort 3, priority 15, CONFIRMED] Oversized test files
 - U11-D07 [documentation, impact 3, risk 2, effort 3, priority 15, PLAUSIBLE] Prose-policing guard set has ongoing cost and no owner documentation
+- X4-D09 [test, impact 3, risk 2, effort 3, priority 15, PLAUSIBLE] Documentation, CI and release policing is 7,900 of the 17,700 conformance-test lines, coupling cargo test to prose (quantifies U11-D07)
 - U01-D05 [documentation, impact 2, risk 1, effort 1, priority 15, CONFIRMED] Misplaced rustdoc and four copies of 'can fall back' prose across binaries
 - U04-D06 [code, impact 1, risk 2, effort 1, priority 15, CONFIRMED] Case-insensitive filesystems can collide cache keys that memory treats as distinct
 - U08-D06 [code, impact 1, risk 2, effort 1, priority 15, CONFIRMED] Catalogue declared period silently becomes 0 when one bound is missing or unparsed
 - U10-D02 [code, impact 2, risk 1, effort 1, priority 15, CONFIRMED] Invalid RUST_LOG silently falls back to info
 - U10-D06 [code, impact 1, risk 2, effort 1, priority 15, CONFIRMED] Probe and error paths build work for unauthenticated callers
 - U10-D07 [documentation, impact 1, risk 2, effort 1, priority 15, PLAUSIBLE] Policy for the Public enum variant and unused Budget::limit_rows is carried in comments, not types
+- X5-D01 [dependency, impact 2, risk 1, effort 1, priority 15, CONFIRMED] Unused-dependency guard checks only [workspace.dependencies]; three per-crate dependencies are dead
 - U11-D04 [test, impact 4, risk 3, effort 4, priority 14, PLAUSIBLE] No load, performance, concurrency or multi-tenant tests (already tracked: #43 (closed; says TESTING-STRATEGY implies load coverage that does not exist) — gap persists)
+- X1-D02 [architecture, impact 4, risk 3, effort 4, priority 14, CONFIRMED] Hostile third-party bytes are parsed in the same process that serves every remote caller; an allocation failure or long parse takes all sessions down (already tracked: #68 owner decision on process isolation; U06-F01, U06-F02, U08-F01, U09-D01)
+- X4-D01 [architecture, impact 4, risk 3, effort 4, priority 14, CONFIRMED] No source-adapter trait or source registry: each family is wired by hand and a new portal touches 15+ places
 - U07-D03 [architecture, impact 3, risk 3, effort 4, priority 12, PLAUSIBLE] Governorates have no stable code; names are joined by an ad-hoc key and published as free text (already tracked: TOOL-24 (still present))
 - U08-D03 [architecture, impact 3, risk 3, effort 4, priority 12, PLAUSIBLE] Observations are never cached, so every page and every empty-result diagnosis re-fetches from a slow, fragile portal
 - U02-D02 [code, impact 2, risk 2, effort 3, priority 12, CONFIRMED] catalog.rs and rows.rs are oversized multi-purpose modules
@@ -267,6 +294,7 @@
 - U07-D04 [code, impact 2, risk 2, effort 3, priority 12, CONFIRMED] get_interior_dataset has no row window and the 1 MiB refusal tells callers to use a `limit` it does not have
 - U07-D10 [code, impact 2, risk 2, effort 3, priority 12, CONFIRMED] Division tool degrades on fetch failure but fails entirely on a shape change in one source
 - U13-D11 [documentation, impact 2, risk 2, effort 3, priority 12, PLAUSIBLE] Evidence documents too long to reconcile (AUDIT 424 KB, RECON, REVERIFY) (already tracked: DOC-23)
+- X5-D03 [dependency, impact 2, risk 2, effort 3, priority 12, CONFIRMED] File-parser crates (calamine, zip, pdf-extract, lopdf) still compile into servers that never parse a PDF or workbook (already tracked: CODE-27 (still present); U07-D02)
 - U01-D04 [code, impact 1, risk 2, effort 2, priority 12, PLAUSIBLE] Synchronous file I/O and a blocking std Mutex inside the async portal check callback
 - U07-D05 [code, impact 2, risk 1, effort 2, priority 12, CONFIRMED] Selectors are compiled inside per-row loops and detail pages are re-parsed on every call
 - U10-D05 [code, impact 1, risk 2, effort 2, priority 12, CONFIRMED] Sanitiser truncation can split a grapheme and does not mark the cut
@@ -279,4 +307,7 @@
 - U09-D05 [code, impact 1, risk 1, effort 1, priority 10, CONFIRMED] Small dead and misplaced items
 - U04-D05 [code, impact 1, risk 2, effort 3, priority 9, PLAUSIBLE] Insert/evict ordering between disk and memory can leave disk disagreeing with memory
 - U06-D01 [architecture, impact 4, risk 4, effort 5, priority 8, CONFIRMED] pdf_guard is a hand-maintained model of two third-party libraries' memory behaviour (already tracked: #68 (owner decision, child process) and #70 are the tracked parts; the version-pinning test is not tracked.)
+- X4-D04 [architecture, impact 2, risk 2, effort 4, priority 8, CONFIRMED] Crate names and layering do not match responsibilities: protocol adapters inside 'client' and 'crawl' crates, MCP error mapping in low layers
 - U09-D01 [architecture, impact 3, risk 4, effort 5, priority 7, CONFIRMED] Abandoned parses hold parse slots forever; two hostile files starve all parsing (already tracked: KNOWN-LIMITATIONS.md:243-247; #68)
+- X4-D06 [architecture, impact 2, risk 3, effort 5, priority 5, CONFIRMED] Design-level observation (confirmed absent): no query engine, no cross-source join, no tenancy/identity/entitlement/metering
+- X4-D05 [architecture, impact 2, risk 2, effort 5, priority 4, CONFIRMED] Design-level observation (confirmed absent): no canonical cross-source data model and no entity resolution

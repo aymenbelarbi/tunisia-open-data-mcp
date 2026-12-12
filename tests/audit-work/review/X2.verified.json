@@ -1,0 +1,82 @@
+{
+ "unit": "X2",
+ "verdicts": [
+  {
+   "id": "X2-F01",
+   "verdict": "CONFIRMED",
+   "reasoning": "resource_show is awaited at rows.rs:398 before get_or_refresh at :462; key is tabular-{resource_id} only (:424-431); tn-ckan-client has no cache (grep empty). So every read costs an upstream call and a cache hit cannot survive a failing metadata call.",
+   "how_checked": "Read rows.rs:390-470, 715-725; grep Cache/OnceCell in tn-ckan-client/src.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X2-F02",
+   "verdict": "CONFIRMED",
+   "reasoning": "bytes from downloads.fetch (Vec up to 32 MiB, client.rs:620-643) are moved into the closure and held while off_the_workers waits up to 30 s for one of 2 permits (blocking.rs:116); parse_workbook copies via data.to_vec() (parse.rs:261). No byte or download concurrency cap; per-host limiter is a rate only. Magnitudes are arithmetic, not measured.",
+   "how_checked": "Read rows.rs:462-470, 876-930; blocking.rs:100-146; parse.rs:255-262; client.rs:596-640; remote config MAX_CONNECTIONS 512, DEFAULT_RPS 10.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X2-F03",
+   "verdict": "CONFIRMED",
+   "reasoning": "send_with_retry loop (client.rs:417-470) has no elapsed-time bound; default 5 attempts (retry.rs:42), INS request_timeout 180 s (rate.rs:244), TOOL_DEADLINE 600 s (instrument.rs:139). 5x180=900 s > 600 s is arithmetic from constants; assumes timeouts map to HttpError::Transport (retried), which is consistent with is_transient (error.rs:257) but the timeout mapping was not traced to the line. Client-timeout scenario is labelled inference by the author.",
+   "how_checked": "Read client.rs:405-475, retry.rs:30-60, error.rs:257, rate.rs:235-250, instrument.rs:130-141.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X2-F04",
+   "verdict": "CONFIRMED",
+   "reasoning": "get_or_refresh returns only non-stale hits (cache.rs:550-551); stale is returned only from fall_back after the refresh task ends in Err (:622, :626-640); no timeout around the task await. Behaviour is a deliberate design (rows.rs comment says stale served only when refresh fails) so this is a latency trade-off, not a bug; wait length depends on F03.",
+   "how_checked": "Read cache.rs:536-660 and rows.rs:440-460 comment.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X2-F05",
+   "verdict": "CONFIRMED",
+   "reasoning": "Failure is shared only with callers queued on the flight (failed_since, cache.rs:575-581, 683-691); no negative cache in tn-cache (grep negative/Negative empty). Oversize with a Content-Length is refused before download (client.rs:608-615) but the no-Content-Length case streams up to the cap; BudgetExceeded from a parse is re-downloaded each call. Abandoned parse keeps its permit (blocking.rs:128-132). Hostile-file runtimes cited from other units not re-run.",
+   "how_checked": "Read cache.rs:555-600, 675-695; client.rs:596-640; blocking.rs:100-146.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X2-F06",
+   "verdict": "CONFIRMED",
+   "reasoning": "climate.rs:538, agri.rs:427 and taxi.rs:261 use futures::future::join_all over datastore calls; none of those files uses a cache (grep). get_or_refresh is used at 7 sites elsewhere (interieur x2, environnement x2, ins x2, rows x1), none of these. Queueing arithmetic (180 requests at 5 rps) follows from rate.rs values; not run live.",
+   "how_checked": "Read climate.rs:525-540, agri.rs:420-430, taxi.rs:255-265; grep get_or_refresh across crates.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X2-F07",
+   "verdict": "CONFIRMED",
+   "reasoning": "get_json calls serde_json::from_slice inline in an async fn (client.rs:306) for bodies up to 32 MiB; no off_the_workers in tn-ckan-client. Real stall duration is unmeasured inference; low severity is right.",
+   "how_checked": "Read client.rs:300-311.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X2-F08",
+   "verdict": "CONFIRMED",
+   "reasoning": "TESTING-STRATEGY.md:20 claims per-client RPS and burst caps in remote mode; serve.rs:222-225 builds one direct governor limiter and :467 checks it per HTTP request; tn-mcp-remote/src/lib.rs:58-64 says per-client limiting is deliberately absent and the limit is global. Doc contradicts code.",
+   "how_checked": "Read TESTING-STRATEGY.md:15-22, serve.rs:215-225, 460-470, remote lib.rs:55-66.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X2-D01",
+   "verdict": "CONFIRMED",
+   "reasoning": "No benches directory and no criterion/divan/#[bench] anywhere (the only grep hits are the prose phrase 'exit criterion'); TESTING-STRATEGY records load testing as a deliberate absence. The 63 s test time claim was not re-verified. Scores 3/3/2 defensible, perhaps slightly high on risk.",
+   "how_checked": "grep across .rs/Cargo.toml; find benches; read the three matching lines.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X2-D02",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "Client builder has no per-host in-flight cap or Semaphore (grep of client.rs empty); only 512-connection semaphore at the edge (serve.rs:305). But the silence watcher (STOPPED_AFTER=3, registry.rs) makes calls to a portal known down fail fast, which the item acknowledges; real cross-portal starvation in remote mode is not demonstrated, so risk 3 is somewhat generous.",
+   "how_checked": "grep Semaphore/pool settings in client.rs and serve.rs; read registry.rs:22-32, 95-112.",
+   "corrected_severity": null
+  },
+  {
+   "id": "X2-D03",
+   "verdict": "CONFIRMED",
+   "reasoning": "DiskStore::write does serde_json::to_vec inline then stage (write+fsync) and rename before memory publish (disk.rs:108-141; cache.rs:366-372). Only the INS catalogue opens a disk cache (server.rs:396-409), so impact is currently small; scores 2/2/2 defensible.",
+   "how_checked": "Read disk.rs:105-141, cache.rs:360-375, ins server.rs:396-410.",
+   "corrected_severity": null
+  }
+ ]
+}
