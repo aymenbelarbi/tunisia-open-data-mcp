@@ -1,0 +1,211 @@
+{
+ "records": [
+  {
+   "question_id": "Q009",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No repository document states an organising principle as a rule; documents only describe the resulting shape, so the decision is UNDECIDED. The shape itself exists in code and the golden files, and was traced rather than test-pinned as a principle; resolving it needs the accountable technical owner.",
+   "current_state": "The surface is organised by **source system first, then by operation, with a thin layer of domain tasks**. Eight binaries ship (`docs/01-program/ARCHITECTURE.md:58-70`): the bundled `tn-opendata-mcp` (20 tools over four CKAN portals), `tn-ins-mcp` (6), `tn-interieur-mcp` (5), `tn-environnement-mcp` (4) and four single-portal debug builds of the CKAN server. The golden record has 35 lines for the four recommended servers (`tests/conformance/golden/tool-surface.txt`) and 53 for the single-portal builds (`tests/conformance/golden/single-portal-surface.txt`).\n\nInside the CKAN server the tools split three ways: catalogue and file operations that take a `portal` argument (`search_tunisian_open_data`, `get_dataset_metadata`, `get_resource_schema`, `query_tabular_dataset`, `read_tabular_resource`, `read_pdf_resource`, `list_portals`, `list_themes`, `list_organizations`); nine business-task tools tied to one portal and to pinned resources (`find_transport_stops`, `find_cultural_sites`, `get_climate_observations`, `find_crop_production_data` and five more, listed in `PORTAL_TOOLS`, `crates/tn-ckan-server/src/server.rs:228-246`); and the generic `search`/`fetch` pair. INS and the two HTML servers are organised by their own entities (cube, indicator, governorate, agency inventory). Government institution is therefore the unit of a binary only for INS, Interior and Environment; the four CKAN portals are bundled on purpose (`README.md:225-240`).\n\nNo document says 'organise by X'. `ARCHITECTURE.md:23-25` states the purpose (make unlike sources answer in one shape) and `COMPATIBILITY.md:406-424` records which prescribed per-spec tools became which shipped tools.",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "docs/01-program/ARCHITECTURE.md:58-70",
+     "note": "Names the four server implementations and eight binaries; describes state, not an organising principle."
+    },
+    {
+     "type": "doc",
+     "ref": "README.md:225-240",
+     "note": "Table of the eight binaries with 'reach for it when' guidance, and the stated reason the bundled CKAN server is preferred over four single-portal ones."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:228-246",
+     "note": "PORTAL_TOOLS: nine task tools bound to a single portal, hidden on binaries that do not serve that portal."
+    },
+    {
+     "type": "code",
+     "ref": "tests/conformance/golden/tool-surface.txt",
+     "note": "The published surface: generic operations plus domain tasks plus the search/fetch pair per server."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:406-424",
+     "note": "Ledger of how 33 prescribed per-portal tools became shipped tools; the surface was re-cut from per-spec lists, not derived from a stated principle."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -n -iE \"organi[sz]ing principle|capability model|granularity\" Claude.md CONTRIBUTING.md docs/01-program/ARCHITECTURE.md docs/01-program/COMPATIBILITY.md",
+     "note": "No output: none of the repo-contract and policy documents states a tool-organisation principle (only the external-guidance handbook, docs/MCP-Server-Engineering-Handbook.md, discusses granularity)."
+    }
+   ],
+   "assessment": "Inference: the mixed scheme is coherent in practice (institution-level binaries where the source is a distinct system, operation-level tools where the source is uniform, task tools only where measured data justified them, see the 'not built' rows in `COMPATIBILITY.md:485-521`), but it lives in code and ledger rows, so a contributor adding a source has no rule telling them which pattern applies. `ARCHITECTURE.md:84-91` records prohibitions (no dynamic registration, no microservices) rather than a positive principle. The four single-portal builds exist mostly for debugging, which blurs whether 'portal' is a capability boundary or a deployment variant. The 'six' choices in the question (institution, domain, dataset, entity, task, operation) are all present in some tool, which is the finding.",
+   "target_recommendation": "PROPOSAL: write a short decision record stating the layered principle already in force: (1) a binary per distinct source technology/institution (CKAN family bundled, INS, Interior, Environment); (2) inside it, generic operation tools parameterised by `portal`/`cube`; (3) a business-task tool only when measured data supports it and a pinned resource map exists; (4) the `search`/`fetch` pair as a client-compatibility adapter. Alternatives: per-institution servers only (loses sibling-portal fallback documented at README.md:235-240), or per-dataset tools (rejected in practice by the 309-schema crop data finding at COMPATIBILITY.md:443). Trade-off: a stated rule makes future additions reviewable but constrains experimentation.",
+   "decision_owner": "Technical Lead",
+   "validation": "Technical Lead sign-off on the record; the record is linked from ARCHITECTURE.md and CONTRIBUTING.md and each existing tool is classified against it in a table that a conformance test can check against tool-surface.txt.",
+   "related_questions": [
+    "Q010",
+    "Q011",
+    "Q012",
+    "Q013",
+    "Q014",
+    "Q041"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q009-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Record the capability-surface design principles (organising principle, granularity, grouping and naming, reuse boundary) as a decision record",
+     "summary": "Tool granularity and grouping are decided implicitly by 20-plus tools across eight binaries; no authoritative document states the organising principle, the granularity criteria, the naming/grouping rules or the reuse boundary. Without it each new source (industrie, registre, openbaladiati are parked) is argued from scratch and the COMPATIBILITY.md ledger is the only memory.",
+     "acceptance": "A decision record (docs/05-architecture or docs/01-program) exists, is indexed in DOCS-INDEX.md, states the four-layer principle and criteria for new tools, and every shipped tool is mapped to a layer."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Source-first binaries (CKAN bundle, INS, Interior, Environment), generic operation tools inside, nine portal-bound task tools, plus a search/fetch pair; 35 tools on four recommended servers.",
+    "assessment": "Coherent in practice but implicit: no document states the organising principle, so all six candidate principles coexist and new sources have no rule to follow.",
+    "target_recommendation": "Write a decision record codifying the layered principle (source binary, generic operations, evidence-gated task tools, search/fetch adapter) and map every tool to it."
+   }
+  },
+  {
+   "question_id": "Q010",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "IMPLEMENTED",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Granularity criteria are not stated as a rule anywhere authoritative (only one narrow decision, no SQL tool, is), so UNDECIDED. A layered surface exists and its size budget and stability are enforced by passing conformance tests, hence TEST_VERIFIED for what is implemented.",
+   "current_state": "The implemented answer is a **layered combination**: 20 tools on the bundle, 6 on INS, 5 Interior, 4 Environment (`tests/conformance/golden/tool-surface.txt`). Generic tools (`query_tabular_dataset`, `read_tabular_resource`, `read_pdf_resource`, `search_tunisian_open_data`) sit beside nine narrow task tools. One general-purpose capability was deliberately refused: CKAN `datastore_search_sql` is not offered because model-written SQL is an injection surface (schema text of `query_tabular_dataset`; `docs/01-program/ARCHITECTURE.md` and the ban in `tests/conformance/tests/read_only.rs`).\n\nSize is controlled: `LIST_BUDGET` caps each server's `tools/list` at 61,000 / 15,000 / 7,000 / 13,000 bytes and the test `every_tool_list_fits_its_budget` passed (`tests/conformance/tests/protocol.rs:593-617`). The bundle was 136 KB before output schemas were stripped to shapes and is held at about 55-61 KB (`protocol.rs:571-584`; `docs/01-program/COMPATIBILITY.md:79-93`). Task tools were built or declined on measured evidence: e.g. `find_taxi_lines` ships text-search only because its resources lost their header rows, and a road-safety lookup is **not built** because 2015 is the newest year any title names (`COMPATIBILITY.md:463`, `:521`).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "tests/conformance/golden/tool-surface.txt",
+     "note": "35 published tool lines across the four recommended servers."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/protocol.rs::every_tool_list_fits_its_budget",
+     "note": "Passed in test_all.log: each server's tools/list is within its byte budget (bundle 61,000)."
+    },
+    {
+     "type": "code",
+     "ref": "tests/conformance/tests/protocol.rs:571-584",
+     "note": "LIST_BUDGET constants and the stated history (136 KB to ~55 KB) behind the granularity-versus-context-cost trade-off."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:485-521",
+     "note": "Decision rows for tools not built, each justified by a re-measured figure; the only place criteria for building a task tool are visible."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:228-246",
+     "note": "Nine narrow tools versus eleven general ones in the same router."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/MCP-Server-Engineering-Handbook.md:147-153",
+     "note": "External-guidance handbook recommends single-purpose tools over general executors; it is guidance, not a repository decision."
+    }
+   ],
+   "assessment": "The mix suits the corpus (heterogeneous tables, 3.7% DataStore coverage) and keeps the bundle under a measured context budget, but the criteria that decided each tool are scattered across ledger rows. Risk: the budget is a ceiling raised by editing a constant (it was raised from 60,000 on 2026-12-11), so growth is reviewable but not principled. No measurement exists of model tool-selection accuracy versus catalogue size; evaluation is open work in epic #83 (M21). Inference: 20 tools is near the point where the 9 portal-bound tools, which only matter for one portal each, are the first candidates for a different grouping.",
+   "target_recommendation": "PROPOSAL: state granularity criteria in the decision record (see G-Q009-1): a task tool only when (a) a pinned or typed contract exists, (b) measured coverage supports a useful answer, (c) the generic path cannot give the model the same result in two calls; keep generic tools portal-parameterised; keep a byte budget per server and require an evaluation run (epic #83) before exceeding it. Alternatives: collapse the nine task tools into one `find_places` with a `kind` argument (fewer tools, weaker per-tool contracts); keep as is.",
+   "decision_owner": "Technical Lead",
+   "validation": "Decision record reviewed; M21 evaluation (#83) reports tool-selection accuracy at 20 versus a consolidated surface before any consolidation is accepted.",
+   "related_questions": [
+    "Q009",
+    "Q011",
+    "Q012",
+    "Q013",
+    "Q019"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q010-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Record the capability-surface design principles (organising principle, granularity, grouping and naming, reuse boundary) as a decision record",
+     "summary": "Granularity criteria are implicit; the byte budget is the only enforced limit. See G-Q009-1; evaluation of selection accuracy is tracked by epic #83.",
+     "acceptance": "The decision record states granularity criteria and the budget-raising rule; the budget test comment links to it."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Layered: general tools (query/read/search) plus nine narrow task tools; per-server tools/list byte budget enforced by a passing test; SQL passthrough deliberately refused.",
+    "assessment": "Fits the corpus and context cost, but the build-or-decline criteria live in ledger rows and the budget is raised by editing a constant; no selection-accuracy measurement exists.",
+    "target_recommendation": "State granularity criteria in the decision record and require an M21 evaluation before consolidating or growing the surface beyond the budget."
+   }
+  },
+  {
+   "question_id": "Q011",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "Name format is enforced and documented as policy only in test comments, and no grouping rule is stated, so UNDECIDED. Naming and sorting are implemented and tested, but grouping beyond verb prefixes and per-binary filtering is absent, hence PARTIAL.",
+   "current_state": "Names are lowercase snake_case, 3-64 characters (`every_tool_name_is_lowercase_snake_case`, `tests/conformance/tests/protocol.rs:43-62`, passed). Names use six verb prefixes (`list_`, `get_`, `search_`, `find_`, `read_`, `query_`), which `routing.rs` treats as the family vocabulary (`tests/conformance/tests/routing.rs:23-60`). Names are unique within and across servers except `search` and `fetch`, which are exempt because the deep-research contract fixes them (`protocol.rs:65-100`; the comment records this as debt). `tools/list` is sorted and stable (`protocol.rs:322-351`). Every tool has a human `title` and a description of at least 80 characters (`protocol.rs:102-130`). Server `instructions` give a three-point orientation before any call (`crates/tn-ckan-server/src/server.rs:24-44`, test `every_server_explains_its_corpus_before_the_first_call`), and `routing.rs` checks that every tool named in text exists on that server (`every_tool_a_server_names_is_one_it_serves`).\n\nGrouping is by binary and by filtering: single-portal builds hide the nine tools tied to other portals (`server.rs:228-246`; `tests/conformance/tests/single_portal.rs`). There is no namespace prefix by source, no tool grouping metadata, no category tags; the bundle shows a flat list of 20. The deep-research `search`/`fetch` names collide conceptually with `search_tunisian_open_data` and per-server searches.",
+   "evidence": [
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/protocol.rs::every_tool_name_is_lowercase_snake_case",
+     "note": "Passed: snake_case and length bounds across all servers."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/protocol.rs::tools_list_is_sorted_and_stable_on_every_server",
+     "note": "Passed: sorted, deterministic tools/list."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/routing.rs::every_tool_a_server_names_is_one_it_serves",
+     "note": "Passed: text that routes the model names only tools the server has."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/single_portal.rs::no_tool_a_single_portal_binary_lists_says_its_portal_is_missing",
+     "note": "Passed: single-portal binaries list only tools their portal can serve."
+    },
+    {
+     "type": "code",
+     "ref": "tests/conformance/tests/protocol.rs:65-100",
+     "note": "Declared exemption and debt for four `search` and four `fetch` tools."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"tool_group|category|namespace\" crates/tn-mcp-common/src/surface.rs crates/tn-mcp-common/src/identity.rs",
+     "note": "No output: no grouping metadata is attached to tools (checked by me; surface.rs only sets ttl and cache scope)."
+    }
+   ],
+   "assessment": "Naming is disciplined and machine-checked; discoverability for a 20-tool bundle depends on verb prefixes, descriptions and instructions. Weaknesses: (1) `search` vs `search_tunisian_open_data` vs `search_interior_datasets` vs `search_ins_indicators` differ in contract (the generic one takes only `query` and cannot page, see Q020); (2) the verb vocabulary is a test convention, not a written rule; (3) no evidence on how clients with tool-count limits behave, and the project does not know. The 5-minute `ttlMs` cache of `tools/list` is documented (`COMPATIBILITY.md:60-78`).",
+   "target_recommendation": "PROPOSAL: put the verb vocabulary and the 'exactly these names are fixed by an external contract' exemption into the decision record (G-Q009-1) and have CONTRIBUTING.md require a new tool to name its layer. Do not add namespace prefixes before a client-behaviour evaluation (#83) shows a benefit, because renames are a major bump (`COMPATIBILITY.md:149-165`).",
+   "decision_owner": "Technical Lead",
+   "validation": "Decision record merged; a conformance test asserts every tool name starts with a listed verb or is on the fixed-name list.",
+   "related_questions": [
+    "Q009",
+    "Q010",
+    "Q013",
+    "Q020"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q011-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Record the capability-surface design principles (organising principle, granularity, grouping and naming, reuse boundary) as a decision record",
+     "summary": "Naming and grouping rules exist only as test behaviour; the verb vocabulary and fixed-name exemption need to be a stated rule.",
+     "acceptance": "Record states verb vocabulary, fixed names, and grouping approach; a test checks verb prefixes."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "snake_case names with six verb prefixes, unique, sorted and titled, enforced by passing tests; per-binary filtering hides irrelevant tools; flat 20-tool list with no grouping metadata.",
+    "assessment": "Naming is strong and tested; grouping is thin and the verb vocabulary is a test convention not a written rule; four same-named search tools differ in contract.",
+    "target_recommendation": "Write the naming vocabulary and exemptions into the decision record and add a verb-prefix conformance test; defer namespace renames to evaluation evidence because renames are major bumps."
+   }
+  }
+ ]
+}

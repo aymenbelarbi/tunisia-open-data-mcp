@@ -1,0 +1,843 @@
+{
+ "records": [
+  {
+   "question_id": "Q175",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document states the workload classes the product must support (undecided). Entity lookups, catalogue search, row retrieval and file reads exist; aggregation, joins and statistics are deliberately absent, hence PARTIAL; verified by reading the tool surface and the client code.",
+   "current_state": "The README lists the question types the tools answer (`README.md:173-195`): catalogue search, dataset/resource metadata, resource schema, equality-filtered row queries, XLSX/CSV and PDF reads, geographic proximity lookups for cultural sites and transport stops, station and observation reads, taxi lines, INS cube/indicator/observation reads. The CKAN server exposes 20 tools (`crates/tn-ckan-server/src/server.rs:354-1206`). Row queries support exact-match filters and full text only; the code states that comparisons, joins and aggregation were left out on purpose because CKAN's SQL endpoint would be an injection surface (`crates/tn-ckan-server/src/rows.rs:55-62`, `crates/tn-ckan-client/src/client.rs:346-353`). Nothing ingests data ahead of a request, so there is no local analytical store. Multi-step analytical workflows are left to the calling model; the server holds no workflow state. A proportional or required-class list is not written anywhere.",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "README.md:173-195",
+     "note": "The table of question types and the tool for each."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/rows.rs:55-62",
+     "note": "Filters are equality and full text only; SQL endpoint declined by design."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/client.rs:346-353",
+     "note": "Joins and aggregation would need datastore_search_sql, deliberately absent."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rnE \"datastore_search_sql\" --include=*.rs crates",
+     "note": "Hits are only comments explaining the deliberate absence; no method issues SQL."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TESTING-STRATEGY.md:10-22",
+     "note": "States that load is not tested 'on purpose' because there is no deployment to size against; bounds are enforced rather than measured."
+    }
+   ],
+   "assessment": "Fact: the supported classes are implied by the tool list, not required by any document. Inference: analytical classes (aggregation, statistics, cross-dataset joins) are a gap against the brief's list, accepted in code comments for security reasons but never recorded as a product decision; geographic queries are proximity lookups over portal coordinates only. This matters for performance because the missing classes would be the CPU- and scan-heavy ones, so today's workload is dominated by upstream fetches and file parsing.",
+   "target_recommendation": "PROPOSAL: the Product Owner records a short list of supported workload classes (lookup, catalogue search, row page, file read, fan-out discovery, INS observation read) and explicitly lists unsupported ones (aggregation, join, statistics) with the reason. Alternatives: add a bounded server-side aggregation tool (needs a security design); keep analysis in the caller. Trade-off: scope clarity versus feature breadth.",
+   "decision_owner": "Product Owner",
+   "validation": "A document names each class as supported or out of scope, and a conformance test or review checks the tool list against it.",
+   "related_questions": [
+    "Q176",
+    "Q177",
+    "Q178",
+    "Q060"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q175-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the workload classes and per-class performance objectives for the MCP servers",
+     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Related to #83 (M21 exit criteria: latency per tool asserted against stated budgets) which does not yet define the budgets.",
+     "acceptance": "A repository document states, per workload class (lookup, catalogue search, row query, file read, INS observation read, fan-out discovery), the input bounds, expected response size and a latency objective (cold and warm) with a named owner, and #83 links to it."
+    }
+   ],
+   "no_issue_reason": null,
+   "csv_summary": {
+    "current_state_summary": "Tools cover lookups, catalogue search, filtered row reads, file reads and proximity lookups; aggregation, joins and statistics are deliberately not offered.",
+    "assessment": "The set of required workload classes is implied by tools, never decided, and analytical classes are absent by a security choice not recorded as scope.",
+    "target_recommendation": "Record supported and unsupported workload classes as a product decision."
+   }
+  },
+  {
+   "question_id": "Q176",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "No document characterises workloads (undecided). Bounds per call are enforced in code (partial); verified by reading the budgets and windows, with no measured volumes.",
+   "current_state": "Per-call input and output bounds exist as limits, not as measured expectations. Windows: catalogue search 10 default and 50 maximum (`crates/tn-ckan-server/src/catalog.rs:60`), table rows 50 and 500 (`crates/tn-ckan-server/src/rows.rs:45`), PDF pages 10 and 50 (`crates/tn-ckan-server/src/rows.rs:593`), places 50 and 200 (`crates/tn-ckan-server/src/places.rs:114`). A hard 1 MiB response ceiling refuses an oversize result instead of cutting it (`crates/tn-mcp-common/src/instrument.rs:688-738`). Files are bounded at 32 MiB download, parser limits of 64 MiB input, 100,000 rows, 512 columns, 5,000,000 cells (`crates/tn-tabular/src/limits.rs:51-74`). Fan-out tools issue one request per station or table (`crates/tn-ckan-server/src/climate.rs:530-539`). Records scanned per query are decided by the portal for DataStore queries; the server does not scan datasets itself because nothing is stored locally. Computation: file parsing on a two-slot blocking pool (`crates/tn-mcp-common/src/blocking.rs:40-56`). Measured typical input complexity, records accessed or response sizes: not established; the only recorded sizes are fixture figures (for example 67 KB and 2.3 MB INS dictionaries in `docs/01-program/ARCHITECTURE.md:66`).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/rows.rs:45",
+     "note": "Row window: 50 default, 500 maximum."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/catalog.rs:60",
+     "note": "Catalogue search window: 10 default, 50 maximum."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:688-738",
+     "note": "1 MiB response ceiling; oversize refused."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/limits.rs:51-74",
+     "note": "Parser ingestion limits."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/blocking.rs:40-56",
+     "note": "Two parse slots and 30 s deadline."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:530-539",
+     "note": "Fan-out: one request per station via join_all."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/ARCHITECTURE.md:66",
+     "note": "Dated sizes of INS catalogue and dictionary from a slow portal."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"benchmark|criterion|load test\" --include=*.rs --include=Cargo.toml --include=*.yml crates servers tests/conformance fuzz .github; ls -d benches crates/*/benches",
+     "note": "5 hits, none a benchmark (IP-range comments and the phrase 'exit criterion'); no benches directory exists. No benchmark, load test or latency budget is present."
+    }
+   ],
+   "assessment": "Fact: ceilings exist for every dimension asked about, but no expected characteristics are documented or measured. Inference: the worst cases are a 32 MiB file read (download, then a parse on two slots, bytes held while waiting; review finding X2-F02 confirmed) and fan-out discovery tools; lookups are bounded by window sizes.",
+   "target_recommendation": "PROPOSAL: after the classes of Q175 are agreed, add a table per class with input bounds, rows/bytes touched and typical response size, taken from the harness proposed under Q181 rather than estimated.",
+   "decision_owner": "Technical Lead",
+   "validation": "Per-class table generated from the measurement harness over fixtures and checked against the enforced limits.",
+   "related_questions": [
+    "Q175",
+    "Q177",
+    "Q179",
+    "Q181"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q176-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the workload classes and per-class performance objectives for the MCP servers",
+     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Related to #83 (M21 exit criteria: latency per tool asserted against stated budgets) which does not yet define the budgets.",
+     "acceptance": "A repository document states, per workload class (lookup, catalogue search, row query, file read, INS observation read, fan-out discovery), the input bounds, expected response size and a latency objective (cold and warm) with a named owner, and #83 links to it."
+    },
+    {
+     "gap_id": "G-Q176-2",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add a repeatable in-process performance harness: per-tool latency, response bytes and transport comparison against recorded fixtures",
+     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks) and #83 (latency per tool measured and asserted).",
+     "acceptance": "A command in CI or documented scripts prints, per tool and per transport, latency percentiles, response bytes and peak memory over fixtures with no live portal, and results are stored with a date and commit."
+    }
+   ],
+   "no_issue_reason": null,
+   "csv_summary": {
+    "current_state_summary": "Hard per-call bounds exist (windows, 1 MiB response, 32 MiB download, parser limits); typical input, scan and response figures are not documented or measured.",
+    "assessment": "Limits show worst cases but not expected behaviour; the heavy cases are file reads and fan-out tools.",
+    "target_recommendation": "Write per-class characteristics from measured fixture runs."
+   }
+  },
+  {
+   "question_id": "Q177",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "INSUFFICIENT",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No expected operation mix is stated and no usage data is collected, so it cannot be established; nothing exists to implement (not implemented). Insufficient evidence; resolving needs the product owner's usage assumptions.",
+   "current_state": "No repository document gives proportions of lightweight, medium or expensive operations. Telemetry is in-process only: per-tool call counts and latency buckets (10, 50, 250, 1,000, 5,000, 30,000 ms) with no caller identity and no persistence (`crates/tn-observability/src/metrics.rs:31-137`, `docs/04-ops-reference/OBSERVABILITY.md:80-116`), so real usage cannot be reconstructed from past runs. The servers are unpublished (first release not yet executed, #55), so no field usage exists. The classification of a call as light or heavy can be inferred from code (cache hit and window reads are light; cold file read and fan-out are heavy) but proportions are not established.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/metrics.rs:31-137",
+     "note": "In-process per-tool counters and latency buckets, nothing persisted."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/OBSERVABILITY.md:80-116",
+     "note": "Describes the process-wide metrics and bucket boundaries."
+    },
+    {
+     "type": "issue",
+     "ref": "#55",
+     "note": "First release has not executed, so there is no published usage."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"benchmark|criterion|load test\" --include=*.rs --include=Cargo.toml --include=*.yml crates servers tests/conformance fuzz .github; ls -d benches crates/*/benches",
+     "note": "5 hits, none a benchmark (IP-range comments and the phrase 'exit criterion'); no benches directory exists. No benchmark, load test or latency budget is present."
+    }
+   ],
+   "assessment": "Not established. Any proportion offered would be invented. The audit environment cannot reach the portals so no representative session could be run.",
+   "target_recommendation": "PROPOSAL: state a usage hypothesis as an explicit assumption (for example a typical assistant session as a short search-then-read sequence) and revisit it once an opt-in evaluation harness (#83) records tool sequences; do not publish numbers until measured.",
+   "decision_owner": "Product Owner",
+   "validation": "Usage hypothesis document, then compare with opt-in evaluation-harness traces.",
+   "related_questions": [
+    "Q175",
+    "Q176",
+    "Q178"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q177-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the workload classes and per-class performance objectives for the MCP servers",
+     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Related to #83 (M21 exit criteria: latency per tool asserted against stated budgets) which does not yet define the budgets.",
+     "acceptance": "A repository document states, per workload class (lookup, catalogue search, row query, file read, INS observation read, fan-out discovery), the input bounds, expected response size and a latency objective (cold and warm) with a named owner, and #83 links to it."
+    }
+   ],
+   "no_issue_reason": null,
+   "csv_summary": {
+    "current_state_summary": "No operation mix is documented and no usage telemetry survives a process; the product is unreleased.",
+    "assessment": "Proportions cannot be stated without invention; the mix is an open product assumption.",
+    "target_recommendation": "Write the mix as an explicit assumption and replace it with measured traces."
+   }
+  },
+  {
+   "question_id": "Q178",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No latency targets are written anywhere (undecided, not implemented); verified by absence searches.",
+   "current_state": "There are timeouts, not targets: outbound connect 10 s and request 60 s (INS 180 s), tool deadline 600 s (`crates/tn-mcp-common/src/instrument.rs:139`), `search` budget 20 s and `list_portals` wait 3 s (`crates/tn-ckan-server/src/server.rs:1469-1477`). A first-response test demands `tools/list` within 5 s while every portal is blackholed (`servers/tn-opendata-mcp/tests/first_response.rs::first_response_does_not_wait_for_the_portal_probe`, passed in the baseline run). The only latency numbers in the repository describe portals, not this system: baseline p50/p95 of 178/336 ms (agridata) and 173/180 ms (transport) on 2026-08-15 (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:519-535`, `fixtures/portals/characterisation-2026-08-15.json:15-24`). `docs/MCP-Server-Engineering-Handbook.md:245-262` offers a generic performance checklist without numbers. No per-class target, SLO or budget exists.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:139",
+     "note": "600 s tool deadline; a backstop, not a target."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:1469-1477",
+     "note": "3 s list_portals wait and 20 s search budget."
+    },
+    {
+     "type": "test",
+     "ref": "servers/tn-opendata-mcp/tests/first_response.rs::first_response_does_not_wait_for_the_portal_probe",
+     "note": "The real binary answers tools/list within 5 s while portals never answer."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/KNOWN-LIMITATIONS.md:519-535",
+     "note": "Portal latency characterisation, not system latency."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"latency (target|budget|objective)|SLO|p95\" docs Claude.md CONTRIBUTING.md README.md --include=*.md (excluding archive)",
+     "note": "Hits describe observed portal figures or generic handbook text; no target for this system."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TESTING-STRATEGY.md:10-22",
+     "note": "States that load is not tested 'on purpose' because there is no deployment to size against; bounds are enforced rather than measured."
+    }
+   ],
+   "assessment": "Fact: no target exists. Inference: because worst-case latency is not bounded by retries (X2-F03: up to about 5 minutes per CKAN request and 15 minutes for INS in arithmetic from constants, versus a 600 s deadline), a target cannot be met under degradation today. Differentiating lookups from analytical and multi-dataset operations is a product decision; stated client timeouts (about 60 s default in some SDKs, see `docs/01-program/COMPATIBILITY.md:225-243`) are a constraint to design against.",
+   "target_recommendation": "PROPOSAL (unapproved): set separate targets for cache-hit or small lookups, cold catalogue calls, cold file reads and fan-out tools, each stated for warm and cold, plus a maximum worst-case bound under degradation that sits below common client timeouts or relies on progress notifications. Owner approves numbers only after measurements exist.",
+   "decision_owner": "Product Owner",
+   "validation": "Targets written, then asserted in the harness; degraded-portal test shows worst case within the bound.",
+   "related_questions": [
+    "Q175",
+    "Q179",
+    "Q180",
+    "Q177"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q178-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the workload classes and per-class performance objectives for the MCP servers",
+     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Related to #83 (M21 exit criteria: latency per tool asserted against stated budgets) which does not yet define the budgets.",
+     "acceptance": "A repository document states, per workload class (lookup, catalogue search, row query, file read, INS observation read, fan-out discovery), the input bounds, expected response size and a latency objective (cold and warm) with a named owner, and #83 links to it."
+    },
+    {
+     "gap_id": "G-Q178-3",
+     "type": "Bug",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Bound a tool call's worst-case latency with an overall retry budget",
+     "summary": "send_with_retry has no overall time bound; five attempts of 60 s (CKAN) or 180 s (INS) exceed client timeouts and, for INS, the 600 s deadline (review finding X2-F03, CONFIRMED; crates/tn-http/src/client.rs:417-470). Also a stale cached value is served only after the refresh fails (X2-F04).",
+     "acceptance": "A test with a scripted portal that never answers shows a call finishing or failing within a documented overall bound, for CKAN and INS hosts, and a stale value is returned within that bound when one exists."
+    }
+   ],
+   "no_issue_reason": null,
+   "csv_summary": {
+    "current_state_summary": "No latency target, SLO or budget exists; only timeouts, a 5 s first-response test and portal-side measurements.",
+    "assessment": "Targets cannot be met or checked today; worst-case retry time exceeds client timeouts.",
+    "target_recommendation": "Define per-class cold/warm targets after measurement and bound worst-case latency."
+   }
+  },
+  {
+   "question_id": "Q179",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No latency budget division is documented (undecided). Several stages are structurally bounded (partial); verified by tracing the call path; no per-stage measurement exists.",
+   "current_state": "The call path is: remote edge checks and rate limit, rmcp parse, `dispatch` argument checks, handler, outbound HTTP with retry and per-host rate limiting, parse on the blocking pool, sanitising, envelope build, a response-size check by serialisation, then rmcp serialisation and write (`crates/tn-mcp-common/src/instrument.rs:196-215`, `:688-738`; `crates/tn-mcp-remote/src/serve.rs:455-482`). There is no query planner: handlers translate arguments to CKAN or INS requests directly. Stage time budgets exist only for outbound waits and parse (30 s slot wait, 30 s run, `crates/tn-mcp-common/src/blocking.rs:40-56`). Metrics record total per-tool time in buckets, not per stage (`crates/tn-observability/src/metrics.rs:31-137`). Review finding X2-F07 (CONFIRMED) notes JSON bodies up to 32 MiB are deserialised on the async worker (`crates/tn-http/src/client.rs:304-311`). Division of a budget among stages: not established.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:196-215",
+     "note": "Argument checks before the handler runs."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:688-738",
+     "note": "Post-handler response-size check."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/blocking.rs:40-56",
+     "note": "The only stage budgets: parse slot wait and run."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-http/src/client.rs:304-311",
+     "note": "JSON decode inline on the async worker."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/metrics.rs:31-137",
+     "note": "Metrics per tool total, not per stage."
+    }
+   ],
+   "assessment": "Inference: for portal-backed calls the upstream round trip and retry waits dominate by construction (the code does no local planning or computation beyond parsing), but this has not been measured; portal baselines are 170-340 ms p95 on two portals (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:519-535`), and the national catalogue showed a stall at concurrency 24 with p50 15 s on 2026-08-15, noted open.",
+   "target_recommendation": "PROPOSAL: add per-stage timing to the existing tracing spans (edge, argument checks, upstream wait, parse, serialisation) and derive the budget from measured data; fix X2-F01/F03 first since they move upstream-wait. Owner: Technical Lead for the instrumentation; Product Owner for the targets.",
+   "decision_owner": "Technical Lead",
+   "validation": "A trace or metric per stage on fixtures; a budget table checked by the harness.",
+   "related_questions": [
+    "Q178",
+    "Q185",
+    "Q176"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q179-2",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add a repeatable in-process performance harness: per-tool latency, response bytes and transport comparison against recorded fixtures",
+     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks) and #83 (latency per tool measured and asserted).",
+     "acceptance": "A command in CI or documented scripts prints, per tool and per transport, latency percentiles, response bytes and peak memory over fixtures with no live portal, and results are stored with a date and commit."
+    }
+   ],
+   "no_issue_reason": null,
+   "csv_summary": {
+    "current_state_summary": "There is no planner and no per-stage budget; the path is edge, dispatch, upstream fetch and parse, sanitise, envelope, serialise, with only parse waits bounded.",
+    "assessment": "Upstream time likely dominates but it is unmeasured; stage timing is absent.",
+    "target_recommendation": "Add per-stage timing, then split the budget from data."
+   }
+  },
+  {
+   "question_id": "Q180",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No objectives for cold, repeated, warm or first-time access are stated (undecided). Mechanisms that make repeated access cheaper exist for some paths only (partial); verified by tracing the cache code.",
+   "current_state": "Differences between access types come from caches, not objectives. Parsed spreadsheets, INS catalogue and dimension elements, Interior listing and pages, and Environment workbooks are cached with freshness plus stale grace (for example 24 h plus 24 h and 64 entries or 256 MiB for CKAN files, `crates/tn-cache/src/policy.rs:146-183`, `crates/tn-ckan-server/src/rows.rs:419-431`); concurrent callers of one key share one fetch. Not cached: CKAN metadata, DataStore rows, PDFs, INS observations, fan-out discovery results (current-state description; `crates/tn-ckan-server/src/climate.rs:530-539`). A repeated file read still starts with an uncached `resource_show` before the cache is consulted (`crates/tn-ckan-server/src/rows.rs:398`, `:462-470`; review finding X2-F01, CONFIRMED). A stale value is served only after the refresh has failed, so a degraded portal makes every post-TTL read wait the full retry window (`crates/tn-cache/src/cache.rs:540-650`; X2-F04, CONFIRMED). First-time access to a dataset has no warm-up: nothing is ingested ahead of a request; the only start-up work is a capability probe per portal, and the server answers `tools/list` before any portal answers (`servers/tn-opendata-mcp/tests/first_response.rs::first_response_does_not_wait_for_the_portal_probe`). Warm sessions: HTTP mode is stateless, so there is no session warmth; the caches are process-wide. Cold versus warm timing: not measured.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-cache/src/policy.rs:146-183",
+     "note": "Freshness and grace policies per cache."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/rows.rs:398",
+     "note": "resource_show awaited before the cache lookup."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/rows.rs:462-470",
+     "note": "Cache get_or_refresh with download plus parse inside the refresh."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-cache/src/cache.rs:540-650",
+     "note": "Stale is served only after refresh failure."
+    },
+    {
+     "type": "test",
+     "ref": "servers/tn-opendata-mcp/tests/first_response.rs::first_response_does_not_wait_for_the_portal_probe",
+     "note": "Start-up does not block on portals."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/cache_freshness.rs",
+     "note": "Freshness and stale behaviour are covered by the conformance suite (file-level cite; passed in baseline run)."
+    }
+   ],
+   "assessment": "Fact: warm and cold paths differ structurally but there is no objective, and a 'repeated request' for a file still costs one upstream call, so it is not a pure warm path. Cold file reads can reach minutes (download up to 32 MiB, retried, then parse). Inference: objectives that distinguish cold from warm only make sense after the two defects above are addressed.",
+   "target_recommendation": "PROPOSAL: define cold and warm objectives per class (see Q178); fix the metadata-before-cache ordering and add a fresh-while-stale policy (serve stale within grace and refresh in the background) as options for the Technical Lead; trade-off is staleness versus latency, which affects the freshness promise to users (Data Steward input).",
+   "decision_owner": "Technical Lead",
+   "validation": "Harness runs the same call cold then warm and reports both; a test shows a warm repeat makes no upstream call when the cache is fresh.",
+   "related_questions": [
+    "Q178",
+    "Q182",
+    "Q079"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q180-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the workload classes and per-class performance objectives for the MCP servers",
+     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Related to #83 (M21 exit criteria: latency per tool asserted against stated budgets) which does not yet define the budgets.",
+     "acceptance": "A repository document states, per workload class (lookup, catalogue search, row query, file read, INS observation read, fan-out discovery), the input bounds, expected response size and a latency objective (cold and warm) with a named owner, and #83 links to it."
+    },
+    {
+     "gap_id": "G-Q180-3",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Make a cached file read independent of an uncached resource_show and serve stale-while-refreshing",
+     "summary": "read_tabular and read_pdf call resource_show before the cache lookup (X2-F01) and a stale entry is served only after the refresh fails (X2-F04), so repeated and degraded-portal reads pay full upstream latency. Fix needs a decision on staleness limits.",
+     "acceptance": "A conformance test with a scripted portal shows a repeat read inside the freshness window issues no upstream request, and a stale-in-grace read returns within a stated bound while a refresh runs."
+    }
+   ],
+   "no_issue_reason": null,
+   "csv_summary": {
+    "current_state_summary": "Caches make repeats cheaper for files, INS dictionaries and crawled pages, but a repeat file read still does an uncached resource_show and stale values wait for failed refreshes; no objectives exist.",
+    "assessment": "Warm paths are only partly warm; cold-versus-warm timing is unmeasured and no target is set.",
+    "target_recommendation": "Set cold and warm objectives and fix the cache ordering defects first."
+   }
+  },
+  {
+   "question_id": "Q181",
+   "decision_status": "DECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "The decision not to load-test is documented (decided) but it is the decision, not a transport comparison; no measurement exists (not implemented); absence verified by search.",
+   "current_state": "Two transports are supported: standard input and output, and Streamable HTTP in stateless mode with plain JSON responses; the older HTTP+SSE transport is a closed decision not to implement (`crates/tn-mcp-remote/src/serve.rs:185-210`, `docs/01-program/TRANSPORTS.md:33-37`). No document or test reports latency, throughput, connection reuse or resource overhead for either. `docs/01-program/TESTING-STRATEGY.md:10-22` states load is not tested on purpose. Tests prove function over HTTP (`tests/conformance/tests/remote_lifecycle.rs::a_modern_client_discovers_and_calls_over_http`, `::an_initializing_client_still_calls_over_http`, both passed in the baseline run) and the edge's limits (`crates/tn-mcp-remote/tests/edge.rs`), not speed. Remote edge limits: one global token bucket (default 10 rps, burst 20), 512 connections, 4 MiB body (`crates/tn-mcp-remote/src/serve.rs:215-226`, `crates/tn-mcp-remote/src/config.rs:210`). Outbound connection reuse is whatever reqwest does by default; no pool or HTTP/2 setting is made (grep in `crates/tn-http/src` finds only the client builders at `client.rs:948` and `tls.rs:540`). Observed differences: none.",
+   "evidence": [
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/remote_lifecycle.rs::a_modern_client_discovers_and_calls_over_http",
+     "note": "Function over HTTP for a 2026-07-28 client."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/remote_lifecycle.rs::an_initializing_client_still_calls_over_http",
+     "note": "Function over HTTP for an initializing client."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:185-210",
+     "note": "Stateless Streamable HTTP configuration."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/config.rs:210",
+     "note": "512-connection cap."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -n \"pool_\\|http2\\|tcp_keepalive\" crates/tn-http/src/*.rs",
+     "note": "No pool or keepalive tuning; defaults only."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TESTING-STRATEGY.md:10-22",
+     "note": "States that load is not tested 'on purpose' because there is no deployment to size against; bounds are enforced rather than measured."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"benchmark|criterion|load test\" --include=*.rs --include=Cargo.toml --include=*.yml crates servers tests/conformance fuzz .github; ls -d benches crates/*/benches",
+     "note": "5 hits, none a benchmark (IP-range comments and the phrase 'exit criterion'); no benches directory exists. No benchmark, load test or latency budget is present."
+    }
+   ],
+   "assessment": "The only transport measurements in the repository are of upstream portals. Review finding X2-F08 (CONFIRMED): TESTING-STRATEGY justifies not load-testing by citing 'per-client RPS and burst caps in remote mode', but the edge limiter is one global bucket per listener, so that sentence is wrong (`crates/tn-mcp-remote/src/serve.rs:222-225`, `:467`). Inference: stdio avoids HTTP overhead and the edge; HTTP adds auth, rate limit and JSON framing, but the size of that is unknown. Infrastructure sizing is out of scope; only the application-level overhead is in question here.",
+   "target_recommendation": "PROPOSAL: build the harness described in the gap (stdio and HTTP, same fixtures, representative call sequences) and report latency, throughput, memory and connection counts; correct the TESTING-STRATEGY wording. Keep the 'no load test without a deployment target' decision for throughput claims, but allow relative comparisons.",
+   "decision_owner": "Technical Lead",
+   "validation": "Harness output for both transports on one commit; TESTING-STRATEGY text matches the code.",
+   "related_questions": [
+    "Q182",
+    "Q183",
+    "Q185",
+    "Q186",
+    "Q062"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q181-2",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add a repeatable in-process performance harness: per-tool latency, response bytes and transport comparison against recorded fixtures",
+     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks) and #83 (latency per tool measured and asserted).",
+     "acceptance": "A command in CI or documented scripts prints, per tool and per transport, latency percentiles, response bytes and peak memory over fixtures with no live portal, and results are stored with a date and commit."
+    },
+    {
+     "gap_id": "G-Q181-3",
+     "type": "Documentation",
+     "priority": "P3",
+     "owner_role": "Technical Lead",
+     "title": "Correct TESTING-STRATEGY: remote mode has one global rate bucket, not per-client caps",
+     "summary": "docs/01-program/TESTING-STRATEGY.md:10-22 cites per-client RPS and burst caps; the edge uses a single global limiter counted per HTTP request (review finding X2-F08, CONFIRMED). Per-client limits are tracked with the OAuth/multi-tenant discussion (#57).",
+     "acceptance": "The document describes the global limiter accurately and a docs check or review confirms no other file claims per-client caps."
+    }
+   ],
+   "no_issue_reason": null,
+   "csv_summary": {
+    "current_state_summary": "Stdio and stateless Streamable HTTP are supported and tested for function; no transport latency, throughput, connection-reuse or overhead measurement exists.",
+    "assessment": "Transport trade-offs are unmeasured, and the load-test rationale cites per-client caps that do not exist.",
+    "target_recommendation": "Add a fixture-based two-transport harness and correct the doc."
+   }
+  },
+  {
+   "question_id": "Q182",
+   "decision_status": "DECIDED",
+   "implementation_status": "IMPLEMENTED",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "Stateless processing is stated as a rule in the transport and compatibility documents (decided) and sessions are switched off in code (implemented); calls over HTTP pass in the conformance suite (test verified for behaviour, not for cost).",
+   "current_state": "Over HTTP, sessions are off: `legacy_session_mode = false` and plain JSON responses (`crates/tn-mcp-remote/src/serve.rs:185-210`). `docs/01-program/TRANSPORTS.md:78-92` lists 'No transport-bound state' as a surviving principle and `docs/01-program/COMPATIBILITY.md:41-44` states the 2026-07-28 revision is stateless with no `initialize`. With sessions off (inference from the configuration), a stateless server cannot tie `notifications/cancelled` to a call, so such a notification is answered 202 and ignored, and cancellation relies on closing the connection (`docs/01-program/COMPATIBILITY.md:244-250`). `StreamableHttpService` is still given a `LocalSessionManager` object (`serve.rs:206`), which holds no sessions with legacy mode off (inference from the configuration, not exercised). Server state that persists across requests is process-wide: caches, registry health, metrics. Costs of session context were not measured; none is maintained.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:185-210",
+     "note": "Sessions off, JSON responses."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TRANSPORTS.md:78-92",
+     "note": "Principle: no transport-bound state."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:41-44",
+     "note": "2026-07-28 is stateless; older clients initialize."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/remote_lifecycle.rs::a_modern_client_discovers_and_calls_over_http",
+     "note": "Stateless discover-and-call works over HTTP."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/remote_lifecycle.rs::an_initializing_client_still_calls_over_http",
+     "note": "Older clients still work."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:244-250",
+     "note": "Cancellation consequence of statelessness."
+    }
+   ],
+   "assessment": "Trade-off visible in the repository: stateless operation costs a repeated capability exchange for clients that initialize on every connection (mitigated for modern clients by `server/discover` caching hints, see Q183) and loses cancel-by-notification and server-to-client notifications over HTTP; it gains any-instance routing and no per-session memory. The size of either effect is unmeasured. Multi-step analytical workflows carry no server context, so the model re-sends parameters each call.",
+   "target_recommendation": "No change proposed because the decision is documented, consistent across code and docs, and tests pass. Revisit only if a feature needs server-side session state (for example long-running tasks, see Q186); the cost comparison belongs to the harness of Q181.",
+   "decision_owner": "Technical Lead",
+   "validation": "Remote lifecycle conformance tests stay green; a harness comparison would quantify the cost.",
+   "related_questions": [
+    "Q181",
+    "Q183",
+    "Q186",
+    "Q065"
+   ],
+   "external_sources": [],
+   "gaps": [],
+   "no_issue_reason": "The decision is documented and implemented and tested; a quantitative session-versus-stateless cost comparison is covered by the harness gap under Q181, not a separate defect.",
+   "csv_summary": {
+    "current_state_summary": "HTTP mode is stateless by documented rule and configuration (sessions off); caches are process-wide; cancellation by notification is not supported over HTTP.",
+    "assessment": "Consistent with the spec direction; the per-request cost of statelessness is unmeasured.",
+    "target_recommendation": "Keep stateless; revisit only if long-running tasks need session state."
+   }
+  },
+  {
+   "question_id": "Q183",
+   "decision_status": "DECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "Cache hints on discovery are set as a documented rule (decided); they reach only 2026-07-28 clients and no overhead was measured (partial); verified by code and passing tests, overhead not established.",
+   "current_state": "Discovery payloads are `tools/list` and `server/discover`, both compiled-in and identical for every caller, marked `ttlMs: 300000` and `cacheScope: public` (`crates/tn-mcp-common/src/surface.rs:53-88`; `docs/01-program/COMPATIBILITY.md:55-70`; tests `a_modern_client_is_told_the_surface_is_cacheable` and `surface::tests::a_tool_list_is_complete_and_public_for_five_minutes`, both passed). Clients on revisions before 2026-07-28 receive neither field, so such clients may repeat the handshake and list on each connection; whether real clients do so was not observed. A stateless HTTP server answers each `initialize` or `discover` independently. Payload size is bounded by a test: tools/list may not exceed 61,000 bytes for `tn-opendata-mcp`, 15,000 for INS, 7,000 for Environment, 13,000 for Interior; a comment records the bundled server at 60,313 bytes on 2026-12-11 (`tests/conformance/tests/protocol.rs:570-603`, test `every_tool_list_fits_its_budget` passed). Latency of the exchange: not measured. Real client workflows: not observed (no client traces in the repository).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/surface.rs:53-88",
+     "note": "tool_list and discovery carry ttl 300000 and public scope."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/protocol.rs::every_tool_list_fits_its_budget",
+     "note": "Tool list size is capped per server."
+    },
+    {
+     "type": "code",
+     "ref": "tests/conformance/tests/protocol.rs:570-586",
+     "note": "The byte budgets and the recorded 60,313-byte size."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/client_simulation.rs::a_modern_client_is_told_the_surface_is_cacheable",
+     "note": "Cache hints present at 2026-07-28 and absent before."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:55-70",
+     "note": "Rationale for five minutes."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"latency|elapsed|Instant\" tests/conformance/tests/client_simulation.rs tests/conformance/tests/protocol.rs",
+     "note": "No timing of the handshake or list; only size is checked."
+    }
+   ],
+   "assessment": "The largest repeat payload is the bundled server's tool list (about 60 KB compact JSON, per the test comment), which a client that forwards definitions to a model pays for in tokens as well as bytes; the INS, Environment and Interior lists are 15 KB or less by budget. Review the ordering: lists are sorted so client caches stay valid (`protocol.rs` sorted-list test near line 323). The headroom of the bundled server under its budget is small (about 700 bytes if the comment still holds; not re-measured).",
+   "target_recommendation": "PROPOSAL: measure handshake time and bytes per revision in the harness (Q181); decide whether to ship smaller default surfaces (the single-portal binaries already exist) rather than raising the budget for the bundle.",
+   "decision_owner": "Technical Lead",
+   "validation": "Harness prints handshake and list latency and bytes for each protocol revision; budget test stays.",
+   "related_questions": [
+    "Q181",
+    "Q182",
+    "Q184",
+    "Q185"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q183-2",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add a repeatable in-process performance harness: per-tool latency, response bytes and transport comparison against recorded fixtures",
+     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks) and #83 (latency per tool measured and asserted).",
+     "acceptance": "A command in CI or documented scripts prints, per tool and per transport, latency percentiles, response bytes and peak memory over fixtures with no live portal, and results are stored with a date and commit."
+    }
+   ],
+   "no_issue_reason": null,
+   "csv_summary": {
+    "current_state_summary": "Discovery is static, sorted and cacheable for five minutes for modern clients; the bundled tool list is about 60 KB under a 61,000-byte test cap; handshake latency is unmeasured.",
+    "assessment": "Mitigations exist for modern clients only; older clients get no hints, and real-client overhead is unknown.",
+    "target_recommendation": "Measure handshake cost per revision and keep the size budget."
+   }
+  },
+  {
+   "question_id": "Q184",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "How to balance static, dynamic and contextual discovery as the catalogue grows is not decided; only static discovery with a size budget exists (partial); the budget and cache hints are test verified.",
+   "current_state": "Discovery is entirely static: tools are compiled in, `tools/list` is one complete page with no cursor, and no server declares `listChanged` (`crates/tn-mcp-common/src/surface.rs:53-88`, `crates/tn-mcp-common/src/identity.rs:96`). There is no dynamic or per-caller discovery (no tool differs by caller, current-state description) and no search-based tool loading. Growth is controlled by a per-server size cap on the list (`tests/conformance/tests/protocol.rs:570-603`, test `every_tool_list_fits_its_budget`) and by splitting into eight servers so a client can connect only to the portals it needs (`servers/` directory). The data side has its own discovery mechanisms (a `list_portals` tool, `search`, theme and organisation listings), which are tool calls rather than capability discovery. The bundled `tn-opendata-mcp` is the largest at 20 tools and sits close to its cap.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/surface.rs:53-88",
+     "note": "Single complete page, cached for five minutes."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/identity.rs:96",
+     "note": "Only the tools capability is declared, no listChanged."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/protocol.rs::every_tool_list_fits_its_budget",
+     "note": "Size cap per server."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:354-1206",
+     "note": "20 tools on the bundled server."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/MCP-Server-Engineering-Handbook.md:245-262",
+     "note": "Handbook advises limiting tools per surface and deferred loading; not a project decision."
+    }
+   ],
+   "assessment": "The handbook text is advice, not a decision of this project. With a static list and a test cap, growth forces a visible decision at the cap; there is no policy for what to do then (split a server, paginate, defer, or add tool search). Pagination is permitted by the protocol but not used.",
+   "target_recommendation": "PROPOSAL: record a growth policy: keep static lists per focused server, split before raising a cap, and treat tool-search or deferred loading as an option only if a client population needing it is evidenced. Owner decides trade-off between one bundled server and focused binaries.",
+   "decision_owner": "Technical Lead",
+   "validation": "A written policy plus the existing budget test referencing it.",
+   "related_questions": [
+    "Q183",
+    "Q175",
+    "Q181"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q184-1",
+     "type": "Decision",
+     "priority": "P3",
+     "owner_role": "Technical Lead",
+     "title": "Decide the tool-catalogue growth policy (split, paginate, defer or search) before the size cap is hit again",
+     "summary": "The bundled server's tools/list was 60,313 bytes against a 61,000-byte test cap on 2026-12-11 (comment in tests/conformance/tests/protocol.rs:570-586); the cap was already raised once. No document says what happens at the next addition.",
+     "acceptance": "A document states the policy and the budget test comment links to it."
+    }
+   ],
+   "no_issue_reason": null,
+   "csv_summary": {
+    "current_state_summary": "Discovery is static, one page, size-capped by a test; no dynamic, contextual or paged discovery and no growth policy exist.",
+    "assessment": "The bundle is near its cap; the next tool forces an undocumented choice.",
+    "target_recommendation": "Write a catalogue-growth policy; prefer splitting servers over raising the cap."
+   }
+  },
+  {
+   "question_id": "Q185",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "No stage-level overhead is measured or targeted (undecided); the stages exist and one is bounded (partial); verified by code reading, not by timing.",
+   "current_state": "Stages: JSON-RPC framing and parsing are done by rmcp (a dependency; not modified by this project); `dispatch` then checks argument names against the tool's schema, clamps counts and refuses out-of-range numbers (`crates/tn-mcp-common/src/instrument.rs:196-215`, `:486-551`); handlers deserialise portal JSON (`crates/tn-http/src/client.rs:304-311`); results are sanitised and wrapped in an envelope; the response is serialised once by `serialized_len` through a counting sink that stops at the 1 MiB ceiling, then serialised again by rmcp for the wire (`crates/tn-mcp-common/src/instrument.rs:688-738`, `:756-790`), and the structured content is mirrored as text, so a result is held in more than one form. None of these stages is timed or benchmarked (no benches; CODE-28 in `docs/07-reference/AUDIT-2026-11-27.md:1772` records this and an unnecessary input copy in `crates/tn-tabular/src/parse.rs`, review finding X2-F02). A JSON body up to 32 MiB is decoded on the async worker (X2-F07, CONFIRMED, with the stall stated as inference by the reviewer). Which stages merit optimisation: not established.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:196-215",
+     "note": "Argument policing before the call."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:756-790",
+     "note": "Counting serialisation used for the size check."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-http/src/client.rs:304-311",
+     "note": "Inline serde_json::from_slice on the async worker."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/07-reference/AUDIT-2026-11-27.md:1772",
+     "note": "CODE-28: no benchmarks, input copy."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/instrumentation.rs",
+     "note": "Behavioural tests for argument refusal, clamping and the response budget; correctness, not cost."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"benchmark|criterion|load test\" --include=*.rs --include=Cargo.toml --include=*.yml crates servers tests/conformance fuzz .github; ls -d benches crates/*/benches",
+     "note": "5 hits, none a benchmark (IP-range comments and the phrase 'exit criterion'); no benches directory exists. No benchmark, load test or latency budget is present."
+    }
+   ],
+   "assessment": "Inference: for small results these stages are negligible next to an upstream round trip; for results near 1 MiB and for large file parses the double serialisation, text mirror and parse copy matter. Neither claim is measured. Priority candidates by reasoning: parse-copy and inline decode of large bodies.",
+   "target_recommendation": "PROPOSAL: benchmark the five stages on fixture sizes (small, 100 KB, near 1 MiB) as part of the harness and only then optimise; CODE-28 already proposes benches for tn_tabular::parse and the sanitiser.",
+   "decision_owner": "Technical Lead",
+   "validation": "Criterion or divan benches for parse, sanitise and serialise report throughput; flamegraph on a 1 MiB result.",
+   "related_questions": [
+    "Q179",
+    "Q181",
+    "Q183"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q185-2",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add a repeatable in-process performance harness: per-tool latency, response bytes and transport comparison against recorded fixtures",
+     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks) and #83 (latency per tool measured and asserted).",
+     "acceptance": "A command in CI or documented scripts prints, per tool and per transport, latency percentiles, response bytes and peak memory over fixtures with no live portal, and results are stored with a date and commit."
+    }
+   ],
+   "no_issue_reason": null,
+   "csv_summary": {
+    "current_state_summary": "rmcp does JSON-RPC parsing; dispatch polices arguments; results are serialised once to count bytes and again for the wire; no stage is benchmarked.",
+    "assessment": "Overheads are plausible only for large results; nothing is measured, so no optimisation is justified yet.",
+    "target_recommendation": "Benchmark the stages on fixtures before optimising."
+   }
+  },
+  {
+   "question_id": "Q186",
+   "decision_status": "DECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "Progress notifications and cancellation are documented as the long-call design (decided) and work in tests (test verified); streaming of partial results and the task pattern are not implemented (partial); effects on latency, memory and payload were not measured.",
+   "current_state": "A call with `_meta.progressToken` receives `notifications/progress` every 5 s with a phase message, none if it answers sooner (`crates/tn-mcp-common/src/progress.rs:42-46`, `docs/01-program/COMPATIBILITY.md:225-243`; test `a_long_call_reports_progress_before_its_result`, passed). Over HTTP, responses are plain JSON, with rmcp falling back to an event stream when a notification precedes the result (comment at `crates/tn-mcp-remote/src/serve.rs:185-210`; behaviour of that fallback not exercised by this audit). Results are never streamed in parts: a tool returns one complete result of up to 1 MiB or is refused (`crates/tn-mcp-common/src/instrument.rs:688-738`); paging is by `limit`/`offset`. The task (`CallToolResponse::Task`) and input-required variants are not used by any server (`instrument.rs:701`). A call runs up to a 600 s deadline (`instrument.rs:139`). The progress write is awaited inside the select arm, so while it is written the call, deadline and cancellation are not polled (`instrument.rs:262-275`). Latency, memory and payload effects: progress adds about 120 small messages over a 10-minute call by the code's own comment; client-perceived responsiveness was not measured, only that clients which reset timeouts on progress can wait (`COMPATIBILITY.md:238-243`, documented, not observed).",
+   "evidence": [
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/instrumentation.rs::a_long_call_reports_progress_before_its_result",
+     "note": "At least three progress notifications for a 1.5 s call, same token, in order."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/progress.rs:42-46",
+     "note": "Five second heartbeat constant."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:225-243",
+     "note": "Progress, cancellation and deadline design for long calls."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:262-275",
+     "note": "Progress write awaited in the select arm."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:688-738",
+     "note": "Whole result or refusal; no partial streaming."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"CallToolResponse::Task|InputRequired\" --include=*.rs crates servers",
+     "note": "Only a comment says no server returns these variants (instrument.rs:701)."
+    }
+   ],
+   "assessment": "The design mitigates client timeouts, which a doc entry says caused calls to fail before 2026-12-08 for the TypeScript SDK's 60 s default. The remaining client-perceived cost is that a long file read returns nothing until it ends; a task or partial-result pattern would help but needs session or storage state that the stateless design forgoes. The unpolled progress write is a minor liveness risk (inference: a stuck writer would delay deadline handling).",
+   "target_recommendation": "PROPOSAL: keep progress heartbeats; measure client-perceived time on a slow-file fixture; consider rejecting oversize file reads earlier or adding paging over parse results before adopting tasks; revisit tasks only with evidence from client support.",
+   "decision_owner": "Technical Lead",
+   "validation": "Test shows deadline honoured with a stalled progress writer; harness records time-to-first-notification and total.",
+   "related_questions": [
+    "Q182",
+    "Q181",
+    "Q178"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q186-1",
+     "type": "Validation",
+     "priority": "P3",
+     "owner_role": "Technical Lead",
+     "title": "Measure client-perceived responsiveness of long calls and test a stalled progress writer",
+     "summary": "Progress heartbeats and cancellation are tested for function only. The progress write is awaited without polling the deadline (instrument.rs:262-275), and no measurement shows time-to-first-progress, memory held during a long read, or client behaviour with resetTimeoutOnProgress.",
+     "acceptance": "A conformance test with a blocked notification sink shows the deadline still fires, and the harness reports time-to-first-notification and peak memory for a slow-file fixture."
+    }
+   ],
+   "no_issue_reason": null,
+   "csv_summary": {
+    "current_state_summary": "Five-second progress notifications, cancellation and a 10-minute deadline are implemented and tested; results are whole or refused, and no task or partial-streaming pattern exists.",
+    "assessment": "Progress prevents client timeouts but resource and responsiveness effects are unmeasured; a stalled progress write can delay the deadline.",
+    "target_recommendation": "Keep heartbeats; measure; adopt tasks only on evidence."
+   }
+  }
+ ]
+}

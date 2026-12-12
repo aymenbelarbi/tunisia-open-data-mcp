@@ -59,18 +59,31 @@ INV = ['CODE_VERIFIABLE', 'EXTERNALLY_VERIFIABLE', 'HUMAN_DECISION_REQUIRED', 'N
 problems = []
 def problem(msg):
     if msg not in problems: problems.append(msg)
+def delink(x):
+    """Inputs are written by agents and must not carry hand-written Markdown links: a relative target would resolve
+    against the wrong folder. Keep the label (as code when it is a path); keep links to external addresses."""
+    if isinstance(x, str):
+        def rep(m):
+            label, target = m.group(1), m.group(2)
+            if target.startswith(('http://', 'https://')): return m.group(0)
+            if '`' in label: return label
+            return f'`{label}`' if re.search(r'[/.]', label) and ' ' not in label else label
+        return re.sub(r'\[([^\]\n]+)\]\(([^)\s]+)\)', rep, x)
+    if isinstance(x, list): return [delink(v) for v in x]
+    if isinstance(x, dict): return {k: delink(v) for k, v in x.items()}
+    return x
 def load_json(path, default=None):
     p = os.path.join(A, path)
     if not os.path.isfile(p):
         problem(f'missing input: {path}'); return default
-    try: return json.load(open(p, encoding='utf-8'))
+    try: return delink(json.load(open(p, encoding='utf-8')))
     except Exception as e:
         problem(f'unreadable input: {path}: {e}'); return default
 def read(path):
     p = os.path.join(A, path)
     if not os.path.isfile(p):
         problem(f'missing input: {path}'); return None
-    return open(p, encoding='utf-8').read()
+    return delink(open(p, encoding='utf-8').read())
 
 # ---------------------------------------------------------------- data
 QUESTIONS = json.load(open(os.path.join(A, 'questions.json'), encoding='utf-8'))
@@ -79,7 +92,7 @@ QIDS = [q['question_id'] for q in QUESTIONS]
 RECORDS = {}
 for p in sorted(glob.glob(os.path.join(A, 'answers', 'C*.json'))):
     if p.endswith('.verified.json'): continue
-    try: d = json.load(open(p, encoding='utf-8'))
+    try: d = delink(json.load(open(p, encoding='utf-8')))
     except Exception as e:
         problem(f'unreadable answers file {os.path.basename(p)}: {e}'); continue
     for r in d.get('records', []):
@@ -187,11 +200,41 @@ def cell(s):
     return str(s).replace('|', '\\|').replace('\n', ' ').strip()
 def code(s):
     return '`' + str(s).replace('`', "'") + '`'
+LIST_RE = re.compile(r'^\s*([-*+]|\d+[.)])\s+\S')
+def _outside_code(line, fn):
+    """Apply fn to the parts of a line that are not inside backtick code spans."""
+    parts = re.split(r'(`+[^`]*`+)', line)
+    return ''.join(x if i % 2 else fn(x) for i, x in enumerate(parts))
+def _inside_code(line, fn):
+    parts = re.split(r'(`+[^`]*`+)', line)
+    return ''.join(fn(x) if i % 2 else x for i, x in enumerate(parts))
+def tidy(text):
+    """Make generated and agent-written Markdown render reliably on GitHub: escape pipes inside code spans in
+    table rows, keep headings and lists apart from surrounding text, and bracket bare addresses."""
+    out, fence = [], False
+    for line in text.split('\n'):
+        if re.match(r'^\s*(```|~~~)', line):
+            if not fence and out and out[-1].strip(): out.append('')
+            fence = not fence; out.append(line); continue
+        if fence: out.append(line); continue
+        prev = out[-1] if out else ''
+        if line.lstrip().startswith('|'):
+            line = _inside_code(line, lambda c: re.sub(r'(?<!\\)\|', r'\\|', c))
+        elif re.match(r'^#{1,6}\s', line):
+            if prev.strip(): out.append('')
+        elif LIST_RE.match(line):
+            if prev.strip() and not LIST_RE.match(prev) and not prev.startswith((' ', '\t')): out.append('')
+        elif line.strip() and not line.startswith((' ', '\t')):
+            if re.match(r'^#{1,6}\s', prev): out.append('')
+        line = _outside_code(line, lambda t: re.sub(r'(?<![<(\["\'])\bhttps?://[^\s<>()\[\]|]+[^\s<>()\[\]|.,;:!?\'"]', lambda m: '<' + m.group(0) + '>', t))
+        out.append(line)
+    return '\n'.join(out)
 written = []
 def write(name, text, adr=False):
     d = ADR_OUT if adr else OUT
     os.makedirs(d, exist_ok=True)
     text = re.sub(r'<!-- [A-Z0-9-]+-COMPLETE -->\n?', '', text)
+    text = tidy(text)
     text = re.sub(r'\n{3,}', '\n\n', text).rstrip() + '\n'
     open(os.path.join(d, name), 'w', encoding='utf-8').write(text)
     written.append(os.path.join(os.path.relpath(d, REPO), name))
@@ -205,7 +248,7 @@ def status_table(groups):
     out = []
     for title, key, order in (('Decision status', 'decision_status', DEC), ('Implementation status', 'implementation_status', IMP),
                               ('Evidence status', 'evidence_status', EVI), ('Investigation class', 'investigation_class', INV)):
-        out.append(f'**{title}**\n')
+        out.append(f'{title}:\n')
         out.append('| Scope | Questions | ' + ' | '.join(code(k) for k in order) + ' |')
         out.append('|---|---:|' + '---:|' * len(order))
         for label, recs in groups:
@@ -711,7 +754,7 @@ def passthrough():
         m = re.match(r'# (.*)\n', idx); body = idx[m.end():] if m else idx
         write('README.md', head(m.group(1) if m else 'Architecture decision records') + resolve(body.strip(), 'README.md', adr=True), adr=True)
     for adr, fname in ADR_FILES.items():
-        t = open(os.path.join(A, 'synth', 'adr', fname), encoding='utf-8').read()
+        t = delink(open(os.path.join(A, 'synth', 'adr', fname), encoding='utf-8').read())
         m = re.match(r'# (.*)\n', t); body = t[m.end():] if m else t
         if not re.search(r'\*\*Status[:.]?\*\*[:.]?\s*`?PROPOSED`?|\|\s*Status\s*\|\s*`?PROPOSED`?', t):
             problem(f'{fname}: status is not PROPOSED (no owner has approved any decision record)')

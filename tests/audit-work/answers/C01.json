@@ -1,0 +1,613 @@
+{
+ "records": [
+  {
+   "question_id": "Q001",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document records a decision choosing among the six abstractions; ARCHITECTURE.md describes what was built and says so. The combination described does exist in code and was traced, and its read-only property is also covered by passing tests, but the product-level choice needs the owner.",
+   "current_state": "The product is a family of 8 read-only MCP server binaries (35 distinct tools in the 4 canonical servers) that fetch Tunisian government data from portals at call time and return it in one result envelope, with the source URL, retrieval time and caveats attached ([README.md:1-14](README.md), `crates/tn-mcp-common/src/envelope.rs:302-317`). Three layers are observable. (1) Raw access: dataset search, metadata and resource reading (`search_tunisian_open_data`, `get_dataset_metadata`, `read_tabular_resource`, `read_pdf_resource`). (2) A structured query interface: `query_tabular_dataset` with filters and sort over CKAN DataStore, INS cube and indicator search. (3) A few domain lookups built on top: `find_cultural_sites`, `find_transport_stops` (distance-ordered), `get_climate_observations`, `find_taxi_lines`, `get_administrative_divisions`. The server advertises tools only: no prompts or resources (`crates/tn-mcp-common/src/identity.rs:92-98`). `ARCHITECTURE.md` states the aim as making seven unlike sources 'answer in one shape' and making their differences visible rather than hidden (`docs/01-program/ARCHITECTURE.md:16-23`). The README's own word is 'look things up' and 'the assistant does not invent the numbers' (`README.md:160-167`). No analytical engine, no persistent normalised store and no cross-source join exist in the tool surface.",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "README.md:1-14",
+     "note": "Positions the product as an AI assistant looking things up in government data, read-only, 8 programs and 35 tools."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/ARCHITECTURE.md:16-23",
+     "note": "States the architecture's purpose: one answer shape over unlike sources, with differences visible; the document says it describes what was built, not a proposal."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/identity.rs:92-98",
+     "note": "Server capabilities builder enables tools only."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:302-317",
+     "note": "ResultEnvelope carries data, source, caveats and warnings for every result."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:156-170",
+     "note": "Domain lookups (places) are built on top of raw CKAN rows with a haversine ordering."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/protocol.rs::the_tool_surface_matches_the_golden_record",
+     "note": "Passed in test_all.log: the advertised surface equals the committed golden tool list."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rnE \"enable_(prompts|resources)|#\\[prompt|ListResources\" crates servers --include=*.rs",
+     "note": "No output at the audit commit: no prompts or resources are registered (identity.rs:92-98 enables tools only)."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"persona|target (user|audience)|who (is|are) (this|it) for|primary reader|customer\" README.md docs/01-program docs/00-index CONTRIBUTING.md Claude.md",
+     "note": "No output: no document names a customer, persona, target user or primary reader (run at repo root)."
+    }
+   ],
+   "assessment": "Fact: the implemented abstraction is a thin, provenance-bearing access and lookup layer with a handful of domain shortcuts. Inference: it is best described as 'raw access plus a structured query interface with a few domain-specific lookups'; it is not a normalised data service or an analytical engine, because there is no canonical cross-portal model and no computation beyond distance ordering and series assembly. The ambiguity matters: the roadmap (#67) says 'best Tunisian open-data MCP' and M20 'capability expansion beyond parity' (#82) without saying whether the target is breadth of raw access, normalisation or domain intelligence, so prioritisation has no stated criterion. Risk: README wording ('answer taken from the government's own data') can be read as a normalised-service promise that the code does not make.",
+   "target_recommendation": "PROPOSAL (not an approved decision): record a one-paragraph product definition stating that the product is a provenance-first access and lookup layer over Tunisian open-data portals, with domain lookups added only where a source shape justifies it. Alternatives: (a) grow towards a normalised cross-portal service (higher value, large cost, needs Category 4 and 5 decisions first); (b) stay a pure access layer and drop domain lookups (simplest, loses the differentiating tools). Assumes the owner wants the current read-only, on-demand posture to continue.",
+   "decision_owner": "Product Owner",
+   "validation": "Owner sign-off on a decision record linked from README.md and docs/00-index/DOCS-INDEX.md; a docs check that README's tagline does not contradict the record.",
+   "related_questions": [
+    "Q002",
+    "Q003",
+    "Q004",
+    "Q005",
+    "Q009",
+    "Q016"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q001-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide and record the product definition: value unit, intended users, and in-scope and out-of-scope workflows",
+     "summary": "The repository describes what the servers do (README sections 2 and 6, ARCHITECTURE.md) but records no decision on the product abstraction, the primary consumer, the primary unit of value, or which user workflows are out of scope. #68 asks about audience and languages (item 28) and the aggregated server (item 18) but not the product definition itself; both are unticked. Without it, roadmap items M18-M20 (#80-#82) have no stated criterion for prioritisation.",
+     "acceptance": "A short decision record (for example an ADR under docs/) names the product abstraction, the primary consumer type, the primary value unit and an explicit out-of-scope list, is linked from README.md and docs/00-index/DOCS-INDEX.md, and is referenced from #68 item 28 once ticked."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Read-only family of MCP servers giving on-demand access to portal data, a structured query interface and a few domain lookups, all in one provenance-bearing envelope; tools only.",
+    "assessment": "Implemented abstraction is thin access plus lookups, not a normalised service or analytics engine; no document records the choice, so roadmap prioritisation lacks a criterion.",
+    "target_recommendation": "Proposal: record a product definition as a provenance-first access and lookup layer with justified domain lookups; owner to confirm or choose a broader abstraction."
+   }
+  },
+  {
+   "question_id": "Q002",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Individual boundary decisions are documented per case (read-only, no SQL, no normalisation across interior datasets) but no general boundary between access, normalisation, enrichment, computation and AI interpretation is stated, so the question is undecided and the implementation of a boundary only partial. Behaviour was traced in code.",
+   "current_state": "Access: portal calls through one HTTP client with an allowlist (`docs/01-program/ARCHITECTURE.md:27-39`). Light normalisation exists: tabular column types are inferred by sampling and header confidence is reported (`crates/tn-ckan-server/src/rows.rs:190-200`; `README.md:615-618`), text is sanitised, counts are clamped with a caveat. Source values are otherwise kept: climate units are returned verbatim and not normalised because 'picking one would hide an upstream data error' (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:110-125`); the interior portal's 31 sampled datasets gave 30 distinct column-name sets and 'nothing is normalised across datasets' (`docs/01-program/COMPATIBILITY.md:530-536`). Enrichment and computation are small: haversine distance ordering (`crates/tn-ckan-server/src/places.rs:222-236`), a merged administrative hierarchy that returns both the 264 and 274 delegation totals (`README.md:938`), INS series assembly with mandatory attribution (`crates/tn-ins-client/src/lib.rs:66-70`). AI interpretation: the server performs none. The README says 'Your assistant writes the answer' (`README.md:160-163`), and no MCP sampling or elicitation call exists (command below). SQL compiled from model input is refused by design (`docs/04-ops-reference/ENDPOINT-REFERENCE.md:41-43`).",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "README.md:160-167",
+     "note": "States the division of labour: the program fetches and tidies, the assistant writes the answer."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/KNOWN-LIMITATIONS.md:110-125",
+     "note": "Documented decision not to normalise unit disagreements."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:530-536",
+     "note": "Interior portal: tables returned with portal column names; nothing normalised across datasets."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/ENDPOINT-REFERENCE.md:41-43",
+     "note": "datastore_search_sql excluded by design."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/rows.rs:190-200",
+     "note": "Column type is inferred by sampling: a normalisation-level transformation."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:222-236",
+     "note": "Calculated value: great-circle distance used for ordering and returned as distance_km."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/lib.rs:60-72",
+     "note": "INS invariants: attribution mandatory, upstream text kept and normalised only for display."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/read_only.rs::no_code_in_this_family_calls_datastore_search_sql",
+     "note": "Passed in test_all.log: the SQL surface stays closed."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rnE \"create_message|CreateMessage|sampling|elicit\" crates servers --include=*.rs",
+     "note": "No MCP sampling or elicitation call in crates or servers (only unrelated comments mention 'sampling' of data): no server-side model call exists."
+    }
+   ],
+   "assessment": "Fact: boundaries are implicit in per-tool behaviour. Gap: there is no single rule saying where normalisation stops and enrichment starts, so each new tool re-decides it (the taxi tool refuses to split free text on dashes, README.md:878-880, while other tools infer types). Inference: the practical boundary today is 'tidy and compute only what is mechanically derivable from one portal response, never reconcile or interpret across sources'. Risk: without a written rule, a future tool could blend sources silently, which CONTRIBUTING.md:47-57 names as the failure to avoid.",
+   "target_recommendation": "PROPOSAL: adopt a five-level vocabulary (source, normalised, enriched, calculated, interpreted) in docs/01-program/, state that the server performs levels 1 to 4 only within a single source response and never level 5, and require each new tool to declare its level. Alternative: allow cross-source enrichment later behind explicit tools. Dependencies: Category 4 canonical-model and Category 5 lineage decisions.",
+   "decision_owner": "Product Owner",
+   "validation": "Decision record plus a conformance test or doc check that each tool in the golden surface is classified.",
+   "related_questions": [
+    "Q001",
+    "Q006",
+    "Q007",
+    "Q033",
+    "Q049",
+    "Q050"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q002-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Record the source-faithful versus derived boundary as a rule and label derived fields in tool outputs",
+     "summary": "Source faithfulness is applied case by case (verbatim units, mojibake kept, 264 and 274 both returned, nothing normalised across interior datasets) and several derived values exist (distance_km, inferred_type, header_confidence, INS stratified series, merged administrative hierarchy), but no rule states which tools may transform, and the result envelope has no field that marks a value as source, normalised or calculated. Consumers must read prose to tell them apart.",
+     "acceptance": "A documented rule (in docs/01-program/ or an ADR) classifies every tool field family as source-verbatim, normalised, calculated or inferred; a conformance test fails when a tool output adds a derived field not listed in that classification; derived fields carry a machine-readable marker agreed in the decision."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Access, light normalisation and small calculations exist per tool; units and columns are kept verbatim; no AI interpretation is done server-side.",
+    "assessment": "Boundary is implicit and decided case by case; no general rule or per-tool classification exists, risking silent blending later.",
+    "target_recommendation": "Proposal: adopt a source/normalised/enriched/calculated/interpreted vocabulary, limit the server to the first four within one source, require each tool to declare its level."
+   }
+  },
+  {
+   "question_id": "Q003",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Question-level examples and a 'cannot do' list exist, but no customer or workflow scope decision is recorded and the audience is an open owner decision (#68 item 28). Tool behaviour was verified in code; the intended customer set cannot be established.",
+   "current_state": "The README lists 24 example questions and the tool for each (for example museums near Sousse, population 2000 to 2014, collective-taxi lines in Sfax) and a short 'cannot do' table: scanned PDFs, arbitrary SQL, writing or uploading (`README.md:166-218`). Those are lookup-style questions asked through an AI assistant; they define workflows only implicitly. Contributor docs name the failure modes the product guards against: partial crawls shown as complete, zero scraper results shown as success, stale data shown as current (`CONTRIBUTING.md:47-57`). Specific excluded cases are documented per source, for example road-safety lookup 'not built' because the data is a decade-old archive (`docs/01-program/COMPATIBILITY.md` interior table; README.md:944) and taxi origin/destination 'cannot' be answered (`README.md:878-880`). No document names a customer, segment, persona or job-to-be-done (command below). The owner questions 'who is the primary reader? French first, then Arabic, then English?' (#68 item 28) and 'Is ChatGPT a v1 target?' (#68 item 20) are open. Not established: who actually uses the servers, since no release has been published (`README.md:38-40`) and no usage data exists.",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "README.md:166-218",
+     "note": "Example-question table and 'Things it cannot do' list."
+    },
+    {
+     "type": "doc",
+     "ref": "CONTRIBUTING.md:47-57",
+     "note": "Failure modes the product must not exhibit."
+    },
+    {
+     "type": "doc",
+     "ref": "README.md:878-880",
+     "note": "Documented out-of-scope question for taxi lines."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Items 18-20 and 28 (aggregated server, hosted endpoint, ChatGPT target, audience and languages) are unticked owner decisions."
+    },
+    {
+     "type": "issue",
+     "ref": "#67",
+     "note": "Roadmap goal is 'the best Tunisian open-data MCP' with no named customer or workflow set."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"persona|target (user|audience)|who (is|are) (this|it) for|primary reader|customer\" README.md docs/01-program docs/00-index CONTRIBUTING.md Claude.md",
+     "note": "No output at the audit commit: no document names a customer, persona, target audience or primary reader."
+    }
+   ],
+   "assessment": "Fact: the implicit scope is 'ask an assistant a factual lookup question about published Tunisian government data'. Everything else (reporting, monitoring, bulk export, cross-source comparison, decision support, journalism or research workflows) is neither claimed nor excluded. Inference: because no workflow set is stated, per-tool exclusions (road safety, taxi OD) are justified by data quality only, not by product intent. Risk: roadmap M20 (#82) will add sources by technical opportunity rather than customer need. The brief expects no customer strategy to be invented; none is proposed as fact here.",
+   "target_recommendation": "PROPOSAL: the Product Owner names a small set of primary workflows (for example 'answer a factual question with a citable source' and 'find which dataset holds topic X') and a short explicit non-goal list (bulk export, forecasting, record linkage, writing back). Alternatives: define by user segment (journalists, researchers, civic-tech developers) after interviews. Dependency: #68 item 28.",
+   "decision_owner": "Product Owner",
+   "validation": "Decision record reviewed by the owner; README 'cannot do' table aligned with the non-goal list; each M20 candidate source (#68 item 26) mapped to a named workflow.",
+   "related_questions": [
+    "Q001",
+    "Q004",
+    "Q005",
+    "Q008"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q003-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide and record the product definition: value unit, intended users, and in-scope and out-of-scope workflows",
+     "summary": "The repository describes what the servers do (README sections 2 and 6, ARCHITECTURE.md) but records no decision on the product abstraction, the primary consumer, the primary unit of value, or which user workflows are out of scope. #68 asks about audience and languages (item 28) and the aggregated server (item 18) but not the product definition itself; both are unticked. Without it, roadmap items M18-M20 (#80-#82) have no stated criterion for prioritisation.",
+     "acceptance": "A short decision record (for example an ADR under docs/) names the product abstraction, the primary consumer type, the primary value unit and an explicit out-of-scope list, is linked from README.md and docs/00-index/DOCS-INDEX.md, and is referenced from #68 item 28 once ticked."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "README lists example lookup questions and a short cannot-do table; no customer, segment or workflow scope is recorded and the audience decision (#68 item 28) is open.",
+    "assessment": "Scope is implicit (factual lookups via an assistant); exclusions rest on data quality rather than product intent; roadmap expansion lacks a need-based criterion.",
+    "target_recommendation": "Proposal: owner names primary workflows and explicit non-goals after identifying the audience; no customer strategy is asserted here."
+   }
+  },
+  {
+   "question_id": "Q004",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "The code separates shared platform crates from portal-specific tools, but no document says which capabilities are intended as differentiated products; the owner decisions on server packaging (#68 items 17, 18) are unresolved or only partly resolved.",
+   "current_state": "A platform/domain split exists structurally. Shared capabilities live in library crates and are identical across binaries: one result envelope, one error taxonomy, one dispatch, one transport entry point, one HTTP client, read-only everywhere (`docs/01-program/ARCHITECTURE.md:27-39`). Portal-specific behaviour is a value looked up by host or portal id (`docs/01-program/ARCHITECTURE.md:41-57`). General tools work on any CKAN portal (`search_tunisian_open_data`, `get_dataset_metadata`, `query_tabular_dataset`, `read_tabular_resource`; the README table marks them 'Any CKAN portal'); domain tools are tied to one portal or dataset family (climate, crops, water, cooperatives on agridata; culture and transport places; taxi lines; INS; interior administrative divisions; environment inventories) (`README.md:166-193`, `crates/tn-ckan-server/src/server.rs:236-246`). Single-portal binaries were kept and each lists only the tools its portal can serve, a decision recorded as done on 2026-12-11 (#68 item 17). Whether a single aggregated `tn-gov-data-mcp` becomes the default install is open (#68 item 18). Domain logic is kept free of the SDK: `agri.rs`, `climate.rs`, `places.rs` and `taxi.rs` contain no `rmcp` references (`docs/01-program/ARCHITECTURE.md:89-92`). No document labels any capability as a differentiated product, and no commercial positioning exists.",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "docs/01-program/ARCHITECTURE.md:27-39",
+     "note": "Table of invariants identical across all eight binaries (platform capabilities)."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/ARCHITECTURE.md:41-57",
+     "note": "What varies by portal, and only these."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:236-246",
+     "note": "PORTAL_TOOLS filters the shared tool list per binary; domain tools are bound to a portal."
+    },
+    {
+     "type": "doc",
+     "ref": "README.md:166-193",
+     "note": "Tool table marks general tools 'Any CKAN portal' and domain tools by portal."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Item 17 (single-portal binaries kept, ticked 2026-12-11) and item 18 (aggregated server as default, unticked)."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"differentiat|premium|flagship|moat\" README.md docs/00-index docs/01-program docs/02-server-specs Claude.md CONTRIBUTING.md",
+     "note": "Run at the audit commit: only two unrelated hits (README.md:479 and COMPATIBILITY.md:218 use the word flagship for an example prompt path); no document labels any capability as differentiated or premium."
+    }
+   ],
+   "assessment": "Fact: platform layer and domain tools are separable in the code. Gap: 'differentiated, domain-specific product' is not a category the repository uses, so the question's second half has no evidence. Inference: the candidates for differentiation are the tools with hard-won portal knowledge (administrative divisions with both delegation totals, climate station schema handling, INS attribution), which are also the most maintenance-heavy. Risk: expanding domain tools (M20, #82) without a platform-versus-product rule increases per-portal drift exposure.",
+   "target_recommendation": "PROPOSAL: classify each tool as platform (works on any CKAN portal, no dataset knowledge) or domain (carries dataset-specific knowledge) in a table maintained beside the golden tool list, and let the owner nominate which domain tools are strategic. Alternative: treat all as one undifferentiated open-source family. Dependency: Q001 product definition, #68 items 18 and 26.",
+   "decision_owner": "Product Owner",
+   "validation": "Classification table committed and checked by a conformance test against tool-surface.txt; owner sign-off on strategic domain tools.",
+   "related_questions": [
+    "Q001",
+    "Q009",
+    "Q010",
+    "Q012",
+    "Q104"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q004-1",
+     "type": "Decision",
+     "priority": "P3",
+     "owner_role": "Product Owner",
+     "title": "Classify each tool as platform or domain capability and name the strategic domain tools",
+     "summary": "The code separates shared platform crates from portal-specific tools, but no document says which capabilities are meant to be general and which differentiated. Related open owner decisions: #68 items 17-18 and 26. Needed so M20 (#82) expansion has a rule.",
+     "acceptance": "A table classifying all 35 golden tools as platform or domain, with the owner's list of strategic domain tools, is committed in docs/ and a conformance test fails when a tool in tool-surface.txt is missing from it."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Shared platform crates and portal-specific domain tools are structurally separate; general tools work on any CKAN portal; no capability is labelled as a differentiated product.",
+    "assessment": "Separation exists in code but the platform-versus-product intent is not recorded; expanding domain tools without a rule raises per-portal drift exposure.",
+    "target_recommendation": "Proposal: classify every tool as platform or domain in a maintained table and have the owner nominate strategic domain tools."
+   }
+  },
+  {
+   "question_id": "Q005",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document designates a primary value unit; the code returns several different units depending on the tool. The mix was traced in tool code and goldens but the choice is the owner's.",
+   "current_state": "Different tools deliver different units. Datasets: search and metadata return dataset-level hits with the dataset page as source (`README.md:816-829`). Records: `query_tabular_dataset`, `read_tabular_resource` and `get_interior_dataset` return rows or tables with portal column names. Entities: place and station tools return named things with coordinates (`crates/tn-ckan-server/src/places.rs:156-170`). Indicators: `search_ins_indicators` and `get_ins_observations` return series per indicator and region with source, name and unit stated once (`README.md:915`). Analytical results: none beyond distance ordering and a merged administrative hierarchy. Complete domain workflows: not offered; each call is one step and the model chains them. Every result is wrapped in the same envelope with source URL, retrieval time and caveats (`crates/tn-mcp-common/src/envelope.rs:302-317`), so the common unit is 'a bounded, cited answer to one tool call', (the response-size cap was not re-verified for this record). The `search` and `fetch` tools use a different shape (provenance in metadata) (`README.md:825-829`).",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "README.md:816-829",
+     "note": "Opaque dataset ids and search/fetch shape that differs from the standard envelope."
+    },
+    {
+     "type": "doc",
+     "ref": "README.md:915",
+     "note": "get_ins_observations returns series with source, name and unit stated once."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:302-317",
+     "note": "Common result envelope for the primary tools."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:156-170",
+     "note": "Entity-like unit: Place with name, coordinates, source dataset."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/protocol.rs::every_tool_is_annotated_read_only_and_titled",
+     "note": "Passed in test_all.log: every tool is declared and consistently annotated, confirming a uniform tool contract."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"persona|target (user|audience)|who (is|are) (this|it) for|primary reader|customer\" README.md docs/01-program docs/00-index CONTRIBUTING.md Claude.md",
+     "note": "No document states a primary value unit or consumer (no output)."
+    }
+   ],
+   "assessment": "Fact: the product returns records, datasets, entities and indicator series in different tools, always with provenance. Inference: the de facto unit of value is 'a citable, bounded fragment of source data', not a complete answer. That favours trust and auditability but pushes the workflow assembly onto the model, so correctness of multi-step answers depends on the client model. No measurement of whether this satisfies consumers exists.",
+   "target_recommendation": "PROPOSAL: state the primary unit as 'a cited, bounded fragment of source data (record set, dataset description or indicator series)', and treat analytical results and workflows as optional layers that must be labelled as derived (see Q007). Alternative: elevate indicators and entities as the primary unit once Category 4 defines them. Dependency: Q001, Q003.",
+   "decision_owner": "Product Owner",
+   "validation": "Decision record; user-facing README sentence consistent with it; sample of tool outputs reviewed against the declared unit.",
+   "related_questions": [
+    "Q001",
+    "Q003",
+    "Q036",
+    "Q018"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q005-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide and record the product definition: value unit, intended users, and in-scope and out-of-scope workflows",
+     "summary": "The repository describes what the servers do (README sections 2 and 6, ARCHITECTURE.md) but records no decision on the product abstraction, the primary consumer, the primary unit of value, or which user workflows are out of scope. #68 asks about audience and languages (item 28) and the aggregated server (item 18) but not the product definition itself; both are unticked. Without it, roadmap items M18-M20 (#80-#82) have no stated criterion for prioritisation.",
+     "acceptance": "A short decision record (for example an ADR under docs/) names the product abstraction, the primary consumer type, the primary value unit and an explicit out-of-scope list, is linked from README.md and docs/00-index/DOCS-INDEX.md, and is referenced from #68 item 28 once ticked."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Tools return datasets, records, entities and indicator series in a shared cited envelope; no workflow or analytical-result unit is offered.",
+    "assessment": "De facto unit is a cited bounded fragment of source data; no decision names it and workflow assembly is left to the client model.",
+    "target_recommendation": "Proposal: declare the primary unit as a cited bounded fragment of source data; derived results and workflows are optional, labelled layers."
+   }
+  },
+  {
+   "question_id": "Q006",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Faithfulness is applied through several documented per-case choices, but there is no general rule on which parts may transform, so the decision is undecided and implementation partial (behaviour consistent, rule absent). Code and docs were read together.",
+   "current_state": "Source-faithful by documented choice: column names verbatim, including upstream typos and mojibake (`README.md:598-620`: the `ÿ` is passed through rather than corrected); climate units returned per reading and never normalised (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:110-125`); both 264 and 274 delegation totals returned with the dataset naming each, never picking one (`README.md:938`); interior tables carry the portal's column names with nothing normalised across datasets (`docs/01-program/COMPATIBILITY.md:530-536`); non-numeric climate values excluded and counted rather than coerced to zero (`README.md:860-866`). Transformed: types inferred (`crates/tn-ckan-server/src/rows.rs:190-200`), hidden characters stripped from portal text (README caveat table, `portal_sourced_text`), counts clamped with `partial_coverage` caveat (`crates/tn-mcp-common/src/envelope.rs:15-60`). Derived: distance (`crates/tn-ckan-server/src/places.rs:222-236`), merged administrative hierarchy, assembled INS series. The two policy lines that exist are generic: 'a partial crawl must never be presented as complete' and 'low-confidence header detection must be reported' (`CONTRIBUTING.md:47-57`).",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "README.md:598-620",
+     "note": "Mojibake and typos passed through verbatim; header confidence reported."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/KNOWN-LIMITATIONS.md:110-125",
+     "note": "Units returned verbatim; normalising would hide an upstream data error."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:530-536",
+     "note": "Interior: nothing normalised across datasets; hierarchy merged from four datasets."
+    },
+    {
+     "type": "doc",
+     "ref": "CONTRIBUTING.md:47-57",
+     "note": "Failure modes: confident wrong data, partial presented as complete, stale as current."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:15-60",
+     "note": "Caveat vocabulary that flags truncation, uncertain headers, partial coverage and portal-sourced text."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:222-236",
+     "note": "Derived distance value computed server-side."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/protocol.rs::the_tool_surface_matches_the_golden_record",
+     "note": "Passed in test_all.log: output schemas and tool list match committed goldens (shape only, not the faithfulness policy)."
+    }
+   ],
+   "assessment": "Fact: practice leans strongly to faithfulness where the source is wrong or ambiguous, and to derivation where it is mechanical. Gap: the rule is implicit; a new tool author must infer it from precedent. Limitation: the test suite pins shapes and many per-tool behaviours but no test asserts a general 'source fields are unmodified' property across tools. Risk: low today, rises with M20 expansion.",
+   "target_recommendation": "PROPOSAL: write the rule as 'raw-reading tools expose source values verbatim; transformations are listed, named and labelled; calculated or merged values are only produced by tools that say so in their description'. Pair with the Q007 labelling work. Alternative: add an opt-in 'normalised' view per tool, leaving defaults verbatim.",
+   "decision_owner": "Product Owner",
+   "validation": "Rule documented; per-tool classification reviewed; property test that a verbatim-class tool returns values equal to its fixture input.",
+   "related_questions": [
+    "Q002",
+    "Q007",
+    "Q035",
+    "Q048"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q006-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Record the source-faithful versus derived boundary as a rule and label derived fields in tool outputs",
+     "summary": "Source faithfulness is applied case by case (verbatim units, mojibake kept, 264 and 274 both returned, nothing normalised across interior datasets) and several derived values exist (distance_km, inferred_type, header_confidence, INS stratified series, merged administrative hierarchy), but no rule states which tools may transform, and the result envelope has no field that marks a value as source, normalised or calculated. Consumers must read prose to tell them apart.",
+     "acceptance": "A documented rule (in docs/01-program/ or an ADR) classifies every tool field family as source-verbatim, normalised, calculated or inferred; a conformance test fails when a tool output adds a derived field not listed in that classification; derived fields carry a machine-readable marker agreed in the decision."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Source values are kept verbatim by documented per-case choice (units, column names, both delegation totals); types, distances and merged hierarchies are derived.",
+    "assessment": "Practice is consistent but the rule is implicit and untested as a general property; new tools rely on precedent.",
+    "target_recommendation": "Proposal: state the verbatim-by-default rule, list and label every transformation, and add a verbatim-values property test."
+   }
+  },
+  {
+   "question_id": "Q007",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "The envelope separates provenance and caveats from data, but no contract field classifies a value as source, normalised, calculated, inferred or AI-generated, and no decision commits to one. Absence verified by reading the envelope and a repository search; classification of the fix is code-verifiable once the owner decides.",
+   "current_state": "Contract-level mechanisms that exist: `ResultEnvelope` splits `data`, `source` (portal, URL, retrieval time), `caveats` and `warnings` (`crates/tn-mcp-common/src/envelope.rs:262-275`, `302-317`); six typed caveats mark truncation, stale cache, uncertain header, partial coverage, plaintext transport and portal-sourced text (`envelope.rs:15-60`); INS observations cannot be built without an attribution (`crates/tn-ins-client/src/lib.rs:66-70`); place results name `source_dataset` (`crates/tn-ckan-server/src/places.rs:176-190`); tabular columns carry `inferred_type` (`crates/tn-ckan-server/src/rows.rs:190-200`). Not present: no field marks `distance_km`, a merged hierarchy or an INS stratified series as calculated, and no 'inferred relationship' concept exists because no cross-source linking is implemented. AI-generated explanations: the server produces none (no sampling call, `grep` below), so the distinction is currently moot on the server side; the client model writes the explanation. The documented rule that portal-written free text is labelled `portal_sourced_text` covers one provenance class only (`README.md:687`).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:262-275",
+     "note": "Provenance holds portal, URL and retrieved_at only; no source-versus-derived marker."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:302-317",
+     "note": "Envelope fields: data, source, caveats, warnings."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:15-60",
+     "note": "The six Caveat variants; none denotes a calculated or inferred value."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:176-190",
+     "note": "Place carries source_dataset; distance is returned without a derived marker."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/lib.rs:60-72",
+     "note": "Attribution is structurally mandatory for INS observations."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rnE \"create_message|CreateMessage|sampling|elicit\" crates servers --include=*.rs",
+     "note": "No output relevant to model calls: the server never generates explanations itself."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"derived|calculated|inferred\" crates/tn-mcp-common/src --include=*.rs",
+     "note": "Run at the audit commit: two hits, both comments about schemars-derived schemas (window.rs:244, envelope.rs:298); no derived-value field or concept exists in the shared contract."
+    }
+   ],
+   "assessment": "Fact: provenance and condition caveats are strong and uniform; value-class labelling is absent. Inference: today a consumer distinguishes source from derived values only by reading tool descriptions and README prose. Because every tool already goes through one envelope, a single additive field would cover all tools; the cost is a contract change under the tools-as-API compatibility policy (`docs/01-program/COMPATIBILITY.md`), which the owner must classify (#68 item 23 raises the same kind of question).",
+   "target_recommendation": "PROPOSAL: add an optional `derivation` annotation to the envelope (list of field paths with class: source, normalised, calculated, inferred) as an additive minor change, and keep AI-generated text out of server output by rule. Alternatives: mark derived fields by naming convention (cheap, weak); do nothing and rely on descriptions. Depends on Q002 and Q006 vocabulary and on the compatibility policy.",
+   "decision_owner": "Technical Lead",
+   "validation": "Schema golden updated; conformance test asserting that every field listed as calculated appears in the annotation for places, INS and divisions tools; documentation of the vocabulary.",
+   "related_questions": [
+    "Q002",
+    "Q006",
+    "Q018",
+    "Q020",
+    "Q049",
+    "Q050",
+    "Q052"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q007-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Record the source-faithful versus derived boundary as a rule and label derived fields in tool outputs",
+     "summary": "Source faithfulness is applied case by case (verbatim units, mojibake kept, 264 and 274 both returned, nothing normalised across interior datasets) and several derived values exist (distance_km, inferred_type, header_confidence, INS stratified series, merged administrative hierarchy), but no rule states which tools may transform, and the result envelope has no field that marks a value as source, normalised or calculated. Consumers must read prose to tell them apart.",
+     "acceptance": "A documented rule (in docs/01-program/ or an ADR) classifies every tool field family as source-verbatim, normalised, calculated or inferred; a conformance test fails when a tool output adds a derived field not listed in that classification; derived fields carry a machine-readable marker agreed in the decision."
+    },
+    {
+     "gap_id": "G-Q007-2",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add a machine-readable value-class annotation (source, normalised, calculated, inferred) to the shared result envelope",
+     "summary": "ResultEnvelope has provenance and caveats but nothing that tells a consumer which returned fields are calculated (distance_km, merged administrative hierarchy, INS stratified series) or inferred (inferred_type). Needs the boundary rule decided first (see the merged boundary gap) and a compatibility ruling on an additive field.",
+     "acceptance": "The envelope schema golden includes the annotation; places, INS and administrative-division tools populate it for every derived field; a conformance test fails if a documented derived field lacks the annotation."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Envelope separates data, source, typed caveats and mandatory INS attribution; nothing marks fields as source, calculated or inferred, and the server generates no AI text.",
+    "assessment": "Provenance is strong but value-class labelling is absent; consumers must read prose; one shared envelope makes an additive fix cheap.",
+    "target_recommendation": "Proposal: additive optional derivation annotation on the envelope and a rule keeping AI-generated text out of server output; owner to classify the contract change."
+   }
+  },
+  {
+   "question_id": "Q008",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document decides on universal versus restricted access, and no mechanism for segments or subscriptions exists; absence verified by search. Multi-tenancy is documented as deliberately not attempted, which is a technical limit, not a product decision on segmentation.",
+   "current_state": "Every tool and dataset is available to every caller who can reach a server. Remote mode has one shared bearer token (or a public mode with an explicit acknowledgement) and a global rate limit, with no per-client identity (`docs/01-program/TRANSPORTS.md:72-78`; `crates/tn-mcp-remote/src/lib.rs:56-65`). The only restriction mechanism is per-binary tool lists: single-portal binaries expose only the tools their portal serves (`crates/tn-ckan-server/src/server.rs:236-246`), a technical filter not an entitlement. Multi-tenancy is 'not attempted': the single-owner cache rule forbids two tenants in one process (`docs/04-ops-reference/DEPLOYMENT.md:312-322`). OAuth 2.1 is unimplemented and tracked as #57. Whether a hosted public endpoint will exist and who pays for it is an open owner decision (#68 item 19). The code is Apache-2.0 and the data stays under its publishers' licences (`README.md:1337-1343`). No entitlement, tenant, subscription, billing or customer concept exists in the Rust code (command below; matches are comments only). Per-source licence and reuse terms are not recorded (see Q057).",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TRANSPORTS.md:72-78",
+     "note": "Per-client rate limiting, OAuth 2.1 and multi-tenant isolation are explicitly not done."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/lib.rs:56-65",
+     "note": "Library note: multi-tenancy blocked by the single-owner cache rule."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/DEPLOYMENT.md:312-322",
+     "note": "Do not host several tenants in one process."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:236-246",
+     "note": "PORTAL_TOOLS: tool availability varies by binary, not by caller."
+    },
+    {
+     "type": "doc",
+     "ref": "README.md:1337-1343",
+     "note": "Licence statement: code Apache-2.0; data under each publisher's own licence."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Item 19 (hosted public endpoint, who operates and pays) and item 20 (ChatGPT and OAuth) are unticked."
+    },
+    {
+     "type": "issue",
+     "ref": "#57",
+     "note": "OAuth 2.1 is not implemented; per-user data is the stated trigger to revisit."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"entitle|tenant|subscription|billing|plan_tier|customer\" crates servers --include=*.rs",
+     "note": "Only comments match: 'entitled to' (tn-ckan-server/src/server.rs:770), subscriptions (tn-mcp-common/src/identity.rs:86, surface.rs:25) and the multi-tenant not-in-scope note (tn-mcp-remote/src/lib.rs:58); no entitlement, tenant, subscription or billing code."
+    }
+   ],
+   "assessment": "Fact: access is universal by construction, not by policy. Whether any capability should ever be restricted is a commercial and legal matter: it depends on source licences (Category 5, Q057-Q059), on whether a hosted service exists (#68 item 19) and on the load tolerance of ministry portals, which shared rate limiting protects today. Inference: with open data, a read-only code base and no tenancy, universal access is the only coherent current position, but it is an accident of scope rather than a recorded decision. Commercial mechanics belong to Category 10 (Q103-Q111).",
+   "target_recommendation": "PROPOSAL: record that the open-source servers expose all capabilities to all callers, and that any future restriction (a hosted tier, premium sources, enriched products) requires its own decision after Q057-Q059 licence review and #68 item 19. No entitlement mechanism should be built before that decision. Alternatives: universal access with only fair-use rate limits; tiered hosted service. Dependencies: Legal Counsel on reuse terms; Commercial Owner on any monetisation.",
+   "decision_owner": "Commercial Owner",
+   "validation": "Owner decision recorded on #68 item 19 and in docs; licence review outcome attached; if tiers are chosen, a policy document and enforcement tests under Category 10.",
+   "related_questions": [
+    "Q057",
+    "Q058",
+    "Q059",
+    "Q103",
+    "Q104",
+    "Q105",
+    "Q003"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q008-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Commercial Owner",
+     "title": "Decide whether any data or capability will ever be restricted by customer segment, subscription or use case",
+     "summary": "All capabilities are available to every caller and no restriction mechanism exists. Whether that stays true depends on source licence terms (Q057-Q059), the hosted-endpoint decision (#68 item 19, who operates and pays) and the audience decision (#68 item 28). Nothing records the intent either way.",
+     "acceptance": "A recorded decision states either 'all capabilities universal, only fair-use limits apply' or lists the restricted capabilities and segments, with Legal Counsel's licence review attached; #68 item 19 is ticked with a dated note."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "All tools and data are available to every caller; remote mode has one shared token and a global rate limit; no tenant, entitlement or subscription code exists and multi-tenancy is documented as not attempted.",
+    "assessment": "Universal access is an accident of scope, not a recorded decision; any restriction depends on licence review and the hosted-endpoint decision (#68 item 19).",
+    "target_recommendation": "Proposal: record universal access for the open-source servers and require a separate decision, after licence review, before any restriction or entitlement mechanism is built."
+   }
+  }
+ ]
+}

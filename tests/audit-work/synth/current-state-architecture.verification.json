@@ -155,7 +155,37 @@
    "unresolved": [
     "docs/06-runbooks/startup.md:24-26 versus the CKAN start-up path was not traced through serve() in full."
    ]
+  },
+  {
+   "section": "Verified absences",
+   "claims_checked": 44,
+   "corrections": [
+    "Quotas row reported '6 lines' but listed only four locations; it omitted crates/tn-mcp-remote/src/lib.rs:58 and :62. Now lists all six.",
+    "Entity-resolution row: a broader search of Cargo.lock finds strsim, pulled in only by darling_core (a macro helper) and named by no workspace code; recorded in the row.",
+    "Retention row said files are not purged 'other than cache eviction' as an inference; reading cache.rs:303-337 shows evicted-over-bound INS files are deleted, expired ones are skipped on open but not deleted, and the drift baseline is never deleted. Row now states this with the citation.",
+    "Intro referred to an internal scratch script in the audit working area (not meaningful to a repository reader); replaced by a statement that each search and a broader one were re-run during verification."
+   ],
+   "unresolved": []
+  },
+  {
+   "section": "What could not be established",
+   "claims_checked": 13,
+   "corrections": [
+    "The sanitisation-of-registry-reasons row said into_tool_response is 'documented to sanitise'; the code does sanitise every ToolFailure (error.rs:240-247) and the IntoCallToolResult impl routes all tool failures through it (:297-300). The row now records the code-verified answer and keeps only the missing test as the open point."
+   ],
+   "unresolved": []
+  },
+  {
+   "section": "Current-state architecture (preamble and evidence levels)",
+   "claims_checked": 8,
+   "corrections": [
+    "Whole-document pass for evaluative language: 'a known boundary weakness' (plaintext), 'worth knowing' and 'sent raw by design' replaced with neutral statements of what the code does and what its comments say.",
+    "Checked DOCRULES: no hand-written links, no forbidden phrases or superseded figures, every backticked .rs path exists, the one 'identifier in file' pattern names a test defined in that file, Mermaid node labels are quoted with no parentheses, brackets or pipes."
+   ],
+   "unresolved": [
+    "The test totals (1,289 passed) and tool exit codes come from the central run logs (logs/SUMMARY.txt, logs/test_all.log), re-summed here but not re-run."
+   ]
   }
  ],
- "complete": false
+ "complete": true
 }

@@ -318,6 +318,9 @@
    "reviewer_severity": "high",
    "verifier_reasoning": "Freshness::Fresh carries no age (entry.rs stale_age returns None for Fresh; freshness() returns Fresh for any age <= ttl). ResultEnvelope::from_cache falls back to for_portal(now) when stale_age is None, so a hit up to ttl old (24 h for parsed_files/ins_catalogue, 12 h crawl_index) is stamped retrieved_at=now with no caveat. Callers at interieur_server.rs:460/751/778, environnement_server.rs:396/643, ins server.rs:1246/1286, rows.rs:474 all pass stale_age(); the environment fetch DocumentMetadata uses Clock::now directly. The from_cache doc says None means 'fetched now', which is false for a cache hit. cache_freshness.rs conformance test only checks that source sites contain the read, not the value. Impact is bounded (metadata/inventory up to 24 h old, not observations; INS observations are never cached), so high is overstated.",
    "how_checked": "Read tn-cache/src/entry.rs 1-135, policy.rs presets, envelope.rs 380-410, call sites listed, tests/conformance/tests/cache_freshness.rs and provenance.rs.",
+   "also_reported_as": [
+    "U02-F01"
+   ],
    "n": 16
   },
   {
@@ -461,26 +464,6 @@
    "n": 23
   },
   {
-   "id": "U02-F01",
-   "kind": "correctness",
-   "title": "A cached file parse up to 24 h old is reported as freshly retrieved",
-   "file": "crates/tn-ckan-server/src/rows.rs",
-   "line_start": 461,
-   "line_end": 474,
-   "severity": "medium",
-   "description": "read_tabular_resource caches the parsed table for 24 h (plus 24 h grace). Only a stale fallback carries an age: tn_cache returns Freshness::Fresh both for a new download and for a within-TTL hit, so finish() calls ResultEnvelope::for_portal with the current time and no caveat. The cache key (tabular-{resource_id}) ignores the resource's url, last_modified and hash, although resource_show is called on every request and would reveal a replaced file. The module's own comments (rows.rs:1021-1028) treat a retrieved_at that contradicts the data's age as a defect.",
-   "failure_scenario": "A ministry re-uploads a corrected XLSX to the same resource id (CKAN keeps the id and changes the url/last_modified). A caller who read the old file 20 h ago calls read_tabular_resource again: resource_show shows the new url, but the old table is served, retrieved_at is 'now', no Stale caveat, so superseded figures are presented as current.",
-   "evidence": "rows.rs:474 `let stale_age = table.freshness.stale_age();`; tn-cache/src/cache.rs:550-559 returns Ok(hit) for any non-stale hit; tn-mcp-common/src/envelope.rs:396-398 `let Some(age) = stale_age else { return Self::for_portal(.., unix_seconds) }`; key at rows.rs:425-431 has no url or last_modified.",
-   "suggested_fix": "Include the resource url and last_modified (or hash) in the cache key, or carry the insertion time in the cached value and pass the real age to finish() for hits as well as stale fallbacks.",
-   "already_tracked": null,
-   "unit": "U02",
-   "verdict": "CONFIRMED",
-   "reviewer_severity": "medium",
-   "verifier_reasoning": "tn_cache::Freshness::Fresh carries no age (entry.rs:16-25); get_or_refresh returns within-TTL hits as Fresh (cache.rs:550-559), stale_age() is None, so ResultEnvelope::from_cache falls through to for_portal with now (envelope.rs:396-398). Key is tabular-{resource_id}[-sheet-..] only (rows.rs:425-431), no url/last_modified, though resource_show runs each call (rows.rs:395). Severity medium is generous (needs re-upload under the same resource id within the TTL) but defensible.",
-   "how_checked": "Read rows.rs:395-500, 1015-1030; tn-cache entry.rs, cache.rs:540-560; envelope.rs:383-406.",
-   "n": 24
-  },
-  {
    "id": "X2-F02",
    "kind": "performance",
    "title": "Downloaded file bytes are held in memory before a parse slot is granted, so the 2-slot semaphore does not bound memory",
@@ -498,7 +481,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "bytes from downloads.fetch (Vec up to 32 MiB, client.rs:620-643) are moved into the closure and held while off_the_workers waits up to 30 s for one of 2 permits (blocking.rs:116); parse_workbook copies via data.to_vec() (parse.rs:261). No byte or download concurrency cap; per-host limiter is a rate only. Magnitudes are arithmetic, not measured.",
    "how_checked": "Read rows.rs:462-470, 876-930; blocking.rs:100-146; parse.rs:255-262; client.rs:596-640; remote config MAX_CONNECTIONS 512, DEFAULT_RPS 10.",
-   "n": 25
+   "n": 24
   },
   {
    "id": "U01-F04",
@@ -518,7 +501,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "server.rs:1013-1018 swallows Err into Vec::new(), then has_schema false and the 'exposes no column schema' caveat at 1041-1047, while datastore_active stays true.",
    "how_checked": "Read server.rs 984-1050; run_bc.py exercised datastore 500 path (datastore_search requests seen by fake portal: 6).",
-   "n": 26
+   "n": 25
   },
   {
    "id": "U01-F12",
@@ -538,7 +521,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "search passes only the query so catalog window defaults to 10 (catalog.rs:60); hits concatenated in portal order; SearchHits has no truncation field.",
    "how_checked": "Read server.rs 1130-1202 and catalog.rs:58-60.",
-   "n": 27
+   "n": 26
   },
   {
    "id": "U01-F03",
@@ -558,7 +541,7 @@
    "reviewer_severity": "high",
    "verifier_reasoning": "Mechanism is real: the 20 s timeout wraps the job including limiter wait, and went_unanswered feeds Silence::unanswered which flips the portal after STOPPED_AFTER. Reproduced. Severity high is generous: needs ~200 concurrent searches or sustained saturation; realistic trigger is narrower, so medium.",
    "how_checked": "Read server.rs 1161-1175, registry.rs 255-310 and 805-827, tn-http client.rs 420-440. Re-ran scratch/U01/run_i.py: '200 concurrent search calls finished in 20.0s: 110 with hits, 90 EMPTY successes', portal then 'stopped answering: 3 requests in a row...' and next call portal_unavailable.",
-   "n": 28
+   "n": 27
   },
   {
    "id": "U01-F05",
@@ -578,7 +561,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "fetch_dataset lists every resource as fetchable; fetch_resource routes to tabular reader which refuses PDF with a message saying PDFs cannot be parsed.",
    "how_checked": "Re-ran run_bc.py: fetched PDF resource id advertised by the dataset document and got isError=True unsupported_resource with the quoted suggestion.",
-   "n": 29
+   "n": 28
   },
   {
    "id": "U01-F11",
@@ -598,7 +581,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "grep finds the 'does not front', 'refused by this deployment' and 'not a kind of document' strings only in source; the misnamed test builds an empty registry and asserts an empty list; the pinned-routing test greps server.rs source with a hard-coded 9.",
    "how_checked": "grep -rn over crates tests servers; read server.rs 1882-1898 and 2114-2138.",
-   "n": 30
+   "n": 29
   },
   {
    "id": "U07-F05",
@@ -618,7 +601,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Code confirms only a lower bound: `enough` (divisions.rs:712-722) rejects rows.len() < GOVERNORATES, and counts() keeps every parsable row. A merged Total row is hypothetical (the page prints totals in a separate table); not reproduced. Reasoning is sound but depends on an unobserved markup change.",
    "how_checked": "Read divisions.rs:625-650 and 705-722; did not build a test.",
-   "n": 31
+   "n": 30
   },
   {
    "id": "U07-F04",
@@ -638,7 +621,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "fetch calls read_environment_inventory with limit None (default window 50), renders only table.data.rows, and builds metadata from table.caveats; next_offset/total_rows in the envelope data are dropped and no truncation caveat is added in read_environment_inventory (:430-460 only adds tabular caveats, other_sheets, text caveats).",
    "how_checked": "Read environnement_server.rs:405-460 and 546-583.",
-   "n": 32
+   "n": 31
   },
   {
    "id": "U07-F02",
@@ -658,7 +641,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Reproduced from the fixture: row cell-count histogram {3:250, 4:25, 2:12} (12 are other tables) and 24 'rowspan' occurrences. parse_detail_in (interieur.rs:739-765) takes per-row td/th with no span expansion; rectangular=false is only a flag. Doc at 500-507 acknowledges 'reported rather than repaired', so it is a known limitation, but the finding's impact description is accurate.",
    "how_checked": "Python regex count over crates/tn-html-crawl/fixtures/interieur-arabic-imadas-2026-08-17.html; read interieur.rs:735-765 and DataTable doc at 500-515.",
-   "n": 33
+   "n": 32
   },
   {
    "id": "U07-F03",
@@ -678,7 +661,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "search (interieur_server.rs:446-478) folds the query and matches only the French catalogue() rows; DeepSearchArgs doc (:328) and INSTRUCTIONS item 5 advertise Arabic. Arabic path exists only in search_interior_datasets (:785ff). Empty results with no caveat follow.",
    "how_checked": "Read interieur_server.rs:326-331, 440-480, 60-80, 780-800.",
-   "n": 34
+   "n": 33
   },
   {
    "id": "U07-F06",
@@ -698,7 +681,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "grep for DriftSignal/record_incomplete in crates/tn-html-crawl/src finds them only in environnement_server.rs (625, 634) plus test lines in interieur_server.rs (1601-1602); the interior catalogue/detail paths emit no drift signal.",
    "how_checked": "grep -n 'DriftSignal\\|record_incomplete' src/*.rs; read interieur_server.rs:640-700.",
-   "n": 35
+   "n": 34
   },
   {
    "id": "U07-F01",
@@ -718,7 +701,7 @@
    "reviewer_severity": "high",
    "verifier_reasoning": "interieur_server.rs:1219-1232 has `Err(_) => {}` for the Arabic fetch; the later caveat (:1315-1322) is chosen only from parsed.french_only_placeholder with empty tables/files and asserts 'carries nothing either. Both were read.' The failure path is real. Severity high is a bit strong (needs a failed Arabic fetch for one of five datasets, after French succeeded) but the misleading 'no data exists' is the crate's stated anti-goal.",
    "how_checked": "Read interieur_server.rs:1195-1235 and 1308-1325; detail_in at 720-750 returns Err via get_or_refresh on fetch failure.",
-   "n": 36
+   "n": 35
   },
   {
    "id": "X2-F03",
@@ -738,7 +721,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "send_with_retry loop (client.rs:417-470) has no elapsed-time bound; default 5 attempts (retry.rs:42), INS request_timeout 180 s (rate.rs:244), TOOL_DEADLINE 600 s (instrument.rs:139). 5x180=900 s > 600 s is arithmetic from constants; assumes timeouts map to HttpError::Transport (retried), which is consistent with is_transient (error.rs:257) but the timeout mapping was not traced to the line. Client-timeout scenario is labelled inference by the author.",
    "how_checked": "Read client.rs:405-475, retry.rs:30-60, error.rs:257, rate.rs:235-250, instrument.rs:130-141.",
-   "n": 37
+   "n": 36
   },
   {
    "id": "U05-F01",
@@ -758,7 +741,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "tls.rs:495-498 returns attempt.stop() at 5 hops; client.rs attempt() (533-575) only maps 429 and 4xx/5xx to errors, so a 3xx goes to read_capped and Ok. Real behaviour; severity medium is arguable (reachable only for a redirecting portal, get_json would fail as MalformedJson) but defensible given get_bytes callers.",
    "how_checked": "Read tls.rs:468-560 and client.rs:480-600. Re-ran the existing scratch repro (loopback 302 server, PlaintextHttp client) with cargo run: printed Ok(\"redirecting\").",
-   "n": 38
+   "n": 37
   },
   {
    "id": "U08-F02",
@@ -778,7 +761,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "parse_structure handles only Event::Text for Description (catalogue.rs:271-278); entity refs vanish. Reproduced on the real fixture and on a synthetic string.",
    "how_checked": "Rebuilt the author's scratch repro under scratch/U08-verify (own target dir), plus read the cited code. u08repro refs: OBJ6943049 => '...et sexe.brDe 2016 ...'; 'A &amp; B &#233;t&#233; &lt;br&gt; fin' => 'A  B t br fin'.",
-   "n": 39
+   "n": 38
   },
   {
    "id": "U08-F03",
@@ -798,7 +781,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Borders call is gated on series.is_empty() (server.rs:898-911) and the attribution loop checks only dictionary membership (918-934); a missing indicator among several yields outcome Data with no caveat. Portal returning 0 sets for grouping nodes is documented at observations.rs:28-38. Not run live.",
    "how_checked": "Read server.rs:895-1080 (all PartialCoverage sites at 675, 1005, 1042, 1065, 1077: none compares requested vs returned indicators) and observations.rs:1130-1160.",
-   "n": 40
+   "n": 39
   },
   {
    "id": "U08-F05",
@@ -818,7 +801,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "by_key is flat_map(Element::walk).find (elements.rs:245-251), and walk materialises path-cloning Vecs for the whole tree; called per observation per dimension inside the async handler (server.rs:955-962).",
    "how_checked": "Rebuilt the author's scratch repro under scratch/U08-verify (own target dir), plus read the cited code. u08repro bykey on dimension_regions.xml: nodes 2374, 9774 lookups in 638.8 ms (author reported 632.7 ms).",
-   "n": 41
+   "n": 40
   },
   {
    "id": "U09-F02",
@@ -838,7 +821,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "fold() (text.rs:138-176) maps only precomposed letters and skips only Arabic marks U+064B-065F; U+0300-036F pass through. No NFC/NFD normalisation exists anywhere in tn-mcp-common, tn-mcp-security or tn-ckan-server (grep returned nothing). Scenario depends on portal data in NFD, which is plausible but not shown present in a portal.",
    "how_checked": "Read text.rs:120-176; grep -rniE nfc|nfkc|normaliz over the three crates; ran scratch binary scratch/U09/nfd: output pre\\u{301}cipitation vs precipitation.",
-   "n": 42
+   "n": 41
   },
   {
    "id": "X1-F02",
@@ -858,7 +841,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "serve.rs:222-226 builds one RateLimiter::direct; serve.rs:467 calls edge.limiter.check() for every request reaching /mcp after auth, before any inspection of the JSON-RPC method, so initialize/tools/list are charged. DEFAULT_RPS=10, DEFAULT_BURST=20 (config.rs:245-254), and the config comment itself says it is global. A grep of crates/tn-mcp-remote/src for keyed limiters or ConnectInfo found none. In token mode an unauthenticated caller is rejected before the limiter, so only a token holder can starve others; in public mode anyone can. Matches the finding.",
    "how_checked": "Read serve.rs:215-230, 440-480; config.rs:245-258; grep for limiter/keyed/ConnectInfo in crates/tn-mcp-remote/src.",
-   "n": 43
+   "n": 42
   },
   {
    "id": "U10-F01",
@@ -878,7 +861,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "TimedBody::poll_frame resets the deadline on every Ready frame (slow.rs:65-69); serve.rs:476-480 passes only slow_client_timeout, and the only other timers (serve.rs:286-303, 336-360) cover headers, first request, h2 keepalive and writes. No total body deadline exists, so a trickle within the idle limit holds the permit. Requires a token (or public mode); the 4 MiB cap is the only size bound. Not run, but the logic is direct.",
    "how_checked": "Read the cited code in crates/ at the audit commit. slow.rs:40-85, serve.rs:286-360, 440-480; grep for timeout/deadline in serve.rs.",
-   "n": 44
+   "n": 43
   },
   {
    "id": "U10-F02",
@@ -898,7 +881,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "default_path (drift.rs:225-253) is one file for all processes; load-modify-save of the whole map (runtime.rs:171-200, drift.rs:297-313) with a fixed .json.tmp name and a per-process Mutex only. Two stdio processes can lose each other's keys or hit rename NotFound. Real; impact limited to drift detection.",
    "how_checked": "Read the cited code in crates/ at the audit commit. drift.rs:205-313, tn-ckan-server/src/runtime.rs:160-205.",
-   "n": 45
+   "n": 44
   },
   {
    "id": "U10-F03",
@@ -918,7 +901,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "observe() inserts the new fingerprint and returns Some only when the old differed (drift.rs:322-329); runtime.rs:192-199 saves unconditionally, so the change is reported exactly once. The stderr-discarded premise is an assumption but the report-once mechanism is verified.",
    "how_checked": "Read the cited code in crates/ at the audit commit. drift.rs:315-330, runtime.rs:185-200.",
-   "n": 46
+   "n": 45
   },
   {
    "id": "U06-F08",
@@ -938,7 +921,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Hidden sheet state is never consulted; the hidden sheet is returned with needs_caveat false.",
    "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. workbook.xml of in/hidden_first.xlsx has state=\"hidden\" on 'Hidden'; `u06-probe xlsx in/hidden_first.xlsx` -> sheet=Some(\"Hidden\"), header=High, needs_caveat=false.",
-   "n": 47
+   "n": 46
   },
   {
    "id": "U06-F10",
@@ -958,7 +941,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Out-of-range serials are rendered as clamped dates.",
    "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe xlsx in/date_huge.xlsx` -> rows Text(\"9999-12-31\"), Text(\"1899-12-31\"), Text(\"2023-03-15T23:59:59.999\").",
-   "n": 48
+   "n": 47
   },
   {
    "id": "U06-F04",
@@ -978,7 +961,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Silent 32 KiB cell cut and loss of the rest of the file after an unbalanced quote both reproduced.",
    "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe csv in/unbalanced_quote.csv` -> rows=50, last-row cell byte lengths [4,32768,0], truncated=false, header High. TabularTable has no field for cell truncation (table.rs).",
-   "n": 49
+   "n": 48
   },
   {
    "id": "U06-F05",
@@ -998,7 +981,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Windows-1256 bytes are decoded as Windows-1252 with no flag.",
    "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe csv in/cp1256.csv` -> columns `ÇáæáÇíÉ`, `ÚÏÏ ÇáÓßÇä`, header=High, needs_caveat=false.",
-   "n": 50
+   "n": 49
   },
   {
    "id": "X3-F03",
@@ -1018,7 +1001,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "detect_header (parse.rs:874-890) returns None when any first-row cell has as_f64 Some, and Text '2019' parses. Reproduced with CSV 'Gouvernorat,2019,2020\\nTunis,10,12\\nSfax,5,6': conf=None, columns column_1/column_2/column_3 typed Text/Integer/Integer, first row is the header as data. The NBSP-thousands Low downgrade follows from as_f64/trim not handling NBSP by code reading (not separately run). Caller does see conf=None (needs_caveat), so it is flagged, but names are lost.",
    "how_checked": "Read parse.rs detect_header and table.rs Cell::as_f64; ran scratch program in scratch/X3-verify with the CSV.",
-   "n": 51
+   "n": 50
   },
   {
    "id": "U06-F07",
@@ -1038,7 +1021,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "read_pages loops every page regardless of window (pdf.rs:278-297); the window is applied after (pdf.rs:225-233). 8,000-page 1.26 MB PDF took 29.5 s here (concurrent run), consistent with the claimed 28 s. The slot-retention claim matches blocking.rs (PARSE_SLOTS=2, deadline 30 s, abandoned parse keeps its slot).",
    "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe pdf in/pages_8000.pdf` -> elapsed=29.5 s; pages_2000.pdf 0.79 s; read pdf.rs and tn-mcp-common/src/blocking.rs:19-72.",
-   "n": 52
+   "n": 51
   },
   {
    "id": "U06-F06",
@@ -1058,7 +1041,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Quadratic time before any parser runs is real. 1 MB takes 1.1 s, 2 MB takes 5.4 s and the 4.15 MB file takes 47 s here (run concurrently with another probe, so some contention; the author measured 41.6 s). It exceeds the 30 s deadline. The unaccounted resolve() candidate walk is visible at pdf_guard.rs:1541-1556.",
    "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe pdf in/quad_10k.pdf` 1.06 s, quad_20k 5.36 s, quad_40k (4,151,360 bytes) 46.96 s; read pdf_guard.rs:1540-1575.",
-   "n": 53
+   "n": 52
   },
   {
    "id": "X3-F04",
@@ -1078,7 +1061,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "as_f64 does replace(',','.') then f64::parse; infer_column_type does the same plus i64 parse. Reproduced via parse(): '1,234' column -> Float (as_f64 gives 1.234); '1E3','2E5' -> Float; 'NaN','inf' -> Float; '01','02' -> Integer. Values stay as Text, so no data is destroyed, but the declared type is wrong. Grouping with NBSP/space yields Text by code reading (not run).",
    "how_checked": "table.rs 47-262 read; scratch/X3-verify program output: Pop Float, Code Float, Val Float, Code Integer.",
-   "n": 54
+   "n": 53
   },
   {
    "id": "U12-F01",
@@ -1098,7 +1081,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "serde/serde_core/serde_derive 1.0.229 are in Cargo.lock and flagged yanked by both scanners; fuzz/Cargo.lock also holds serde 1.0.229. Lock line numbers in deny output (209-211) are the scanner's own lock-line numbering; grep shows the entries at 2179 in the file, immaterial.",
    "how_checked": "Ran `cargo audit --deny warnings --no-fetch`: 3 yanked warnings, 'error: 3 denied warnings found!'. Read logs/cargo_deny.tail.log (error[yanked] x3) and logs/cargo_update_dryrun.log:17-19 (-> 1.0.230). grep of fuzz/Cargo.lock shows serde 1.0.229.",
-   "n": 55
+   "n": 54
   },
   {
    "id": "U13-F02",
@@ -1118,7 +1101,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "KNOWN-LIMITATIONS.md:157-169 and DATA-MODEL-REFERENCE.md:89-92 say dimension ids are never taken from a tool argument. ObservationArgs.filters (tn-ins-client/src/server.rs:229-242) is documented as 'dimension id to element key' and is a caller-supplied map. The ids are validated against the cube (validate_against, ~line 749), so the claim is wrong as worded, though the real exposure is limited by that validation.",
    "how_checked": "Read both doc passages and server.rs:225-245, 745-750.",
-   "n": 56
+   "n": 55
   },
   {
    "id": "U13-F01",
@@ -1138,27 +1121,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Non-test code constructs only CkanCapabilitiesChanged (tn-ckan-server/src/runtime.rs:193-196 via observe_capabilities), PinnedCertificateExpiring (runtime.rs:213,223) and SelectorMatchedNothing (tn-html-crawl/src/environnement_server.rs:625). MappedResourceMissing/DatastoreDeactivated/PinnedCertificateNoLongerNeeded appear only in drift.rs definitions/tests and a health.rs test (line 383 is inside #[cfg(test)] starting at 227). OBSERVABILITY.md:139-146 presents all six as live signals.",
    "how_checked": "grep of DriftSignal:: and variant names across crates/servers excluding tests; read health.rs:375-385 and runtime.rs:185-225; read OBSERVABILITY.md:139-146.",
-   "n": 57
-  },
-  {
-   "id": "U13-F08",
-   "kind": "doc-drift",
-   "title": "Startup runbook says resource maps are validated at startup; code validates per call",
-   "file": "docs/06-runbooks/startup.md",
-   "line_start": 24,
-   "line_end": 24,
-   "severity": "medium",
-   "description": "Step 5 claims resource maps are validated with loud failure at startup. places.rs calls validate at call time (lines 502 and 527), and the drift signal for a missing mapped resource is never emitted.",
-   "failure_scenario": "Operator starts the server after a portal removed a mapped resource, sees a clean start, and discovers failures only when users call find_* tools.",
-   "evidence": "crates/tn-ckan-server/src/places.rs:502,527; startup.md:24.",
-   "suggested_fix": "Document call-time validation or add a startup check.",
-   "already_tracked": null,
-   "unit": "U13",
-   "verdict": "CONFIRMED",
-   "reviewer_severity": "medium",
-   "verifier_reasoning": "startup.md:24 says resource maps are validated at startup and a missing resource is a loud failure. The only validate() calls are in places.rs at call time (lines ~502, 527); grep of runtime.rs and servers main.rs for resource-map validation found nothing at startup.",
-   "how_checked": "Read startup.md:20-26, places.rs:495-530; grep ResourceMap/resource_map in runtime.rs and servers/*/src/main.rs.",
-   "n": 58
+   "n": 56
   },
   {
    "id": "U12-F11",
@@ -1178,7 +1141,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Placeholder is 35 chars/19 distinct, passing the checks at config.rs:129-136; the weak-token check is length-based (lines 340-342) with no placeholder deny-list or env.example test.",
    "how_checked": "python3 len/set = 35 19; read env.example:40-44, config.rs:129-137,335-345; grep for tests referencing env.example (none).",
-   "n": 59
+   "n": 57
   },
   {
    "id": "U12-F10",
@@ -1198,7 +1161,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "fuzz/ is its own workspace with committed lock; zip is 9.9.0 there and 9.7.3 in root Cargo.lock; dependabot covers '/' only; security tools run on the root.",
    "how_checked": "Read fuzz/Cargo.toml:24-26, grep -A1 'name = \"zip\"' both locks, dependabot.yml, fuzz.yml (no --locked on cargo fuzz).",
-   "n": 60
+   "n": 58
   },
   {
    "id": "U11-F04",
@@ -1218,7 +1181,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Test creates servers/tn-a-binary-with-no-tool-count (:46-52) and removes it at :72 only on straight path; no Drop guard; the assert at :47 fails on leftover.",
    "how_checked": "Read derived_docs_refusal.rs:40-75.",
-   "n": 61
+   "n": 59
   },
   {
    "id": "U11-F03",
@@ -1238,7 +1201,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "read_only.rs skips files ending read_only.rs (:134), exempts lines starting // or '* ' (:113-116), and matches literals only; method/behavioural check absent.",
    "how_checked": "Read read_only.rs:108-140.",
-   "n": 62
+   "n": 60
   },
   {
    "id": "U11-F06",
@@ -1258,7 +1221,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "No wrong-token, Origin, or concurrency tests exist in the conformance tests directory.",
    "how_checked": "grep -rln 'Origin|wrong_token|concurrent' tests/conformance/tests returned nothing; grep in remote_lifecycle.rs for wrong/Origin/concurrent empty.",
-   "n": 63
+   "n": 61
   },
   {
    "id": "U11-F02",
@@ -1278,7 +1241,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "arguments_for skips every non-required property except portal (sanitisation_behaviour.rs:329-376), so optional-arg branches are never exercised; leak detector is hidden-character based.",
    "how_checked": "Read sanitisation_behaviour.rs:325-376.",
-   "n": 64
+   "n": 62
   },
   {
    "id": "U11-F11",
@@ -1298,7 +1261,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "surfaces() builds only four servers (src/lib.rs:~140-188); single-portal binaries are covered in single_portal.rs by names and wording only.",
    "how_checked": "Read lib.rs surfaces(); single_portal.rs not exhaustively re-read.",
-   "n": 65
+   "n": 63
   },
   {
    "id": "U12-F09",
@@ -1318,7 +1281,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "PR #87 really changes dtolnay/rust-toolchain@1.89 to @1.120 in ci.yml; dependabot.yml has no ignore block. Whether the 1.120 ref exists is not established, but the mismatch with +1.89 is real. Impact stays low.",
    "how_checked": "gh api pulls/87/files patch; read dependabot.yml:31-37 and ci.yml:242-250.",
-   "n": 66
+   "n": 64
   },
   {
    "id": "U12-F16",
@@ -1338,7 +1301,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "The grep pattern requires --insecure or ' -k ' with spaces and only includes *.sh; combined flags like -sk evade it.",
    "how_checked": "Read ci.yml:72-77.",
-   "n": 67
+   "n": 65
   },
   {
    "id": "U12-F12",
@@ -1358,7 +1321,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Tag trigger is 'v*', so a tag with quotes/semicolons matches; version is taken unvalidated from GITHUB_REF_NAME and spliced into run: at line 126 and 133. Git accepts such ref names. Needs write access; low severity right.",
    "how_checked": "release.yml:5, 85-106, 120-127; git check-ref-format 'refs/tags/v1\";id;\"' exit 0; workflow_hygiene.rs markers only cover inputs.*.",
-   "n": 68
+   "n": 66
   },
   {
    "id": "U13-F13",
@@ -1378,7 +1341,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "README.md:88-89 says every tool is exercised against the live portals; the next paragraph says catalogue-data.transport.tn has not answered since 2026-10-12. The statement is overbroad, though the README discloses the outage immediately after.",
    "how_checked": "Read README.md:84-95.",
-   "n": 69
+   "n": 67
   },
   {
    "id": "U01-F09",
@@ -1398,7 +1361,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "README 235-237 and 810-811, ARCHITECTURE 84-85 and the binary docs describe fallback; the only mechanism is a suggestion string in a portal_unavailable error (registry.rs:1018-1040).",
    "how_checked": "Read each cited line and registry.rs 1018-1040.",
-   "n": 70
+   "n": 68
   },
   {
    "id": "U09-F12",
@@ -1418,7 +1381,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "README.md:663 says every tool returns the same envelope; discovery.rs:17-32 states search/fetch deliberately do not.",
    "how_checked": "Read README.md:660-666, discovery.rs:17-32.",
-   "n": 71
+   "n": 69
   },
   {
    "id": "U13-F03",
@@ -1438,7 +1401,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "README.md:915 lists indicators, cube, region, from_year, to_year, limit, offset and omits filters, which exists in the args struct (server.rs:229-242).",
    "how_checked": "Read README.md:915 and server.rs:225-245.",
-   "n": 72
+   "n": 70
   },
   {
    "id": "U13-F14",
@@ -1458,7 +1421,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "README.md:1341-1343 says 'most commonly Licence Ouverte'. No other doc says so, and fixtures show license_title values 'Licence Nationale de Donnees Publiques Ouvertes', 'other-open', 'Other (Attribution)', 'Autre (Ouvert)'. That the claim is unsupported in-repo is true; whether it is false against live portals is unknown (portals unreachable).",
    "how_checked": "grep of license fields in fixtures; grep 'Licence Ouverte' across docs and README.",
-   "n": 73
+   "n": 71
   },
   {
    "id": "U13-F15",
@@ -1478,7 +1441,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "SECURITY.md:38-50 describes only the Sectigo pin; grep for TunTrust in SECURITY.md returns nothing. SECURITY.md:79-81 'only the latest release receives security fixes' while RELEASE.md:78 says the remote has no tags. Low severity is right.",
    "how_checked": "Read SECURITY.md:36-50,76-82; grep TunTrust; RELEASE.md:76-86.",
-   "n": 74
+   "n": 72
   },
   {
    "id": "U04-F03",
@@ -1498,7 +1461,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "open_with_clock only increments `expired` for entries failing freshness and never adds them to a removal list; evict() works on the in-memory map, which does not contain them. forget_on_disk gets only evict() output. load_all has no size cap. Impact limited today because the key space is small (INS catalogue).",
    "how_checked": "Read cache.rs:316-337, 436-492, 499-508 and disk.rs:160-220.",
-   "n": 75
+   "n": 73
   },
   {
    "id": "U04-F07",
@@ -1518,7 +1481,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "cache.rs:565-569 takes the per-key lock before any stale fallback, and the spawned task holds the guard until the refresh future ends, so callers queue behind a slow refresh even when a stale value exists. Refresh futures are caller-supplied and in practice bounded by tn-http timeouts; a true hang was not demonstrated and no test run. Severity low is fine.",
    "how_checked": "Read cache.rs:540-640 and call sites (ins, html-crawl, ckan-server rows.rs) via grep get_or_refresh. Did not execute a stall test.",
-   "n": 76
+   "n": 74
   },
   {
    "id": "U04-F02",
@@ -1538,7 +1501,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "clock.rs:27-36 comment says zero makes entries look maximally old, but entry.rs:120-123 computes age = now.saturating_sub(cached_at), so now=0 gives age 0 which is Fresh. cache.rs:312 (open) and 257/440 use the same path. No now==0 guard exists (grep of now_unix usages). Persisted entries from 2026 would load as Fresh under a 0 clock. Practical likelihood is low (pre-epoch clock), and in-memory entries aged normally once clock advances; doc/code contradiction is real.",
    "how_checked": "Read clock.rs:20-40, entry.rs:110-130, cache.rs:300-340, 436-445; grep -rn now_unix crates/tn-cache/src showed no zero guard.",
-   "n": 77
+   "n": 75
   },
   {
    "id": "U04-F06",
@@ -1558,7 +1521,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "client.rs:78-79, lib.rs:5, models.rs:6 state openculture is 2.11.7; fixtures/ckan/openculture contains only package_search_rows1.json and status_show.json and capabilities.rs:159-168 asserts 2.5.3 (test named openculture_is_the_2016_release). So current-version shape is untested offline. The failure scenario is speculative, but the gap itself is factual and minor.",
    "how_checked": "Read client.rs:74-82, capabilities.rs:150-168; ls fixtures/ckan/*; grep 2.11.7.",
-   "n": 78
+   "n": 76
   },
   {
    "id": "U04-F04",
@@ -1578,7 +1541,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "mcp.rs:83-88 appends the same package_search fallback for every Unsupported. For datastore_search that advice is wrong, and for the distinct refusal it is nonsensical. client.rs:426 contains two runs of 30 literal spaces (measured with grep -o) in the capability sentence, so the message shown to the model is garbled. Existing test only covers dcat_json_interface.",
    "how_checked": "Read mcp.rs:75-135, client.rs:319-332, 411-430; counted space runs with grep -o ' \\{5,\\}' | awk length -> 30 and 30.",
-   "n": 79
+   "n": 77
   },
   {
    "id": "U04-F01",
@@ -1598,7 +1561,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Mechanism is real: #[serde(default)] does not cover explicit null for String/bool/u32. I re-ran the scratch program against the real types and every case failed. No fixture or measured portal is shown to emit null in these particular fields (only Package.url, an Option, is null in fixtures), so the trigger is unmeasured. That lowers severity from medium to low. Side observation: an empty-array search_facets also fails (the field is a Map), also unmeasured.",
    "how_checked": "Read models.rs:103-125, 205-240, 328-334. Ran cargo run in scratch/U04/nulltest (depends on tn-ckan-client by path): 'title null: ERR invalid type: null, expected a string', same for res url, datastore_active, num_resources, tags name. Scanned fixtures/ckan/*/*.json for null in title/url/id/name/datastore_active/num_resources: only package.url null.",
-   "n": 80
+   "n": 78
   },
   {
    "id": "U03-F09",
@@ -1618,7 +1581,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "agri.rs:417-432 takes INSPECT_LIMIT=25 candidates and join_alls all schema fetches before the loop that breaks at limit (agri.rs:443 area); the catalogue is re-paged on every call (agri.rs:357-383) and query filtering is applied after the whole subject is downloaded. Cost inefficiency, not a correctness bug.",
    "how_checked": "Read agri.rs:345-460.",
-   "n": 81
+   "n": 79
   },
   {
    "id": "U02-F09",
@@ -1638,7 +1601,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Recorded fixture package_show_harvested_2026-12-11.json:44-45 has title and title_ar identical French text; notes_ar (line 19) is French. catalog.rs:181-183 documents it as 'Arabic title'. Real but cosmetic.",
    "how_checked": "Read the fixture lines and catalog.rs:180-186, 535.",
-   "n": 82
+   "n": 80
   },
   {
    "id": "U02-F08",
@@ -1658,7 +1621,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "build_filters reads portal_or_default(args.portal) (catalog.rs:323); search is given a profile separately; server.rs:862-871 writes args.portal back with a comment explaining why. Library-level inconsistency as described; low is right.",
    "how_checked": "Read catalog.rs:316-340, server.rs:860-872.",
-   "n": 83
+   "n": 81
   },
   {
    "id": "U03-F06",
@@ -1678,7 +1641,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "station_index (climate.rs:399-415) requests rows:100 and never compares found.count (client SearchResult has a count field, models.rs:69); no truncation caveat anywhere in climate.rs. Currently 17 stations, so latent rather than live.",
    "how_checked": "Read climate.rs:395-440; grep for '.count' and 'truncat' in climate.rs (none relevant); models.rs:69.",
-   "n": 84
+   "n": 82
   },
   {
    "id": "U03-F05",
@@ -1698,7 +1661,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "as_bound (climate.rs:581-597) does strip a trailing Z and compare naively; the doc comment states this is deliberate. The timezone of portal 'Date' values is not established anywhere, so the one-hour shift is possible but unproven.",
    "how_checked": "Read climate.rs:575-597.",
-   "n": 85
+   "n": 83
   },
   {
    "id": "U03-F07",
@@ -1718,7 +1681,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "climate.rs:777-791 increments unparseable for a row before the within() window check, and the caveat at 865-873 prints page.records.len() as denominator. A bad row outside the window triggers the caveat.",
    "how_checked": "Read climate.rs:760-800 and 855-875.",
-   "n": 86
+   "n": 84
   },
   {
    "id": "U02-F05",
@@ -1738,7 +1701,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "COUNT_PREFIXES lacks 'nonbre' (columns.rs:141); the prefix filter accepts starts_with('non') (columns.rs:252). Fixture agridata_domain_schemas.json:3322-3331 lists [Annee, Delegation_fr, Delegation_ar, Nonbre_lacs, ...] with no other nom*/non* column, no exact candidate matches, so Nonbre_lacs is returned. Impact limited as the finding says. Did not execute the resolver.",
    "how_checked": "Read columns.rs:135-300 and the fixture lines.",
-   "n": 87
+   "n": 85
   },
   {
    "id": "U03-F03",
@@ -1758,7 +1721,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "parse_dms (places.rs:283-293) splits on symbols and filter(!empty).filter_map(parse) so an empty or garbled middle part shifts later components up; the comment 'empty field parses as zero' is false. '36°'3.90\"N' gives parts [36,3.90] -> 36.065. Mechanism is certain; whether the portal actually contains such strings is not established (the pinned monuments data parsed to 1,210 rows with the valid form), so severity is overstated.",
    "how_checked": "Read places.rs:265-310 and traced the split by hand ('36','', '3.90','N' -> [36,3.90] -> 36+3.90/60).",
-   "n": 88
+   "n": 86
   },
   {
    "id": "U03-F04",
@@ -1778,7 +1741,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "origin() (places.rs:391-401) checks only presence; within_km is used only inside the near branch (places.rs:465, 556); a grep shows no other runtime validation in the crate (only schemars ranges at places.rs:137-146). Out-of-range latitude gives empty result without error; within_km without a point is ignored. Matches TOOL-12 residue.",
    "how_checked": "Read places.rs:130-150, 391-401, 465, 556; grep near_latitude/within_km across crates (only places.rs and tests).",
-   "n": 89
+   "n": 87
   },
   {
    "id": "U03-F08",
@@ -1798,7 +1761,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "find_in_on pages sequentially with awaited datastore_search per page (places.rs:483-590) and no caching; grep finds no Cache use in tn-http or tn-ckan-client and ResourceMap::openculture()/transport() reparse the TOML on each call (resource_map.rs:146-165). The request/time arithmetic is an estimate, not measured.",
    "how_checked": "Read places.rs:478-600; grep -rl Cache in tn-http/src and tn-ckan-client/src (none); resource_map.rs:146-165.",
-   "n": 90
+   "n": 88
   },
   {
    "id": "U02-F13",
@@ -1818,7 +1781,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Partly wrong: the claim that query_rows is only exercised live is false, server.rs:2470-2525 drives query_tabular_dataset through a loopback routing_portal with a datastore_search body (rows outcome and source URL asserted). But it asserts neither total/next_offset nor sanitising. No offline test found for read_tabular (cache/window/sheet), read_pdf end-to-end or resolve_format (no test in rows.rs test names list; catalog.rs tests only assert no res_format without a client). Core of the gap holds, evidence overstated.",
    "how_checked": "Read server.rs:2440-2560; listed test fn names in rows.rs after line 1115; grep resolve_format in catalog.rs tests.",
-   "n": 91
+   "n": 89
   },
   {
    "id": "U02-F07",
@@ -1838,7 +1801,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "No check_offset in rows.rs (grep shows only agri.rs:416); check_offset (window.rs:234-240) would refuse offset>=total. rows.rs:496-497 computes next_offset with no bounds check; the PDF path has its own past-the-end refusal (test rows.rs:1160) so the gap is specific to the two row tools.",
    "how_checked": "grep check_offset across crates; read window.rs:234 and rows.rs:480-500.",
-   "n": 92
+   "n": 90
   },
   {
    "id": "U02-F06",
@@ -1858,7 +1821,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "not_queryable (rows.rs:317-350) matches on format only; no orphaned_host call, whereas catalog::access_hint checks orphaned_host first (catalog.rs:872-878).",
    "how_checked": "Read rows.rs:317-350, catalog.rs:846-880.",
-   "n": 93
+   "n": 91
   },
   {
    "id": "U02-F04",
@@ -1878,7 +1841,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "rows.rs:402-406 uses as_deref().or(mimetype): Some(\"\") wins. TabularFormat::parse(\"\") falls to UnsupportedFormat (format.rs:46-66). read_pdf uses the same pattern (rows.rs:724-728); there an empty format makes `declared` empty so the pdf check fails. catalog.rs:879 comment confirms empty formats occur upstream. Not run, but the control flow is unambiguous.",
    "how_checked": "Read rows.rs:395-410, 720-730; tn-tabular format.rs:46-66; catalog.rs:872-885.",
-   "n": 94
+   "n": 92
   },
   {
    "id": "X4-F01",
@@ -1898,7 +1861,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "tls.rs:185-198 maps *.interieur.gov.tn to Pinned; check_pinned_certificate is called only from tn-ckan-server runtime.rs:66; interieur/ins/environnement mains use #[tokio::main]. The in-repo rationale at tn-mcp-remote/src/runtime.rs:35-41 ('exactly one host, catalog.data.gov.tn') is stale against tls.rs, which itself supports the finding. Shutdown-hang on the non-CKAN binaries is unmeasured (doc admits no test can reproduce it); cert expires 2036 so low severity holds.",
    "how_checked": "Read runtime.rs:55-125,205-226, tls.rs:150-200, servers/*/main.rs, tn-mcp-remote/src/runtime.rs:15-70; grep pinned_certificate across crates/servers.",
-   "n": 95
+   "n": 93
   },
   {
    "id": "U01-F06",
@@ -1918,7 +1881,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "PortalStatus::Refused maps to Reachability::Unavailable with no checked_at, while field docs say unavailable portals are rechecked every five minutes and checked_at absent means first check running.",
    "how_checked": "Read server.rs 52-68 and 108-135. Did not re-run run_refused.py to completion; the mapping is plain in code.",
-   "n": 96
+   "n": 94
   },
   {
    "id": "U03-F14",
@@ -1938,7 +1901,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "server.rs:363-367 says '1,452 rows on 2026-08-03' which is dated and refers to rows read, not mapped. The taxi tool description in server.rs carries no figures; the README (850,858) does say '1,251 lines across 19 governorates', while the fixture shows only 13 governorate resources with rows (1,251 is the sum of rows). So drift exists in the README but the cited file/lines mostly do not show it.",
    "how_checked": "Read server.rs:355-370 and 495-507; README.md:845-860; summed fixture row counts per governorate.",
-   "n": 97
+   "n": 95
   },
   {
    "id": "U01-F02",
@@ -1958,7 +1921,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "get_dataset_metadata and get_resource_schema call self.portal(id).await? before checked_dataset_id/checked_resource_id (server.rs:894-896, 988-991).",
    "how_checked": "Read server.rs 885-900 and 984-992; ordering is as claimed. Wait length not re-run, but ordering is unambiguous.",
-   "n": 98
+   "n": 96
   },
   {
    "id": "U01-F07",
@@ -1978,7 +1941,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "harvest_caveat is referenced only at server.rs:961 (get_dataset_metadata); fetch_dataset builds metadata from provenance only.",
    "how_checked": "grep -n harvest_caveat crates/tn-ckan-server/src/server.rs -> single hit line 961.",
-   "n": 99
+   "n": 97
   },
   {
    "id": "U01-F10",
@@ -1998,7 +1961,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Argument docs say 'Defaults to `data-gov-tn`' (server.rs:1545,1553) while default_portal (336-352) picks the first configured portal when the national catalog is not served.",
    "how_checked": "Read server.rs 336-352 and 1542-1560.",
-   "n": 100
+   "n": 98
   },
   {
    "id": "U01-F13",
@@ -2018,7 +1981,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "DatasetDetail.title_ar is documented as Arabic title; fetch_dataset pushes it unconditionally (server.rs:1308-1311); the harvested fixture has title == title_ar (French).",
    "how_checked": "Read server.rs 1296-1315 and 1634-1648; python check of fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json printed title==title_ar True with French text.",
-   "n": 101
+   "n": 99
   },
   {
    "id": "U03-F01",
@@ -2038,7 +2001,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "taxi.rs:240-258 keeps only resources whose governorate_of() parsed and matches the filter. Fixture shows 'LIGNES DES TAXIS COLLECTIFS - Djerba' (datastore_active, 1 row) and '- Ben Guerdane' with governorate None; they are dropped for every filtered call, and no caveat is added when wanted is empty or when unattributed resources are skipped. Real but affects about 1 line, so medium is high.",
    "how_checked": "Read taxi.rs:225-335 and 148-193; loaded fixtures/ckan/transport_taxi_schemas.json and listed resources (two with governorate None, datastore_active True).",
-   "n": 102
+   "n": 100
   },
   {
    "id": "U03-F12",
@@ -2058,7 +2021,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "taxi.rs:327 resources_read = wanted.len() (attempted, including failed); column-less resources hit `else { continue; }` at taxi.rs:278-285 with no caveat. Field name is misleading.",
    "how_checked": "Read taxi.rs:268-330.",
-   "n": 103
+   "n": 101
   },
   {
    "id": "U03-F11",
@@ -2078,7 +2041,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "tests/common/mod.rs:14-47 documents and implements skip-as-green; every tests/*.rs except column_properties.rs is live-gated; workflows run them only under portal-drift.yml with --ignored. Matches prior CODE-11.",
    "how_checked": "Read tests/common/mod.rs; grep -L live-tests tests/*.rs (only column_properties.rs); grep workflows.",
-   "n": 104
+   "n": 102
   },
   {
    "id": "U03-F13",
@@ -2098,7 +2061,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "probe_client (resource_liveness_live.rs:447-456) builds a plain reqwest client with default redirect policy and no host filter, and sends GET to sampled catalog URLs (564-570). Code is as described, but it is a live-gated ignored test, requires a hostile catalog entry, and the family client in the same test is allowlisted. Real hardening gap in test code only.",
    "how_checked": "Read resource_liveness_live.rs:440-460, 555-575.",
-   "n": 105
+   "n": 103
   },
   {
    "id": "U07-F11",
@@ -2118,7 +2081,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "discover passes [\"xlsx\",\"xls\"] (environnement.rs:136-141) while the parse closure hard-codes TabularFormat::Xlsx (environnement_server.rs:375-381). Latent as claimed.",
    "how_checked": "Read both locations.",
-   "n": 106
+   "n": 104
   },
   {
    "id": "U07-F07",
@@ -2138,7 +2101,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "harvest_files filters links by extension of path only (harvest.rs:131-139) after base.join(href), so an absolute off-host href is kept; Workbook::from_link (environnement.rs:51-66) does no host check; list tool returns w.url.to_string() with a comment claiming allowlist validation (environnement_server.rs:273-277) while search uses redact_url (:523). Requires control of the ministry page and the family allowlist still blocks this server's download, so impact is low.",
    "how_checked": "Read harvest.rs:75-155, environnement.rs:51-66 and 130-160, environnement_server.rs:266-282, 520-525.",
-   "n": 107
+   "n": 105
   },
   {
    "id": "U07-F09",
@@ -2158,7 +2121,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "is_soft_404 is literally html.contains(\"/pages/\") (interieur.rs:214-216), used in both parse_listing and parse_detail_in. A real page quoting '/pages/' would be refused. The scenario is hypothetical for real content, fixture counts consistent (soft-404 fixture 79 matches). Low is right.",
    "how_checked": "Read interieur.rs:205-216, 349-360; grep -o count on soft-404 fixture = 79.",
-   "n": 108
+   "n": 106
   },
   {
    "id": "U07-F13",
@@ -2178,7 +2141,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Field doc says 'row zero looks like data' (interieur.rs:508-515) but the code sets header_is_uncertain = rows.is_empty() (interieur.rs:750-758).",
    "how_checked": "Read interieur.rs:500-515, 750-760.",
-   "n": 109
+   "n": 107
   },
   {
    "id": "U07-F10",
@@ -2198,7 +2161,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "catalogue_in loop does all.extend(parse_listing) with no slug dedup or reconciliation with stated_total, cap MAX_LISTING_PAGES via .min; total_in_catalogue = rows.len() while doc says 'as the portal states it' (interieur_server.rs:246-247, 780). Row-shift mid-crawl scenario is speculative (portal sort stability unknown), but the missing checks are real.",
    "how_checked": "Read interieur_server.rs:640-696, 243-248, 770-782.",
-   "n": 110
+   "n": 108
   },
   {
    "id": "U07-F08",
@@ -2218,7 +2181,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "detail_in's get_or_refresh closure returns the raw page String from dataset_page_in (text() only checks UTF-8) and caches it; is_soft_404 runs only later inside parse_detail_in. So the home page is cached under the slug key, contradicting the 'never cached' wording in error.rs. Cache TTL value not re-measured.",
    "how_checked": "Read interieur_server.rs:720-752, interieur.rs:880-925, 349-360, 605-612; error.rs doc cited by reviewer.",
-   "n": 111
+   "n": 109
   },
   {
    "id": "U07-F12",
@@ -2238,7 +2201,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Both tools use skip(offset).take(limit) with no check_offset call (interieur_server.rs:819-851, environnement_server.rs:411-426); check_offset is used in tn-ins-client observations.rs:1262 and tn-ckan-server agri.rs:416.",
    "how_checked": "Read the code and grep check_offset across crates.",
-   "n": 112
+   "n": 110
   },
   {
    "id": "U07-F14",
@@ -2258,7 +2221,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "All three files in crates/tn-html-crawl/tests/ start with #![cfg(feature = \"live-tests\")] (grep). The specific untested-branch list was not exhaustively verified, but F01-F12 each correspond to code I read with no mention of such tests in the inspected areas.",
    "how_checked": "grep cfg(feature=live-tests) tests/*.rs; ls tests (3 files).",
-   "n": 113
+   "n": 111
   },
   {
    "id": "U05-F05",
@@ -2278,7 +2241,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Asset header cites tuntrust_live.rs, which exists nowhere (grep only hits the asset). tests/tuntrust_chain.rs reads only the fixtures/tls chain and never the asset (the only include_bytes of the asset are in tls.rs 40 and its unit test 837). tls.rs:199-222 also routes marchespublics.gov.tn to TunTrust, so 'two hosts and nothing else' is wrong. Doc drift, low.",
    "how_checked": "grep -rn tuntrust_live and tuntrust-services-ca over src and tests; read tls.rs:195-225 and asset header lines 50-72.",
-   "n": 114
+   "n": 112
   },
   {
    "id": "X1-F01",
@@ -2298,7 +2261,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "allowlist.rs:81-90 RESOURCE_HOSTS does contain openbaladiati.tn and app.openbaladiati.tn; test at allowlist.rs:326-331 asserts portal_family permits it; tls.rs:707-720 gives both Standard profile; catalog.rs:791-802 ORPHANED_HOSTS says the domain 'now serves an unrelated blog' / NXDOMAIN. would_downgrade (tls.rs:325-342) refuses only http for non-plaintext hosts, so https to these hosts passes. The module doc (allowlist.rs:47-50) itself states protection rests on the catalogue URLs being http://, i.e. data not code. Correction to the finding's wording: plaintext is not generally refused for these hosts by the code beyond would_downgrade (http to a Standard-profile host is refused as PlaintextNotPermitted, so the statement holds). The downstream crash claim depends on U06-F02, which is CONFIRMED in U06.verified. The exploit needs both catalogue-edit ability and control of a lapsed or third-party domain (or a CA-valid cert), so severity medium is somewhat high.",
    "how_checked": "Read allowlist.rs:30-110, 320-335; tls.rs:183-230, 320-364, 695-745; catalog.rs:785-860; client.rs:405-430; checked U06.verified verdicts. Did not execute the exploit.",
-   "n": 115
+   "n": 113
   },
   {
    "id": "U05-F02",
@@ -2318,7 +2281,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "client.rs:224-233 replaces retry via RetryPolicy::for_host and rate.rs apply() (370-377) overwrites request_timeout, rps, burst. live_resource_host_tls.rs:76-85 passes RetryPolicy::none() and 30 s into for_host, which are discarded. Low impact test/API-surprise issue.",
    "how_checked": "Read client.rs:215-241, rate.rs:370-377, tests/live_resource_host_tls.rs:76-92.",
-   "n": 116
+   "n": 114
   },
   {
    "id": "X2-F07",
@@ -2338,7 +2301,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "get_json calls serde_json::from_slice inline in an async fn (client.rs:306) for bodies up to 32 MiB; no off_the_workers in tn-ckan-client. Real stall duration is unmeasured inference; low severity is right.",
    "how_checked": "Read client.rs:300-311.",
-   "n": 117
+   "n": 115
   },
   {
    "id": "U05-F07",
@@ -2358,7 +2321,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "rate.rs:255-260 and portal_characterisation.rs:346 cite a run-1 knee at 16 (p95 2,603ms); only two fixtures exist and the 08-06 environnement entry has highest_good_concurrency 24; the 2,603 figure appears in no fixture. Comment cites unrecorded evidence. Low.",
    "how_checked": "ls fixtures/portals (2 files); grep 2603 in fixtures and tests; read fixture entries.",
-   "n": 118
+   "n": 116
   },
   {
    "id": "U05-F08",
@@ -2378,7 +2341,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "No no_proxy() in the client builder (grep for proxy in src shows only comments), so reqwest's default system-proxy handling applies; resolve.rs:23-24 documents that the proxy then resolves names. The failure needs an operator-set proxy plus poisoned DNS on the proxy side, and allowlist/redirect checks still apply; reqwest default is inferred, not executed. Low severity is right.",
    "how_checked": "grep -n proxy src/*.rs; read tls.rs:540-549 and resolve.rs:10-30.",
-   "n": 119
+   "n": 117
   },
   {
    "id": "U05-F04",
@@ -2398,7 +2361,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "portal_characterisation.rs: LADDER top 24, REQUESTS_PER_RUNG 20, batch = min(concurrency, 20 - issued), so rung 24 issues 20 at once. Fixture 2026-08-06 records highest_good_concurrency 24 for four portals, which therefore were not tested at 24 in flight.",
    "how_checked": "Read portal_characterisation.rs:380-400 and 845-870; listed fixture values (data-gov-tn/openculture/ins/environnement 24 on 08-06; agridata/transport 24 on 08-15).",
-   "n": 120
+   "n": 118
   },
   {
    "id": "U05-F03",
@@ -2418,7 +2381,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "rate_evidence.rs:181-207 and rate_is_within_evidence (u64::from(rps) <= tolerated) do compare rps to a concurrency figure; fixture 2026-08-15 data-gov-tn is 16. The unit mismatch is real. The 'false assurance' impact is inference: the module's header treats concurrency as the ceiling deliberately, so it is a design weakness rather than a bug; the guard does still catch rps above the concurrency which is a loose bound.",
    "how_checked": "Read rate_evidence.rs:1-40,150-207 and fixture values via python.",
-   "n": 121
+   "n": 119
   },
   {
    "id": "U05-F06",
@@ -2438,7 +2401,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "The test at tuntrust_chain.rs:74-95 checks only two substrings and that adjacent certs differ; no subject/issuer comparison anywhere in the file (grep subject only at line 147 for anchor extraction), while the module header (line 23) says subjects and issuers are checked. Low.",
    "how_checked": "Read tuntrust_chain.rs:1-30,54-96 and grep for subject/issuer.",
-   "n": 122
+   "n": 120
   },
   {
    "id": "U08-F09",
@@ -2458,7 +2421,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Attribution::describe emits raw 'updated {TIMESTAMP}' (elements.rs:74-76); the fixture value is dd/mm/yyyy metadata edit time, not data vintage. Low severity, mislabel risk only.",
    "how_checked": "Read elements.rs:60-80 and fixture TIMESTAMP attribute.",
-   "n": 123
+   "n": 121
   },
   {
    "id": "U08-F10",
@@ -2478,7 +2441,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "is_measurable = children.is_empty() (elements.rs:105-107) is applied to any dimension search; the region root KEY=0 'Tunisie' has children yet the recorded request selects it and returns data; the dimension has no SOURCES so 'Source: not stated by the portal' is printed.",
    "how_checked": "Read elements.rs:100-107, 280-295, 60-70; fixture dimension_regions.xml KEY=0 element has child elements; getdata_series.request.xml selects <Element>0</Element>.",
-   "n": 124
+   "n": 122
   },
   {
    "id": "U08-F12",
@@ -2498,7 +2461,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "lib.rs:68-69 claims the observation type is unconstructable without attribution; Observation/Point are public structs (observations.rs:144-161) and the enforcement is on AttributedSeries. server.rs:3 says 'Four tools' while more are registered.",
    "how_checked": "Read lib.rs:60-70, server.rs:1-6 and observations.rs struct definitions; did not re-run the six-tool test.",
-   "n": 125
+   "n": 123
   },
   {
    "id": "U08-F07",
@@ -2518,7 +2481,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Real gap: Frequency::Monthly is 'not yet observed' (observations.rs:80-87), no monthly fixture exists (fixtures/ins list), tool takes yyyy only (server.rs:1452-1464), borders parsed as integers (observations.rs:395-402). The concrete failure (borders in m.yyyy form) is speculation; period_key does handle m.yyyy.",
    "how_checked": "Read observations.rs:70-105, 395-402, 1000-1025, server.rs:1450-1466; ls fixtures/ins; grepped tests for monthly/MONTHS (none).",
-   "n": 126
+   "n": 124
   },
   {
    "id": "U08-F06",
@@ -2538,7 +2501,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Dimension cache is Cache::in_memory_within (server.rs:474-486), only the catalogue uses Cache::open (server.rs:400-410). README.md:460 and :1059, ARCHITECTURE.md:66, repo-architecture.md:176, startup.md:90 all say the dictionary is persisted. README:1141 repeats the claim as a troubleshooting tip. Severity arguably low (doc drift).",
    "how_checked": "Read server.rs:396-410, 470-490 and grep of TN_INS_CACHE_DIR across the five docs.",
-   "n": 127
+   "n": 125
   },
   {
    "id": "U08-F11",
@@ -2558,7 +2521,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "args.dimension is used unvalidated (server.rs:621-642) and the emptiness check runs after get_or_refresh (server.rs:1264-1285), so an empty result is probably cached (not tested). Impact is bounded by the 2 rps limit and the 128 MiB byte budget; displacement of the big dictionary by empty entries is only possible through the 256-entry count limit and was not shown. Tag 'maintainability' is a misfit.",
    "how_checked": "Read server.rs:613-645 and 1250-1290, policy.rs:160-175. Did not test cache insertion of empties.",
-   "n": 128
+   "n": 126
   },
   {
    "id": "U08-F04",
@@ -2578,7 +2541,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "The code gap is real (server.rs:884 exempts constrained dimensions; no coordinate/period check). But the finding itself admits it is not established that the portal widens a constrained known key, so the failure scenario is speculative; hardening item rather than a demonstrated defect.",
    "how_checked": "Read server.rs:856-897 and 995-1080; looked for any requested-vs-returned validation and found none. No live access.",
-   "n": 129
+   "n": 127
   },
   {
    "id": "U08-F08",
@@ -2598,7 +2561,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "reject_dtd scans only max(prolog_end,256) bytes (xml.rs:33-42); a DOCTYPE after >256 bytes of comment is accepted. No current exposure, as the finding states, so low is right.",
    "how_checked": "Rebuilt the author's scratch repro under scratch/U08-verify (own target dir), plus read the cited code. u08repro dtd: padded doc => Ok(... coordinates {\"D\": \"&e;\"}); unpadded => Err(DtdRefused).",
-   "n": 130
+   "n": 128
   },
   {
    "id": "U09-F01",
@@ -2618,7 +2581,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "The asymmetry is real: DocumentMetadata::new (discovery.rs:129-135) maps Caveat::describe without scrubbed(), unlike ResultEnvelope::with_caveat (envelope.rs:424-431). But the stated scenario is wrong: tn-tabular's UncertainHeader details are static strings (tn-tabular/src/mcp.rs:140-149), and every fetch-path caveat I traced (text_caveats, PlaintextTransport host from profile config, ins/environnement table caveats) carries no portal-sourced text. No current caller can put a hidden character into fetch metadata, so this is defence-in-depth, not an active bypass.",
    "how_checked": "Read discovery.rs:120-166, envelope.rs:86-112,424-431; callers environnement_server.rs:560-583, tn-ins-client server.rs:1183-1222, tn-ckan-server server.rs:1395-1426; grep of UncertainHeader/PartialCoverage constructions and tn-tabular mcp.rs.",
-   "n": 131
+   "n": 129
   },
   {
    "id": "U09-F07",
@@ -2638,7 +2601,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "envelope.rs:231-241 page() is public with raw usize limit; with limit 0 truncate empties items and next_offset(offset,0,total) = Some(offset) (window.rs:183-186). Reproduced in scratch (limit0 -> Some(0)). Three callers (climate.rs:807, places.rs:621, taxi.rs:340) pass a Window-derived limit (min 1), so latent only.",
    "how_checked": "Read envelope.rs:210-241, window.rs:183-186; ran scratch/U09/nfd -> 'limit0 -> Some(0)'; grep callers.",
-   "n": 132
+   "n": 130
   },
   {
    "id": "U09-F08",
@@ -2658,7 +2621,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "error.rs:245 uses Budget::default().sanitize_text(text).0, dropping the changed flag; budget.rs:32 default max_text_chars 4000, and sanitize_text (budget.rs:144-153) breaks silently at that length. Failure messages and suggestions longer than 4000 chars are cut with no marker.",
    "how_checked": "Read error.rs:240-252, tn-mcp-security budget.rs:28-35,140-160.",
-   "n": 133
+   "n": 131
   },
   {
    "id": "U09-F13",
@@ -2678,7 +2641,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "governorates.rs:59 comment says '11 Tunis to 83 Tataouine' but the table ends with Kébili (:88) and stores no codes. The order matches INS codes (Kébili 83, Tataouine 73), so the comment mixes INS and ISO numbering; the finding's 'not ISO order' is right, and the actual defect is a wrong comment. Cosmetic.",
    "how_checked": "Read governorates.rs:55-92.",
-   "n": 134
+   "n": 132
   },
   {
    "id": "U09-F03",
@@ -2698,7 +2661,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Table has no 'Tatouine' (governorates.rs:85) and tn-html-crawl keeps a private MISSPELLINGS entry (divisions.rs:535). Code claim is true. But the scenario requires a user to type the interior ministry's misspelling into the taxi/catalogue tools; whether any portal behind those tools publishes 'Tatouine' is not shown. Minor.",
    "how_checked": "Read governorates.rs:55-92,128-136; divisions.rs:535,560; grep MISSPELLINGS.",
-   "n": 135
+   "n": 133
   },
   {
    "id": "U09-F06",
@@ -2718,7 +2681,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "id.rs: new (:144-151) checks only the key and parse (:174-196) only that the portal is non-empty, as stated. But every caller passes a compile-time portal constant or profile id, so a bad portal cannot occur today. The silent drop on key failure is real code (interieur_server.rs:478-485 .ok()?, tn-ckan-server server.rs:1184-1190 continue) but CKAN ids are UUIDs and I did not establish that an interieur slug can leave [A-Za-z0-9_-].",
    "how_checked": "Read id.rs:135-267, both call sites; check_key alphabet at :253-267.",
-   "n": 136
+   "n": 134
   },
   {
    "id": "U09-F10",
@@ -2738,7 +2701,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "dispatch_paced/dispatch_within appear only in instrument.rs, lib.rs and tests/conformance/tests/instrumentation.rs:258; instrument.rs has no in-crate test of the select loop. Coverage exists in the conformance crate, so it is a locality gap rather than a missing test.",
    "how_checked": "grep -rn dispatch_paced|dispatch_within over the repo; read instrument.rs:188-285.",
-   "n": 137
+   "n": 135
   },
   {
    "id": "U09-F05",
@@ -2758,7 +2721,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "The heartbeat send is awaited inside the select arm (instrument.rs:269-273, progress.rs:148) with no timeout, and rmcp's send_notification awaits the responder (service.rs:897-907), so the call/deadline/cancel arms are not polled meanwhile. Whether a stalled client really blocks that oneshot (versus the service loop returning once queued) was not reproduced; a transport that cannot write would also block the result, limiting the extra harm.",
    "how_checked": "Read instrument.rs:225-285, progress.rs:130-152, rmcp-3.12.1 service.rs:897-907. Not executed.",
-   "n": 138
+   "n": 136
   },
   {
    "id": "U09-F14",
@@ -2778,7 +2741,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "noting() (instrument.rs:558-575) returns the result unchanged when it is not an envelope (checks data+source keys), so clamp notes are dropped; the note text is a PartialCoverage caveat. Latent for current search/fetch because no clamped argument is known there.",
    "how_checked": "Read instrument.rs:553-585.",
-   "n": 139
+   "n": 137
   },
   {
    "id": "U09-F04",
@@ -2798,7 +2761,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "serialized_len returns sink.written at the point the sink refused (instrument.rs:757-769, 777-786), and within_budget formats that as 'produced {bytes} bytes' (:726-731). The doc comment at :749-751 admits the count stops early. The message therefore understates the size; a one-line wording defect.",
    "how_checked": "Read instrument.rs:692-790.",
-   "n": 140
+   "n": 138
   },
   {
    "id": "U09-F09",
@@ -2818,7 +2781,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "simplify (portable.rs:261-284) re-resolves $ref and recurses with no visited set, so a self-referencing $defs entry recurses without bound. Verified by reading; not executed. Latent: no current tool type is shown to be recursive.",
    "how_checked": "Read portable.rs:240-300.",
-   "n": 141
+   "n": 139
   },
   {
    "id": "U10-F08",
@@ -2838,7 +2801,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "(a) NoToken text says no way to disable auth (config.rs:15-19) yet public mode exists. (b) auth.rs:48-53 says only constructible via public() but the enum is pub with pub Public variant (auth.rs:42-54). (c) metrics.rs:3-9 and Cargo.toml:12-14 say stdio-only/no socket though /readyz serves counters (health.rs:179-215). (d) README.md:1055 says human-readable default; logging.rs:80-93 picks JSON when stderr is not a terminal. (e) README says only `1`, config.rs:389-390 accepts 1/true/yes. (f) budget.rs:111-117 lists four classes while is_neutralised uses the full hidden-format set plus controls. All verified.",
    "how_checked": "Read the cited code in crates/ at the audit commit. config.rs:10-20, 380-392; auth.rs:40-54; metrics.rs:1-16; Cargo.toml; README.md:1050-1070; logging.rs:78-95; budget.rs:105-170.",
-   "n": 142
+   "n": 140
   },
   {
    "id": "U10-F05",
@@ -2858,7 +2821,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "number() parses any u32/usize including 0 (config.rs:506-522); serve.rs:539-541 positive() coerces 0 to 1, with a test asserting it (serve.rs:581-584); error text says 'positive integer' (config.rs:39). The coercion is deliberate and documented in positive(), but silent to the operator. The 413 for MAX_BODY_BYTES=0 was not verified against rmcp.",
    "how_checked": "Read the cited code in crates/ at the audit commit. config.rs:36-45, 370-380, 506-522; serve.rs:236-243, 534-541, 575-585.",
-   "n": 143
+   "n": 141
   },
   {
    "id": "U10-F06",
@@ -2878,7 +2841,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Transport::decide matches eq_ignore_ascii_case on the untrimmed value (config.rs:930-936), while number() and other variables are trimmed. 'http ' falls back to stdio. README documents the fallback for unrecognised values, but not the whitespace trap.",
    "how_checked": "Read the cited code in crates/ at the audit commit. config.rs:920-940, 506-522.",
-   "n": 144
+   "n": 142
   },
   {
    "id": "U10-F04",
@@ -2898,7 +2861,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "serve.rs:310-318 on accept Err only warns and continues with no sleep. Persistent errors like EMFILE make tokio's accept return immediately in a loop. Not reproduced; well-known pattern. Low severity right.",
    "how_checked": "Read the cited code in crates/ at the audit commit. serve.rs:295-335.",
-   "n": 145
+   "n": 143
   },
   {
    "id": "U10-F07",
@@ -2918,7 +2881,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Auth runs before the limiter by documented design (serve.rs:15-35); the failure is logged at WARN with only reason (serve.rs:460-465); route() takes no peer (serve.rs:405). Unthrottled log lines per failed request is real; the design defers flooding to a front layer, so low is right.",
    "how_checked": "Read the cited code in crates/ at the audit commit. serve.rs:15-35, 336-372, 400-480.",
-   "n": 146
+   "n": 144
   },
   {
    "id": "U10-F09",
@@ -2938,7 +2901,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "grep for drain/SIGTERM/graceful in crates/tn-mcp-remote/tests, tests/conformance/tests and remote src finds only config fields and comments; edge.rs test list has no drain, accept-error, trickle or RPS=0 test (serve.rs unit test only covers positive(0)).",
    "how_checked": "Read the cited code in crates/ at the audit commit. grep -rni 'drain|SIGTERM|graceful'; listed fn names in edge.rs and serve.rs tests.",
-   "n": 147
+   "n": 145
   },
   {
    "id": "U06-F12",
@@ -2958,7 +2921,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "No TSV references in tests; fuzz targets are only ins_xml, interieur_html, pdf_text, tabular_csv, tabular_xls, tabular_xlsx.",
    "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `grep -rniE tsv crates/tn-tabular/tests` -> empty; ls fuzz/fuzz_targets.",
-   "n": 148
+   "n": 146
   },
   {
    "id": "U06-F11",
@@ -2978,7 +2941,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "mcp.rs:63-67 says PDF resources cannot be parsed by this server; lib.rs:16, error.rs:11-12 and format.rs:43-45 repeat it, while the crate exports PDF extraction. Severity low is fair, since the mismatch is only for the tabular tool.",
    "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. Read mcp.rs:55-68, lib.rs:12-18, error.rs, format.rs:43-46.",
-   "n": 149
+   "n": 147
   },
   {
    "id": "U06-F09",
@@ -2998,7 +2961,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Open errors are swallowed with `continue` and the next sheet is presented as the default.",
    "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe xlsx in/missing_first.xlsx` -> OK sheet=Some(\"S2\"), needs_caveat=false (S1 part absent from the zip). The sheet=S1 error text was not re-run.",
-   "n": 150
+   "n": 148
   },
   {
    "id": "U06-F13",
@@ -3018,7 +2981,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "convert_ref/convert_cell map Float straight to Cell::Float (parse.rs:570,588), so whole numbers stay floats; the real fixture shows Float(2005.0).",
    "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe xlsx fixtures/xlsx/inventaire_ANGED.xlsx` -> `col \"Année de la première collecte...\" Float`, cell Float(2005.0).",
-   "n": 151
+   "n": 149
   },
   {
    "id": "X3-F05",
@@ -3038,7 +3001,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "decode_text falls back to encoding_rs WINDOWS_1252 only; 0x82 -> U+201A, 0x8A -> U+0160. fold() maps U+0082/U+008A which are never produced by this decoder. Reproduced: CSV bytes 'Pr\\x82cipitation,Gab\\x8as' -> header 'Pr‚cipitation' / 'GabŠs' (CP850 is also guessed with no caveat), fold gives 'pr‚cipitation'. Low severity is right; the exact input (DOS-codepage CSV) is hypothetical for the portals.",
    "how_checked": "parse.rs 717-776, text.rs 148-152, scratch/X3-verify run output.",
-   "n": 152
+   "n": 150
   },
   {
    "id": "U12-F15",
@@ -3058,7 +3021,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "deny.toml comment says no copyleft yet allows MPL-2.0; four MPL crates in Cargo.lock context (cssparser, cssparser-macros, dtoa-short, selectors) present in lock.",
    "how_checked": "deny.toml:56-67; grep of those crate names in Cargo.lock: 4. Licence of each not re-read from metadata.",
-   "n": 153
+   "n": 151
   },
   {
    "id": "X4-F02",
@@ -3078,7 +3041,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "ARCHITECTURE.md says 'all fifteen' rmcp references are in server.rs; grep -c rmcp gives 19 in server.rs and 1 in registry.rs (some are comments/doc lines). Portal branches exist (catalog.rs:338, 1027-1028, PORTAL_TOOLS server.rs:236-246). The 'never a branch' sentence is at ARCHITECTURE.md:43, outside cited range 78-92. Trivial drift, low/nit severity.",
    "how_checked": "grep -c/-n rmcp on server.rs and registry.rs; grep PortalId:: in catalog.rs; read ARCHITECTURE.md:43,76-92.",
-   "n": 154
+   "n": 152
   },
   {
    "id": "U13-F07",
@@ -3098,7 +3061,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "COMPATIBILITY.md:332 does say only tn-ins-mcp caches across calls, while state-and-cache-policy.md:103-112 lists parsed tabular file caches (24h) and HTML crawl indices (12h). That core claim is real. The sub-claims are weaker: COMPATIBILITY:565 (three of six flaky) is not obviously contradicted, and ARCHITECTURE.md:18-21 counts seven sources with three CKAN, which depends on how the sources are grouped, so I could not establish a contradiction there.",
    "how_checked": "Read COMPATIBILITY.md:332,565, ARCHITECTURE.md:18-21, state-and-cache-policy.md:103-112.",
-   "n": 155
+   "n": 153
   },
   {
    "id": "X2-F08",
@@ -3118,7 +3081,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "TESTING-STRATEGY.md:20 claims per-client RPS and burst caps in remote mode; serve.rs:222-225 builds one direct governor limiter and :467 checks it per HTTP request; tn-mcp-remote/src/lib.rs:58-64 says per-client limiting is deliberately absent and the limit is global. Doc contradicts code.",
    "how_checked": "Read TESTING-STRATEGY.md:15-22, serve.rs:215-225, 460-470, remote lib.rs:55-66.",
-   "n": 156
+   "n": 154
   },
   {
    "id": "U13-F16",
@@ -3138,7 +3101,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "'the fourteen in README section 10' appears in MCP-01:255, MCP-02:279, MCP-04:195, MCP-05:198. README has 18 '| `TN_' rows. MCP-03:155 lists TN_INS_BASE_URL which no .rs file in crates or servers reads. Tracked as DOC-30 (INS part only).",
    "how_checked": "grep fourteen across docs; grep TN_INS_BASE_URL in rs files; count README table rows.",
-   "n": 157
+   "n": 155
   },
   {
    "id": "U13-F09",
@@ -3158,7 +3121,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "The spec lines exist (MCP-02:244-245, MCP-04:158-159, MCP-01:261) and conflict with the never-cache policy (state-and-cache-policy.md:109). MCP-02 has an '0.1 Implementation status' block, and the specs are design-time documents, so this is stale design text rather than a claim about current behaviour; I did not verify that the status block fails to flag these sections.",
    "how_checked": "Read the cited spec lines and the MCP-02 status header; read state-and-cache-policy.md table.",
-   "n": 158
+   "n": 156
   },
   {
    "id": "U13-F04",
@@ -3178,7 +3141,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "DEPLOYMENT.md:154-157 says 2-4 rps per portal. rate.rs has data.gov.tn 10 rps (burst 20), INS 2 rps (burst 3), others CONSERVATIVE_RPS (5). The finding's burst figures (10) are slightly off but the 2-4 claim is wrong.",
    "how_checked": "Read DEPLOYMENT.md:150-158 and grep of rate.rs requests_per_second/burst lines 186-346.",
-   "n": 159
+   "n": 157
   },
   {
    "id": "U02-F12",
@@ -3198,7 +3161,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "catalog.rs:575 calls resolve_format only when format is set, and it issues a rows=0 package_search facet probe (catalog.rs:439-440), then the real search. ENDPOINT-REFERENCE.md:77 says 1 request.",
    "how_checked": "Read catalog.rs:423-445, 570-580 and ENDPOINT-REFERENCE.md:72-80.",
-   "n": 160
+   "n": 158
   },
   {
    "id": "U13-F05",
@@ -3218,7 +3181,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "ENDPOINT-REFERENCE.md:108-126 labels agridata and transport rps 'unmeasured'. rate.rs:281-300 records agridata measured on 2026-08-15 up to concurrency 24 and left at 5; the finding's claim that all six are measured matches that comment. I did not independently confirm the transport measurement beyond the same comment block.",
    "how_checked": "Read ENDPOINT-REFERENCE.md:105-128 and rate.rs:278-300.",
-   "n": 161
+   "n": 159
   },
   {
    "id": "U13-F17",
@@ -3238,7 +3201,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "OPERATIONS.md:28 says 'Prefer small, reviewable fixes' and CONTRIBUTING.md:149-168 explicitly says the 'keep diffs small' instruction was untrue and that size is bounded by the unit. 'The opposite rule' overstates it, since CONTRIBUTING does not prefer large patches. Already tracked as DOC-29, which makes the same point.",
    "how_checked": "Read OPERATIONS.md:26-29, CONTRIBUTING.md:149-168, AUDIT DOC-29.",
-   "n": 162
+   "n": 160
   },
   {
    "id": "U13-F12",
@@ -3258,7 +3221,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "RELEASE.md:14 and 236-240 use cargo test --workspace without RUSTFLAGS, which CONTRIBUTING.md:115-122 says was the broken form. But the finding's claim that clippy lacks --all-targets is false: both RELEASE.md:14 and :238 pass --all-targets --all-features, and line 237 runs doc tests. The v0.4.0 tag example is real (RELEASE.md:18). Only the missing RUSTFLAGS and ci-local gauntlet parity is established.",
    "how_checked": "Read RELEASE.md:12-18,232-241 and CONTRIBUTING.md:98-123.",
-   "n": 163
+   "n": 161
   },
   {
    "id": "U09-F11",
@@ -3278,7 +3241,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "docs/05-architecture/dependency-matrix.md:97 says tn-mcp-common is 'the only crate that names rmcp' while tn-ckan-server, tn-html-crawl, tn-ins-client and tn-mcp-remote depend on rmcp directly (Cargo.toml lines) and tn-ckan-server/src/server.rs:5 does 'use rmcp::...'. Line 57/79 of the same file say 'owns and re-exports', so the doc is internally inconsistent. CODE-24 exists in the prior audit (AUDIT:1409).",
    "how_checked": "Read dependency-matrix.md:57,79,97; grep rmcp in crates/*/Cargo.toml; grep AUDIT CODE-24.",
-   "n": 164
+   "n": 162
   },
   {
    "id": "U13-F06",
@@ -3298,7 +3261,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "wc -l of servers/*/src/main.rs gives 19,19,19,20,22 and 39,40,44; repo-architecture.md:116 says 26-29 and 59-63. repo-architecture.md:31 says distroless but Dockerfile:9 is FROM scratch. dependency-matrix.md:33 says 19-44. docs/03-build-playbook/RUST-SHARED-CRATES.md:41 repeats 26-29 (finding gave a wrong directory, docs/05-architecture, but the repeat is real).",
    "how_checked": "Ran wc -l; read repo-architecture.md:29-32,114-121; Dockerfile head; grep for 26-29.",
-   "n": 165
+   "n": 163
   },
   {
    "id": "U13-F10",
@@ -3318,7 +3281,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "smoke-tests.md:16-18 and troubleshooting.md:24 fetch the Sectigo intermediate over http:// and write to fixed /tmp paths (/tmp/inter.crt, /tmp/bundle-fixed.pem) with no hash check. crates/tn-http/assets/sectigo-public-server-auth-ca-dv-r36.pem exists. Impact is limited to a developer smoke-test bundle, so low is right, arguably nit.",
    "how_checked": "Read both runbook passages; ls crates/tn-http/assets.",
-   "n": 166
+   "n": 164
   },
   {
    "id": "U01-F08",
@@ -3338,27 +3301,11 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "startup.md items 5 and 6 and state-and-cache-policy.md:214 claim startup validation; runtime.rs has no resource-map call and validate( is only called at request time in places.rs.",
    "how_checked": "Read docs/06-runbooks/startup.md 20-30, state-and-cache-policy.md:214; grep of runtime.rs and validate( call sites.",
-   "n": 167
-  },
-  {
-   "id": "U02-F11",
-   "kind": "doc-drift",
-   "title": "Docs say resource maps are validated at startup and live in resources.toml; code validates per call from two other files",
-   "file": "docs/06-runbooks/startup.md",
-   "line_start": 24,
-   "line_end": 24,
-   "severity": "low",
-   "description": "startup.md and state-and-cache-policy.md claim every resource_id in resources.toml is validated at startup. No such startup check exists (serve() does not touch the maps); the TOML is re-parsed and validated against the portal on each places/transport call, and the files are openculture.toml and transport.toml. MapError::UnknownField also lists only 5 of the 8 fields.",
-   "failure_scenario": "An operator following startup.md expects a failed start or startup log when a pinned culture resource disappears; the server starts normally and the failure shows only when find_cultural_sites is called.",
-   "evidence": "startup.md:24 'Resource maps validated. Every `resource_id` in `resources.toml` must still resolve.'; state-and-cache-policy.md:213-214; crates/tn-ckan-server/src/places.rs:502,527 validate per call; resource_map.rs:125-127 'known fields are name, latitude, longitude, venue, category'.",
-   "suggested_fix": "Either add the startup check or correct both documents; update the MapError text from Field::ALL.",
-   "already_tracked": null,
-   "unit": "U02",
-   "verdict": "CONFIRMED",
-   "reviewer_severity": "low",
-   "verifier_reasoning": "No startup code touches the maps: ResourceMap/validate are used only in places.rs (per-call, lines 502/527/699/713) and tests. startup.md:24 claims startup validation and names resources.toml; files are openculture.toml/transport.toml. resource_map.rs:125-126 lists five field names. The 'eight fields' count was not rechecked.",
-   "how_checked": "grep ResourceMap/validate( in crates and servers; read startup.md:20-26, resource_map.rs:120-135.",
-   "n": 168
+   "also_reported_as": [
+    "U02-F11",
+    "U13-F08"
+   ],
+   "n": 165
   },
   {
    "id": "U13-F11",
@@ -3378,7 +3325,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "RECON line 571 does carry a stale UNKNOWN for the detail-page pattern and KNOWN-LIMITATIONS.md:420 records it settled in M5 (#33). RECON line 5 says 'all nine portals' (finding said line 3; the 'ten in the table' part not checked). The already_tracked id DOC-23 is wrong: AUDIT DOC-23 is about handbook cite markers, not RECON.",
    "how_checked": "Read RECON-2026-08.md:3-8,569-573, KNOWN-LIMITATIONS.md:420, AUDIT DOC-23 entry.",
-   "n": 169
+   "n": 166
   },
   {
    "id": "U12-F14",
@@ -3398,7 +3345,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "package-release.sh:93 copies examples verbatim; examples/README.md says the Releases page is empty; readme-for-archive.sh handles README.md only.",
    "how_checked": "Read examples/README.md:8-18, package-release.sh:93, readme-for-archive.sh header.",
-   "n": 170
+   "n": 167
   },
   {
    "id": "U08-F13",
@@ -3418,7 +3365,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "fuzz/fuzz_targets/ins_xml.rs calls only parse_structure and parse_dimension_elements.",
    "how_checked": "Read the whole file (4 lines of target body).",
-   "n": 171
+   "n": 168
   },
   {
    "id": "U12-F13",
@@ -3438,7 +3385,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Literal date in survey-portal.sh:131.",
    "how_checked": "Read scripts/survey-portal.sh:129-133.",
-   "n": 172
+   "n": 169
   },
   {
    "id": "U11-F12",
@@ -3458,7 +3405,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Large heuristic prose guards exist (documented_counts.rs 1789 lines, dated_figures 491, revisit_triggers 242, about 2.5k not 4k for these three); cost claim reasonable, subset-sum claim not re-verified.",
    "how_checked": "wc -l on the files; spot reads.",
-   "n": 173
+   "n": 170
   },
   {
    "id": "U11-F08",
@@ -3478,7 +3425,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "RECORDS_THE_CORRECTION list matches by basename (documented_counts.rs:1424+) as described.",
    "how_checked": "Read documented_counts.rs:1415-1430.",
-   "n": 174
+   "n": 171
   },
   {
    "id": "U11-F09",
@@ -3498,7 +3445,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Wall-clock asserts exist (instrumentation.rs:361 <2500ms, :440 >=3 progress in 1.5s at 200ms), margins are real but flake not demonstrated.",
    "how_checked": "Read instrumentation.rs:355-364,436-442,480.",
-   "n": 175
+   "n": 172
   },
   {
    "id": "U11-F05",
@@ -3518,7 +3465,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "live_gating.rs:162 matches only exact bare attribute lines; latent as claimed (no tokio::test( form found in *_live.rs by grep).",
    "how_checked": "Read live_gating.rs:150-172; grep 'tokio::test(' *_live.rs returned nothing.",
-   "n": 176
+   "n": 173
   },
   {
    "id": "U11-F07",
@@ -3538,7 +3485,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "paging.rs:88-89 comment says sixteen but asserts capped >= 13, a floor three below.",
    "how_checked": "Read paging.rs:80-95.",
-   "n": 177
+   "n": 174
   },
   {
    "id": "U11-F13",
@@ -3558,7 +3505,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "backed() only checks date shape (revisit_triggers.rs:139-162), no age limit.",
    "how_checked": "Read revisit_triggers.rs:135-165.",
-   "n": 178
+   "n": 175
   },
   {
    "id": "U11-F01",
@@ -3578,7 +3525,7 @@
    "reviewer_severity": "medium",
    "verifier_reasoning": "Guard is a substring check over module text via any_module_contains(\"Sanitiser\"); satisfied by any occurrence in any listed module. Real but behavioural sweeps in sanitisation_behaviour*.rs mitigate, so medium is a bit high.",
    "how_checked": "Read sanitisation.rs:444-500.",
-   "n": 179
+   "n": 176
   },
   {
    "id": "U12-F17",
@@ -3598,7 +3545,7 @@
    "reviewer_severity": "low",
    "verifier_reasoning": "Test function list shows no tests for SHA pinning, release checkout refs, or Dockerfile/fuzz lock; ci_builds_from_the_lockfile reads only ci.yml. The claim about ci_parity.rs/release_tag.rs names was not fully enumerated; also 'exactly the open defects' is rhetorical.",
    "how_checked": "grep -n 'fn ' workflow_hygiene.rs; read lines 176-187.",
-   "n": 180
+   "n": 177
   }
  ],
  "debt": [
@@ -3931,28 +3878,6 @@
    "n": 15
   },
   {
-   "id": "U07-D01",
-   "type": "code",
-   "title": "ServerHandler boilerplate copied into both servers, with cross-module helper coupling",
-   "locations": [
-    "crates/tn-html-crawl/src/environnement_server.rs:684-781",
-    "crates/tn-html-crawl/src/interieur_server.rs:1507-1587",
-    "crates/tn-html-crawl/src/interieur_server.rs:877"
-   ],
-   "description": "list_tools/get_tool/discover/get_info/call_tool/tool_router_surface are near-identical in both servers (and in two others elsewhere). The interior server also imports text_caveats from environnement_server, so unrelated servers are coupled through one file. One copy already shipped without call_tool.",
-   "impact": 3,
-   "risk": 3,
-   "effort": 2,
-   "business_justification": "A missed method silently drops metrics and the response budget for a server.",
-   "remediation": "Move the shared handler methods into a macro or helper in tn-mcp-common; re-export text_caveats from a neutral module.",
-   "already_tracked": "CODE-23 (still present)",
-   "unit": "U07",
-   "verdict": "PLAUSIBLE",
-   "priority_score": 24,
-   "verifier_reasoning": "interieur_server.rs calls crate::environnement_server::text_caveats at 877, 1132, 1347, confirming cross-module coupling. Near-identical ServerHandler boilerplate was not diffed line by line.",
-   "n": 16
-  },
-  {
    "id": "U08-D04",
    "type": "documentation",
    "title": "Unit/scale semantics are unspecified: indicator UNIT strings carry scale words and a separate UNITS dimension exists",
@@ -3970,7 +3895,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 24,
    "verifier_reasoning": "UNITS dimension (Unité, Milliers, Millions, Milliards in fixtures/ins/dimension_units.xml) and 190 'Millions de dinars' indicators exist; the series carries UNITS as a coordinate and the unit string from the indicator. Nothing combines them, so the semantics are unspecified; the item admits it is not shown wrong. Scores are on the high side for an unproven risk.",
-   "n": 17
+   "n": 16
   },
   {
    "id": "U12-D03",
@@ -3990,7 +3915,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 24,
    "verifier_reasoning": "PRs #84-#91 are open (plus #95 now); #87 harmful as in F09. Duplicate crate count (12) not re-counted.",
-   "n": 18
+   "n": 17
   },
   {
    "id": "U12-D04",
@@ -4011,7 +3936,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 24,
    "verifier_reasoning": "CODEOWNERS names one owner (verified); absence of branch protection/rulesets is not proven by me beyond the repo's own docs.",
-   "n": 19
+   "n": 18
   },
   {
    "id": "U13-D03",
@@ -4031,7 +3956,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 24,
    "verifier_reasoning": "TESTING-STRATEGY.md:8 says load testing is deliberately absent and grep finds no SLO/latency targets outside the handbook. Scores reasonable for an alpha project, risk 3 may be high.",
-   "n": 20
+   "n": 19
   },
   {
    "id": "X2-D01",
@@ -4053,7 +3978,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 24,
    "verifier_reasoning": "No benches directory and no criterion/divan/#[bench] anywhere (the only grep hits are the prose phrase 'exit criterion'); TESTING-STRATEGY records load testing as a deliberate absence. The 63 s test time claim was not re-verified. Scores 3/3/2 defensible, perhaps slightly high on risk.",
-   "n": 21
+   "n": 20
   },
   {
    "id": "X3-D04",
@@ -4074,7 +3999,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 24,
    "verifier_reasoning": "No merge handling and no merged-cell, year-header, thousands-separator or CP850 test in tn-tabular (tests: ingest.rs, sheets.rs, pdf*.rs; one fixture far-cell.xls with no mergeCell; parse.rs has a Windows-1252 test only). The statement that these are the 'common shapes of ministry and INS exports' and the '1,289 tests' figure were not verified. Scores 3/3/2 are defensible.",
-   "n": 22
+   "n": 21
   },
   {
    "id": "X4-D02",
@@ -4097,7 +4022,10 @@
    "verdict": "CONFIRMED",
    "priority_score": 24,
    "verifier_reasoning": "list_tools/get_tool/discover/call_tool/tool_router_surface are near-identical in all four servers (ckan server.rs:1697-1775, ins server.rs:1359-1437, interieur_server.rs:409-415,1515-1526, environnement_server.rs:692-703,763-769); each crate defines its own DeepSearchArgs/DeepFetchArgs and to_failure; ins has note_cleaning, ckan note_portal_text. Bodies are thin wrappers over shared tn_mcp_common::dispatch/tool_list so duplication is boilerplate, not logic; scores reasonable.",
-   "n": 23
+   "also_reported_as": [
+    "U07-D01"
+   ],
+   "n": 22
   },
   {
    "id": "X4-D07",
@@ -4121,7 +4049,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 24,
    "verifier_reasoning": "Golden dir has tool-schemas for exactly four servers, tool-surface.txt and single-portal-surface.txt (names only, single_portal.rs:147-167). ResultEnvelope (envelope.rs:302-317) has data/source/caveats/warnings and no version field. Slight overstatement: a few envelope unit tests assert warning substrings (envelope.rs:519,588) and the output schema pins Caveat tags (envelope.rs:620), so caveat wording is loosely, not wholly, unguarded.",
-   "n": 24
+   "n": 23
   },
   {
    "id": "X5-D02",
@@ -4145,7 +4073,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 24,
    "verifier_reasoning": "cargo update --dry-run --verbose shows lopdf 0.42->0.48, quick-xml 0.41->0.42, scraper 0.27->0.29, weezl 0.1->0.2 available; cargo tree -d shows quick-xml 0.41 (tn-ins-client) and 0.42 (calamine). security_floors.rs has no entries for quick-xml, lopdf, pdf-extract, scraper, flate2 or weezl (grep empty; calamine floor does exist, as claimed). Cargo.toml:110 scraper 0.27, :47 quick-xml 0.41, lopdf comment 97-103 matches. CODE-27 tracks only the weight/duplicates part. Risk 3 is an inference (no live advisory on these crates), so slightly generous but facts hold.",
-   "n": 25
+   "n": 24
   },
   {
    "id": "U03-D01",
@@ -4167,7 +4095,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 21,
    "verifier_reasoning": "ROWS_PER_STATION=2000 with Date desc, from/to applied after read (climate.rs:104, 709, 874-901) and the caveat itself admits this. Day estimates are rough but consistent. Scores defensible.",
-   "n": 26
+   "n": 25
   },
   {
    "id": "U13-D04",
@@ -4189,7 +4117,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 21,
    "verifier_reasoning": "No ADR directory under docs/05-architecture or elsewhere. Precedence is stated in Claude.md:131-132 (Claude.md wins), Documentation-Tree-Summary.md:115-125 (RECON then later REVERIFY), and the manifest, confirming multiple precedence rules, though the manifest lines at 55-60 were not what I read for the third. Scores are defensible.",
-   "n": 27
+   "n": 26
   },
   {
    "id": "X3-D02",
@@ -4212,7 +4140,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 21,
    "verifier_reasoning": "Partly overstated. Real: shared table in tn-mcp-common, a separate key_of/MISSPELLINGS ('tatouine') in divisions.rs. But divisions::names_governorate already consults the shared table first (divisions.rs:583-585) and a test (every_governorate_is_found_by_its_arabic_name) cross-checks against tn_mcp_common::GOVERNORATES, so 'conformance tests do not enforce agreement' is not fully true. catalog.rs:381 uses the shared table (not a separate matcher). places.rs/climate.rs fold().contains filter place and measurement names, not governorates. No tables for delegations/imadas is not verified here. The duplication is real but smaller than described; scores impact 3/risk 4 are on the high side.",
-   "n": 28
+   "n": 27
   },
   {
    "id": "U01-D01",
@@ -4233,7 +4161,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 20,
    "verifier_reasoning": "server.rs is 2797 lines and mixes handlers, adapter, report types and ~1000 lines of tests; scores defensible.",
-   "n": 29
+   "n": 28
   },
   {
    "id": "U03-D02",
@@ -4255,7 +4183,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 20,
    "verifier_reasoning": "agri.rs:186-195 (cooperatives caveat with 2026-08-17 counts) and 610-614 (309/360) hard-code survey figures; server.rs:363 quotes 1,452 rows. Scores acceptable.",
-   "n": 30
+   "n": 29
   },
   {
    "id": "U04-D01",
@@ -4276,7 +4204,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 20,
    "verifier_reasoning": "Description is factually right: fq clauses wrapped in parentheses without balance check, facet.field built via format!(\"\\\"{f}\\\"\"), q and sort raw (client.rs:813-861). Callers in catalog.rs strip quotes/backslashes and validate slugs. Risk 3 is on the high side given no demonstrated exploit and sanitised callers; 2 is more defensible.",
-   "n": 31
+   "n": 30
   },
   {
    "id": "U06-D05",
@@ -4298,7 +4226,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 20,
    "verifier_reasoning": "years header gives header=None; thousands.csv gives Float and as_f64 maps '1,056' to 1.056 via replace(',', '.') (table.rs:47). The nan/inf claim was not run, though Rust's f64 parse does accept them.",
-   "n": 32
+   "n": 31
   },
   {
    "id": "U09-D07",
@@ -4320,7 +4248,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 20,
    "verifier_reasoning": "Redaction of provenance URLs is by caller convention (for_portal/from_cache take any string). The counts quoted (14 vs 19) were not reproduced: I counted 9 redact_url lines outside tn-mcp-security and 17 for_portal/from_cache callers with a rougher grep. Direction is right; no concrete leaking call site was demonstrated. Risk 3 is generous.",
-   "n": 33
+   "n": 32
   },
   {
    "id": "U11-D02",
@@ -4345,7 +4273,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 20,
    "verifier_reasoning": "Duplicated helper definitions (leaks/HOSTILE/walk/arguments_for/repo_path) found in 7 files.",
-   "n": 34
+   "n": 33
   },
   {
    "id": "U11-D05",
@@ -4366,7 +4294,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 20,
    "verifier_reasoning": "FLOORS table at security_floors.rs:24 and unparsable parts map to 0 (:92).",
-   "n": 35
+   "n": 34
   },
   {
    "id": "U13-D06",
@@ -4388,7 +4316,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 20,
    "verifier_reasoning": "Stubs exist: docs/04-ops-reference/COMPATIBILITY.md is 707 bytes ('moved'), and docs/07-reference has endpoint-catalog.md (1456 B), data-model-catalog.md (936 B), portal-matrix.md (1561 B), limitation-log.md (3.7 KB). DOCS-INDEX.md:55 says endpoint-catalog is 'every endpoint probed' for a 1.4 KB file.",
-   "n": 36
+   "n": 35
   },
   {
    "id": "U13-D10",
@@ -4408,7 +4336,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 20,
    "verifier_reasoning": "COMPATIBILITY.md:216-217 mark Claude Desktop and Cursor 'Tested' linking only to example config directories, under a table framed as being about evidence. Whether transcripts exist elsewhere was not checked. already_tracked DOC-17 is wrong: AUDIT DOC-17 covers undocumented contributor conventions.",
-   "n": 37
+   "n": 36
   },
   {
    "id": "U03-D04",
@@ -4431,7 +4359,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 20,
    "verifier_reasoning": "Station.observations is always set to None (climate.rs:203-206, 429); a doc comment for the observation helper is merged with the paging test's doc (climate.rs:993-999); taxi resources_read is attempted count (taxi.rs:327).",
-   "n": 38
+   "n": 37
   },
   {
    "id": "U03-D07",
@@ -4452,7 +4380,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 20,
    "verifier_reasoning": "places.rs:355 accepts lat 29.0-38.5, lon 6.0-12.5; transport_live.rs:136-141 asserts lon 7.0-12.5, so box and test disagree.",
-   "n": 39
+   "n": 38
   },
   {
    "id": "U04-D08",
@@ -4474,7 +4402,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 20,
    "verifier_reasoning": "datastore_search takes limit/offset u32 straight to query strings (client.rs:319-344); DatastoreQuery::params and SearchQuery::params (625-650, 813-822) pass limit/rows/start unclamped. Bounds live in callers/tn-http size cap.",
-   "n": 40
+   "n": 39
   },
   {
    "id": "U06-D09",
@@ -4497,7 +4425,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 20,
    "verifier_reasoning": "Cargo.toml description says 'Safe XLSX/XLS/CSV ingestion', lib.rs:16 says 'notably not PDF', error.rs and format.rs repeat it, while the crate hosts pdf.rs and pdf_guard.rs.",
-   "n": 41
+   "n": 40
   },
   {
    "id": "U07-D06",
@@ -4519,7 +4447,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 20,
    "verifier_reasoning": "dataset_page_in is pub and interpolates slug into the path with format!; the validation is in the caller (interieur_server.rs:1178-1190); parse_listing takes whatever follows '/catalog/' except infographie/empty (interieur.rs:396-404).",
-   "n": 42
+   "n": 41
   },
   {
    "id": "U07-D09",
@@ -4540,7 +4468,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 20,
    "verifier_reasoning": "interieur.rs:36-40 documents re-measurement 2026-08-17 with 302 and 58 markers; the recorded fixture interieur-soft-404-2026-08-15.html has 79 '/pages/' occurrences (grep -o count).",
-   "n": 43
+   "n": 42
   },
   {
    "id": "U08-D01",
@@ -4563,7 +4491,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 20,
    "verifier_reasoning": "checked_data is only called from tests/observations_live.rs (live-gated); Series::dimensions only from a unit test (observations.rs:696-702); resolve only from elements.rs tests. Server re-implements the check inline (server.rs:796-801) and says so ('belt and braces'). resolve takes the first search hit with exact name, so duplicate names are not refused. Scores defensible.",
-   "n": 44
+   "n": 43
   },
   {
    "id": "U02-D03",
@@ -4585,7 +4513,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 18,
    "verifier_reasoning": "Dated constants are real (SPARSE_COVERAGE, ORPHANED_HOSTS at catalog.rs:791, transport.toml:33-34 validated 2026-10-05, unreachable since 2026-10-12). The 5,137 vs 5,157 discrepancy is URLs (catalog.rs:778) versus resources (COMPATIBILITY.md:563), which may legitimately differ, so 'reconcile' is not shown to be a defect. Impact/risk 3 slightly high for aging constants that are dated in their own text.",
-   "n": 45
+   "n": 44
   },
   {
    "id": "U03-D03",
@@ -4608,7 +4536,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 18,
    "verifier_reasoning": "Repeated idioms and the climate-counts/places-does-not difference are real, but it is a general duplication claim; locations were not each verified line by line.",
-   "n": 46
+   "n": 45
   },
   {
    "id": "U03-D05",
@@ -4630,7 +4558,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 18,
    "verifier_reasoning": "join_all with discarded errors at climate.rs:537-555 (`Err(_)`), agri.rs:426-432, taxi.rs:261-266 (errors reduced to a count); prior CODE-07 (no end-to-end deadline) exists in the audit at line 503 and the modules add none.",
-   "n": 47
+   "n": 46
   },
   {
    "id": "U04-D03",
@@ -4651,7 +4579,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 18,
    "verifier_reasoning": "Both integration test files are gated by cfg(feature=live-tests) and #[ignore]; unit tests cover only parameter assembly/error mapping. Overlaps U04-F05. tn-ckan-server's loopback tests provide partial coverage of the client, so 'regressions only seen elsewhere' is slightly overstated, but scores are defensible.",
-   "n": 48
+   "n": 47
   },
   {
    "id": "U05-D05",
@@ -4673,7 +4601,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 18,
    "verifier_reasoning": "Two committed fixtures (08-06 from github-actions, 08-15 proxied sandbox per rate.rs comments); live tests are ignored; leaf notAfter in fixtures/tls/agridata-chain-2026-08-15.pem is Dec 26 2026 (openssl). Note the offline verifier test uses a fixed recorded_at time so the leaf expiry will not break CI. Scores defensible.",
-   "n": 49
+   "n": 48
   },
   {
    "id": "U06-D03",
@@ -4696,7 +4624,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 18,
    "verifier_reasoning": "Column cap is `column >= max_columns` in XLSX (parse.rs:466-469) and `.take(max_columns)` on range rows in XLS (365-369); text budget only in XLSX. far_col probe falls through to the next sheet, as claimed.",
-   "n": 50
+   "n": 49
   },
   {
    "id": "U06-D06",
@@ -4718,28 +4646,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 18,
    "verifier_reasoning": "rows.rs:786 says the PDF path downloads on every call and caches nothing; pdf.rs reads all pages for any window.",
-   "n": 51
-  },
-  {
-   "id": "U07-D02",
-   "type": "dependency",
-   "title": "Interior binary links spreadsheet and PDF parsers it never uses",
-   "locations": [
-    "crates/tn-html-crawl/Cargo.toml:15-17",
-    "crates/tn-tabular/Cargo.toml:25-31"
-   ],
-   "description": "tn-html-crawl depends on tn-tabular unconditionally for its environment half, and tn-tabular has no feature split, so tn-interieur-mcp carries calamine, zip, lopdf and pdf-extract (cargo tree -p tn-interieur-mcp shows them; 342 unique packages) and their advisory surface.",
-   "impact": 3,
-   "risk": 3,
-   "effort": 3,
-   "business_justification": "Smaller attack and advisory surface for the binary that only parses HTML.",
-   "remediation": "Split tn-tabular into workbook/pdf/delimited features or gate the environment half of tn-html-crawl behind a feature.",
-   "already_tracked": "CODE-27 (still present)",
-   "unit": "U07",
-   "verdict": "CONFIRMED",
-   "priority_score": 18,
-   "verifier_reasoning": "tn-html-crawl depends on tn-tabular unconditionally and tn-tabular's Cargo.toml lists calamine, zip, csv, pdf-extract, lopdf as non-optional dependencies. Scores are defensible.",
-   "n": 52
+   "n": 50
   },
   {
    "id": "U08-D02",
@@ -4759,7 +4666,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 18,
    "verifier_reasoning": "get_ins_observations spans server.rs:712-~1080 (about 370 lines); server.rs is 1934 lines with tests starting at 1536, so about 1,450 non-test lines is slightly generous (~1,530 incl. docs) but right in order of magnitude. Scores defensible.",
-   "n": 53
+   "n": 51
   },
   {
    "id": "U09-D02",
@@ -4779,7 +4686,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 18,
    "verifier_reasoning": "portable.rs is 692 lines of Value rewriting (wc -l); recursion unguarded (see F09). Scores defensible.",
-   "n": 54
+   "n": 52
   },
   {
    "id": "U09-D03",
@@ -4801,7 +4708,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 18,
    "verifier_reasoning": "is_count = integer && maximum && default (instrument.rs:514); RMCP_DESERIALIZE_PREFIX string match (:606); envelope detection by data+source keys (:568-572). All three are heuristics as described.",
-   "n": 55
+   "n": 53
   },
   {
    "id": "U11-D06",
@@ -4823,7 +4730,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 18,
    "verifier_reasoning": "Real sleeps and timing in instrumentation.rs; the AUD references not checked.",
-   "n": 56
+   "n": 54
   },
   {
    "id": "U13-D05",
@@ -4844,7 +4751,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 18,
    "verifier_reasoning": "DATA-MODEL-REFERENCE.md is 8 KB and TRANSPORTS.md:75-78 says multi-tenant isolation is not attempted. A field-level dictionary is absent. Quota/billing absence is expected for an alpha open-data project, so impact 3 is on the high side.",
-   "n": 57
+   "n": 55
   },
   {
    "id": "U13-D07",
@@ -4865,7 +4772,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 18,
    "verifier_reasoning": "README.md is 1343 lines and CHANGELOG.md is 7672 lines with '## Unreleased' at line 3 and '## v0.6.0' at 2630 (about 2,627 lines unreleased). RELEASE.md:78 says the remote has no tags, so version headings label unpublished versions. The 1,154-line prior figure was not checked.",
-   "n": 58
+   "n": 56
   },
   {
    "id": "U13-D09",
@@ -4887,7 +4794,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 18,
    "verifier_reasoning": "The listed unguarded items match findings F01, F04, F05, F06, which I confirmed. The claim that documented_counts/derived_docs do not cover them was not tested directly.",
-   "n": 59
+   "n": 57
   },
   {
    "id": "X1-D05",
@@ -4909,7 +4816,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 18,
    "verifier_reasoning": "auth.rs:187-206 returns Ok(()) with no label; serve.rs:455-465 logs only the failure reason; no peer address is recorded (U10-F07 says the same, U10-D04 CONFIRMED for restart-to-rotate). grep for SIGHUP/reload in crates/tn-mcp-remote/src found nothing. This is a documented design choice, as the item admits, and the cited #57/SEC-24 exist.",
-   "n": 60
+   "n": 58
   },
   {
    "id": "X2-D02",
@@ -4931,7 +4838,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 18,
    "verifier_reasoning": "Client builder has no per-host in-flight cap or Semaphore (grep of client.rs empty); only 512-connection semaphore at the edge (serve.rs:305). But the silence watcher (STOPPED_AFTER=3, registry.rs) makes calls to a portal known down fail fast, which the item acknowledges; real cross-portal starvation in remote mode is not demonstrated, so risk 3 is somewhat generous.",
-   "n": 61
+   "n": 59
   },
   {
    "id": "U11-D01",
@@ -4953,7 +4860,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 16,
    "verifier_reasoning": "Ledger tests exist; sanitisation.rs confirmed substring based, provenance and cache_freshness not re-read. Scores defensible.",
-   "n": 62
+   "n": 60
   },
   {
    "id": "U01-D06",
@@ -4973,7 +4880,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 16,
    "verifier_reasoning": "host() is a separate literal match beside base_url and tls() derives from it (profile.rs:274-297), so there are two literal sets, not three, and the claim of a silent wrong TLS profile is overstated because profile_tls_matches_reality and base_urls_match_their_hosts_and_schemes pin them. Minor duplication only.",
-   "n": 63
+   "n": 61
   },
   {
    "id": "U02-D05",
@@ -4994,7 +4901,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 16,
    "verifier_reasoning": "columns.rs:160-161 accepts bare lat/lon/x/y; columns.rs:252 accepts non* prefix (confirmed with F05). Claims about 'tuned to four surveys', X/Y units unverified and 'Place omits gouvernorate' not fully verified (grep for gouvernorate in columns.rs returned nothing, consistent with the claim).",
-   "n": 64
+   "n": 62
   },
   {
    "id": "U03-D06",
@@ -5016,7 +4923,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 16,
    "verifier_reasoning": "pdf_survey.rs slices `&dataset[..dataset.len().min(46)]` by bytes (95-105 etc.), which panics on non-ASCII slugs; CKAN slugs are normally ASCII so it is latent. Survey writers writing fixtures from tests exist (agridata_survey.rs:241-243). The ownership argument is opinion.",
-   "n": 65
+   "n": 63
   },
   {
    "id": "U05-D02",
@@ -5037,7 +4944,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 16,
    "verifier_reasoning": "post_bytes uses send_with_retry (client.rs ~339-345); the doc comment already states the read-only contract and warns against non-idempotent use, and the only caller is tn-ins-client/src/client.rs:153. Description right that the contract is only documented, not enforced; scores generous but acceptable.",
-   "n": 66
+   "n": 64
   },
   {
    "id": "U06-D07",
@@ -5060,7 +4967,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 16,
    "verifier_reasoning": "parse.rs:261 `data.to_vec()` and 845-846 cell clones exist as described; the double-inflation acknowledgement and the memory-multiple claim were not measured. Low impact scores are fair.",
-   "n": 67
+   "n": 65
   },
   {
    "id": "U07-D07",
@@ -5081,7 +4988,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 16,
    "verifier_reasoning": "split_delegations splits on en dash, em dash and '-' (divisions.rs:679-685). Unit-test-only equality claim not checked.",
-   "n": 68
+   "n": 66
   },
   {
    "id": "U07-D08",
@@ -5104,7 +5011,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 16,
    "verifier_reasoning": "Hard-coded counts and dates appear in INSTRUCTIONS (e.g. 'newest dataset of any kind dates from 2022', 210 etc., interieur_server.rs:60-74). Binding of only 210 to a constant by a test not verified.",
-   "n": 69
+   "n": 67
   },
   {
    "id": "U09-D04",
@@ -5124,7 +5031,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 16,
    "verifier_reasoning": "instrument.rs is 1180 lines; stray doc comment at 380-381 ('The answer to a tool call that outran the deadline') sits on accepted_arguments. Low scores fine.",
-   "n": 70
+   "n": 68
   },
   {
    "id": "U09-D06",
@@ -5145,7 +5052,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 16,
    "verifier_reasoning": "No proptest in tn-mcp-common (CODE-31 at AUDIT:1763 says the same). Scores fine.",
-   "n": 71
+   "n": 69
   },
   {
    "id": "U09-D08",
@@ -5165,7 +5072,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 16,
    "verifier_reasoning": "text.rs:375-381 documents the 2026-12-11 measurement but gives no regeneration script or procedure. Scores fine.",
-   "n": 72
+   "n": 70
   },
   {
    "id": "U10-D01",
@@ -5186,7 +5093,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 16,
    "verifier_reasoning": "Buckets are BTreeMap<String,u64> with labels +Inf/le_N (metrics.rs:25-40, 80-137), per-bucket and documented as cumulative-free; lexicographic order is '+Inf','le_10','le_1000','le_250'. Reference to #35 as the exporter is inaccurate (it is closed, about the HTTP transport). Scores defensible.",
-   "n": 73
+   "n": 71
   },
   {
    "id": "U10-D04",
@@ -5207,7 +5114,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 16,
    "verifier_reasoning": "Tokens read once at startup; length checked with t.len() (bytes) (config.rs:314-358); token file split on newline/comma with no comment or BOM handling. A short comment line fails closed (WeakToken); a BOM would be baked into the first token. SEC-24 exists at AUDIT-2026-11-27.md:718.",
-   "n": 74
+   "n": 72
   },
   {
    "id": "U13-D08",
@@ -5227,7 +5134,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 16,
    "verifier_reasoning": "Handbook has 191 [cite:N] markers on 122 lines (the debt says about 122 markers, so the count is off by line vs marker). The real tracked id is DOC-23 (191 markers) not DOC-26, which is a checksum item; the already_tracked field is wrong.",
-   "n": 75
+   "n": 73
   },
   {
    "id": "X1-D04",
@@ -5249,7 +5156,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 16,
    "verifier_reasoning": "disk.rs:67-72 uses tokio::fs::create_dir_all with umask defaults, and there is no mode/MetadataExt/permissions code in disk.rs or config.rs (grep). load_all (disk.rs:185-225) read()s each file whole and deserialises StoredEntry, whose cached_at_unix is taken as stored (entry.rs:101-103). config.rs:314-324 reads the token file via the injected reader with no permission check. Local-access only, so low risk is fair. Note: the remediation 'verify the stored key equals the file name' cannot work as written because StoredEntry has no key field.",
-   "n": 76
+   "n": 74
   },
   {
    "id": "X2-D03",
@@ -5270,7 +5177,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 16,
    "verifier_reasoning": "DiskStore::write does serde_json::to_vec inline then stage (write+fsync) and rename before memory publish (disk.rs:108-141; cache.rs:366-372). Only the INS catalogue opens a disk cache (server.rs:396-409), so impact is currently small; scores 2/2/2 defensible.",
-   "n": 77
+   "n": 75
   },
   {
    "id": "X4-D03",
@@ -5295,7 +5202,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 16,
    "verifier_reasoning": "Facts hold: registre RetryPolicy with 'Unvalidated... Nothing in this workspace fetches registre' (retry.rs:60-76), registre in API_HOSTS and rate UNMEASURED, mcp.rs/ckan-client mcp.rs example hosts. Overstated: openbaladiati.tn hosts are in RESOURCE_HOSTS because data.gov.tn harvested resource URLs point at them (allowlist.rs:79-90), and catalog.rs:818-824 is an active refusal-reason table, not dead config. 'No code contacts' is true only for registre.",
-   "n": 78
+   "n": 76
   },
   {
    "id": "X4-D08",
@@ -5319,7 +5226,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 16,
    "verifier_reasoning": "21 distinct TN_*/RUST_LOG names read in code (grep -o count 21); 13 TN_MCP_* in tn-mcp-remote/config.rs, TN_REFUSE_PLAINTEXT in tn-http/client.rs, TN_INS_CACHE_DIR in tn-ins-client/server.rs, TN_LOG_*/TN_DRIFT_BASELINE/RUST_LOG in observability; disk cache wiring only in ins server and tn-ins-mcp main. Count of files is nearer 7-8 than exact, claim about typo'd variables ignored is inference.",
-   "n": 79
+   "n": 77
   },
   {
    "id": "X4-D10",
@@ -5343,7 +5250,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 16,
    "verifier_reasoning": "Parked-portal references exist in 25 .rs/.toml files (counted) and parked_live.rs 313 / revisit_triggers.rs 253 lines match. 'Dead weight' is overstated for the same reasons as X4-D03: openbaladiati hosts are harvest download targets and the catalog.rs industrie entry is an active refusal explanation; only registre has genuinely uncontacted runtime config.",
-   "n": 80
+   "n": 78
   },
   {
    "id": "U02-D04",
@@ -5365,7 +5272,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 15,
    "verifier_reasoning": "Fixtures hold field names/types only (finding F03 fixture shape confirms) and three of five schema fixtures carry provenance_caveat (grep -c). Claim that the caveat is specifically about unauthenticated TLS chain was not read. Otherwise consistent.",
-   "n": 81
+   "n": 79
   },
   {
    "id": "U05-D03",
@@ -5387,7 +5294,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 15,
    "verifier_reasoning": "rate::for_host normalises case/trailing dot (rate.rs:160 region and TlsProfile::for_host does too), while retry::for_host (retry.rs:90-93) matches the exact string and why_unmeasured (rate.rs:450-455) is exact. Inconsistency is real; impact is limited because callers pass literal lowercase hosts.",
-   "n": 82
+   "n": 80
   },
   {
    "id": "U06-D02",
@@ -5410,7 +5317,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 15,
    "verifier_reasoning": "File size is right (2,866 lines) and the section split is credible; I did not verify each line range or the test-coverage claim in detail.",
-   "n": 83
+   "n": 81
   },
   {
    "id": "U08-D05",
@@ -5430,7 +5337,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 15,
    "verifier_reasoning": "All six crates/tn-ins-client/tests/*.rs files are live-gated (grep -L for cfg(feature = \"live-tests\") returned nothing); fixtures contain only annual data and a sample of indicators; no stratified, monthly or multi-indicator fixture. Scores defensible.",
-   "n": 84
+   "n": 82
   },
   {
    "id": "U10-D03",
@@ -5452,7 +5359,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 15,
    "verifier_reasoning": "HealthReport::build sums calls across tools and omits latency/per-tool data (health.rs:179-215); log_snapshot only at shutdown (serve.rs:400, runtime.rs:190). Correction: #35 is closed (it was the HTTP transport task), so 'resolve #35' is not a tracking reference; there is no open issue for a metrics export.",
-   "n": 85
+   "n": 83
   },
   {
    "id": "U11-D03",
@@ -5475,31 +5382,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 15,
    "verifier_reasoning": "File sizes 1885, 1206, 1193, 1072 lines; read_only.rs holds ci.yml, scripts and docs checks.",
-   "n": 86
-  },
-  {
-   "id": "U11-D07",
-   "type": "documentation",
-   "title": "Prose-policing guard set has ongoing cost and no owner documentation",
-   "locations": [
-    "tests/conformance/tests/documented_counts.rs",
-    "tests/conformance/tests/dated_figures.rs",
-    "tests/conformance/tests/revisit_triggers.rs",
-    "tests/conformance/tests/handshake_examples.rs",
-    "tests/conformance/tests/english_queries.rs"
-   ],
-   "description": "Heuristic text matchers (marker comments, same-sentence dates, backticked-name matching) must be understood by every doc contributor. CI cannot path-ignore docs because the suite reads prose (AUDIT-2026-11-27.md:1110).",
-   "impact": 3,
-   "risk": 2,
-   "effort": 3,
-   "business_justification": "Docs changes trigger the full conformance build; contributors fight the guard instead of the defect.",
-   "remediation": "Document the set in one page, fold scattered constants into one config, and keep guards limited to data-derived claims.",
-   "already_tracked": null,
-   "unit": "U11",
-   "verdict": "PLAUSIBLE",
-   "priority_score": 15,
-   "verifier_reasoning": "Guard set exists; claim of missing owner documentation not verified.",
-   "n": 87
+   "n": 84
   },
   {
    "id": "X4-D09",
@@ -5523,7 +5406,10 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 15,
    "verifier_reasoning": "Numbers check out (tests dir 17,669 lines, 14 named files sum 7,875, documented_counts 1,885; surfaces() hand-written). But the 14 files are not all doc/prose coupling: read_only.rs (1,193) is a source-code scan for write endpoints and pinned_intermediate/sbom reference docs only once, so '45% coupling cargo test to prose' is inflated. The concern about doc/CI policing is real for documented_counts, dated_figures, derived_docs, ci_parity, workflow_hygiene, release_tag.",
-   "n": 88
+   "also_reported_as": [
+    "U11-D07"
+   ],
+   "n": 85
   },
   {
    "id": "U01-D05",
@@ -5547,7 +5433,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 15,
    "verifier_reasoning": "capability_drift has no doc of its own; its doc text is merged into watchers_for's docs (runtime.rs:143-158), and the binaries repeat the fallback prose.",
-   "n": 89
+   "n": 86
   },
   {
    "id": "U04-D06",
@@ -5568,7 +5454,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 15,
    "verifier_reasoning": "validate::cache_key accepts any printable ASCII including uppercase (validate.rs:81-125, no case rule); entry_path is dir.join(key + suffix) (disk.rs:98-100). On case-insensitive filesystems 'Foo' and 'foo' collide. Code comment notes in-repo keys come from lowercase slugs, so risk is low.",
-   "n": 90
+   "n": 87
   },
   {
    "id": "U08-D06",
@@ -5588,7 +5474,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 15,
    "verifier_reasoning": "Reproduced the 0 bound; code at catalogue.rs:254-270 initialises DeclaredPeriod to 0/0.",
-   "n": 91
+   "n": 88
   },
   {
    "id": "U10-D02",
@@ -5608,7 +5494,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 15,
    "verifier_reasoning": "logging.rs:110 falls back to info on any parse error without a message. Scores fine.",
-   "n": 92
+   "n": 89
   },
   {
    "id": "U10-D06",
@@ -5628,7 +5514,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 15,
    "verifier_reasoning": "/readyz builds HealthReport (snapshot + portals.read()) at serve.rs:425-430 before the auth check at 431-436; unthrottled by design. Trivial cost; scores fine.",
-   "n": 93
+   "n": 90
   },
   {
    "id": "U10-D07",
@@ -5649,7 +5535,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 15,
    "verifier_reasoning": "Authenticator::Public is a pub variant despite the doc (auth.rs:42-54) - true. limit_rows is unused by tools but budget.rs:55-76 records a deliberate, argued decision to keep it as published API, so calling it debt is weak. Scores fine for the Public half.",
-   "n": 94
+   "n": 91
   },
   {
    "id": "X5-D01",
@@ -5672,7 +5558,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 15,
    "verifier_reasoning": "tracing-subscriber is declared in [dependencies] of tn-ckan-server (Cargo.toml:36) and tn-ins-client (:26) and tracing in tn-tabular (:38); grep for tracing_subscriber in those two crates and for tracing in tn-tabular returns no hits. The guard in documented_counts.rs:1660-1680 only checks [workspace.dependencies] names against any member usage, so it cannot catch per-crate dead deps. Scores (2/1/1) are defensible.",
-   "n": 95
+   "n": 92
   },
   {
    "id": "U11-D04",
@@ -5692,7 +5578,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 14,
    "verifier_reasoning": "No concurrency/load tests in conformance tests (grep); issue #43 claim not re-checked.",
-   "n": 96
+   "n": 93
   },
   {
    "id": "X1-D02",
@@ -5715,7 +5601,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 14,
    "verifier_reasoning": "blocking.rs:32-40 literally says an abort is not contained and only a separate process would contain it (#68 item 13, existing_issues_open.md line 295). grep for setrlimit/RLIMIT in crates and servers found nothing. U06-F01, U06-F02, U08-F01 and U09-D01 are all CONFIRMED in their verified files. deny.toml:17-52 accepts RUSTSEC-2026-0192 for ttf-parser reached via pdf-extract. Already tracked as the finding says; the new part is the cross-link to X1-F01. Cited line range 21-33 is off by a few lines (text is at 32-36) but content is right.",
-   "n": 97
+   "n": 94
   },
   {
    "id": "X4-D01",
@@ -5741,7 +5627,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 14,
    "verifier_reasoning": "grep for trait Source/Adapter finds nothing; catalogue-data.transport.tn appears in exactly 22 .rs/.toml/.yml files (counted, though several are tests/live tests); surfaces() in tests/conformance/src/lib.rs:155-188 is a hand-written list of four servers. '15+ places' is inflated by test files but the absence of an adapter contract is real.",
-   "n": 98
+   "n": 95
   },
   {
    "id": "U07-D03",
@@ -5762,7 +5648,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 12,
    "verifier_reasoning": "Not independently exhaustively checked; divisions.rs governorate rows carry names/spellings and fold-based join per the review. Plausible and the scores are modest.",
-   "n": 99
+   "n": 96
   },
   {
    "id": "U08-D03",
@@ -5782,7 +5668,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 12,
    "verifier_reasoning": "Non-caching of GetData is policy (policy.rs:185-187), so paging re-fetches; this is deliberate (MCP-03), and the debt framing is a reasonable trade-off criticism. Paging inconsistency and the 'six sequential requests / 180 s / five attempts' figures were not individually verified. Impact/risk 3 and effort 4 are arguable but acceptable.",
-   "n": 100
+   "n": 97
   },
   {
    "id": "U02-D02",
@@ -5803,7 +5689,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 12,
    "verifier_reasoning": "wc -l: catalog.rs 1971, rows.rs 1721 lines, matching the cited ranges; multi-purpose content as described (search, harvest, ORPHANED_HOSTS; DataStore, files, PDF, download clients, cache). Low scores fine.",
-   "n": 101
+   "n": 98
   },
   {
    "id": "U02-D07",
@@ -5824,7 +5710,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 12,
    "verifier_reasoning": "cache.rs:587 tokio::spawns the refresh and inserts the result regardless of the caller; no abort-on-drop for the task. read_pdf downloads each call and caches nothing (rows.rs ~line 57 comment in finish call). Scores reasonable; downloads are size-bounded (32 MiB claimed, not rechecked).",
-   "n": 102
+   "n": 99
   },
   {
    "id": "U02-D08",
@@ -5845,7 +5731,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 12,
    "verifier_reasoning": "Code fact holds: split_accented/catalogue_spellings expand Latin accents only (catalog.rs:244-262) and the query is not folded for Arabic. The claimed user impact (أريانة vs اريانة returning different datasets) was not demonstrated; Solr may normalise server-side.",
-   "n": 103
+   "n": 100
   },
   {
    "id": "U04-D02",
@@ -5866,7 +5752,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 12,
    "verifier_reasoning": "capabilities set once in connect() (client.rs:113-115) and held in a private field; no refresh method exists. capabilities.rs doc says re-probe happens only for portals that failed. Scores plausible.",
-   "n": 104
+   "n": 101
   },
   {
    "id": "U04-D04",
@@ -5887,7 +5773,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 12,
    "verifier_reasoning": "StoredEntry has only cached_at_unix and value (serde skips weight and order); no version or checksum field, no file size cap in load_all. Decode failures are skipped, as stated.",
-   "n": 105
+   "n": 102
   },
   {
    "id": "U05-D01",
@@ -5908,7 +5794,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 12,
    "verifier_reasoning": "client.rs is 1203 lines and tls.rs 957, with long narrative comments (e.g. tls.rs:473-492). Description accurate; impact 2/risk 2/effort 3 defensible.",
-   "n": 106
+   "n": 103
   },
   {
    "id": "U07-D04",
@@ -5929,7 +5815,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 12,
    "verifier_reasoning": "DatasetArgs has only slug (interieur_server.rs:211-214) while the budget refusal in tn-mcp-common/src/instrument.rs:733-736 suggests 'a smaller `limit`'. Largest real table size is unproven, as the item states.",
-   "n": 107
+   "n": 104
   },
   {
    "id": "U07-D10",
@@ -5950,7 +5836,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 12,
    "verifier_reasoning": "The tool description at interieur_server.rs:906 says unanswered sources are tolerated, while divisions::assemble errors with ShapeChanged for the whole call (interieur_server.rs:946-985; enough() in divisions.rs:712). Per-failure-type policy difference is real.",
-   "n": 108
+   "n": 105
   },
   {
    "id": "U13-D11",
@@ -5971,7 +5857,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 12,
    "verifier_reasoning": "AUDIT-2026-11-27.md is 424,117 bytes and RECON is 49 KB, and RECON carries stale items (F11). A per-finding status index is not present in what I saw. already_tracked DOC-23 is wrong (handbook markers).",
-   "n": 109
+   "n": 106
   },
   {
    "id": "X5-D03",
@@ -5993,7 +5879,10 @@
    "verdict": "CONFIRMED",
    "priority_score": 12,
    "verifier_reasoning": "cargo tree -p tn-interieur-mcp -e normal lists calamine 0.40, lopdf, pdf-extract 0.12.1 and zip 9.7.3; tn-ins-mcp has 0 calamine. tn-html-crawl depends on tn-tabular with feature mcp (Cargo.toml:21). deny.toml documents the ttf-parser acceptance via tn-tabular. aws-lc-sys is in Cargo.lock, so the 'no C toolchain' comment (Cargo.toml:96) is only true for pdf-extract (mild, the comment's scope is ambiguous). Already tracked as CODE-27 and still present.",
-   "n": 110
+   "also_reported_as": [
+    "U07-D02"
+   ],
+   "n": 107
   },
   {
    "id": "U01-D04",
@@ -6014,7 +5903,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 12,
    "verifier_reasoning": "The callback is a sync Fn doing blocking mutex and Baseline load/save inside the async check (runtime.rs:166-202, registry.rs:489-491). Real but low-impact; whether it blocks a worker in practice depends on state dir latency, not shown.",
-   "n": 111
+   "n": 108
   },
   {
    "id": "U07-D05",
@@ -6037,7 +5926,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 12,
    "verifier_reasoning": "interieur.rs selector(\"td, th\") and selector(\"tr\") are parsed inside row loops (lines ~715-744, 649-656 in loops over rows) and cached raw HTML is re-parsed in detail_in on each call. Scores low and defensible.",
-   "n": 112
+   "n": 109
   },
   {
    "id": "U10-D05",
@@ -6057,7 +5946,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 12,
    "verifier_reasoning": "sanitize_text cuts at max_text_chars scalar values with no marker (budget.rs:144-163); U+2028/2029 are neither hidden-format nor control, so they pass. Impact 1 fair.",
-   "n": 113
+   "n": 110
   },
   {
    "id": "U12-D06",
@@ -6079,7 +5968,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 12,
    "verifier_reasoning": "rust-toolchain@stable appears 12 times, not 11 (ci 4, characterisation 1, drift 1, release 3, security 3); substance is right, 6-job cargo-fuzz matrix not re-checked. Low scores fine.",
-   "n": 114
+   "n": 111
   },
   {
    "id": "U12-D05",
@@ -6101,7 +5990,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 10,
    "verifier_reasoning": "regenerate-inventories.sh is 625 lines and check-docs.sh 142 as cited; the 13-script BSD/GNU workaround count is unverified. Scores plausible.",
-   "n": 115
+   "n": 112
   },
   {
    "id": "U02-D06",
@@ -6122,7 +6011,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 10,
    "verifier_reasoning": "ResourceMap::openculture()/transport() are called per request (places.rs:699, 713) and the TOML parse happens in resource_map.rs:151/167 each time; error text lists five fields (resource_map.rs:125-126); columns.rs:5,26 still say resources.toml. Trivial scores fine.",
-   "n": 116
+   "n": 113
   },
   {
    "id": "U04-D07",
@@ -6145,7 +6034,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 10,
    "verifier_reasoning": "Resource::id doc line is duplicated verbatim (models.rs:209-210); Package::id has two doc lines split by an attribute (104-107); NOT_FOUND_TYPES carries a ~30-line comment (mcp.rs:11-40); error_emails_to is read-only and the struct derives Serialize (capabilities.rs:27, 53-56). Minor.",
-   "n": 117
+   "n": 114
   },
   {
    "id": "U05-D06",
@@ -6165,7 +6054,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 10,
    "verifier_reasoning": "retry.rs:224-238 jitter uses SystemTime subsec nanos mixed with an LCG constant; stated in the code comment as deliberate. Accurate; low scores fine.",
-   "n": 118
+   "n": 115
   },
   {
    "id": "U08-D07",
@@ -6185,7 +6074,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 10,
    "verifier_reasoning": "xml.rs:95 'Whether a parsed document's status attribute...' sits directly above the require_root doc (actual lines 95-96, not 119-121); elements.rs:100-103 says 'A leaf with a unit' but the code checks children only; servers/tn-ins-mcp/src/main.rs:8-9 shows a split inner-doc block with a blank line. Trivial but correct.",
-   "n": 119
+   "n": 116
   },
   {
    "id": "U09-D05",
@@ -6209,7 +6098,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 10,
    "verifier_reasoning": "failure_content (error.rs:317) has no caller outside its definition (grep). governorate() scans and re-keys all names per call (governorates.rs:128-136); catalogue_spellings refolds the list per call (text.rs:550). Trivial; scores fine.",
-   "n": 120
+   "n": 117
   },
   {
    "id": "U04-D05",
@@ -6230,7 +6119,7 @@
    "verdict": "PLAUSIBLE",
    "priority_score": 9,
    "verifier_reasoning": "insert_complete writes to disk (cache.rs:366-372) before taking the memory write lock, and forget_on_disk runs after the lock is released (386-387), so interleavings leaving disk and memory out of step are possible by reading. Not reproduced; consequence is an extra fetch, matching the low scores.",
-   "n": 121
+   "n": 118
   },
   {
    "id": "U06-D01",
@@ -6252,7 +6141,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 8,
    "verifier_reasoning": "pdf_guard.rs is 2,866 lines and models lopdf/pdf-extract internals; F01/F06/F07 show the model's gaps. Scores defensible.",
-   "n": 122
+   "n": 119
   },
   {
    "id": "X4-D04",
@@ -6276,7 +6165,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 8,
    "verifier_reasoning": "server.rs line counts match (ins 1934, ckan 2797, interieur 1895, env 903); tn-html-crawl hosts two servers and depends on rmcp and tn-tabular; tn-ckan-server depends on tn-mcp-remote and hosts runtime.rs; tn-http/tn-ckan-client have feature-gated mcp modules (lib.rs:67,74). ARCHITECTURE.md:74 says layer C is deliberately not uniform. Cohesion debt, subjective but scores defensible.",
-   "n": 123
+   "n": 120
   },
   {
    "id": "U09-D01",
@@ -6296,7 +6185,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 7,
    "verifier_reasoning": "blocking.rs moves the permit into the blocking task (:132) so an abandoned parse keeps its slot; documented in KNOWN-LIMITATIONS.md:240-247 with #68. No metric for held slots found in blocking.rs (grep metric/gauge empty). Scores are defensible.",
-   "n": 124
+   "n": 121
   },
   {
    "id": "X4-D06",
@@ -6319,7 +6208,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 5,
    "verifier_reasoning": "Absence holds: no QueryPlan/query engine hits; 'tenant' only in tn-mcp-remote lib.rs:58 comment and TRANSPORTS.md:78 ('Multi-tenant isolation: Not attempted'); no api_key/client_id code beyond a redaction test string; no entitlement/metering/billing code. Minor inaccuracies in the stated greps: 'tenant' also matches a lib.rs comment, and 'quota' matches the governor rate-limit Quota in tn-http (not entitlement), api_key appears in a redact.rs test.",
-   "n": 125
+   "n": 122
   },
   {
    "id": "X4-D05",
@@ -6343,7 +6232,7 @@
    "verdict": "CONFIRMED",
    "priority_score": 4,
    "verifier_reasoning": "Absence holds: grep entity.resolution|canonical finds only unrelated hits (rate_evidence, record_fixtures, id.rs, validate.rs, pdf_guard.rs); DocumentKind has Dataset/Resource/Sheet/Cube (id.rs:81-90); governorates.rs is 207 lines. Observation, not a defect.",
-   "n": 126
+   "n": 123
   }
  ],
  "what_looks_good": [
@@ -6826,14 +6715,14 @@
   "debt_PLAUSIBLE": 42,
   "findings_REFUTED": 3,
   "findings_PLAUSIBLE": 25,
-  "findings_merged_as_duplicates": 0,
-  "debt_merged_as_duplicates": 0,
-  "findings_kept": 180,
-  "debt_kept": 126,
+  "findings_merged_as_duplicates": 3,
+  "debt_merged_as_duplicates": 3,
+  "findings_kept": 177,
+  "debt_kept": 123,
   "severity_critical": 0,
   "severity_high": 10,
-  "severity_medium": 55,
-  "severity_low": 115
+  "severity_medium": 53,
+  "severity_low": 114
  },
  "sources": {
   "U01": {
