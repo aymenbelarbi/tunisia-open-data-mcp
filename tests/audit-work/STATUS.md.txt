@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-11 19:42 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-12 20:38 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -218,4 +218,16 @@ Synthesis files: review_all.json
   tech-debt reports, the roadmap and the index from the working records, resolving reference
   tokens (`[[Q123]]`, `[[G-Q123-1]]`, `[[R-07]]`, `[[ADR-0003]]`, `[[CR:U05-F02]]`,
   `[[TD:U05-D01]]`) into links. Dry-run output goes to `scratch/render_test/`.
+- **19:42** — **The usage limit ended every agent again**, about 17 minutes after the relaunch
+  (roughly 2.4 million agent tokens across six runs). Nothing was complete, but this time the
+  partial work was saved: maps and review files for eleven units and research notes R1 and R2.
+- **2026-12-12 20:36 UTC** — Resumed after the limit reset. GitHub Actions now reports on the
+  pull request, and every check fails in about three seconds without starting: the annotation
+  says the account's payments failed or its spending limit needs raising. `main` fails the same
+  way. One comment was left on #95 saying so. The first-wave agents are relaunched on a cheaper
+  model tier for the bulk reading, to make the limit go further; verification and synthesis
+  keep the session model.
+- **Constraints learned, added.** A usage window allows roughly 2 to 2.5 million agent tokens
+  on the session model, which is about 17 minutes of six to eleven agents. Plan each window
+  around that, and checkpoint before launching anything.
 
