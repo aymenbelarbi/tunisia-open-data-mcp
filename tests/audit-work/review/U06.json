@@ -1,6 +1,6 @@
 {
  "unit": "U06",
- "complete": false,
+ "complete": true,
  "summary": "tn-tabular is carefully engineered for hostile input: every gate (size, zip expansion to a sink, style-table scan, sparse XLSX streaming, a model of lopdf/pdf-extract memory costs, recursion bounds, catch_unwind) is deliberate, commented with its measured origin, and covered by real tests. The remaining weaknesses are where the model stops: pdf-extract's output size and page-count cost, XLS shared-string amplification, and CPU inside the guard itself. The larger risk for the project's 'never return wrong data as correct' rule is in the data path: silent CSV delimiter/encoding/cell-cut assumptions, a hidden sheet chosen as the default sheet, swallowed sheet-open errors and clamped impossible dates, none of which raise a caveat.",
  "what_looks_good": [
   "crates/tn-tabular/src/parse.rs:107-171 expands every zip entry to a counting sink under a running budget instead of trusting declared sizes; the test an_archive_that_lies_about_its_size_is_refused_like_one_that_does_not (tests/ingest.rs:309) pins it.",
@@ -289,10 +289,11 @@
    "type": "architecture",
    "title": "PDF path caches nothing and re-downloads and re-parses on every call, reading all pages for any window",
    "locations": [
-    "crates/tn-ckan-server/src/rows.rs:744-760",
+    "crates/tn-ckan-server/src/rows.rs:746-763",
+    "crates/tn-ckan-server/src/rows.rs:786",
     "crates/tn-tabular/src/pdf.rs:208-233"
    ],
-   "description": "read_pdf downloads the file and runs the full guard plus all-page extraction on each request ('caches nothing', rows.rs comment near 790); paging through a 60-page report with pages=10 repeats the whole cost six times and holds a parse slot each time. The tabular path caches parsed tables (rows.rs:431-470).",
+   "description": "read_pdf downloads the file and runs the full guard plus all-page extraction on each request ('caches nothing', rows.rs:786); paging through a 60-page report with pages=10 repeats the whole cost six times and holds a parse slot each time. The tabular path caches parsed tables (rows.rs:416-470).",
    "impact": 3,
    "risk": 3,
    "effort": 3,

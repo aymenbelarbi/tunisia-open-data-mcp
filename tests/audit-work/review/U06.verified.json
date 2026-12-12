@@ -1,0 +1,159 @@
+{
+ "unit": "U06",
+ "verdicts": [
+  {
+   "id": "U06-F01",
+   "verdict": "CONFIRMED",
+   "reasoning": "pdf.rs:278-297 collects text into an unbounded String and the 32 KiB cut is applied later (pdf.rs:228-233). Reproduced: a 1,160-byte PDF returns OK with 396 MB peak RSS. The 1.96 GB figure for the 1,151-byte file is the author's own run. The abort at larger scale is extrapolated but follows from the unbounded growth. KNOWN-LIMITATIONS has no ToUnicode entry.",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe pdf in/tounicode_amp_medium.pdf` -> OK, VmHWM 395608 kB, input_bytes=1160. Read pdf.rs:220-300; grep of KNOWN-LIMITATIONS.md found no match.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-F02",
+   "verdict": "CONFIRMED",
+   "reasoning": "Reproduced: a 1.18 MB XLS gives OK with approximate_bytes 2.6 GB and 7.7 GB RSS. The open-ended cell/text budget is absent on the XLS path. It is documented as a known-open item, but the result is real.",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe xls in/sst_large.xls` -> approximate_bytes=2623303892, VmHWM 7696560 kB, input_bytes=1182208; sst_medium.xls also runs OK.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-F03",
+   "verdict": "CONFIRMED",
+   "reasoning": "Delimiter is hard-coded to ',' for CSV (parse.rs:665) and the garbled table comes back with header High and needs_caveat false. Whether real portals use ';' is unproven, as the finding says, but the behaviour is real.",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe csv in/semicolon.csv` -> cols [`Gouvernorat;Population;Taux de chômage`, column_2 Integer], rows `Tunis;1056247;12`|`5`, header=High needs_caveat=false.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-F04",
+   "verdict": "CONFIRMED",
+   "reasoning": "Silent 32 KiB cell cut and loss of the rest of the file after an unbalanced quote both reproduced.",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe csv in/unbalanced_quote.csv` -> rows=50, last-row cell byte lengths [4,32768,0], truncated=false, header High. TabularTable has no field for cell truncation (table.rs).",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-F05",
+   "verdict": "CONFIRMED",
+   "reasoning": "Windows-1256 bytes are decoded as Windows-1252 with no flag.",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe csv in/cp1256.csv` -> columns `ÇáæáÇíÉ`, `ÚÏÏ ÇáÓßÇä`, header=High, needs_caveat=false.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-F06",
+   "verdict": "CONFIRMED",
+   "reasoning": "Quadratic time before any parser runs is real. 1 MB takes 1.1 s, 2 MB takes 5.4 s and the 4.15 MB file takes 47 s here (run concurrently with another probe, so some contention; the author measured 41.6 s). It exceeds the 30 s deadline. The unaccounted resolve() candidate walk is visible at pdf_guard.rs:1541-1556.",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe pdf in/quad_10k.pdf` 1.06 s, quad_20k 5.36 s, quad_40k (4,151,360 bytes) 46.96 s; read pdf_guard.rs:1540-1575.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-F07",
+   "verdict": "CONFIRMED",
+   "reasoning": "read_pages loops every page regardless of window (pdf.rs:278-297); the window is applied after (pdf.rs:225-233). 8,000-page 1.26 MB PDF took 29.5 s here (concurrent run), consistent with the claimed 28 s. The slot-retention claim matches blocking.rs (PARSE_SLOTS=2, deadline 30 s, abandoned parse keeps its slot).",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe pdf in/pages_8000.pdf` -> elapsed=29.5 s; pages_2000.pdf 0.79 s; read pdf.rs and tn-mcp-common/src/blocking.rs:19-72.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-F08",
+   "verdict": "CONFIRMED",
+   "reasoning": "Hidden sheet state is never consulted; the hidden sheet is returned with needs_caveat false.",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. workbook.xml of in/hidden_first.xlsx has state=\"hidden\" on 'Hidden'; `u06-probe xlsx in/hidden_first.xlsx` -> sheet=Some(\"Hidden\"), header=High, needs_caveat=false.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-F09",
+   "verdict": "CONFIRMED",
+   "reasoning": "Open errors are swallowed with `continue` and the next sheet is presented as the default.",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe xlsx in/missing_first.xlsx` -> OK sheet=Some(\"S2\"), needs_caveat=false (S1 part absent from the zip). The sheet=S1 error text was not re-run.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-F10",
+   "verdict": "CONFIRMED",
+   "reasoning": "Out-of-range serials are rendered as clamped dates.",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe xlsx in/date_huge.xlsx` -> rows Text(\"9999-12-31\"), Text(\"1899-12-31\"), Text(\"2023-03-15T23:59:59.999\").",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-F11",
+   "verdict": "CONFIRMED",
+   "reasoning": "mcp.rs:63-67 says PDF resources cannot be parsed by this server; lib.rs:16, error.rs:11-12 and format.rs:43-45 repeat it, while the crate exports PDF extraction. Severity low is fair, since the mismatch is only for the tabular tool.",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. Read mcp.rs:55-68, lib.rs:12-18, error.rs, format.rs:43-46.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-F12",
+   "verdict": "CONFIRMED",
+   "reasoning": "No TSV references in tests; fuzz targets are only ins_xml, interieur_html, pdf_text, tabular_csv, tabular_xls, tabular_xlsx.",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `grep -rniE tsv crates/tn-tabular/tests` -> empty; ls fuzz/fuzz_targets.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-F13",
+   "verdict": "CONFIRMED",
+   "reasoning": "convert_ref/convert_cell map Float straight to Cell::Float (parse.rs:570,588), so whole numbers stay floats; the real fixture shows Float(2005.0).",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe xlsx fixtures/xlsx/inventaire_ANGED.xlsx` -> `col \"Année de la première collecte...\" Float`, cell Float(2005.0).",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-D01",
+   "verdict": "CONFIRMED",
+   "reasoning": "pdf_guard.rs is 2,866 lines and models lopdf/pdf-extract internals; F01/F06/F07 show the model's gaps. Scores defensible.",
+   "how_checked": "wc -l src/pdf_guard.rs; findings reproduced above.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-D02",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "File size is right (2,866 lines) and the section split is credible; I did not verify each line range or the test-coverage claim in detail.",
+   "how_checked": "wc -l; skimmed pdf_guard.rs structure.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-D03",
+   "verdict": "CONFIRMED",
+   "reasoning": "Column cap is `column >= max_columns` in XLSX (parse.rs:466-469) and `.take(max_columns)` on range rows in XLS (365-369); text budget only in XLSX. far_col probe falls through to the next sheet, as claimed.",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe xlsx in/far_col.xlsx` -> sheet=Some(\"S2\"); read parse.rs:337-383, 421-553.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-D04",
+   "verdict": "CONFIRMED",
+   "reasoning": "needs_caveat is `truncated || header != High` (table.rs:211-213) and ignores dropped_columns; grep finds no non-test caller outside tn-tabular.",
+   "how_checked": "Read table.rs:205-213; grep -rn needs_caveat across crates.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-D05",
+   "verdict": "CONFIRMED",
+   "reasoning": "years header gives header=None; thousands.csv gives Float and as_f64 maps '1,056' to 1.056 via replace(',', '.') (table.rs:47). The nan/inf claim was not run, though Rust's f64 parse does accept them.",
+   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe csv in/years_header.csv`, `in/thousands.csv`; read table.rs:43-50, 249-255.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-D06",
+   "verdict": "CONFIRMED",
+   "reasoning": "rows.rs:786 says the PDF path downloads on every call and caches nothing; pdf.rs reads all pages for any window.",
+   "how_checked": "Read rows.rs:786 and pdf.rs:208-233; pages_8000 probe.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-D07",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "parse.rs:261 `data.to_vec()` and 845-846 cell clones exist as described; the double-inflation acknowledgement and the memory-multiple claim were not measured. Low impact scores are fair.",
+   "how_checked": "Read parse.rs:261, 845-846.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-D08",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "Fixtures and the synthesised-PDF approach match the description; the claim that real Arabic PDFs use visual order is external knowledge and not tested here.",
+   "how_checked": "Read fixtures dir listing, tests/common/mod.rs header (not exhaustively).",
+   "corrected_severity": null
+  },
+  {
+   "id": "U06-D09",
+   "verdict": "CONFIRMED",
+   "reasoning": "Cargo.toml description says 'Safe XLSX/XLS/CSV ingestion', lib.rs:16 says 'notably not PDF', error.rs and format.rs repeat it, while the crate hosts pdf.rs and pdf_guard.rs.",
+   "how_checked": "Read Cargo.toml:1-4, lib.rs:16, error.rs, format.rs:43-45.",
+   "corrected_severity": null
+  }
+ ]
+}

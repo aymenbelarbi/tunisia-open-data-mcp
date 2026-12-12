@@ -1,45 +1,147 @@
 # U06 — Tabular and PDF ingestion (crates/tn-tabular, fuzz/, fixtures/xlsx, fixtures/csv)
 
-Audit commit ce34489844a60e6f81ae974727da98f8d1a5994b. STATUS: IN PROGRESS (rough notes; files read so far: Cargo.toml, lib.rs, limits.rs)
+Audit commit ce34489844a60e6f81ae974727da98f8d1a5994b. All line numbers are per file at that commit. Scratch reproductions live in `/tmp/claude-0/s/915362962993/scratchpad/audit/scratch/U06/` (not in the repo); findings are in `review/U06.json`.
 
 ## 1. Purpose and ownership
-(in progress)
-- Crate `tn-tabular` 0.6.0 (workspace version): "Safe XLSX/XLS/CSV ingestion with inferred column types and header confidence" `crates/tn-tabular/Cargo.toml:1-3`.
-- Modules: error, format, limits, mcp (feature `mcp`), parse, pdf, pdf_guard, table `crates/tn-tabular/src/lib.rs:54-64`.
-- Dependencies: calamine, zip, csv, pdf-extract, lopdf, flate2, weezl, encoding_rs, serde, thiserror, tracing; optional tn-mcp-common, serde_json, tn-mcp-security behind feature `mcp` `crates/tn-tabular/Cargo.toml:21-46`.
+
+- `tn-tabular` 0.6.0 (workspace version) turns downloaded bytes into a typed `TabularTable` (XLSX, XLS, CSV, TSV) or into per-page PDF text. Its package description: "Safe XLSX/XLS/CSV ingestion with inferred column types and header confidence" `crates/tn-tabular/Cargo.toml:1-3`. It has no network, cache or MCP-tool code of its own: it parses `&[u8]`.
+- Owns: format allowlist `crates/tn-tabular/src/format.rs:46-66`; `IngestLimits` `crates/tn-tabular/src/limits.rs:9-49`; XLSX/XLS/CSV parsing and header/type inference `crates/tn-tabular/src/parse.rs`, `crates/tn-tabular/src/table.rs`; PDF extraction `crates/tn-tabular/src/pdf.rs`; the PDF cost model `crates/tn-tabular/src/pdf_guard.rs`; failure/caveat mapping to the MCP taxonomy (feature `mcp`) `crates/tn-tabular/src/mcp.rs`.
+- Does not own: downloading (tn-http `Downloads`), caching of parsed tables, the tool definitions, sanitisation of text (callers pass a closure, `crates/tn-tabular/src/mcp.rs:155-175`), the parse deadline and slot limit (`tn_mcp_common::off_the_workers`, `crates/tn-mcp-common/src/blocking.rs:47-73`).
+- Depends on (Cargo.toml): calamine, zip, csv, pdf-extract, lopdf, flate2, weezl, encoding_rs, serde, thiserror, tracing; optional `tn-mcp-common`, `serde_json`, `tn-mcp-security` behind feature `mcp` `crates/tn-tabular/Cargo.toml:21-46`. Versions: calamine 0.40, zip 9 (deflate only), pdf-extract 0.12 and lopdf 0.42 pinned together `Cargo.toml:90-106`.
+- Used by (grep of `tn_tabular`): `crates/tn-ckan-server/src/rows.rs` (tabular and PDF reads), `crates/tn-html-crawl/src/environnement_server.rs` (inventory workbooks), `crates/tn-mcp-common/src/blocking.rs` (doc mention), `crates/tn-mcp-security/src/lib.rs` (doc mention), `fuzz/`, `tests/conformance`. Binaries depending on tn-ckan-server: tn-opendata, tn-datagovtn, tn-agridata, tn-transport, tn-openculture; on tn-html-crawl: tn-environnement, tn-interieur (`servers/*/Cargo.toml`). Which binary registers which tool was not individually checked.
+- Layer: "B — Portal adapters" `docs/05-architecture/repo-architecture.md:53,76`.
 
 ## 2. Public surface
-(in progress)
-- Re-exports: `TabularError`, `TabularFormat`, `IngestLimits`, `parse`, `parse_sheet`, `sheet_key`, `PdfError`, `PdfText`, `extract_pdf_pages`, `extract_pdf_text`, `pdf_page_reads_as_text`, `Cell`, `Column`, `ColumnType`, `HeaderConfidence`, `TabularTable` `crates/tn-tabular/src/lib.rs:66-87`.
+
+- Re-exports `crates/tn-tabular/src/lib.rs:54-87`: `parse`, `parse_sheet`, `sheet_key` (FNV-1a hash of a sheet name as a cache-key part, `lib.rs:70-81`), `TabularFormat`, `IngestLimits`, `TabularError`, `Cell`, `Column`, `ColumnType`, `HeaderConfidence`, `TabularTable`, PDF: `extract_pdf_text`, `extract_pdf_pages`, `pdf_page_reads_as_text`, `PdfText`, `PdfError`. `pub mod mcp` only with feature `mcp`.
+- `parse_sheet(data, format, limits, sheet: Option<&str>)` `parse.rs:46-76`; sheet matched exactly, then case/trim-insensitive `parse.rs:235-253`; a sheet asked of CSV/TSV is `NoSuchSheet` `parse.rs:69-74`.
+- `TabularFormat::parse(hint)` accepts `xlsx|xlsm|<ooxml mime>`, `xls|vnd.ms-excel`, `csv`, `tsv|tab-separated-values`, case-insensitive, leading dot and MIME prefix stripped `format.rs:46-66`; PDF is refused.
+- `mcp` module: `From<TabularError> for ToolFailure` `mcp.rs:37-88`, `caveats(table, limits)` `mcp.rs:110-153`, `cell_to_json` `mcp.rs:166-175`, `other_sheets` `mcp.rs:185-203`.
+- MCP tools that consume this crate (registered elsewhere, none here); all four annotate `read_only_hint=true, destructive_hint=false, idempotent_hint=true, open_world_hint=true`:
+  - `read_tabular_resource` `crates/tn-ckan-server/src/server.rs:1080-1095`. Args `ReadArgs`: `portal` (optional, default `data-gov-tn`), `resource_id` (string), `limit` (1-500, default 50, `rows.rs:45`), `offset` (rows to skip), `sheet` (optional) `crates/tn-ckan-server/src/rows.rs:84-101`. Output `ResultEnvelope<TabularResult>`.
+  - `read_pdf_resource` `server.rs:404-421`. Args `PdfArgs`: `portal`, `resource_id`, `pages` (1-50, default 10, `rows.rs:593`), `from_page` (min 1) `rows.rs:567-586`. Output `ResultEnvelope<PdfResult>` with `pages`, `from_page`, `next_page`, `total_pages` `rows.rs:769-785`.
+  - `read_environment_inventory` `crates/tn-html-crawl/src/environnement_server.rs:306-321`; `limit` 1-500 default 50 (`READ_ROWS`, `environnement_server.rs:100`).
+  - (`query_resource_rows` on a non-DataStore resource returns a `next_step` pointing at `read_tabular_resource`, `rows.rs:335-352`.)
+- Limits struct: see section 5.
 
 ## 3. Execution traces
 
+**T1. CSV/XLSX/XLS read via `read_tabular_resource`.**
+1. `read_tabular` validates `resource_id` (`catalog::checked_resource_id`) and `limit` `rows.rs:~385-395`; `resource_show` gives `format`/`mimetype` `rows.rs:397-406`.
+2. `TabularFormat::parse(format_hint)?` before any download, so PDFs/ZIPs cost nothing `rows.rs:407`; URL parse `rows.rs:409-414`.
+3. Cache key `tabular-{resource_id}` or `...-sheet-{sheet_key}` `rows.rs:419-428`; `cache.get_or_refresh` (single-flight, 24 h TTL + 24 h grace, per comment `rows.rs:441-455`).
+4. Miss: `downloads.fetch(&url)` (tn-http, allowlisted hosts) then `off_the_workers("parsing the spreadsheet", ...)` `rows.rs:464-470`: acquires one of 2 slots (30 s), `spawn_blocking`, 30 s run deadline `crates/tn-mcp-common/src/blocking.rs:106-150`.
+5. `parse_sheet`: input size cap `parse.rs:52-58`; XLSX only: `check_archive_safety` expands every entry to a sink, aborts above `max_uncompressed_bytes`, scans `*styles.xml` for style multiplication, then ratio check `parse.rs:107-171`; dispatch `parse.rs:64-75`.
+6. XLSX: `calamine::Xlsx::new(Cursor::new(data.to_vec()))` `parse.rs:261,287`; `read_first_xlsx_sheet` streams cells, stores sparse, skips columns >= `max_columns`, rows beyond budget, charges text bytes to `max_uncompressed_bytes`, refuses `SheetTooSparse` on count or span `parse.rs:421-553`; densifies; cells converted by `convert_ref` (dates to ISO text) `parse.rs:565-646`.
+7. XLS: `calamine::Xls::new_with_options` with `max_cells` `parse.rs:264-285` then `worksheet_range` and `read_first_sheet` `parse.rs:337-383`.
+8. CSV/TSV: `decode_text` then `csv::Reader` (flexible, no headers) `parse.rs:659-711`.
+9. `build_table`: `detect_header`, split header, truncate to `max_rows`, pad to rectangle, infer column types `parse.rs:778-864`.
+10. Back in `read_tabular`: `tn_tabular::mcp::caveats(&table, &limits)` `rows.rs:~478`; cells passed through `cell_to_json` with a `Sanitiser`, column names, sheet names cleaned `rows.rs:~486-512`; `other_sheets` caveat `rows.rs:~506`; `next_offset` window over the cached table; envelope serialised.
+
+**T2. PDF read via `read_pdf_resource`.** `read_pdf` checks declared format contains "pdf" `rows.rs:728-735`; downloads every call (nothing cached, `rows.rs:786`); `IngestLimits::default().with_max_rows(pages)` `rows.rs:746`; `off_the_workers("reading the PDF")` `rows.rs:749-763` -> `extract_pages` `crates/tn-tabular/src/pdf.rs:167-243`: size cap `pdf.rs:173`; `%PDF` prefix `pdf.rs:181`; `pdf_guard::scan_raw` on raw bytes `pdf.rs:190-193` (see T3); encrypted+xref stream refused `pdf.rs:194`; `catch_unwind` around `read_pages` `pdf.rs:201-206`; `read_pages` loads with lopdf, decrypts with empty password, runs `check_loaded_streams` if encrypted, `check_pages`, then calls `pdf_extract::output_doc_page` for page 1..N until the first Err, skipping pages the plan marked too large `pdf.rs:258-298`; pages judged by `reads_as_text` (>=24 non-whitespace chars) else `NoTextLayer` or `PageTooLarge` `pdf.rs:209-219`; window `skip/take(max_rows)`, per-page truncation to `max(max_cell_bytes,1024)` with marker `pdf.rs:221-233,312-323`; then `pdf_window` caveats and `Sanitiser` per page `rows.rs:766-777`.
+
+**T3. `pdf_guard::scan_raw` (raw-bytes scan before lopdf).** Work allowance = 8 x file length + 1 MiB `pdf_guard.rs:1436-1442`. For every `obj` keyword not preceded by `end`: parse dictionary, detect stream start `pdf_guard.rs:998-1016`, determine filters and DecodeParms `957-994`, decode stage by stage into a `Sink` capped at the remaining meter `532-576`, read cross-reference streams `1153-1191` and object streams `1317-1362` when present; then trailers, classic `xref` tables `1207-1257`; finally `charge_loaded_objects` charges each object lopdf would load at measured constants and checks `/Length` chains (<=16 deep, no cycles) `1517-1644`. After lopdf loads, `check_pages` walks pages, forms (depth <=32), font programs (nesting <=64, bfrange codes <=262,144, <=256 programs/page), charging bytes and operation costs against a 256 MiB per-page budget, skipping a page past it, refusing past 4 budgets `2095-2124`.
+
+**T4. Environment inventory.** `read_environment_inventory` -> discovery of the workbook URL, same `off_the_workers("parsing the workbook")` and `parse_sheet` `crates/tn-html-crawl/src/environnement_server.rs:360-380`; same caveat helper.
+
 ## 4. Data model and semantics
 
+- `Cell` (serde untagged): `Null`, `Integer(i64)`, `Float(f64)`, `Boolean`, `Text(String)` `table.rs:9-22`. `Cell::is_null` treats whitespace-only text as null `table.rs:54-56`. `as_f64` parses text after replacing every `,` with `.` `table.rs:43-50` (no production caller outside tests found).
+- Column names are verbatim, including trailing spaces (ANGED: `"Titre en arabe "`) `table.rs:78-82`; empty names become `column_N` `parse.rs:801-811,840-844`.
+- `ColumnType` (`Integer|Float|Boolean|Text|Empty`) is inferred from data only; `vrai/faux/true/false` count as boolean; comma decimals accepted `table.rs:217-272`. Nothing is converted: text that looks numeric stays `Cell::Text`, only the column label changes (agridata types every reading as text `lib.rs:28-29`).
+- Dates: Excel date cells become ISO text (`2023-03-15`, `...T12:00:00`), durations `h:mm:ss`, 1904 system honoured via calamine `parse.rs:618-646`. CSV dates are source text (agridata: `2026-08-02 08:00:00`). No timezone, no dd/mm vs mm/dd normalisation.
+- Numbers: XLSX numerics arrive as `Float` even when whole (years are `Float`; serialised as `2011.0` via `serde_json::Number::from_f64`) `parse.rs:565-571`, `mcp.rs:170-171`; errors in cells become `#ERROR:{debug}` text `parse.rs:577,596`; NaN floats become strings `mcp.rs:170-171`.
+- `HeaderConfidence`: `None` if the first row has any numeric cell or is entirely empty (first row then becomes data, columns `column_N`); `Low` for a label over 80 chars, duplicate labels, a single row, or a body with no numerics; else `High` `parse.rs:874-925`.
+- `TabularTable`: `truncated` (row cut), `dropped_columns`, `header_confidence`, `sheet_name`, `sheet_names` `table.rs:122-155`. Rows are padded to a rectangle `parse.rs:825-832`. Cell text cut silently at `max_cell_bytes` (no flag) `parse.rs:648-657`.
+- Source-faithful: cell text, column names, Arabic diacritics (no normalisation; ANGED titles contain U+0651 shadda). Transformed: dates, errors, text truncation, encoding fallback, header row consumed. Derived: inferred types, header confidence, truncation flags.
+- `PdfText`: pages (trimmed, blank pages kept to preserve numbering), `first_page`, `total_pages`, `truncated`, `skipped_pages`, `page_limit_bytes` `pdf.rs:100-125`.
+
 ## 5. State and resource control
-- `IngestLimits::default()`: max_input_bytes 64 MiB, max_uncompressed_bytes 256 MiB, max_compression_ratio 200, max_rows 100_000, max_columns 512, max_cell_bytes 32 KiB, max_cells 5_000_000, max_parsed_bytes 1 GiB `crates/tn-tabular/src/limits.rs:51-74`. `preview()` = default with max_rows 100 `crates/tn-tabular/src/limits.rs:78-84`; `with_max_rows` `crates/tn-tabular/src/limits.rs:87-91`.
+
+- No process-global state in this crate; caching is the caller's (`tn_cache`, key above). `TabularTable::approximate_bytes` weighs a table for the cache's byte budget `table.rs:183-204` (ignores `sheet_names`).
+- `IngestLimits::default()` `limits.rs:51-74`: `max_input_bytes` 64 MiB, `max_uncompressed_bytes` 256 MiB, `max_compression_ratio` 200, `max_rows` 100,000, `max_columns` 512, `max_cell_bytes` 32 KiB, `max_cells` 5,000,000, `max_parsed_bytes` 1 GiB. `preview()` sets `max_rows` 100 `limits.rs:78-84`; `with_max_rows` `limits.rs:87-91`. The MCP layer overrides only `max_rows` (PDF: pages cap).
+- Row budget read = `max_rows + 2` (header + one extra to detect truncation) `parse.rs:333-335`. XLSX counts row positions from the first occupied row (blank interior rows consume it), XLS/CSV count rows kept `parse.rs:362-364,470-476,678-680`.
+- XLSX text budget = `max_uncompressed_bytes` over kept text `parse.rs:450-488`. XLS has no text budget (known, `docs/04-ops-reference/KNOWN-LIMITATIONS.md:281-284`; reproduced U06-F02).
+- PDF budgets: decode `max_uncompressed_bytes`; parse `max_parsed_bytes`; scan work 8 x len + 1 MiB; per-page budget = `max_uncompressed_bytes` (`pdf_guard.rs:2098-2108`); `MAX_FORM_DEPTH` 32, `MAX_PARENT_DEPTH` 256, `MAX_PROGRAMS` 256, `MAX_FONT_NESTING` 64, `MAX_FONT_CODES` 2^18, `MAX_LENGTH_CHAIN` 16, `MAX_DEPTH` 128, `KEPT_ITEMS` 4096 (`pdf_guard.rs:1750-1764,1066,648-651`). Cost constants (SCALAR 128, ARRAY 640, DICTIONARY 512, ENTRY 96, OBJECT_SLOT 320, PACKED_SLOT 512, XREF_ENTRY 64, OPERATION 640, PROGRAM_TOKEN 256, PROGRAM_CODE 160) `pdf_guard.rs:657-677,1770-1778`.
+- Concurrency/time: parse runs in `spawn_blocking`, 2 slots per process, 30 s wait + 30 s run; an abandoned parse keeps its slot until the thread ends `blocking.rs:47-55,130-150`. This crate has no cancellation: CPU inside `scan_raw`/lopdf/pdf-extract cannot be stopped.
+- No retries or backoff here.
 
 ## 6. Failure semantics
 
+- `TabularError` (non_exhaustive): `UnsupportedFormat`, `InputTooLarge`, `DecompressionBomb`, `Malformed{format,detail}`, `NoSuchSheet`, `Empty`, `SheetTooSparse`, `WorkbookTooLarge`, `TextTooLarge`, `StyleTableTooLarge` `error.rs:8-141`. `PdfError`: `TooLarge`, `Malformed`, `DecompressionBomb{reason}`, `EncryptedObjectStreams`, `NoTextLayer{pages}` `pdf.rs:44-98`.
+- MCP mapping: `UnsupportedFormat|Malformed|NoSuchSheet|Empty` -> `UnsupportedResource`; the size/bomb/sparse/text/style variants -> `BudgetExceeded`; none retryable; message passed through `Sanitiser` because parser errors quote file content `mcp.rs:37-88`. PDF: `DecompressionBomb` -> `BudgetExceeded`, everything else `UnsupportedResource` with a "file is at {url}" suggestion `rows.rs:749-763`.
+- Panics: PDF parse wrapped in `catch_unwind` -> `Malformed("the PDF parser failed on this file")` `pdf.rs:201-206`; tabular parse panics are caught by `off_the_workers` (`blocking.rs:136-143`).
+- Partial results and flags: `truncated` (rows), `dropped_columns`, header confidence, PDF `truncated`/`skipped_pages` (pages left empty but numbered), in-band `[… page truncated]` marker `pdf.rs:320-321`. Caveats: `Truncated{returned,limit}`, `PartialCoverage` (columns, other sheets), `UncertainHeader` `mcp.rs:110-153,185-203`.
+- Silent losses (findings): cell cut at 32 KiB unflagged (F04); encoding fallback unflagged (F05); delimiter never sniffed (F03); sheet-open errors swallowed (`parse.rs:355-357,438-440`, F09); impossible date serials clamped (F10).
+- `NoTextLayer` is an error not an empty success `pdf.rs:211-219`; a document whose every page is oversize is `PageTooLarge` `pdf.rs:216-218`.
+
 ## 7. Security-relevant behaviour
+
+- Threat model: portal files are untrusted, two portals served over plain HTTP `limits.rs:3-6` (crate docs `lib.rs:12-15`).
+- Format allowlist, `%PDF` sniff, zip parse before dispatch, byte caps first `parse.rs:52-62`, `pdf.rs:173-185`.
+- Zip bomb: entries are actually inflated to a sink (declared sizes distrusted), peak one 64 KiB buffer `parse.rs:78-171`; test `an_archive_that_lies_about_its_size_is_refused_like_one_that_does_not` `tests/ingest.rs:309`.
+- Style-table multiplication measured before calamine opens `parse.rs:173-232` (test `a_style_table_that_multiplies_a_long_format_is_refused_before_opening`, `tests/ingest.rs:697`).
+- Far-cell abort (SEC-01) closed by sparse streaming + area cap `parse.rs:421-553`; XLS by passing `max_cells` to calamine `parse.rs:264-285` (does not bound shared-string copies: F02).
+- PDF guard: see T3 and `pdf_guard.rs:1-95`; encrypted files with xref/object streams refused unread `pdf.rs:194-196`, other encrypted files measured post-decrypt `pdf.rs:270-275`. Not modelled: CPU, CFF fonts, pdf-extract output size (F01), the guard's own quadratic `/Length` resolution (F06).
+- Formulas/macros never evaluated (cached values only) `parse.rs:22`; `xlsm` is accepted as XLSX `format.rs:56` and its `vbaProject.bin` is only inflated to a sink.
+- Prompt-injection containment: this crate returns raw cell text; sanitisation (`Sanitiser`) is applied by callers over cells, column names, sheet names, PDF pages `rows.rs:486-512,766-777`; error text is sanitised in `mcp.rs:43`. Conformance test `tests/conformance/tests/sanitisation.rs` references the crate (not read in this unit).
+- Decompressed text from a zip with many entries and `archive.len()` loops is bounded by the byte budget; path traversal is irrelevant (nothing is extracted to disk).
+- No auth, TLS or rate limiting in this crate.
 
 ## 8. Observability and performance hooks
 
+- `tracing` is a dependency but no event is emitted from this crate (grep of `crates/tn-tabular/src` finds none); the only log is `tracing::warn!("parser task failed")` in `blocking.rs:138`. `progress::phase` markers are in the callers (`rows.rs`).
+- No benchmarks. Performance facts are in doc comments (`pdf_guard.rs:36-41,62-69`, `blocking.rs:51-52`: "3.49 s for a 1.5 MB PDF").
+- Fuzzing is the performance/abort net: see section 10 and `fuzz/README.md`.
+- `TabularTable::approximate_bytes` is the sizing hook for the cache `table.rs:175-204`.
+
 ## 9. Configuration
+
+- No environment variables or runtime feature flags read in this crate (grep of `env::var` in `crates/tn-tabular` finds none). Limits are compile-time defaults overridable only by constructing `IngestLimits`; no server exposes them (callers use `IngestLimits::default()` `rows.rs:435,746`, `environnement_server.rs:366`).
+- Cargo feature `mcp` (off by default) `Cargo.toml:43-46`; docs.rs `all-features` `Cargo.toml:18-19`.
+- Constants: see section 5; `MIN_CHARS_PER_PAGE` 24 `pdf.rs:132`; `MAX_PLAUSIBLE_HEADER_LEN` 80 `parse.rs:871`; sheet names listed in an error up to 30 `error.rs:145-148`; `StyleScan::OVERHEAD` 256 `parse.rs:194`.
+- Fuzz configuration: limits divided by 8 (`fuzz/src/lib.rs:44-52`), run under `-rss_limit_mb=512 -timeout=60`, `ASAN_OPTIONS=quarantine_size_mb=32` `fuzz/README.md:40-60`; weekly 10-minute runs per target `.github/workflows/fuzz.yml`; nightly pinned `nightly-2026-12-07`, cargo-fuzz 0.13.2.
 
 ## 10. Tests
 
+- Inline unit tests: `format.rs:313-361` (casing, MIME, allowlist, archive flag); `table.rs:274-367` (approximate_bytes, as_f64, null, type inference, caveat); `parse.rs` `datetime_tests` (1900/1904, durations) and `decoding_tests` (single bad byte keeps Arabic, real 1252 recovered, UTF-8 untouched) `parse.rs:927-1056`; `mcp.rs:205-306` (other_sheets, PDF is budget-readable error, bomb is BudgetExceeded, caveat names the applied cap); `pdf.rs:325-384`; `pdf_guard.rs:2608-2866` (tokenizer edge cases, ASCII85 wrap, sink cap, predictor, length chains, font maps).
+- `tests/ingest.rs` (real fixtures, bombs, header heuristics, sparse/far-cell, XLS cell cap, style table, shared-string charge, order-independence, ~30 tests: `parses_a_real_ministry_workbook`, `parses_a_real_portal_csv_and_strips_the_bom`, `a_zip_bomb_is_refused_without_being_expanded`, `a_far_cell_is_dropped_without_allocating`, `an_xls_spanning_the_grid_is_refused_at_open`, `a_shared_string_in_every_cell_is_charged_for_every_copy`, `columns_past_the_cap_are_reported_rather_than_dropped_in_silence`, `a_leading_row_of_empty_fields_is_not_the_header`, ...). `tests/sheets.rs` (3 tests: sheets named, case-insensitive match, missing sheet). `tests/pdf.rs` (5 tests: French+Arabic read, scan refused, stamp not text, page cap, window from page 51). `tests/pdf_hostile.rs` (~45 tests: panic readable, inflating stream, 1 GiB bomb in bounded memory (Linux), object/xref stream bombs, filter chains, oversized pages skipped, encrypted variants, recursion (self-drawing form, page-tree loop), font maps, quadratic xref listing, etc.). Helper `tests/common/mod.rs` builds PDFs with lopdf.
+- Untested: TSV at any level (grep of `crates/tn-tabular/tests` for `Tsv` is empty); XLSM; hidden sheets; sheets that fail to open; semicolon CSV; non-1252 legacy encodings; UTF-16 CSV; CSV with unbalanced quote; cell-truncation flag; 8,000-page PDF timing; PDF with real Arabic in visual order; `scan_raw` runtime of the `/Length` resolver; large-but-legal XLS shared strings.
+- Fuzz (`fuzz/`): targets `tabular_xlsx`, `tabular_xls`, `tabular_csv`, `pdf_text` (+ `ins_xml`, `interieur_html` for other units) `fuzz/Cargo.toml:25-68`; `tabular_*` call `parse` with one format, never Tsv or `parse_sheet`; `pdf_text` calls `extract_pdf_text` only (window 1) `fuzz/fuzz_targets/*.rs`. Seeds `fuzz/seeds/{pdf_text,tabular_xlsx}`, `seed-corpus.sh` copies fixtures. `fuzz/Cargo.lock` is committed and the fuzz workspace is separate `fuzz/Cargo.toml:4-8,23-24`.
+- Prior results: the full workspace test run passed (central log, not re-run here).
+
 ## 11. Tunisia-specific handling
 
-## 12. Stubs, dead code, duplication, implicit contracts, hidden coupling, doc-vs-code contradictions
-- lib.rs crate doc says "Format allowlist. XLSX, XLS, CSV, TSV. Nothing else — notably not PDF." `crates/tn-tabular/src/lib.rs:16` while the same crate exports PDF text extraction `crates/tn-tabular/src/lib.rs:83-86` (to confirm: TabularFormat rejects PDF; PDF is a separate entry point).
+- Language: nothing language-specific in the parsers. Arabic and French text is carried as UTF-8; there is no normalisation (diacritics, tatweel, presentation forms, Arabic-Indic digits), no transliteration, no governorate/delegation/imada logic in this crate.
+- `ANGED` inventory fixture `fixtures/xlsx/inventaire_ANGED.xlsx`: one sheet `Feuil1`, 63 rows x 12 columns, bilingual columns `Titre en arabe `, `Titre en Français `, `Description en arabe`, `Mots clés en français`, `Couverture géographique ` (trailing spaces kept); Arabic cells carry U+0651 shadda, e.g. "ميزاني\u{651}ة منظومة إيكو-لف منذ سنة 2011" (probe output); year columns `Année de la première collecte/production des données ` typed Float (2011).
+- `fixtures/csv/agridata_sample.csv`: UTF-8 with BOM, header `Date,nom_ar,nom_fr,unite,valeur`, 399 data rows, one weather station's readings 2026-07-31 to 2026-08-02, timestamps `2026-08-02 08:00:00`, units `m/s`, `W/m2`, `mV`, `%`, `°C`, `deg`, `mbar`. The `nom_ar` column holds English labels identical to `nom_fr` (e.g. "U-sonic wind speed"); the file contains no Arabic script (only `°`). Values use a decimal point.
+- French conventions handled: decimal comma in type inference and `as_f64` `table.rs:43-50,252-255`; `vrai/faux` booleans `table.rs:244`; Windows-1252 fallback for older French exports `parse.rs:771-772`, test `latin1_text_decodes_rather_than_failing`.
+- French conventions not handled: `;` field separator (F03), thousands separators `1 056` / `1.056,5`, `dd/mm/yyyy` dates, Windows-1256/ISO-8859-6/CP850 Arabic/French encodings (F05; RECON notes CP850 bytes in portal headers `docs/07-reference/RECON-2026-08.md:519-521`), UTF-16 only via BOM (encoding_rs sniffing, not tested).
+- PDFs: test document uses a French sentence ("Ministère de l'Agriculture — rapport annuel ...") in WinAnsi and an Arabic sentence ("وزارة الفلاحة والموارد المائية والصيد البحري") via a self-written ToUnicode map `crates/tn-tabular/tests/pdf.rs:15-44`; seed `fuzz/seeds/pdf_text/text-french-arabic.pdf`. No real portal PDF is stored; the catalog survey (28/29, later 23/35 with text layer) is in docs.
+- Currency/units: none interpreted; units are plain text columns.
+
+## 12. Stubs, dead code, duplication, implicit contracts, doc-vs-code contradictions
+
+- PDF doc/message drift: `lib.rs:16` "Nothing else — notably not PDF", `error.rs:11-12`, `format.rs:43-45` and the model-facing suggestion `mcp.rs:63-67` ("PDF and GeoJSON resources cannot be parsed by this server") versus the same crate exporting PDF extraction `lib.rs:83-87` and `read_pdf_resource` (`README.md:849`; the tool description for read_tabular_resource correctly says "For a PDF, use `read_pdf_resource`", `server.rs:1093`). Also `rows.rs:341-343` tells the model "Nothing in this server can extract rows from [a PDF]", which is true of rows only.
+- Dated number: `pdf.rs:17` and the module rationale state 28 of 29 sampled PDFs (96%) have a text layer (2026-08-03); the tool description and README record the later sample, 23 of 35 (66%) on 2026-12-07 (`server.rs:416`, `README.md:213`), so the justification text in `pdf.rs:9-21` is out of date.
+- Doc says guard work is capped (`pdf_guard.rs:31-32`; `docs/04-ops-reference/KNOWN-LIMITATIONS.md` "A file whose structure costs more to check than the file is long, eight times over") but `/Length` resolution is outside the allowance (U06-F06).
+- `needs_caveat` is documented as the check `lib.rs:31-32,47-49` but ignores `dropped_columns` `table.rs:211-213`; production uses `mcp::caveats`.
+- `parse.rs:314-332` row_budget docs say rows are counted "on rows kept"; the XLSX reader counts positions (blank interior rows included).
+- Duplicated logic: two sheet readers (XLS dense, XLSX sparse), two truncate helpers (`parse.rs:648`, `pdf.rs:312`), caveat prose previously duplicated across callers (now in `mcp.rs`).
+- Implicit contracts: `caveats()` needs the same `IngestLimits` used to parse `mcp.rs:97-108`; `lopdf` must match pdf-extract's version `Cargo.toml:98-103`; the guard's constants are valid for lopdf 0.42 / pdf-extract 0.12.1 on 64-bit only `pdf_guard.rs:8,90-91`; correctness of `catch_unwind` assumes unwinding panics (no `panic = "abort"` in `[profile.release]`, `Cargo.toml:153-156`).
+- Hidden coupling: `PdfText` per-page cut reuses `max_cell_bytes`; PDF page cap reuses `max_rows` `pdf.rs:221-224`.
+- `fixtures/csv/.gitkeep` and `fixtures/xlsx/.gitkeep` are empty placeholders; `crates/tn-tabular/fixtures/far-cell.xls` (a CDFV2 file) lives outside the two fixture directories named in the unit.
+- No TODO/stub functions found in scope.
 
 ## 13. Open unknowns
 
-<!-- ROUGH NOTES (to be tidied into sections; written after reading table.rs, mcp.rs, pdf.rs, parse.rs, format.rs, error.rs)
-- parse.rs: parse_sheet gate order: size cap :52-58, zip bomb check (XLSX only) :60-62, dispatch :64-75. check_archive_safety expands every entry to sink under max_uncompressed_bytes then ratio check, :107-171; StyleScan :180-232. XLS path: calamine Xls with max_cells :263-285; read_first_sheet :337-383; XLSX streaming sparse reader read_first_xlsx_sheet :421-553 (text budget = max_uncompressed_bytes :452, TextTooLarge :483-488, SheetTooSparse :489-497,516-524). Cells: convert_ref :565-579, convert_cell :584-598, Excel datetime -> ISO text :618-646; truncate :648-657 (silent). CSV: parse_delimited :659-711 (flexible, no headers, delimiter from format.delimiter :665), decode_text :748-773 (UTF-8 w/ BOM sniff by encoding_rs, else Windows-1252). build_table :778-864 (header split, truncated = rows_cut || len>max_rows :818, pad rectangle :826-832). detect_header :874-925 (numeric first row -> None; >80 chars/dup labels/single row/no numeric body -> Low).
-- table.rs: Cell untagged serde enum :9-22; as_f64 comma->dot :47; ColumnType :62-73; TabularTable fields :122-155; needs_caveat = truncated || header != High :211-213 (ignores dropped_columns); infer_column_type :217-272 (vrai/faux bool, comma decimals).
-- mcp.rs: From<TabularError> for ToolFailure :37-88 (sanitised message, kinds UnsupportedResource / BudgetExceeded), caveats() :110-153, cell_to_json :166-175, other_sheets :185-203.
-- pdf.rs: extract_pages :167-243: size cap :173, %PDF magic :181, scan_raw :190-193, encrypted+xref stream refused :194, catch_unwind around read_pages :201-206, NoTextLayer :211-219, page window :224-233; read_pages :258-298 loop until first page error :291; truncate_chars :312-323 marker "[… page truncated]".
-- format.rs: allowlist parse :274-294 (xlsm accepted as Xlsx), delimiter :304-310. limits.rs defaults :191-210. error.rs variants :369-502.
--->
+- Whether portal CSVs actually use `;` or non-1252 legacy encodings: portals are unreachable from the audit container; establish by recording one CSV per portal (`fixtures/ckan`, `docs/07-reference/RECON-2026-08.md`) and running `u06-probe`.
+- Whether real Arabic PDFs extract in logical or visual order with pdf-extract 0.12.1: needs a real portal Arabic PDF and a comparison with the visible text; synthetic tests cannot answer it.
+- Whether sheet visibility (`hidden`/`veryHidden`) occurs in the seven ministry workbooks: open each with a spreadsheet tool or print `calamine::Reader::sheets_metadata`.
+- Exact asymptotics of the 8,000-page PDF cost (which of pdf-extract `get_pages`, the guard's page walk or lopdf dominates): profile `scratch/U06/in/pages_8000.pdf` with `perf`.
+- Whether the abandoned-thread CPU after the 30 s deadline can be bounded without a child process: depends on owner decision #68.
+- Which binary registers `read_tabular_resource`/`read_pdf_resource` for each portal: check `servers/*/src/main.rs` tool filtering (not read here).
+- Whether the weekly fuzz run has ever produced an artifact: see Actions history of `.github/workflows/fuzz.yml` (not accessible offline).
+- Whether `cargo audit`/`cargo deny` cover `fuzz/Cargo.lock`: not established (separate workspace).
+
+<!-- MAP-COMPLETE -->

@@ -1,0 +1,138 @@
+{
+ "unit": "U01",
+ "verdicts": [
+  {
+   "id": "U01-F01",
+   "verdict": "CONFIRMED",
+   "reasoning": "server.rs:1161-1202: after each_within, results are built from `answered` only; no branch for empty answered with non-empty missed; SearchHits has only results. Missed errors (incl. invalid_arguments) are only logged.",
+   "how_checked": "Read server.rs 1120-1202 and each_within 1499-1523; reviewer's scratch harness run_bc.py re-run: search with blackholed portals returned isError=False after 10.0s.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-F02",
+   "verdict": "CONFIRMED",
+   "reasoning": "get_dataset_metadata and get_resource_schema call self.portal(id).await? before checked_dataset_id/checked_resource_id (server.rs:894-896, 988-991).",
+   "how_checked": "Read server.rs 885-900 and 984-992; ordering is as claimed. Wait length not re-run, but ordering is unambiguous.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-F03",
+   "verdict": "CONFIRMED",
+   "reasoning": "Mechanism is real: the 20 s timeout wraps the job including limiter wait, and went_unanswered feeds Silence::unanswered which flips the portal after STOPPED_AFTER. Reproduced. Severity high is generous: needs ~200 concurrent searches or sustained saturation; realistic trigger is narrower, so medium.",
+   "how_checked": "Read server.rs 1161-1175, registry.rs 255-310 and 805-827, tn-http client.rs 420-440. Re-ran scratch/U01/run_i.py: '200 concurrent search calls finished in 20.0s: 110 with hits, 90 EMPTY successes', portal then 'stopped answering: 3 requests in a row...' and next call portal_unavailable.",
+   "corrected_severity": "medium"
+  },
+  {
+   "id": "U01-F04",
+   "verdict": "CONFIRMED",
+   "reasoning": "server.rs:1013-1018 swallows Err into Vec::new(), then has_schema false and the 'exposes no column schema' caveat at 1041-1047, while datastore_active stays true.",
+   "how_checked": "Read server.rs 984-1050; run_bc.py exercised datastore 500 path (datastore_search requests seen by fake portal: 6).",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-F05",
+   "verdict": "CONFIRMED",
+   "reasoning": "fetch_dataset lists every resource as fetchable; fetch_resource routes to tabular reader which refuses PDF with a message saying PDFs cannot be parsed.",
+   "how_checked": "Re-ran run_bc.py: fetched PDF resource id advertised by the dataset document and got isError=True unsupported_resource with the quoted suggestion.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-F06",
+   "verdict": "CONFIRMED",
+   "reasoning": "PortalStatus::Refused maps to Reachability::Unavailable with no checked_at, while field docs say unavailable portals are rechecked every five minutes and checked_at absent means first check running.",
+   "how_checked": "Read server.rs 52-68 and 108-135. Did not re-run run_refused.py to completion; the mapping is plain in code.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-F07",
+   "verdict": "CONFIRMED",
+   "reasoning": "harvest_caveat is referenced only at server.rs:961 (get_dataset_metadata); fetch_dataset builds metadata from provenance only.",
+   "how_checked": "grep -n harvest_caveat crates/tn-ckan-server/src/server.rs -> single hit line 961.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-F08",
+   "verdict": "CONFIRMED",
+   "reasoning": "startup.md items 5 and 6 and state-and-cache-policy.md:214 claim startup validation; runtime.rs has no resource-map call and validate( is only called at request time in places.rs.",
+   "how_checked": "Read docs/06-runbooks/startup.md 20-30, state-and-cache-policy.md:214; grep of runtime.rs and validate( call sites.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-F09",
+   "verdict": "CONFIRMED",
+   "reasoning": "README 235-237 and 810-811, ARCHITECTURE 84-85 and the binary docs describe fallback; the only mechanism is a suggestion string in a portal_unavailable error (registry.rs:1018-1040).",
+   "how_checked": "Read each cited line and registry.rs 1018-1040.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-F10",
+   "verdict": "CONFIRMED",
+   "reasoning": "Argument docs say 'Defaults to `data-gov-tn`' (server.rs:1545,1553) while default_portal (336-352) picks the first configured portal when the national catalog is not served.",
+   "how_checked": "Read server.rs 336-352 and 1542-1560.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-F11",
+   "verdict": "CONFIRMED",
+   "reasoning": "grep finds the 'does not front', 'refused by this deployment' and 'not a kind of document' strings only in source; the misnamed test builds an empty registry and asserts an empty list; the pinned-routing test greps server.rs source with a hard-coded 9.",
+   "how_checked": "grep -rn over crates tests servers; read server.rs 1882-1898 and 2114-2138.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-F12",
+   "verdict": "CONFIRMED",
+   "reasoning": "search passes only the query so catalog window defaults to 10 (catalog.rs:60); hits concatenated in portal order; SearchHits has no truncation field.",
+   "how_checked": "Read server.rs 1130-1202 and catalog.rs:58-60.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-F13",
+   "verdict": "CONFIRMED",
+   "reasoning": "DatasetDetail.title_ar is documented as Arabic title; fetch_dataset pushes it unconditionally (server.rs:1308-1311); the harvested fixture has title == title_ar (French).",
+   "how_checked": "Read server.rs 1296-1315 and 1634-1648; python check of fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json printed title==title_ar True with French text.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-D01",
+   "verdict": "CONFIRMED",
+   "reasoning": "server.rs is 2797 lines and mixes handlers, adapter, report types and ~1000 lines of tests; scores defensible.",
+   "how_checked": "wc -l and reading section layout.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-D02",
+   "verdict": "CONFIRMED",
+   "reasoning": "Figures such as 3.7%, 1,452 rows, 10,902 stops are typed into strings (server.rs:29-31, 366, 445, 1064) and a test asserts '3.7%'; profile.rs:221 mentions issue #62.",
+   "how_checked": "grep of server.rs and profile.rs.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-D03",
+   "verdict": "CONFIRMED",
+   "reasoning": "Duplicates F11 plus the source-grepping test every_fixed_portal_is_asked_for_through_pinned with hard-coded nine; scores acceptable.",
+   "how_checked": "Read server.rs 2114-2138.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-D04",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "The callback is a sync Fn doing blocking mutex and Baseline load/save inside the async check (runtime.rs:166-202, registry.rs:489-491). Real but low-impact; whether it blocks a worker in practice depends on state dir latency, not shown.",
+   "how_checked": "Read runtime.rs 166-205 and registry.rs 480-492.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-D05",
+   "verdict": "CONFIRMED",
+   "reasoning": "capability_drift has no doc of its own; its doc text is merged into watchers_for's docs (runtime.rs:143-158), and the binaries repeat the fallback prose.",
+   "how_checked": "Read runtime.rs 140-170 and the main.rs doc lines.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U01-D06",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "host() is a separate literal match beside base_url and tls() derives from it (profile.rs:274-297), so there are two literal sets, not three, and the claim of a silent wrong TLS profile is overstated because profile_tls_matches_reality and base_urls_match_their_hosts_and_schemes pin them. Minor duplication only.",
+   "how_checked": "Read profile.rs 274-297; did not run those tests.",
+   "corrected_severity": null
+  }
+ ]
+}

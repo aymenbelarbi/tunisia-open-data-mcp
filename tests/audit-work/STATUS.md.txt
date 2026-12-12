@@ -137,23 +137,23 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-12 20:46 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-12 20:53 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
-| U01 | done | done (OK: 13 findings, 6 debt items) | missing |
-| U02 | done | partial (what_looks_good must be a non-empty list of strings; not marked complete) | missing |
+| U01 | done | done (OK: 13 findings, 6 debt items) | done (OK {'CONFIRMED': 17, 'PLAUSIBLE': 2}) |
+| U02 | done | done (OK: 13 findings, 8 debt items) | done (OK {'CONFIRMED': 15, 'REFUTED': 1, 'PLAUSIBLE': 5}) |
 | U03 | done | done (OK: 14 findings, 7 debt items) | missing |
 | U04 | done | done (OK: 7 findings, 8 debt items) | missing |
 | U05 | done | done (OK: 8 findings, 6 debt items) | missing |
-| U06 | partial (sections missing: none, no completion marker) | partial (OK: 13 findings, 9 debt items; not marked complete) | missing |
-| U07 | partial (sections missing: 2,3,4,5,6,7,8,9,10,11,12,13) | partial (what_looks_good must be a non-empty list of strings; not marked complete) | missing |
-| U08 | missing | missing | missing |
-| U09 | done | missing | missing |
+| U06 | done | done (OK: 13 findings, 9 debt items) | done (OK {'CONFIRMED': 19, 'PLAUSIBLE': 3}) |
+| U07 | done | done (OK: 14 findings, 10 debt items) | missing |
+| U08 | done | done (OK: 13 findings, 7 debt items) | missing |
+| U09 | done | done (OK: 14 findings, 8 debt items) | done (OK {'PLAUSIBLE': 5, 'CONFIRMED': 17}) |
 | U10 | done | done (OK: 9 findings, 7 debt items) | missing |
-| U11 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
-| U12 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
-| U13 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
+| U11 | done | done (OK: 13 findings, 7 debt items) | missing |
+| U12 | done | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
+| U13 | done | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
 | X1 (sweep) | n/a | missing | missing |
 | X2 (sweep) | n/a | missing | missing |
 | X3 (sweep) | n/a | missing | missing |
@@ -165,13 +165,13 @@ _Derived from the files on 2026-12-12 20:46 UTC by `tools/status.py`._
 | R1 | done |
 | R2 | done |
 | R3 | done |
-| R4 | partial (10676 chars, no completion marker) |
+| R4 | done |
 
 | Answer file | State |
 |---|---|
 | (none yet) | |
 
-Synthesis files: answers_digest.md, gaps.json, review_all.json, review_digest.md
+Synthesis files: adr, answers_digest.md, category, gaps.json, review_all.json, review_digest.md, verification
 <!-- progress:end -->
 
 ## Session log
@@ -238,3 +238,5 @@ Synthesis files: answers_digest.md, gaps.json, review_all.json, review_digest.md
   `w1-units.js` carries the unit definitions itself. To verify later without re-analysing:
   `{ "ids": ["U01"], "skipAnalysis": ["U01"] }`.
 
+- 2026-12-12 20:55 UTC — First-wave agents now run on the cheaper model tier (`sonnet`); units U01–U06, U09–U11 analysed, research R1–R3 complete. Finding verification launched for those nine units (also `sonnet`, independent second reader). Written and syntax-checked while waiting: `workflows/w3-synth.js` (category narratives, risks, quality, decision records, target architecture, review narrative, crosswalk, index narrative, with verifiers), `workflows/w4a-plan.js` (issue planner in two steps, plan verifier, roadmap narrative), `workflows/w4b-details.js` (issue content writers and verifiers; takes `args.batches` from `tools/validate_plan.py --batches N`), `tools/plan_lib.py`, `tools/validate_plan.py`, `tools/group_gaps.py`, `tools/show.py`, `tools/extract_digest.py`, `tools/validate_synth.py`, `tools/create_issues.py` (`--dry-run`, `--create`, `--finalise --doc-ref <sha>`, `--verify`; idempotent through a hidden marker per issue and `gh/issue_map.json`).
+- Order of the remaining stages: (1) finish wave 1 and verify; `tools/consolidate_review.py`. (2) `w1b-current-state.js`. (3) `w2-answers.js` (23 chunks). (4) `tools/extract_digest.py`, `tools/group_gaps.py`. (5) `w3-synth.js`. (6) `w4a-plan.js`, then `w4b-details.js`. (7) `create_issues.py --dry-run`, `--create`. (8) `render_docs.py --strict`, index the docs, run the repository checks, commit, push. (9) `create_issues.py --finalise --doc-ref <sha of the docs commit>`, `--verify`. (10) method document, final report, remove `tests/audit-work/`.

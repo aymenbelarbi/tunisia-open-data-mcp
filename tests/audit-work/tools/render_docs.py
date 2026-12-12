@@ -191,7 +191,7 @@ written = []
 def write(name, text, adr=False):
     d = ADR_OUT if adr else OUT
     os.makedirs(d, exist_ok=True)
-    text = re.sub(r'<!-- [A-Z-]+-COMPLETE -->\n?', '', text)
+    text = re.sub(r'<!-- [A-Z0-9-]+-COMPLETE -->\n?', '', text)
     text = re.sub(r'\n{3,}', '\n\n', text).rstrip() + '\n'
     open(os.path.join(d, name), 'w', encoding='utf-8').write(text)
     written.append(os.path.join(os.path.relpath(d, REPO), name))
