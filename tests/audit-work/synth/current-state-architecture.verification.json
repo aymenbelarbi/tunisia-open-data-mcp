@@ -1,0 +1,24 @@
+{
+ "sections": [
+  {
+   "section": "What the system is today",
+   "claims_checked": 22,
+   "corrections": [
+    "Environment workbooks: said 'seven ... workbooks (XLSX)'; the code harvests XLSX and XLS links and fails if fewer than seven are found, so it now says that with the citation environnement.rs:126-147.",
+    "Industry catalogue: said it is referenced only as an origin name in harvest-detection text; catalog.rs:822 is the ORPHANED_HOSTS table of hosts that do not serve files, and the harvest-origin mention is a comment above harvested_from; now says so."
+   ],
+   "unresolved": [
+    "Repository HEAD is now fa6cfda (audit checkpoints); git diff against ce34489 outside tests/audit-work is empty, so citations were checked on the identical tree."
+   ]
+  },
+  {
+   "section": "Components and what each owns",
+   "claims_checked": 24,
+   "corrections": [
+    "Depends-on column was incomplete against the manifests: tn-tabular now lists its optional tn-mcp-common and tn-mcp-security; tn-ins-client and tn-html-crawl now list tn-mcp-security, tn-observability and rmcp; tn-mcp-remote now lists tn-observability and subtle and states it does not depend on tn-mcp-common; the server-binaries row now says the three non-CKAN binaries also depend on tn-mcp-remote and tn-observability directly."
+   ],
+   "unresolved": []
+  }
+ ],
+ "complete": false
+}

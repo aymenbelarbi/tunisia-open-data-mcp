@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-12 20:57 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-12 21:03 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -148,14 +148,14 @@ _Derived from the files on 2026-12-12 20:57 UTC by `tools/status.py`._
 | U05 | done | done (OK: 8 findings, 6 debt items) | done (OK {'CONFIRMED': 12, 'PLAUSIBLE': 2}) |
 | U06 | done | done (OK: 13 findings, 9 debt items) | done (OK {'CONFIRMED': 19, 'PLAUSIBLE': 3}) |
 | U07 | done | done (OK: 14 findings, 10 debt items) | done (OK {'CONFIRMED': 20, 'PLAUSIBLE': 4}) |
-| U08 | done | done (OK: 13 findings, 7 debt items) | missing |
+| U08 | done | done (OK: 13 findings, 7 debt items) | done (OK {'CONFIRMED': 15, 'PLAUSIBLE': 5}) |
 | U09 | done | done (OK: 14 findings, 8 debt items) | done (OK {'PLAUSIBLE': 5, 'CONFIRMED': 17}) |
 | U10 | done | done (OK: 9 findings, 7 debt items) | done (OK {'CONFIRMED': 15, 'PLAUSIBLE': 1}) |
 | U11 | done | done (OK: 13 findings, 7 debt items) | done (OK {'CONFIRMED': 13, 'PLAUSIBLE': 6, 'REFUTED': 1}) |
 | U12 | done | done (OK: 17 findings, 7 debt items) | done (OK {'CONFIRMED': 20, 'PLAUSIBLE': 4}) |
-| U13 | done | done (OK: 17 findings, 11 debt items) | missing |
-| X1 (sweep) | n/a | missing | missing |
-| X2 (sweep) | n/a | partial (what_looks_good must be a non-empty list of strings; not marked complete) | missing |
+| U13 | done | done (OK: 17 findings, 11 debt items) | done (OK {'CONFIRMED': 14, 'PLAUSIBLE': 14}) |
+| X1 (sweep) | n/a | done (OK: 2 findings, 5 debt items) | missing |
+| X2 (sweep) | n/a | done (OK: 8 findings, 3 debt items) | missing |
 | X3 (sweep) | n/a | missing | missing |
 | X4 (sweep) | n/a | missing | missing |
 | X5 (sweep) | n/a | missing | missing |
@@ -171,7 +171,7 @@ _Derived from the files on 2026-12-12 20:57 UTC by `tools/status.py`._
 |---|---|
 | (none yet) | |
 
-Synthesis files: 00-audit-method-and-scope.md, adr, answers_digest.md, category, current-state-architecture.md, gaps.json, review_all.json, review_digest.md, verification
+Synthesis files: 00-audit-method-and-scope.md, adr, answers_digest.md, category, current-state-architecture.md, current-state-architecture.verification.json, gaps.json, review_all.json, review_digest.md, verification
 <!-- progress:end -->
 
 ## Session log
@@ -242,3 +242,4 @@ Synthesis files: 00-audit-method-and-scope.md, adr, answers_digest.md, category,
 - Order of the remaining stages: (1) finish wave 1 and verify; `tools/consolidate_review.py`. (2) `w1b-current-state.js`. (3) `w2-answers.js` (23 chunks). (4) `tools/extract_digest.py`, `tools/group_gaps.py`. (5) `w3-synth.js`. (6) `w4a-plan.js`, then `w4b-details.js`. (7) `create_issues.py --dry-run`, `--create`. (8) `render_docs.py --strict`, index the docs, run the repository checks, commit, push. (9) `create_issues.py --finalise --doc-ref <sha of the docs commit>`, `--verify`. (10) method document, final report, remove `tests/audit-work/`.
 - 2026-12-12 21:00 UTC — With the working copy at `tests/audit-work/`, `cargo test -p tn-conformance --no-fail-fast --locked` and `./scripts/check-docs.sh` were re-run to completion (log `logs/conformance_with_workcopy.log`; result recorded on the next line by hand). All 13 units analysed; verification done for U01–U06, U09–U12, running for U07, U08, U13; sweeps X1–X5 running; current-state document being written (`w1b-current-state.js`, writer `sonnet`, verifier `opus`). Drafted `synth/00-audit-method-and-scope.md` (the renderer fills in verification counts, final checks from `synth/final-checks.md`, and the external-source list). Added `tools/validate_mermaid.js`, `tools/validate_docs.sh` (final Stage 11 checks; needs the node tools under the scratchpad's `node-tools/`, reinstall with `npm install mermaid@11 markdownlint-cli2` if the scratchpad was rebuilt).
 - Result of that run: conformance suite 39 test binaries, 274 tests passed, 0 failed (`EXIT 0`); `./scripts/check-docs.sh` printed "Doc tree OK." So the branch passes the repository's own guards with the working copy at `tests/audit-work/`.
+- 2026-12-12 21:02 UTC — All 13 units verified. `tools/consolidate_review.py` run (stats in `synth/review_all.json`). Checkpoint commits now carry `[skip ci]`: each push was starting the whole continuous-integration matrix (13 jobs, three operating systems) for a snapshot of working files, every job fails within seconds on the account's billing block anyway, and once billing is restored those runs would spend the owner's Actions minutes for nothing. The commits that add the audit documents will NOT carry it, so the real checks run on them. One PR comment about the billing block exists (id 7659437831); no further comment is needed for the same failure.

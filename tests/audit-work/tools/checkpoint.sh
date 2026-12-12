@@ -43,6 +43,9 @@ Working state of the architecture audit, copied from the session scratchpad so t
 work can be resumed. tests/audit-work/ is temporary and is removed before the
 pull request is marked ready. Refs #94.
 
+[skip ci] This commit only snapshots working files; the full checks run on the
+commits that add the audit documents.
+
 Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01G98SVXSvKq6ZsCow9u2NLF" || { echo "checkpoint: commit failed"; exit 1; }
 for delay in 0 2 4 8 16; do
