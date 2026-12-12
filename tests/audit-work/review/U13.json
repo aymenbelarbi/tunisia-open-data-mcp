@@ -1,8 +1,431 @@
 {
-  "unit": "U13",
-  "complete": false,
-  "summary": "In progress.",
-  "what_looks_good": ["in progress"],
-  "findings": [],
-  "debt": []
+ "unit": "U13",
+ "complete": true,
+ "summary": "The documentation set is unusually rigorous: it is guarded by scripts and tests, states limits and corrections honestly, and mostly matches the code. Drift remains in operator-facing claims (drift signals never emitted, startup validation, INS dimension-id wording, rate figures) and in several unfilled gaps: data licence inventory, privacy position, performance objectives, ADRs, data dictionary. No data-wrong-as-correct defects were found in the docs themselves.",
+ "what_looks_good": [
+  "scripts/check-docs.sh and derived regions in docs/05-architecture/repo-architecture.md:9-15 mechanically keep counts and indexes honest",
+  "docs/01-program/SECURITY-MODEL.md threat-to-control table states what each control does not cover",
+  "docs/01-program/COMPATIBILITY.md ledger of the 33 prescribed tools and what became of each",
+  "docs/05-architecture/state-and-cache-policy.md complete-versus-partial rule and explicit TTL/byte-budget table",
+  "docs/04-ops-reference/DEPLOYMENT.md defaults match crates/tn-mcp-remote/src/config.rs",
+  "SECURITY.md:56-60 honestly states plaintext is the default with an opt-out",
+  "guard tests named in docs exist (documented_tree.rs, documented_counts.rs, derived_docs.rs)"
+ ],
+ "findings": [
+  {
+   "id": "U13-F01",
+   "kind": "doc-drift",
+   "title": "Three of six documented drift signals are never emitted",
+   "file": "docs/04-ops-reference/OBSERVABILITY.md",
+   "line_start": 139,
+   "line_end": 146,
+   "severity": "medium",
+   "description": "OBSERVABILITY.md lists six drift_kind values as operator signals. In production code only ckan_capabilities_changed, pinned_certificate_expiring and selector_matched_nothing are constructed; mapped_resource_missing, datastore_deactivated and pinned_certificate_no_longer_needed exist in drift.rs but are built only in tests. Same claim repeats in state-and-cache-policy.md, incident-response.md and startup.md.",
+   "failure_scenario": "An operator relies on the runbook, sees no mapped_resource_missing in /readyz or logs after a portal deletes a mapped resource, and concludes the mapping is healthy while tools fail per call.",
+   "evidence": "grep of crates for the three kinds: constructors only in drift.rs definitions and tests (e.g. health.rs:383); emitters at tn-ckan-server/src/runtime.rs:195,213-223 and tn-html-crawl/src/environnement_server.rs:625.",
+   "suggested_fix": "Either wire the three emitters or mark them 'defined, not yet emitted' in OBSERVABILITY.md, state-and-cache-policy.md, incident-response.md and startup.md; add a guard test that every documented kind has a non-test constructor.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-F02",
+   "kind": "doc-drift",
+   "title": "Docs say INS dimension ids are never tool arguments; get_ins_observations takes a filters map",
+   "file": "docs/04-ops-reference/KNOWN-LIMITATIONS.md",
+   "line_start": 157,
+   "line_end": 169,
+   "severity": "medium",
+   "description": "KNOWN-LIMITATIONS and DATA-MODEL-REFERENCE (lines 89-92) state dimension ids are never taken from a tool argument and callers supply element keys only. The tool schema and ObservationArgs accept filters as a dimension-id to element-key map, validated against the cube.",
+   "failure_scenario": "A reviewer or integrator reading the security/limits docs concludes caller-supplied dimension ids cannot reach the INS request builder and skips testing that path, though the filters keys are caller-controlled.",
+   "evidence": "crates/tn-ins-client/src/server.rs:229-242 (filters field); golden tool-schemas/tn-ins-mcp.json keys: cube, filters, from_year, indicators, limit, offset, region, to_year; MCP-03 spec is consistent with code.",
+   "suggested_fix": "Rewrite both passages to say dimension ids are accepted only as keys validated against the cube's own dimension list, and name the validating function.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-F03",
+   "kind": "doc-drift",
+   "title": "README omits the filters argument of get_ins_observations",
+   "file": "README.md",
+   "line_start": 915,
+   "line_end": 915,
+   "severity": "low",
+   "description": "The README tool table, the public API reference for users, lists get_ins_observations arguments without filters although the golden schema has it.",
+   "failure_scenario": "An LLM client or user cannot discover dimension filtering from the README and requests unfiltered cubes, hitting the large-response hazard the docs warn about.",
+   "evidence": "README.md:915 vs golden tool-schemas/tn-ins-mcp.json properties list.",
+   "suggested_fix": "Add filters to the row and add a docs test comparing README argument names with golden schemas.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-F04",
+   "kind": "doc-drift",
+   "title": "DEPLOYMENT states 2-4 rps per portal; rate profile is 5/10/2",
+   "file": "docs/04-ops-reference/DEPLOYMENT.md",
+   "line_start": 154,
+   "line_end": 157,
+   "severity": "low",
+   "description": "DEPLOYMENT says tn-http governs each portal at 2-4 requests per second. rate.rs sets default 5 rps burst 10, data.gov.tn 10, dataportal.ins.tn 2.",
+   "failure_scenario": "An operator sizing upstream load or a firewall allowance from DEPLOYMENT underestimates data.gov.tn traffic by 2.5x.",
+   "evidence": "crates/tn-http/src/rate.rs profile table (5/10, 10, 2).",
+   "suggested_fix": "Quote the real table or link to rate.rs; add the figures to documented_counts guard.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-F05",
+   "kind": "doc-drift",
+   "title": "ENDPOINT-REFERENCE says agridata and transport rate limits are unmeasured",
+   "file": "docs/04-ops-reference/ENDPOINT-REFERENCE.md",
+   "line_start": 108,
+   "line_end": 126,
+   "severity": "low",
+   "description": "The reference says four of six portals are measured and agridata/transport are unmeasured; rate.rs and KNOWN-LIMITATIONS record all six measured on 2026-08-15 and left at 5 rps.",
+   "failure_scenario": "A maintainer re-runs a measurement campaign that is already done, or distrusts the rate profile.",
+   "evidence": "ENDPOINT-REFERENCE.md:108-126 vs rate.rs rate comments and KNOWN-LIMITATIONS.md rate section.",
+   "suggested_fix": "Update the section with the 2026-08-15 results.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-F06",
+   "kind": "doc-drift",
+   "title": "Binary line counts and image base are wrong in architecture docs",
+   "file": "docs/05-architecture/repo-architecture.md",
+   "line_start": 116,
+   "line_end": 120,
+   "severity": "low",
+   "description": "repo-architecture says five binaries are 26-29 lines and three are 59-63; wc -l gives 19-22 and 39-44 (dependency-matrix.md:33 says 19-44). Line 31 says distroless but Dockerfile:9 is FROM scratch. RUST-SHARED-CRATES.md:41 repeats 26-29.",
+   "failure_scenario": "Reader sizing the thin-binary claim or the image attack surface is misled; contradictory numbers inside the same doc set erode trust in the derived stamp.",
+   "evidence": "wc -l servers/*/src/main.rs; Dockerfile:9; RELEASE.md:181 says scratch.",
+   "suggested_fix": "Move these counts into a derived region checked by regenerate-inventories.sh.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-F07",
+   "kind": "doc-drift",
+   "title": "COMPATIBILITY claims only tn-ins-mcp caches across calls",
+   "file": "docs/01-program/COMPATIBILITY.md",
+   "line_start": 332,
+   "line_end": 332,
+   "severity": "low",
+   "description": "Line 332 says only tn-ins-mcp caches. state-and-cache-policy.md:103-131 and ARCHITECTURE.md:65-68 document parsed-file caches in tn-ckan-server and tn-html-crawl and crawl indices. Line 565 says three of six portals while other docs list seven or more; ARCHITECTURE.md:18-21 says three CKAN and three no-API against four CKAN portals.",
+   "failure_scenario": "A reviewer assessing cache-ownership or multi-instance impact (DEPLOYMENT single-owner lock) believes other servers are stateless and misses the 256 MiB caches.",
+   "evidence": "COMPATIBILITY.md:332,565 vs state-and-cache-policy.md:103-131.",
+   "suggested_fix": "Correct the three statements and cite the cache policy table.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-F08",
+   "kind": "doc-drift",
+   "title": "Startup runbook says resource maps are validated at startup; code validates per call",
+   "file": "docs/06-runbooks/startup.md",
+   "line_start": 24,
+   "line_end": 24,
+   "severity": "medium",
+   "description": "Step 5 claims resource maps are validated with loud failure at startup. places.rs calls validate at call time (lines 502 and 527), and the drift signal for a missing mapped resource is never emitted.",
+   "failure_scenario": "Operator starts the server after a portal removed a mapped resource, sees a clean start, and discovers failures only when users call find_* tools.",
+   "evidence": "crates/tn-ckan-server/src/places.rs:502,527; startup.md:24.",
+   "suggested_fix": "Document call-time validation or add a startup check.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-F09",
+   "kind": "doc-drift",
+   "title": "Server specs describe caches and guards that do not exist",
+   "file": "docs/02-server-specs/MCP-02-agridata-tn-2.md",
+   "line_start": 244,
+   "line_end": 245,
+   "severity": "low",
+   "description": "MCP-02 says cache metadata 1 hour and cache row results briefly; MCP-04:158-159 says cache metadata 1 hour and a stop index; MCP-01:261 lists SQL guard negative tests; the implemented policy is that CKAN metadata and rows are never cached and no SQL guard exists (datastore_search_sql is refused).",
+   "failure_scenario": "A contributor implementing from the spec adds a metadata cache that breaks the never-cache-wrong-data rule, or hunts for a nonexistent SQL guard.",
+   "evidence": "state-and-cache-policy.md:109; ENDPOINT-REFERENCE.md:41-47.",
+   "suggested_fix": "Mark spec sections as historical or fix them; spec status blocks already exist and should flag superseded sections.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-F10",
+   "kind": "security",
+   "title": "Runbooks tell operators to fetch a CA intermediate over plain HTTP into /tmp with no hash check",
+   "file": "docs/06-runbooks/smoke-tests.md",
+   "line_start": 16,
+   "line_end": 18,
+   "severity": "low",
+   "description": "smoke-tests.md (and troubleshooting.md:24) instruct fetching the Sectigo intermediate from http://crt.sectigo.com and appending to a bundle at a predictable /tmp path, unverified. The repo already vendors the PEM under crates/tn-http/assets, which REVERIFY-2026-12-11 uses.",
+   "failure_scenario": "A network attacker or a local user pre-creating /tmp/bundle-fixed.pem substitutes a CA, so the smoke test (and any copied habit) trusts an attacker certificate.",
+   "evidence": "smoke-tests.md:16-18; troubleshooting.md:24.",
+   "suggested_fix": "Point to the vendored PEM, use mktemp, and show its SHA-256.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-F11",
+   "kind": "doc-drift",
+   "title": "Stale UNKNOWN and portal count in the declared source of truth",
+   "file": "docs/07-reference/RECON-2026-08.md",
+   "line_start": 571,
+   "line_end": 571,
+   "severity": "low",
+   "description": "RECON still says UNKNOWN for the dataset detail-page URL pattern though KNOWN-LIMITATIONS says it was settled in M5; line 3 says all nine portals while the table lists ten. RECON is declared the first source for portal facts.",
+   "failure_scenario": "Following the documented precedence, a contributor trusts a stale UNKNOWN over later resolved facts.",
+   "evidence": "RECON-2026-08.md:571 vs KNOWN-LIMITATIONS.md M5 note.",
+   "suggested_fix": "Append dated resolution notes in RECON or demote it to archive.",
+   "already_tracked": "DOC-23"
+  },
+  {
+   "id": "U13-F12",
+   "kind": "doc-drift",
+   "title": "RELEASE runbook uses the weaker verification commands CONTRIBUTING says were fixed",
+   "file": "docs/04-ops-reference/RELEASE.md",
+   "line_start": 236,
+   "line_end": 240,
+   "severity": "low",
+   "description": "RELEASE.md uses cargo test --workspace and clippy without RUSTFLAGS or --all-targets, and a v0.4.0 example tag, while CONTRIBUTING.md:115-122 describes the stricter gauntlet.",
+   "failure_scenario": "A release cut by RELEASE.md passes checks that CI-equivalent gauntlet would fail (warnings in tests/benches).",
+   "evidence": "RELEASE.md:14,236-240 vs CONTRIBUTING.md:115-122.",
+   "suggested_fix": "Reference one scripted gauntlet from both documents.",
+   "already_tracked": "DOC-06"
+  },
+  {
+   "id": "U13-F13",
+   "kind": "doc-drift",
+   "title": "README claims every tool is exercised against live portals while transport is down",
+   "file": "README.md",
+   "line_start": 88,
+   "line_end": 89,
+   "severity": "low",
+   "description": "README says every tool is exercised against the live portals it reads; README:984 records transport portal unreachable since 2026-10-12 and INS refused requests on 2026-12-11.",
+   "failure_scenario": "A user trusts coverage for find_transport_stops that has not been verified live for two months.",
+   "evidence": "README.md:88-89 vs README.md:984.",
+   "suggested_fix": "Qualify with date of last live pass per portal.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-F14",
+   "kind": "doc-drift",
+   "title": "Data licence statement is unsupported by fixtures",
+   "file": "README.md",
+   "line_start": 1341,
+   "line_end": 1343,
+   "severity": "low",
+   "description": "README says data is under agencies' own licences, most commonly Licence Ouverte. No document records evidence; fixtures show Licence Nationale de Donnees Publiques Ouvertes, other-open, other-at and Autre (Ouvert).",
+   "failure_scenario": "A downstream user redistributes data believing Licence Ouverte terms apply.",
+   "evidence": "fixture licence values under tests/fixtures; README.md:1341-1343.",
+   "suggested_fix": "Replace with per-portal observed licence values (see debt item on licence inventory).",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-F15",
+   "kind": "doc-drift",
+   "title": "SECURITY.md describes only the Sectigo pin and promises fixes for a release that does not exist",
+   "file": "SECURITY.md",
+   "line_start": 40,
+   "line_end": 48,
+   "severity": "low",
+   "description": "SECURITY.md covers the Sectigo pin for data.gov.tn only. It omits the TunTrust profile where the directoryName name constraint is deliberately dropped (agridata, transport) and that interieur/registre share the Sectigo pin (covered in KNOWN-LIMITATIONS and SECURITY-MODEL). Lines 79-81 say the latest release gets fixes while no release is tagged (RELEASE.md:77-86).",
+   "failure_scenario": "A reporter reading the public policy does not learn about the relaxed name-constraint trust decision; support expectations are unclear.",
+   "evidence": "tn-http tls.rs profile names; SECURITY.md:40-48,79-81.",
+   "suggested_fix": "Add TunTrust relaxation and supported-version wording matching reality.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-F16",
+   "kind": "doc-drift",
+   "title": "Specs and setup guide say 'fourteen' env variables; code and README have 18",
+   "file": "docs/02-server-specs/MCP-01-data-gov-tn.md",
+   "line_start": 255,
+   "line_end": 255,
+   "severity": "low",
+   "description": "MCP-01:255, MCP-02:279, MCP-04:195, MCP-05:198 and archive setup guide say 'the fourteen in README section 10'. README documents 18 TN_ variables and code reads 18; the guard test checks documented-ness but not the count. MCP-03:155 still lists unimplemented TN_INS_BASE_URL.",
+   "failure_scenario": "Operator searching the specs for the full configuration list misses four variables.",
+   "evidence": "README.md:1050-1084; documented_tree.rs every_environment_variable_the_code_reads_is_documented.",
+   "suggested_fix": "Replace the number with a link; delete TN_INS_BASE_URL.",
+   "already_tracked": "DOC-30"
+  },
+  {
+   "id": "U13-F17",
+   "kind": "doc-drift",
+   "title": "OPERATIONS.md contradicts CONTRIBUTING on fix scope",
+   "file": "docs/04-ops-reference/OPERATIONS.md",
+   "line_start": 28,
+   "line_end": 28,
+   "severity": "low",
+   "description": "OPERATIONS.md says prefer small reviewable fixes; CONTRIBUTING.md:149-168 sets the opposite rule on fix scope. OPERATIONS is a 30-line generic stub.",
+   "failure_scenario": "An operator follows OPERATIONS and submits narrow patches that CONTRIBUTING rejects.",
+   "evidence": "OPERATIONS.md:28 vs CONTRIBUTING.md:149-168.",
+   "suggested_fix": "Delete the line or link to CONTRIBUTING.",
+   "already_tracked": "DOC-29"
+  }
+ ],
+ "debt": [
+  {
+   "id": "U13-D01",
+   "type": "documentation",
+   "title": "No data licence inventory, terms-of-use or commercial-use position",
+   "locations": [
+    "README.md:1341",
+    "docs/04-ops-reference/PORTAL-MATRIX.md"
+   ],
+   "description": "Docs give the code licence (Apache-2.0) but only a vague data statement; no per-portal licence, attribution duty, or commercial reuse position. Grep for licence, commercial, terms found nothing else.",
+   "impact": 4,
+   "risk": 4,
+   "effort": 2,
+   "business_justification": "A service built on this data needs to know redistribution and commercial terms before launch.",
+   "remediation": "Add a per-portal licence table (observed licence strings, terms URL, attribution wording, reuse position, date checked).",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-D02",
+   "type": "documentation",
+   "title": "No privacy or data-protection position",
+   "locations": [
+    "README.md:1185"
+   ],
+   "description": "Only 'no telemetry' is stated. No statement on what query text is sent to portals, log retention, or remote-mode access logs and tokens.",
+   "impact": 3,
+   "risk": 4,
+   "effort": 2,
+   "business_justification": "Remote deployments handle user queries; operators need a stated position.",
+   "remediation": "Write a short privacy statement covering outbound query disclosure, logs, metrics, caches.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-D03",
+   "type": "documentation",
+   "title": "No performance objectives or SLOs",
+   "locations": [
+    "docs/01-program/TESTING-STRATEGY.md:8"
+   ],
+   "description": "Load testing is deliberately omitted and no latency or availability targets exist; only first-answer-under-5s and timeouts appear.",
+   "impact": 3,
+   "risk": 3,
+   "effort": 2,
+   "business_justification": "Capacity and acceptance decisions cannot be made without targets.",
+   "remediation": "Define target latencies per tool class and tie to metrics buckets in OBSERVABILITY.md.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-D04",
+   "type": "documentation",
+   "title": "No ADR set; decisions scattered in prose and changelog",
+   "locations": [
+    "docs/01-program/COMPATIBILITY.md",
+    "docs/01-program/TRANSPORTS.md:75-78",
+    "docs/01-program/SECURITY-MODEL.md:82"
+   ],
+   "description": "Approved decisions (no OAuth, no SSE, no env knobs, accepted advisory, MSRV bump) live in several documents without status, date, or owner; precedence between documents is stated three different ways (Claude.md:131, Documentation-Tree-Summary.md:115-125, 00-MCP-FAMILY-MANIFEST.md:55-60).",
+   "impact": 4,
+   "risk": 3,
+   "effort": 3,
+   "business_justification": "New contributors cannot tell what is decided versus described.",
+   "remediation": "Create docs/adr with one file per decision and a single precedence rule; link from existing prose.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-D05",
+   "type": "documentation",
+   "title": "No data dictionary and no quota/billing/tenant documentation",
+   "locations": [
+    "docs/04-ops-reference/DATA-MODEL-REFERENCE.md",
+    "docs/01-program/TRANSPORTS.md:78"
+   ],
+   "description": "DATA-MODEL-REFERENCE is partial (no field-level dictionary for envelopes, climate, taxi, INS records). Tenancy is described only as unsupported; quotas exist only as a global RPS; billing is absent.",
+   "impact": 3,
+   "risk": 3,
+   "effort": 3,
+   "business_justification": "Integrators and any commercial operator need explicit field semantics and a statement that per-client limits do not exist.",
+   "remediation": "Generate a field dictionary from golden schemas and fixtures; add a one-page 'not supported: tenants, quotas, billing' note.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-D06",
+   "type": "documentation",
+   "title": "Duplicate, pointer-stub and overlapping reference documents",
+   "locations": [
+    "docs/07-reference/limitation-log.md",
+    "docs/07-reference/endpoint-catalog.md",
+    "docs/04-ops-reference/COMPATIBILITY.md"
+   ],
+   "description": "Four 'moved' pointer stubs plus a COMPATIBILITY pointer, limitation-log duplicating KNOWN-LIMITATIONS, and DOCS-INDEX overstating endpoint-catalog as 'every endpoint probed'.",
+   "impact": 3,
+   "risk": 2,
+   "effort": 2,
+   "business_justification": "Duplicates drift and consume contributor attention.",
+   "remediation": "Delete stubs or archive them, fix DOCS-INDEX descriptions.",
+   "already_tracked": "DOC-20"
+  },
+  {
+   "id": "U13-D07",
+   "type": "documentation",
+   "title": "README is 1,344 lines and the 2,600-line Unreleased changelog is unreadable",
+   "locations": [
+    "README.md",
+    "CHANGELOG.md:3-2629"
+   ],
+   "description": "README grew from 1,154 lines at the prior audit; the Unreleased section is ~2,600 lines and the changelog labels never-published versions as releases (v0.6.0 heading vs RELEASE.md:77-86).",
+   "impact": 3,
+   "risk": 3,
+   "effort": 3,
+   "business_justification": "Users cannot find facts; release notes cannot be used for the first real release.",
+   "remediation": "Split README into guide plus reference; cut a real release section and compress history.",
+   "already_tracked": "DOC-25 / DOC-07"
+  },
+  {
+   "id": "U13-D08",
+   "type": "documentation",
+   "title": "Handbook has unresolved [cite:N] markers and is generic",
+   "locations": [
+    "docs/MCP-Server-Engineering-Handbook.md"
+   ],
+   "description": "About 122 citation markers with no reference list; Parts on resources and prompts describe features this repo does not implement.",
+   "impact": 2,
+   "risk": 2,
+   "effort": 2,
+   "business_justification": "Misleading to contributors about repo capabilities.",
+   "remediation": "Remove markers or add references; label non-applicable parts.",
+   "already_tracked": "DOC-26"
+  },
+  {
+   "id": "U13-D09",
+   "type": "test",
+   "title": "Hand-written counts and cache/rate numbers lack guards",
+   "locations": [
+    "docs/05-architecture/repo-architecture.md:116",
+    "docs/04-ops-reference/DEPLOYMENT.md:154",
+    "docs/04-ops-reference/OBSERVABILITY.md:139"
+   ],
+   "description": "documented_counts and derived_docs guard some numerals, but binary line counts, rate figures, drift kinds, spec section 6 cache statements and runbook steps are unguarded, producing the drift in findings F01, F04, F05, F06.",
+   "impact": 3,
+   "risk": 3,
+   "effort": 3,
+   "business_justification": "Documentation drift recurs after every audit cycle.",
+   "remediation": "Extend derived regions and add tests for drift kinds and rate table.",
+   "already_tracked": null
+  },
+  {
+   "id": "U13-D10",
+   "type": "documentation",
+   "title": "Client compatibility 'Tested' without recorded evidence",
+   "locations": [
+    "docs/01-program/COMPATIBILITY.md:216"
+   ],
+   "description": "Claude Desktop and Cursor are marked Tested without transcript evidence.",
+   "impact": 2,
+   "risk": 3,
+   "effort": 2,
+   "business_justification": "Overstated support claims.",
+   "remediation": "Link evidence or mark untested.",
+   "already_tracked": "DOC-17"
+  },
+  {
+   "id": "U13-D11",
+   "type": "documentation",
+   "title": "Evidence documents too long to reconcile (AUDIT 424 KB, RECON, REVERIFY)",
+   "locations": [
+    "docs/07-reference/AUDIT-2026-11-27.md",
+    "docs/07-reference/RECON-2026-08.md"
+   ],
+   "description": "Dated evidence files are large and partially superseded; no index maps their findings to current status.",
+   "impact": 2,
+   "risk": 2,
+   "effort": 3,
+   "business_justification": "Cost of onboarding and risk of acting on stale facts.",
+   "remediation": "Add a status index per finding and archive resolved ones.",
+   "already_tracked": "DOC-23"
+  }
+ ]
 }

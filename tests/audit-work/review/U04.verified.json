@@ -1,0 +1,110 @@
+{
+ "unit": "U04",
+ "verdicts": [
+  {
+   "id": "U04-F01",
+   "verdict": "CONFIRMED",
+   "reasoning": "Mechanism is real: #[serde(default)] does not cover explicit null for String/bool/u32. I re-ran the scratch program against the real types and every case failed. No fixture or measured portal is shown to emit null in these particular fields (only Package.url, an Option, is null in fixtures), so the trigger is unmeasured. That lowers severity from medium to low. Side observation: an empty-array search_facets also fails (the field is a Map), also unmeasured.",
+   "how_checked": "Read models.rs:103-125, 205-240, 328-334. Ran cargo run in scratch/U04/nulltest (depends on tn-ckan-client by path): 'title null: ERR invalid type: null, expected a string', same for res url, datastore_active, num_resources, tags name. Scanned fixtures/ckan/*/*.json for null in title/url/id/name/datastore_active/num_resources: only package.url null.",
+   "corrected_severity": "low"
+  },
+  {
+   "id": "U04-F02",
+   "verdict": "CONFIRMED",
+   "reasoning": "clock.rs:27-36 comment says zero makes entries look maximally old, but entry.rs:120-123 computes age = now.saturating_sub(cached_at), so now=0 gives age 0 which is Fresh. cache.rs:312 (open) and 257/440 use the same path. No now==0 guard exists (grep of now_unix usages). Persisted entries from 2026 would load as Fresh under a 0 clock. Practical likelihood is low (pre-epoch clock), and in-memory entries aged normally once clock advances; doc/code contradiction is real.",
+   "how_checked": "Read clock.rs:20-40, entry.rs:110-130, cache.rs:300-340, 436-445; grep -rn now_unix crates/tn-cache/src showed no zero guard.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U04-F03",
+   "verdict": "CONFIRMED",
+   "reasoning": "open_with_clock only increments `expired` for entries failing freshness and never adds them to a removal list; evict() works on the in-memory map, which does not contain them. forget_on_disk gets only evict() output. load_all has no size cap. Impact limited today because the key space is small (INS catalogue).",
+   "how_checked": "Read cache.rs:316-337, 436-492, 499-508 and disk.rs:160-220.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U04-F04",
+   "verdict": "CONFIRMED",
+   "reasoning": "mcp.rs:83-88 appends the same package_search fallback for every Unsupported. For datastore_search that advice is wrong, and for the distinct refusal it is nonsensical. client.rs:426 contains two runs of 30 literal spaces (measured with grep -o) in the capability sentence, so the message shown to the model is garbled. Existing test only covers dcat_json_interface.",
+   "how_checked": "Read mcp.rs:75-135, client.rs:319-332, 411-430; counted space runs with grep -o ' \\{5,\\}' | awk length -> 30 and 30.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U04-F05",
+   "verdict": "CONFIRMED",
+   "reasoning": "client.rs has tests only at 653-708 and 864-934 (param assembly); mcp.rs, models.rs, capabilities.rs tests are as described. Integration tests are gated by #![cfg(feature=\"live-tests\")] and #[ignore]. tn-ckan-server has loopback tests via CkanClient::over for success:true paths, but grep found none for success:false, dcat_page, or comma-column projection. The finding's scope is 'in this crate', which is accurate, though a little overstated as 'unverified in CI' for call() success paths covered by tn-ckan-server.",
+   "how_checked": "grep for cfg(test)/#[test] in client.rs; read tests/live_ckan.rs gating; grep -rn 'success.*false' crates/tn-ckan-server/src, 'dcat', 'locally_projected' found no offline coverage; read tn-ckan-server/src/server.rs:2600-2640.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U04-F06",
+   "verdict": "CONFIRMED",
+   "reasoning": "client.rs:78-79, lib.rs:5, models.rs:6 state openculture is 2.11.7; fixtures/ckan/openculture contains only package_search_rows1.json and status_show.json and capabilities.rs:159-168 asserts 2.5.3 (test named openculture_is_the_2016_release). So current-version shape is untested offline. The failure scenario is speculative, but the gap itself is factual and minor.",
+   "how_checked": "Read client.rs:74-82, capabilities.rs:150-168; ls fixtures/ckan/*; grep 2.11.7.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U04-F07",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "cache.rs:565-569 takes the per-key lock before any stale fallback, and the spawned task holds the guard until the refresh future ends, so callers queue behind a slow refresh even when a stale value exists. Refresh futures are caller-supplied and in practice bounded by tn-http timeouts; a true hang was not demonstrated and no test run. Severity low is fine.",
+   "how_checked": "Read cache.rs:540-640 and call sites (ins, html-crawl, ckan-server rows.rs) via grep get_or_refresh. Did not execute a stall test.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U04-D01",
+   "verdict": "CONFIRMED",
+   "reasoning": "Description is factually right: fq clauses wrapped in parentheses without balance check, facet.field built via format!(\"\\\"{f}\\\"\"), q and sort raw (client.rs:813-861). Callers in catalog.rs strip quotes/backslashes and validate slugs. Risk 3 is on the high side given no demonstrated exploit and sanitised callers; 2 is more defensible.",
+   "how_checked": "Read client.rs:805-862 and tn-ckan-server/src/catalog.rs:283-327.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U04-D02",
+   "verdict": "CONFIRMED",
+   "reasoning": "capabilities set once in connect() (client.rs:113-115) and held in a private field; no refresh method exists. capabilities.rs doc says re-probe happens only for portals that failed. Scores plausible.",
+   "how_checked": "Read client.rs:101-117, 319-332; capabilities.rs:53-64.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U04-D03",
+   "verdict": "CONFIRMED",
+   "reasoning": "Both integration test files are gated by cfg(feature=live-tests) and #[ignore]; unit tests cover only parameter assembly/error mapping. Overlaps U04-F05. tn-ckan-server's loopback tests provide partial coverage of the client, so 'regressions only seen elsewhere' is slightly overstated, but scores are defensible.",
+   "how_checked": "Read tests/live_ckan.rs:14, tests/solr_fields.rs:20,39; grep ignore.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U04-D04",
+   "verdict": "CONFIRMED",
+   "reasoning": "StoredEntry has only cached_at_unix and value (serde skips weight and order); no version or checksum field, no file size cap in load_all. Decode failures are skipped, as stated.",
+   "how_checked": "Read entry.rs:96-115 and disk.rs:160-220; grep version/schema in tn-cache/src found none.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U04-D05",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "insert_complete writes to disk (cache.rs:366-372) before taking the memory write lock, and forget_on_disk runs after the lock is released (386-387), so interleavings leaving disk and memory out of step are possible by reading. Not reproduced; consequence is an extra fetch, matching the low scores.",
+   "how_checked": "Read cache.rs:355-390 and 495-510. No concurrent test run.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U04-D06",
+   "verdict": "CONFIRMED",
+   "reasoning": "validate::cache_key accepts any printable ASCII including uppercase (validate.rs:81-125, no case rule); entry_path is dir.join(key + suffix) (disk.rs:98-100). On case-insensitive filesystems 'Foo' and 'foo' collide. Code comment notes in-repo keys come from lowercase slugs, so risk is low.",
+   "how_checked": "Read validate.rs:62-125, disk.rs:96-100.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U04-D07",
+   "verdict": "CONFIRMED",
+   "reasoning": "Resource::id doc line is duplicated verbatim (models.rs:209-210); Package::id has two doc lines split by an attribute (104-107); NOT_FOUND_TYPES carries a ~30-line comment (mcp.rs:11-40); error_emails_to is read-only and the struct derives Serialize (capabilities.rs:27, 53-56). Minor.",
+   "how_checked": "Read models.rs:103-110, 205-212, mcp.rs:8-45, capabilities.rs:27, 48-58.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U04-D08",
+   "verdict": "CONFIRMED",
+   "reasoning": "datastore_search takes limit/offset u32 straight to query strings (client.rs:319-344); DatastoreQuery::params and SearchQuery::params (625-650, 813-822) pass limit/rows/start unclamped. Bounds live in callers/tn-http size cap.",
+   "how_checked": "Read client.rs:319-345, 625-650, 813-822.",
+   "corrected_severity": null
+  }
+ ]
+}

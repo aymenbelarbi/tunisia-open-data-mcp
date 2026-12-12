@@ -1,0 +1,173 @@
+{
+ "unit": "U12",
+ "verdicts": [
+  {
+   "id": "U12-F01",
+   "verdict": "CONFIRMED",
+   "reasoning": "serde/serde_core/serde_derive 1.0.229 are in Cargo.lock and flagged yanked by both scanners; fuzz/Cargo.lock also holds serde 1.0.229. Lock line numbers in deny output (209-211) are the scanner's own lock-line numbering; grep shows the entries at 2179 in the file, immaterial.",
+   "how_checked": "Ran `cargo audit --deny warnings --no-fetch`: 3 yanked warnings, 'error: 3 denied warnings found!'. Read logs/cargo_deny.tail.log (error[yanked] x3) and logs/cargo_update_dryrun.log:17-19 (-> 1.0.230). grep of fuzz/Cargo.lock shows serde 1.0.229.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F02",
+   "verdict": "CONFIRMED",
+   "reasoning": "Dockerfile is FROM scratch with only binaries and LICENSE copied; no CA bundle anywhere. tn-http uses the platform verifier (tls.rs doc, reqwest rustls without webpki-roots; only a comment mentions webpki-roots as a rejected option), so no trust anchors exist inside the image. Not executed (no Docker), so the runtime failure is inferred, but every code fact is verified.",
+   "how_checked": "Read Dockerfile:1-40 (grep for ca-cert/certs: nothing), Cargo.toml reqwest/rustls features, crates/tn-http/src/tls.rs:415-470, grep for webpki_roots in crates/*/src (only a comment).",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F03",
+   "verdict": "CONFIRMED",
+   "reasoning": "verify runs only fmt, clippy, test, doc-test without --locked and with no audit/deny step; no workflow_call to security-scan. The hygiene test reads only ci.yml.",
+   "how_checked": "release.yml:135-138 and grep of cargo lines; workflow_hygiene.rs:176-188.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F04",
+   "verdict": "CONFIRMED",
+   "reasoning": "sbom job checkout (about line 218-221) has no ref, while the other checkouts pass needs.verify.outputs.ref (lines 170, 271, 375).",
+   "how_checked": "grep -n 'ref:' release.yml shows refs at 54,70,170,271,375 only; read 214-224.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F05",
+   "verdict": "CONFIRMED",
+   "reasoning": "tag.yml header says its push does not start release.yml, it ends with git push and an echo, and RELEASE.md:113 says release.yml takes over. Documented path and behaviour contradict.",
+   "how_checked": "Read tag.yml:15-22,76-84 and RELEASE.md:110-114.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F06",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "Structural claim verified: image needs [verify, build] only, pushes tags then attests. The scenario (publish failing due to private-repo attestation limits, image still shipping) is conditional on platform facts not proven here.",
+   "how_checked": "Read release.yml:360-364 and 438-456; attestation plan limits not verified.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F07",
+   "verdict": "CONFIRMED",
+   "reasoning": "All uses: refs are tags/branches; fuzz.yml pins dtolnay/rust-toolchain@master; no SHA pins and no pinning test among workflow_hygiene.rs tests.",
+   "how_checked": "grep -n '@[0-9a-f]{40}' workflows (none), grep dtolnay refs, listed fn names in workflow_hygiene.rs.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F08",
+   "verdict": "CONFIRMED",
+   "reasoning": "check-commit-refs.sh requires '#N' or '[no-issue] reason' per commit; ci.yml's references job runs on pull_request; dependabot.yml has no commit-message config; all open Dependabot PRs #84-#91 lack both.",
+   "how_checked": "Read scripts/check-commit-refs.sh:40-56, ci.yml:137-154, dependabot.yml; gh api pulls/{84..91}/commits: 0 matches of '#N|no-issue' in every PR.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F09",
+   "verdict": "CONFIRMED",
+   "reasoning": "PR #87 really changes dtolnay/rust-toolchain@1.89 to @1.120 in ci.yml; dependabot.yml has no ignore block. Whether the 1.120 ref exists is not established, but the mismatch with +1.89 is real. Impact stays low.",
+   "how_checked": "gh api pulls/87/files patch; read dependabot.yml:31-37 and ci.yml:242-250.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F10",
+   "verdict": "CONFIRMED",
+   "reasoning": "fuzz/ is its own workspace with committed lock; zip is 9.9.0 there and 9.7.3 in root Cargo.lock; dependabot covers '/' only; security tools run on the root.",
+   "how_checked": "Read fuzz/Cargo.toml:24-26, grep -A1 'name = \"zip\"' both locks, dependabot.yml, fuzz.yml (no --locked on cargo fuzz).",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F11",
+   "verdict": "CONFIRMED",
+   "reasoning": "Placeholder is 35 chars/19 distinct, passing the checks at config.rs:129-136; the weak-token check is length-based (lines 340-342) with no placeholder deny-list or env.example test.",
+   "how_checked": "python3 len/set = 35 19; read env.example:40-44, config.rs:129-137,335-345; grep for tests referencing env.example (none).",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F12",
+   "verdict": "CONFIRMED",
+   "reasoning": "Tag trigger is 'v*', so a tag with quotes/semicolons matches; version is taken unvalidated from GITHUB_REF_NAME and spliced into run: at line 126 and 133. Git accepts such ref names. Needs write access; low severity right.",
+   "how_checked": "release.yml:5, 85-106, 120-127; git check-ref-format 'refs/tags/v1\";id;\"' exit 0; workflow_hygiene.rs markers only cover inputs.*.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F13",
+   "verdict": "CONFIRMED",
+   "reasoning": "Literal date in survey-portal.sh:131.",
+   "how_checked": "Read scripts/survey-portal.sh:129-133.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F14",
+   "verdict": "CONFIRMED",
+   "reasoning": "package-release.sh:93 copies examples verbatim; examples/README.md says the Releases page is empty; readme-for-archive.sh handles README.md only.",
+   "how_checked": "Read examples/README.md:8-18, package-release.sh:93, readme-for-archive.sh header.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F15",
+   "verdict": "CONFIRMED",
+   "reasoning": "deny.toml comment says no copyleft yet allows MPL-2.0; four MPL crates in Cargo.lock context (cssparser, cssparser-macros, dtoa-short, selectors) present in lock.",
+   "how_checked": "deny.toml:56-67; grep of those crate names in Cargo.lock: 4. Licence of each not re-read from metadata.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F16",
+   "verdict": "CONFIRMED",
+   "reasoning": "The grep pattern requires --insecure or ' -k ' with spaces and only includes *.sh; combined flags like -sk evade it.",
+   "how_checked": "Read ci.yml:72-77.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-F17",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "Test function list shows no tests for SHA pinning, release checkout refs, or Dockerfile/fuzz lock; ci_builds_from_the_lockfile reads only ci.yml. The claim about ci_parity.rs/release_tag.rs names was not fully enumerated; also 'exactly the open defects' is rhetorical.",
+   "how_checked": "grep -n 'fn ' workflow_hygiene.rs; read lines 176-187.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-D01",
+   "verdict": "CONFIRMED",
+   "reasoning": "Latest runs of CI, Security scan, Docs check all conclude failure; issue #93 tracks it. Description of cause not independently proven but recorded state matches.",
+   "how_checked": "gh api actions/runs: three failure runs; claims on annotations not opened.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-D02",
+   "verdict": "CONFIRMED",
+   "reasoning": "0 releases and 0 tags verified; publish/image never ran. The 121,383-byte notes figure was not reproduced (my awk extraction returned nothing).",
+   "how_checked": "gh api releases and tags both length 0; read release.yml/tag.yml.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-D03",
+   "verdict": "CONFIRMED",
+   "reasoning": "PRs #84-#91 are open (plus #95 now); #87 harmful as in F09. Duplicate crate count (12) not re-counted.",
+   "how_checked": "gh api pulls?state=open: 95,91,90,89,88,87,86,85,84.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-D04",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "CODEOWNERS names one owner (verified); absence of branch protection/rulesets is not proven by me beyond the repo's own docs.",
+   "how_checked": "Read CODEOWNERS:1-6.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-D05",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "regenerate-inventories.sh is 625 lines and check-docs.sh 142 as cited; the 13-script BSD/GNU workaround count is unverified. Scores plausible.",
+   "how_checked": "wc -l on the scripts; ls scripts/*.sh counts 13 scripts total, not 13 with workarounds.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-D06",
+   "verdict": "CONFIRMED",
+   "reasoning": "rust-toolchain@stable appears 12 times, not 11 (ci 4, characterisation 1, drift 1, release 3, security 3); substance is right, 6-job cargo-fuzz matrix not re-checked. Low scores fine.",
+   "how_checked": "grep -c rust-toolchain@stable per workflow.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U12-D07",
+   "verdict": "CONFIRMED",
+   "reasoning": "RELEASE.md:113 and examples/README.md:13-16 contradict behaviour (F05, F14); the hosted README '.env loaded' line exists at examples/hosted/README.md:25. Claim that no code reads .env was not checked.",
+   "how_checked": "Read the three cited locations.",
+   "corrected_severity": null
+  }
+ ]
+}

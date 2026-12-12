@@ -1,0 +1,287 @@
+# Current-state architecture
+
+This document describes the repository as it is at the audit commit `ce34489844a60e6f81ae974727da98f8d1a5994b` (audit date 2026-12-11). It records observed behaviour only. It makes no recommendation and describes no target state.
+
+Every statement carries an evidence level in words:
+
+- test-verified: a named test exists and passed in the single full-workspace run recorded for this audit (`cargo test --workspace --all-targets --no-fail-fast --locked`, exit 0; `cargo test --workspace --doc`, exit 0; `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`, exit 0; `cargo fmt --all --check`, exit 0; `./scripts/check-docs.sh`, exit 0). A passing test shows the behaviour the test checks, not that the behaviour is right in every case.
+- code-verified: a repository path and line range was opened and read.
+- documented-only: a repository document says so and the code was not found to do it, or was not read.
+- unknown: not established.
+
+Limitation that applies throughout: the Tunisian government hosts are not reachable from the audit environment, so nothing here is evidence about live portal behaviour. Live suites (gated behind the `live-tests` cargo feature) were not run. Portal figures quoted below are constants written into the code on a stated date, not measurements made by this audit.
+
+## What the system is today
+
+The repository ships Model Context Protocol (MCP) servers that let an AI model read Tunisian open government data. A user installs one or more server programs, registers them with an MCP-capable client (an assistant application or an agent framework), and asks questions in natural language. The model calls the servers' tools, which fetch data from public government portals at the moment of the call and return structured, size-bounded results. The system holds no copy of portal data between runs, apart from in-memory caches and one optional on-disk cache of the statistics catalogue.
+
+What a user can do (code-verified through the tool definitions, `crates/tn-ckan-server/src/server.rs:354-1259`, `crates/tn-ins-client/src/server.rs:499-1222`, `crates/tn-html-crawl/src/interieur_server.rs`, `crates/tn-html-crawl/src/environnement_server.rs`):
+
+- Search and read the metadata of datasets in four CKAN catalogues (the national catalogue, the agriculture portal, the transport portal and the culture portal), read DataStore rows, read spreadsheet files (XLSX, XLS, CSV, TSV) and extract text from PDF files that those catalogues link.
+- Use a few purpose-built lookups on top of CKAN data: climate stations and observations, places with coordinates (cultural sites, events, transport stops), collective taxi lines, and "which tables cover crops, water or cooperatives" discovery.
+- Browse the National Institute of Statistics (INS) data portal: list cubes, describe a cube, search indicators and fetch observations with mandatory attribution.
+- Search the Interior ministry open-data site (by crawling its HTML, because it has no API) and obtain a merged view of governorates, delegations and imadas (the smallest administrative units, sometimes translated as sectors).
+- List and read seven Environment ministry inventory workbooks (XLSX).
+
+Programs. There are 8 server binaries in `servers/` and 11 library crates in `crates/` (counted with `ls servers | wc -l` and `ls crates | wc -l` at the audit commit). The binaries are:
+
+| Binary | Serves | Tools advertised |
+|---|---|---|
+| `tn-opendata-mcp` | all four CKAN portals in one process | 20 |
+| `tn-datagovtn-mcp` | national catalogue only | 11 |
+| `tn-agridata-mcp` | agriculture portal only | 16 |
+| `tn-transport-mcp` | transport portal only | 13 |
+| `tn-openculture-mcp` | culture portal only | 13 |
+| `tn-ins-mcp` | INS statistics portal | 6 |
+| `tn-interieur-mcp` | Interior ministry site | 5 |
+| `tn-environnement-mcp` | Environment ministry workbooks | 4 |
+
+Evidence for the tool counts: the golden files `tests/conformance/golden/tool-surface.txt` (35 entries: 20 + 6 + 5 + 4) and `tests/conformance/golden/single-portal-surface.txt` (53 entries: 16 + 11 + 13 + 13) were counted with `grep -v '^#' <file> | grep -c .`; the number of tool definitions in the source was counted with `grep -rc '#\[tool(' crates --include=*.rs` (20 in `crates/tn-ckan-server/src/server.rs`, 6 in `crates/tn-ins-client/src/server.rs`, 5 in `crates/tn-html-crawl/src/interieur_server.rs`, 4 in `crates/tn-html-crawl/src/environnement_server.rs`, total 35). The per-binary counts are test-verified by the conformance suite (`tests/conformance/tests/documented_counts.rs`, `tests/conformance/tests/single_portal.rs`) and by the real-binary test `servers/tn-opendata-mcp/tests/first_response.rs`, which asserts 20 tools.
+
+The five CKAN binaries are thin: each calls `init_tracing` and `run_binary` with a list of portals (`servers/tn-opendata-mcp/src/main.rs:18-22`; `crates/tn-ckan-server/src/runtime.rs:116-124`). The single implementation lives in `crates/tn-ckan-server` and filters its tool list per binary through `PORTAL_TOOLS` (`crates/tn-ckan-server/src/server.rs:236-246`).
+
+Sources reached (code-verified from `crates/tn-http/src/allowlist.rs:65-95` and `crates/tn-ckan-server/src/profile.rs:205-270`):
+
+- CKAN portals: `catalog.data.gov.tn`, `catalog.agridata.tn`, `catalogue-data.transport.tn`, `www.openculture.gov.tn` (plain HTTP; only this one).
+- INS statistics portal `dataportal.ins.tn` over plain HTTP, using an XML request protocol.
+- `opendata.interieur.gov.tn` (HTML pages) and `www.environnement.gov.tn` (HTML page that links workbooks).
+- Resource download hosts that appear in CKAN metadata, from a fixed list (`crates/tn-http/src/allowlist.rs:78-95`).
+- Parked sources: `registre.data.gov.tn` is on the allowlist and has retry settings, but no tool or module reads it; `openbaladiati.tn` and `app.openbaladiati.tn` appear only as permitted resource-download hosts; the industry catalogue is referenced only as an origin name in harvest-detection text. No code in `crates` or `servers` fetches data from any of these as a source (code-verified by `grep -rnE 'registre\.data|industrie|openbaladiati' crates servers`).
+
+How they are run. Two transports exist (`crates/tn-mcp-remote/src/config.rs`, `crates/tn-mcp-remote/src/runtime.rs:173-192`): standard input and output (the default) and Streamable HTTP, selected by `TN_MCP_TRANSPORT=http`. In HTTP mode the program starts a bearer-token-protected endpoint at `/mcp` with unauthenticated `/healthz` and `/readyz` probes. TLS termination is not done by the program (documented in `docs/01-program/TRANSPORTS.md`, with the library note at `crates/tn-mcp-remote/src/lib.rs:56-65`). The program is released as per-platform archives and a container image definition (`scripts/package-release.sh`, `Dockerfile`); how it is hosted is outside this audit.
+
+The conformance suite (`tests/conformance`, 36 integration-test files counted with `ls tests/conformance/tests/*.rs | wc -l`) and six fuzz targets (`ls fuzz/fuzz_targets`: `ins_xml`, `interieur_html`, `pdf_text`, `tabular_csv`, `tabular_xls`, `tabular_xlsx`) are part of the repository but are not shipped programs. There are 8 workflow files under `.github/workflows`.
+
+Questions: [[Q001]] to [[Q008]], [[Q021]] to [[Q024]]
+
+## Components and what each owns
+
+| Component | Path | Responsibility | Depends on | Evidence |
+|---|---|---|---|---|
+| tn-mcp-common | `crates/tn-mcp-common` | Shared protocol glue: tool dispatch with deadline, panic catch, cancellation, argument policing and a 1 MiB response check (`src/instrument.rs`); result envelope and caveats (`src/envelope.rs`); error kinds (`src/error.rs`); paging windows (`src/window.rs`); `search`/`fetch` wire types and document ids (`src/discovery.rs`, `src/id.rs`); text folding and the 24-governorate table (`src/text.rs`, `src/governorates.rs`); the two-slot blocking-parse gate (`src/blocking.rs`); server identity (`src/identity.rs`) | tn-mcp-security, tn-observability, rmcp | code-verified |
+| tn-mcp-security | `crates/tn-mcp-security` | Payload budget, portal-text sanitiser, the definition of a hidden format character, cache-key and CKAN-identifier validation, URL redaction | serde_json, thiserror, url | code-verified; test-verified by in-file unit tests (for example `exactly_the_default_ignorables_are_removed_but_five`) |
+| tn-observability | `crates/tn-observability` | Stderr logging setup, per-call correlation id, in-process metrics, capability-drift baseline on disk | no workspace crates | code-verified |
+| tn-http | `crates/tn-http` | The only outbound HTTP client for portals: host and port allowlist, public-address check at DNS resolution, TLS profiles including a pinned intermediate and a vendored TunTrust anchor, per-host rate limit, retry with backoff, redirect policy, 32 MiB body cap | tn-observability, tn-mcp-security, optional tn-mcp-common | code-verified; test-verified (`crates/tn-http/tests/redirect_allowlist.rs`, `crates/tn-http/tests/tuntrust_chain.rs`) |
+| tn-cache | `crates/tn-cache` | Keyed cache of shared values: memory with optional disk persistence, TTL plus stale grace, per-key single-flight refresh, entry and byte bounds | tn-observability, tn-mcp-security | code-verified |
+| tn-ckan-client | `crates/tn-ckan-client` | Read-only CKAN Action API client with capability detection from `status_show` | tn-http, optional tn-mcp-common and tn-mcp-security | code-verified |
+| tn-ckan-server | `crates/tn-ckan-server` | The CKAN MCP server: 20 tools, the per-portal registry with background health checks, compiled-in portal profiles, catalogue search, DataStore row queries, file and PDF reads, climate, places, taxi and agriculture lookups, pinned resource maps | tn-ckan-client, tn-http, tn-cache, tn-tabular, tn-mcp-common, tn-mcp-security, tn-observability, tn-mcp-remote, rmcp | code-verified; test-verified (in-file tests, `tests/column_properties.rs`, conformance suite) |
+| tn-tabular | `crates/tn-tabular` | Parse bytes into typed tables (XLSX, XLS, CSV, TSV) and extract PDF text, with ingestion limits and a PDF cost guard | calamine, zip, csv, pdf-extract, lopdf | code-verified; fuzz targets exist for it |
+| tn-ins-client | `crates/tn-ins-client` | INS XML client, parsers, attribution and series model, and the whole INS MCP server (6 tools) | tn-http, tn-cache, tn-mcp-common, quick-xml | code-verified; test-verified (`server.rs` tests, conformance suite) |
+| tn-html-crawl | `crates/tn-html-crawl` | HTML crawlers for the Interior and Environment sites, administrative-division assembly, and two MCP server types (5 and 4 tools) | tn-http, tn-cache, tn-tabular, tn-mcp-common, scraper | code-verified |
+| tn-mcp-remote | `crates/tn-mcp-remote` | Transport choice, remote HTTP edge (bearer auth, global rate limit, probes, slow-client defences, drain), and the common start-up path for all eight binaries | rmcp, hyper, governor | code-verified; test-verified (`crates/tn-mcp-remote/tests/edge.rs`) |
+| Server binaries | `servers/*` | Each `main` initialises logging and runs one server | one server crate each | code-verified |
+| Conformance suite | `tests/conformance` | Protocol, tool-surface, sanitisation, provenance, paging, routing and repository-consistency checks; drift-report state machine | all server crates | code-verified; it is a test crate |
+| Fuzz targets | `fuzz` | Six libFuzzer targets over the parsers | tn-tabular, tn-ins-client, tn-html-crawl | code-verified |
+| Build, CI and release | `.github/workflows`, `scripts`, `deny.toml`, `rust-toolchain.toml`, `Dockerfile` | Format, lint, test, dependency policy, weekly security scan, weekly live-portal drift suites, weekly fuzzing, release packaging with checksums, SBOM and attestations | not applicable | code-verified (workflow text); not executed by this audit |
+| Documentation | `docs`, `README.md`, `Claude.md`, `CONTRIBUTING.md`, `SECURITY.md` | Normative and descriptive prose, tied to the tree by guards (`scripts/check-docs.sh`, conformance tests `documented_counts.rs`, `documented_tree.rs`) | not applicable | test-verified for the guarded counts |
+
+Ownership boundaries worth knowing (code-verified): no crate other than `tn-http` builds a portal HTTP client; the MCP tool bodies for INS, Interior and Environment live inside library crates (`tn-ins-client`, `tn-html-crawl`), not in the `servers/` directory; the claim in `docs/05-architecture/dependency-matrix.md:97` that `tn-mcp-common` is the only crate naming `rmcp` is false, because `crates/tn-ckan-server/Cargo.toml:13`, `crates/tn-html-crawl/Cargo.toml:12`, `crates/tn-ins-client/Cargo.toml:13` and `crates/tn-mcp-remote/Cargo.toml:26` depend on it directly (prior audit item CODE-24, still present).
+
+Questions: [[Q009]] to [[Q013]], [[Q096]] to [[Q102]]
+
+## System context and trust boundaries
+
+```mermaid
+flowchart LR
+  subgraph host["Client or model host"]
+    M["AI model"]
+    C["MCP client"]
+  end
+  subgraph edge["Remote edge, HTTP mode only"]
+    E["tn-mcp-remote: Host and Origin check, bearer token, global rate limit, body cap"]
+  end
+  subgraph proc["MCP server process"]
+    S["Server binary: dispatch, validation, sanitiser, response budget"]
+    H["tn-http: allowlist, TLS, rate limit, retry"]
+    K["In-memory caches and optional INS catalogue file"]
+  end
+  subgraph gov["Government portals"]
+    P1["CKAN portals"]
+    P2["INS portal over plain HTTP"]
+    P3["Interior and Environment sites"]
+  end
+  M --> C
+  C -->|"stdio, no authentication"| S
+  C -->|"Streamable HTTP"| E
+  E --> S
+  S --> K
+  S --> H
+  H --> P1
+  H --> P2
+  H --> P3
+```
+
+Legend: solid arrows are request direction; every response travels back along the same path. The remote edge exists only when `TN_MCP_TRANSPORT=http`. There is no component for identity, billing or storage of portal data because none exists.
+
+Questions: [[Q112]] to [[Q116]], [[Q134]] to [[Q139]]
+
+Boundaries and what crosses each (code-verified unless marked):
+
+1. Model host to server over stdio. The server trusts the parent process; there is no authentication (documented in `docs/01-program/COMPATIBILITY.md:216-218`; no code path exists for it). What crosses: JSON-RPC tool calls with arguments; back come tool results. Arguments are untrusted input and are policed in `dispatch` (see the request section).
+2. Client to remote edge over HTTP. The edge checks `Host` and `Origin` (delegated to rmcp, forced on for `Origin`, `crates/tn-mcp-remote/src/serve.rs:199-207`), then the bearer token, then the global rate limit, then hands the request to rmcp (`crates/tn-mcp-remote/src/serve.rs:455-482`). TLS is not terminated here. Probes `/healthz` and `/readyz` need no token; detailed readiness content is withheld from callers without a valid token unless an operator switch is set (`crates/tn-mcp-remote/src/serve.rs:411-444`).
+3. Server process to portals. Every outbound request goes through `tn-http`: host and port must be on an allowlist, redirect hops are re-checked, resolved addresses must be public for allowlisted names, TLS is verified (platform roots, a pinned intermediate for one host family, a vendored anchor for another), and a plaintext request is allowed only for hosts classed plaintext (`crates/tn-http/src/client.rs:395-478`, `crates/tn-http/src/tls.rs:495-538`, `crates/tn-http/src/resolve.rs:53-101`). What crosses outbound: read-only GET requests, and POSTs to the INS portal's query endpoint (`crates/tn-http/src/client.rs:339-348`; `crates/tn-ins-client/src/client.rs:153`). What comes back is untrusted: it is bounded to 32 MiB, parsed with limits, and every portal-authored string is passed through the sanitiser before it reaches the model.
+4. Portal content to the model. This is the prompt-injection boundary. The code strips control, bidirectional, zero-width and tag characters, caps text length, and labels results with a `portal_sourced_text` caveat; it does not detect injected instructions (`crates/tn-mcp-security/src/budget.rs:96-107`). Test-verified by the hostile-portal sweep `tests/conformance/tests/sanitisation_behaviour.rs` and the lexical ledger `tests/conformance/tests/sanitisation.rs`.
+5. Server process to disk. Only the optional INS catalogue cache directory (`TN_INS_CACHE_DIR`, `crates/tn-ins-client/src/server.rs:396-425`) and the capability-drift baseline file (`crates/tn-observability/src/drift.rs:220-254`). Logs go to standard error only.
+
+Plaintext transport is a known boundary weakness: the INS portal and the culture portal are reached over `http://`. Every result from them carries a `plaintext_transport` caveat, and `TN_REFUSE_PLAINTEXT=1` makes the client refuse them (`crates/tn-http/src/client.rs:57-105`, `crates/tn-ckan-server/src/registry.rs:716-731`).
+
+Questions: [[Q147]] to [[Q153]], [[Q158]] to [[Q162]]
+
+## Logical components and dependencies
+
+```mermaid
+flowchart TD
+  subgraph bins["Binaries in servers"]
+    B1["tn-opendata-mcp and four single-portal CKAN binaries"]
+    B2["tn-ins-mcp"]
+    B3["tn-interieur-mcp"]
+    B4["tn-environnement-mcp"]
+  end
+  CKS["tn-ckan-server"]
+  CKC["tn-ckan-client"]
+  INS["tn-ins-client"]
+  HTC["tn-html-crawl"]
+  TAB["tn-tabular"]
+  HTTP["tn-http"]
+  CACHE["tn-cache"]
+  REM["tn-mcp-remote"]
+  COM["tn-mcp-common"]
+  SEC["tn-mcp-security"]
+  OBS["tn-observability"]
+  B1 --> CKS
+  B2 --> INS
+  B3 --> HTC
+  B4 --> HTC
+  CKS --> CKC
+  CKS --> TAB
+  HTC --> TAB
+  CKS --> HTTP
+  CKC --> HTTP
+  INS --> HTTP
+  HTC --> HTTP
+  CKS --> CACHE
+  INS --> CACHE
+  HTC --> CACHE
+  CKS --> REM
+  INS --> REM
+  HTC --> REM
+  B2 --> REM
+  B3 --> REM
+  B4 --> REM
+  CKS --> COM
+  INS --> COM
+  HTC --> COM
+  HTTP -.->|"mcp feature"| COM
+  COM --> SEC
+  COM --> OBS
+  HTTP --> OBS
+  CACHE --> OBS
+  CACHE --> SEC
+```
+
+Legend: an arrow points from a crate to a crate it depends on. Dotted means an optional cargo feature. The four non-CKAN binaries also depend on `tn-mcp-remote` directly, as drawn. Edges were read from the crate manifests (`crates/*/Cargo.toml`, `servers/*/Cargo.toml`); `tn-mcp-remote` does not depend on `tn-mcp-common`. Questions: [[Q009]] to [[Q013]], [[Q096]] to [[Q102]]
+
+Observations on the shape (code-verified): the dependency direction is leaf-ward (`tn-observability` has no workspace dependencies, `crates/tn-observability/src/lib.rs:30-35`); the three server-bearing libraries (`tn-ckan-server`, `tn-ins-client`, `tn-html-crawl`) each implement `ServerHandler` by hand with the same five overridden methods (`list_tools`, `get_tool`, `discover`, `get_info`, `call_tool`) and all route calls through `tn_mcp_common::dispatch` (`crates/tn-ckan-server/src/server.rs:1689-1757`, `crates/tn-ins-client/src/server.rs:1359-1423`, `crates/tn-html-crawl/src/interieur_server.rs:1507-1587`, `crates/tn-html-crawl/src/environnement_server.rs:684-755`). The Interior binary links the spreadsheet and PDF parsers through `tn-tabular` even though only the Environment half reads workbooks (prior audit item CODE-27).
+
+## How a request is handled
+
+```mermaid
+sequenceDiagram
+  participant Cl as MCP client
+  participant Ed as Remote edge
+  participant Rt as rmcp service
+  participant Dp as dispatch
+  participant Tl as Tool handler
+  participant Ht as tn-http
+  participant Pt as Portal
+  Cl->>Ed: POST /mcp with bearer token, HTTP mode only
+  Ed->>Ed: check Host and Origin, token, global rate limit
+  Ed->>Rt: forward body, size capped and timed
+  Cl->>Rt: tools/call over stdio, no edge
+  Rt->>Dp: call_tool name and arguments
+  Dp->>Dp: refuse undeclared arguments, clamp or refuse out of range numbers
+  Dp->>Tl: run under 600 s deadline, cancellation and panic guard
+  Tl->>Tl: validate identifiers, resolve portal, check cache
+  Tl->>Ht: GET or POST, allowlist, rate limit, retry
+  Ht->>Pt: HTTP request
+  Pt-->>Ht: bytes, capped at 32 MiB
+  Ht-->>Tl: body
+  Tl->>Tl: parse off the async workers, sanitise strings, build envelope with caveats
+  Tl-->>Dp: structured result or ToolFailure
+  Dp->>Dp: refuse any result over 1 MiB
+  Dp-->>Rt: CallToolResult
+  Rt-->>Cl: result, isError true for failures
+```
+
+Legend: dotted-head arrows are returns. In stdio mode the edge steps do not occur. Questions: [[Q014]] to [[Q020]], [[Q074]] to [[Q086]], [[Q087]] to [[Q089]], [[Q140]] to [[Q146]]
+
+Entry. Over stdio, `tn_mcp_remote::run` serves the handler on standard input and output (`crates/tn-mcp-remote/src/runtime.rs:184-192`). Over HTTP it serves rmcp's `StreamableHttpService` in stateless mode: sessions off (`legacy_session_mode = false`) and plain JSON responses (`json_response = true`) at the single path `/mcp` (`crates/tn-mcp-remote/src/serve.rs:189-210`; code-verified). Any other path returns 404 except `/healthz` and `/readyz` (`crates/tn-mcp-remote/src/serve.rs:88-92`, `:405-453`). Streamable HTTP over server-sent events and the older HTTP+SSE transport are not implemented (documented in `docs/01-program/TRANSPORTS.md:33-37`; consistent with only the `transport-io` and `transport-streamable-http-server` rmcp features being enabled, `crates/tn-mcp-remote/Cargo.toml:26-30`).
+
+Protocol revisions. Every server pins protocol revision `2026-07-28` as preferred, a revision the code treats as having no `initialize` handshake and probes with `server/discover` (`crates/tn-mcp-common/src/identity.rs:96-135`; test-verified by `every_server_pins_the_same_protocol_version` in `tests/conformance/tests/protocol.rs`). Clients at `2024-11-05`, `2025-03-26`, `2025-06-18` and `2025-11-25` are answered at their own revision (test-verified, `tests/conformance/tests/client_simulation.rs`). The only declared capability is `tools`, with no `listChanged` (code-verified, `crates/tn-mcp-common/src/identity.rs:96`; test `only_the_tools_capability_is_declared`). Unadvertised methods such as `resources/list` and `prompts/list` are answered with JSON-RPC method-not-found (test-verified, `tests/conformance/tests/client_simulation.rs`, attributed by the test comment to rmcp behaviour).
+
+Authentication and authorisation. They happen in exactly one place, the remote edge, and only in HTTP mode: `Authenticator::check` compares the `Authorization` bearer value against the configured token list in constant time across tokens; a failure returns 401 with `WWW-Authenticate: Bearer realm="mcp"` and logs the reason server-side only; then a single global token bucket is consulted, returning 429 with `Retry-After` (`crates/tn-mcp-remote/src/serve.rs:455-482`, `crates/tn-mcp-remote/src/auth.rs:176-214`; test-verified by `crates/tn-mcp-remote/tests/edge.rs`). An explicit unauthenticated "public" mode exists behind two agreeing environment variables (`crates/tn-mcp-remote/src/config.rs:138-144`, `:418-445`). They do not happen anywhere else: no tool checks who is calling, no tool differs by caller, and the token carries no identity, scope, audience or expiry. Over stdio there is no authentication at all.
+
+Argument validation. Three layers (code-verified). First, the JSON schema generated for each tool declares the accepted arguments; `dispatch` refuses an argument the tool does not declare, naming it, and enforces numeric bounds: an integer property that has both a maximum and a default (a "count") is clamped into range and a `partial_coverage` caveat records the clamp; any other out-of-range number is refused (`crates/tn-mcp-common/src/instrument.rs:196-215`, `:486-551`; test-verified in `tests/conformance/tests/instrumentation.rs`, for example the `limit=9999` clamp case). A clamp note is attached only when the result is envelope-shaped; for `fetch` results a clamped number is applied silently (`crates/tn-mcp-common/src/instrument.rs:558-575`). Second, handlers validate identifiers before any network use: CKAN names and UUIDs through `tn-mcp-security` validators, Interior slugs against `[a-z0-9-]+`, INS years against four digits (`crates/tn-mcp-security/src/validate.rs:152-207`, `crates/tn-html-crawl/src/interieur_server.rs:1178-1195`, `crates/tn-ins-client/src/server.rs:1452-1464`). Third, filter maps accept only scalar values and refuse null (`crates/tn-mcp-common/src/filters.rs:29-90`). Free-text query, sort and field arguments to CKAN are forwarded as given, and CKAN's own validation applies (`crates/tn-ckan-server/src/catalog.rs:245-251`).
+
+Tool execution. The call runs under a ten-minute deadline (`TOOL_DEADLINE`, `crates/tn-mcp-common/src/instrument.rs:139`), raced against the client's cancellation token, with panics caught and reported as an internal protocol error (`crates/tn-mcp-common/src/instrument.rs:254-266`, `:659-679`). If the request carried a progress token, a progress notification is sent every five seconds (`crates/tn-mcp-common/src/progress.rs:42-46`; test-verified by `a_long_call_reports_progress_before_its_result`). Handlers fetch through `tn-http`, parse on a blocking pool behind two process-wide slots with 30 s to obtain a slot and 30 s to run (`crates/tn-mcp-common/src/blocking.rs:47-53`), sanitise every portal string, and assemble a `ResultEnvelope`.
+
+Response construction and bounds. Successful structured tools return `ResultEnvelope<T>` with `data`, `source` (portal, optional URL, `retrieved_at`), `caveats` and a `warnings` copy as sentences (`crates/tn-mcp-common/src/envelope.rs:302-440`). Output is bounded by per-tool windows (for example catalogue search 10 default and 50 maximum, table rows 50 and 500, PDF pages 10 and 50), by sanitiser budgets (1 MiB, 1,000 rows, 4,000 characters per text), and finally by a hard check in `dispatch` that refuses any result whose serialised size, counted over the whole result including the text mirror of structured content, exceeds 1 MiB; an oversize result is refused, never cut (`crates/tn-mcp-common/src/instrument.rs:688-738`, `:756-786`; test-verified in `tests/conformance/tests/instrumentation.rs`). Failures are tool results with `isError: true` and a JSON body of error kind, message, retryability and optional suggestion; protocol errors are reserved for an unknown tool and internal faults (`crates/tn-mcp-common/src/error.rs:106-108`, `:240-281`).
+
+## How sources are acquired
+
+Nothing is ingested ahead of a request. The code contains no dataset crawl, no scheduled synchronisation and no local store of portal records (verified absences below). The only work done before the first tool call is, for the CKAN family, one capability probe per portal started at process start (`crates/tn-ckan-server/src/registry.rs:732-738`); the server answers `tools/list` before any portal answers (test-verified by `servers/tn-opendata-mcp/tests/first_response.rs`, which runs the real binary behind a proxy that never answers). Everything else is fetched on demand and held, if at all, in a bounded cache.
+
+```mermaid
+flowchart LR
+  subgraph boot["At process start"]
+    ST["status_show probe per CKAN portal"]
+    DB["capability drift baseline file"]
+  end
+  subgraph call["During a tool call"]
+    CK["cache lookup by key"]
+    FE["fetch through tn-http"]
+    PA["parse: JSON, XML, HTML, XLSX, CSV, PDF"]
+    SA["sanitise strings, label caveats"]
+    EN["envelope, window, size check"]
+  end
+  PO["Portal"]
+  ST --> PO
+  ST --> DB
+  CK -->|"hit within TTL"| EN
+  CK -->|"miss or stale"| FE
+  FE --> PO
+  FE --> PA
+  PA -->|"complete values only"| CK
+  PA --> SA
+  SA --> EN
+```
+
+Legend: the cache stores only complete parsed values; a failed refresh serves the previous value if it is inside the stale grace period. Metadata, DataStore rows and INS observations are not cached in the code paths read (see per-family notes). Questions: [[Q021]] to [[Q032]], [[Q206]] to [[Q218]]
+
+CKAN portals (national catalogue, agriculture, transport, culture).
+- Discovery: portals are compiled-in constants with dated counts and coverage (`crates/tn-ckan-server/src/profile.rs:205-270`); no portal URL can be configured at run time. At start each portal is probed with `status_show`, which yields a `Capabilities` record (DataStore installed, DCAT bulk, scheming, fluent and others) held for the life of the connection (`crates/tn-ckan-client/src/client.rs:112-117`). A portal that does not answer is rechecked on a jittered 60 s timer once its last check is older than five minutes, or when a call needs it (`crates/tn-ckan-server/src/registry.rs:74-118`, `:376-387`, `:522-539`).
+- Fetch: `package_search`, `package_show`, `resource_show`, `datastore_search` through `tn-http`; `datastore_search_sql` is deliberately not offered (`crates/tn-ckan-client/src/lib.rs`, documented in `docs/04-ops-reference/ENDPOINT-REFERENCE.md`). For files, `read_tabular_resource` takes the file URL from portal metadata, checks the format hint before downloading, and downloads through a per-host client created only after the allowlist check (`crates/tn-ckan-server/src/rows.rs:387-431`, `:912-942`).
+- Parse and normalise: CKAN JSON is deserialised into models that keep unknown fields; strings are cleaned, not translated; spreadsheets are parsed into typed tables by `tn-tabular` with column types inferred from data (`crates/tn-ckan-client/src/models.rs`, `crates/tn-tabular/src/table.rs:217-272`). A few families add pinned knowledge: two compiled-in TOML resource maps for culture and transport coordinates (`crates/tn-ckan-server/src/resource_map.rs:36-38`, validated against live column lists at call time), a prefix rule for climate stations (`crates/tn-ckan-server/src/climate.rs:85-93`), and subject queries for agriculture discovery (`crates/tn-ckan-server/src/agri.rs:139-205`).
+- Hold: parsed spreadsheet tables in an in-memory cache keyed by resource id (and sheet), 24 h freshness plus 24 h stale grace, at most 64 entries and 256 MiB (`crates/tn-ckan-server/src/rows.rs:419-431`, `:1107-1112`; `crates/tn-cache/src/policy.rs:146-172`). Catalogue metadata and DataStore rows are not cached (documented in `docs/05-architecture/state-and-cache-policy.md`; no cache call was found in `catalog.rs`). PDFs are downloaded and parsed on every call with no cache (`crates/tn-ckan-server/src/rows.rs:710-794`).
+- Query: portal-side only. Filters, text query, sort and field projection are sent to CKAN; the server itself filters and sorts only inside a few typed tools (climate observations, places, taxi lines), on at most the rows it just fetched.
+- Refresh: time-based expiry in the cache, nothing else. Capabilities are read once per connection and not refreshed on a live client. Capability drift between runs is detected by comparing extension fingerprints with a baseline file and emitting a drift signal (`crates/tn-ckan-server/src/runtime.rs:143-202`, `crates/tn-observability/src/drift.rs:321-365`).
+- Cross-portal behaviour: the bundle binary can route to any of four portals, but there is no automatic fallback between portals. A failing portal produces an error that suggests another portal; several documents and module comments say "fall back" and the code only suggests (`crates/tn-ckan-server/src/registry.rs:1017-1040`; documented-only for fallback in `README.md` and `docs/01-program/ARCHITECTURE.md:84-85`, code not found to do it). The deep-research `search` tool queries every configured portal concurrently under a 20 s budget and silently omits portals that failed or timed out, returning an empty list rather than an error if all fail (`crates/tn-ckan-server/src/server.rs:1110-1203`, `:1499-1523`).
+
+INS statistics portal.
+- Discovery: a catalogue of cubes and dimensions from a `GetStructure` POST, cached 24 h plus 12 h grace, optionally persisted to disk when `TN_INS_CACHE_DIR` names a writable directory (`crates/tn-ins-client/src/server.rs:396-425`, `:1232-1247`; `crates/tn-cache/src/policy.rs:178-183`). Dimension element trees are fetched on demand and cached in memory under a 128 MiB budget.
+- Fetch: XML request bodies over POST to the portal's web service; the portal answers HTTP 200 even for failures, so each parser checks for its expected root (`crates/tn-ins-client/src/xml.rs:122-145`). DTD declarations are refused (error variant `DtdRefused`, `crates/tn-ins-client/src/error.rs`).
+- Parse and normalise: observations become `f64` values with a period (`YEARS:2000` becomes annual `2000`), coordinates keyed by dimension; the indicator's attribution (sources, unit, methodology, timestamp) is mandatory and a missing attribution fails the whole call (`crates/tn-ins-client/src/observations.rs:1131-1224`, `:1155-1168`). Observations themselves are not cached in the code read; every observation call issues portal requests.
+- Query: the server builds a selection of indicators, region and dimension filters, validates it against the cube's dimensions, and lets the portal compute. The server pages and sorts what comes back (`crates/tn-ins-client/src/server.rs:712-1080`).
+
+Interior ministry site.
+- Discovery: there is no API. The listing is crawled page by page (21 pages initially, hard cap 60 per locale) the first time any search needs it, then the index is cached 12 h plus 12 h grace (`crates/tn-html-crawl/src/interieur_server.rs:636-698`; `crates/tn-html-crawl/src/interieur.rs:143`; `crates/tn-cache/src/policy.rs:194-199`).
+- Fetch and parse: dataset pages are fetched on demand and the raw HTML is cached (24 h plus 24 h, 256 MiB); parsing uses CSS selectors on a blocking worker. Parsers fail loudly rather than return an empty result when a page's shape changes (`ShapeChanged`; zero listing rows is an error, `crates/tn-html-crawl/src/interieur.rs:472-479`).
+- Administrative divisions: `get_administrative_divisions` fetches four fixed datasets and joins governorates, delegations and imadas by folded governorate name; it reports disagreements between sources and any sources that were unavailable (`crates/tn-html-crawl/src/divisions.rs:288-515`, `crates/tn-html-crawl/src/interieur_server.rs:926-985`).
+
+Environment ministry workbooks.
+- Discovery: the open-data page is fetched, every `a[href]` with an `.xlsx` or `.xls` extension is harvested, and the harvest fails if fewer than seven workbooks are found (`crates/tn-html-crawl/src/environnement.rs:126-147`, `crates/tn-html-crawl/src/harvest.rs:102-152`). The list is cached 12 h plus 12 h.
+- Fetch, parse, hold, query: a workbook is downloaded on demand, parsed by `tn-tabular` into a table, cached by agency (and sheet) and windowed by `limit` and `offset` (`crates/tn-html-crawl/src/environnement_server.rs:326-386`). Selector mismatches emit a drift signal (`crates/tn-html-crawl/src/environnement_server.rs:618-639`); the Interior server does not.
+
+Parked sources. `registre.data.gov.tn` has host-level handling (allowlist entry, retry budget of eight attempts marked "unvalidated against the live host", `crates/tn-http/src/retry.rs:40-76`) and no server; industry and municipal portals have no code. Documents that describe them describe intent, not behaviour.
+
+Is anything stored ahead of a request? Only three things persist or run outside a call: the per-portal health state (in memory), the capability-drift baseline file, and, when configured, the INS catalogue cache directory. No portal records are copied. Per-key single-flight refresh runs in a detached task, so a cancelled caller does not cancel a cache refresh in progress (`crates/tn-cache/src/cache.rs:587-612`).

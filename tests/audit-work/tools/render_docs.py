@@ -647,6 +647,51 @@ def render_readme():
     p.append('\nThe full list, with dependencies and sequence, is in [github-roadmap.md](github-roadmap.md).')
     write(here, '\n'.join(p))
 
+def verification_section():
+    st = REVIEW.get('stats', {}) or {}
+    p = ['## Verification results', '', 'Counts are taken from the working records at the time the documents were generated.', '']
+    p.append(f"- **Code review.** {st.get('findings_CONFIRMED', 0)} findings confirmed, {st.get('findings_PLAUSIBLE', 0)} plausible, {st.get('findings_REFUTED', 0)} refuted and dropped, "
+             f"{st.get('findings_UNVERIFIED', 0)} left unverified; {st.get('findings_merged_as_duplicates', 0)} merged as duplicates; {st.get('findings_kept', 0)} reported in `code-review.md`. "
+             f"Technical debt: {st.get('debt_CONFIRMED', 0)} confirmed, {st.get('debt_PLAUSIBLE', 0)} plausible, {st.get('debt_REFUTED', 0)} refuted, {st.get('debt_UNVERIFIED', 0)} unverified; "
+             f"{st.get('debt_kept', 0)} reported in `tech-debt-register.md`.")
+    c = collections.Counter()
+    for f in sorted(glob.glob(os.path.join(A, 'answers', 'C*.verified.json'))):
+        try:
+            for v in json.load(open(f, encoding='utf-8')).get('verdicts', []): c[v.get('verdict')] += 1
+        except Exception: pass
+    p.append(f"- **Answers.** {len(RECORDS)} of {len(QIDS)} questions have a record; second readers upheld {c.get('UPHELD', 0)}, corrected {c.get('CORRECTED', 0)} and "
+             f"marked {c.get('NEEDS_HUMAN', 0)} as needing a person's judgement. A corrected record is published in its corrected form.")
+    c = collections.Counter()
+    for f in sorted(glob.glob(os.path.join(A, 'synth', 'verification', '*.json'))):
+        try:
+            for v in json.load(open(f, encoding='utf-8')).get('items', []): c[v.get('verdict')] += 1
+        except Exception: pass
+    if c: p.append(f"- **Synthesis documents.** Second readers upheld {c.get('UPHELD', 0)}, corrected {c.get('CORRECTED', 0)} and marked {c.get('NEEDS_HUMAN', 0)} as needing a person's judgement.")
+    c = collections.Counter()
+    for f in sorted(glob.glob(os.path.join(A, 'gh', 'issues', '_verified_*.json'))):
+        try:
+            for v in json.load(open(f, encoding='utf-8')).get('items', []): c[v.get('verdict')] += 1
+        except Exception: pass
+    pv = load_json('gh/plan_verification.json', None); vr = load_json('gh/verify_report.json', None)
+    if c or pv or vr:
+        t = f"- **Backlog.** Issue text: {c.get('UPHELD', 0)} upheld, {c.get('CORRECTED', 0)} corrected, {c.get('NEEDS_HUMAN', 0)} needing a person's judgement."
+        if pv: t += f" The grouping check changed {len(pv.get('changes', []))} planned issues."
+        if vr: t += f" The final pass re-read {len(vr.get('issues', {}))} issues and {len(vr.get('milestones', {}))} milestones from GitHub on {vr.get('checked_at', '')[:10]} and found {len(vr.get('problems', []))} problems."
+        p.append(t)
+    return '\n'.join(p)
+def external_sources_section():
+    seen = {}
+    for q in QIDS:
+        for x in (RECORDS.get(q) or {}).get('external_sources', []) or []:
+            k = re.sub(r'\s+', ' ', str(x)).strip()
+            if k: seen.setdefault(k, []).append(q)
+    if not seen: return '_No external source was recorded._'
+    out = []
+    for k in sorted(seen, key=str.lower):
+        t = re.sub(r'(?<![<(\[`])(https?://[^\s>)\]]+)', r'<\1>', k).replace('|', '/')
+        out.append(f'- {t} (cited by {", ".join(seen[k][:12])}{" and others" if len(seen[k]) > 12 else ""})')
+    return '\n'.join(out)
+
 # ---------------------------------------------------------------- pass-through documents
 def passthrough():
     for name in ('00-audit-method-and-scope.md', 'current-state-architecture.md', 'target-architecture.md'):
@@ -655,6 +700,11 @@ def passthrough():
         m = re.match(r'# (.*)\n', t)
         title = m.group(1) if m else name
         body = t[m.end():] if m else t
+        if name.startswith('00-'):
+            body = body.replace('<!-- VERIFICATION-RESULTS -->', verification_section())
+            body = body.replace('<!-- EXTERNAL-SOURCES -->', external_sources_section())
+            fc = read('synth/final-checks.md')
+            body = body.replace('<!-- FINAL-CHECKS -->', fc.strip() if fc else '')
         write(name, head(title) + resolve(body.strip(), name))
     idx = read('synth/adr/README.md')
     if idx is not None:
