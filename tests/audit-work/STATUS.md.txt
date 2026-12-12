@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-12 21:27 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-12 21:35 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -169,25 +169,28 @@ _Derived from the files on 2026-12-12 21:27 UTC by `tools/status.py`._
 
 | Answer file | State |
 |---|---|
-| C01.json | valid: OK: 8 records, 9 gaps; not verified |
-| C02.json | valid: OK: 12 records, 13 gaps; not verified |
+| C01.json | valid: OK: 8 records, 9 gaps; verification partial (4 of 8) |
+| C02.json | valid: OK: 12 records, 13 gaps; verification partial (1 of 12) |
 | C03.json | valid: OK: 12 records, 15 gaps; not verified |
 | C04a.json | valid: OK: 11 records, 16 gaps; not verified |
-| C05b.json | valid: OK: 10 records, 24 gaps; not verified |
+| C04b.json | valid: OK: 9 records, 11 gaps; not verified |
+| C05a.json | valid: OK: 9 records, 15 gaps; not verified |
+| C05b.json | valid: OK: 10 records, 25 gaps; verified |
 | C06.json | valid: OK: 14 records, 16 gaps; not verified |
 | C07.json | valid: OK: 13 records, 16 gaps; not verified |
 | C08.json | valid: OK: 9 records, 20 gaps; not verified |
-| C09.json | INVALID: records[6] (Q102).gaps[0]: gap_id must look like G-Q102-1; not verified |
-| C11a.json | valid: OK: 11 records, 10 gaps; not verified |
-| C11b.json | valid: OK: 11 records, 13 gaps; not verified |
+| C09.json | valid: OK: 7 records, 8 gaps; not verified |
+| C10.json | valid: OK: 9 records, 10 gaps; not verified |
+| C11a.json | valid: OK: 11 records, 10 gaps; verification partial (10 of 11) |
+| C11b.json | valid: OK: 11 records, 13 gaps; verified |
 | C11c.json | valid: OK: 13 records, 16 gaps; not verified |
 | C11d.json | valid: OK: 8 records, 12 gaps; not verified |
 | C11e.json | valid: OK: 9 records, 13 gaps; not verified |
 | C11f.json | valid: OK: 12 records, 15 gaps; not verified |
 | C12a.json | valid: OK: 12 records, 16 gaps; verified |
-| C12b.json | valid: OK: 12 records, 12 gaps; not verified |
-| C12c.json | valid: OK: 13 records, 22 gaps; not verified |
-| C12d.json | valid: OK: 13 records, 18 gaps; not verified |
+| C12b.json | valid: OK: 12 records, 14 gaps; verified |
+| C12c.json | valid: OK: 13 records, 22 gaps; verified |
+| C12d.json | valid: OK: 13 records, 19 gaps; verification partial (11 of 13) |
 | C12e.json | valid: OK: 15 records, 20 gaps; not verified |
 
 Synthesis files: 00-audit-method-and-scope.md, adr, answers_digest.md, category, current-state-architecture.md, current-state-architecture.verification.json, gaps.json, prior-audit-crosswalk.md, review_all.json, review_dedupe.json, review_digest.md, review_narrative.json, verification

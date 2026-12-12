@@ -111,7 +111,7 @@
     {
      "type": "absence",
      "ref": "grep -rniE \"deprecat\" crates servers --include=*.rs | grep -viE \"sse|ring|compatible|site-local|format controls\"",
-     "note": "No tool or schema deprecation marker in code (hits are about SSE, TLS provider and Unicode)."
+     "note": "No output after filtering out SSE, TLS-provider and Unicode hits: no tool or schema deprecation marker in code."
     },
     {
      "type": "doc",
@@ -184,7 +184,7 @@
     {
      "type": "absence",
      "ref": "grep -rniE 'canonical (model|schema)|unified (model|schema)|common schema' --include=*.rs crates servers",
-     "note": "No hits: no canonical cross-source schema exists."
+     "note": "No output: no canonical cross-source schema exists."
     },
     {
      "type": "absence",
@@ -414,12 +414,12 @@
     {
      "type": "absence",
      "ref": "grep -rniE \"dyn (Connector|Plugin|Source)|plugin|extension_point|wasm|libloading|dlopen\" crates servers --include=*.rs",
-     "note": "No plugin or dynamic-loading mechanism in code (hits, if any, concern MCP protocol extensions or lexical uses, none a connector API)."
+     "note": "Only hits are the internal `Connector` trait in crates/tn-ckan-server/src/registry.rs, a seam by which the portal registry opens a portal client (also used by test doubles); it is not exposed through any public surface and no dynamic loading exists."
     },
     {
      "type": "absence",
      "ref": "grep -rniE \"tenant|entitlement|quota\" crates servers --include=*.rs",
-     "note": "No customer, tenant or entitlement concept."
+     "note": "Hits are only the governor rate-limiter Quota in crates/tn-http/src/client.rs; no customer, tenant or entitlement concept."
     },
     {
      "type": "issue",
@@ -493,7 +493,7 @@
     {
      "type": "absence",
      "ref": "grep -rniE \"sandbox|seccomp|namespace|isolate\" crates servers --include=*.rs",
-     "note": "No extension isolation mechanism (hits concern parsing-worker isolation of untrusted files, not extensions)."
+     "note": "Hits are only comments in crates/tn-http/src/rate.rs about a sandboxed test container; no extension isolation mechanism exists."
     }
    ],
    "assessment": "Duplication and contract divergence among first-party crates are well guarded by tests; the same guards would not reach third-party code. Whether extensions run in-process (version-coupled to unstable internal APIs, same address space as sanitisers) or out-of-process (isolated by construction, governed by an external contract test) is the central choice and is blocked on the Q101 decision. Governance roles (who approves a new connector, who owns data contracts) are not defined.",
@@ -509,7 +509,7 @@
    "external_sources": [],
    "gaps": [
     {
-     "gap_id": "G-Q101-1",
+     "gap_id": "G-Q102-1",
      "type": "Decision",
      "priority": "P2",
      "owner_role": "Product Owner",

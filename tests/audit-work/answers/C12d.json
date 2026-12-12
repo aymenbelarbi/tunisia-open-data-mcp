@@ -107,7 +107,7 @@
     {
      "type": "absence",
      "ref": "grep -rniE 'benchmark|criterion|load test' --include=*.rs --include=Cargo.toml crates servers fuzz",
-     "note": "No benchmark: no measured cost or frequency to derive TTLs from."
+     "note": "Matches only unrelated comments (tn-http resolve.rs 'benchmarking' address range; 'exit criterion' comments); no benchmark harness, no criterion dependency, no benches/ directory: no measured cost or frequency to derive TTLs from."
     }
    ],
    "assessment": "The values are reasonable defaults and the stale-grace rule is explicit, but they are not evidence-derived (inference). Uniform 24 h for parsed files ignores that portal files may change daily; conditional revalidation would let a long TTL be safe. Whether a user wants a statistic up to 48 h old (24 h plus grace) is a product freshness question not recorded.",
@@ -274,11 +274,11 @@
   },
   {
    "question_id": "Q216",
-   "decision_status": "DECIDED",
+   "decision_status": "UNDECIDED",
    "implementation_status": "PARTIAL",
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "Decided: the cache policy and tn-cache documentation require per-key single-flight refresh (code comments and tests cite the thundering-herd rationale). Partial: single-flight covers only the seven get_or_refresh sites; fan-out tools and uncached CKAN calls have none. Tests passed in test_all.log.",
+   "status_rationale": "Undecided: no repository document states single-flight as a rule (grep of docs for single-flight/thundering herd/concurrent finds nothing in the cache policy or program docs); the behaviour exists because the prior audit's CODE-06 defect was fixed, and code comments are not a decision. Partial: single-flight covers only the seven get_or_refresh sites; fan-out tools and uncached CKAN calls have none. The mechanism is demonstrated by tests that passed in test_all.log.",
    "current_state": "tn-cache serialises refreshes per key with a gate; one caller's refresh runs in a detached tokio task that fills the cache, and queued callers are answered from it or share its failure (crates/tn-cache/src/cache.rs:540-640). Test-verified: concurrent_misses_collapse_into_one_upstream_refresh (8 callers, one upstream call), a_waiter_behind_an_abandoned_refresh_is_answered_by_it, concurrent_failures_collapse_into_one_upstream_attempt (all passed in the baseline run). Seven get_or_refresh call sites use it. Not covered: CKAN package_search, datastore_search, resource_show (no cache crate in tn-ckan-client), list_climate_stations (one request per station through join_all, climate.rs:538), agri schema inspection (agri.rs:427), taxi lines (taxi.rs:261), PDF reads, and INS observations. Distinct keys have distinct gates, so ten different large files are parsed concurrently up to the two parse slots.",
    "evidence": [
     {
@@ -310,10 +310,15 @@
      "type": "absence",
      "ref": "grep -rn 'get_or_refresh' crates servers --include=*.rs | grep -v 'tests\\|tn-cache'",
      "note": "Call sites only in rows.rs, interieur_server.rs, environnement_server.rs and ins-client server.rs; none in climate.rs, agri.rs, taxi.rs or tn-ckan-client."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"single.flight|thundering herd|one upstream refresh|collapse\" docs Claude.md CONTRIBUTING.md --include=*.md | grep -v \"07-reference/AUDIT\\|CHANGELOG\"",
+     "note": "Only an unrelated KNOWN-LIMITATIONS.md line about HttpError; no document states request coalescing or single-flight as a rule."
     }
    ],
    "assessment": "Single-flight is well built for what it covers. Gaps: uncached CKAN reads and fan-outs let identical concurrent requests multiply upstream load through the shared per-host bucket (5 rps, burst 10 for default hosts), and a failure is shared only with callers waiting during that flight (the next caller starts afresh).",
-   "target_recommendation": "PROPOSAL: route the derived fan-out results through get_or_refresh (short TTL) and consider a request-coalescing layer in tn-http for identical GETs in flight. Alternative: leave coalescing to the cache only. Trade-off: coalescing identical in-flight GETs needs care with per-call cancellation.",
+   "target_recommendation": "PROPOSAL: record in docs/05-architecture/state-and-cache-policy.md that every upstream read reached by concurrent identical calls goes through a per-key single-flight; route the derived fan-out results through get_or_refresh (short TTL) and consider a request-coalescing layer in tn-http for identical GETs in flight. Alternative: leave coalescing to the cache only. Trade-off: coalescing identical in-flight GETs needs care with per-call cancellation.",
    "decision_owner": "Technical Lead",
    "validation": "Counting fake-portal test with concurrent identical fan-out calls asserting one request set.",
    "related_questions": [
@@ -332,11 +337,20 @@
      "title": "Cache and single-flight the fan-out tools (climate stations, agri schemas, taxi lines)",
      "summary": "list_climate_stations, the agridata schema inspection and the taxi lines tool issue N uncached requests per call through unbounded join_all, outside the cache's single-flight; identical concurrent calls repeat the same upstream requests and queue on the shared per-host bucket.",
      "acceptance": "A loopback test with a counting fake portal and 10 concurrent identical calls shows the vocabulary/schema requests happen once; the fan-out has an explicit concurrency bound."
+    },
+    {
+     "gap_id": "G-Q216-2",
+     "type": "Documentation",
+     "priority": "P3",
+     "owner_role": "Technical Lead",
+     "title": "State the per-key single-flight rule in the cache policy",
+     "summary": "tn-cache's single-flight (one refresh per key, failure shared) exists only as code and code comments after the CODE-06 fix; no policy document makes it a rule for new cache sites or fan-out tools, so new upstream reads can bypass it unnoticed.",
+     "acceptance": "state-and-cache-policy.md has a section stating the single-flight rule and its scope; scripts/check-docs.sh passes."
     }
    ],
    "csv_summary": {
     "current_state_summary": "Per-key single-flight in tn-cache with detached refresh, test-verified; only seven sites use it; fan-out tools and uncached CKAN calls duplicate concurrent work.",
-    "assessment": "Strong where applied; identical concurrent fan-out calls multiply upstream requests on the shared bucket.",
+    "assessment": "Strong where applied but not a documented rule; identical concurrent fan-out calls multiply upstream requests on the shared bucket.",
     "target_recommendation": "Cache and coalesce fan-out and slow-changing derived results."
    }
   },
@@ -347,7 +361,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document decides which metrics, joins or aggregations to materialise; none are materialised. Choosing what to precompute is a product and stewardship call, though the cost side is code-verifiable.",
-   "current_state": "No precomputation or materialisation exists: nothing is ingested ahead of a request, there is no local store, and all aggregation (windowing, filtering, joins such as the administrative division assembly from crawled data) is done on demand per call. Only the parsed table of a source file and discovery indices are held, as cache entries with TTL, not as a derived or scheduled product. The only startup work is one capability probe per CKAN portal. The product has no analytics layer that computes metrics across datasets (no joins of INS series with other sources were found).",
+   "current_state": "No precomputation or materialisation exists: nothing is ingested ahead of a request, there is no local store, and all aggregation (windowing, filtering, joins such as the administrative division assembly from crawled data) is done on demand per call. Only the parsed table of a source file and discovery indices are held, as cache entries with TTL, not as a derived or scheduled product. The only background work is a capability check per CKAN portal at startup and a recheck timer for portals found down. The product has no analytics layer that computes metrics across datasets (no joins of INS series with other sources were found).",
    "evidence": [
     {
      "type": "absence",
@@ -357,7 +371,7 @@
     {
      "type": "code",
      "ref": "crates/tn-ckan-server/src/registry.rs:732-738",
-     "note": "Only boot-time work is a capability probe per portal."
+     "note": "Background work at startup is a capability check per portal (spawned) plus, when enabled, a recheck timer for portals that are down; neither computes or stores derived data."
     },
     {
      "type": "doc",
@@ -367,7 +381,7 @@
     {
      "type": "absence",
      "ref": "grep -rniE 'schedule|cron|interval\\(' crates/tn-cache/src crates/tn-ckan-server/src crates/tn-ins-client/src --include=*.rs",
-     "note": "No scheduled refresh or precompute job found outside health checks (inference from absence of matches)."
+     "note": "No output: no scheduled refresh or precompute job in these crates (the only timers elsewhere are the portal recheck, progress ticks and HTTP keep-alive)."
     }
    ],
    "assessment": "The stateless-core design favours on-demand computation, and the product mostly relays rows, so little derived data is requested. Which cross-source metrics users repeatedly ask for is not established (no usage data; metrics are in-process counters). Not established: whether any derived indicator is expensive enough to precompute.",
@@ -404,7 +418,7 @@
    "evidence_status": "INSUFFICIENT",
    "investigation_class": "CODE_VERIFIABLE",
    "status_rationale": "No threshold is stated anywhere; no measurements exist to derive one. Implementation of any cost model is absent. Evidence cannot establish the break-even point. Resolvable by measurement in code.",
-   "current_state": "No cost model or break-even analysis exists. The repository has no benchmark or load test (documented as a decision in docs/01-program/TESTING-STRATEGY.md:14-24: no deployment to size against). Individual measurements appear only in code comments (for example blocking.rs notes a 3.04 s sparse workbook parse and a 3.49 s 1.5 MB PDF parse in a release build, crates/tn-mcp-common/src/blocking.rs:5-9), and in-process metrics count tool latency buckets and cache hits and misses (crates/tn-observability/src/metrics.rs:31-137) without persistence. Query frequency and update rates of sources are not recorded. The documented break-even can only be stated generically: precompute pays when calls per refresh interval times on-demand cost exceeds precompute cost, which needs the three missing inputs.",
+   "current_state": "No cost model or break-even analysis exists. The repository has no benchmark or load test (documented as a decision in docs/01-program/TESTING-STRATEGY.md:14-24: no deployment to size against). Individual measurements appear only in code comments (blocking.rs notes a 3.04 s sparse workbook parse and a 3.49 s 1.5 MB PDF parse in a release build, crates/tn-mcp-common/src/blocking.rs:5-9; metrics.rs notes a cached answer under 10 ms, a healthy package_search around 250 ms and a 40 s INS dictionary download, crates/tn-observability/src/metrics.rs:24-31), and in-process metrics count tool latency buckets and cache hits and misses (crates/tn-observability/src/metrics.rs:31-137) without persistence. Query frequency and update rates of sources are not recorded. The documented break-even can only be stated generically: precompute pays when calls per refresh interval times on-demand cost exceeds precompute cost, which needs the three missing inputs.",
    "evidence": [
     {
      "type": "doc",
@@ -414,7 +428,12 @@
     {
      "type": "code",
      "ref": "crates/tn-mcp-common/src/blocking.rs:5-9",
-     "note": "Only recorded parse timings: 3.04 s sparse workbook, 3.49 s 1.5 MB PDF."
+     "note": "Code comment records two one-off parse timings: 3.04 s sparse workbook, 3.49 s 1.5 MB PDF (release build)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/metrics.rs:24-31",
+     "note": "Comment records anecdotal observations used to pick latency buckets: cached answer under 10 ms, healthy package_search in the 250 ms bucket, INS dictionary 40 s for 2.3 MB. Not a benchmark."
     },
     {
      "type": "code",
@@ -424,7 +443,7 @@
     {
      "type": "absence",
      "ref": "grep -rniE 'benchmark|criterion' --include=*.rs --include=Cargo.toml crates servers fuzz",
-     "note": "No benchmarks exist."
+     "note": "Matches only unrelated comments (resolve.rs 'benchmarking' address range, 'exit criterion'); no benchmark harness or criterion dependency exists."
     }
    ],
    "assessment": "Not established: any data to place the threshold. The two-slot parse limit and per-host 5 rps bucket suggest on-demand parsing of the same file repeatedly is already what the parsed cache removes, so most reuse value is captured. Inference, not measured.",
@@ -449,7 +468,7 @@
     }
    ],
    "csv_summary": {
-    "current_state_summary": "No cost model, benchmark or usage/update-rate data exists; only two recorded parse timings in a code comment and in-process counters.",
+    "current_state_summary": "No cost model, benchmark or usage/update-rate data exists; only anecdotal timings in code comments and in-process counters.",
     "assessment": "The break-even cannot be located; most reuse value is probably captured by the parsed-file cache (inference).",
     "target_recommendation": "Measure first, then apply a calls-per-interval times cost rule with owner-accepted staleness."
    }
@@ -576,7 +595,7 @@
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
    "status_rationale": "No decision states an admission policy beyond the mechanisms that exist. Partial: the parse semaphore, edge rate limit, connection cap and deadlines exist, but there is no queue discipline or in-flight call cap. Parse-slot behaviour is test-verified.",
-   "current_state": "Mechanisms: two process-wide parse permits with 30 s to obtain and 30 s to run; a parse that outlives its deadline keeps its slot until it stops, so abandoned parses cannot pile up beyond the slots (crates/tn-mcp-common/src/blocking.rs:47-53, :116-146; tests a_slow_parse_is_abandoned_at_the_deadline and an_abandoned_parse_keeps_its_slot_until_it_stops passed). Remote edge: one global governor limiter (default 10 rps, burst 20, crates/tn-mcp-remote/src/config.rs:246-251) returning 429, and a 512-connection semaphore that closes excess connections at accept (serve.rs:305-330). Per host outbound token buckets. No cap on concurrent tool calls, no queue, no per-tool concurrency limit. A zombie parse can hold both slots, making every parse for any portal wait and fail with retryable budget_exceeded (review finding X2-F05, code-checked in blocking.rs). Head-of-line blocking exists at the host bucket (waiters queue with no limit other than the 600 s deadline) and the per-key gate (all callers wait on one refresh without deadline). Failures are not remembered, so each retry re-downloads and re-parses an expensive failing file (cache.rs:566-600).",
+   "current_state": "Mechanisms: two process-wide parse permits with 30 s to obtain and 30 s to run; a parse that outlives its deadline keeps its slot until it stops, so abandoned parses cannot pile up beyond the slots (crates/tn-mcp-common/src/blocking.rs:47-53, :116-146; tests a_slow_parse_is_abandoned_at_the_deadline and an_abandoned_parse_keeps_its_slot_until_it_stops passed). Remote edge: one global governor limiter (default 10 rps, burst 20, crates/tn-mcp-remote/src/config.rs:246-254) returning 429, and a 512-connection semaphore that closes excess connections at accept (serve.rs:305-330). Per host outbound token buckets. No cap on concurrent tool calls, no queue, no per-tool concurrency limit. A zombie parse can hold both slots, making every parse for any portal wait and fail with retryable budget_exceeded (review finding X2-F05, code-checked in blocking.rs). Head-of-line blocking exists at the host bucket (waiters queue with no limit other than the 600 s deadline) and the per-key gate (all callers wait on one refresh without deadline). Failures are not remembered, so each retry re-downloads and re-parses an expensive failing file (cache.rs:566-600).",
    "evidence": [
     {
      "type": "code",
@@ -607,6 +626,11 @@
      "type": "code",
      "ref": "crates/tn-cache/src/cache.rs:566-600",
      "note": "Failure shared only within one flight; no negative cache."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/config.rs:246-254",
+     "note": "DEFAULT_RPS 10 and DEFAULT_BURST 20 for the global edge limiter."
     }
    ],
    "assessment": "Bounded memory and CPU for parse work are good; the gaps are queue depth (unbounded waiters on host bucket) and the chance that a pathological file starves parsing for all portals. A single global edge bucket means one client can exhaust it for others (also documented as drift in TESTING-STRATEGY). The bundled server shares the two slots across portals.",
@@ -650,11 +674,11 @@
   {
    "question_id": "Q222",
    "decision_status": "UNDECIDED",
-   "implementation_status": "NOT_IMPLEMENTED",
+   "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "No decision allocates capacity between interactive and long-running work, and the code shares one pool. Allocation is a product and technical trade-off; infrastructure sizing is out of scope.",
-   "current_state": "Capacity is not partitioned. All tools share the tokio multi-thread runtime (crates/tn-ckan-server/src/runtime.rs:116-124), the default blocking pool, the two parse permits and the per-host buckets. The only isolation is that parsing runs off the async workers, so heartbeats and cheap calls keep running during a parse (blocking.rs module comment). Long calls signal liveness through progress notifications every five seconds (crates/tn-mcp-common/src/progress.rs:42-46). One review finding (X2-F07) records that JSON bodies up to 32 MiB are deserialised on the async worker, an unmeasured stall risk. Downloaded bytes are held in memory before a parse slot is granted, so memory use by queued parses is not bounded by the slots (X2-F02; code at rows.rs:462-470 and blocking.rs:116 shows download precedes slot acquisition).",
+   "status_rationale": "No decision allocates capacity between interactive and long-running work. Implementation is PARTIAL rather than absent: parsing, the main long-running CPU work, is moved off the async workers and capped at two process-wide slots, which reserves the async workers for cheap calls and heartbeats; but the host buckets, memory for downloads and the runtime are shared with no reservation. Allocation is a product and technical trade-off; infrastructure sizing is out of scope.",
+   "current_state": "Capacity is not partitioned. All tools share the tokio multi-thread runtime (crates/tn-ckan-server/src/runtime.rs:116-124), the default blocking pool, the two parse permits and the per-host buckets. The only isolation is that parsing runs off the async workers, so heartbeats and cheap calls keep running during a parse (blocking.rs module comment). Long calls signal liveness through progress notifications every five seconds (crates/tn-mcp-common/src/progress.rs:42-46). JSON responses up to the 32 MiB default body limit are deserialised inside the async get_json on a runtime worker (crates/tn-http/src/client.rs:32, :304-306), an unmeasured stall risk. Downloaded bytes are held in memory before a parse slot is granted, so memory use by queued parses is not bounded by the slots (rows.rs:462-470 and blocking.rs:116 show the download precedes slot acquisition).",
    "evidence": [
     {
      "type": "code",
@@ -675,6 +699,11 @@
      "type": "code",
      "ref": "crates/tn-mcp-common/src/progress.rs:42-46",
      "note": "Progress heartbeat for long calls."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-http/src/client.rs:304-306",
+     "note": "get_json deserialises the whole body with serde_json::from_slice inside the async call, on a runtime worker; the default body cap is 32 MiB (client.rs:32)."
     }
    ],
    "assessment": "Interactive responsiveness under a parse burst is protected on the CPU side by moving parses to the blocking pool and capping them at two. Responsiveness under load on the host bucket and memory is not protected. Not measured.",
@@ -709,7 +738,7 @@
     }
    ],
    "csv_summary": {
-    "current_state_summary": "One shared runtime, parse slots and host buckets; parsing is off the async workers; no capacity split between interactive and heavy work; downloads precede slot acquisition.",
+    "current_state_summary": "One shared runtime and host buckets; parsing is off the async workers and capped at two slots; no other capacity split; downloads precede slot acquisition; large JSON decoded on workers.",
     "assessment": "CPU isolation for parsing exists; no reservation for interactive calls and memory is unbounded by slots.",
     "target_recommendation": "Reserve capacity for cheap calls and cap bytes in flight after classes are decided."
    }

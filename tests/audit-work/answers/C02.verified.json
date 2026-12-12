@@ -1,0 +1,11 @@
+{
+ "chunk": "C02",
+ "verdicts": [
+  {
+   "question_id": "Q009",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened ARCHITECTURE.md:20-95 (58-70 implementations table, 79-91 prohibitions), README.md:225-240 (binary table, 20/6/5/4 tool counts), server.rs:228-246 (PORTAL_TOOLS, 9 tools), golden tool-surface.txt (35 non-comment lines) and single-portal-surface.txt (53), COMPATIBILITY.md:406-424 ledger, 443 (309 schemas), 485-521 not-built rows. Re-ran the absence grep (no output) and a broader grep over docs/ (only the Handbook mentions granularity). Confirmed no source diff between audit commit and HEAD outside tests/audit-work."
+  }
+ ]
+}

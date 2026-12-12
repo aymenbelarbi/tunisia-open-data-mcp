@@ -135,7 +135,7 @@
      "note": "No MCP sampling or elicitation call in crates or servers (only unrelated comments mention 'sampling' of data): no server-side model call exists."
     }
    ],
-   "assessment": "Fact: boundaries are implicit in per-tool behaviour. Gap: there is no single rule saying where normalisation stops and enrichment starts, so each new tool re-decides it (the taxi tool refuses to split free text on dashes, README.md:878-880, while other tools infer types). Inference: the practical boundary today is 'tidy and compute only what is mechanically derivable from one portal response, never reconcile or interpret across sources'. Risk: without a written rule, a future tool could blend sources silently, which CONTRIBUTING.md:47-57 names as the failure to avoid.",
+   "assessment": "Fact: boundaries are implicit in per-tool behaviour. Gap: there is no single rule saying where normalisation stops and enrichment starts, so each new tool re-decides it (the taxi tool refuses to split free text on dashes, README.md:878-880, while other tools infer types). Inference: the practical boundary today is 'tidy and compute only what is mechanically derivable from one portal response, never reconcile or interpret across sources'. Risk: without a written rule, a future tool could blend or reshape sources silently and so return confidently wrong data, the failure mode CONTRIBUTING.md:47-57 says the project cares about most (that passage names partial crawls, empty scrapes, stale data and smoothed-over headers; it does not mention cross-source blending explicitly).",
    "target_recommendation": "PROPOSAL: adopt a five-level vocabulary (source, normalised, enriched, calculated, interpreted) in docs/01-program/, state that the server performs levels 1 to 4 only within a single source response and never level 5, and require each new tool to declare its level. Alternative: allow cross-source enrichment later behind explicit tools. Dependencies: Category 4 canonical-model and Category 5 lineage decisions.",
    "decision_owner": "Product Owner",
    "validation": "Decision record plus a conformance test or doc check that each tool in the golden surface is classified.",
@@ -171,8 +171,8 @@
    "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "Question-level examples and a 'cannot do' list exist, but no customer or workflow scope decision is recorded and the audience is an open owner decision (#68 item 28). Tool behaviour was verified in code; the intended customer set cannot be established.",
-   "current_state": "The README lists 24 example questions and the tool for each (for example museums near Sousse, population 2000 to 2014, collective-taxi lines in Sfax) and a short 'cannot do' table: scanned PDFs, arbitrary SQL, writing or uploading (`README.md:166-218`). Those are lookup-style questions asked through an AI assistant; they define workflows only implicitly. Contributor docs name the failure modes the product guards against: partial crawls shown as complete, zero scraper results shown as success, stale data shown as current (`CONTRIBUTING.md:47-57`). Specific excluded cases are documented per source, for example road-safety lookup 'not built' because the data is a decade-old archive (`docs/01-program/COMPATIBILITY.md` interior table; README.md:944) and taxi origin/destination 'cannot' be answered (`README.md:878-880`). No document names a customer, segment, persona or job-to-be-done (command below). The owner questions 'who is the primary reader? French first, then Arabic, then English?' (#68 item 28) and 'Is ChatGPT a v1 target?' (#68 item 20) are open. Not established: who actually uses the servers, since no release has been published (`README.md:38-40`) and no usage data exists.",
+   "status_rationale": "Question-level examples and a 'cannot do' list exist, but no customer or workflow scope decision is recorded and the audience is an open owner decision (#68 item 28). The documented exclusions that are mechanical (no writes, no SQL) are backed by passing conformance tests; the rest of the evidence is documentary, and the intended customer set cannot be established from the repository.",
+   "current_state": "The README lists 24 example questions and the tool for each (for example museums near Sousse, population 2000 to 2014, collective-taxi lines in Sfax) and a short 'cannot do' table: scanned PDFs, arbitrary SQL, writing or uploading (`README.md:166-218`). Those are lookup-style questions asked through an AI assistant; they define workflows only implicitly. Contributor docs name the failure modes the product guards against: partial crawls shown as complete, zero scraper results shown as success, stale data shown as current (`CONTRIBUTING.md:47-57`). Specific excluded cases are documented per source, for example road-safety lookup 'not built' because the data is a decade-old archive (`docs/01-program/COMPATIBILITY.md:521`; `README.md:944-947`) and taxi origin/destination 'cannot' be answered (`README.md:878-880`). No document names a customer, segment, persona or job-to-be-done (command below). The owner questions 'who is the primary reader? French first, then Arabic, then English?' (#68 item 28) and 'Is ChatGPT a v1 target?' (#68 item 20) are open. Not established: who actually uses the servers, since no release has been published (`README.md:38-40`) and no usage data exists.",
    "evidence": [
     {
      "type": "doc",
@@ -188,6 +188,16 @@
      "type": "doc",
      "ref": "README.md:878-880",
      "note": "Documented out-of-scope question for taxi lines."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:521",
+     "note": "Road-safety lookup recorded as 'not built': 41 matching datasets, newest year named 2015; exclusion justified by data age, guarded by decisions_live.rs."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal",
+     "note": "Passed in test_all.log (line 798): the documented 'writing, editing or uploading' exclusion holds in code."
     },
     {
      "type": "issue",
@@ -240,7 +250,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "The code separates shared platform crates from portal-specific tools, but no document says which capabilities are intended as differentiated products; the owner decisions on server packaging (#68 items 17, 18) are unresolved or only partly resolved.",
-   "current_state": "A platform/domain split exists structurally. Shared capabilities live in library crates and are identical across binaries: one result envelope, one error taxonomy, one dispatch, one transport entry point, one HTTP client, read-only everywhere (`docs/01-program/ARCHITECTURE.md:27-39`). Portal-specific behaviour is a value looked up by host or portal id (`docs/01-program/ARCHITECTURE.md:41-57`). General tools work on any CKAN portal (`search_tunisian_open_data`, `get_dataset_metadata`, `query_tabular_dataset`, `read_tabular_resource`; the README table marks them 'Any CKAN portal'); domain tools are tied to one portal or dataset family (climate, crops, water, cooperatives on agridata; culture and transport places; taxi lines; INS; interior administrative divisions; environment inventories) (`README.md:166-193`, `crates/tn-ckan-server/src/server.rs:236-246`). Single-portal binaries were kept and each lists only the tools its portal can serve, a decision recorded as done on 2026-12-11 (#68 item 17). Whether a single aggregated `tn-gov-data-mcp` becomes the default install is open (#68 item 18). Domain logic is kept free of the SDK: `agri.rs`, `climate.rs`, `places.rs` and `taxi.rs` contain no `rmcp` references (`docs/01-program/ARCHITECTURE.md:89-92`). No document labels any capability as a differentiated product, and no commercial positioning exists.",
+   "current_state": "A platform/domain split exists structurally. Shared capabilities live in library crates and are identical across binaries: one result envelope, one error taxonomy, one dispatch, one transport entry point, one HTTP client, read-only everywhere (`docs/01-program/ARCHITECTURE.md:27-39`). Portal-specific behaviour is a value looked up by host or portal id (`docs/01-program/ARCHITECTURE.md:41-57`). General tools work on any CKAN portal (`search_tunisian_open_data`, `get_dataset_metadata`, `query_tabular_dataset`, `read_tabular_resource`; the README table marks them 'Any CKAN portal'); domain tools are tied to one portal or dataset family (climate, crops, water, cooperatives on agridata; culture and transport places; taxi lines; INS; interior administrative divisions; environment inventories) (`README.md:166-193`, `crates/tn-ckan-server/src/server.rs:236-246`). Single-portal binaries were kept and each lists only the tools its portal can serve, an outcome noted in #68 item 17 on 2026-12-11 ('kept ... Drop them only if you decide to'), whose checkbox is still unticked, so it is an implemented default awaiting owner confirmation rather than a recorded owner decision. Whether a single aggregated `tn-gov-data-mcp` becomes the default install is open (#68 item 18). Domain logic is kept free of the SDK: `agri.rs`, `climate.rs`, `places.rs` and `taxi.rs` contain no `rmcp` references (`docs/01-program/ARCHITECTURE.md:89-92`; re-checked: `grep -c rmcp` returns 0 for each of the four files). No document labels any capability as a differentiated product, and no commercial positioning exists.",
    "evidence": [
     {
      "type": "doc",
@@ -265,12 +275,12 @@
     {
      "type": "issue",
      "ref": "#68",
-     "note": "Item 17 (single-portal binaries kept, ticked 2026-12-11) and item 18 (aggregated server as default, unticked)."
+     "note": "Item 17 (single-portal binaries kept and filtered, note dated 2026-12-11, checkbox still unticked) and item 18 (aggregated server as default, unticked)."
     },
     {
      "type": "absence",
      "ref": "grep -rniE \"differentiat|premium|flagship|moat\" README.md docs/00-index docs/01-program docs/02-server-specs Claude.md CONTRIBUTING.md",
-     "note": "Run at the audit commit: only two unrelated hits (README.md:479 and COMPATIBILITY.md:218 use the word flagship for an example prompt path); no document labels any capability as differentiated or premium."
+     "note": "Run at the audit commit: only two unrelated hits (README.md:479 links an example prompt set named flagship-path.md; COMPATIBILITY.md:218 calls stdio 'the flagship path'); no document labels any capability as differentiated or premium."
     }
    ],
    "assessment": "Fact: platform layer and domain tools are separable in the code. Gap: 'differentiated, domain-specific product' is not a category the repository uses, so the question's second half has no evidence. Inference: the candidates for differentiation are the tools with hard-won portal knowledge (administrative divisions with both delegation totals, climate station schema handling, INS attribution), which are also the most maintenance-heavy. Risk: expanding domain tools (M20, #82) without a platform-versus-product rule increases per-portal drift exposure.",

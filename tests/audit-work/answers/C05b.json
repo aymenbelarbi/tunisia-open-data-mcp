@@ -6,8 +6,8 @@
    "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "No document defines a date vocabulary (UNDECIDED). Some source dates are passed through but the seven concepts are not distinguished (PARTIAL). Traced in code and fixtures (CODE_VERIFIED). Choosing the vocabulary is a product/data-stewardship decision.",
-   "current_state": "The product is a live reader: it fetches from a portal at call time and keeps no copy of portal records, so there is no 'last synchronisation date' to distinguish (docs/05-architecture/state-and-cache-policy.md:14-20; no scheduler or ingestion in the code, see the absence grep). What exists is a handful of passed-through dates. (1) Every structured result carries `retrieved_at`, the fetch time in RFC 3339 UTC; a stale cache hit back-dates it (`crates/tn-mcp-common/src/envelope.rs:264-276`, `:385-406`; test `a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer` passed). (2) CKAN `metadata_created` and `metadata_modified` are exposed as `created` and `last_modified`; the client's own doc comment says the first is the record date, not the collection date, and the second is 'not a freshness signal' (`crates/tn-ckan-client/src/models.rs:123-132`, `crates/tn-ckan-server/src/server.rs:1656-1664`). (3) `temporal_startDate`, `temporal_endDate` and `temporal_frequency` are modelled and returned by `get_dataset_metadata` (`crates/tn-ckan-client/src/models.rs:170-183`, `server.rs:1666-1676`); search results carry only frequency and last_modified (`crates/tn-ckan-server/src/catalog.rs:196-209`). (4) INS indicators carry a portal timestamp that is rendered as 'updated ...' inside the attribution sentence and as `last_updated` on catalogue entries (`crates/tn-ins-client/src/elements.rs:65-77`, `server.rs:100-108`). (5) Interior returns a free-text temporal coverage scraped from the page icon (`crates/tn-html-crawl/src/interieur.rs:440-452`). The prior note that dates are not normalised (CKAN naive ISO text, Interior YYYY/MM/DD, INS period codes) is consistent with the code. No field is named or documented as publication date, effective date, reporting period or extraction date, and the Environment XLSX tools carry none.",
+   "status_rationale": "No document defines a date vocabulary across sources (UNDECIDED); the only recorded date decisions are narrow (Environment Last-Modified refused, COMPATIBILITY.md:478; the product's own figures dated, #68 item 27). Some source dates are passed through but the seven concepts are not distinguished (PARTIAL). Traced in code and fixtures (CODE_VERIFIED). Choosing the vocabulary is a product/data-stewardship decision.",
+   "current_state": "The product is a live reader: it fetches from a portal at call time and has no ingestion or synchronisation job; its only copies of portal data are bounded TTL caches (24 h for parsed files, 12 h for crawl indexes, plus grace) that are not a data store, so there is no 'last synchronisation date' to distinguish (docs/05-architecture/state-and-cache-policy.md:14-20; crates/tn-cache/src/policy.rs:141-198; no scheduler in the code, see the absence grep). What exists is a handful of passed-through dates. (1) Every structured result carries `retrieved_at`, the fetch time in RFC 3339 UTC; a stale cache hit back-dates it (`crates/tn-mcp-common/src/envelope.rs:264-276`, `:385-406`; test `a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer` passed). (2) CKAN `metadata_created` and `metadata_modified` are exposed as `created` and `last_modified`; the client's own doc comment says the first is the record date, not the collection date, and the second is 'not a freshness signal' (`crates/tn-ckan-client/src/models.rs:123-132`, `crates/tn-ckan-server/src/server.rs:1656-1664`). (3) `temporal_startDate`, `temporal_endDate` and `temporal_frequency` are modelled and returned by `get_dataset_metadata` (`crates/tn-ckan-client/src/models.rs:170-183`, `server.rs:1666-1676`); search results carry only frequency and last_modified (`crates/tn-ckan-server/src/catalog.rs:196-209`). (4) INS indicators carry a portal timestamp that is rendered as 'updated ...' inside the attribution sentence (`crates/tn-ins-client/src/elements.rs:65-77`); dimension summaries also carry a `last_updated` (`crates/tn-ins-client/src/server.rs:106-108`). (5) Interior returns a free-text temporal coverage scraped from the page icon (`crates/tn-html-crawl/src/interieur.rs:440-452`). The prior note that dates are not normalised (CKAN naive ISO text, Interior YYYY/MM/DD, INS period codes) is consistent with the code. No field is named or documented as publication date, effective date, reporting period or extraction date, and the Environment XLSX tools carry none, by a recorded decision: COMPATIBILITY.md refuses to expose the workbooks' HTTP Last-Modified because all seven share one deploy stamp, which a model would misread as a revision date (docs/01-program/COMPATIBILITY.md:478). Issue #68 item 27 records an owner decision that the product's own recorded figures and pinned maps carry their measurement/validation dates; that concerns the product's figures, not source dates.",
    "evidence": [
     {
      "type": "code",
@@ -37,7 +37,7 @@
     {
      "type": "code",
      "ref": "crates/tn-ins-client/src/elements.rs:65-77",
-     "note": "INS timestamp appears only as 'updated <ts>' text inside the attribution line."
+     "note": "The indicator element's TIMESTAMP is rendered only as 'updated <ts>' text inside the attribution line, when the portal states one."
     },
     {
      "type": "code",
@@ -52,7 +52,22 @@
     {
      "type": "doc",
      "ref": "docs/05-architecture/state-and-cache-policy.md:14-20",
-     "note": "States the servers are stateless; caches are bounded and not a data store."
+     "note": "States the MCP servers are stateless (no per-connection business state); section heading says the caches are the exception."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-cache/src/policy.rs:141-198",
+     "note": "Cache presets: parsed files 24 h + 24 h grace, INS catalogue 24 h + 12 h, crawl indexes 12 h + 12 h; INS observations never cached. Caches are bounded, not an ingestion store."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:478",
+     "note": "Recorded decision not to build getfilemetadata: the Environment workbooks' shared Last-Modified is a deploy stamp, not a revision date; a narrow, source-specific date decision."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Owner-decision item 27 (checked, 2026-12-11): tool output carries measurement dates for the server's own recorded figures and map_validated_at for pinned maps. A narrow decision about the product's own figures; it does not define source publication, period or modification dates."
     }
    ],
    "assessment": "Adequate for a stateless pass-through reader that does not claim to model time, but it does not answer the question: a model reading `last_modified` can mistake a metadata-edit date for a data date, which the code comments themselves warn against. Dates are strings in three formats with no time zone for CKAN, so ordering or comparison across sources is not reliable (inference). Only get_dataset_metadata exposes the period fields; row-returning tools do not carry the dataset's period. The concepts publication/effective/extraction are not separable at source in many portals, so some cannot be supplied at all; that limit should be stated rather than implied.",
@@ -92,7 +107,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document decides whether history is in scope (UNDECIDED); no snapshot, revision or validity mechanism exists (NOT_IMPLEMENTED), shown by absence searches and the stateless design (CODE_VERIFIED). Whether to add history is a product decision.",
-   "current_state": "The system keeps no historical store. The servers are stateless readers; caches are keyed values with a TTL and a stale grace period of at most hours, and a value older than ttl plus grace is discarded (`docs/05-architecture/state-and-cache-policy.md:72-98`). Each call returns whatever the portal serves at that moment. There is no field for a dataset revision, no CKAN activity or version fetch, no record of what an earlier call returned, no `as_of`, `valid_from` or `valid_to`, and the administrative-division join states there is no versioning or validity period for any unit (`crates/tn-html-crawl/src/divisions.rs`, summarised in the verified current-state description). INS series are returned oldest-first by period, so they carry the period of each value but not the vintage of the estimate (`crates/tn-ins-client/src/observations.rs:945-975` describes the series shape). The national decree on open data requires bodies to publish persistent URIs for each version of a dataset and change documentation (external, Arts. 22-23), but no code reads or exposes version URIs. Corrections and retroactive changes at the portal are therefore invisible: the caller sees only the current text.",
+   "current_state": "The system keeps no historical store. The servers are stateless readers; caches are keyed values with a TTL and a stale grace period of at most hours, and a value older than ttl plus grace is discarded (`docs/05-architecture/state-and-cache-policy.md:72-98`). Each call returns whatever the portal serves at that moment. There is no field for a dataset revision, no CKAN activity or version fetch, no record of what an earlier call returned, no `as_of`, `valid_from` or `valid_to`, and the administrative-division join has no validity-period or version field for any unit (a search of crates/tn-html-crawl/src for validity, version or boundary-change terms finds none). INS series are returned oldest-first by period, so they carry the period of each value but not the vintage of the estimate (`crates/tn-ins-client/src/server.rs:243-252`: queries select by year window; no vintage argument). The national decree on open data requires bodies to publish persistent URIs for each version of a dataset and change documentation (external, Arts. 22-23), but no code reads or exposes version URIs. Corrections and retroactive changes at the portal are therefore invisible: the caller sees only the current text.",
    "evidence": [
     {
      "type": "absence",
@@ -123,6 +138,11 @@
      "type": "external",
      "ref": "https://legislation-securite.tn",
      "note": "Decree 2021-3 Arts. 22-23 (Arabic text read, researcher's translation): persistent URIs for the latest and for each version of a dataset and change documentation with each version; interpretation requires legal review."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"valid(ity)? (period|from)|no version|as of|validated_at|redécoup|redistrict|boundar(y|ies) change\" crates/tn-html-crawl/src/divisions.rs crates/tn-html-crawl/src/*.rs",
+     "note": "No output: the division join carries no validity period or version for any unit."
     }
    ],
    "assessment": "For a live pass-through reader, absence of history is coherent, but it means the product cannot represent corrections, retroactive changes or relationships valid over time, and a user asking a time-sensitive question cannot tell whether a figure was revised. This is a limit to state in documentation, and a design question if the product ever stores data (e.g. snapshots for reproducibility). Inference: the decree's version-URI requirement could in some portals make older versions fetchable, but this has not been checked against a live portal from this environment (portals unreachable).",
@@ -176,8 +196,8 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-ins-client/src/observations.rs:945-975",
-     "note": "INS series are per-period values; period is queryable, vintage is not represented."
+     "ref": "crates/tn-ins-client/src/server.rs:243-252",
+     "note": "get_ins_observations takes from_year/to_year (the data's period); no argument selects a vintage or knowledge time."
     },
     {
      "type": "doc",
@@ -217,9 +237,9 @@
    "decision_status": "UNDECIDED",
    "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
-   "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "No document defines the freshness contract beyond cache staleness rules (UNDECIDED for the cadence and coverage contract); cache age and some cadence/period fields exist but not uniformly (PARTIAL); traced in code and a passing unit test (CODE_VERIFIED). Closing the gap is engineering once the date vocabulary of Q053 is decided.",
-   "current_state": "What a caller learns today: (1) `retrieved_at` on every structured result; a stale cache fallback back-dates it and adds a `Stale` caveat sentence (`crates/tn-mcp-common/src/envelope.rs:385-406`; test `a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer` passed). (2) A cache hit still inside its freshness window (up to 24 h for parsed files, 12 h for crawl indexes) is built as a fresh fetch, so `retrieved_at` shows the call time and no caveat marks the cached age; the verified current-state notes this and states that its effect on callers is unknown. (3) CKAN `temporal_frequency` is returned in search results and metadata, `temporal_startDate`/`temporal_endDate` only in metadata (`crates/tn-ckan-server/src/catalog.rs:196-209`, `crates/tn-ckan-server/src/server.rs:1666-1676`); `last_modified` is a metadata date and the client doc says it is not a freshness signal (`crates/tn-ckan-client/src/models.rs:123-132`). (4) INS: per-indicator 'updated' timestamp in attribution when the portal states one, and the age of the catalogue and dimension caches (`crates/tn-ins-client/src/elements.rs:65-77`, `crates/tn-ins-client/src/server.rs:908-934`). (5) Interior: free-text temporal coverage (`crates/tn-html-crawl/src/interieur.rs:440-452`); Environment: nothing. Row-returning CKAN tools do not echo the dataset's period or cadence. There is no comparison of declared cadence against the actual last update, so an overdue dataset is not flagged, and the ledger test for cache freshness is lexical not behavioural.",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document defines a freshness/cadence/coverage contract beyond cache staleness rules (UNDECIDED); cache age for stale hits and some cadence/period fields exist but not uniformly (PARTIAL); traced in code and a passing unit test that also shows a fresh cache hit is dated at answer time (CODE_VERIFIED). Resolution needs the Q053 date-vocabulary decision by the Data Steward before the engineering follow-up, so HUMAN_DECISION_REQUIRED.",
+   "current_state": "What a caller learns today: (1) `retrieved_at` on every structured result; a stale cache fallback back-dates it and adds a `Stale` caveat sentence (`crates/tn-mcp-common/src/envelope.rs:385-406`; test `a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer` passed). (2) A cache hit still inside its freshness window (24 h for parsed files and the INS catalogue, 12 h for crawl indexes; `crates/tn-cache/src/policy.rs:141-198`) maps to no stale age (`crates/tn-cache/src/entry.rs:46-51`) and is built as a fresh fetch, so `retrieved_at` shows the call time and no caveat marks the cached age; the same passing test asserts this equivalence. INS observations themselves are never cached, by MCP-03 (`policy.rs:185-187`). (3) CKAN `temporal_frequency` is returned in search results and metadata, `temporal_startDate`/`temporal_endDate` only in metadata (`crates/tn-ckan-server/src/catalog.rs:196-209`, `crates/tn-ckan-server/src/server.rs:1666-1676`); `last_modified` is a metadata date and the client doc says it is not a freshness signal (`crates/tn-ckan-client/src/models.rs:123-132`). (4) INS: per-indicator 'updated' timestamp in attribution when the portal states one, and the age of the catalogue and dimension caches (`crates/tn-ins-client/src/elements.rs:65-77`, `crates/tn-ins-client/src/server.rs:908-934`). (5) Interior: free-text temporal coverage (`crates/tn-html-crawl/src/interieur.rs:440-452`); Environment: nothing. Row-returning CKAN tools do not echo the dataset's period or cadence. There is no comparison of declared cadence against the actual last update, so an overdue dataset is not flagged.",
    "evidence": [
     {
      "type": "code",
@@ -229,7 +249,7 @@
     {
      "type": "test",
      "ref": "crates/tn-mcp-common/src/envelope.rs::a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer",
-     "note": "Passed: demonstrates stale back-dating only; it does not cover the fresh-cached case."
+     "note": "Passed (test_all.log): a stale hit is back-dated with a Stale caveat, and a fresh cache hit (stale_age None) gets retrieved_at equal to the answer time with no caveat, identical to a direct fetch."
     },
     {
      "type": "code",
@@ -249,7 +269,7 @@
     {
      "type": "code",
      "ref": "crates/tn-ins-client/src/server.rs:908-934",
-     "note": "INS attribution built from dimension elements; cache age feeds provenance."
+     "note": "INS attribution comes from cached dimension elements (the call also returns the cache age); attribution includes the portal TIMESTAMP when stated."
     },
     {
      "type": "code",
@@ -260,6 +280,21 @@
      "type": "absence",
      "ref": "grep -rniE 'overdue|expected_update|next_update|update_due|cadence' --include=*.rs crates servers",
      "note": "No output: no code compares declared update cadence with actual last update or flags an overdue dataset."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-cache/src/entry.rs:46-51",
+     "note": "Freshness::Fresh maps to stale_age None, so from_cache treats a fresh cache hit as a new fetch."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-cache/src/policy.rs:141-198",
+     "note": "Freshness windows: parsed files 24 h, INS catalogue 24 h, crawl indexes 12 h; INS observations never cached."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Owner-decision item 27 (checked, 2026-12-11): tool output carries measurement dates for the server's own recorded figures and map_validated_at for pinned maps. A narrow decision about the product's own figures; it does not define source publication, period or modification dates."
     }
    ],
    "assessment": "Partial and uneven. The honest case (stale fallback) is handled and tested; the common case of a cached-but-fresh answer shows the call time as retrieved_at, which overstates currency by up to the cache window (code-verified; impact on a model's reasoning is not testable offline). Cadence and period come only from portal metadata that may be missing or wrong, and are not on row results. The Environment source communicates nothing about period or cadence. No numbers about how often portals actually update exist in the repository.",
@@ -283,6 +318,15 @@
      "title": "Report cache age for fresh cache hits and expose period and update cadence on row-returning results",
      "summary": "A cache hit inside the freshness window is returned with retrieved_at equal to call time and no caveat (code-verified), overstating currency by up to 12-24 hours; row tools do not carry the dataset's covered period or declared cadence; nothing flags an overdue dataset.",
      "acceptance": "A test shows a second call served from cache reports the original fetch time or an age field; row-returning tool schemas include period and update-frequency fields with 'not stated' markers; an overdue-cadence caveat is covered by a unit test."
+    },
+    {
+     "gap_id": "G-Q056-2",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Data Steward",
+     "title": "Define and expose a date vocabulary that separates source-stated periods and dates from retrieval time",
+     "summary": "Dates are passed as the portal's strings. The envelope has only retrieved_at; CKAN metadata_created/metadata_modified are metadata-record dates (models.rs says they are not data dates), temporal_startDate/EndDate/frequency are passed on get_dataset_metadata only (search carries frequency and last_modified), Interior temporal coverage is free text and INS carries a TIMESTAMP only in the attribution sentence. There is no defined mapping to publication, collection, reporting period, effective, source modification, extraction and synchronisation dates and no statement of which the product does not have.",
+     "acceptance": "A decision record names the date concepts the product exposes and their field names, and states which cannot be provided per source; get_dataset_metadata, search and row tools expose them consistently (or omit with an explicit 'not stated'); a golden-schema conformance test covers it."
     }
    ],
    "csv_summary": {
@@ -297,7 +341,7 @@
    "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "EXTERNALLY_VERIFIABLE",
-   "status_rationale": "No repository document states the licence conditions per source or decides how they are handled beyond a README sentence (UNDECIDED); the CKAN licence string is returned only by one tool (PARTIAL); code and fixtures inspected (CODE_VERIFIED). The conditions are held by the publishers, so resolving them is external and needs legal review.",
+   "status_rationale": "No repository document states the licence conditions per source or decides how they are handled beyond a README sentence; the one authoritative rule (MCP-03 mandatory INS attribution) covers attribution for one source only (UNDECIDED overall). The CKAN licence string is returned only by one tool (PARTIAL); code and fixtures inspected (CODE_VERIFIED). The conditions are held by the publishers, so resolving them is external and needs legal review.",
    "current_state": "The repository states the terms of the data in three README lines: code is Apache-2.0 and the data 'belongs to the Tunisian government agencies ... under their own licences - most commonly Licence Ouverte / Open Licence' (`README.md:1337-1343`). Derived datasets: none are produced or stored; the product returns bounded, sanitised excerpts and a few computed answers (for example the administrative-division join and INS series reshaping), with no licence statement for them. What the recorded fixtures show per source: national catalogue and agridata search records carry the national open public data licence with a licence URL; the harvested national record carries the placeholder `other-open`; transport carries `other-at` ('Other (Attribution)'); openculture carries `other-open` ('Autre (Ouvert)') (`fixtures/ckan/data-gov-tn/package_search_rows1.json:1`, `fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json:10-11`, `fixtures/ckan/transport/package_search_rows1.json:1`, `fixtures/ckan/openculture/package_search_rows1.json:1`). Interior pages state CC BY 3.0 in the footer 'sauf mention contraire' (`crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html:913`); the Environment page footer says 'Tous droits reserves' (`fixtures/html/environnement_open_data.html:1241`); INS has a licence page on www.ins.tn that was not cited in the repository. In code, only `license_id`/`license_title` are modelled, merged into one string and returned only by `get_dataset_metadata` (`crates/tn-ckan-client/src/models.rs:133-139`, `crates/tn-ckan-server/src/server.rs:930-935`, `:1656-1658`); `license_url` and `isopen` are never read (absence grep). Search results, row tools and the INS, Interior and Environment servers return no licence. External terms (from the publishers' own texts): the national licence permits commercial and non-commercial reuse, redistribution and derived works, and requires producer name and date of last update with no implied endorsement (Arts. 2-4).",
    "evidence": [
     {
@@ -359,6 +403,11 @@
      "type": "external",
      "ref": "https://www.environnement.gov.tn/open-data",
      "note": "Page states no licence or terms; footer 'Tous droits reserves'."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/02-server-specs/MCP-03-ins-dataportal-3.md:105-106",
+     "note": "Spec 'Mandatory invariant': every INS data-bearing response must include source attribution. The only repository rule touching attribution; it covers INS attribution, not licence conditions."
     }
    ],
    "assessment": "Only one source family (national and agridata) shows an operative open licence in the fixtures, and the repository checked one sample record per portal, so the real distribution of licences is not established. Transport and openculture placeholders carry no text; Environment states all rights reserved; INS applicability is unverified. The README sentence is unsupported by any fixture (interpretation). Derived outputs are not addressed at all. Everything about what these terms permit for this product is for qualified legal review, not decided here.",
@@ -439,12 +488,12 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document decides how restrictions are represented or enforced (UNDECIDED); no restriction representation or enforcement code exists (NOT_IMPLEMENTED), verified by absence searches (CODE_VERIFIED). Paid capabilities are a commercial and legal decision.",
-   "current_state": "No source-specific usage restrictions are represented in code. Combining: the Interior division tool joins two Interior datasets and the INS tools reshape series; no rule checks that the combined sources have compatible terms. Transforming: results are sanitised, truncated and reshaped, and the INS attribution line is kept with each series by construction (`crates/tn-ins-client/src/observations.rs:945-975`; test `no_tool_can_emit_an_observation_without_attribution` passed), which is the only enforced provenance-rights rule in the codebase and it concerns source attribution, not licence conditions. Caching: parsed spreadsheets and crawl indexes are cached in memory (and the INS catalogue optionally on disk) without any licence check (`docs/05-architecture/state-and-cache-policy.md`). Exporting: no export tool exists and the repository's hard rule is read-only against portals (`CONTRIBUTING.md:28-40`). Paid capabilities: none exist; multi-tenant isolation is documented as 'not attempted' and OAuth is not implemented (`docs/01-program/TRANSPORTS.md:70-78`); there is no entitlement, quota or billing code (absence grep). The resource-host allowlist includes municipal and procurement hosts whose terms are unknown, and a tabular read fetches from them under the parent dataset's licence, which may not reflect the host's terms.",
+   "current_state": "No source-specific usage restrictions are represented in code. Combining: the Interior division tool joins two Interior datasets and the INS tools reshape series; no rule checks that the combined sources have compatible terms. Transforming: results are sanitised, truncated and reshaped, and the INS attribution line is kept with each series by construction (`crates/tn-ins-client/src/observations.rs:952-972`; test `no_tool_can_emit_an_observation_without_attribution` passed), which is the only enforced provenance-rights rule in the codebase and it concerns source attribution, not licence conditions. Caching: parsed spreadsheets and crawl indexes are cached in memory (and the INS catalogue optionally on disk) without any licence check (`crates/tn-cache/src/policy.rs:141-198`; INS catalogue on disk when TN_INS_CACHE_DIR is set). Exporting: no export tool exists and the repository's hard rule is read-only against portals (`CONTRIBUTING.md:28-40`). Paid capabilities: none exist; multi-tenant isolation is documented as 'not attempted' and OAuth is not implemented (`docs/01-program/TRANSPORTS.md:70-78`); there is no entitlement, quota or billing code (absence grep). The resource-host allowlist includes municipal and procurement hosts whose terms are unknown, and a tabular read fetches from them under the parent dataset's licence, which may not reflect the host's terms.",
    "evidence": [
     {
      "type": "absence",
      "ref": "grep -rniE 'paid|subscription|billing|tenant|entitlement|quota' --include=*.rs crates servers",
-     "note": "Only hits are the governor rate-limit Quota type in crates/tn-http/src/client.rs; no billing, tenant or entitlement code exists."
+     "note": "Hits are only unrelated: governor rate-limit Quota in tn-http client.rs and tn-mcp-remote serve.rs, 'paid' in the sense of request cost in comments, 'subscriptions' in an MCP-capabilities comment, and the 'multi-tenant' not-done note in tn-mcp-remote lib.rs. No billing, tenant or entitlement code exists."
     },
     {
      "type": "absence",
@@ -463,7 +512,7 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-ins-client/src/observations.rs:945-975",
+     "ref": "crates/tn-ins-client/src/observations.rs:952-972",
      "note": "Attribution is carried with each series by construction; this is source attribution only."
     },
     {
@@ -480,6 +529,11 @@
      "type": "issue",
      "ref": "#57",
      "note": "OAuth 2.1 (identity for hosted access) is an open item; it is a precondition for any entitlement or paid gating and records no licence-aware design."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Owner-decision item 19 (open): whether to run a public hosted endpoint, who operates and pays for it, is undecided; no decision about paid or commercial capabilities is recorded."
     }
    ],
    "assessment": "The product has no mechanism that could enforce a source restriction, and the absence is currently harmless because it is free, read-only and offers no paid tier. It becomes a risk the moment a paid or redistributed offering is considered: attribution duties, share-alike or database terms (to be established per source by counsel), and the all-rights-reserved Environment source would need to be handled before any commercial exposure. Inference: with a licence register (Q057) the minimal enforceable controls are a per-result notice and a block on sources in 'unreviewed' or 'blocked' status.",
@@ -632,7 +686,7 @@
    "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "DOCUMENTED_ONLY",
    "investigation_class": "EXTERNALLY_VERIFIABLE",
-   "status_rationale": "No repository decision identifies the governing instruments (UNDECIDED); no legal-compliance mechanism exists (NOT_IMPLEMENTED); the instrument list rests on external texts read by the research, with no code behaviour to verify, so evidence is documents only (DOCUMENTED_ONLY); the interpretation requires qualified legal review.",
+   "status_rationale": "No repository decision identifies the governing instruments (UNDECIDED); no legal-compliance mechanism exists (NOT_IMPLEMENTED, established by absence searches over docs). The instrument list itself rests only on external texts read by the research and needs counsel's interpretation, so the substantive answer is documentary (DOCUMENTED_ONLY); resolving it needs authoritative legal sources and qualified review (EXTERNALLY_VERIFIABLE).",
    "current_state": "The repository names no Tunisian law, decree, regulator or licence text: a search of the README, SECURITY.md, Claude.md, CONTRIBUTING.md and docs for decree, organic law, terms of use and similar finds no legal reference (absence grep). Instruments identified from external sources, listed as what the texts say, not as conclusions. (1) Government Decree no. 2021-3 of 6 January 2021 on open public data: Art. 11 requires each dataset to be published under an open public data licence that is irrevocable, allows commercial and non-commercial use and requires mention of producer and date; Arts. 3 and 10 put masking of personal data on the publishing body; Arts. 22-23 call for persistent version URIs (Arabic text read; wording is the researcher's translation). (2) National open public data licence (Arts. 2-8): reuse including redistribution and derived information, attribution of producer and last-update date, no implied endorsement, Tunisian law governs. (3) Organic Law 2016-22 on access to information: proactive publication of statistical and other information; exceptions for privacy, personal data and intellectual property; contains no reuse or commercial-use provisions in the copy read. (4) Organic Law 2004-63 on personal data protection and its authority INPDP (relevant to personal data in datasets; see Q148/Q248). (5) Law 99-32 of 1999 on the national statistical system: statistical secrecy, Art. 11 contribution decreed possible for some users, Art. 13 duty of private bodies exploiting statistical information to inform the Conseil National de la Statistique. (6) Law 94-36 on literary and artistic property (copyright). (7) INS 'Conditions d'utilisation' licence, CC BY 3.0 on Interior, 'Tous droits reserves' on the Environment page, and CKAN placeholder licences on transport/openculture. (8) data.gov.tn general terms (producers responsible for content; terms may change without notice). Convention 108/108+ is cited by the decree. Open interpretive questions are listed in the assessment.",
    "evidence": [
     {
@@ -669,6 +723,11 @@
      "type": "external",
      "ref": "https://www.environnement.gov.tn/open-data",
      "note": "No licence; footer 'Tous droits reserves'."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rnIiE 'décret|decret|loi organique|INPDP|2004-63|2016-22|2021-3|droit tunisien|tunisian law' --include=*.md .",
+     "note": "Broader search over every Markdown file: one incidental hit (COMPATIBILITY.md:445, 'the term Tunisian law uses' for an agricultural cooperative name); no legal instrument is named or analysed anywhere."
     }
    ],
    "assessment": "The list is the best available from public texts but is not a legal opinion: the decree text was read in Arabic only, the JORT publication references were not opened, Law 99-32 amendments are unverified, and whether each instrument reaches every source (for example Environment and Interior ministry pages that are not open-data portals) is not established. Interpretive questions for qualified counsel: (a) is an intermediary software operator a reuser under the national licence and what attribution output satisfies Art. 4 for row-level tool outputs; (b) may data under the national licence be combined with CC BY 3.0, INS terms or all-rights-reserved material and under what notice; (c) does Law 94-36 or any database right apply to extraction of rows; (d) does Law 99-32 Art. 13 or a decree under Art. 11 affect redistribution of INS-derived indicators; (e) what duties arise for personal data that publishers nevertheless left in datasets (Law 2004-63); (f) does decree 2021-3 apply to all sources; (g) is the README statement accurate; (h) what disclaimer should accompany the software. Compatibility claims inside the licences (CC-BY, OGL, ODC-BY) are the publishers' own and are untested.",
@@ -742,7 +801,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No decision exists on traceable restrictions through transformations (UNDECIDED); no mechanism carries restrictions beyond a free-text licence on one tool (NOT_IMPLEMENTED), verified by code and absence searches (CODE_VERIFIED); the representation is a design and legal decision.",
-   "current_state": "Traceability of terms through processing does not exist. The licence string is attached to one output type (`DatasetDetail.license`, `crates/tn-ckan-server/src/server.rs:1656-1658`) and is not copied into the rows returned by DataStore, tabular or PDF tools; the envelope's provenance names the portal, a redacted URL and the fetch time only (`crates/tn-mcp-common/src/envelope.rs:264-276`), so a returned row can be cited to its dataset page but not to its terms. For harvested datasets the national catalogue adds a caveat naming the original publisher host (test `a_harvested_copy_says_where_its_original_is` passed), which helps trace to the original but does not carry its licence, and the harvested record's licence is the placeholder `other-open` (`fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json:10-11`). INS series keep a per-indicator source attribution through reshaping (`crates/tn-ins-client/src/observations.rs:945-975`), but no licence and no 'derived indicator' marker; the administrative-division join and the governorate matching produce derived views with no statement of the underlying sources' terms. Caches hold values without terms; there are no exports. No concept of 'permitted' or 'prohibited' use exists in any type.",
+   "current_state": "Traceability of terms through processing does not exist. The licence string is attached to one output type (`DatasetDetail.license`, `crates/tn-ckan-server/src/server.rs:1656-1658`) and is not copied into the rows returned by DataStore, tabular or PDF tools; the envelope's provenance names the portal, a redacted URL and the fetch time only (`crates/tn-mcp-common/src/envelope.rs:264-276`), so a returned row can be cited to its dataset page but not to its terms. For harvested datasets the national catalogue adds a caveat naming the original publisher host (test `a_harvested_copy_says_where_its_original_is` passed), which helps trace to the original but does not carry its licence, and the harvested record's licence is the placeholder `other-open` (`fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json:10-11`). INS series keep a per-indicator source attribution through reshaping (`crates/tn-ins-client/src/observations.rs:952-972`), but no licence and no 'derived indicator' marker; the administrative-division join and the governorate matching produce derived views with no statement of the underlying sources' terms. Caches hold values without terms; there are no exports. No concept of 'permitted' or 'prohibited' use exists in any type.",
    "evidence": [
     {
      "type": "code",
@@ -766,7 +825,7 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-ins-client/src/observations.rs:945-975",
+     "ref": "crates/tn-ins-client/src/observations.rs:952-972",
      "note": "Attribution preserved through reshaping; no licence or derived marker."
     },
     {
@@ -778,6 +837,11 @@
      "type": "doc",
      "ref": "docs/05-architecture/state-and-cache-policy.md:14-20",
      "note": "Caches hold values keyed for performance; no metadata about terms."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/02-server-specs/MCP-03-ins-dataportal-3.md:105-106",
+     "note": "Mandatory INS attribution invariant: the only documented rule that something must travel with returned data; it is attribution, not terms."
     }
    ],
    "assessment": "A caller combining several tool results has no machine-readable way to trace which terms apply to the composite, and the repository's own derived views (divisions join, INS reshaping) are not labelled as derived. This is a design gap whose content depends on counsel's answers about combination and derivative rules (Q247); building propagation before those answers risks encoding wrong rules (inference).",
@@ -836,8 +900,8 @@
    "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "No document decides required languages for attribution and licence notices (UNDECIDED); INS attribution text and portal-supplied Arabic fields pass through but no licence notice is rendered in any language (PARTIAL); traced in code (CODE_VERIFIED). Which languages are required is a legal and product decision.",
-   "current_state": "No attribution or licence notice is authored by the product in any language: the product's own sentences (caveats, errors, server instructions) are English (`crates/tn-mcp-common/src/envelope.rs:115-135`), and the INS attribution line is built by the product in English around portal text: 'Source: ...; unit: ...; updated ...' with the fallback 'Source: not stated by the portal' (`crates/tn-ins-client/src/elements.rs:65-77`). Portal text is passed through in whatever language the portal supplied, sanitised but not translated or language-tagged; Arabic fields such as `title_ar` and `notes_ar` are flat siblings and are not guaranteed to be Arabic (the harvested fixture's `title_ar` equals the French title) (`crates/tn-ckan-client/src/models.rs:111-122`). The licence string, when returned, is the portal's title in the portal's language. Interior serves French and Arabic listings but the footer licence notice is not read (`crates/tn-html-crawl/fixtures/interieur-listing-ar-2026-12-11.html:914`; absence of licence code). External evidence: the national licence and INS terms were read in French; the Interior licence page has no Arabic version at the time of the research; whether an Arabic version of the national licence exists and which prevails was not established; decree 2021-3 Art. 16 calls for common metadata vocabulary in Arabic and French, English to be provided. No requirement for a language of attribution notices was found in the sources read (not established). Transformations and combinations: attribution is kept per INS series but no notice is composed in a chosen language.",
+   "status_rationale": "No document decides required languages for attribution and licence notices; the owner question on audience and languages is open (#68 item 28) (UNDECIDED); INS attribution text and portal-supplied Arabic fields pass through but no licence notice is rendered in any language (PARTIAL); traced in code and fixtures (CODE_VERIFIED). Which languages are required is a legal and product decision.",
+   "current_state": "No attribution or licence notice is authored by the product in any language: the product's own sentences (caveats, errors, server instructions) are English (`crates/tn-mcp-common/src/envelope.rs:115-135`), and the INS attribution line is built by the product in English around portal text: 'Source: ...; unit: ...; updated ...' with the fallback 'Source: not stated by the portal' (`crates/tn-ins-client/src/elements.rs:65-77`). Portal text is passed through in whatever language the portal supplied, sanitised but not translated or language-tagged; Arabic fields such as `title_ar` and `notes_ar` are flat siblings and are not guaranteed to be Arabic (the harvested fixture's `title_ar` equals the French title, `fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json:44-45`) (`crates/tn-ckan-client/src/models.rs:111-122`). The licence string, when returned, is the portal's title in the portal's language. Interior serves French and Arabic listings; even the Arabic-locale page gives its licence footer in French, and the footer is not read (`crates/tn-html-crawl/fixtures/interieur-listing-ar-2026-12-11.html:914`; absence of licence code). External evidence: the national licence and INS terms were read in French; the Interior licence page has no Arabic version at the time of the research; whether an Arabic version of the national licence exists and which prevails was not established; decree 2021-3 Art. 16 calls for common metadata vocabulary in Arabic and French, English to be provided. No requirement for a language of attribution notices was found in the sources read (not established). Transformations and combinations: attribution is kept per INS series but no notice is composed in a chosen language.",
    "evidence": [
     {
      "type": "code",
@@ -852,7 +916,7 @@
     {
      "type": "code",
      "ref": "crates/tn-ckan-client/src/models.rs:111-122",
-     "note": "title_ar and notes_ar are flat sibling fields not guaranteed to be Arabic."
+     "note": "title_ar and notes_ar are modelled as flat sibling fields documented as Arabic; nothing checks the language."
     },
     {
      "type": "code",
@@ -862,7 +926,7 @@
     {
      "type": "code",
      "ref": "crates/tn-html-crawl/fixtures/interieur-listing-ar-2026-12-11.html:914",
-     "note": "Arabic-locale Interior page carries the licence footer, which no code reads."
+     "note": "Arabic-locale Interior page carries the same CC BY 3.0 footer, written in French ('Sauf mention contraire'); no code reads it."
     },
     {
      "type": "absence",
@@ -878,6 +942,16 @@
      "type": "external",
      "ref": "https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf",
      "note": "National licence text read in French only; Arabic version and prevailing language not established."
+    },
+    {
+     "type": "code",
+     "ref": "fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json:44-45",
+     "note": "Harvested record's title_ar is identical to the French title, so the 'Arabic' field is not guaranteed to be Arabic."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Owner-decision item 28 (open): primary audience and languages (French, Arabic, English) and who reviews Arabic are undecided."
     }
    ],
    "assessment": "Arabic-language users receive English product sentences around portal text, and no licence notice in either language; whether a notice must be given in Arabic or French is not established from the sources read. A faithful approach is to carry the publisher's own notice text verbatim in the language the publisher gave, plus language-tagged fields, rather than machine-translate legal text (inference; translations of legal text are for counsel). Combined results would need a deterministic rule for which languages are shown.",

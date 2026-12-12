@@ -1,0 +1,83 @@
+{
+ "chunk": "C12c",
+ "verdicts": [
+  {
+   "question_id": "Q199",
+   "verdict": "CORRECTED",
+   "changes": "implementation_status NOT_APPLICABLE -> NOT_IMPLEMENTED: the comparative benchmark the question asks for is absent, not irrelevant; rationale rewritten. Gap ids renumbered unique.",
+   "checked": "Opened client.rs:340-403,515-553, ENDPOINT-REFERENCE.md:35-50, portal_characterisation.rs header; re-ran both absence greps plus a broader Cargo.toml grep for datafusion/polars/duckdb/sqlite/arrow (0 hits); confirmed no benches dirs."
+  },
+  {
+   "question_id": "Q200",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened client.rs:249-256,360-403,524-553; planner absence grep re-run (0 lines); NOT_APPLICABLE acceptable since no plans exist."
+  },
+  {
+   "question_id": "Q201",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened divisions.rs:288-300,505-515; re-ran aggregation grep (comment-only hits); benchmark grep re-run."
+  },
+  {
+   "question_id": "Q202",
+   "verdict": "UPHELD",
+   "changes": "none (DECIDED rests on ENDPOINT-REFERENCE.md rule excluding datastore_search_sql, which bounds pushdown)",
+   "checked": "Opened client.rs:372-403,524-553 (distinct anecdote present in doc comment), ENDPOINT-REFERENCE.md:41-43, rows.rs:387-470, ins server.rs:712-1080."
+  },
+  {
+   "question_id": "Q203",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened server.rs:1470-1523 (each_within/join_all/timeout), climate.rs:525-545, agri.rs:425-430, taxi.rs:258-264, blocking.rs:40-56."
+  },
+  {
+   "question_id": "Q204",
+   "verdict": "CORRECTED",
+   "changes": "The '64 entries' figure was uncited and the preset default is 256; reworded to say 64 applies at the national-catalogue site and added evidence rows.rs:1107-1111.",
+   "checked": "Opened policy.rs:140-185 and :26-78, state-and-cache-policy.md:98-120, rows.rs:1105-1111; re-ran invalidate grep (0 lines)."
+  },
+  {
+   "question_id": "Q205",
+   "verdict": "CORRECTED",
+   "changes": "Record claimed geographic handling was only bounds validation; find_places computes haversine distances and filters/sorts by radius over fetched rows. implementation_status NOT_APPLICABLE -> PARTIAL, current_state/assessment/csv summary corrected, evidence places.rs:223-235, :552-560 and passing test places::tests::the_distance_between_tunis_and_sousse_is_about_right added.",
+   "checked": "grep -rniE 'haversine|distance|radius|km' places.rs found the counter-example; opened places.rs:220-236,540-562,760-780; blocking.rs:40-56,125-136; KNOWN-LIMITATIONS.md:240-247; test found as ok in test_all.log line 252."
+  },
+  {
+   "question_id": "Q206",
+   "verdict": "CORRECTED",
+   "changes": "Four gaps shared gap_id G-Q206-1; renumbered to unique ids. Statuses upheld (TEST_VERIFIED scoped to cache/retry/search-budget mechanisms).",
+   "checked": "Opened client.rs:105-166,424-478, retry.rs:34-54,127-134 (jitter confirmed), rate.rs:189-191,236-252, cache.rs:535-640, state-and-cache-policy.md:98-120; confirmed all four tests 'ok' in test_all.log; first_response.rs exists."
+  },
+  {
+   "question_id": "Q207",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened client.rs:495-521, environnement_live.rs:46-63, interieur_server.rs:634-700; re-ran dcat_page grep (definition, doc, lib example only) and etag/if-none-match grep (0) plus broader header-constant grep (only LAST_MODIFIED in a live test)."
+  },
+  {
+   "question_id": "Q208",
+   "verdict": "CORRECTED",
+   "changes": "Added the missing absence evidence for the pool/keep-alive/HTTP2 tuning claim (grep returned 0 non-test lines).",
+   "checked": "Opened tls.rs:536-558, rows.rs:394-401,705-722,785-796,903-942; tests concurrent_misses_* and concurrent_failures_* ok in log; #93 open items confirm per-page re-reads."
+  },
+  {
+   "question_id": "Q209",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened server.rs:1150-1203 (missed portals only logged; empty results returned when none answer), registry.rs:70-120 (durations), :1015-1042 (suggestion only); both cited tests ok in test_all.log."
+  },
+  {
+   "question_id": "Q210",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened instrument.rs:136-139 (600 s), cache.rs:600-640 (stale only after failed refresh), state-and-cache-policy.md:72-94; #68 item 15 text confirmed in existing_issues_open.md."
+  },
+  {
+   "question_id": "Q211",
+   "verdict": "CORRECTED",
+   "changes": "Added open issue #66 (transport portal unreachable since 2026-10-12) as evidence and in current_state alongside #93.",
+   "checked": "Re-ran store grep (2 'misled' hits) and cron grep (2 'acronym' hits); opened MCP-03:140-143, cache.rs:300-338, state-and-cache-policy.md:105-109; checked #66 and #93 in existing_issues_open.md."
+  }
+ ]
+}

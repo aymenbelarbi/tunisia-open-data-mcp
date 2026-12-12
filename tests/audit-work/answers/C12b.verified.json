@@ -1,1 +1,77 @@
-{"chunk":"C12b","verdicts":[]}
+{
+ "chunk": "C12b",
+ "verdicts": [
+  {
+   "question_id": "Q187",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened catalog.rs:505-548 and 745-772, rows.rs:204-215/395-470 (resource_show at 211 and 398, get_or_refresh at 462), climate.rs:395-442 and 520-562 and the observations path, TESTING-STRATEGY.md:14-24; confirmed 20 #[tool] attributes in tn-ckan-server/src/server.rs; reran the benchmark absence grep (5 lines, none a benchmark) plus broader grep for bench/divan/iai in Cargo.toml (only fuzz 'bench = false') and ls of benches dirs (none)."
+  },
+  {
+   "question_id": "Q188",
+   "verdict": "CORRECTED",
+   "changes": "Added a broader absence check (list-valued argument fields) to back the single-id claim; corrected the each_within line note (SEARCH_BUDGET 1477, each_within 1499-1520).",
+   "checked": "Opened tn-ins-client/src/server.rs:206-216 and 740-762, server.rs:875-900 and 1128-1176 and 1477-1520, rows.rs:60-101, climate.rs:520-562; reran grep 'batch' (1 test-name hit) and grep for Vec<String> pub fields (only INS indicators and DataStore fields are list arguments)."
+  },
+  {
+   "question_id": "Q189",
+   "verdict": "CORRECTED",
+   "changes": "Rate-limiter evidence moved to client.rs:110-165 (the 5 rps/burst 10 default is at 110-115, not in 128-165) and noted per-host RateProfile values differ (catalog.data.gov.tn 10 rps); current_state qualified accordingly; each_within line note corrected.",
+   "checked": "Opened server.rs:1128-1176, 1477-1520 and the test at 2636-2690 (passed in test_all.log line 365); climate.rs:520-562; agri.rs:418-437; taxi.rs:235-272; places.rs:72-106; tn-http client.rs:106-165 and rate.rs:180-195; reran the query-engine absence grep (0)."
+  },
+  {
+   "question_id": "Q190",
+   "verdict": "CORRECTED",
+   "changes": "Assessment said N was bounded by constants including '20 lines'; the taxi fan-out is bounded by the number of line resources in one dataset (about twenty per code comment, one when a governorate is named), not a constant. Reworded with the actual bounds.",
+   "checked": "Opened climate.rs:395-442, 520-562 and 645-745 (ROWS_PER_STATION 2,000 at 104), agri.rs:97 and 418-437, taxi.rs:58-72 and 235-272, places.rs:72-106 and 476-562, interieur_server.rs:630-700 with MAX_LISTING_PAGES=60 (interieur.rs:143), rows.rs:217-240; counted get_or_refresh call sites (7 non-test); issue #93 open in existing_issues_index.md."
+  },
+  {
+   "question_id": "Q191",
+   "verdict": "CORRECTED",
+   "changes": "current_state claimed CKAN metadata/DataStore rows are 'explicitly not retained by decision'; the policy row actually says 'Not implemented ... none is built', so it is recorded absence, not a prohibition (INS observations are a requirement). Rationale clarified; DECIDED kept for the statelessness rule and cache-policy table.",
+   "checked": "Opened state-and-cache-policy.md:14-24, 98-112, 205-214; tn-cache cache.rs:540-560; policy.rs:146-183; rows.rs:398-470; test concurrent_misses_collapse_into_one_upstream_refresh present at tn-cache/tests/cache.rs:232 and passed (test_all.log line 68)."
+  },
+  {
+   "question_id": "Q192",
+   "verdict": "CORRECTED",
+   "changes": "Replaced weak evidence instrument.rs:139-140 (a 600 s deadline constant, not an output bound) with tn-mcp-security/src/budget.rs:24-34 (1 MiB / 1,000 rows / 4,000 chars) and fixed the current_state sentence that cited windows; added passed test rows.rs::a_non_queryable_resource_is_a_success_carrying_a_next_step. Statuses unchanged.",
+   "checked": "Opened catalog.rs:505-548 and 745-772, rows.rs:1-14, 318-365, 476-495, tn-ins-client server.rs:800-815 and 900-935, instrument.rs:135-142 and 700-712, budget.rs:24-34; test passed at test_all.log line 310."
+  },
+  {
+   "question_id": "Q193",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened tn-tabular table.rs:120-147, 181-206, 215-222; rows.rs:60-101 and 476-495; elements.rs:243-307; client.rs:608-652; repo-architecture.md:166-177; reran the database/index absence grep (2 'misled' comment hits) and benchmark grep."
+  },
+  {
+   "question_id": "Q194",
+   "verdict": "CORRECTED",
+   "changes": "Was NOT_APPLICABLE on decision, implementation and class with no gap. The question is not inapplicable: the in-process linear scans are where a missing index would show and nothing measures them. Changed to UNDECIDED / NOT_IMPLEMENTED / CODE_VERIFIED / CODE_VERIFIABLE, rewrote recommendation and validation as proposals, removed no_issue_reason, added the shared harness gap (same title as Q187/Q193 so it merges).",
+   "checked": "Opened places.rs:536-562, elements.rs:243-307, rows.rs:204-240; reran the store/index absence grep and grep for spatial/fst/bloom structures (none)."
+  },
+  {
+   "question_id": "Q195",
+   "verdict": "UPHELD",
+   "changes": "none (DECIDED refers to the documented no-SQL push-down boundary, which governs scan volume; no partitioning decision exists, as the record says).",
+   "checked": "Opened COMPATIBILITY.md:385-392, MCP-01-data-gov-tn.md:114-119, rows.rs:204-240, climate.rs:570-602 and 868-902, places.rs:72-106, governorates.rs:140-150."
+  },
+  {
+   "question_id": "Q196",
+   "verdict": "CORRECTED",
+   "changes": "Was NOT_APPLICABLE across the board, yet the record itself shows identifier mappings, a name-based join (divisions.rs assemble) and a linear by_key lookup exist, only unmeasured. Changed to UNDECIDED / NOT_IMPLEMENTED (measurement) / CODE_VERIFIED / CODE_VERIFIABLE, decision owner Technical Lead, rewrote recommendation/validation as proposals, removed no_issue_reason, added the shared harness gap.",
+   "checked": "Opened divisions.rs:285-295 and 505-516 (assemble), governorates.rs:140-150, elements.rs:243-251, tn-ins-client server.rs:918-934; reran record-linkage and query-engine absence greps (0 each)."
+  },
+  {
+   "question_id": "Q197",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened elements.rs:243-307, text.rs:136-160, places.rs:226-250 and 536-562, governorates.rs:140-150, climate.rs:570-602; reran store/index grep and grep -rniE 'rstar|kdtree|geo::|h3o|spatial index|bloom|fst::' (no hits)."
+  },
+  {
+   "question_id": "Q198",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Reran the cron/scheduler absence grep (2 'acronym' hits; registry.rs recheck_on_a_timer is a health recheck, not ingestion); opened rows.rs:420-470, blocking.rs PARSE_SLOTS, places.rs:226-250 and 476-562, climate.rs:395-442, elements.rs:243-307, state-and-cache-policy.md:14-24."
+  }
+ ]
+}

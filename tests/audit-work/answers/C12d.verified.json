@@ -1,0 +1,71 @@
+{
+ "chunk": "C12d",
+ "verdicts": [
+  {
+   "question_id": "Q212",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened state-and-cache-policy.md:89-117 and :207-218 (TTL table and 'what is not cached'); #68 item 22 in existing_issues_open.md (owner settlement deleting CKAN metadata presets); rows.rs:462-470, ins server.rs:1242-1270, climate.rs:536-539; grep -rn get_or_refresh confirms the six call sites; re-ran the sqlite|duckdb|materiali[sz]|precomput absence grep (no output)."
+  },
+  {
+   "question_id": "Q213",
+   "verdict": "CORRECTED",
+   "changes": "Benchmark absence note claimed nothing was found; the grep actually returns unrelated comment matches (resolve.rs 'benchmarking' IP range, 'exit criterion'); note rewritten to say so. Statuses kept: the TTL table is a stated policy (DECIDED) whose basis in freshness requirements remains an owner question (gap kept).",
+   "checked": "Opened policy.rs:140-200, state-and-cache-policy.md:89-117, MCP-03 spec:134-145; re-ran etag/if-none-match grep (no output) and the benchmark grep (unrelated matches); ls crates/*/benches (none)."
+  },
+  {
+   "question_id": "Q214",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened rows.rs:395-455 (resource_show precedes the cache, key built at 424-431), state-and-cache-policy.md:184-205 and :207-218, interieur_server.rs:725-735 (locale+slug key at 731); checked parsed_file_cache at rows.rs:1101-1112 (one in-memory cache per server)."
+  },
+  {
+   "question_id": "Q215",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened state-and-cache-policy.md:220-227, cache-refresh.md:75-82, cache.rs:272-279 and :509-640 (get_or_refresh/fall_back; refresh spawned, stale only after failure; caller abandoned at its own deadline), runtime.rs:143-202, environnement_server.rs:615-640 (drift signal + record_incomplete, no invalidate); re-ran grep for invalidate( outside tn-cache (no output) and a broader 'invalidate' grep (only comments)."
+  },
+  {
+   "question_id": "Q216",
+   "verdict": "CORRECTED",
+   "changes": "decision_status DECIDED -> UNDECIDED: no document states single-flight as a rule (only code comments and the prior audit's CODE-06 defect); added a docs absence grep and a P3 Documentation gap to record the rule; recommendation updated. Implementation/evidence statuses kept.",
+   "checked": "Confirmed the three cited tests exist in crates/tn-cache/tests/cache.rs (lines 232, 722, 789) and pass in logs/test_all.log (lines 54, 67, 68); opened cache.rs:509-640, climate.rs:530-542, agri.rs:425-429, taxi.rs:259-263, tn-http client.rs:111-115 (5 rps/burst 10); grepped docs for single-flight/herd/concurrent wording."
+  },
+  {
+   "question_id": "Q217",
+   "verdict": "CORRECTED",
+   "changes": "Minor accuracy fix: registry.rs evidence note and current_state said the only startup work is one probe per portal; the cited lines also spawn a recheck timer, so wording now says capability check plus recheck timer. Absence note clarified ('No output' as re-run). Statuses kept.",
+   "checked": "Opened registry.rs:700-740, state-and-cache-policy.md:14-32; re-ran the sqlite/duckdb/materialise grep (no output) and the schedule|cron|interval( grep (no output); broader tokio interval grep found only progress.rs ticks and serve.rs keep-alive."
+  },
+  {
+   "question_id": "Q218",
+   "verdict": "CORRECTED",
+   "changes": "blocking.rs note said these were the 'only' recorded timings; metrics.rs:24-31 also records anecdotal timings (cached <10 ms, package_search ~250 ms, INS dictionary 40 s) - added as evidence and to current_state. Benchmark absence note corrected (grep returns unrelated comment matches). Statuses kept (UNDECIDED / NOT_IMPLEMENTED / INSUFFICIENT).",
+   "checked": "Opened TESTING-STRATEGY.md:10-26, blocking.rs:1-12, metrics.rs:22-40 and :130-140; re-ran the benchmark grep."
+  },
+  {
+   "question_id": "Q219",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened instrument.rs:135-142 and :250-290 (600 s TOOL_DEADLINE, select on cancel/deadline/call), blocking.rs:40-56 and :110-120 (2 parse slots, 30 s), tn-http client.rs:420-436 (limiter before every attempt), server.rs:1470-1478 (SEARCH_BUDGET 20 s), rate.rs:242 (INS 2 rps), progress.rs:46 (5 s); re-ran the priority|workload|admission grep (only unrelated rate.rs prose)."
+  },
+  {
+   "question_id": "Q220",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened instrument.rs:685-740 (within_budget refuses oversize), :254-286; confirmed Budget default 1 MiB (instrument.rs:1171 test assertion) and windows (Window::new constants in ins server.rs, environnement_server.rs); re-ran the workload/bulk docs grep (no output)."
+  },
+  {
+   "question_id": "Q221",
+   "verdict": "CORRECTED",
+   "changes": "Line range for edge defaults corrected (config.rs:246-251 omitted DEFAULT_BURST at line 254; now 246-254) and added as an evidence item. Statuses kept.",
+   "checked": "Both cited blocking tests exist (blocking.rs:193, :234) and pass in logs/test_all.log (lines 1526-1527); opened blocking.rs:105-146, serve.rs:218-228 and :300-332, config.rs:206-254, cache.rs:566-600, client.rs:420-436."
+  },
+  {
+   "question_id": "Q222",
+   "verdict": "CORRECTED",
+   "changes": "implementation_status NOT_IMPLEMENTED -> PARTIAL: the record itself shows parse work is moved off async workers and capped at two slots, a real (CPU-side) allocation in favour of interactive calls. Replaced review-finding IDs (X2-F07, X2-F02) in current_state with direct code citations and added tn-http client.rs:304-306 evidence for JSON decoding on the worker.",
+   "checked": "Opened runtime.rs:112-126 (single default multi-thread runtime), progress.rs:40-47, blocking.rs:1-12 and :110-146, rows.rs:455-470, tn-http client.rs:29-32 and :304-306."
+  }
+ ]
+}

@@ -1,0 +1,625 @@
+{
+ "records": [
+  {
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "decision_owner": "Commercial Owner",
+   "external_sources": [],
+   "status_rationale": "No document names any commercial entity, so the decision is UNDECIDED; no entity records exist in code (NOT_IMPLEMENTED, verified by absence search); a commercial or product owner must state whether such entities are wanted (HUMAN_DECISION_REQUIRED).",
+   "current_state": "The product has no commercial entities. A grep of crates and servers for customer, tenant, subscription, entitlement, quota, metering and billing finds only unrelated hits and one comment listing multi-tenancy as out of scope (`crates/tn-mcp-remote/src/lib.rs:56-65`). The only principal-like object is a shared bearer token (or no credential in public mode) checked by the remote edge; the edge derives no subject and attaches no identity to the call (`crates/tn-mcp-remote/src/serve.rs:455-482`). Tokens come from `TN_MCP_TOKEN`/`TN_MCP_TOKEN_FILE`, are read at start-up and identify nobody (`crates/tn-mcp-remote/src/auth.rs:10-30`). So individual users, customer organisations, applications and service accounts are all unrepresented; stdio mode has no principal at all. Documents describe authentication as protecting the portals' capacity, not data (`docs/01-program/SECURITY-MODEL.md:279-291`). No document states any commercial intent (see absence search). The licence is Apache-2.0 (`Cargo.toml:9`). Open decisions #68 items 19 and 20 concern a hosted endpoint and ChatGPT/OAuth, not commercial entities.",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"tenant|entitlement|quota|metering|billing|subscription|customer|pricing|overage|monetiz|monetis\" crates servers --include=*.rs",
+     "note": "Hits are only governor rate-limit Quota values in tn-http (crates/tn-http/src/client.rs:128-162), a doc comment on MCP list-changed subscriptions (crates/tn-mcp-common/src/identity.rs:86), the word 'quota' in two edge-test/serve comments about the inbound rate bucket, unrelated words (quotable, pricing table column name) and the single out-of-scope comment in crates/tn-mcp-remote/src/lib.rs:58. No commercial concept exists in code."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"monetiz|monetis|pricing|paid tier|subscription tier|commercial\" Claude.md CONTRIBUTING.md README.md SECURITY.md docs/01-program docs/04-ops-reference docs/02-server-specs docs/05-architecture",
+     "note": "One hit, an unrelated string in a transport dataset (docs/02-server-specs/MCP-04-data-transport-tn-4.md:121, 'CENTRE COMMERCIAL'). No document states a commercial intent, plan or pricing."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:455-482",
+     "note": "The edge checks the bearer (or public mode), then one global rate limiter, then hands the request to the MCP service; no subject, customer or client identity is derived, recorded or attached to the call."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/lib.rs:56-65",
+     "note": "Crate doc: TLS termination, per-client rate limiting, OAuth 2.1 and multi-tenant isolation are 'deliberately absent'; multi-tenancy is blocked by the single-owner cache rule."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/auth.rs:10-30",
+     "note": "States auth is about who spends the portals' capacity, not data; says if the server ever serves per-user data that is the point to revisit shared tokens; public mode exists for clients that cannot carry a token."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:279-291",
+     "note": "Authentication protects nobody's secrets (there are none); it decides who may spend portal capacity. Public mode is the one supported exception."
+    },
+    {
+     "type": "code",
+     "ref": "Cargo.toml:9",
+     "note": "Workspace licence is Apache-2.0 (LICENSE is the Apache-2.0 text). Nothing in the repository restricts or conditions use by plan."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Owner decisions list: item 19 asks whether to run a public hosted endpoint and who operates and pays; item 20 asks whether ChatGPT is a v1 target (decides OAuth). Both unchecked. No item concerns customers, tiers or billing."
+    }
+   ],
+   "assessment": "Fact: no entity model exists and none is documented. Inference: this is consistent with a free, open-source tool over public data, and the code comments say the first trigger for identity is per-user data or a blocked client (#57), not commercialisation. The risk is not a defect but an unstated direction: if hosting for third parties is intended (#68 item 19), the answer to 'who is the customer' shapes identity (#57), cache isolation and rate limiting, and is cheaper to decide first.",
+   "target_recommendation": "PROPOSAL: the Commercial Owner records whether any commercial access model is intended. If no, close category 10 as not applicable and note it in #68. If yes, choose the entity set (for example organisation, client application) before any identity work, and sequence it with #57. Alternatives: keep anonymous shared-token access only; delegate identity to an external issuer (#57 'worth costing first'). No design is proposed here.",
+   "validation": "A recorded owner decision (ADR or #68 item) naming the entity types or stating that none are planned; reviewed against #57 and #68 item 19.",
+   "related_questions": [
+    "Q104",
+    "Q105",
+    "Q108",
+    "Q036",
+    "Q112"
+   ],
+   "csv_summary": {
+    "current_state_summary": "No customer, organisation, application or service-account concept exists in code or docs; only shared bearer tokens that identify nobody.",
+    "assessment": "Absence is consistent with a free open-source tool, but the commercial direction is unstated, so identity work (#57) has no target.",
+    "target_recommendation": "Commercial Owner records whether any commercial model is intended and, if so, which entities; no design proposed."
+   },
+   "question_id": "Q103",
+   "gaps": [
+    {
+     "gap_id": "G-Q103-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Commercial Owner",
+     "title": "Decide whether the product has any commercial access model (customers, tiers, metering, quotas) before any design work",
+     "summary": "No repository document or issue says whether this server family will ever have paying or identified customers, tiers, entitlements, metered usage or quotas. Code has none of these (verified absences) and the licence is Apache-2.0. #68 item 19 (hosted public endpoint: who operates and pays) and item 20 (ChatGPT/OAuth, #57) are open and are the nearest existing decisions; neither addresses commercialisation. Until the owner states a yes or no, every question in category 10 has no target to design against. Out of scope for this gap: designing a billing system.",
+     "acceptance": "A dated decision recorded in the repository (an ADR or a section of docs/01-program) or in #68 states one of: (a) no commercial access model is planned and category-10 concerns are closed as not applicable, or (b) a commercial model is intended, naming the entity types, the first tier boundary and the earliest milestone; the owner role and review date are named."
+    }
+   ],
+   "no_issue_reason": ""
+  },
+  {
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "decision_owner": "Commercial Owner",
+   "external_sources": [],
+   "status_rationale": "No tier, plan or service level is defined anywhere (UNDECIDED, NOT_IMPLEMENTED); established by absence search; needs a commercial or product owner (HUMAN_DECISION_REQUIRED).",
+   "current_state": "No subscription tiers or entitlements exist. All tools of a given server are available to any caller who passes the edge; the edge has no per-caller capability filter (`crates/tn-mcp-remote/src/serve.rs:455-482`). Differences between deployments are by binary and toolset (single-portal binaries list only the tools their portal serves; #68 item 17 records that decision as made, item 18 on an aggregate with `TN_TOOLSETS` is open), not by customer. Service levels are not defined: DEPLOYMENT.md describes rate limit settings `TN_MCP_RPS` and `TN_MCP_BURST` as operator tuning, not entitlements (`docs/04-ops-reference/DEPLOYMENT.md:212-232`), and no availability, latency or support commitment is documented (see absence search for pricing/commercial terms). Dataset and query-type differences exist only as technical limits of the sources (for example DataStore coverage per portal), not as commercial classes. The licence is Apache-2.0 (`Cargo.toml:9`).",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"tenant|entitlement|quota|metering|billing|subscription|customer|pricing|overage|monetiz|monetis\" crates servers --include=*.rs",
+     "note": "Hits are only governor rate-limit Quota values in tn-http (crates/tn-http/src/client.rs:128-162), a doc comment on MCP list-changed subscriptions (crates/tn-mcp-common/src/identity.rs:86), the word 'quota' in two edge-test/serve comments about the inbound rate bucket, unrelated words (quotable, pricing table column name) and the single out-of-scope comment in crates/tn-mcp-remote/src/lib.rs:58. No commercial concept exists in code."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"monetiz|monetis|pricing|paid tier|subscription tier|commercial\" Claude.md CONTRIBUTING.md README.md SECURITY.md docs/01-program docs/04-ops-reference docs/02-server-specs docs/05-architecture",
+     "note": "One hit, an unrelated string in a transport dataset (docs/02-server-specs/MCP-04-data-transport-tn-4.md:121, 'CENTRE COMMERCIAL'). No document states a commercial intent, plan or pricing."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:455-482",
+     "note": "The edge checks the bearer (or public mode), then one global rate limiter, then hands the request to the MCP service; no subject, customer or client identity is derived, recorded or attached to the call."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/DEPLOYMENT.md:212-232",
+     "note": "Public mode section: TN_MCP_RPS and TN_MCP_BURST become the only control; they are tuning for the operator, not per-customer allowances."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Owner decisions list: item 19 asks whether to run a public hosted endpoint and who operates and pays; item 20 asks whether ChatGPT is a v1 target (decides OAuth). Both unchecked. No item concerns customers, tiers or billing."
+    },
+    {
+     "type": "code",
+     "ref": "Cargo.toml:9",
+     "note": "Workspace licence is Apache-2.0 (LICENSE is the Apache-2.0 text). Nothing in the repository restricts or conditions use by plan."
+    }
+   ],
+   "assessment": "Fact: nothing to map tiers onto. Inference: all datasets are public portal data, so any tier boundary would be about service (rate, freshness, support) rather than data ownership; whether charging for access to public data is acceptable is a legal and policy question reserved for people (see R3 research on source licences via Legal Counsel). No legal conclusion is drawn here.",
+   "target_recommendation": "PROPOSAL: do not define tiers until the Commercial Owner decides whether a commercial model exists (shared gap). If it does, list candidate differentiators as options for the owner: request allowance, concurrency, result size limits, cross-portal tools, support level. Legal Counsel should confirm source-licence compatibility before any charge relating to portal data.",
+   "validation": "Owner-approved tier table (or recorded decision that none exist) cross-checked against the tool list and the source licences by Legal Counsel.",
+   "related_questions": [
+    "Q103",
+    "Q105",
+    "Q111",
+    "Q112"
+   ],
+   "question_id": "Q104",
+   "gaps": [
+    {
+     "gap_id": "G-Q104-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Commercial Owner",
+     "title": "Decide whether the product has any commercial access model (customers, tiers, metering, quotas) before any design work",
+     "summary": "No repository document or issue says whether this server family will ever have paying or identified customers, tiers, entitlements, metered usage or quotas. Code has none of these (verified absences) and the licence is Apache-2.0. #68 item 19 (hosted public endpoint: who operates and pays) and item 20 (ChatGPT/OAuth, #57) are open and are the nearest existing decisions; neither addresses commercialisation. Until the owner states a yes or no, every question in category 10 has no target to design against. Out of scope for this gap: designing a billing system.",
+     "acceptance": "A dated decision recorded in the repository (an ADR or a section of docs/01-program) or in #68 states one of: (a) no commercial access model is planned and category-10 concerns are closed as not applicable, or (b) a commercial model is intended, naming the entity types, the first tier boundary and the earliest milestone; the owner role and review date are named."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No tiers, plans or service levels are defined; every caller who passes the edge sees every tool of that server.",
+    "assessment": "Nothing to map tiers onto; any differentiator would be about service, and charging for public portal data needs legal review.",
+    "target_recommendation": "Do not define tiers until the shared commercial-model decision; then offer rate, size, concurrency and support options to the owner."
+   },
+   "no_issue_reason": ""
+  },
+  {
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "decision_owner": "Commercial Owner",
+   "external_sources": [],
+   "status_rationale": "No policy model exists; the question presupposes entitlements, which are undecided (UNDECIDED, NOT_IMPLEMENTED); absence verified by code search; resolution needs a commercial decision first, then a technical design (HUMAN_DECISION_REQUIRED).",
+   "current_state": "There is no entitlement policy representation, centralised or scattered. The only access checks are the edge authenticator (token present and valid, or public mode) and the global rate limiter (`crates/tn-mcp-remote/src/serve.rs:455-482`); tools run with no caller context. A central place that sees every tool call does exist: `crates/tn-mcp-common/src/instrument.rs` applies the response byte budget and argument checks for all tools in one dispatch layer (module doc `crates/tn-mcp-common/src/instrument.rs:12-40`), but it takes no caller input and enforces technical limits, not entitlements. No roles or permissions exist (see current-state absence searches). Single-portal binaries filter their tool lists at build/registration time, not per caller.",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"tenant|entitlement|quota|metering|billing|subscription|customer|pricing|overage|monetiz|monetis\" crates servers --include=*.rs",
+     "note": "Hits are only governor rate-limit Quota values in tn-http (crates/tn-http/src/client.rs:128-162), a doc comment on MCP list-changed subscriptions (crates/tn-mcp-common/src/identity.rs:86), the word 'quota' in two edge-test/serve comments about the inbound rate bucket, unrelated words (quotable, pricing table column name) and the single out-of-scope comment in crates/tn-mcp-remote/src/lib.rs:58. No commercial concept exists in code."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:455-482",
+     "note": "The edge checks the bearer (or public mode), then one global rate limiter, then hands the request to the MCP service; no subject, customer or client identity is derived, recorded or attached to the call."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:12-40",
+     "note": "Module doc explains why the response budget and argument checks live in the one dispatch layer that sees every tool's result rather than in each tool; shows the existing single-enforcement-point pattern, with no caller identity."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/lib.rs:56-65",
+     "note": "Crate doc: TLS termination, per-client rate limiting, OAuth 2.1 and multi-tenant isolation are 'deliberately absent'; multi-tenancy is blocked by the single-owner cache rule."
+    },
+    {
+     "type": "issue",
+     "ref": "#57",
+     "note": "Records OAuth 2.1 as the option not taken; lists per-client identity and per-client limits as what it would unlock, and names real triggers (a blocked deployment, per-user data, one caller consuming the global limit). Open and unstarted by design."
+    }
+   ],
+   "assessment": "Fact: no entitlement policy and no caller identity to evaluate one against. Inference: the dispatch layer in instrument.rs is the natural single enforcement point if entitlements ever arise, matching the repository's own stated lesson that per-tool checks drift; this is an observation, not a decision. Prerequisite: an identity at the edge (#57) and a decision that entitlements exist.",
+   "target_recommendation": "PROPOSAL (only after the shared decision gap resolves to 'yes'): represent entitlements as data evaluated at the edge/dispatch layer, not in tools; keep tools unaware of plans. Alternatives: enforce at a gateway in front (out of scope here, infrastructure). Dependencies: #57, caller identity, Q111 enforcement semantics.",
+   "validation": "A conformance test that every tool call passes through the one policy check (analogous to existing guard tests), plus a review that no tool reads plan data directly.",
+   "related_questions": [
+    "Q103",
+    "Q104",
+    "Q111",
+    "Q036"
+   ],
+   "question_id": "Q105",
+   "gaps": [
+    {
+     "gap_id": "G-Q105-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Commercial Owner",
+     "title": "Decide whether the product has any commercial access model (customers, tiers, metering, quotas) before any design work",
+     "summary": "No repository document or issue says whether this server family will ever have paying or identified customers, tiers, entitlements, metered usage or quotas. Code has none of these (verified absences) and the licence is Apache-2.0. #68 item 19 (hosted public endpoint: who operates and pays) and item 20 (ChatGPT/OAuth, #57) are open and are the nearest existing decisions; neither addresses commercialisation. Until the owner states a yes or no, every question in category 10 has no target to design against. Out of scope for this gap: designing a billing system.",
+     "acceptance": "A dated decision recorded in the repository (an ADR or a section of docs/01-program) or in #68 states one of: (a) no commercial access model is planned and category-10 concerns are closed as not applicable, or (b) a commercial model is intended, naming the entity types, the first tier boundary and the earliest milestone; the owner role and review date are named."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No entitlement policy or caller identity exists; the only checks are bearer auth and one global rate limiter.",
+    "assessment": "The dispatch layer is a natural single enforcement point (inference), but needs identity (#57) and a decision first.",
+    "target_recommendation": "If entitlements are chosen, evaluate them as data at the edge or dispatch layer, never inside individual tools."
+   },
+   "no_issue_reason": ""
+  },
+  {
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "decision_owner": "Commercial Owner",
+   "external_sources": [],
+   "status_rationale": "No subscriptions or sessions tied to accounts exist, so lifecycle behaviour is undecided and unimplemented; absence verified; owner decision required.",
+   "current_state": "There are no subscriptions, trials, suspensions, renewals or cancellations. Credentials are static shared tokens read once at start-up; changing or revoking one requires a restart (`crates/tn-mcp-remote/src/config.rs:310-392`, rotation described as two restarts in #57). Tokens carry no expiry, no state and no link to an account (`crates/tn-mcp-remote/src/auth.rs:10-30`). The server is stateless across calls apart from caches; there is no per-caller session record that lifecycle events could act on (`crates/tn-mcp-remote/src/serve.rs:455-482`). The authenticator is checked per request, so removing a token at restart takes effect on the next request, but already-open streams are cancelled only by the drain behaviour described in DEPLOYMENT.md, not by credential change.",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"tenant|entitlement|quota|metering|billing|subscription|customer|pricing|overage|monetiz|monetis\" crates servers --include=*.rs",
+     "note": "Hits are only governor rate-limit Quota values in tn-http (crates/tn-http/src/client.rs:128-162), a doc comment on MCP list-changed subscriptions (crates/tn-mcp-common/src/identity.rs:86), the word 'quota' in two edge-test/serve comments about the inbound rate bucket, unrelated words (quotable, pricing table column name) and the single out-of-scope comment in crates/tn-mcp-remote/src/lib.rs:58. No commercial concept exists in code."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/config.rs:310-392",
+     "note": "Token loading from TN_MCP_TOKEN or TN_MCP_TOKEN_FILE at start-up with strength rules; no runtime reload, expiry or per-token state."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/auth.rs:10-30",
+     "note": "States auth is about who spends the portals' capacity, not data; says if the server ever serves per-user data that is the point to revisit shared tokens; public mode exists for clients that cannot carry a token."
+    },
+    {
+     "type": "issue",
+     "ref": "#57",
+     "note": "Records OAuth 2.1 as the option not taken; lists per-client identity and per-client limits as what it would unlock, and names real triggers (a blocked deployment, per-user data, one caller consuming the global limit). Open and unstarted by design."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/DEPLOYMENT.md:312-320",
+     "note": "Shutdown and drain behaviour and the statement that multi-tenancy is not supported yet."
+    }
+   ],
+   "assessment": "Fact: revocation is by restart. Inference: with no accounts, lifecycle effects have nothing to attach to; #57 itself lists revoking one client without a restart as a benefit of identity. The question matters only if commercial entities are introduced.",
+   "target_recommendation": "PROPOSAL (conditional on the shared decision): if accounts exist, decide for each lifecycle event (trial end, suspension, cancellation) whether in-flight calls finish and when credentials stop working; require the policy check to be evaluated per request so changes apply without restart. Not designed here.",
+   "validation": "Owner-approved lifecycle table plus a test that a suspended credential is refused on its next request without restart.",
+   "related_questions": [
+    "Q103",
+    "Q105",
+    "Q111",
+    "Q112"
+   ],
+   "question_id": "Q106",
+   "gaps": [
+    {
+     "gap_id": "G-Q106-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Commercial Owner",
+     "title": "Decide whether the product has any commercial access model (customers, tiers, metering, quotas) before any design work",
+     "summary": "No repository document or issue says whether this server family will ever have paying or identified customers, tiers, entitlements, metered usage or quotas. Code has none of these (verified absences) and the licence is Apache-2.0. #68 item 19 (hosted public endpoint: who operates and pays) and item 20 (ChatGPT/OAuth, #57) are open and are the nearest existing decisions; neither addresses commercialisation. Until the owner states a yes or no, every question in category 10 has no target to design against. Out of scope for this gap: designing a billing system.",
+     "acceptance": "A dated decision recorded in the repository (an ADR or a section of docs/01-program) or in #68 states one of: (a) no commercial access model is planned and category-10 concerns are closed as not applicable, or (b) a commercial model is intended, naming the entity types, the first tier boundary and the earliest milestone; the owner role and review date are named."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No subscriptions or accounts exist; tokens are static, read at start-up, and revoked only by restart.",
+    "assessment": "Lifecycle events have nothing to act on; relevant only if commercial entities are introduced (#57 notes revocation without restart).",
+    "target_recommendation": "Conditional on the shared decision: define per-event access rules and evaluate policy per request so changes need no restart."
+   },
+   "no_issue_reason": ""
+  },
+  {
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "decision_owner": "Commercial Owner",
+   "external_sources": [],
+   "status_rationale": "No billable unit is defined in docs or code (UNDECIDED, NOT_IMPLEMENTED); verified by absence search; needs the owner to choose (HUMAN_DECISION_REQUIRED).",
+   "current_state": "No billable unit is defined and no billing exists (verified by the absence searches). What the code can count today is operational: per-tool call counters and latency buckets, plus process-wide upstream retry, failure and cache hit/miss counters, held in memory and not tied to a caller (`crates/tn-observability/src/metrics.rs:225-290`). A per-call identifier exists as process id plus sequence (`crates/tn-observability/src/correlation.rs:40-50`). Rows returned per call and bytes are bounded by per-tool caps and a response byte budget applied in the dispatch layer (`crates/tn-mcp-common/src/instrument.rs:12-40`), but those quantities are not recorded. One MCP request can cause several upstream portal requests, retries and cache hits, so the candidate units (request, tool call, record, dataset, computation) are not equal and none is measured as a usage figure.",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"billing|invoice|metering|usage.?record|chargeable\" crates servers --include=*.rs --include=*.toml",
+     "note": "No hits for billing, invoice, metering, usage record or chargeable. No hits for 'plan'/'tier' in a commercial sense either (only unrelated PDF page plan and a 'Tier-3' crate doc)."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"monetiz|monetis|pricing|paid tier|subscription tier|commercial\" Claude.md CONTRIBUTING.md README.md SECURITY.md docs/01-program docs/04-ops-reference docs/02-server-specs docs/05-architecture",
+     "note": "One hit, an unrelated string in a transport dataset (docs/02-server-specs/MCP-04-data-transport-tn-4.md:121, 'CENTRE COMMERCIAL'). No document states a commercial intent, plan or pricing."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/metrics.rs:225-290",
+     "note": "record_call keyed by tool name (unknown names folded into one bucket), plus global upstream retry/failure/cache counters; in-memory, no caller dimension."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/correlation.rs:40-50",
+     "note": "CallId is process id plus sequence, an operational correlation id, not a durable unique usage identifier."
+    }
+   ],
+   "assessment": "Fact: only operational counters. Inference: because the data is public and the cost driver for this server is portal capacity (SECURITY-MODEL.md:279-291), a capacity-based unit (upstream requests) and a call-based unit (tool invocations) would be the closest to real cost, but choosing is a commercial decision; a record-count unit would be easiest to explain but hardest to meter across caches and partial results. No pricing figures are proposed.",
+   "target_recommendation": "PROPOSAL (conditional): the Commercial Owner selects the unit after deciding whether a commercial model exists; present options with trade-offs (tool invocation: simple, ignores size; upstream request: tracks portal cost, hidden from customers; record or byte volume: fair, cache-dependent). Prefer a unit that can be observed at the single dispatch layer.",
+   "validation": "Owner-approved definition of the unit with worked examples (cache hit, partial result, error, retry) agreed before any meter is built.",
+   "related_questions": [
+    "Q108",
+    "Q109",
+    "Q110",
+    "Q111"
+   ],
+   "question_id": "Q107",
+   "gaps": [
+    {
+     "gap_id": "G-Q107-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Commercial Owner",
+     "title": "Decide whether the product has any commercial access model (customers, tiers, metering, quotas) before any design work",
+     "summary": "No repository document or issue says whether this server family will ever have paying or identified customers, tiers, entitlements, metered usage or quotas. Code has none of these (verified absences) and the licence is Apache-2.0. #68 item 19 (hosted public endpoint: who operates and pays) and item 20 (ChatGPT/OAuth, #57) are open and are the nearest existing decisions; neither addresses commercialisation. Until the owner states a yes or no, every question in category 10 has no target to design against. Out of scope for this gap: designing a billing system.",
+     "acceptance": "A dated decision recorded in the repository (an ADR or a section of docs/01-program) or in #68 states one of: (a) no commercial access model is planned and category-10 concerns are closed as not applicable, or (b) a commercial model is intended, naming the entity types, the first tier boundary and the earliest milestone; the owner role and review date are named."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No billable unit is defined; only in-memory per-tool counters and global upstream and cache counters exist.",
+    "assessment": "Candidate units differ in stability and cost fidelity; choosing is a commercial decision, with no figures proposed.",
+    "target_recommendation": "Owner selects the unit after the commercial decision, preferring one observable at the single dispatch layer."
+   },
+   "no_issue_reason": ""
+  },
+  {
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "decision_owner": "Commercial Owner",
+   "external_sources": [],
+   "status_rationale": "No attribution requirement is stated and the code has no caller dimension (UNDECIDED, NOT_IMPLEMENTED); verified by code reading and absence search; owner decision required.",
+   "current_state": "Usage cannot be attributed to a customer, organisation, user or client application because none is identified: the edge records no subject (`crates/tn-mcp-remote/src/serve.rs:455-482`) and the token identifies nobody (`crates/tn-mcp-remote/src/auth.rs:10-30`). Attribution to tool exists only as in-memory per-tool counters (`crates/tn-observability/src/metrics.rs:225-240`). Attribution to a request exists only as a per-call correlation id in tracing spans, which are log lines to standard error, not stored records (`crates/tn-observability/src/correlation.rs:40-50`). Dataset and operation are not recorded as dimensions: counters are keyed by tool name only. The MCP client's own identity (clientInfo sent at initialisation) is not read or recorded by the edge, observability or common crates (see grep). The documented per-client limit position is that it belongs to a proxy that knows the client (`docs/01-program/TRANSPORTS.md:70-79`).",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"tenant|entitlement|quota|metering|billing|subscription|customer|pricing|overage|monetiz|monetis\" crates servers --include=*.rs",
+     "note": "Hits are only governor rate-limit Quota values in tn-http (crates/tn-http/src/client.rs:128-162), a doc comment on MCP list-changed subscriptions (crates/tn-mcp-common/src/identity.rs:86), the word 'quota' in two edge-test/serve comments about the inbound rate bucket, unrelated words (quotable, pricing table column name) and the single out-of-scope comment in crates/tn-mcp-remote/src/lib.rs:58. No commercial concept exists in code."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:455-482",
+     "note": "The edge checks the bearer (or public mode), then one global rate limiter, then hands the request to the MCP service; no subject, customer or client identity is derived, recorded or attached to the call."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/auth.rs:10-30",
+     "note": "States auth is about who spends the portals' capacity, not data; says if the server ever serves per-user data that is the point to revisit shared tokens; public mode exists for clients that cannot carry a token."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/metrics.rs:225-240",
+     "note": "Counters are keyed by tool name only; no customer, dataset or client dimension."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/correlation.rs:40-50",
+     "note": "Correlation id has no subject component."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TRANSPORTS.md:70-79",
+     "note": "Table of what is not done: per-client rate limiting (belongs to the layer that knows the client), OAuth 2.1, multi-tenant isolation ('shared hosting needs a design pass first')."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"client_info|clientinfo|user.agent\" crates/tn-mcp-remote crates/tn-observability crates/tn-mcp-common --include=*.rs",
+     "note": "One hit only: a test fixture sending clientInfo in tests/edge.rs:126. The connecting client's name is not read or recorded by the edge, observability or common crates."
+    }
+   ],
+   "assessment": "Fact: the only attribution dimensions are tool and per-call id, and neither is persisted. Inference: coarse attribution (per credential) would need the edge to tag the call; finer attribution (dataset, operation) would need tools to report it, a cross-cutting change. Required granularity depends on the billing model, which is undecided.",
+   "target_recommendation": "PROPOSAL (conditional): decide the minimum attribution dimensions with the unit (Q107). Prefer deriving customer or credential at the edge and operation/dataset in the dispatch layer, not in each tool. Do not collect personal data beyond what billing needs; privacy review is a Legal Counsel concern.",
+   "validation": "A written dimension list approved by the owner and a test showing one call produces one record carrying each approved dimension.",
+   "related_questions": [
+    "Q103",
+    "Q107",
+    "Q109",
+    "Q110"
+   ],
+   "question_id": "Q108",
+   "gaps": [
+    {
+     "gap_id": "G-Q108-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Commercial Owner",
+     "title": "Decide whether the product has any commercial access model (customers, tiers, metering, quotas) before any design work",
+     "summary": "No repository document or issue says whether this server family will ever have paying or identified customers, tiers, entitlements, metered usage or quotas. Code has none of these (verified absences) and the licence is Apache-2.0. #68 item 19 (hosted public endpoint: who operates and pays) and item 20 (ChatGPT/OAuth, #57) are open and are the nearest existing decisions; neither addresses commercialisation. Until the owner states a yes or no, every question in category 10 has no target to design against. Out of scope for this gap: designing a billing system.",
+     "acceptance": "A dated decision recorded in the repository (an ADR or a section of docs/01-program) or in #68 states one of: (a) no commercial access model is planned and category-10 concerns are closed as not applicable, or (b) a commercial model is intended, naming the entity types, the first tier boundary and the earliest milestone; the owner role and review date are named."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Usage cannot be attributed to any customer or client: no identity exists; only per-tool counters and per-call ids in logs.",
+    "assessment": "Coarse attribution needs edge tagging; finer needs cross-cutting changes; the required granularity depends on the undecided model.",
+    "target_recommendation": "Conditional: fix minimum dimensions with the unit; derive identity at the edge and operation at dispatch, collecting no excess personal data."
+   },
+   "no_issue_reason": ""
+  },
+  {
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "decision_owner": "Commercial Owner",
+   "external_sources": [],
+   "status_rationale": "No usage measurement exists, so consistency across fan-out is undefined (UNDECIDED, NOT_IMPLEMENTED); fan-out behaviour itself was verified in code; resolution needs the owner to define the unit first.",
+   "current_state": "A tool call can trigger several internal operations: HTTP requests with retries and a per-host token bucket where every attempt including retries waits for a token (`crates/tn-http/src/client.rs:128-165`, `crates/tn-http/src/rate.rs`), cache lookups counted as hit, miss, stale-served (`crates/tn-observability/src/metrics.rs:259-280`), and upstream retry and failure counters (`crates/tn-observability/src/metrics.rs:248-258`). Those counters are process-wide and are not associated with the tool call or caller that caused them. The dispatch layer sees each tool call once and its serialized result (`crates/tn-mcp-common/src/instrument.rs:12-40`), so a per-call measurement point exists, but no code attributes upstream requests, cache hits or derived computation to it. No usage figure is therefore consistent or inconsistent: none is produced.",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"tenant|entitlement|quota|metering|billing|subscription|customer|pricing|overage|monetiz|monetis\" crates servers --include=*.rs",
+     "note": "Hits are only governor rate-limit Quota values in tn-http (crates/tn-http/src/client.rs:128-162), a doc comment on MCP list-changed subscriptions (crates/tn-mcp-common/src/identity.rs:86), the word 'quota' in two edge-test/serve comments about the inbound rate bucket, unrelated words (quotable, pricing table column name) and the single out-of-scope comment in crates/tn-mcp-remote/src/lib.rs:58. No commercial concept exists in code."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-http/src/client.rs:128-165",
+     "note": "Per-host process-wide limiter shared by all clients of a host; retries consume tokens like first attempts; not per caller or per tool call."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/metrics.rs:248-280",
+     "note": "Upstream retry/failure and cache counters are global atomics, not tied to a call."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:12-40",
+     "note": "Dispatch layer is the single point that sees every tool call and result."
+    }
+   ],
+   "assessment": "Fact: no per-call roll-up of internal work exists. Inference: because retries and cache hits vary with portal health and cache state, a unit that counts internal operations would make the same request cost different amounts; a unit anchored to the customer-visible call would be stable. That is an input to the owner's decision, not a conclusion.",
+   "target_recommendation": "PROPOSAL (conditional): bill or count on the customer-visible event (the dispatch-layer call), and keep internal operations as diagnostic cost data; record retries and cache status as attributes rather than units. Alternatives in Q107.",
+   "validation": "A test matrix (cache hit, retry then success, partial failure, multi-source call) showing the measure per request equals the approved definition in each case.",
+   "related_questions": [
+    "Q107",
+    "Q108",
+    "Q110"
+   ],
+   "question_id": "Q109",
+   "gaps": [
+    {
+     "gap_id": "G-Q109-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Commercial Owner",
+     "title": "Decide whether the product has any commercial access model (customers, tiers, metering, quotas) before any design work",
+     "summary": "No repository document or issue says whether this server family will ever have paying or identified customers, tiers, entitlements, metered usage or quotas. Code has none of these (verified absences) and the licence is Apache-2.0. #68 item 19 (hosted public endpoint: who operates and pays) and item 20 (ChatGPT/OAuth, #57) are open and are the nearest existing decisions; neither addresses commercialisation. Until the owner states a yes or no, every question in category 10 has no target to design against. Out of scope for this gap: designing a billing system.",
+     "acceptance": "A dated decision recorded in the repository (an ADR or a section of docs/01-program) or in #68 states one of: (a) no commercial access model is planned and category-10 concerns are closed as not applicable, or (b) a commercial model is intended, naming the entity types, the first tier boundary and the earliest milestone; the owner role and review date are named."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "A call can fan out to retries, cache lookups and several upstream requests; those counters are global and not tied to the call.",
+    "assessment": "Counting internal operations would make equal requests cost different amounts (inference); a unit at the customer-visible call is stable.",
+    "target_recommendation": "Conditional: measure at the customer-visible call and keep retries and cache status as attributes, not units."
+   },
+   "no_issue_reason": ""
+  },
+  {
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "decision_owner": "Commercial Owner",
+   "external_sources": [],
+   "status_rationale": "No usage records exist to audit or reconcile (UNDECIDED, NOT_IMPLEMENTED); verified by absence search of audit logs and usage records; requires owner decisions on accuracy and retention.",
+   "current_state": "No durable usage record, audit log of tool calls, deduplication key or reconciliation process exists (absence search). The call id is process id plus sequence (`crates/tn-observability/src/correlation.rs:40-50`), so it restarts with each process and is not globally unique across restarts or replicas. Metrics are in memory and dumped as a snapshot on request or at shutdown (`crates/tn-observability/src/metrics.rs:287`; shutdown logging described in `docs/04-ops-reference/DEPLOYMENT.md:312-316`); a crash or restart loses them. Per-call tracing spans go to standard error with no caller identity. Storage of records would also be a new persistent state, which the repository's cache policy restricts to one owner per volume (`docs/04-ops-reference/DEPLOYMENT.md:317-321`).",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"audit.?log|audit trail|usage record|access log|idempoten\" crates servers --include=*.rs",
+     "note": "No audit log, audit trail, usage record or access log hits. The only 'idempoten' hits are a doc comment on a retry method and idempotent_hint tool annotations (MCP read-only hints), not call deduplication."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"tenant|entitlement|quota|metering|billing|subscription|customer|pricing|overage|monetiz|monetis\" crates servers --include=*.rs",
+     "note": "Hits are only governor rate-limit Quota values in tn-http (crates/tn-http/src/client.rs:128-162), a doc comment on MCP list-changed subscriptions (crates/tn-mcp-common/src/identity.rs:86), the word 'quota' in two edge-test/serve comments about the inbound rate bucket, unrelated words (quotable, pricing table column name) and the single out-of-scope comment in crates/tn-mcp-remote/src/lib.rs:58. No commercial concept exists in code."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/correlation.rs:40-50",
+     "note": "Display format process-sequence; not unique across restarts."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/metrics.rs:287-300",
+     "note": "snapshot() returns an in-memory value; no persistence."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/DEPLOYMENT.md:317-321",
+     "note": "'Multi-tenancy. Do not host several tenants in one process' because the cache design forbids it."
+    }
+   ],
+   "assessment": "Fact: nothing meets any of the four properties (auditable, deduplicated, reconciled, accurate). Inference: stdio mode runs on the user's machine, so server-side accounting there would be neither possible nor appropriate; only remote mode could ever produce records. Accuracy requirements depend on whether money is involved, which is undecided. Persisting caller-linked records also raises data-protection questions for Legal Counsel.",
+   "target_recommendation": "PROPOSAL (conditional): if billing is needed, emit append-only events with a globally unique call id at the dispatch layer, reconcile against an independent source, and keep storage outside the server process. Define accuracy tolerance with the owner. Not designed here.",
+   "validation": "A reconciliation test over a recorded session showing event count equals the number of calls, with duplicate delivery producing one billed unit.",
+   "related_questions": [
+    "Q107",
+    "Q109",
+    "Q111",
+    "Q112"
+   ],
+   "question_id": "Q110",
+   "gaps": [
+    {
+     "gap_id": "G-Q110-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Commercial Owner",
+     "title": "Decide whether the product has any commercial access model (customers, tiers, metering, quotas) before any design work",
+     "summary": "No repository document or issue says whether this server family will ever have paying or identified customers, tiers, entitlements, metered usage or quotas. Code has none of these (verified absences) and the licence is Apache-2.0. #68 item 19 (hosted public endpoint: who operates and pays) and item 20 (ChatGPT/OAuth, #57) are open and are the nearest existing decisions; neither addresses commercialisation. Until the owner states a yes or no, every question in category 10 has no target to design against. Out of scope for this gap: designing a billing system.",
+     "acceptance": "A dated decision recorded in the repository (an ADR or a section of docs/01-program) or in #68 states one of: (a) no commercial access model is planned and category-10 concerns are closed as not applicable, or (b) a commercial model is intended, naming the entity types, the first tier boundary and the earliest milestone; the owner role and review date are named."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No durable usage records, audit log, dedup key or reconciliation exist; call ids restart per process and metrics are in memory.",
+    "assessment": "Nothing meets auditable, deduplicated, reconciled or accurate; stdio mode cannot be metered server-side; privacy review needed.",
+    "target_recommendation": "Conditional: append-only events with unique call ids at dispatch, reconciled independently, stored outside the process."
+   },
+   "no_issue_reason": ""
+  },
+  {
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "decision_owner": "Commercial Owner",
+   "external_sources": [],
+   "status_rationale": "Technical rate and size limits partly exist (PARTIAL) and TRANSPORTS.md records that per-client limits are left to a proxy, but no commercial allowance, budget, entitlement or overage model is decided (UNDECIDED); code and tests verify the global limits (CODE_VERIFIED); needs an owner decision (HUMAN_DECISION_REQUIRED).",
+   "current_state": "What exists: one global inbound token-bucket limiter for the whole remote edge, checked after authentication, returning 429 with Retry-After (`crates/tn-mcp-remote/src/serve.rs:222-225`, `:455-482`; tests passed in the audit run: `the_rate_limit_returns_429_with_retry_after`, `an_unauthenticated_flood_does_not_consume_the_quota` in `crates/tn-mcp-remote/tests/edge.rs`); per-host outbound limiters shared by all callers (`crates/tn-http/src/client.rs:128-165`); a response byte budget and per-tool row caps in the dispatch layer (`crates/tn-mcp-common/src/instrument.rs:12-40`); fixed limits of 512 connections and body and timeout caps (README). What does not exist: per-caller quotas, daily or monthly budgets, feature entitlements, overage behaviour or any shared representation of them. Documents decide that per-client limits belong to the proxy layer that knows the client (`docs/01-program/TRANSPORTS.md:70-79`, `docs/04-ops-reference/DEPLOYMENT.md:250-262`). Contradiction: `docs/01-program/TESTING-STRATEGY.md:19-21` lists 'per-client RPS and burst caps in remote mode' as an enforced bound, but the code limiter is global and none is per client (verified at `crates/tn-mcp-remote/src/serve.rs:222-225`).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:455-482",
+     "note": "Auth then one global limiter check then the MCP service; denial returns 429 with Retry-After."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:222-225",
+     "note": "The limiter is built once from config requests_per_second and burst; one shared bucket."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-remote/tests/edge.rs::the_rate_limit_returns_429_with_retry_after",
+     "note": "Passed in test_all.log: at RPS 1 and burst 1 a 429 with Retry-After appears within 8 requests."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_flood_does_not_consume_the_quota",
+     "note": "Passed in test_all.log: unauthenticated requests are refused with 401 before the limiter, so they do not spend the bucket."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TRANSPORTS.md:70-79",
+     "note": "Per-client limiting is deliberately left to the layer that knows the client; global limit protects portals."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TESTING-STRATEGY.md:19-21",
+     "note": "Claims per-client RPS and burst caps in remote mode; contradicts the code, which has a single global limiter."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"tenant|entitlement|quota|metering|billing|subscription|customer|pricing|overage|monetiz|monetis\" crates servers --include=*.rs",
+     "note": "Hits are only governor rate-limit Quota values in tn-http (crates/tn-http/src/client.rs:128-162), a doc comment on MCP list-changed subscriptions (crates/tn-mcp-common/src/identity.rs:86), the word 'quota' in two edge-test/serve comments about the inbound rate bucket, unrelated words (quotable, pricing table column name) and the single out-of-scope comment in crates/tn-mcp-remote/src/lib.rs:58. No commercial concept exists in code."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-http/src/client.rs:128-165",
+     "note": "Outbound per-host token buckets shared across all callers."
+    }
+   ],
+   "assessment": "Fact: limits exist only as technical protections, uniform for everyone; one heavy caller can consume the shared allowance (the scenario #57 names). Overage today means a 429, not a charge or degradation. Inference: since the global limiter, per-host limiters and byte budgets are separate mechanisms with separate configuration, a future allowance model would have to relate them deliberately or they will drift. The TESTING-STRATEGY wording overstates the protection and should be corrected regardless of the commercial decision.",
+   "target_recommendation": "PROPOSAL: (1) correct TESTING-STRATEGY.md now to say the remote limiter is global (small documentation fix, independent of any commercial decision). (2) Conditional on the shared decision, define one policy representation covering rate, volume budget and feature access, evaluated at the edge/dispatch layer; overage behaviours (reject, throttle, bill) are the owner's choice. Alternatives: leave per-client limits to a fronting proxy as documented.",
+   "validation": "Documentation: grep shows no remaining claim of per-client caps. Policy: tests for each overage behaviour chosen, demonstrating one shared policy source.",
+   "related_questions": [
+    "Q104",
+    "Q105",
+    "Q107",
+    "Q109",
+    "Q110"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q111-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Commercial Owner",
+     "title": "Decide whether the product has any commercial access model (customers, tiers, metering, quotas) before any design work",
+     "summary": "No repository document or issue says whether this server family will ever have paying or identified customers, tiers, entitlements, metered usage or quotas. Code has none of these (verified absences) and the licence is Apache-2.0. #68 item 19 (hosted public endpoint: who operates and pays) and item 20 (ChatGPT/OAuth, #57) are open and are the nearest existing decisions; neither addresses commercialisation. Until the owner states a yes or no, every question in category 10 has no target to design against. Out of scope for this gap: designing a billing system.",
+     "acceptance": "A dated decision recorded in the repository (an ADR or a section of docs/01-program) or in #68 states one of: (a) no commercial access model is planned and category-10 concerns are closed as not applicable, or (b) a commercial model is intended, naming the entity types, the first tier boundary and the earliest milestone; the owner role and review date are named."
+    },
+    {
+     "gap_id": "G-Q111-2",
+     "type": "Documentation",
+     "priority": "P3",
+     "owner_role": "Technical Lead",
+     "title": "TESTING-STRATEGY.md claims per-client RPS and burst caps in remote mode but the limiter is global",
+     "summary": "docs/01-program/TESTING-STRATEGY.md:19-21 lists per-client RPS and burst caps as enforced bounds. The remote edge has one global limiter (crates/tn-mcp-remote/src/serve.rs:222-225), and TRANSPORTS.md and DEPLOYMENT.md state per-client limiting is deliberately absent. The statement misleads readers about protection against a single noisy caller.",
+     "acceptance": "TESTING-STRATEGY.md describes the remote limit as global and refers to TRANSPORTS.md; grep for 'per-client' in docs/01-program shows no claim that such a cap exists in the server."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Only technical limits exist: one global inbound rate limiter, per-host outbound limiters and byte budgets; no per-caller quota, budget, entitlement or overage model.",
+    "assessment": "Limits are uniform and shared; one caller can consume everyone's allowance. TESTING-STRATEGY.md wrongly claims per-client caps.",
+    "target_recommendation": "Fix the TESTING-STRATEGY claim now; if a commercial model is chosen, define one policy representation at the edge or dispatch layer."
+   },
+   "question_id": "Q111",
+   "no_issue_reason": ""
+  }
+ ]
+}

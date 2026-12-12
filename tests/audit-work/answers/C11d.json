@@ -27,7 +27,7 @@
     {
      "type": "code",
      "ref": "crates/tn-ckan-client/src/models.rs:103-188",
-     "note": "The Package struct models id, name, title, notes, dates, licence, organization, groups, resources; it has no author, maintainer or e-mail member, so those CKAN contact fields are dropped by structure."
+     "note": "The Package struct names id, name, title, notes, dates, licence, organization, groups, resources and spatial/temporal fields; it has no author, maintainer or e-mail member, but every other portal key (including CKAN author/maintainer/e-mail) is kept verbatim in the flattened `extra` map (lines 185-187). They are not emitted because the outbound DatasetDetail/DatasetSummary types do not carry them, not because the client drops them."
     },
     {
      "type": "code",
@@ -38,6 +38,11 @@
      "type": "code",
      "ref": "fixtures/ckan/openculture_datastore_schemas.json:2757-2782",
      "note": "Recorded schema 'Subventions par secteurs 2017': Proprietaire du projet next to Subvention (an amount). Whether owners are natural persons is not shown by the fixture."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:1624-1684",
+     "note": "DatasetDetail, the get_dataset_metadata output type, carries slug, id, page URL, titles, notes, organisation, themes, tags, licence, dates, spatial/temporal fields and resources; no author, maintainer or e-mail field, so the contact fields retained in Package.extra are not returned by this tool."
     }
    ],
    "assessment": "Inference: classification is not needed to make the current tools safe from a confidentiality standpoint if all data is genuinely public, but 'publicly accessible' does not by itself settle whether rows with person-level content may be relayed onward (the Tunisian instrument on personal data contains no general exemption for published data that this audit found; whether it applies is for counsel). Without a register there is no basis to say which datasets are affected, and no mechanism to restrict one dataset without a code change. The portals' own licence strings are surfaced for metadata only.",
@@ -81,11 +86,11 @@
   {
    "question_id": "Q148",
    "decision_status": "UNDECIDED",
-   "implementation_status": "PARTIAL",
+   "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "No decision on detecting or preventing personal-data exposure exists; only incidental structural omissions and size caps exist (PARTIAL); confirmed by code reading and absence searches; the policy question needs a Data Steward / counsel.",
-   "current_state": "There is no detection of personal information, sensitive fields or re-identifiable data. What exists is incidental. (a) The CKAN `Package` model has no author, maintainer or e-mail members, so those portal contact fields are never returned (`crates/tn-ckan-client/src/models.rs:103-188`; grep for author/maintainer/email in that file returns nothing); the 2026-12-11 data.gov.tn fixture even replaces them with `redacted`, but the openculture fixture still stores a name in `author_email`. (b) Output is size-capped (1 MiB / 1,000 rows default, 128 KiB / 50 rows for discovery). (c) Portal text is stripped of hidden characters and labelled `portal_sourced_text`, which is an injection control. Row-returning tools (DataStore query, tabular and PDF reads) pass cell values through verbatim. Fixtures record columns that can hold names or contact data (Directeur, Telephone, E-mail; project owner beside a subsidy amount). INS returns aggregated series only. No test or tool checks for personal content.",
+   "status_rationale": "No decision on detecting or preventing personal-data exposure exists (UNDECIDED). No detection or prevention mechanism exists; the only effects are incidental (metadata output types omit CKAN contact fields, size caps) and were not designed as privacy controls, while row-returning tools pass cell values verbatim, so NOT_IMPLEMENTED (corrected from PARTIAL by the verifier). Confirmed by code reading and absence searches (CODE_VERIFIED); the policy question needs a Data Steward / counsel (HUMAN_DECISION_REQUIRED).",
+   "current_state": "There is no detection of personal information, sensitive fields or re-identifiable data. What exists is incidental. (a) The CKAN metadata tools do not return the portal's author, maintainer or e-mail fields: `Package` keeps them only inside its flattened `extra` map (`crates/tn-ckan-client/src/models.rs:103-188`) and the outbound `DatasetDetail` type has no such field (`crates/tn-ckan-server/src/server.rs:1624-1684`); the 2026-12-11 data.gov.tn fixture even replaces them with `redacted`, but the openculture fixture still stores a name in `author_email`. (b) Output is size-capped (1 MiB / 1,000 rows default, 128 KiB / 50 rows for discovery). (c) Portal text is stripped of hidden characters and labelled `portal_sourced_text`, which is an injection control. Row-returning tools (DataStore query, tabular and PDF reads) pass cell values through verbatim. Fixtures record columns that can hold names or contact data (Directeur, Telephone, E-mail; project owner beside a subsidy amount). INS returns aggregated series only. No test or tool checks for personal content.",
    "evidence": [
     {
      "type": "absence",
@@ -100,12 +105,12 @@
     {
      "type": "code",
      "ref": "crates/tn-ckan-client/src/models.rs:103-188",
-     "note": "The Package struct models id, name, title, notes, dates, licence, organization, groups, resources; it has no author, maintainer or e-mail member, so those CKAN contact fields are dropped by structure."
+     "note": "The Package struct names id, name, title, notes, dates, licence, organization, groups, resources and spatial/temporal fields; it has no author, maintainer or e-mail member, but every other portal key (including CKAN author/maintainer/e-mail) is kept verbatim in the flattened `extra` map (lines 185-187). They are not emitted because the outbound DatasetDetail/DatasetSummary types do not carry them, not because the client drops them."
     },
     {
      "type": "absence",
      "ref": "grep -n \"author\\|maintainer\\|email\" crates/tn-ckan-client/src/models.rs",
-     "note": "Run at the audit commit: no output. CKAN author/maintainer/e-mail fields are not modelled, hence never returned. This is a structural omission, not a stated privacy rule."
+     "note": "Run at the audit commit: no output. CKAN author/maintainer/e-mail are not named fields of Package; they survive only inside the flattened `extra` map and are not copied into the metadata output types. This is a structural omission, not a stated privacy rule."
     },
     {
      "type": "code",
@@ -121,9 +126,14 @@
      "type": "code",
      "ref": "fixtures/ckan/openculture_datastore_schemas.json:1881-1934",
      "note": "Recorded DataStore schema of 'Liste des bibliothèques régionales' has Directeur, Telephone and E-mail columns: column names that can hold personal contact data. Fixture holds names of columns only."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:1624-1684",
+     "note": "DatasetDetail, the get_dataset_metadata output type, carries slug, id, page URL, titles, notes, organisation, themes, tags, licence, dates, spatial/temporal fields and resources; no author, maintainer or e-mail field, so the contact fields retained in Package.extra are not returned by this tool."
     }
    ],
-   "assessment": "The structural dropping of CKAN contact fields is a fact but not a policy; it does not cover row values, PDF text or HTML tables, which are where person-level content would sit. Inference: the Interior ministry catalogue (210 datasets, categories such as security activity and administrative procedures) and openculture directories are the likeliest places for such content, but the repository's fixtures do not show person-level rows, so exposure is unproven either way. Re-identification risk (quasi-identifiers, small cells) is not considered anywhere.",
+   "assessment": "The omission of CKAN contact fields from the metadata outputs is a fact but not a policy (the fields are still parsed into `Package.extra`); it does not cover row values, PDF text or HTML tables, which are where person-level content would sit. Inference: the Interior ministry catalogue (210 datasets, categories such as security activity and administrative procedures) and openculture directories are the likeliest places for such content, but the repository's fixtures do not show person-level rows, so exposure is unproven either way. Re-identification risk (quasi-identifiers, small cells) is not considered anywhere.",
    "target_recommendation": "PROPOSAL: after the posture decision and survey, choose controls in this order: (1) publish a documented rule (which datasets/columns are relayed, which are refused); (2) implement the cheapest enforceable form, a per-resource deny/redact list applied centrally where rows are assembled; (3) add a conformance test that fixtures with a flagged column never return its values. Alternatives: heuristic detection on column names and value patterns (e-mail, phone formats), flagged as a caveat rather than silently filtered. Trade-offs: blocking reduces utility and may conflict with open-data reuse intent; flagging keeps utility but leaves the decision to the AI client. Owner decision required.",
    "decision_owner": "Data Steward",
    "validation": "A fixture with a flagged column (e.g. Telephone/E-mail) returns masked or omitted values (or a caveat) through every row-returning tool; survey register reviewed.",
@@ -168,7 +178,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No decision requires pre-delivery masking; no masking, redaction, threshold or aggregation step exists (searches empty), so NOT_IMPLEMENTED with code verification; which transformations are needed is a data-owner decision.",
-   "current_state": "Nothing filters, masks, redacts or aggregates data by field before it reaches an AI client for privacy reasons. Searches for mask/suppress/anonymise/threshold constructs in all crates and servers find none (the one hit, `the_frequency_is_a_mask_not_a_single_value` in the INS client, concerns a frequency bitmask). The transformations that do exist are: row and byte caps (`crates/tn-mcp-security/src/budget.rs:11-45`; an oversized result is replaced by a readable error rather than truncated JSON), Unicode hygiene on portal text (`SECURITY-MODEL.md:25`), URL redaction in provenance (`crates/tn-mcp-security/src/redact.rs`), and the dropped CKAN contact fields. There are no minimum cell counts or aggregation thresholds; INS data is aggregated by the publisher, not by this code. Callers choose which columns to request from the DataStore; that is projection by the caller, not enforcement.",
+   "current_state": "Nothing filters, masks, redacts or aggregates data by field before it reaches an AI client for privacy reasons. Searches for mask/suppress/anonymise/threshold constructs in all crates and servers find none (the one hit, `the_frequency_is_a_mask_not_a_single_value` in the INS client, concerns a frequency bitmask). The transformations that do exist are: row and byte caps (`crates/tn-mcp-security/src/budget.rs:11-45`; an oversized result is replaced by a readable error rather than truncated JSON), Unicode hygiene on portal text (`SECURITY-MODEL.md:25`), URL redaction in provenance (`crates/tn-mcp-security/src/redact.rs`), and the omission of CKAN contact fields from the metadata output types (they are retained internally in `Package.extra` but not emitted). There are no minimum cell counts or aggregation thresholds; INS data is aggregated by the publisher, not by this code. Callers choose which columns to request from the DataStore; that is projection by the caller, not enforcement.",
    "evidence": [
     {
      "type": "absence",
@@ -193,7 +203,7 @@
     {
      "type": "absence",
      "ref": "grep -n \"author\\|maintainer\\|email\" crates/tn-ckan-client/src/models.rs",
-     "note": "Run at the audit commit: no output. CKAN author/maintainer/e-mail fields are not modelled, hence never returned. This is a structural omission, not a stated privacy rule."
+     "note": "Run at the audit commit: no output. CKAN author/maintainer/e-mail are not named fields of Package; they survive only inside the flattened `extra` map and are not copied into the metadata output types. This is a structural omission, not a stated privacy rule."
     }
    ],
    "assessment": "Inference: the single choke point where rows are assembled into `ResultEnvelope` (and the sanitiser used on text) is a natural place for a policy hook, so a central control is architecturally feasible; none exists. Size caps are mistaken for privacy controls easily and should not be: a 50-row page can still expose individuals. Aggregation thresholds only make sense for datasets that are unit-level, none of which is evidenced.",
@@ -303,7 +313,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No retention policy is decided; the application keeps no customer data and caches expire by TTL (PARTIAL: mechanism without a stated policy); verified by code and docs; retention of logs depends on operator and owner choices.",
-   "current_state": "The application holds no customer accounts, query history or stored results. Tool arguments are not written to the application log; each call logs server, tool, call_id, outcome, duration and, on failure, an error kind and a reason clipped to 300 characters, which may quote a value the model sent (`crates/tn-mcp-common/src/instrument.rs:296-370`; `OBSERVABILITY.md:40-74`). The only operator-level secrets are bearer tokens, redacted from Debug output. Caches are in memory except the opt-in INS catalogue (metadata only, `TN_INS_CACHE_DIR`), with TTLs of 12-24 h plus a grace window (`state-and-cache-policy.md:100-110`). Log destination and retention are decided by whoever runs the process; no retention period, purpose statement or deletion procedure for logs is documented. Metrics counters are in-process and logged once on shutdown. No document states purposes of processing, because no customer data is claimed to be held. `SECURITY.md:11-13` frames the policy as covering 'rather than data we hold'.",
+   "current_state": "The application holds no customer accounts, query history or stored results. By default tool arguments are not written to the application log (rmcp's own debug logging of whole requests and results is capped at info unless an operator sets `TN_LOG_UNTRUSTED=1`, `crates/tn-observability/src/logging.rs:17-45`); each call logs server, tool, call_id, outcome, duration and, on failure, an error kind and a reason clipped to 300 characters, which may quote a value the model sent (`crates/tn-mcp-common/src/instrument.rs:296-370`; `OBSERVABILITY.md:40-74`). The only operator-level secrets are bearer tokens, redacted from Debug output. Caches are in memory except the opt-in INS catalogue (metadata only, `TN_INS_CACHE_DIR`), with TTLs of 12-24 h plus a grace window (`state-and-cache-policy.md:100-110`). Log destination and retention are decided by whoever runs the process; no retention period, purpose statement or deletion procedure for logs is documented. Metrics counters are in-process and logged once on shutdown. No document states purposes of processing, because no customer data is claimed to be held. `SECURITY.md:11-13` frames the policy as covering 'rather than data we hold'.",
    "evidence": [
     {
      "type": "doc",
@@ -338,12 +348,17 @@
     {
      "type": "absence",
      "ref": "grep -rn \"Cache::open(\" crates servers --include=*.rs | grep -v \"tests\\|///\\|//!\"",
-     "note": "Run at the audit commit: the only non-test persistent-cache open is crates/tn-ins-client/src/server.rs:407 (INS catalogue, opt-in via TN_INS_CACHE_DIR). Every other cache is in memory."
+     "note": "Run at the audit commit: four hits, all in crates/tn-ins-client/src/server.rs; line 407 is the only non-test call (INS catalogue, opt-in via TN_INS_CACHE_DIR); lines 1710, 1724 and 1742 are inside that file's test module (mod tests at line 1537). Every other production cache is in memory."
     },
     {
      "type": "absence",
      "ref": "grep -rniE \"per.client|per.caller|client_id|per.token|history\" crates/tn-mcp-remote/src crates/tn-mcp-common/src --include=*.rs",
      "note": "Run at the audit commit: only two comment hits (constant-time compare in auth.rs; lib.rs lines 58-62 saying per-client limits belong to the proxy). No per-client quota, query history or caller identity exists."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/logging.rs:17-45",
+     "note": "rmcp logs every request and result whole at debug; a second filter caps rmcp targets at info regardless of RUST_LOG, lifted only by TN_LOG_UNTRUSTED=1. So tool arguments and results stay out of logs by default but an operator can opt in."
     }
    ],
    "assessment": "Fact: no customer-data store exists to retain or delete. Inference: logs are the only retained artefact and carry call metadata and clipped error text, which can be linkable to a caller if the operator's log pipeline adds addresses (remote edge logs peer addresses only at debug on connection events: serve.rs:367-378). A hosted or paid offering (Q058 territory) would change this: accounts, tokens per customer and usage records would be new data with retention duties; none is designed. Log retention and deletion are operator/infrastructure matters out of scope here beyond stating the application requirement.",

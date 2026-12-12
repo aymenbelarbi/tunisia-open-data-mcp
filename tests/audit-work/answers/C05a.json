@@ -1,0 +1,797 @@
+{
+ "records": [
+  {
+   "question_id": "Q044",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No repository document or issue names the quality dimensions to measure, so the decision is UNDECIDED. Only timeliness (stale caveat) and a narrow part of completeness/validity (truncation, header confidence, non-finite rejection) exist, so implementation is PARTIAL; verified by reading code. Choosing dimensions is an owner decision.",
+   "current_state": "The system does not compute a quality score or profile. A grep for quality scores, completeness or confidence scores finds nothing (see absence item). What exists is a set of narrow signals that touch four of the seven dimensions. **Timeliness**: `retrieved_at` on every envelope, a `stale` caveat when a cache entry is served after a failed refresh with `retrieved_at` back-dated (`crates/tn-mcp-common/src/envelope.rs:389-406`; test `a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer` passed). A cache hit still inside its freshness window is stamped as retrieved now with no caveat (`crates/tn-cache/src/entry.rs:40-56`). Dataset detail passes through the portal's `temporal_startDate`, `temporal_endDate` and `temporal_frequency` where present (`crates/tn-ckan-server/src/server.rs:930-940`), but the models note `metadata_modified` is not a freshness signal (`crates/tn-ckan-client/src/models.rs:123-132`). **Completeness**: a `truncated` caveat and a `partial_coverage` caveat for dropped columns (`crates/tn-tabular/src/mcp.rs:111-150`). **Validity**: header confidence High/Low/None (`crates/tn-tabular/src/parse.rs:874-925`), non-finite numbers rejected in climate readings (`crates/tn-ckan-server/src/climate.rs:339-358`). **Consistency**: the Interior division join reports disagreements between its four source datasets instead of resolving them (`crates/tn-html-crawl/src/divisions.rs:35-36`, `:214-219`; test `the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates` passed). **Uniqueness, accuracy, referential integrity**: no code measures them; harvested-copy detection is a caveat on search results, not a uniqueness measure.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:23-78",
+     "note": "The complete caveat vocabulary: six variants, the only quality-like signals in the response contract."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/mcp.rs:111-150",
+     "note": "Truncated, dropped-column and header-confidence caveats are the completeness and validity signals for tables."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/parse.rs:874-925",
+     "note": "Header confidence heuristic: the only structural-validity score, three levels."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-cache/src/entry.rs:40-56",
+     "note": "Fresh carries no age, so only stale hits can report age (timeliness gap)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/divisions.rs:189-219",
+     "note": "Cross-source consistency is surfaced as an explicit list of disagreements."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-common/src/envelope.rs::a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer",
+     "note": "Passed in test_all.log; shows the stale timeliness signal."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-tabular/src/table.rs::a_truncated_or_uncertain_table_demands_a_caveat",
+     "note": "Passed; shows a truncated or low-confidence table needs a caveat."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"quality_score|data_quality|confidence_score|completeness\" --include=*.rs crates servers",
+     "note": "No output: no quality score or completeness measure exists in code."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/ARCHITECTURE.md:34",
+     "note": "States the six-variant caveat vocabulary as an invariant; it is the only documented quality surface."
+    }
+   ],
+   "assessment": "The product measures nothing at dataset or field level; quality is conveyed as ad hoc caveats raised only when a code path happens to detect a condition. Of the seven dimensions asked about, timeliness and completeness are partially signalled, validity partially, consistency in one tool, and uniqueness, accuracy and referential integrity not at all. Timeliness is also misreported on fresh cache hits (confirmed review finding X3-F01). Inference: because the server is a pass-through with no stored copy of portal data, measuring accuracy or referential integrity would need either per-call profiling or a new subsystem, so the owner's scope decision (what the product promises) should come before engineering.",
+   "target_recommendation": "PROPOSAL: Decide an explicit, small set of quality dimensions the product will report per call (suggested starting set: timeliness, completeness-of-window, validity-of-parse, consistency-where-multiple-sources), expressed as new minor-version caveats or one optional `quality` object, and state explicitly that accuracy and referential integrity are not measured because the system holds no reference copy. Alternative: keep caveats only and document that no quality measures exist; trade-off is lower model trust calibration. Dependencies: COMPATIBILITY.md minor-bump rule for caveats.",
+   "decision_owner": "Product Owner",
+   "validation": "Decision record approved; golden tool-schema files updated; conformance test asserting each chosen signal is present for each tool family.",
+   "related_questions": [
+    "Q045",
+    "Q046",
+    "Q047",
+    "Q048",
+    "Q052",
+    "Q053",
+    "Q054"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q044-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Define a data-quality signal contract in the result envelope (source, dataset, field and result levels)",
+     "summary": "No quality dimension is measured or exposed today beyond six caveat tags (stale, truncated, uncertain_header, partial_coverage, plaintext_transport, portal_sourced_text). The owner must decide which dimensions (completeness, validity, timeliness, consistency...) are in scope, at which level, and whether they become new caveat variants or a new envelope field, within the COMPATIBILITY.md minor-bump rule for new caveats. Related roadmap context: #67 (M17-M21), #83 (evaluation).",
+     "acceptance": "A decision record names the quality dimensions in scope with their level (source, dataset, field, result) and the wire shape; a conformance test asserts that at least the chosen signals appear in every tool's output schema golden."
+    },
+    {
+     "gap_id": "G-Q044-2",
+     "type": "Bug",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Report cache age on fresh-window cache hits instead of stamping retrieved_at as the call time",
+     "summary": "Freshness::Fresh has no age, so a cache hit up to 24 h (parsed files, INS catalogue) or 12 h (crawl indexes) old is stamped retrieved_at = now with no caveat (X3-F01, U02-F01 confirmed). The timeliness of the answer is therefore misreported for these paths; tests/conformance/tests/cache_freshness.rs is a lexical ledger only.",
+     "acceptance": "A behavioural conformance test fetches a cached value twice and asserts retrieved_at equals the original fetch time (or a cached-age field is present) on the second call, for the interior, environment, INS and CKAN file read paths."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No quality score exists; only six caveat tags (stale, truncated, uncertain_header, partial_coverage, ...) plus a header-confidence heuristic and a division-disagreement list signal quality.",
+    "assessment": "Quality is signalled ad hoc; uniqueness, accuracy and referential integrity are unmeasured and timeliness is misreported on fresh cache hits.",
+    "target_recommendation": "Owner decides a small per-call dimension set (timeliness, completeness, validity, consistency) and its wire shape; state non-measured dimensions explicitly."
+   }
+  },
+  {
+   "question_id": "Q045",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "No policy document defines detection and handling rules, so UNDECIDED. Detection exists for some defect kinds in some tools (unparseable climate values, out-of-box coordinates, non-numeric INS values) and is absent for duplicates, outliers and conflicting records generally, so PARTIAL; traced in code and confirmed by tests and review findings. What to fix is determinable from code.",
+   "current_state": "Handling is per tool and per defect, not a shared validation layer. **Missing values**: spreadsheet blanks become `Cell::Null` and JSON null (`crates/tn-tabular/src/table.rs:55`, `crates/tn-tabular/src/mcp.rs:168`); INS values that do not parse keep `raw_value` and a null number (`crates/tn-ins-client/src/observations.rs:1131-1224`; tests `a_non_numeric_value_is_reported_rather_than_dropped`, `a_value_that_does_not_parse_keeps_what_the_portal_sent` passed); a climate row with no unit gets the text `unknown`. **Malformed values**: climate readings that are not finite numbers (`N/A`, empty, `null`, `-`) are rejected and counted in `unparseable_values` (`crates/tn-ckan-server/src/climate.rs:339-358`, `:778-790`; test `a_value_that_is_not_a_number_is_rejected_rather_than_coerced` passed); place rows with coordinates outside a Tunisia box are skipped with a debug log only (`crates/tn-ckan-server/src/places.rs:320-378`). **Duplicates**: only link de-duplication in the crawl harvester (`crates/tn-html-crawl/src/harvest.rs:143`) and harvested-copy labelling on search results; no record-level duplicate detection. **Inconsistent formats**: dates and units are passed through as strings; numbers in XLSX integer cells serialise as floats (`crates/tn-tabular/src/parse.rs:565-571`). **Conflicting records**: the Interior division join lists disagreements between sources (`crates/tn-html-crawl/src/divisions.rs:35-36`). **Invalid relationships and outliers**: a grep finds no outlier or anomaly detection; no referential checks exist beyond joining by governorate name. Confirmed review findings show silent alteration in tabular parsing: merged cells yield null labels (X3-F02, no `merge` handling in `crates/tn-tabular/src`), semicolon CSVs with decimal commas are garbled with header confidence High (U06-F03), non-UTF-8 CSV is decoded as Windows-1252 without a signal (`crates/tn-tabular/src/parse.rs:713-775`), cells are cut at the cell cap without a flag (`crates/tn-tabular/src/parse.rs:648-657`), hidden and failing sheets are not distinguished.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:339-358",
+     "note": "Rejects non-finite or unparseable values; missing unit becomes unknown."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:778-790",
+     "note": "Unparseable rows are counted and reported, not silently skipped."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:320-378",
+     "note": "Out-of-Tunisia coordinates dropped; only a debug log records it."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/observations.rs:1131-1224",
+     "note": "INS: unparseable value keeps raw text; missing attribution fails the call."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/parse.rs:713-775",
+     "note": "Encoding fallback to Windows-1252 with no caveat to the caller."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/parse.rs:648-657",
+     "note": "Cells silently cut at the byte cap."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/src/climate.rs::a_value_that_is_not_a_number_is_rejected_rather_than_coerced",
+     "note": "Passed; sentinels are rejected, not coerced to zero."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ins-client/src/observations.rs::a_non_numeric_value_is_reported_rather_than_dropped",
+     "note": "Passed; n/a is kept as raw_value with a null number."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"outlier|z-score|zscore|anomaly detect\" --include=*.rs crates servers",
+     "note": "One unrelated comment in error.rs:398; no outlier detection."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"merge\" crates/tn-tabular/src | wc -l",
+     "note": "Result 0: merged spreadsheet cells are not handled."
+    }
+   ],
+   "assessment": "Where detection exists it is conscientious (counted rejections, raw text preserved), but coverage is uneven and several paths alter data without telling the caller, which is the riskiest class for a model that cites results. Duplicates and outliers are not handled at all; this is partly defensible because the server does not own the data, but then the product should say so. The confirmed tabular findings (merged cells, encoding, decimal commas, cell cut-off) are defects, not design choices.",
+   "target_recommendation": "PROPOSAL: (1) Fix the silent-alteration defects in tn-tabular first (bug gap). (2) Adopt a rule that any row or value dropped, coerced or repaired is counted and reported in a caveat. (3) Decide with the Data Steward whether duplicates, outliers and conflicts are detected (pass-through with explicit non-detection statement is a valid alternative given the no-store design). Trade-off: more caveats lengthen responses.",
+   "decision_owner": "Technical Lead",
+   "validation": "Fixture tests per defect class; conformance test that no tool drops rows without a count; review of tool descriptions stating what is not detected.",
+   "related_questions": [
+    "Q044",
+    "Q047",
+    "Q048",
+    "Q060",
+    "Q061",
+    "Q062"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q045-1",
+     "type": "Bug",
+     "priority": "P1",
+     "owner_role": "Technical Lead",
+     "title": "Stop silent data alteration in tabular ingestion: merged cells, hidden or unreadable sheets, year-label headers, non-UTF-8 encodings, decimal-comma CSVs, cell cut-off, integer-valued floats",
+     "summary": "Confirmed review findings (X3-F02..F05, U06-F03..F05, F08..F10, F13) show tn-tabular can return altered or incomplete tables with header_confidence High and no caveat: merged label cells become null, a hidden sheet is the default sheet, a failing sheet is skipped silently, Windows-1256 CSV decodes as Latin mojibake, cells are cut at 32 KiB without a flag, impossible date serials render as plausible dates. No open GitHub issue found in the local index tracks these.",
+     "acceptance": "For each listed case a fixture test in crates/tn-tabular shows either corrected output or a caveat (uncertain_header or partial_coverage) naming the alteration; the fuzz/test coverage gap in U06-F12 is closed for TSV, XLSM and hidden sheets."
+    },
+    {
+     "gap_id": "G-Q045-2",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Report every row dropped by validation to the caller, not only in logs",
+     "summary": "Validation drops rows without telling the caller in some paths: place rows with coordinates outside the Tunisia box are skipped with a debug log only (places.rs:320-378); climate counts unparseable values and reports them (a good pattern) but places, harvest and crawl paths do not.",
+     "acceptance": "A fixture test with an out-of-box coordinate row shows the response carries a count of rows dropped and the reason; the same pattern is documented in the tool description."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Detection is per tool: climate rejects and counts bad values, INS keeps raw text, places drops out-of-box coordinates silently; no duplicate or outlier detection; tabular parsing alters data silently in several cases.",
+    "assessment": "Uneven coverage with silent alteration paths (merged cells, encodings, cell cut-off); duplicates and outliers are not handled.",
+    "target_recommendation": "Fix tabular silent-alteration bugs, require every dropped or repaired value to be counted in a caveat, and decide explicitly on duplicate and outlier detection."
+   }
+  },
+  {
+   "question_id": "Q046",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document decides measurement levels, so UNDECIDED. Signals exist at result and (for tables) file level only, so PARTIAL, verified by code reading. Which levels to commit to is an owner decision.",
+   "current_state": "Quality information is available at the **result level** (the envelope's `caveats` and `warnings`, `crates/tn-mcp-common/src/envelope.rs:264-440`) and, for tables, at **dataset/file level** (header confidence, truncated and dropped-column flags on `TabularTable`, `crates/tn-tabular/src/table.rs:127-160`, rendered by `crates/tn-tabular/src/mcp.rs:111-150`). **Source level**: `list_portals` reports per-portal health and reasons with a `partial_coverage` caveat when a portal is unavailable (`crates/tn-ckan-server/src/server.rs:650-742`). **Field level**: CKAN `get_resource_schema` returns the portal's declared field types and the row tool warns when every column is typed `text` upstream (`crates/tn-ckan-server/src/rows.rs:264-272`); inferred column types exist for spreadsheets (`crates/tn-tabular/src/table.rs:213-260`). **Record level**: none; no record carries a quality flag. **Derived-result level**: the climate reading result carries `unparseable_values` and `matched` counts (`crates/tn-ckan-server/src/climate.rs:246-258`); INS series carry attribution but no quality field. Consumers get these only inside the tool result; the product exposes no MCP resources, prompts or separate quality tool (only `tools` is declared, `crates/tn-mcp-common/src/identity.rs:96`). Metrics are in-process operational counters, not data quality (`crates/tn-observability/src/metrics.rs:31-137`).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:264-440",
+     "note": "Envelope: provenance, caveats and warnings are the only channel to the consumer."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/table.rs:127-160",
+     "note": "File-level flags: truncated, dropped_columns, header_confidence."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:650-742",
+     "note": "Source-level health with reasons and partial_coverage caveat."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/rows.rs:264-272",
+     "note": "Field-level warning that all columns are typed text upstream."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:246-258",
+     "note": "Derived-result counts: matched and unparseable_values."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/identity.rs:96",
+     "note": "Only the tools capability is declared; no resources or prompts for quality reports."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rnE 'enable_resources|enable_prompts|enable_logging|enable_completions|enable_tasks' --include=*.rs crates servers tests",
+     "note": "0 matches: no MCP resources or prompts channel for quality metadata."
+    }
+   ],
+   "assessment": "Levels are present only where a tool author happened to attach a flag; there is no record-level or field-profile measure and no consistent place a consumer can read them from. Because the system stores no data, per-field measures would be computed on demand from the window returned, which would describe the window, not the dataset: a limitation to state, not hide (inference).",
+   "target_recommendation": "PROPOSAL: Define which levels are committed. Suggested: source (portal health, already present), dataset/file (parse flags), result (counts of dropped, coerced, unparseable), field (declared vs inferred type, null count in the returned window), and no record-level flags in v1. Expose them in the envelope, not a separate resource, to keep clients simple. Alternative: a dedicated profiling tool. Depends on Q044 decision.",
+   "decision_owner": "Product Owner",
+   "validation": "Schema goldens updated; conformance test that every tool family exposes the committed level fields; manual review against one example per family.",
+   "related_questions": [
+    "Q044",
+    "Q047",
+    "Q052",
+    "Q049"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q046-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Define a data-quality signal contract in the result envelope (source, dataset, field and result levels)",
+     "summary": "No quality dimension is measured or exposed today beyond six caveat tags (stale, truncated, uncertain_header, partial_coverage, plaintext_transport, portal_sourced_text). The owner must decide which dimensions (completeness, validity, timeliness, consistency...) are in scope, at which level, and whether they become new caveat variants or a new envelope field, within the COMPATIBILITY.md minor-bump rule for new caveats. Related roadmap context: #67 (M17-M21), #83 (evaluation).",
+     "acceptance": "A decision record names the quality dimensions in scope with their level (source, dataset, field, result) and the wire shape; a conformance test asserts that at least the chosen signals appear in every tool's output schema golden."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Signals exist at result level (caveats), file level (header confidence, truncation) and source level (portal health); none at record level; delivered only inside tool results.",
+    "assessment": "Levels exist only where a tool author added a flag; no consistent field or record measure and any computed measure would describe the returned window only.",
+    "target_recommendation": "Commit to source, dataset, result and window-field levels inside the envelope; exclude record-level flags in v1; decide with Q044."
+   }
+  },
+  {
+   "question_id": "Q047",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document defines the value-state vocabulary, so UNDECIDED. Some paths keep raw text or label unknown values and the models note that an absent licence means none recorded, but no cross-source distinction exists, so PARTIAL; code-verified. The vocabulary needs a data steward.",
+   "current_state": "There is no shared representation for unavailable, unknown, not-applicable, suppressed or empty. Observed per-source handling: spreadsheet blank cells become `Cell::Null` and serialise as JSON null, and blank text counts as null (`crates/tn-tabular/src/table.rs:50-56`; test `blank_text_counts_as_null` passed), so a missing cell and an empty string are the same. INS parses a value to `Option<f64>` and, when it does not parse, keeps the raw text; an empty `<Set/>` gives null with raw `\"\"` and text `n/a` gives null with raw `n/a` (`crates/tn-ins-client/src/observations.rs:109-161`, tests at `:905-925` including `a_non_numeric_value_is_reported_rather_than_dropped`). The climate path rejects `N/A`, empty, `null` and `-` and counts them, and uses the literal `unknown` for a missing unit (`crates/tn-ckan-server/src/climate.rs:339-358`, `:1132-1141`). CKAN metadata fields are `Option` and the models state an absent licence \"means the portal recorded none\" (`crates/tn-ckan-client/src/models.rs:133-139`). DataStore rows are passed as the portal sent them. No code recognises suppression markers (see absence item). The INS `measurable` flag and `Source: not stated by the portal` wording are indicator concepts applied to region hits (review U08-F10).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/table.rs:50-56",
+     "note": "Null and blank text are both is_null: missing and empty are merged."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/observations.rs:109-161",
+     "note": "INS value is Option<f64> plus raw_value; unparseable keeps the portal text."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:339-358",
+     "note": "Sentinels rejected; missing unit labelled unknown."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/models.rs:133-139",
+     "note": "Absent licence is documented as no record, not unlicensed."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-tabular/src/table.rs::blank_text_counts_as_null",
+     "note": "Passed; blank text and null are treated alike."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ins-client/src/observations.rs::a_non_numeric_value_is_reported_rather_than_dropped",
+     "note": "Passed; n/a kept as raw_value with value null."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/src/climate.rs::a_missing_unit_is_labelled_rather_than_left_blank",
+     "note": "Passed; unknown unit labelled."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"suppress|not applicable|not_applicable|\\bn/a\\b\" --include=*.rs crates servers",
+     "note": "Only test strings and a comment (observations.rs:917, climate.rs:1135-1137); no suppression or not-applicable handling in code paths."
+    }
+   ],
+   "assessment": "A consumer cannot tell a null that means 'portal published nothing' from one that means 'cell was blank in the workbook' or 'portal said n/a'. For statistics this matters (a suppressed value read as zero or missing at random misleads). Whether the sources even use such markers consistently is not established (live portals unreachable from the audit environment).",
+   "target_recommendation": "PROPOSAL: The Data Steward defines a minimal value-state vocabulary (for example value, empty, unknown, not_applicable, suppressed, unavailable) and a per-source mapping table, starting with INS where the portal's own markers can be read from recorded fixtures, and keeps the raw text alongside as INS already does. Alternative: document that nulls are pass-through and never imply meaning. Trade-off: richer states add schema surface and client complexity.",
+   "decision_owner": "Data Steward",
+   "validation": "Mapping table reviewed by steward; fixture per state per source; golden schema diff.",
+   "related_questions": [
+    "Q045",
+    "Q044",
+    "Q048",
+    "Q063"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q047-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Data Steward",
+     "title": "Define missing, suppressed, not-applicable and unknown value semantics across sources",
+     "summary": "Each source family handles absence differently: INS keeps value null plus raw text, spreadsheet blanks become JSON null, the climate path rejects sentinels such as N/A and counts them, and a missing climate unit becomes the text unknown. No cross-source vocabulary distinguishes unavailable, unknown, not-applicable, suppressed and genuinely empty. A steward must decide the vocabulary before engineering.",
+     "acceptance": "A decision record lists the value states, maps each source's markers to them, and a conformance test exercises one fixture per state per source family."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No shared value-state vocabulary: blank spreadsheet cells and empty strings are both null, INS keeps raw text for unparseable values, climate rejects sentinels and labels missing units unknown.",
+    "assessment": "Callers cannot distinguish unavailable, unknown, not-applicable, suppressed and empty; a null can mean several things.",
+    "target_recommendation": "Data Steward defines a minimal value-state vocabulary with per-source mapping and keeps raw text alongside, starting from INS fixtures."
+   }
+  },
+  {
+   "question_id": "Q048",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No policy chooses between reject, quarantine, warn, correct or expose-both, so UNDECIDED. Rejection, warnings and exposure of conflicts each exist in some tool; quarantine and documented correction do not, so PARTIAL, code-verified. The policy is an owner decision.",
+   "current_state": "Behaviour on validation failure is chosen per tool: **Reject the whole call**: an INS observation without attribution fails the batch (`crates/tn-ins-client/src/observations.rs:1155-1168`; tests `an_indicator_with_no_attribution_fails_the_whole_batch`, `an_empty_attribution_line_is_refused` passed), and a changed page shape in an answering division source fails the whole `get_administrative_divisions` call (`crates/tn-html-crawl/src/divisions.rs:289-298`). **Skip and count**: climate unparseable values (`crates/tn-ckan-server/src/climate.rs:778-790`). **Skip silently**: out-of-Tunisia coordinates (debug log only, `crates/tn-ckan-server/src/places.rs:320-378`); a spreadsheet sheet that fails to open is skipped and the next presented as the first with rows (review U06-F09). **Accept with warnings**: `uncertain_header`, `truncated`, `partial_coverage` caveats. **Documented correction**: the CP850 repair in the folding function is for comparison only and never displayed (`crates/tn-mcp-common/src/text.rs:138-176`); no correction is applied to returned data except sanitising hidden characters, with `portal_sourced_text`/`partial_coverage` noted (`docs/01-program/SECURITY-MODEL.md:57-70`). **Expose multiple values**: only the Interior division disagreements (`crates/tn-html-crawl/src/divisions.rs:214-219`). **Quarantine**: no store exists, so none (the system keeps no records; `docs/01-program/ARCHITECTURE.md:60-70` lists state held).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/observations.rs:1155-1168",
+     "note": "Reject: missing or empty attribution fails the whole call."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/divisions.rs:189-219",
+     "note": "Expose multiple source values: disagreements listed, not resolved."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:778-790",
+     "note": "Skip and count unparseable rows."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:320-378",
+     "note": "Skip with debug log only (silent to the caller)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/mcp.rs:111-150",
+     "note": "Accept with warnings: truncated, partial coverage, uncertain header."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ins-client/src/observations.rs::an_indicator_with_no_attribution_fails_the_whole_batch",
+     "note": "Passed; reject policy for missing attribution."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-html-crawl/src/divisions.rs::the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates",
+     "note": "Passed; conflicts are exposed."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:57-70",
+     "note": "States when caveats are added for sanitisation (derived, not remembered)."
+    }
+   ],
+   "assessment": "The mix is reasonable in individual cases but not a policy: the same kind of failure (a bad row) is rejected, counted, or silently dropped depending on the tool. Quarantine is not applicable to a no-store design; the useful options are reject, accept with warnings and expose-both, and the owner should state which applies to which defect class. Silent skips are the main risk.",
+   "target_recommendation": "PROPOSAL: Adopt one rule table: structural failure (cannot attribute, shape changed) rejects with an `upstream_rejected` error; row-level failure accepts the remainder and reports a count and reason in a caveat; source conflicts are exposed, never merged; no silent skip. State that quarantine is not provided because nothing is stored. Alternative: strict rejection on any row defect (simpler, but a single bad row blocks all results from a portal the product does not control).",
+   "decision_owner": "Technical Lead",
+   "validation": "Decision record plus a conformance test listing each tool's failure class and asserting the caller-visible outcome.",
+   "related_questions": [
+    "Q045",
+    "Q044",
+    "Q052",
+    "Q047"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q048-1",
+     "type": "Bug",
+     "priority": "P1",
+     "owner_role": "Technical Lead",
+     "title": "Stop silent data alteration in tabular ingestion: merged cells, hidden or unreadable sheets, year-label headers, non-UTF-8 encodings, decimal-comma CSVs, cell cut-off, integer-valued floats",
+     "summary": "Confirmed review findings (X3-F02..F05, U06-F03..F05, F08..F10, F13) show tn-tabular can return altered or incomplete tables with header_confidence High and no caveat: merged label cells become null, a hidden sheet is the default sheet, a failing sheet is skipped silently, Windows-1256 CSV decodes as Latin mojibake, cells are cut at 32 KiB without a flag, impossible date serials render as plausible dates. No open GitHub issue found in the local index tracks these.",
+     "acceptance": "For each listed case a fixture test in crates/tn-tabular shows either corrected output or a caveat (uncertain_header or partial_coverage) naming the alteration; the fuzz/test coverage gap in U06-F12 is closed for TSV, XLSM and hidden sheets."
+    },
+    {
+     "gap_id": "G-Q048-2",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Report every row dropped by validation to the caller, not only in logs",
+     "summary": "Validation drops rows without telling the caller in some paths: place rows with coordinates outside the Tunisia box are skipped with a debug log only (places.rs:320-378); climate counts unparseable values and reports them (a good pattern) but places, harvest and crawl paths do not.",
+     "acceptance": "A fixture test with an out-of-box coordinate row shows the response carries a count of rows dropped and the reason; the same pattern is documented in the tool description."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Policy differs per tool: INS rejects unattributed data, climate counts bad rows, places drops rows with only a debug log, tables accept with caveats, divisions expose conflicts; no quarantine exists.",
+    "assessment": "Same failure class is handled three different ways and some drops are invisible to the caller; quarantine is not meaningful in a no-store design.",
+    "target_recommendation": "One rule table: structural failures reject, row failures accept with a counted caveat, conflicts exposed, no silent skip."
+   }
+  },
+  {
+   "question_id": "Q049",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Envelope-level provenance is documented as an invariant in ARCHITECTURE.md, but no document decides record-level provenance, source version or extraction-time semantics for derived results, so UNDECIDED for the question as asked. Portal, URL and retrieved_at exist per result (PARTIAL: no per-record, no source version, search hits lack it). TEST_VERIFIED for the envelope behaviour by passed tests; the owner must decide the target.",
+   "current_state": "Every structured tool returns `source` with `portal`, an optional redacted `url` and `retrieved_at` (RFC 3339 UTC) (`crates/tn-mcp-common/src/envelope.rs:264-277`). The URL is a required positional argument of `ResultEnvelope::for_portal` and a conformance lexical test checks no server builds its own provenance (`crates/tn-mcp-common/src/envelope.rs:347-356`; `tests/conformance/tests/provenance.rs::no_server_builds_its_own_provenance`; passed). The CKAN test `every_record_is_cited_by_a_url_that_names_it` passed. Provenance is per result, not per record: a page of rows carries one source block. For INS the source URL is the portal base for every call (`crates/tn-ins-client/src/server.rs:1285-1301`), but each series line carries its indicator's attribution (sources, unit, methodology, timestamp) which the code makes mandatory (`crates/tn-ins-client/src/observations.rs:1131-1224`; `elements.rs:63-78`; test `no_tool_can_emit_an_observation_without_attribution` passed). Harvested catalogue copies name their original publisher host in a caveat (test `a_harvested_copy_says_where_its_original_is` passed). Extraction time is the call time, except cached-hit paths: after a failed refresh `retrieved_at` is back-dated and a `stale` caveat added, but a fresh-window hit is stamped now (`crates/tn-cache/src/entry.rs:40-56`, confirmed review X3-F01). Not provided: any source version, ETag, checksum or revision (see absence), the portal's own last-update as freshness (CKAN `metadata_modified` is passed through as a metadata date, `crates/tn-ckan-client/src/models.rs:123-132`), and provenance on `search` hits (`crates/tn-mcp-common/src/discovery.rs:76-80` has no source field for hits; `fetch` carries `DocumentMetadata`, `:108-120`). The `source.url` for CKAN actions has query removed (`crates/tn-mcp-security/src/redact.rs:98-110`), so a record's identifying query is not always recoverable from the URL.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:264-277",
+     "note": "Provenance struct: portal, optional URL, retrieved_at only."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:347-356",
+     "note": "for_portal makes the URL a required argument."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/observations.rs:1131-1224",
+     "note": "INS series carry mandatory per-indicator attribution; missing attribution fails the call."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/discovery.rs:76-120",
+     "note": "Search hits have no provenance field; fetch carries DocumentMetadata with portal, retrieved_at, caveats."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-cache/src/entry.rs:40-56",
+     "note": "Fresh cache hits have no age, so retrieved_at is call time (confirmed review finding X3-F01)."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/provenance.rs::no_server_builds_its_own_provenance",
+     "note": "Passed; lexical check that provenance is built only through the named constructors."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/src/server.rs::every_record_is_cited_by_a_url_that_names_it",
+     "note": "Passed; CKAN results cite a URL naming the document."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ins-client/src/server.rs::no_tool_can_emit_an_observation_without_attribution",
+     "note": "Passed; INS tool output schema cannot omit attribution."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/src/server.rs::a_harvested_copy_says_where_its_original_is",
+     "note": "Passed; harvested copies name the original host."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/ARCHITECTURE.md:34",
+     "note": "Invariant: one result envelope and one caveat vocabulary."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/02-server-specs/MCP-03-ins-dataportal-3.md:44-48",
+     "note": "INS attribution invariant: no observation payload without source attribution; satisfied structurally."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"source_version|etag|content_hash|if-none-match\" --include=*.rs crates servers",
+     "note": "0 lines: no source version, ETag or content hash is captured anywhere in code."
+    }
+   ],
+   "assessment": "Result-level source and time are consistently present and enforced by construction, which is a strength. Gaps: per-record identity (the page carries one source), source version/revision, the portal's own data update time, and provenance on search hits; INS cites only the portal base URL plus attribution text. Cached-hit timestamps overstate freshness. The `redact_url` query stripping protects secrets but loses the identifying query (inference: the call arguments are not echoed, so a result cannot be reproduced from `source` alone, which matters for citations).",
+   "target_recommendation": "PROPOSAL: (1) Fix the fresh-hit timestamp. (2) Add portal-supplied update indicators (Last-Modified, CKAN `temporal_endDate`, INS timestamp) to provenance when available, null otherwise. (3) Echo the request identifiers (dataset id, resource id, cube, indicator keys, offset) in provenance so a record can be re-fetched. (4) Give search hits portal id and retrieval time. Not proposed: per-record provenance, since a window shares one source; document that fact. Alternative: content hash of fetched file (stronger evidence, extra cost and a legal/data-stewardship question about retaining hashes).",
+   "decision_owner": "Technical Lead",
+   "validation": "Extend provenance conformance test to assert retrieved_at semantics and presence of request identifiers; fixture tests per family; review of one sample answer per server.",
+   "related_questions": [
+    "Q050",
+    "Q052",
+    "Q044",
+    "Q053",
+    "Q056"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q049-1",
+     "type": "Bug",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Report cache age on fresh-window cache hits instead of stamping retrieved_at as the call time",
+     "summary": "Freshness::Fresh has no age, so a cache hit up to 24 h (parsed files, INS catalogue) or 12 h (crawl indexes) old is stamped retrieved_at = now with no caveat (X3-F01, U02-F01 confirmed). The timeliness of the answer is therefore misreported for these paths; tests/conformance/tests/cache_freshness.rs is a lexical ledger only.",
+     "acceptance": "A behavioural conformance test fetches a cached value twice and asserts retrieved_at equals the original fetch time (or a cached-age field is present) on the second call, for the interior, environment, INS and CKAN file read paths."
+    },
+    {
+     "gap_id": "G-Q049-2",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Record source version and source-side update time in provenance",
+     "summary": "Provenance carries portal, redacted URL and retrieved_at only. No ETag, Last-Modified, checksum or dataset revision is captured (grep over crates and servers finds none in non-test code), and CKAN metadata_modified is passed through as a metadata date that the model notes is not a freshness signal.",
+     "acceptance": "Tool outputs for file-backed and CKAN-backed data include the portal's own update indicator where the portal supplies one (or an explicit null with reason), covered by a fixture test per source family."
+    },
+    {
+     "gap_id": "G-Q049-3",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Give search hits and discovery results the same provenance and caveat fields as other tools, and report omitted portals",
+     "summary": "The search tool returns {results:[{id,title,text,url}]} with no source field or caveat field; SearchHits has no caveat field; portals that fail or time out are omitted and an all-fail result is an empty list with no error or caveat (server.rs:1163-1175, discovery.rs:76-80).",
+     "acceptance": "A test with one failing fake portal asserts that search output names the omitted portal and carries a partial_coverage statement; each hit identifies its portal and retrieval time."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Every structured result carries portal, redacted URL and retrieved_at, enforced by a required constructor argument; INS adds mandatory per-indicator attribution; no per-record, source-version or source-update fields.",
+    "assessment": "Result-level provenance is strong, but fresh cache hits are stamped as retrieved now, search hits carry none, and no source version exists.",
+    "target_recommendation": "Fix cache-hit timestamps, add portal update indicators and request identifiers to provenance, give search hits provenance; document that a page shares one source."
+   }
+  },
+  {
+   "question_id": "Q050",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document decides lineage recording, so UNDECIDED. No lineage record or step list is produced anywhere, so NOT_IMPLEMENTED; verified by tracing the transformations and a search that finds no lineage construct. Whether lineage is wanted given a thin pass-through design is a product decision.",
+   "current_state": "No transformation lineage is recorded. A grep for `lineage` in code finds nothing (the `methodolog` hits are INS indicator metadata fields). The transformations that exist are few and fixed per tool: text sanitising (hidden characters removed; flagged by a `partial_coverage` caveat only when something was removed, `docs/01-program/SECURITY-MODEL.md:57-70`); INS grouping of observations into series with labels attached from cached dimension elements (`crates/tn-ins-client/src/observations.rs:1131-1224`); the Interior division join across four datasets with disagreements listed (`crates/tn-html-crawl/src/divisions.rs:189-219`, `:288-515`); haversine distance and coordinate filtering for places (`crates/tn-ckan-server/src/places.rs:228-234`, `:320-378`); decimal-comma and date handling in climate (`crates/tn-ckan-server/src/climate.rs:339-392`); spreadsheet parse with inferred types, truncation and header guess (`crates/tn-tabular/src/parse.rs`, `table.rs`). Each is visible to a caller only through the output itself or a caveat; there is no step list, no transformation identifier, and no record linking an output to input fragments. There is no normalisation across sources, enrichment, entity linkage or aggregation to trace: the verified-absence table in the current-state description lists canonical model, record linkage, joins and aggregation as absent (greps below).",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"lineage\" --include=*.rs crates servers",
+     "note": "No output: no lineage concept in code."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'record linkage|entity resolution|levenshtein|jaro|strsim|edit distance' --include=*.rs --include=Cargo.toml crates servers",
+     "note": "0 lines when re-run: no linking or entity-resolution step exists to trace."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/divisions.rs:189-219",
+     "note": "The one multi-source assembly; it lists disagreements and which slug stated each figure, the closest thing to lineage."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/observations.rs:1131-1224",
+     "note": "INS grouping and labelling step; keeps raw period and raw value to allow tracing back."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:320-378",
+     "note": "Filtering step with no record of what was removed."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:57-70",
+     "note": "Only documented transformation disclosure: caveat when sanitising removed text."
+    }
+   ],
+   "assessment": "Given a stateless pass-through server that does little more than clean, window and group, formal lineage would be mostly overhead; the practical need is that each output says which transformations touched it. Today that is true only for sanitising, truncation and header guessing. If cross-source linking or aggregation is added later (see #82 capability expansion, TOOL-22 in the prior audit), lineage becomes necessary and cheaper to design in first (inference).",
+   "target_recommendation": "PROPOSAL: For now document, per tool, the fixed list of transformations in the tool description and a single reference page, and keep raw values alongside parsed ones (as INS does). Decide, before any aggregation or cross-source join tool is built, whether results carry a `transformations` list (identifiers such as sanitised, windowed, grouped, joined) in the envelope. Alternative: full step-level lineage objects; rejected for now as disproportionate to a no-store design.",
+   "decision_owner": "Technical Lead",
+   "validation": "A reference page generated from or checked against tool schemas; a conformance test that any tool that transforms values beyond sanitising declares it; design review before the first aggregation tool.",
+   "related_questions": [
+    "Q051",
+    "Q049",
+    "Q052",
+    "Q060"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q050-1",
+     "type": "Documentation",
+     "priority": "P3",
+     "owner_role": "Technical Lead",
+     "title": "Document per-tool transformation inventory and decide whether results declare applied transformations",
+     "summary": "No lineage exists. The transformations per tool are few but undocumented in one place; before aggregation or cross-source tools are added (roadmap #82), a decision is needed on a transformations field in the envelope.",
+     "acceptance": "A reference page lists every transformation per tool with source citations, and a decision record states whether the envelope carries a transformations list."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No lineage record exists; transformations are few and fixed (sanitising, windowing, INS grouping, division join, place filtering) and visible only through output or caveats.",
+    "assessment": "Formal lineage is not needed for a pass-through design, but undeclared transformations will matter once aggregation or linking is added.",
+    "target_recommendation": "Document a per-tool transformation inventory now and decide on an envelope transformations list before any aggregation or join tool is built."
+   }
+  },
+  {
+   "question_id": "Q051",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_APPLICABLE",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document says whether derived indicators will exist, so UNDECIDED. Implementation is NOT_APPLICABLE today because the product computes no derived indicators or analytical results (verified by search), so there is no calculation to version; the scope decision belongs to the owner.",
+   "current_state": "The product has no derived indicators. Tools return rows, table descriptions, INS series and catalogue records, never computed aggregates; greps for aggregation, group-by, formula or derived values find only comments (see absences). The only computed values are distance in kilometres for place search (`crates/tn-ckan-server/src/places.rs:228-234`), counts (`matched`, `unparseable_values`, division counts), and series grouping. INS methodology is passed through as the portal's own text: `Attribution` carries `sources`, `methodology`, `unit` and `timestamp` per indicator element (`crates/tn-ins-client/src/elements.rs:21-78`; the INS series line shows sources, unit and a timestamp via `describe`; the methodology field is stored but `describe` does not print it), so a caller does not get the INS methodology text in the observation response unless the indicator search tool returns it (not established here). There is no versioning of any calculation definition. The tool surface itself is versioned: tool schemas are compared against golden files and changes follow the COMPATIBILITY.md semver table (`docs/01-program/COMPATIBILITY.md:150-195`), which governs output field changes, not statistical methodology. Equipped to answer: Data Steward and Product Owner (scope).",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE '\\bjoin(s|ed)? (across|between) datasets|group_by|groupby|aggregat' --include=*.rs crates servers",
+     "note": "Eight lines, all comments (the current-state description records the same result); no aggregation in code."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"indicator_definition|computed (value|indicator)|formula\" --include=*.rs crates servers",
+     "note": "Five lines: three comments about spreadsheet formulas never being evaluated (parse.rs:22, :583) and place-distance comments; no indicator-definition construct."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/elements.rs:21-78",
+     "note": "INS methodology is a pass-through attribute of an indicator element; describe() prints source, unit and timestamp but not methodology."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:228-234",
+     "note": "Haversine distance: the only computed quantity beyond counts."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:150-195",
+     "note": "Versioning rules cover the tool and output schema, not analytical definitions."
+    },
+    {
+     "type": "issue",
+     "ref": "#82",
+     "note": "M20 capability expansion epic; DataStore range or aggregate queries were recorded as TOOL-22 needing an owner decision."
+    }
+   ],
+   "assessment": "The question is forward-looking: nothing is wrong today, but the INS methodology note exists in the data and is not carried through to observation answers, which weakens interpretation of statistical series (assessment from reading `describe`; whether the indicator-search tool returns it was not traced). If indicators are ever derived (rates, per-capita, change over time), definitions must be addressable by id and version, otherwise two answers cannot be compared.",
+   "target_recommendation": "PROPOSAL: Record a decision that derived indicators are out of scope for the current product line, or in scope with a definition registry (id, version, formula text, inputs, assumptions, owner) exposed through a tool and cited in results. In the meantime surface the INS methodology text where an observation is shown. Alternative: keep the server as a pure retrieval layer and leave calculations to the calling model with an explicit caveat.",
+   "decision_owner": "Product Owner",
+   "validation": "Decision record; if in scope, a registry test that every derived output cites a definition id and version resolvable by a tool.",
+   "related_questions": [
+    "Q050",
+    "Q052",
+    "Q049"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q051-1",
+     "type": "Decision",
+     "priority": "P3",
+     "owner_role": "Product Owner",
+     "title": "Decide whether derived indicators and analytical results are in product scope, and how methodologies would be versioned",
+     "summary": "The product computes no indicators; INS methodology text is stored per indicator but not shown in observation lines. Before any aggregation capability (#82, TOOL-22) is added, scope and a definition-registry approach must be decided.",
+     "acceptance": "A decision record states in or out of scope; if in, a registry design naming id, version and discovery tool; INS observation output includes methodology or points to where to read it."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No derived indicators or aggregates exist; only counts and a haversine distance are computed; INS methodology is a stored pass-through attribute not printed in observation lines; no calculation versioning.",
+    "assessment": "Not a defect today; becomes critical if aggregation is added, and INS methodology text is not carried into observation answers.",
+    "target_recommendation": "Record a scope decision on derived indicators; if in scope, build a versioned definition registry; surface INS methodology meanwhile."
+   }
+  },
+  {
+   "question_id": "Q052",
+   "decision_status": "DECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "The envelope, six-caveat vocabulary and mandatory INS attribution are documented as rules (ARCHITECTURE.md invariant, COMPATIBILITY.md caveat contract, MCP-03 spec), so DECIDED for the mechanism; confidence and licence attribution are not covered. Implemented for envelope caveats and INS attribution but missing for confidence, licence, search hits and silent omissions, so PARTIAL; behaviours cited are test-verified by passed tests.",
+   "current_state": "Mechanism: structured results carry `data`, `source`, `caveats` (tagged) and `warnings` (the same caveats as sentences), mirrored in structured content and text so clients reading either see them (`crates/tn-mcp-common/src/envelope.rs:23-78`, `:264-317`). Caveats are `stale`, `truncated`, `uncertain_header`, `partial_coverage`, `plaintext_transport`, `portal_sourced_text`; adding a variant is a documented minor bump and clients are told to read unknown caveats as 'something is qualified' (`docs/01-program/COMPATIBILITY.md:180-195`). Attribution: INS refuses to return a value without its indicator's sources, unit and timestamp (`crates/tn-ins-client/src/observations.rs:1155-1168`; test `an_indicator_with_no_attribution_fails_the_whole_batch` passed); harvested CKAN copies carry the original publisher in a caveat; CKAN dataset detail returns the portal's licence text (`crates/tn-ckan-server/src/server.rs:930-934`) but search results carry no licence field (`crates/tn-ckan-server/src/catalog.rs:168-210`). Evidence is not obscured: raw INS text is kept next to parsed numbers and conflicts are listed, not merged (`crates/tn-ins-client/src/observations.rs:109-161`; `crates/tn-html-crawl/src/divisions.rs:214-219`). Limitations are documented outside the response in `docs/04-ops-reference/KNOWN-LIMITATIONS.md`. Gaps: no confidence value of any kind (grep below); the `search` tool omits failed portals with only a log line and returns an empty list on total failure (`crates/tn-ckan-server/src/server.rs:1163-1175`); `search` hits carry no source or caveats (`crates/tn-mcp-common/src/discovery.rs:76-80`); the INS attribution line prints the dictionary timestamp as `updated` next to figures (review U08-F09); `partial_coverage` is reused for non-coverage events such as a clamped limit (`crates/tn-mcp-common/src/instrument.rs:578-585`); an uncertain header on high-confidence misparses is not raised (U06-F03).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:23-78",
+     "note": "Six-variant caveat vocabulary."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:264-317",
+     "note": "Envelope with source, caveats and warnings sentences."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:1163-1175",
+     "note": "search omits failed portals and logs only; no caveat reaches the caller."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/elements.rs:63-78",
+     "note": "INS attribution line: source, unit, updated timestamp."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/catalog.rs:168-210",
+     "note": "Catalogue search summary has no licence field."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:578-585",
+     "note": "partial_coverage reused for clamped limits (overloaded tag)."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ins-client/src/observations.rs::an_indicator_with_no_attribution_fails_the_whole_batch",
+     "note": "Passed; attribution is mandatory."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ins-client/src/server.rs::no_tool_can_emit_an_observation_without_attribution",
+     "note": "Passed; schema-level attribution guarantee."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/provenance.rs::no_server_builds_its_own_provenance",
+     "note": "Passed; one constructor path for provenance."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:180-195",
+     "note": "Caveat variants are contract; new variants are minor; unknown caveats mean qualified."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/ARCHITECTURE.md:34",
+     "note": "One result envelope, one caveat vocabulary invariant."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"confidence\" --include=*.rs crates servers | grep -vi header",
+     "note": "Only header-confidence code and comments; no confidence value for data."
+    }
+   ],
+   "assessment": "The caveat mechanism is a sound, disciplined foundation (single vocabulary, versioned contract, raw evidence preserved). It under-delivers on: confidence (none besides header guess), licence and reuse attribution outside CKAN detail (legal terms need Legal Counsel review per source), silent omissions in `search`, and a six-tag vocabulary too coarse for the range of conditions found (partial_coverage is free text and overloaded). Whether models actually weigh the caveats was not measured (no evaluation exists; see prior audit TOOL-27, open in #83).",
+   "target_recommendation": "PROPOSAL: Keep the envelope and extend it minimally: (1) caveat on `search` for omitted portals and provenance on hits; (2) split overloaded partial_coverage into specific variants (clamped limit, dropped rows, omitted source) as a minor bump; (3) add licence and attribution text as a structured field where the source states it, after Legal Counsel and Data Steward set per-source terms; (4) do not invent a numeric confidence score: expose measurable signals only. Alternative: a single `quality` object (see Q044). Trade-off: more variants versus client-side complexity.",
+   "decision_owner": "Product Owner",
+   "validation": "Conformance tests per new caveat; an evaluation set measuring whether a model's final answer states the caveat (links to #83); Legal Counsel sign-off on attribution text per source.",
+   "related_questions": [
+    "Q044",
+    "Q046",
+    "Q048",
+    "Q049",
+    "Q053",
+    "Q054"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q052-1",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Give search hits and discovery results the same provenance and caveat fields as other tools, and report omitted portals",
+     "summary": "The search tool returns {results:[{id,title,text,url}]} with no source field or caveat field; SearchHits has no caveat field; portals that fail or time out are omitted and an all-fail result is an empty list with no error or caveat (server.rs:1163-1175, discovery.rs:76-80).",
+     "acceptance": "A test with one failing fake portal asserts that search output names the omitted portal and carries a partial_coverage statement; each hit identifies its portal and retrieval time."
+    },
+    {
+     "gap_id": "G-Q052-2",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Define a data-quality signal contract in the result envelope (source, dataset, field and result levels)",
+     "summary": "No quality dimension is measured or exposed today beyond six caveat tags (stale, truncated, uncertain_header, partial_coverage, plaintext_transport, portal_sourced_text). The owner must decide which dimensions (completeness, validity, timeliness, consistency...) are in scope, at which level, and whether they become new caveat variants or a new envelope field, within the COMPATIBILITY.md minor-bump rule for new caveats. Related roadmap context: #67 (M17-M21), #83 (evaluation).",
+     "acceptance": "A decision record names the quality dimensions in scope with their level (source, dataset, field, result) and the wire shape; a conformance test asserts that at least the chosen signals appear in every tool's output schema golden."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Envelope with source, six tagged caveats and sentence warnings; INS refuses unattributed values; raw text and conflicts preserved; no confidence value, no licence on search results, search omits failed portals silently.",
+    "assessment": "Disciplined, versioned mechanism, but the vocabulary is coarse and overloaded, and some conditions never reach the caller.",
+    "target_recommendation": "Keep the envelope; add omitted-portal caveat and provenance on search hits, split overloaded partial_coverage, add structured licence text after legal review; no invented confidence score."
+   }
+  }
+ ]
+}

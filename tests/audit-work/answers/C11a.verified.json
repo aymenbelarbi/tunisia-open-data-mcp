@@ -1,0 +1,65 @@
+{
+ "chunk": "C11a",
+ "verdicts": [
+  {
+   "question_id": "Q112",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened SECURITY-MODEL.md:279-291, config.rs:218-228, serve.rs:455-482; reran both absence greps (6 hits; no upstream Authorization/bearer); broader grep for tenant|customer|quota|billing finds only outbound governor Quota in tn-http; cache_key exists at tn-mcp-security/src/validate.rs:81. Source tree unchanged vs audit commit (only checkpoint commits since)."
+  },
+  {
+   "question_id": "Q113",
+   "verdict": "CORRECTED",
+   "changes": "Replaced test evidence pointing at helper fn sanitisation_behaviour.rs::hostile_portal (not a test) with the passing test no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal (test_all.log line 877). Statuses upheld.",
+   "checked": "Opened SECURITY-MODEL.md:1-32 (posture at :8-9, table :18-29, tool-poisoning row :26 admits hostile maintainer out of reach), serve.rs:185-212 and :448-482; confirmed edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface passed (test_all.log:1616)."
+  },
+  {
+   "question_id": "Q114",
+   "verdict": "CORRECTED",
+   "changes": "Bare test-file citation for redirect_allowlist.rs replaced with a named passing test; added code evidence for the argument-policing boundary (instrument.rs:382-430) and made the current_state pointer precise. Statuses upheld.",
+   "checked": "Opened COMPATIBILITY.md:213-219 (stdio 'none needed'), tn-mcp-remote/src/lib.rs:56-65, budget.rs:94-107, serve.rs:189-210, instrument.rs:95-145 and unknown_arguments; test_all.log shows redirect_allowlist 5 passed and edge.rs::an_origin_nobody_listed_is_refused_with_403 ok."
+  },
+  {
+   "question_id": "Q115",
+   "verdict": "CORRECTED",
+   "changes": "Assessment claimed no document states unused capabilities are off; corrected: identity.rs:83-88 doc comment states it and passing unit test only_the_tools_capability_is_declared pins it (added as test evidence). Dropped surface.rs:108 pointer (a test helper). Bare unknown_tools.rs test citation replaced with named passing test. Statuses upheld (CODE_VERIFIED overall; per-capability abuse table still absent).",
+   "checked": "Opened identity.rs:80-143, surface.rs:104-110, SECURITY-MODEL.md:292-295; reran absence grep (no output) plus broader grep for enable_* (only tokio enable_all); test_all.log: read_only ok (line 798), only_the_tools_capability_is_declared ok (1471), unknown_tool_names_do_not_grow_memory ok."
+  },
+  {
+   "question_id": "Q116",
+   "verdict": "CORRECTED",
+   "changes": "Fixed wrong line cite (config.rs:329-331 is PublicWithTokens; NoToken is at 336-339) and auth.rs range; added config.rs::no_token_means_no_server (passed) as evidence; replaced bare redirect_allowlist.rs file ref with a named passing test; added the omitted caveat that auth-before-tools does not hold in documented public mode. Statuses upheld (TEST_VERIFIED: each listed invariant maps to a passing test).",
+   "checked": "test_all.log: read_only no_code_in_this_family_can_write_to_a_portal ok, no_code_in_this_family_bypasses_tls_verification ok (790), edge unauthenticated ok, logging debug_logging_does_not_write_rmcp_payloads ok (1717), config no_token_means_no_server ok (1568); opened auth.rs:100-118, config.rs:320-342 and 630-640, budget.rs:94-107, SECURITY-MODEL.md:279-291."
+  },
+  {
+   "question_id": "Q117",
+   "verdict": "CORRECTED",
+   "changes": "Fixed line ranges (TRANSPORTS.md 70-77 -> 71-78; COMPATIBILITY.md 216-218 did not contain the OAuth row -> 213-221); added the stronger decision evidence COMPATIBILITY.md:256-267; replaced auth.rs:62-72 (Debug impl) with check() at 176-182 for the public-mode claim; rewrote status_rationale to explain DECIDED (documented current boundary) alongside the open owner decision gap (#57/#68). Statuses upheld.",
+   "checked": "Opened auth.rs:1-40, 55-75, 170-216; serve.rs:455-482; TRANSPORTS.md:60-82; COMPATIBILITY.md:210-272; #57 and #68 items 16/19/20 in existing_issues_open.md; reran the roles/permissions absence grep (only window.rs:138 comment) and a broader subject/principal/claims grep (only the auth.rs:17 comment)."
+  },
+  {
+   "question_id": "Q118",
+   "verdict": "CORRECTED",
+   "changes": "TRANSPORTS.md range 70-77 -> 71-78; COMPATIBILITY.md:216-218 does not contain the OAuth row -> cited :221 and added doc evidence; attributed the 'Claude custom connectors accept static header credentials' statement to its actual source (#67 roadmap text about #57) and marked it not re-verified; status_rationale clarified. Statuses upheld.",
+   "checked": "Opened config.rs:125-146, 300-356, 410-448; serve.rs:446-453 and 495-512 (401 with Bearer realm only, no resource_metadata); auth.rs:176-214; reran OAuth/JWKS absence grep (4 comment hits only); test_all.log:1622 public_mode_serves_a_request_that_carries_no_credential ok; checked external claim against research/R1-mcp-protocol.md B4.1/B4.5."
+  },
+  {
+   "question_id": "Q119",
+   "verdict": "CORRECTED",
+   "changes": "investigation_class EXTERNALLY_VERIFIABLE -> HUMAN_DECISION_REQUIRED: what token validation must do depends first on the owner's identity-model decision (the record's own Decision gap); the spec only applies once OAuth is chosen. Fixed COMPATIBILITY.md citation (216-218 -> 221, 256-267). Other statuses upheld.",
+   "checked": "Opened auth.rs:176-214 and config.rs:310-353; reran OAuth/JWKS and upstream Authorization absence greps; test_all.log:1611 a_wrong_token_is_refused_exactly_like_a_missing_one ok; external note checked against research/R1-mcp-protocol.md B4.6."
+  },
+  {
+   "question_id": "Q120",
+   "verdict": "CORRECTED",
+   "changes": "client.rs:339-348 is only post_bytes and did not show 'GET plus POST'; replaced with client.rs:487-495 where the request is built. Added COMPATIBILITY.md:256-267 as the document that actually states 'no per-user data, no delegated identity' (SECURITY-MODEL.md:279-291 says only that there are no secrets; note corrected). Statuses upheld (DECIDED on the documented no-delegated-identity boundary; NOT_APPLICABLE with explanation; revisit tracked by #57).",
+   "checked": "Opened serve.rs:455-482, auth.rs:1-35 and 176-214, client.rs:320-350 and 484-496, SECURITY-MODEL.md:279-291, COMPATIBILITY.md:256-267; reran the upstream Authorization/bearer absence grep (no hits) and a broader grep for .post(/.put(/.delete( in non-test code (only client.rs:491)."
+  },
+  {
+   "question_id": "Q121",
+   "verdict": "CORRECTED",
+   "changes": "decision_status DECIDED -> UNDECIDED: DEPLOYMENT.md documents the current rotation procedure and says reload is not implemented, which is a description, not a decision on expiry, revocation, recovery or rapid invalidation; #93 is open work. Rewrote status_rationale; fixed ranges (DEPLOYMENT.md 200-212 -> 200-210; auth.rs Debug 46-60 -> 56-72); added a broader workspace-wide reload/SIGHUP absence grep; gap summary now names the owner decision on expiry and invalidation time. Other statuses upheld.",
+   "checked": "Opened config.rs:310-353, 218-228; auth.rs:40-72; DEPLOYMENT.md:190-215; serve.rs:455-482 (auth before limiter); test_all.log:1619 and 1627 both ok; reran SIGHUP|reload grep (no output in tn-mcp-remote/src) and the broader one (only SIGTERM handler serve.rs:555); #93 item text in existing_issues_open.md."
+  }
+ ]
+}

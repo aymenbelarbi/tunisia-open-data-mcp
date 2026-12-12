@@ -95,8 +95,8 @@
     },
     {
      "type": "test",
-     "ref": "tests/conformance/tests/sanitisation_behaviour.rs::hostile_portal",
-     "note": "Hostile-portal sweep exists (helper used by the passing sanitisation_behaviour tests); covers the malicious-portal actor."
+     "ref": "tests/conformance/tests/sanitisation_behaviour.rs::no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal",
+     "note": "Passed in central run (test_all.log): a CKAN portal whose every string carries hidden characters is served and no tool returns them; covers the malicious-portal/data-contributor actor."
     }
    ],
    "assessment": "Coverage is uneven: the hostile-portal and anonymous-caller actors are well defended and tested; the authenticated-but-malicious client and insider actors are not distinguished because tokens carry no identity (all token holders are equal and untraceable). Compromised AI agent is treated like any caller: it can only invoke read-only tools, but can exhaust the shared global rate limit for everyone. That all actors share one global limit is a documented trade-off (TRANSPORTS.md), not a defect, but it is a denial-of-service lever for any token holder (inference).",
@@ -135,7 +135,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
    "status_rationale": "The posture rule is stated but the boundaries between client, LLM, tools and downstream services are not enumerated in a document; the boundaries exist in code and some are tested.",
-   "current_state": "Boundaries observed in code. (1) Local host to server over stdio: the server trusts its parent process, no authentication (`docs/01-program/COMPATIBILITY.md:216` table: 'none needed'; no code path exists for it). (2) Client to remote edge over HTTP: bearer check then global rate limit, then rmcp's Host and Origin checks, body cap (`crates/tn-mcp-remote/src/serve.rs:189-210`, `:455-482`); TLS is not terminated here (`crates/tn-mcp-remote/src/lib.rs:56-65`). (3) Tool arguments from the LLM-driven client are untrusted and policed in `dispatch` (`crates/tn-mcp-common/src/instrument.rs`). (4) Server to portals: only through `tn-http` with host/port allowlist, redirect re-checks and a public-address resolver (`docs/01-program/SECURITY-MODEL.md:144-275`; `crates/tn-http/tests/redirect_allowlist.rs`). (5) Portal content to model: the prompt-injection boundary; text is sanitised and labelled `portal_sourced_text`, with no injection detection by design (`crates/tn-mcp-security/src/budget.rs:94-107`). There are no connectors or downstream services beyond the portals, and no credential crosses any boundary outward.\n\n`SECURITY-MODEL.md:9` states the posture ('All portals, files, and tool inputs are untrusted until validated') but nothing documents the LLM-to-client and user-to-LLM boundaries: the server has no view of the end user or of whether a human approved a call.",
+   "current_state": "Boundaries observed in code. (1) Local host to server over stdio: the server trusts its parent process, no authentication (`docs/01-program/COMPATIBILITY.md:216` table: 'none needed'; no code path exists for it). (2) Client to remote edge over HTTP: bearer check then global rate limit, then rmcp's Host and Origin checks, body cap (`crates/tn-mcp-remote/src/serve.rs:189-210`, `:455-482`); TLS is not terminated here (`crates/tn-mcp-remote/src/lib.rs:56-65`). (3) Tool arguments from the LLM-driven client are untrusted and policed in `tn-mcp-common` (`crates/tn-mcp-common/src/instrument.rs:382-430` refuses undeclared arguments; `dispatch` adds the response-byte ceiling and deadline). (4) Server to portals: only through `tn-http` with host/port allowlist, redirect re-checks and a public-address resolver (`docs/01-program/SECURITY-MODEL.md:144-275`; `crates/tn-http/tests/redirect_allowlist.rs`). (5) Portal content to model: the prompt-injection boundary; text is sanitised and labelled `portal_sourced_text`, with no injection detection by design (`crates/tn-mcp-security/src/budget.rs:94-107`). There are no connectors or downstream services beyond the portals, and no credential crosses any boundary outward.\n\n`SECURITY-MODEL.md:9` states the posture ('All portals, files, and tool inputs are untrusted until validated') but nothing documents the LLM-to-client and user-to-LLM boundaries: the server has no view of the end user or of whether a human approved a call.",
    "evidence": [
     {
      "type": "doc",
@@ -159,13 +159,18 @@
     },
     {
      "type": "test",
-     "ref": "crates/tn-http/tests/redirect_allowlist.rs",
-     "note": "Real-socket tests of the portal egress boundary (redirect, port, DNS); run in the central log with no failure."
+     "ref": "crates/tn-http/tests/redirect_allowlist.rs::a_redirect_off_the_allowlist_is_refused_before_the_request_is_sent",
+     "note": "Passed in central run (test_all.log, redirect_allowlist: 5 passed): a redirect off the portal allowlist is refused before it is sent; sibling tests in the same file cover other ports and loopback-resolving names."
     },
     {
      "type": "test",
      "ref": "crates/tn-mcp-remote/tests/edge.rs::an_origin_nobody_listed_is_refused_with_403",
      "note": "Passed: browser-origin boundary enforced."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:382-430",
+     "note": "accepted_arguments/unknown_arguments: an argument the tool schema does not declare is refused by name (the client-to-tool argument boundary)."
     }
    ],
    "assessment": "The boundaries are real and mostly tested, but only the portal egress and the remote edge are documented as boundaries. The user-to-model-to-client boundary is outside the server's visibility; the model-facing boundary relies on labelling rather than prevention (documented limit). TLS and per-client attribution are delegated to an external proxy, an assumption, not a verified property (infrastructure out of scope).",
@@ -204,12 +209,17 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
    "status_rationale": "Abuse cases are covered per attack in SECURITY-MODEL but not per capability; the server exposes only Tools, so the capability set is narrow; no decision recorded on future capabilities.",
-   "current_state": "The servers advertise only the tools capability: `ServerCapabilities::builder().enable_tools()` is the sole capability enabled (`crates/tn-mcp-common/src/identity.rs:96`, `crates/tn-mcp-common/src/surface.rs:108`); no Resources or Prompts are enabled (`grep -rnE \"enable_resources|enable_prompts|list_resources|list_prompts\" crates servers --include=*.rs` returned nothing). Progress notifications and cancellation are used for long calls (`crates/tn-mcp-common/src/progress.rs`).\n\nAbuse cases documented in `docs/01-program/SECURITY-MODEL.md:18-29`: prompt injection through portal text, tool poisoning (surface pinned by a golden file), resource poisoning (allowlist on every redirect hop), hidden-state abuse (no session), path traversal (SafeKey), parser abuse, repeated-call DoS, supply chain. Controls are tested: read-only guard `tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal` passed; dispatch policing and clamping in `tests/conformance/tests/instrumentation.rs`. Not covered by a stated abuse case: using `search`/`fetch` (discovery tools) as a vector to make the server fetch attacker-chosen portal-hosted documents (bounded by the allowlist), and approval-fatigue/overreach by the model, which the document addresses only by 'keeping sensitive actions out of the default tool set' (`:293-294`). Optional protocol features (progress, cancellation, tasks, elicitation, sampling) are not enumerated as abuse surfaces.",
+   "current_state": "The servers advertise only the tools capability: `ServerCapabilities::builder().enable_tools()` is the sole capability enabled (`crates/tn-mcp-common/src/identity.rs:83-96`, whose doc comment states that the family exposes no prompts, resources or subscriptions; asserted by the passing unit test `identity::tests::only_the_tools_capability_is_declared`); no Resources or Prompts are enabled (`grep -rnE \"enable_resources|enable_prompts|list_resources|list_prompts\" crates servers --include=*.rs` returned nothing). Progress notifications and cancellation are used for long calls (`crates/tn-mcp-common/src/progress.rs`).\n\nAbuse cases documented in `docs/01-program/SECURITY-MODEL.md:18-29`: prompt injection through portal text, tool poisoning (surface pinned by a golden file), resource poisoning (allowlist on every redirect hop), hidden-state abuse (no session), path traversal (SafeKey), parser abuse, repeated-call DoS, supply chain. Controls are tested: read-only guard `tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal` passed; dispatch policing and clamping in `tests/conformance/tests/instrumentation.rs`. Not covered by a stated abuse case: using `search`/`fetch` (discovery tools) as a vector to make the server fetch attacker-chosen portal-hosted documents (bounded by the allowlist), and approval-fatigue/overreach by the model, which the document addresses only by 'keeping sensitive actions out of the default tool set' (`:293-294`). Optional protocol features (progress, cancellation, tasks, elicitation, sampling) are not enumerated as abuse surfaces.",
    "evidence": [
     {
      "type": "code",
-     "ref": "crates/tn-mcp-common/src/identity.rs:96",
-     "note": "Capabilities builder enables tools only."
+     "ref": "crates/tn-mcp-common/src/identity.rs:83-96",
+     "note": "into_server_info enables tools only; its doc comment states the family deliberately exposes no prompts, resources or subscriptions."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-common/src/identity.rs::only_the_tools_capability_is_declared",
+     "note": "Passed in central run (test_all.log): server info declares tools and asserts prompts and resources are None."
     },
     {
      "type": "absence",
@@ -233,11 +243,11 @@
     },
     {
      "type": "test",
-     "ref": "crates/tn-mcp-remote/tests/unknown_tools.rs",
-     "note": "300 unknown tool names of 16 KB over HTTP; guards the schema-cache growth advisory (file in the central run)."
+     "ref": "crates/tn-mcp-remote/tests/unknown_tools.rs::unknown_tool_names_do_not_grow_memory",
+     "note": "Passed in central run: many unknown tool names sent over HTTP do not grow resident memory (guards the schema-cache growth abuse case)."
     }
    ],
-   "assessment": "Because every tool is read-only against allowlisted public portals, the attack surface per capability is mainly (a) injection into the model through returned text and (b) resource exhaustion. The first is mitigated by labelling and cleaning, not prevented. A per-tool abuse table is missing, so new tools get no checklist; sanitisation coverage is guarded by a lexical test that names every tool, which is a partial substitute. Optional features not used cannot be abused, but no document says they are intentionally off.",
+   "assessment": "Because every tool is read-only against allowlisted public portals, the attack surface per capability is mainly (a) injection into the model through returned text and (b) resource exhaustion. The first is mitigated by labelling and cleaning, not prevented. A per-tool abuse table is missing, so new tools get no checklist; sanitisation coverage is guarded by a lexical test that names every tool, which is a partial substitute. Optional features not used cannot be abused; that Resources and Prompts are intentionally off is stated only in a code comment and pinned by a unit test, not in a security or design document, and sampling, elicitation and tasks are not addressed anywhere.",
    "target_recommendation": "PROPOSAL: in the threat model, give each capability (tools by family, plus an explicit 'Resources, Prompts, sampling, elicitation: not offered' line) a table of abuse cases, controls and tests, and require the table to be updated when a capability is added (enforced by a conformance guard similar to the sanitisation ledger).",
    "decision_owner": "Security Owner",
    "validation": "Conformance guard fails when a new capability type or tool is published without a threat-model row.",
@@ -272,7 +282,7 @@
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "Several client-independent properties are enforced and tested, but no document states the list as an invariant set, and prompt-injection resistance cannot hold server-side; the Security Owner must choose the invariants.",
-   "current_state": "Properties that hold in code regardless of client behaviour (verified): (1) no write operation can be made to any portal: `tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal` passed; (2) every outbound request passes the host, port and redirect allowlist and a public-address resolver, whatever the model asks for (`docs/01-program/SECURITY-MODEL.md:144-275`; `crates/tn-http/tests/redirect_allowlist.rs`); (3) TLS verification is never disabled (`tests/conformance/tests/read_only.rs::no_code_in_this_family_bypasses_tls_verification`); (4) in HTTP mode an unauthenticated request never reaches the tools (`crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface` passed) and the empty-token case fails closed (`crates/tn-mcp-remote/src/auth.rs:108-114` doc and `config.rs:329-331` NoToken); (5) every call has a ten-minute deadline, cancellation, panic catch and a response-byte ceiling (`crates/tn-mcp-common/src/instrument.rs`); (6) logs never carry rmcp payloads at default level (`crates/tn-observability/src/logging.rs::debug_logging_does_not_write_rmcp_payloads` passed).\n\nProperties that cannot hold server-side: that the model ignores injected instructions in portal text (the server only strips hidden characters and labels the text, `crates/tn-mcp-security/src/budget.rs:94-107`); that stdio callers are authentic (parent process is trusted). No document lists these as 'invariants independent of the client'.",
+   "current_state": "Properties that hold in code regardless of client behaviour (verified): (1) no write operation can be made to any portal: `tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal` passed; (2) every outbound request passes the host, port and redirect allowlist and a public-address resolver, whatever the model asks for (`docs/01-program/SECURITY-MODEL.md:144-275`; `crates/tn-http/tests/redirect_allowlist.rs`); (3) TLS verification is never disabled (`tests/conformance/tests/read_only.rs::no_code_in_this_family_bypasses_tls_verification`); (4) in HTTP mode an unauthenticated request never reaches the tools (`crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface` passed) and the empty-token case fails closed (`crates/tn-mcp-remote/src/auth.rs:110-117` doc and `crates/tn-mcp-remote/src/config.rs:336-339` refuses to start with no token unless public mode is explicitly configured; in public mode, which `docs/01-program/SECURITY-MODEL.md:286-291` documents as a supported exception, property (4) does not hold and the edge rate limit is the only control); (5) every call has a ten-minute deadline, cancellation, panic catch and a response-byte ceiling (`crates/tn-mcp-common/src/instrument.rs`); (6) logs never carry rmcp payloads at default level (`crates/tn-observability/src/logging.rs::debug_logging_does_not_write_rmcp_payloads` passed).\n\nProperties that cannot hold server-side: that the model ignores injected instructions in portal text (the server only strips hidden characters and labels the text, `crates/tn-mcp-security/src/budget.rs:94-107`); that stdio callers are authentic (parent process is trusted). No document lists these as 'invariants independent of the client'.",
    "evidence": [
     {
      "type": "test",
@@ -282,7 +292,7 @@
     {
      "type": "test",
      "ref": "tests/conformance/tests/read_only.rs::no_code_in_this_family_bypasses_tls_verification",
-     "note": "TLS bypass guard exists; read_only.rs suite passed."
+     "note": "Passed in central run (test_all.log): no code in the family disables TLS verification."
     },
     {
      "type": "test",
@@ -301,8 +311,18 @@
     },
     {
      "type": "test",
-     "ref": "crates/tn-http/tests/redirect_allowlist.rs",
-     "note": "Egress allowlist holds regardless of what portal or client asks."
+     "ref": "crates/tn-http/tests/redirect_allowlist.rs::a_permitted_name_that_resolves_to_loopback_is_never_contacted",
+     "note": "Passed in central run (redirect_allowlist: 5 passed): the egress allowlist and public-address check hold whatever the portal or client asks; sibling tests cover off-list redirects and other ports."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/config.rs:336-339",
+     "note": "Without public mode, an empty token list is a startup error (ConfigError::NoToken): a remote server cannot start unauthenticated."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-remote/src/config.rs::no_token_means_no_server",
+     "note": "Passed in central run (test_all.log:1568): no token yields ConfigError::NoToken."
     }
    ],
    "assessment": "The enforced invariants are good and mostly tested (test-verified for the ones listed). The gap is statement and ownership: nobody has written down 'these must hold even if the client is malicious' so a future change (for example a write-capable tool, a forwarded credential or a stateful feature) has no explicit guard beyond the existing tests. Prompt injection is a residual risk accepted by design but not recorded as an accepted risk with an owner.",
@@ -340,8 +360,8 @@
    "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "The repository states that no per-user, organisation or agent identity is needed (auth.rs, TRANSPORTS.md, COMPATIBILITY.md), so the current position is decided; distinct identities are not implemented; whether that stays right is an owner decision tracked in #57 and #68.",
-   "current_state": "The only identity concept is possession of a shared opaque bearer token. `Authenticator::check` returns pass or a failure reason and nothing else (`crates/tn-mcp-remote/src/auth.rs:176-214`); the request passed to rmcp carries no caller value (`crates/tn-mcp-remote/src/serve.rs:455-482`). End users, organisations, client applications, AI agents and machine integrations are therefore not distinguished: every holder of a listed token is the same principal, and in public mode there is no principal at all (`auth.rs:62-72`). stdio has no authentication.\n\nThe position is stated as a decision: `crates/tn-mcp-remote/src/auth.rs:1-35` ('Not OAuth ... no per-user data and no third party to delegate from'), `docs/01-program/TRANSPORTS.md:70-77` (OAuth 2.1 and multi-tenant isolation not done and why), `docs/01-program/COMPATIBILITY.md:216-218` (client table). Issue #57 records the option and its triggers; `#68` item 20 and 16 are unticked. The audit's `grep` for per-user keys, client ids and roles found only comments (see Q118).",
+   "status_rationale": "Program documents state the current position as a deliberate boundary (COMPATIBILITY.md:256-267, TRANSPORTS.md:71-78: no OAuth, no per-user identity, revisit if per-user data appears), so the current position is DECIDED; distinct identities are not implemented; whether the position should change for hosted/OAuth-only clients is an open owner decision (#57, #68 items 16, 19, 20), which is why a Decision gap remains.",
+   "current_state": "The only identity concept is possession of a shared opaque bearer token. `Authenticator::check` returns pass or a failure reason and nothing else (`crates/tn-mcp-remote/src/auth.rs:176-214`); the request passed to rmcp carries no caller value (`crates/tn-mcp-remote/src/serve.rs:455-482`). End users, organisations, client applications, AI agents and machine integrations are therefore not distinguished: every holder of a listed token is the same principal, and in public mode there is no principal at all (`crates/tn-mcp-remote/src/auth.rs:176-182`: `Public` returns Ok without inspecting any header). stdio has no authentication.\n\nThe position is stated as a decision: `crates/tn-mcp-remote/src/auth.rs:1-35` ('Not OAuth ... no per-user data and no third party to delegate from'), `docs/01-program/TRANSPORTS.md:71-78` (OAuth 2.1 and multi-tenant isolation not done and why), `docs/01-program/COMPATIBILITY.md:213-221` (client table) and `:256-267` ('Two boundaries, stated rather than discovered'). Issue #57 records the option and its triggers; `#68` item 20 and 16 are unticked. The audit's `grep` for per-user keys, client ids and roles found only comments (see Q118).",
    "evidence": [
     {
      "type": "code",
@@ -355,13 +375,18 @@
     },
     {
      "type": "doc",
-     "ref": "docs/01-program/TRANSPORTS.md:70-77",
+     "ref": "docs/01-program/TRANSPORTS.md:71-78",
      "note": "States OAuth 2.1 and multi-tenant isolation are not implemented, with reasons."
     },
     {
      "type": "doc",
-     "ref": "docs/01-program/COMPATIBILITY.md:216-218",
-     "note": "Client table: stdio needs no auth; bearer or public for HTTP; OAuth clients unsupported."
+     "ref": "docs/01-program/COMPATIBILITY.md:213-221",
+     "note": "Client table: stdio needs no auth; hosted connector with bearer token; hosted connector with no auth via public mode; a client requiring OAuth 2.1 is Not supported (line 221)."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:256-267",
+     "note": "'Two boundaries, stated rather than discovered': No OAuth 2.1 because there is no delegated user identity or per-user data; revisit if per-user data is ever served; points to #57."
     },
     {
      "type": "issue",
@@ -409,8 +434,8 @@
    "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "Docs state which mechanisms exist (bearer, public) and that OAuth 2.1 is not implemented; the implementation covers the static-token and no-auth options only, and the target set is an owner call pending #57/#68 item 20.",
-   "current_state": "Supported mechanisms: (a) shared static bearer tokens, one or several, from `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE`, minimum 32 bytes and 8 distinct characters, constant-time comparison (`crates/tn-mcp-remote/src/config.rs:129-136`, `:310-353`; `crates/tn-mcp-remote/src/auth.rs:176-214`); (b) public mode with no credential, requiring both `TN_MCP_AUTH=public` and `TN_MCP_PUBLIC_ACK=yes-serve-unauthenticated`, refused alongside a token (`config.rs:144`, `:418-445`); (c) stdio, no authentication. Not supported: OAuth 2.1, authorization-code flow, PKCE, dynamic client registration, service accounts, delegated authentication, API keys distinct from the bearer. The MCP authorization framework is not implemented: the 401 carries `WWW-Authenticate: Bearer realm=\"mcp\"` only (`crates/tn-mcp-remote/src/serve.rs:499-510`), and no `/.well-known/oauth-protected-resource` document is served (any other path returns 404, `serve.rs:448-453`).\n\nDocuments: `docs/01-program/TRANSPORTS.md:77` and `COMPATIBILITY.md:216-218` ('A client requiring OAuth 2.1: Not supported'). Issue #57 (open, area:security) records what OAuth would take and recommends costing delegation to an external issuer first. `#68` item 20 ('Is ChatGPT a v1 target? That decides whether OAuth stays unstarted') is unticked. Prior review noted that Claude custom connectors accept static header credentials, so some hosted clients are not blocked (recorded in existing issue text; a user report that org-managed connectors assume OAuth was not verified).",
+   "status_rationale": "Program documents state the supported mechanisms (bearer, public mode, stdio without auth) and that OAuth 2.1 is not supported (TRANSPORTS.md:77, COMPATIBILITY.md:221 and :256-267), so the current set is DECIDED; only static-token and no-auth options are implemented (PARTIAL against the mechanisms the question lists); whether the target set changes is an open owner call (#57, #68 item 20).",
+   "current_state": "Supported mechanisms: (a) shared static bearer tokens, one or several, from `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE`, minimum 32 bytes and 8 distinct characters, constant-time comparison (`crates/tn-mcp-remote/src/config.rs:129-136`, `:310-353`; `crates/tn-mcp-remote/src/auth.rs:176-214`); (b) public mode with no credential, requiring both `TN_MCP_AUTH=public` and `TN_MCP_PUBLIC_ACK=yes-serve-unauthenticated`, refused alongside a token (`config.rs:144` (`PUBLIC_ACKNOWLEDGEMENT`), `:418-445`); (c) stdio, no authentication. Not supported: OAuth 2.1, authorization-code flow, PKCE, dynamic client registration, service accounts, delegated authentication, API keys distinct from the bearer. The MCP authorization framework is not implemented: the 401 carries `WWW-Authenticate: Bearer realm=\"mcp\"` only (`crates/tn-mcp-remote/src/serve.rs:499-510`), and no `/.well-known/oauth-protected-resource` document is served (any other path returns 404, `serve.rs:448-453`).\n\nDocuments: `docs/01-program/TRANSPORTS.md:77` and `docs/01-program/COMPATIBILITY.md:221` ('A client requiring OAuth 2.1 ... Not supported') and `:256-267`. Issue #57 (open, area:security) records what OAuth would take and recommends costing delegation to an external issuer first. `#68` item 20 ('Is ChatGPT a v1 target? That decides whether OAuth stays unstarted') is unticked. Prior review noted that Claude custom connectors accept static header credentials, so some hosted clients are not blocked (recorded in the trigger-review text of roadmap issue #67 for #57, which cites the vendor documentation; not re-verified by this audit; a user report that org-managed connectors assume OAuth was not verified).",
    "evidence": [
     {
      "type": "code",
@@ -439,8 +464,13 @@
     },
     {
      "type": "doc",
-     "ref": "docs/01-program/TRANSPORTS.md:70-77",
+     "ref": "docs/01-program/TRANSPORTS.md:71-78",
      "note": "OAuth 2.1 not implemented; public mode exists for that case."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:221",
+     "note": "Client table row: 'A client requiring OAuth 2.1 | Streamable HTTP | OAuth | Not supported'."
     },
     {
      "type": "issue",
@@ -489,9 +519,9 @@
    "decision_status": "UNDECIDED",
    "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "CODE_VERIFIED",
-   "investigation_class": "EXTERNALLY_VERIFIABLE",
-   "status_rationale": "No token validation beyond exact match exists, and no decision on audience-bound tokens is recorded beyond 'not OAuth'; resolution needs the MCP authorization specification and RFCs, so it is externally verifiable once an issuer is chosen.",
-   "current_state": "Tokens are opaque strings compared for equality. There is no issuer, audience, expiry, scope, signature or intended-resource check: `Authenticator::check` compares the presented value against each configured token with `ct_eq` and returns `Rejected` otherwise (`crates/tn-mcp-remote/src/auth.rs:176-214`). A token never expires until the process is restarted without it. The presented token is never forwarded anywhere (no `Authorization` or bearer code exists in the outbound crates; see command). Token substitution between servers is possible by construction: the family's eight binaries accept whatever tokens their own environment lists, so reuse of one token across binaries is an operator choice with no technical separation, and a token valid for one binary is valid for another configured with it (inference from the single configuration path, `config.rs:310-353`).\n\nThe MCP specification, for servers that implement authorization, requires tokens be issued for the server as audience and forbids token passthrough ([external](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)); this server does not implement that framework and does not claim to (`docs/01-program/COMPATIBILITY.md:216-218`).",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No token validation beyond exact match exists and no decision on expiry, audience or scope for tokens is recorded beyond 'not OAuth'. Resolving it first needs the owner's choice of identity model (Q117/Q118, #57, #68 item 20); only after that does the MCP authorization specification and RFC 8707 fix what validation must do, so the class is HUMAN_DECISION_REQUIRED.",
+   "current_state": "Tokens are opaque strings compared for equality. There is no issuer, audience, expiry, scope, signature or intended-resource check: `Authenticator::check` compares the presented value against each configured token with `ct_eq` and returns `Rejected` otherwise (`crates/tn-mcp-remote/src/auth.rs:176-214`). A token never expires until the process is restarted without it. The presented token is never forwarded anywhere (no `Authorization` or bearer code exists in the outbound crates; see command). Token substitution between servers is possible by construction: the family's eight binaries accept whatever tokens their own environment lists, so reuse of one token across binaries is an operator choice with no technical separation, and a token valid for one binary is valid for another configured with it (inference from the single configuration path, `config.rs:310-353`).\n\nThe MCP specification, for servers that implement authorization, requires tokens be issued for the server as audience and forbids token passthrough ([external](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)); this server does not implement that framework and does not claim to (`docs/01-program/COMPATIBILITY.md:221`, `:256-267`).",
    "evidence": [
     {
      "type": "code",
@@ -511,7 +541,7 @@
     {
      "type": "test",
      "ref": "crates/tn-mcp-remote/tests/edge.rs::a_wrong_token_is_refused_exactly_like_a_missing_one",
-     "note": "Passed: a wrong token gets the same 401 as a missing one."
+     "note": "Passed in central run (test_all.log:1611): a wrong token gets the same 401 as a missing one."
     },
     {
      "type": "external",
@@ -562,7 +592,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
    "status_rationale": "The design states that there is no user identity and upstream calls are anonymous; propagation is not applicable today, and the code confirms nothing is propagated.",
-   "current_state": "No identity is propagated because none exists. The edge produces no subject (`crates/tn-mcp-remote/src/auth.rs:176-214`), the request handed to rmcp carries no caller value (`crates/tn-mcp-remote/src/serve.rs:455-482`) and tools take no caller context. Downstream connectors are only the public portals; all upstream traffic is anonymous and read-only (`crates/tn-http/src/client.rs:339-348` shows GET plus the INS XML POST), and no code in the outbound crates handles an `Authorization` header (see command). The documents say so: `docs/01-program/SECURITY-MODEL.md:279-291` and `crates/tn-mcp-remote/src/auth.rs:1-26`. Logs do not include a caller identity; the failure log records only the reason (`serve.rs:458-465`).",
+   "current_state": "No identity is propagated because none exists. The edge produces no subject (`crates/tn-mcp-remote/src/auth.rs:176-214`), the request handed to rmcp carries no caller value (`crates/tn-mcp-remote/src/serve.rs:455-482`) and tools take no caller context. Downstream connectors are only the public portals; all upstream traffic is anonymous and read-only (`crates/tn-http/src/client.rs:487-495` builds every request as a GET or, for the INS XML query, a POST, with no identity header), and no code in the outbound crates handles an `Authorization` header (see command). The documents say so: `docs/01-program/COMPATIBILITY.md:256-267`, `docs/01-program/SECURITY-MODEL.md:279-291` and `crates/tn-mcp-remote/src/auth.rs:1-26`. Logs do not include a caller identity; the failure log records only the reason (`crates/tn-mcp-remote/src/serve.rs:460-464`).",
    "evidence": [
     {
      "type": "code",
@@ -576,13 +606,18 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-http/src/client.rs:339-348",
-     "note": "Outbound methods are GET and the INS portal's XML POST only."
+     "ref": "crates/tn-http/src/client.rs:487-495",
+     "note": "Every outbound request is built as a GET, or a POST with a content type and body (the INS XML query); no Authorization or identity header is added."
     },
     {
      "type": "doc",
      "ref": "docs/01-program/SECURITY-MODEL.md:279-291",
-     "note": "States there is no secret and no per-user data."
+     "note": "States authentication protects nobody's secrets ('there are none') and only decides who may spend the portals' capacity."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:256-267",
+     "note": "States there is no delegated user identity: no per-user data and no third party to delegate from; revisit if per-user data is ever served."
     },
     {
      "type": "code",
@@ -611,12 +646,12 @@
   },
   {
    "question_id": "Q121",
-   "decision_status": "DECIDED",
+   "decision_status": "UNDECIDED",
    "implementation_status": "PARTIAL",
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "Rotation procedure, strength rules and file-based provisioning are documented and implemented; rapid revocation and recovery are not, and #93 lists the remainder as open work.",
-   "current_state": "Provisioning: operator-supplied via `TN_MCP_TOKEN` (comma list) or `TN_MCP_TOKEN_FILE`; setting both is refused; each token needs 32 bytes and 8 distinct characters; an empty list refuses to start (`crates/tn-mcp-remote/src/config.rs:310-353`). Storage: environment or a file owned by the operator; the process holds tokens in memory, never prints them (`config.rs:218-228`) and the Debug of `Authenticator` omits them (`crates/tn-mcp-remote/src/auth.rs:46-60`). No generation tooling exists. Rotation: several tokens are accepted together so there is no client outage (`edge.rs::every_configured_token_works_so_rotation_needs_no_downtime` passed), but tokens are read once at start-up so rotation is two restarts (`docs/04-ops-reference/DEPLOYMENT.md:200-212`: 'Reloading tokens without a restart is not implemented'). Expiry: none. Revocation: only by removing the token and restarting; there is no per-token identifier, so a compromised token cannot be singled out in logs. Recovery: no procedure documented beyond rotation. Failed authentication is not throttled: the rate limiter runs only after authentication, and `an_unauthenticated_flood_does_not_consume_the_quota` passed, proving flood protection of quota rather than brute-force throttling.\n\n`#93` records 'the parts of SEC-24 not done': a throttle on failed authentication, sampling of 401 log lines, and rotation without two restarts (SIGHUP re-read). Issue #57 also lists the restart-based rotation window as a cost.",
+   "status_rationale": "DEPLOYMENT.md:200-210 documents the current provisioning and two-restart rotation procedure and states reload is not implemented, and #93 lists reload and a failed-auth throttle as open work; but no authoritative document decides expiry, per-credential revocation, recovery or a rapid-invalidation target, so the lifecycle as asked is UNDECIDED. Multi-token rotation and fail-closed provisioning are implemented and tested; rapid revocation and recovery are not (PARTIAL).",
+   "current_state": "Provisioning: operator-supplied via `TN_MCP_TOKEN` (comma list) or `TN_MCP_TOKEN_FILE`; setting both is refused; each token needs 32 bytes and 8 distinct characters; an empty list refuses to start (`crates/tn-mcp-remote/src/config.rs:310-353`). Storage: environment or a file owned by the operator; the process holds tokens in memory, never prints them (`config.rs:218-228`) and the Debug of `Authenticator` omits them (`crates/tn-mcp-remote/src/auth.rs:56-72`). No generation tooling exists. Rotation: several tokens are accepted together so there is no client outage (`edge.rs::every_configured_token_works_so_rotation_needs_no_downtime` passed), but tokens are read once at start-up so rotation is two restarts (`docs/04-ops-reference/DEPLOYMENT.md:200-210`: 'Reloading tokens without a restart is not implemented'). Expiry: none. Revocation: only by removing the token and restarting; there is no per-token identifier, so a compromised token cannot be singled out in logs. Recovery: no procedure documented beyond rotation. Failed authentication is not throttled: the rate limiter runs only after authentication, and `an_unauthenticated_flood_does_not_consume_the_quota` passed, proving flood protection of quota rather than brute-force throttling.\n\n`#93` records 'the parts of SEC-24 not done': a throttle on failed authentication, sampling of 401 log lines, and rotation without two restarts (SIGHUP re-read). Issue #57 also lists the restart-based rotation window as a cost.",
    "evidence": [
     {
      "type": "code",
@@ -625,18 +660,18 @@
     },
     {
      "type": "doc",
-     "ref": "docs/04-ops-reference/DEPLOYMENT.md:200-212",
+     "ref": "docs/04-ops-reference/DEPLOYMENT.md:200-210",
      "note": "Rotation is two restarts; reload without restart not implemented."
     },
     {
      "type": "test",
      "ref": "crates/tn-mcp-remote/tests/edge.rs::every_configured_token_works_so_rotation_needs_no_downtime",
-     "note": "Passed: old and new token both work during rotation."
+     "note": "Passed in central run (test_all.log): old and new token both work during rotation."
     },
     {
      "type": "test",
      "ref": "crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_flood_does_not_consume_the_quota",
-     "note": "Passed: failed auth does not consume rate quota (no throttle on failures either)."
+     "note": "Passed in central run (test_all.log): failed auth does not consume rate quota (no throttle on failures either)."
     },
     {
      "type": "absence",
@@ -652,6 +687,11 @@
      "type": "issue",
      "ref": "#57",
      "note": "Notes revoking one client needs a restart and leaves a window where the old credential works."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"sighup|signal::unix|reload\" --include=*.rs crates servers",
+     "note": "Only crates/tn-mcp-remote/src/serve.rs:555, a SIGTERM handler for shutdown; no token reload anywhere in the workspace."
     }
    ],
    "assessment": "Adequate for a small shared-secret deployment but weak for rapid invalidation after suspected compromise: the response is edit config and restart, each restart interrupting service, with no way to know which holder leaked a token. Tokens never expire, so a forgotten token stays valid indefinitely. Online guessing is impractical given 32-byte minimum (inference), yet the absence of any failed-attempt throttle or alerting means probing would go unnoticed except in warning logs. Out of scope: secret-manager choice and platform operations; only the application's ability to reload and identify tokens is assessed.",
@@ -671,7 +711,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Add credential lifecycle controls to the remote edge: reload without restart, per-credential revocation, failed-authentication throttle",
-     "summary": "Tokens are read once at start-up; rotation is two restarts and revoking one token means restarting every client's endpoint (docs/04-ops-reference/DEPLOYMENT.md 'Token rotation'). There is no failed-authentication throttle, no per-token identifier in logs and no expiry. #93 lists the remainder of SEC-24 (throttle, 401 log sampling, SIGHUP re-read) as open. This gap carries that work and adds named per-token labels so a compromised token can be identified and removed.",
+     "summary": "Tokens are read once at start-up; rotation is two restarts and revoking one token means restarting every client's endpoint (docs/04-ops-reference/DEPLOYMENT.md 'Token rotation'). There is no failed-authentication throttle, no per-token identifier in logs and no expiry. #93 lists the remainder of SEC-24 (throttle, 401 log sampling, SIGHUP re-read) as open. This gap carries that work and adds named per-token labels so a compromised token can be identified and removed. The Security Owner also needs to decide whether tokens carry an expiry and what invalidation time after suspected compromise is required.",
      "acceptance": "Sending SIGHUP (or equivalent) re-reads TN_MCP_TOKEN_FILE and a removed token is refused on its next request without a restart, shown by an edge.rs test; repeated failed authentication from one peer is throttled and tested; log lines identify a token by label, never by value; DEPLOYMENT.md documents the compromise runbook."
     }
    ],

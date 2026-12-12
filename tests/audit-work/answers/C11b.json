@@ -6,7 +6,7 @@
    "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "No document decides an authorization model; the only recorded decision is that OAuth 2.1 is not built because there is no per-user data, which says nothing about RBAC, ABAC or scopes. Nothing exists in code, verified by an absence search. Resolving it needs an accountable security/product owner.",
+   "status_rationale": "No document names an authorization model (RBAC, ABAC, scopes or policy). What is documented is an authentication position: SECURITY-MODEL.md requires edge authentication as a capacity gate, and COMPATIBILITY.md records 'no OAuth 2.1' while there is no per-user data. That decides authentication, not authorization, so the decision status stays UNDECIDED. Nothing exists in code, verified by an absence search. Resolving it needs an accountable security/product owner.",
    "current_state": "No authorization model exists. Remote mode checks one yes/no credential: a bearer token drawn from a configured list, compared in constant time (`crates/tn-mcp-remote/src/auth.rs:176-214`); the result is a pass or a failure reason and nothing about who or what the caller may do is recorded. In stdio mode there is no authentication at all and the server trusts its parent process (`docs/01-program/COMPATIBILITY.md:216-218`). Public mode (`TN_MCP_AUTH=public` plus an acknowledgement phrase) serves every request. The module documentation states the rationale: every upstream portal is public and keyless, auth exists to control who spends the portals' capacity, not to protect data, and OAuth is not built because there is no per-user data (`crates/tn-mcp-remote/src/auth.rs:16-22`; `docs/01-program/COMPATIBILITY.md:258-266`). A search for role, scope, claim, tenant or entitlement constructs finds none. Issue #57 records what OAuth would take; it is open and undecided.",
    "evidence": [
     {
@@ -38,6 +38,11 @@
      "type": "issue",
      "ref": "#57",
      "note": "Open issue recording what OAuth 2.1 would take and unlock (per-client identity, revoking one client without restart); not decided."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:279-285",
+     "note": "Authentication guidance: remote deployments must add authentication at the MCP edge; it protects no secrets and decides who may spend the portals' capacity. It is an authentication rule, not an authorization model."
     }
    ],
    "assessment": "Inference: because all 35 tools are read-only reads of public data, the absence of RBAC/ABAC is currently proportionate; the shared token is a capacity gate, not an authorization model. The risk appears the moment any caller-differentiated behaviour is wanted (per-client quotas, paid tiers, restricted datasets), none of which is supported. The decision whether to adopt scope-based (natural fit with MCP OAuth 2.1 resource-server behaviour) or a static per-token policy is open.",
@@ -60,7 +65,7 @@
      "priority": "P2",
      "owner_role": "Security Owner",
      "title": "Decide the authorization and caller-identity model for remote mode, or record that none is needed",
-     "summary": "Today remote mode has one undifferentiated shared bearer token (or public mode) and stdio has no authentication; no caller identity, scope or role exists. The owner must decide whether the product will ever distinguish callers (scope-based via OAuth 2.1 per #57, static per-token scopes, or none, because all data is public and read-only) and record it with the trigger condition that reopens it. Related to open issue #57 and the owner-decision list #68.",
+     "summary": "Today remote mode has one undifferentiated shared bearer token (or public mode) and stdio has no authentication; no caller identity, scope or role exists. The owner must decide whether the product will ever distinguish callers (scope-based via OAuth 2.1 per #57, static per-token scopes, or none, because all data is public and read-only) and record it with the trigger condition that reopens it. Related to open issue #57 and the owner-decision list #68. Partly recorded already: COMPATIBILITY.md and SECURITY-MODEL.md state 'no OAuth, edge bearer token as a capacity gate'; what is missing is an explicit authorization-model statement and its reopening trigger.",
      "acceptance": "A dated decision is recorded in docs/01-program/SECURITY-MODEL.md or COMPATIBILITY.md (and linked from #57/#68) naming the chosen model or an explicit 'single shared-secret, no caller authorization' position, the granularity (if any) and the condition that reopens it."
     }
    ],
@@ -135,9 +140,14 @@
    "implementation_status": "PARTIAL",
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "Read-only operation is enforced structurally for every caller (test-verified), so write/modify/admin distinctions need no permission; but there is no permission distinguishing read, query, aggregate or export, and no decision exists on whether any should differ.",
-   "current_state": "All tools are read-only: each is annotated `read_only_hint = true` (`crates/tn-ckan-server/src/server.rs:355-362`, test `tests/conformance/tests/protocol.rs::every_tool_is_annotated_read_only_and_titled` passed), and a source-scan test asserts no code in the family can write to a portal (`tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal`, passed; the only POSTs are INS XML queries, `crates/tn-http/src/client.rs:339-348`). Modifying and administering operations do not exist as tools. Reading, querying (DataStore rows, tabular files), and extraction are all available to every authenticated caller with the same row/byte budgets (1 MiB response, 1000 rows default budget in `crates/tn-mcp-security/src/budget.rs`). No aggregation or export tool is offered beyond bounded paging; there is no permission that separates these verbs.",
+   "status_rationale": "Modifying and administering are excluded by an explicit hard rule (CONTRIBUTING.md 'No write operations') and that is test-verified; but no decision or permission distinguishes reading, querying, aggregating or exporting, so the question as a whole stays UNDECIDED and the mechanism PARTIAL.",
+   "current_state": "All tools are read-only: each is annotated `read_only_hint = true` (`crates/tn-ckan-server/src/server.rs:355-362`, test `tests/conformance/tests/protocol.rs::every_tool_is_annotated_read_only_and_titled` passed), and a source-scan test asserts no code in the family can write to a portal (`tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal`, passed; the only POSTs are INS XML queries, `crates/tn-http/src/client.rs:339-348`). Modifying and administering operations do not exist as tools. Reading, querying (DataStore rows, tabular files), and extraction are all available to every authenticated caller with the same row/byte budgets (1 MiB response, 1000 rows default budget in `crates/tn-mcp-security/src/budget.rs:21-34`). No aggregation or export tool is offered beyond bounded paging; there is no permission that separates these verbs.",
    "evidence": [
+    {
+     "type": "doc",
+     "ref": "CONTRIBUTING.md:28-30",
+     "note": "Hard rule: no write operations, to any portal, ever; not disabled by config but absent. Decides the modify verb; says nothing about read vs query vs aggregate vs export."
+    },
     {
      "type": "test",
      "ref": "tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal",
@@ -160,7 +170,7 @@
     }
    ],
    "assessment": "The read-only guarantee is a property of the code base, not a permission, so it holds for all callers and cannot be elevated; that is strong for the current scope. It would not carry over if a write or admin tool were ever added: there is no permission layer to gate it. Export/aggregate distinctions are moot while tools are paged and bounded.",
-   "target_recommendation": "PROPOSAL: keep 'read-only by construction' as the policy (record it in SECURITY-MODEL.md if not already as a rule) and require that any future non-read tool arrives together with a permission check and an ADR. No verb-level permission model is warranted today.",
+   "target_recommendation": "PROPOSAL: keep 'read-only by construction' as the policy (already a hard rule in CONTRIBUTING.md:30; optionally restate it in SECURITY-MODEL.md) and require that any future non-read tool arrives together with a permission check and an ADR. No verb-level permission model is warranted today.",
    "decision_owner": "Security Owner",
    "validation": "Existing tests stay green; a new test fails if any tool lacks read_only_hint; an ADR gate for any non-read tool.",
    "related_questions": [
@@ -194,7 +204,7 @@
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "Fail-closed authentication and read-only operation are implemented and test-verified; least privilege per caller, separation of duties and elevated-operation restrictions do not exist because there are no roles or elevated operations. No decision records a target.",
-   "current_state": "Default-deny holds at the edge: an empty token list matches nothing, public mode needs two agreeing variables with an exact acknowledgement phrase, and tokens must be at least 32 bytes with 8 distinct characters (`crates/tn-mcp-remote/src/auth.rs:176-214`; `crates/tn-mcp-remote/src/config.rs:138-144`). Tests that passed: `crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface`, `::a_wrong_token_is_refused_exactly_like_a_missing_one`. Least privilege is partly structural: every tool is read-only and outbound access is confined to an allowlist of hosts (`crates/tn-http/src/allowlist.rs:65-95`). Every authenticated caller holds the same privilege (everything). There is no separation of duties and no elevated operation to restrict: the process exposes no admin tool. Operators who hold a token and operators who configure the server are separate only by deployment practice, outside the code. A documentation contradiction exists: `docs/01-program/TESTING-STRATEGY.md` says per-client RPS and burst caps exist in remote mode, but the limiter is one global governor (`crates/tn-mcp-remote/src/serve.rs:222-225`; `crates/tn-mcp-remote/src/lib.rs:56-65`).",
+   "current_state": "Default-deny holds at the edge: an empty token list matches nothing, public mode needs two agreeing variables with an exact acknowledgement phrase, and tokens must be at least 32 bytes with 8 distinct characters (`crates/tn-mcp-remote/src/auth.rs:176-214`; `crates/tn-mcp-remote/src/config.rs:138-144` for the phrase, `:338-359` for the token rules). Tests that passed: `crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface`, `::a_wrong_token_is_refused_exactly_like_a_missing_one`. Least privilege is partly structural: every tool is read-only and outbound access is confined to an allowlist of hosts (`crates/tn-http/src/allowlist.rs:65-95`). Every authenticated caller holds the same privilege (everything). There is no separation of duties and no elevated operation to restrict: the process exposes no admin tool. Operators who hold a token and operators who configure the server are separate only by deployment practice, outside the code. A documentation contradiction exists: `docs/01-program/TESTING-STRATEGY.md` says per-client RPS and burst caps exist in remote mode, but the limiter is one global governor (`crates/tn-mcp-remote/src/serve.rs:222-225`; `crates/tn-mcp-remote/src/lib.rs:56-65`).",
    "evidence": [
     {
      "type": "test",
@@ -225,6 +235,11 @@
      "type": "doc",
      "ref": "docs/01-program/TESTING-STRATEGY.md:17-21",
      "note": "Claims per-client RPS and burst caps in remote mode; the code has a single global limit."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/config.rs:338-359",
+     "note": "Bearer mode refuses to start with no token, a token under 32 characters, or one with fewer than 8 distinct characters."
     }
    ],
    "assessment": "Authentication fail-closed behaviour is sound and tested. Because every token is equal, one leaked token grants full access and revoking it needs a restart (see Q128); no per-token identity exists to attribute or limit abuse. The TESTING-STRATEGY claim is a documentation defect that overstates least-privilege controls.",
@@ -250,7 +265,7 @@
      "acceptance": "TESTING-STRATEGY.md describes the limit as global, consistent with crates/tn-mcp-remote/src/lib.rs and serve.rs, and check-docs passes."
     },
     {
-     "gap_id": "G-Q126-1",
+     "gap_id": "G-Q126-2",
      "type": "Decision",
      "priority": "P2",
      "owner_role": "Security Owner",
@@ -272,7 +287,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No design addresses delegated or composed permissions, and no code evaluates authorization across tools; with no identities and read-only public data the question has no current mechanism. The answer would need an accountable security owner.",
-   "current_state": "Each tool call is evaluated independently and statelessly: remote mode runs rmcp with sessions off (`legacy_session_mode = false`, `crates/tn-mcp-remote/src/serve.rs:189-210`), and no caller value is passed from the edge to the handler (`crates/tn-mcp-remote/src/serve.rs:476-482`). The server holds no per-workflow state, no delegated token, no user identity, and does not forward the edge token upstream: portal calls are anonymous (`crates/tn-mcp-remote/src/auth.rs:176-214`). There is therefore no confused-deputy path in which one tool's permissions are used by another, but also no mechanism to evaluate a combined workflow. Every tool is read-only and returns portal-sourced text labelled with a `portal_sourced_text` caveat; the prompt-injection boundary is structural (cleaning and labelling), with no detector (`crates/tn-mcp-security/src/budget.rs:96-107`). Whether an agent can be steered by portal text into misusing other tools is a client-side concern; no server-side policy gates tool combinations.",
+   "current_state": "Each tool call is evaluated independently and statelessly: remote mode runs rmcp with sessions off (`legacy_session_mode = false`, `crates/tn-mcp-remote/src/serve.rs:189-210`), and no caller value is passed from the edge to the handler (`crates/tn-mcp-remote/src/serve.rs:476-482`). The server holds no per-workflow state, no delegated token, no user identity, and does not forward the edge token upstream: portal clients set no Authorization header (absence search below). There is therefore no confused-deputy path in which one tool's permissions are used by another, but also no mechanism to evaluate a combined workflow. Every tool is read-only and returns portal-sourced text labelled with a `portal_sourced_text` caveat; the prompt-injection boundary is structural (cleaning and labelling), with no detector (`crates/tn-mcp-security/src/budget.rs:96-107`). Whether an agent can be steered by portal text into misusing other tools is a client-side concern; no server-side policy gates tool combinations.",
    "evidence": [
     {
      "type": "code",
@@ -293,6 +308,11 @@
      "type": "absence",
      "ref": "grep -rniE \"tenant|entitlement|quota|rbac|abac|principal|subject|claims|scope\" crates servers --include=*.rs",
      "note": "Run at the audit commit: no authorization, role, scope, claim, tenant or entitlement construct exists in crates or servers. The only hits are the tn-mcp-remote lib.rs comment listing multi-tenancy as out of scope, the governor rate-limit Quota type, and unrelated words such as 'subject' in text."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"authorization|bearer\" crates/tn-http/src crates/tn-ckan-client/src crates/tn-ins-client/src crates/tn-html-crawl/src --include=*.rs",
+     "note": "No hits: the outbound portal clients never set an Authorization or bearer header, so the edge token is not passed through upstream."
     }
    ],
    "assessment": "Inference: statelessness and read-only public data make cross-tool privilege escalation a low risk today (no tool can do more than any other). The risk grows if tools with differing privileges or private datasets are added; at that point per-call scope checks and no token passthrough become mandatory. Agent-side injection from portal text remains a residual risk outside this server's control; mitigations are covered in the prompt-injection questions.",
@@ -331,7 +351,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "Revocation is possible only by restarting the process with a new token set (partially implemented, code-verified); suspensions, downgrades and plans do not exist. No decision sets a revocation target.",
-   "current_state": "Tokens are read once at start-up from `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE` and compared per request (`crates/tn-mcp-remote/src/config.rs:310-358`); changing the set needs a restart. Rotation is supported without a gap by listing old and new tokens together, tested by `crates/tn-mcp-remote/tests/edge.rs::every_configured_token_works_so_rotation_needs_no_downtime` (passed), but removing a token takes effect only after a second restart, as issue #57 describes. Because HTTP mode is stateless with sessions off, a new process applies the new set to the next request; no active session retains old authority, though in-flight requests of the old process finish within the drain window (`TN_MCP_DRAIN_SECONDS`, default 20 s, `crates/tn-mcp-remote/src/config.rs:382-386`). Subscriptions, plans, suspensions and per-user permissions do not exist, so there is nothing to downgrade. stdio sessions end only with the parent process.",
+   "current_state": "Tokens are read once at start-up from `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE` and compared per request (`crates/tn-mcp-remote/src/config.rs:310-358`); changing the set needs a restart. Rotation is supported without a gap by listing old and new tokens together, tested by `crates/tn-mcp-remote/tests/edge.rs::every_configured_token_works_so_rotation_needs_no_downtime` (passed), but every change to the set, removal included, needs a restart: overlap rotation is two restarts with a window in which the old token still works (issue #57), and cutting off a leaked token at once is one restart that also drops in-flight work. Because HTTP mode is stateless with sessions off, a new process applies the new set to the next request; no active session retains old authority, though in-flight requests of the old process finish within the drain window (`TN_MCP_DRAIN_SECONDS`, default 20 s, `crates/tn-mcp-remote/src/config.rs:382-386`). Subscriptions, plans, suspensions and per-user permissions do not exist, so there is nothing to downgrade. stdio sessions end only with the parent process.",
    "evidence": [
     {
      "type": "code",
@@ -357,9 +377,14 @@
      "type": "issue",
      "ref": "#57",
      "note": "Open issue recording what OAuth 2.1 would take and unlock (per-client identity, revoking one client without restart); not decided."
+    },
+    {
+     "type": "issue",
+     "ref": "#93",
+     "note": "Open issue lists, under 'Code, not started', rotation without two restarts via a SIGHUP handler that re-reads the token file (remaining part of SEC-24)."
     }
    ],
-   "assessment": "Revoking one leaked token requires two restarts and leaves a window where the old credential works; no per-token identity exists to revoke selectively or to log by. Acceptable only while the deployment is small and operator-managed. Hot-reload of the token file is a modest engineering step but is a design choice for the owner.",
+   "assessment": "Revoking one leaked token needs a restart (two for a downtime-free rotation, during which the old credential still works); no per-token identity exists to revoke selectively or to log by. Acceptable only while the deployment is small and operator-managed. Hot-reload of the token file is a modest engineering step but is a design choice for the owner.",
    "target_recommendation": "PROPOSAL: decide a revocation target (for example 'a revoked token stops working within N seconds without restart'); implement by re-reading the token file on a timer or signal, and add a test that a removed token is refused on the next request. Revisit with OAuth (#57), where short-lived access tokens give revocation by expiry.",
    "decision_owner": "Security Owner",
    "validation": "Test: start the edge with tokens A,B; remove A from the file; trigger reload; assert A gets 401 and B succeeds without restart.",
@@ -377,11 +402,11 @@
      "priority": "P2",
      "owner_role": "Security Owner",
      "title": "Support removing a bearer token without restarting the remote edge",
-     "summary": "Tokens are fixed at start-up; revoking one needs a restart and in the interim the old credential keeps working (noted in #57). A reload path (signal or file watch) with a test would let a leaked token be cut off promptly. Related to #57.",
+     "summary": "Tokens are fixed at start-up; revoking one needs a restart (two for a downtime-free rotation, noted in #57). A reload path (signal or file watch) with a test would let a leaked token be cut off promptly. Already tracked as an open item in issue #93 ('Remote edge, the parts of SEC-24 not done': rotation without two restarts, SIGHUP re-read of the token file); this gap should be merged into that item rather than filed anew.",
      "acceptance": "With tokens read from TN_MCP_TOKEN_FILE, a documented reload action makes a removed token receive 401 on the next request without restarting the process; an edge test proves it."
     },
     {
-     "gap_id": "G-Q128-1",
+     "gap_id": "G-Q128-2",
      "type": "Decision",
      "priority": "P2",
      "owner_role": "Security Owner",
@@ -402,7 +427,7 @@
    "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "The repository states the rule that multi-tenant hosting is not attempted and not supported in one process (decided as an exclusion); no tenant construct exists in code. Whether to ever offer tenancy is a product decision, so resolution needs the owner.",
+   "status_rationale": "DECIDED as an exclusion: TRANSPORTS.md (cited by tn-mcp-remote lib.rs as the record of these decisions) and DEPLOYMENT.md state that multi-tenant isolation is not attempted and several tenants must not share a process. No tenant construct exists in code. Whether to ever offer tenancy, and with what model, is still a product decision, hence the Decision gap and HUMAN_DECISION_REQUIRED.",
    "current_state": "There is no tenant isolation model because there are no tenants. Docs state it as policy: multi-tenant isolation is 'not attempted' and shared hosting needs a design pass (`docs/01-program/TRANSPORTS.md:78`); operators must not host several tenants in one process (`docs/04-ops-reference/DEPLOYMENT.md:317-321`); the library records it as out of scope (`crates/tn-mcp-remote/src/lib.rs:56-65`). Of the elements the question lists: identities and credentials are one shared token list per process (`crates/tn-mcp-remote/src/config.rs:310-358`); policies, configuration and query contexts are process-wide environment variables; caches are shared by all callers of the process (see Q130) with a single-owner lock per cache directory (`docs/05-architecture/state-and-cache-policy.md:34-38`); stored results are limited to the optional INS catalogue file and a drift baseline (`crates/tn-ins-client/src/server.rs:396-425`); audit records are stderr logs and in-process counters with no caller attribution (`crates/tn-observability/src/correlation.rs:46-50`). The existing deployment unit that supplies isolation is the operating-system process with its own cache directory, which is an infrastructure assumption, not application isolation.",
    "evidence": [
     {
@@ -601,7 +626,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No tenants exist to be discovered, so no discovery protection was built or decided; the observable surface was inspected in code. Whether to protect tenant privacy depends on a tenancy decision.",
-   "current_state": "There is no tenant, query-history or usage store to discover: metrics are in-process counters per tool, not per caller, and are not persisted (`crates/tn-observability/src/metrics.rs:31`), logs go to stderr and carry no peer address (`crates/tn-mcp-remote/src/serve.rs:463`, `:472`), and every authentication failure returns an identical 401 so the response is not an oracle (`crates/tn-mcp-remote/src/auth.rs:85-107`; test `crates/tn-mcp-remote/tests/edge.rs::a_wrong_token_is_refused_exactly_like_a_missing_one` passed). Readiness detail (portal status, counters) is withheld from callers without a valid token unless an operator switch is set (`crates/tn-mcp-remote/src/serve.rs:411-444`; test `crates/tn-mcp-remote/tests/edge.rs::an_anonymous_readiness_probe_gets_status_only`). Aggregate counters shared by all callers would reveal global usage to any holder of a token through `/readyz`, which is a usage-pattern leak only in a multi-tenant hosting.",
+   "current_state": "There is no tenant, query-history or usage store to discover: metrics are in-process counters per tool, not per caller, and are not persisted (`crates/tn-observability/src/metrics.rs:190-201`, `:232`), and the per-request refusal and rate-limit log lines carry no peer address (`crates/tn-mcp-remote/src/serve.rs:463`, `:472`), though connection-level log lines do record the peer address (`crates/tn-mcp-remote/src/serve.rs:324-328`), and every authentication failure returns an identical 401 so the response is not an oracle (`crates/tn-mcp-remote/src/auth.rs:85-107`; test `crates/tn-mcp-remote/tests/edge.rs::a_wrong_token_is_refused_exactly_like_a_missing_one` passed). Readiness detail (portal status, counters) is withheld from callers without a valid token unless an operator switch is set (`crates/tn-mcp-remote/src/serve.rs:411-444`; test `crates/tn-mcp-remote/tests/edge.rs::an_anonymous_readiness_probe_gets_status_only`). Aggregate counters shared by all callers would reveal global usage to any holder of a token through `/readyz`, which is a usage-pattern leak only in a multi-tenant hosting.",
    "evidence": [
     {
      "type": "code",
@@ -620,8 +645,18 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-observability/src/metrics.rs:25-40",
-     "note": "Metrics are per-tool counters in process, not per caller."
+     "ref": "crates/tn-observability/src/metrics.rs:190-201",
+     "note": "Metrics struct: a per-tool-name map plus process-wide atomic counters; no caller dimension, held in memory."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-remote/tests/edge.rs::an_anonymous_readiness_probe_gets_status_only",
+     "note": "Passed (test_all.log): an anonymous /readyz probe gets status only, not the detailed report."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:324-328",
+     "note": "Connection-limit warning logs the peer address; connection-level logs do carry it."
     }
    ],
    "assessment": "Inference: in a single-tenant process these properties are adequate. In any hosting that put several customers behind one process, the shared `/readyz` counters would be visible to every token holder, so the Q129 prohibition is also the control here. Tool lists and capabilities are identical for all callers, so restricted-capability discovery cannot arise.",
@@ -658,8 +693,8 @@
    "decision_status": "UNDECIDED",
    "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "CODE_VERIFIED",
-   "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "No tenant isolation verification exists because there is no tenancy; the conformance suite's structure (a test per tool) could host such checks, but none is present and none is decided.",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No tenant isolation verification exists because there is no tenancy; the conformance suite's structure (a test per tool) could host such checks, but none is present and none is decided. Classified HUMAN_DECISION_REQUIRED: what must be verified depends on the undecided tenancy model (Q129); the current absence is code-verifiable, but resolving the question needs the owner's decision.",
    "current_state": "No test or CI step exercises tenant isolation: the search finds no tenant concept in code or tests. The existing guard patterns show how new tools are controlled: conformance tests enumerate every tool for read-only annotation (`tests/conformance/tests/protocol.rs::every_tool_is_annotated_read_only_and_titled`, passed), count tools against goldens (`tests/conformance/golden/tool-surface.txt`), and scan sources for forbidden write patterns (`tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal`, passed). A lexical ledger checks that every cache call site records staleness (`tests/conformance/tests/cache_freshness.rs`). None of these checks that a cache key, identifier or response is free of caller-specific data, because none is caller-specific. Customer-specific extensions and datasets cannot be introduced without code changes to the closed set of compiled-in portal profiles (`crates/tn-ckan-server/src/profile.rs`).",
    "evidence": [
     {

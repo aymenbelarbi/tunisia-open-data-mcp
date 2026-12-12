@@ -3,10 +3,10 @@
   {
    "question_id": "Q199",
    "decision_status": "UNDECIDED",
-   "implementation_status": "NOT_APPLICABLE",
+   "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "No query engine exists and no document decides whether one should, so the decision is UNDECIDED and implementation is NOT_APPLICABLE (nothing to compare); the absence was verified by search; resolving it needs an owner choice about product scope, not code inspection.",
+   "status_rationale": "No query engine exists and no document decides whether one should, so the decision is UNDECIDED; the comparative workload benchmark the question asks about does not exist (NOT_IMPLEMENTED: there is no benchmark suite of any kind, and no candidate engine has been evaluated), verified by absence searches; resolving it needs an owner choice about product scope, not code inspection.",
    "current_state": "There is no query engine, planner or execution model in the system to benchmark, and no candidate engine is declared. A search of Rust sources and manifests for query planner, query engine, DataFusion, Polars or SQL parsers returns 0 lines. Queries are forwarded to the source: CKAN `datastore_search` with exact-match filters, full-text `q`, `fields`, `sort` and `distinct` (`crates/tn-ckan-client/src/client.rs:346-360`, `:524-553`); the SQL endpoint is deliberately excluded (`docs/04-ops-reference/ENDPOINT-REFERENCE.md:41-43`); INS selections are computed by the portal (`crates/tn-ins-client/src/server.rs:712-1080`). The only local computation over data is windowing, sorting and filtering of rows just fetched in a few typed tools. No benchmark suite exists (no `benches` directory; no benchmark or criterion use). The one measurement artefact is a manual live concurrency-ladder of portal tolerance, which measures portals and not an engine (`crates/tn-http/tests/portal_characterisation.rs`).",
    "evidence": [
     {
@@ -332,7 +332,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "Plans do not exist, so reusable plans are NOT_APPLICABLE for implementation; the question is a design choice that depends on Q199 and is undecided; the absence of a planner is verified.",
-   "current_state": "No query plans, prepared statements or plan cache exist; there is no planner (search for query planner/engine returns 0 lines). The nearest analogues are fixed request builders and the caches of parsed results: a parsed-spreadsheet cache (24 h plus 24 h grace, 64 entries, 256 MiB) and INS catalogue and dimension caches (`crates/tn-cache/src/policy.rs:146-183`; table in `docs/05-architecture/state-and-cache-policy.md:105-118`). These cache data, not plans, and do not adapt to changing distributions; freshness is purely time-based. No cache invalidates on source change and no code outside tn-cache tests calls `invalidate` (search for `.invalidate(` outside tests and tn-cache returns 0 lines).",
+   "current_state": "No query plans, prepared statements or plan cache exist; there is no planner (search for query planner/engine returns 0 lines). The nearest analogues are fixed request builders and the caches of parsed results: a parsed-spreadsheet cache (24 h plus 24 h grace, 256 MiB; 64 entries at the national-catalogue site, `crates/tn-ckan-server/src/rows.rs:1107-1111`) and INS catalogue and dimension caches (`crates/tn-cache/src/policy.rs:146-183`; table in `docs/05-architecture/state-and-cache-policy.md:105-118`). These cache data, not plans, and do not adapt to changing distributions; freshness is purely time-based. No cache invalidates on source change and no code outside tn-cache tests calls `invalidate` (search for `.invalidate(` outside tests and tn-cache returns 0 lines).",
    "evidence": [
     {
      "type": "absence",
@@ -348,6 +348,11 @@
      "type": "absence",
      "ref": "grep -rn \"\\.invalidate(\" crates servers --include=*.rs | grep -v \"tests\\|tn-cache\"",
      "note": "0 lines: nothing outside tn-cache invalidates entries."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/rows.rs:1107-1111",
+     "note": "parsed_files cache: parsed_files preset with 64 entries and a 256 MiB byte budget; data cache, not a plan cache."
     }
    ],
    "assessment": "Whether to reuse plans depends entirely on whether an engine exists. If the system stays a forwarder, request construction is trivial and plan reuse brings nothing; the relevant adaptivity question is cache freshness (Q213-Q215), which is a separate topic.",
@@ -383,11 +388,11 @@
   {
    "question_id": "Q205",
    "decision_status": "UNDECIDED",
-   "implementation_status": "NOT_APPLICABLE",
+   "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "The system computes no statistics, geographic analyses or multi-stage aggregations, so implementation is NOT_APPLICABLE; whether it should is a product decision, UNDECIDED; absence verified by search.",
-   "current_state": "No expensive statistical, geographic or aggregation computation is performed. Tools return rows, table descriptions and provenance, never computed aggregates (search for aggregate/group_by finds only comments). Geographic handling is limited to bounding-box validation and coordinate sanity in tabular and places code (`crates/tn-tabular/src/limits.rs`, `crates/tn-ckan-server/src/places.rs`) and lookup of pinned coordinate columns; there is no geospatial index or spatial join. The computation that does occur is CPU-bound parsing, which runs on the blocking pool with two process-wide permits, a 30 s slot wait and a 30 s run limit; an overrunning parse keeps its thread and slot until it ends, which the repository admits as a known limitation (`crates/tn-mcp-common/src/blocking.rs:47-53`, `:130-134`; `docs/04-ops-reference/KNOWN-LIMITATIONS.md:243-247`). INS statistical computation is performed by the portal.",
+   "status_rationale": "No statistics or multi-stage aggregations are computed locally and no document decides whether they should be (UNDECIDED); a light geographic computation does exist (haversine radius filter over fetched rows in find_places) and the four-source division join is an in-memory multi-source assembly, both linear and unindexed, so implementation is PARTIAL rather than NOT_APPLICABLE; traced in code, the distance formula has a passing unit test but no performance measurement exists (CODE_VERIFIED).",
+   "current_state": "No expensive statistical, geographic or aggregation computation is performed. Tools return rows, table descriptions and provenance, never computed aggregates (search for aggregate/group_by finds only comments). Geographic computation is limited to a radius search in `find_places`: a haversine great-circle distance (`crates/tn-ckan-server/src/places.rs:223-235`) computed row by row over the DataStore page just fetched, filtering by `within_km` (default 25 km) and sorting by distance (`crates/tn-ckan-server/src/places.rs:552-560`). It is a linear scan with no geospatial index or spatial join, and its cost has not been measured. The computation that does occur is CPU-bound parsing, which runs on the blocking pool with two process-wide permits, a 30 s slot wait and a 30 s run limit; an overrunning parse keeps its thread and slot until it ends, which the repository admits as a known limitation (`crates/tn-mcp-common/src/blocking.rs:47-53`, `:130-134`; `docs/04-ops-reference/KNOWN-LIMITATIONS.md:243-247`). INS statistical computation is performed by the portal.",
    "evidence": [
     {
      "type": "absence",
@@ -408,9 +413,24 @@
      "type": "doc",
      "ref": "docs/04-ops-reference/KNOWN-LIMITATIONS.md:243-247",
      "note": "Admits the parse that overruns keeps its thread."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:223-235",
+     "note": "distance_km: haversine great-circle distance on a spherical Earth."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:552-560",
+     "note": "Radius filter applied row by row to fetched rows; distance rounded and attached; no index."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/src/places.rs::the_distance_between_tunis_and_sousse_is_about_right",
+     "note": "Passed in test_all.log: distance formula correctness only, not performance."
     }
    ],
-   "assessment": "Efficient execution of heavy analytics is a future-capability question. The present tools push heavy work to portals (INS) or leave analysis to the calling model. If statistics or geographic analysis are added, the current two-permit pool and in-process parsing would be inadequate isolation for CPU-heavy work (inference), and nothing here has been measured.",
+   "assessment": "Efficient execution of heavy analytics is a future-capability question. The present tools push heavy work to portals (INS) or leave analysis to the calling model. The existing geographic work (a radius filter over one fetched page) is bounded by the size of one fetched page (inference), but it is a linear scan on the async worker with no index and has not been measured. If statistics or heavier geographic analysis are added, the current two-permit pool and in-process parsing would be inadequate isolation for CPU-heavy work (inference), and nothing here has been measured.",
    "target_recommendation": "PROPOSAL: do not add local analytics until the product decision (Q199 scope) is made. If added, run them as bounded tasks on the blocking pool with deadlines and result-size caps, cache derived results by input identity, and prefer source-side computation (INS) where available. Benchmark before and after.",
    "decision_owner": "Product Owner",
    "validation": "A named analytic workload with latency and memory benchmark under the existing deadline and permit limits.",
@@ -434,7 +454,7 @@
     }
    ],
    "csv_summary": {
-    "current_state_summary": "No statistics, geographic analysis or aggregation is computed locally; only parsing runs on a two-permit blocking pool with 30 s limits.",
+    "current_state_summary": "No statistics or aggregation is computed locally; geographic work is a linear haversine radius filter over fetched rows; parsing runs on a two-permit blocking pool with 30 s limits.",
     "assessment": "Heavy analytics are not offered; if added, current in-process limits and the absence of any benchmark would be inadequate.",
     "target_recommendation": "Decide scope first; if added, run bounded tasks with deadlines and size caps, cache derived results and benchmark."
    },
@@ -527,7 +547,7 @@
      "acceptance": "A number (or per-operation-class numbers) is recorded in #68 item 15 and a repository document, and tn-http retry budgets, fan-out budgets and the tool deadline are each shown to be consistent with it by a test."
     },
     {
-     "gap_id": "G-Q206-1",
+     "gap_id": "G-Q206-2",
      "type": "Engineering",
      "priority": "P2",
      "owner_role": "Technical Lead",
@@ -536,7 +556,7 @@
      "acceptance": "A test with a fake portal that always times out shows a call finishing inside the decided budget with a stale-or-clear error, and no retry sequence can exceed the tool deadline."
     },
     {
-     "gap_id": "G-Q206-1",
+     "gap_id": "G-Q206-3",
      "type": "Engineering",
      "priority": "P2",
      "owner_role": "Technical Lead",
@@ -545,7 +565,7 @@
      "acceptance": "A test with a portal that answers resource_show once then fails shows a second read of the same file within the TTL succeeding from cache with one upstream metadata call in total."
     },
     {
-     "gap_id": "G-Q206-1",
+     "gap_id": "G-Q206-4",
      "type": "Engineering",
      "priority": "P2",
      "owner_role": "Technical Lead",
@@ -688,6 +708,11 @@
      "type": "doc",
      "ref": "docs/05-architecture/state-and-cache-policy.md:105-109",
      "note": "Policy: INS observations and CKAN metadata/rows are never cached (INS by requirement: downtime must fail clearly)."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rnE \"pool_idle_timeout|pool_max_idle|http2_|tcp_keepalive\" crates servers --include=*.rs | grep -v /tests/",
+     "note": "0 lines: no connection-pool, keep-alive or HTTP/2 tuning; reqwest defaults apply."
     }
    ],
    "assessment": "Single-flight and bounded caches reduce duplicate downloads of the same file, and per-host clients allow connection reuse in principle. The INS no-cache rule is a deliberate freshness-over-latency decision, so avoiding redundant INS retrieval is limited to catalogue and dimension caches. For CKAN metadata the policy states 'not implemented' rather than deciding against it (the former preset was deleted per #68 item 22), so it is an open design space. Redundant work remains in the metadata-before-cache ordering and paging re-reads. Connection-level behaviour is not observed by any test.",
@@ -714,7 +739,7 @@
      "acceptance": "A test with a portal that answers resource_show once then fails shows a second read of the same file within the TTL succeeding from cache with one upstream metadata call in total."
     },
     {
-     "gap_id": "G-Q208-1",
+     "gap_id": "G-Q208-2",
      "type": "Engineering",
      "priority": "P2",
      "owner_role": "Technical Lead",
@@ -898,7 +923,7 @@
      "acceptance": "A number (or per-operation-class numbers) is recorded in #68 item 15 and a repository document, and tn-http retry budgets, fan-out budgets and the tool deadline are each shown to be consistent with it by a test."
     },
     {
-     "gap_id": "G-Q210-1",
+     "gap_id": "G-Q210-2",
      "type": "Engineering",
      "priority": "P2",
      "owner_role": "Technical Lead",
@@ -921,7 +946,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document decides whether snapshots should exist (UNDECIDED); no local snapshot store exists (NOT_IMPLEMENTED), verified by absence searches; the choice involves freshness, licensing and availability trade-offs for owners (HUMAN_DECISION_REQUIRED).",
-   "current_state": "No local snapshot of portal data exists. Nothing is ingested ahead of a request: searches for a local database or index (sqlite, postgres, duckdb, tantivy and similar) and for scheduled synchronisation return only two unrelated substring hits each ('misled', 'acronym'). What persists: in-memory caches, an optional JSON-file-per-key INS catalogue cache when `TN_INS_CACHE_DIR` is set (`crates/tn-cache/src/disk.rs`), and a capability-drift baseline file. Caches serve as the nearest equivalent: parsed spreadsheets 24 h plus 24 h grace; INS catalogue 24 h plus 12 h; Interior index 12 h plus 12 h (`docs/05-architecture/state-and-cache-policy.md:105-109`). The policy says INS observations are never cached because 'downtime should fail clearly and not serve stale observation data silently' (`docs/02-server-specs/MCP-03-ins-dataportal-3.md:142`, `docs/05-architecture/state-and-cache-policy.md:108`). The requirement that an answer's freshness be visible exists as a stale caveat on cache hits past TTL; a fresh cached hit carries no age caveat and `retrieved_at` shows call time. No measurement of latency or availability with or without snapshots exists, and no per-dataset freshness requirements are recorded (the transport portal has not answered since 2026-10-12 per #93, an availability fact that snapshots would affect).",
+   "current_state": "No local snapshot of portal data exists. Nothing is ingested ahead of a request: searches for a local database or index (sqlite, postgres, duckdb, tantivy and similar) and for scheduled synchronisation return only two unrelated substring hits each ('misled', 'acronym'). What persists: in-memory caches, an optional JSON-file-per-key INS catalogue cache when `TN_INS_CACHE_DIR` is set (`crates/tn-cache/src/disk.rs`), and a capability-drift baseline file. Caches serve as the nearest equivalent: parsed spreadsheets 24 h plus 24 h grace; INS catalogue 24 h plus 12 h; Interior index 12 h plus 12 h (`docs/05-architecture/state-and-cache-policy.md:105-109`). The policy says INS observations are never cached because 'downtime should fail clearly and not serve stale observation data silently' (`docs/02-server-specs/MCP-03-ins-dataportal-3.md:142`, `docs/05-architecture/state-and-cache-policy.md:108`). The requirement that an answer's freshness be visible exists as a stale caveat on cache hits past TTL; a fresh cached hit carries no age caveat and `retrieved_at` shows call time. No measurement of latency or availability with or without snapshots exists, and no per-dataset freshness requirements are recorded (the transport portal has not answered since 2026-10-12 per #93 and open issue #66, an availability fact that snapshots would affect).",
    "evidence": [
     {
      "type": "absence",
@@ -952,6 +977,11 @@
      "type": "issue",
      "ref": "#93",
      "note": "Open items note the transport portal has not answered since 2026-10-12, so its pinned map is stale."
+    },
+    {
+     "type": "issue",
+     "ref": "#66",
+     "note": "Open portal-drift issue: catalogue-data.transport.tn has not answered since 2026-10-12."
     }
    ],
    "assessment": "Snapshots would improve availability and latency for slow or intermittently failing portals (the registry host answers 502 in bursts, per code comments, and the transport portal has been silent), but they conflict with the current 'fail clearly' rule for INS, add storage and refresh machinery, and raise redistribution and licensing questions for each source (see Q058, Q249; Legal Counsel). Without measurements, the benefit cannot be quantified; any figure would be invented. The existing 24 h parsed-file cache is a snapshot in practice for spreadsheets, in memory only.",

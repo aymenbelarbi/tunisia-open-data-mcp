@@ -1,0 +1,29 @@
+{
+ "chunk": "C01",
+ "verdicts": [
+  {
+   "question_id": "Q001",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened README.md:1-14 and 160-167, docs/01-program/ARCHITECTURE.md:1-23 (confirms 'describes what was built'), identity.rs:92-98 (enable_tools only), envelope.rs:302-317, places.rs:156-170; confirmed protocol.rs::the_tool_surface_matches_the_golden_record exists and is 'ok' in test_all.log (line 764); counted 35 tool lines in golden/tool-surface.txt; re-ran both absence greps (no output) plus a broader grep for prompts/resources (only an assert that resources is none) and for audience wording (no hits); confirmed #68 items 18 and 28 unticked in existing_issues_open.md."
+  },
+  {
+   "question_id": "Q002",
+   "verdict": "CORRECTED",
+   "changes": "Assessment overstated CONTRIBUTING.md:47-57 as naming silent cross-source blending; reworded to what it actually says (confidently wrong data: partial crawls, empty scrapes, stale data, smoothed headers). Statuses and gap upheld.",
+   "checked": "Opened ARCHITECTURE.md:27-39, rows.rs:190-200, README.md:612-620, 160-167, 876-886, 936-938, KNOWN-LIMITATIONS.md:108-126, COMPATIBILITY.md:528-537, places.rs:220-236, tn-ins-client/src/lib.rs:58-73, ENDPOINT-REFERENCE.md:39-44, CONTRIBUTING.md:45-58; confirmed read_only.rs::no_code_in_this_family_calls_datastore_search_sql exists and is ok in test_all.log:789; re-ran the sampling/elicitation grep (only data-sampling comments) and a broader peer/elicitation grep (only progress notifications and instrumentation)."
+  },
+  {
+   "question_id": "Q003",
+   "verdict": "CORRECTED",
+   "changes": "Replaced the unlocated citation 'COMPATIBILITY.md interior table' with COMPATIBILITY.md:521 and README.md:944-947; added the read_only write-exclusion test as evidence because the record claimed code verification but cited no code or test; rewrote status_rationale to say which parts are test-backed and which are documentary. Statuses kept (UNDECIDED/PARTIAL/CODE_VERIFIED/HUMAN_DECISION_REQUIRED); shared product-definition gap kept.",
+   "checked": "Opened README.md:166-218 (examples and cannot-do table), 36-41 (no release), 876-886, 942-948; COMPATIBILITY.md:515-521; CONTRIBUTING.md:45-58; existing_issues_open.md #68 items 20 and 28 and #67 title; confirmed read_only.rs::no_code_in_this_family_can_write_to_a_portal exists and is ok in test_all.log:798; absence grep re-run (no output)."
+  },
+  {
+   "question_id": "Q004",
+   "verdict": "CORRECTED",
+   "changes": "#68 item 17 was described as 'ticked'/'recorded as done'; its checkbox is unticked and the note says single-portal binaries were kept pending the owner, so wording and the issue evidence note were corrected. Fixed the absence-grep note (COMPATIBILITY.md:218 'flagship' refers to the stdio path, not an example prompt). Statuses and gap upheld.",
+   "checked": "Opened ARCHITECTURE.md:27-57 and 86-93, server.rs:230-248 (PORTAL_TOOLS), README.md:174-193; ran grep -c rmcp on agri/climate/places/taxi.rs (0 each); re-ran the differentiat|premium|flagship|moat grep (2 hits as described); read #68 items 17, 18, 26 in existing_issues_open.md."
+  }
+ ]
+}

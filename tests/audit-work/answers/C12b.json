@@ -118,7 +118,7 @@
     {
      "type": "code",
      "ref": "crates/tn-ckan-server/src/server.rs:1130-1175",
-     "note": "Deep search asks every registered portal concurrently via each_within (join_all with a per-portal 20 s budget, 1467-1500) and concatenates hits."
+     "note": "Deep search asks every registered portal concurrently via each_within (join_all with a per-portal 20 s budget; SEARCH_BUDGET at 1477, each_within at 1499-1520) and concatenates hits."
     },
     {
      "type": "code",
@@ -134,6 +134,11 @@
      "type": "doc",
      "ref": "docs/01-program/TESTING-STRATEGY.md:14-24",
      "note": "States load testing is deliberately absent because 'there is no deployment to size against'; bounds are enforced rather than measured. It decides on load tests only; nothing in it addresses interaction counts, latency or data-layout benchmarks."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rnE \"pub [a-z_]+: (Option<)?Vec<String>\" --include=*.rs crates servers | grep -v tests/",
+     "note": "Broader check for any list-valued field: the only list-valued tool arguments are INS `indicators` (tn-ins-client/src/server.rs:214) and the DataStore `fields` column selector (rows.rs:69); every other hit is an output struct. No multi-entity argument exists elsewhere."
     }
    ],
    "assessment": "Inference: the operations where several entities are naturally requested together are (a) resource schemas or metadata for all resources of one dataset, (b) several datasets from a search hit list, (c) observations for several climate stations, (d) INS indicators across several cubes (the tool is single-cube; `cube` is one string). Constraints: the shared per-host token bucket (5 rps default, INS 2 rps) bounds any server-side fan-out, the 1 MiB response limit and sanitiser row budget bound the output, and the MCP tool surface is golden-tested so any change is deliberate. A batch also changes partial-failure semantics (which items failed) that the envelope would need to carry.",
@@ -171,12 +176,12 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "Server-side orchestration exists in some tools but no document sets a rule for when to use it (UNDECIDED, PARTIAL); the paths were traced (CODE_VERIFIED, with one test of the fan-out); weighing efficiency against rate limits and budgets is an owner choice.",
-   "current_state": "**Server-side orchestration exists case by case, with no stated rule.** The deep `search` fans out to every registered portal concurrently, each under a 20 s budget, and returns the portals that answered (`crates/tn-ckan-server/src/server.rs:1130-1175`, `:1467-1500`; test `search_asks_every_portal_at_once_and_keeps_the_ones_that_answer` passed). `list_climate_stations` issues one vocabulary read per station concurrently (`climate.rs:525-560`), agri schema inspection and `find_taxi_lines` do the same (`agri.rs:420-435`, `taxi.rs:255-270`), and `find_*` tools page sequentially through each pinned resource, up to 20 requests per resource (`places.rs:72-106`, `:476-585`). The comments state the aim: the climate vocabulary read exists so that a caller 'has not paid for a round trip' (`climate.rs:531-537`). These fan-outs go through the single per-host token bucket, which only delays requests (5 rps default); they are uncached and outside single-flight (review X2-F06, confirmed). Cross-source composition (a CKAN dataset with an INS indicator) is not orchestrated anywhere, and there is no query engine (absence in the architecture synthesis).",
+   "current_state": "**Server-side orchestration exists case by case, with no stated rule.** The deep `search` fans out to every registered portal concurrently, each under a 20 s budget, and returns the portals that answered (`crates/tn-ckan-server/src/server.rs:1130-1175`, `:1467-1500`; test `search_asks_every_portal_at_once_and_keeps_the_ones_that_answer` passed). `list_climate_stations` issues one vocabulary read per station concurrently (`climate.rs:525-560`), agri schema inspection and `find_taxi_lines` do the same (`agri.rs:420-435`, `taxi.rs:255-270`), and `find_*` tools page sequentially through each pinned resource, up to 20 requests per resource (`places.rs:72-106`, `:476-585`). The comments state the aim: the climate vocabulary read exists so that a caller 'has not paid for a round trip' (`climate.rs:531-537`). These fan-outs go through the single per-host token bucket, which only delays requests (5 rps by default; some hosts have measured per-host profiles, e.g. 10 rps for catalog.data.gov.tn); they are uncached and outside single-flight (review X2-F06, confirmed). Cross-source composition (a CKAN dataset with an INS indicator) is not orchestrated anywhere, and there is no query engine (absence in the architecture synthesis).",
    "evidence": [
     {
      "type": "code",
      "ref": "crates/tn-ckan-server/src/server.rs:1130-1175",
-     "note": "Deep search asks every registered portal concurrently via each_within (join_all with a per-portal 20 s budget, 1467-1500) and concatenates hits."
+     "note": "Deep search asks every registered portal concurrently via each_within (join_all with a per-portal 20 s budget; SEARCH_BUDGET at 1477, each_within at 1499-1520) and concatenates hits."
     },
     {
      "type": "test",
@@ -205,8 +210,8 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-http/src/client.rs:128-165",
-     "note": "Per-host token bucket shared by all clients for a host; defaults 5 rps, burst 10, so server-side fan-out is rate-delayed, not parallel beyond that."
+     "ref": "crates/tn-http/src/client.rs:110-165",
+     "note": "PortalClientConfig default is 5 rps with burst 10 (110-115); one token bucket per host shared by every client for that host (135-165), so server-side fan-out is rate-delayed. Per-host RateProfile values in tn-http/src/rate.rs can differ (catalog.data.gov.tn is profiled at 10 rps, burst 20)."
     },
     {
      "type": "absence",
@@ -298,7 +303,7 @@
      "note": "get_or_refresh: fresh hit returned; stale entry falls through to a refresh and is served only when the refresh fails; per-key single-flight with a detached refresh task."
     }
    ],
-   "assessment": "The N is bounded by constants (17 stations, 25 inspections, 20 lines, 20 pages per resource), so the pattern is bounded N+1 rather than unbounded; identical concurrent calls multiply the load because nothing deduplicates them (review X2-F06). Per-page re-reads in `find_*` are the most direct N+1-over-pages case. Inference: the fixed upstream tables (24 governorates, pinned resource ids) mean several of these results change rarely and are good candidates for a short cache.",
+   "assessment": "The N is bounded by constants or by fixed upstream lists (station search capped at 100 packages, 17 stations observed per code comment; 25 agri inspections via INSPECT_LIMIT; the line resources of one taxi dataset, about twenty per the code comment and one when a governorate is named; 20 pages per resource via MAX_ROWS_PER_RESOURCE), so the pattern is bounded N+1 rather than unbounded; identical concurrent calls multiply the load because nothing deduplicates them (review X2-F06). Per-page re-reads in `find_*` are the most direct N+1-over-pages case. Inference: the fixed upstream tables (24 governorates, pinned resource ids) mean several of these results change rarely and are good candidates for a short cache.",
    "target_recommendation": "PROPOSAL: (1) cache built listings and station indexes briefly in `tn_cache` with single-flight, keyed without offset and limit (as #93 proposes); (2) cache or reuse the station index between `list_climate_stations` and `get_climate_observations`; (3) add a counting-fake-portal test per fan-out tool asserting its request ceiling and that an identical second call issues none or fewer. Trade-off: a short staleness window against fewer portal reads; the cache policy document must be amended since it says CKAN metadata is never cached.",
    "decision_owner": "Technical Lead",
    "validation": "Counting-portal tests: paging a find_* listing issues one upstream read set; a second list_climate_stations within the TTL issues no per-station reads; concurrent identical calls collapse to one set.",
@@ -332,8 +337,8 @@
    "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "The cache and statelessness policy is written as a rule (DECIDED) but only parsed files, INS catalogue/dimensions and crawl indices are retained (PARTIAL); traced in code with one passed cache test (CODE_VERIFIED); the open listing-cache question is code work, not an owner decision.",
-   "current_state": "**Retention is limited to a documented set of caches; there is no per-conversation state.** The servers are stateless: a call must be answerable on its own, and no continuity handle is used ([docs/05-architecture/state-and-cache-policy.md:14-24]). Retained: parsed spreadsheets by resource id (24 h + 24 h, 64 entries, 256 MiB), INS catalogue and dimension elements, Interior crawl index and raw dataset pages, Environment workbooks (`crates/tn-cache/src/policy.rs`, call sites in `rows.rs:424-431`, `server.rs:1250-1270`, `interieur_server.rs:636-698`). Cache entries are `Arc`, shared without copying, with per-key single-flight and stale-on-failure serving (`crates/tn-cache/src/cache.rs:540-624`; test `concurrent_misses_collapse_into_one_upstream_refresh` passed). Explicitly not retained by decision: CKAN catalogue metadata, DataStore rows, INS observations ([docs/05-architecture/state-and-cache-policy.md:100-110], `:207-213`). Not retained and not addressed by the policy: built `find_*` listings, PDF text (pages re-read per page), station indexes, `resource_show`, and a failed expensive refresh is not remembered (review X2-F05). A cache hit on a file still costs one `resource_show` because the metadata call precedes the lookup (`rows.rs:398` before `:462`).",
+   "status_rationale": "Statelessness and the cache-policy table are written as policy in docs/05-architecture/state-and-cache-policy.md (DECIDED; the CKAN-metadata row records absence rather than a prohibition) but only parsed files, INS catalogue/dimensions and crawl indices are retained (PARTIAL); traced in code with one passed cache test (CODE_VERIFIED); the open listing-cache question is code work, not an owner decision.",
+   "current_state": "**Retention is limited to a documented set of caches; there is no per-conversation state.** The servers are stateless: a call must be answerable on its own, and no continuity handle is used ([docs/05-architecture/state-and-cache-policy.md:14-24]). Retained: parsed spreadsheets by resource id (24 h + 24 h, 64 entries, 256 MiB), INS catalogue and dimension elements, Interior crawl index and raw dataset pages, Environment workbooks (`crates/tn-cache/src/policy.rs`, call sites in `rows.rs:424-431`, `server.rs:1250-1270`, `interieur_server.rs:636-698`). Cache entries are `Arc`, shared without copying, with per-key single-flight and stale-on-failure serving (`crates/tn-cache/src/cache.rs:540-624`; test `concurrent_misses_collapse_into_one_upstream_refresh` passed). Documented as not cached: INS observations (a requirement: downtime must fail clearly) and CKAN catalogue metadata and DataStore rows (the policy row reads 'Not implemented ... A cached listing would survive an outage, but none is built', so this is a recorded current state rather than a prohibition) ([docs/05-architecture/state-and-cache-policy.md:100-110], `:207-213`). Not retained and not addressed by the policy: built `find_*` listings, PDF text (pages re-read per page), station indexes, `resource_show`, and a failed expensive refresh is not remembered (review X2-F05). A cache hit on a file still costs one `resource_show` because the metadata call precedes the lookup (`rows.rs:398` before `:462`).",
    "evidence": [
     {
      "type": "doc",
@@ -411,7 +416,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "Next-step hints and counts exist in some outputs without a written output-content standard (UNDECIDED, PARTIAL); read in code (CODE_VERIFIED); the trade-off between size and follow-up calls is a product choice.",
-   "current_state": "**Several outputs already carry next-step information.** `get_dataset_metadata` resources include id, `datastore_active`, size, URL and an `access` field naming which tool to use next (`crates/tn-ckan-server/src/catalog.rs:747-770`). A non-queryable DataStore query succeeds with a `next_step` naming `read_tabular_resource` and the download URL (`rows.rs:1-12` module doc, `:300-330`). Row and listing results give `next_offset`, totals (`total_rows_parsed`, `matched`) and caveats for partial coverage (`rows.rs:200-280`, `places.rs:596-660`). INS observation results report stratifying dimensions that were left unconstrained and the filters to pass (`tn-ins-client/src/server.rs:880-1000`). Gaps seen in code: search summaries show `datastore_resource_count` but no resource ids, so a second call is needed before any row read (`catalog.rs:510-545`); the deep `search` hits have no totals, offset or per-portal attribution beyond the id (`server.rs:1130-1202`); `get_resource_schema` reads schema through a one-row query and returns no row sample. Outputs are bounded by windows of 50/500 rows, 1 MiB and 4,000-character text caps. No test or document states a rule for how much a response should carry.",
+   "current_state": "**Several outputs already carry next-step information.** `get_dataset_metadata` resources include id, `datastore_active`, size, URL and an `access` field naming which tool to use next (`crates/tn-ckan-server/src/catalog.rs:747-770`). A non-queryable DataStore query succeeds with a `next_step` naming `read_tabular_resource` and the download URL (`rows.rs:1-12` module doc, `:300-330`). Row and listing results give `next_offset`, totals (`total_rows_parsed`, `matched`) and caveats for partial coverage (`rows.rs:200-280`, `places.rs:596-660`). INS observation results report stratifying dimensions that were left unconstrained and the filters to pass (`tn-ins-client/src/server.rs:880-1000`). Gaps seen in code: search summaries show `datastore_resource_count` but no resource ids, so a second call is needed before any row read (`catalog.rs:510-545`); the deep `search` hits have no totals, offset or per-portal attribution beyond the id (`server.rs:1130-1202`); `get_resource_schema` reads schema through a one-row query and returns no row sample. Outputs are bounded by tool windows and the default output budget of 1 MiB, 1,000 rows and 4,000-character text (`crates/tn-mcp-security/src/budget.rs:28-34`). No test or document states a rule for how much a response should carry.",
    "evidence": [
     {
      "type": "code",
@@ -436,7 +441,7 @@
     {
      "type": "code",
      "ref": "crates/tn-ckan-server/src/server.rs:1130-1175",
-     "note": "Deep search asks every registered portal concurrently via each_within (join_all with a per-portal 20 s budget, 1467-1500) and concatenates hits."
+     "note": "Deep search asks every registered portal concurrently via each_within (join_all with a per-portal 20 s budget; SEARCH_BUDGET at 1477, each_within at 1499-1520) and concatenates hits."
     },
     {
      "type": "code",
@@ -445,8 +450,13 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-mcp-common/src/instrument.rs:139-140",
-     "note": "Tool deadline constant; the 1 MiB response check lives in the same dispatch layer."
+     "ref": "crates/tn-mcp-security/src/budget.rs:24-34",
+     "note": "Default output budget: 1 MiB response, 1,000 rows and 4,000 text characters; the comment explains a megabyte of JSON displaces the conversation, i.e. the size side of the trade-off."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/src/rows.rs::a_non_queryable_resource_is_a_success_carrying_a_next_step",
+     "note": "Passed in test_all.log (rows::tests): a non-DataStore resource yields a successful result whose next_step names read_tabular_resource."
     }
    ],
    "assessment": "Next-step hints exist where the authors hit a dead end; no systematic criterion drives them. Larger outputs raise the model's context cost and the sanitiser budget limits them, so the trade-off is real and unmeasured. Inference: adding resource ids and the access hint to search summaries, or a small row sample to schema results, would remove one call in common workflows but enlarges every response; the measured effect on agent behaviour is not testable offline.",
@@ -559,11 +569,11 @@
   },
   {
    "question_id": "Q194",
-   "decision_status": "NOT_APPLICABLE",
-   "implementation_status": "NOT_APPLICABLE",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "CODE_VERIFIED",
-   "investigation_class": "NOT_APPLICABLE",
-   "status_rationale": "NOT_APPLICABLE for decision, implementation and class: the system owns no database or index, so index choices do not exist to decide; absence searched in code (CODE_VERIFIED). Whether to introduce a store is tracked under Q193 and Q198.",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "No index exists and no measurement of any query pattern exists, so there is no evidence either way about index-related underperformance: index benchmarking is NOT_IMPLEMENTED (not NOT_APPLICABLE: the in-process linear scans in INS element search and find_* are the places a missing index would show). No document decides whether local lookup structures are in scope (UNDECIDED; tied to the ingestion decision under Q198). Absences searched in code (CODE_VERIFIED); measurable offline with a fixture harness (CODE_VERIFIABLE).",
    "current_state": "**No index exists in this system, so no query pattern underperforms because of an index.** There is no database, search engine or index dependency (absence grep). Filtering is either pushed to the portal (CKAN `datastore_search` filters, full-text `q`, sort; Solr `package_search`) or done in Rust over rows already read: name match and distance in `find_*` (`places.rs:540-560`), station name matching (`climate.rs:662-668`), element walks in INS search (`elements.rs:259-307`). Portal-side indexes belong to the portals and are outside this repository; their behaviour is unmeasured here. No benchmark evidence exists for any index change (absence).",
    "evidence": [
     {
@@ -593,9 +603,9 @@
     }
    ],
    "assessment": "The question presupposes a physical store; none exists. The nearest equivalents are linear scans in INS element search and by_key (7,361 indicators in the main cube per code comments) and per-row filtering in `find_*`; whether they matter is unmeasured, so no change is justified by evidence.",
-   "target_recommendation": "No change proposed because there are no indexes to tune and no benchmark evidence for adding any. Revisit only if Q193/Q198 measurements show a scan-dominated hot path, in which case the cheapest option is an in-memory map built when a cache entry is created.",
+   "target_recommendation": "PROPOSAL: make no index change now, because no measurement justifies one. Once the offline harness exists, measure the linear scans (INS search and by_key, find_* per-row filtering) on the largest recorded fixtures; only if one dominates, the cheapest option is an in-memory map built when the cache entry is created. Any persistent index depends on the Q198 ingestion decision.",
    "decision_owner": "Technical Lead",
-   "validation": "Not applicable until a measured hot path exists; then the harness from Q193 compares before and after.",
+   "validation": "The harness reports per-call scan cost for INS search/by_key and find_*; an index change is accepted only with a before/after measurement from it.",
    "related_questions": [
     "Q193",
     "Q195",
@@ -604,12 +614,21 @@
     "Q198"
    ],
    "external_sources": [],
-   "gaps": [],
-   "no_issue_reason": "No store or index exists to evaluate, and no measurement shows a problem; the measurement work is already raised under Q193 and the ingestion decision under Q198.",
+   "gaps": [
+    {
+     "gap_id": "G-Q194-1",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add an offline performance harness: upstream-request counts, tool-call counts and parse cost on recorded fixtures",
+     "summary": "No benchmark exists, so no query pattern can be shown to underperform for lack of an index. The harness should include the in-process linear scans (INS element search and by_key over the largest recorded dimension; find_* name and distance filtering over pinned resources) so that any later index proposal has before/after evidence.",
+     "acceptance": "A documented command runs the harness offline and prints, for each representative workflow defined by the Product Owner, tool calls, upstream requests, bytes downloaded, rows scanned and parse wall time; a regression threshold or recorded baseline is checked in CI."
+    }
+   ],
    "csv_summary": {
     "current_state_summary": "The system owns no database or index; filtering is delegated to portals or done by linear scans in Rust; no benchmark evidence exists.",
-    "assessment": "Index questions do not arise without a store; linear scans in INS search and find_* are unmeasured.",
-    "target_recommendation": "No change; revisit only if the Q193 harness shows a scan-dominated hot path."
+    "assessment": "No index exists and nothing is measured; the linear scans in INS search and find_* are where a missing index would show, unmeasured.",
+    "target_recommendation": "Proposal: measure the linear scans with the offline harness before any index change."
    }
   },
   {
@@ -693,11 +712,11 @@
   },
   {
    "question_id": "Q196",
-   "decision_status": "NOT_APPLICABLE",
-   "implementation_status": "NOT_APPLICABLE",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "CODE_VERIFIED",
-   "investigation_class": "NOT_APPLICABLE",
-   "status_rationale": "NOT_APPLICABLE: no relational store holds identifiers or relationship mappings, so there is no join performance to decide or implement; checked by searching for joins, query engines and stores (CODE_VERIFIED).",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "Identifier mappings and one join do exist (compiled governorate table, name-based Interior division assembly, INS by_key linear lookup), so the question is not inapplicable; what is absent is any measurement of their cost (NOT_IMPLEMENTED for join/lookup benchmarking). No document sets a lookup-performance target or decides on lookup structures (UNDECIDED). Traced in code and absences searched (CODE_VERIFIED); measurable offline (CODE_VERIFIABLE). Cross-source linkage itself is a data-model question outside this chunk.",
    "current_state": "**No relational joins are performed on stored identifiers.** There is no query engine and no store (absence greps); the architecture synthesis records the aggregation/join search as only comments. The one join is the Interior division assembly, which matches governorate, delegation and imada datasets by name across cached pages per call (`crates/tn-html-crawl/src/divisions.rs:288-515`). Identifier mappings are compiled-in tables: 24 governorates with French, Arabic and catalogue spellings resolved by folded comparison (`governorates.rs:144-149`), portal-prefixed document ids parsed per call (`crates/tn-mcp-common/src/id.rs:81-235`), and pinned resource maps in TOML (`crates/tn-ckan-server/resources`). Cross-source linkage (CKAN to INS to Interior) is absent (absence grep: record linkage, entity resolution). INS `by_key` is a linear tree walk per requested indicator (`elements.rs:245-251`). No join benchmark exists.",
    "evidence": [
     {
@@ -732,9 +751,9 @@
     }
    ],
    "assessment": "A join cost question arises only when identifiers from different sources must be linked; the system does not do that, and identifier lookups are over tables of tens to a few thousand entries, so cost is likely small, but that is inference, not measurement. The linear `by_key` is the only lookup whose cost grows with a large collection (thousands of INS elements), per requested key.",
-   "target_recommendation": "No change proposed because no stored identifier mapping or join workload exists. If cross-source linkage is later adopted (a Data Steward decision, see the data-model questions), design identifier keys and a lookup structure at that time and benchmark it with the Q193 harness.",
-   "decision_owner": "Data Steward",
-   "validation": "Not applicable until a join workload exists; then benchmark lookups on realistic identifier sets.",
+   "target_recommendation": "PROPOSAL: include the existing lookups (INS by_key per requested indicator, the Interior division assembly, same_place resolution) in the offline harness and measure them on recorded fixtures before changing representation. If cross-source linkage is later adopted (a Data Steward decision under the data-model questions), design identifier keys and a lookup structure then and benchmark them with the same harness.",
+   "decision_owner": "Technical Lead",
+   "validation": "The harness reports cost per INS by_key lookup and per division assembly on recorded fixtures; any representation change is accepted only with a before/after measurement.",
    "related_questions": [
     "Q193",
     "Q194",
@@ -742,12 +761,21 @@
     "Q198"
    ],
    "external_sources": [],
-   "gaps": [],
-   "no_issue_reason": "No join workload or stored identifier mapping exists; the only linear lookup (INS by_key) is covered by the Q197 gap and measurement by the Q193 gap.",
+   "gaps": [
+    {
+     "gap_id": "G-Q196-1",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add an offline performance harness: upstream-request counts, tool-call counts and parse cost on recorded fixtures",
+     "summary": "No join or identifier-lookup benchmark exists. The harness should cover INS by_key (a linear tree walk per requested indicator), the per-call Interior division assembly and governorate name resolution, so lookup and join cost is measured rather than inferred.",
+     "acceptance": "A documented command runs the harness offline and prints, for each representative workflow defined by the Product Owner, tool calls, upstream requests, bytes downloaded, rows scanned and parse wall time; a regression threshold or recorded baseline is checked in CI."
+    }
+   ],
    "csv_summary": {
     "current_state_summary": "No stored identifier joins exist; one name-based join of Interior division datasets and compiled-in lookup tables; no linkage or benchmark.",
-    "assessment": "Join performance is moot without cross-source linkage; INS by_key is a linear walk per key, unmeasured.",
-    "target_recommendation": "No change; design and benchmark lookup structures only if cross-source linkage is adopted."
+    "assessment": "One name-based join and linear identifier lookups exist; none is measured, so avoidable cost cannot be shown or ruled out.",
+    "target_recommendation": "Proposal: measure existing lookups with the offline harness; design linkage structures only if cross-source linkage is adopted."
    }
   },
   {
