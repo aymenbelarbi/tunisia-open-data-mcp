@@ -137,25 +137,25 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-12 20:53 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-12 20:54 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
 | U01 | done | done (OK: 13 findings, 6 debt items) | done (OK {'CONFIRMED': 17, 'PLAUSIBLE': 2}) |
 | U02 | done | done (OK: 13 findings, 8 debt items) | done (OK {'CONFIRMED': 15, 'REFUTED': 1, 'PLAUSIBLE': 5}) |
-| U03 | done | done (OK: 14 findings, 7 debt items) | missing |
+| U03 | done | done (OK: 14 findings, 7 debt items) | done (OK {'CONFIRMED': 16, 'PLAUSIBLE': 5}) |
 | U04 | done | done (OK: 7 findings, 8 debt items) | missing |
 | U05 | done | done (OK: 8 findings, 6 debt items) | missing |
 | U06 | done | done (OK: 13 findings, 9 debt items) | done (OK {'CONFIRMED': 19, 'PLAUSIBLE': 3}) |
 | U07 | done | done (OK: 14 findings, 10 debt items) | missing |
 | U08 | done | done (OK: 13 findings, 7 debt items) | missing |
 | U09 | done | done (OK: 14 findings, 8 debt items) | done (OK {'PLAUSIBLE': 5, 'CONFIRMED': 17}) |
-| U10 | done | done (OK: 9 findings, 7 debt items) | missing |
-| U11 | done | done (OK: 13 findings, 7 debt items) | missing |
-| U12 | done | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
+| U10 | done | done (OK: 9 findings, 7 debt items) | done (OK {'CONFIRMED': 15, 'PLAUSIBLE': 1}) |
+| U11 | done | done (OK: 13 findings, 7 debt items) | done (OK {'CONFIRMED': 13, 'PLAUSIBLE': 6, 'REFUTED': 1}) |
+| U12 | done | done (OK: 17 findings, 7 debt items) | missing |
 | U13 | done | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
 | X1 (sweep) | n/a | missing | missing |
-| X2 (sweep) | n/a | missing | missing |
+| X2 (sweep) | n/a | partial (what_looks_good must be a non-empty list of strings; not marked complete) | missing |
 | X3 (sweep) | n/a | missing | missing |
 | X4 (sweep) | n/a | missing | missing |
 | X5 (sweep) | n/a | missing | missing |

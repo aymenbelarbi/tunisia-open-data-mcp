@@ -1,0 +1,145 @@
+{
+ "unit": "U11",
+ "verdicts": [
+  {
+   "id": "U11-F01",
+   "verdict": "CONFIRMED",
+   "reasoning": "Guard is a substring check over module text via any_module_contains(\"Sanitiser\"); satisfied by any occurrence in any listed module. Real but behavioural sweeps in sanitisation_behaviour*.rs mitigate, so medium is a bit high.",
+   "how_checked": "Read sanitisation.rs:444-500.",
+   "corrected_severity": "low"
+  },
+  {
+   "id": "U11-F02",
+   "verdict": "CONFIRMED",
+   "reasoning": "arguments_for skips every non-required property except portal (sanitisation_behaviour.rs:329-376), so optional-arg branches are never exercised; leak detector is hidden-character based.",
+   "how_checked": "Read sanitisation_behaviour.rs:325-376.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-F03",
+   "verdict": "CONFIRMED",
+   "reasoning": "read_only.rs skips files ending read_only.rs (:134), exempts lines starting // or '* ' (:113-116), and matches literals only; method/behavioural check absent.",
+   "how_checked": "Read read_only.rs:108-140.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-F04",
+   "verdict": "CONFIRMED",
+   "reasoning": "Test creates servers/tn-a-binary-with-no-tool-count (:46-52) and removes it at :72 only on straight path; no Drop guard; the assert at :47 fails on leftover.",
+   "how_checked": "Read derived_docs_refusal.rs:40-75.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-F05",
+   "verdict": "CONFIRMED",
+   "reasoning": "live_gating.rs:162 matches only exact bare attribute lines; latent as claimed (no tokio::test( form found in *_live.rs by grep).",
+   "how_checked": "Read live_gating.rs:150-172; grep 'tokio::test(' *_live.rs returned nothing.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-F06",
+   "verdict": "CONFIRMED",
+   "reasoning": "No wrong-token, Origin, or concurrency tests exist in the conformance tests directory.",
+   "how_checked": "grep -rln 'Origin|wrong_token|concurrent' tests/conformance/tests returned nothing; grep in remote_lifecycle.rs for wrong/Origin/concurrent empty.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-F07",
+   "verdict": "CONFIRMED",
+   "reasoning": "paging.rs:88-89 comment says sixteen but asserts capped >= 13, a floor three below.",
+   "how_checked": "Read paging.rs:80-95.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-F08",
+   "verdict": "CONFIRMED",
+   "reasoning": "RECORDS_THE_CORRECTION list matches by basename (documented_counts.rs:1424+) as described.",
+   "how_checked": "Read documented_counts.rs:1415-1430.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-F09",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "Wall-clock asserts exist (instrumentation.rs:361 <2500ms, :440 >=3 progress in 1.5s at 200ms), margins are real but flake not demonstrated.",
+   "how_checked": "Read instrumentation.rs:355-364,436-442,480.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-F10",
+   "verdict": "REFUTED",
+   "reasoning": "The skip is real, but the stated scenario (defect reaches macOS users with green CI) is handled: the test's own text says the macOS CI leg runs every test in the file with real BSD tools, and ci.yml:194 includes macos-latest for non-push events.",
+   "how_checked": "Read derived_docs.rs:494-518; ci.yml:194.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-F11",
+   "verdict": "CONFIRMED",
+   "reasoning": "surfaces() builds only four servers (src/lib.rs:~140-188); single-portal binaries are covered in single_portal.rs by names and wording only.",
+   "how_checked": "Read lib.rs surfaces(); single_portal.rs not exhaustively re-read.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-F12",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "Large heuristic prose guards exist (documented_counts.rs 1789 lines, dated_figures 491, revisit_triggers 242, about 2.5k not 4k for these three); cost claim reasonable, subset-sum claim not re-verified.",
+   "how_checked": "wc -l on the files; spot reads.",
+   "corrected_severity": "low"
+  },
+  {
+   "id": "U11-F13",
+   "verdict": "CONFIRMED",
+   "reasoning": "backed() only checks date shape (revisit_triggers.rs:139-162), no age limit.",
+   "how_checked": "Read revisit_triggers.rs:135-165.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-D01",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "Ledger tests exist; sanitisation.rs confirmed substring based, provenance and cache_freshness not re-read. Scores defensible.",
+   "how_checked": "Read sanitisation.rs; grep of helper presence.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-D02",
+   "verdict": "CONFIRMED",
+   "reasoning": "Duplicated helper definitions (leaks/HOSTILE/walk/arguments_for/repo_path) found in 7 files.",
+   "how_checked": "grep -c across tests.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-D03",
+   "verdict": "CONFIRMED",
+   "reasoning": "File sizes 1885, 1206, 1193, 1072 lines; read_only.rs holds ci.yml, scripts and docs checks.",
+   "how_checked": "wc -l; function list of read_only.rs.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-D04",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "No concurrency/load tests in conformance tests (grep); issue #43 claim not re-checked.",
+   "how_checked": "grep for concurrent returned nothing.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-D05",
+   "verdict": "CONFIRMED",
+   "reasoning": "FLOORS table at security_floors.rs:24 and unparsable parts map to 0 (:92).",
+   "how_checked": "Read grep of security_floors.rs.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-D06",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "Real sleeps and timing in instrumentation.rs; the AUD references not checked.",
+   "how_checked": "grep sleep/Duration in instrumentation.rs.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U11-D07",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "Guard set exists; claim of missing owner documentation not verified.",
+   "how_checked": "File sizes only.",
+   "corrected_severity": null
+  }
+ ]
+}

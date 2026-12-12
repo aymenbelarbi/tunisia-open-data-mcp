@@ -1,0 +1,152 @@
+{
+ "unit": "U03",
+ "verdicts": [
+  {
+   "id": "U03-F01",
+   "verdict": "CONFIRMED",
+   "reasoning": "taxi.rs:240-258 keeps only resources whose governorate_of() parsed and matches the filter. Fixture shows 'LIGNES DES TAXIS COLLECTIFS - Djerba' (datastore_active, 1 row) and '- Ben Guerdane' with governorate None; they are dropped for every filtered call, and no caveat is added when wanted is empty or when unattributed resources are skipped. Real but affects about 1 line, so medium is high.",
+   "how_checked": "Read taxi.rs:225-335 and 148-193; loaded fixtures/ckan/transport_taxi_schemas.json and listed resources (two with governorate None, datastore_active True).",
+   "corrected_severity": "low"
+  },
+  {
+   "id": "U03-F02",
+   "verdict": "CONFIRMED",
+   "reasoning": "places.rs:338-363 returns None for no name/bad coordinate/out-of-box; find_in_on (places.rs:543-547) just continues; matched counts mapped rows only; no caveat. culture_live.rs:108-111 itself records 1,210 of 1,452 map. Silent drop is real and contrasts with climate's counted unparseable rows.",
+   "how_checked": "Read places.rs:338-363, 455-600 and tests/culture_live.rs:100-115.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-F03",
+   "verdict": "CONFIRMED",
+   "reasoning": "parse_dms (places.rs:283-293) splits on symbols and filter(!empty).filter_map(parse) so an empty or garbled middle part shifts later components up; the comment 'empty field parses as zero' is false. '36\u00b0'3.90\"N' gives parts [36,3.90] -> 36.065. Mechanism is certain; whether the portal actually contains such strings is not established (the pinned monuments data parsed to 1,210 rows with the valid form), so severity is overstated.",
+   "how_checked": "Read places.rs:265-310 and traced the split by hand ('36','', '3.90','N' -> [36,3.90] -> 36+3.90/60).",
+   "corrected_severity": "low"
+  },
+  {
+   "id": "U03-F04",
+   "verdict": "CONFIRMED",
+   "reasoning": "origin() (places.rs:391-401) checks only presence; within_km is used only inside the near branch (places.rs:465, 556); a grep shows no other runtime validation in the crate (only schemars ranges at places.rs:137-146). Out-of-range latitude gives empty result without error; within_km without a point is ignored. Matches TOOL-12 residue.",
+   "how_checked": "Read places.rs:130-150, 391-401, 465, 556; grep near_latitude/within_km across crates (only places.rs and tests).",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-F05",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "as_bound (climate.rs:581-597) does strip a trailing Z and compare naively; the doc comment states this is deliberate. The timezone of portal 'Date' values is not established anywhere, so the one-hour shift is possible but unproven.",
+   "how_checked": "Read climate.rs:575-597.",
+   "corrected_severity": "low"
+  },
+  {
+   "id": "U03-F06",
+   "verdict": "CONFIRMED",
+   "reasoning": "station_index (climate.rs:399-415) requests rows:100 and never compares found.count (client SearchResult has a count field, models.rs:69); no truncation caveat anywhere in climate.rs. Currently 17 stations, so latent rather than live.",
+   "how_checked": "Read climate.rs:395-440; grep for '.count' and 'truncat' in climate.rs (none relevant); models.rs:69.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-F07",
+   "verdict": "CONFIRMED",
+   "reasoning": "climate.rs:777-791 increments unparseable for a row before the within() window check, and the caveat at 865-873 prints page.records.len() as denominator. A bad row outside the window triggers the caveat.",
+   "how_checked": "Read climate.rs:760-800 and 855-875.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-F08",
+   "verdict": "CONFIRMED",
+   "reasoning": "find_in_on pages sequentially with awaited datastore_search per page (places.rs:483-590) and no caching; grep finds no Cache use in tn-http or tn-ckan-client and ResourceMap::openculture()/transport() reparse the TOML on each call (resource_map.rs:146-165). The request/time arithmetic is an estimate, not measured.",
+   "how_checked": "Read places.rs:478-600; grep -rl Cache in tn-http/src and tn-ckan-client/src (none); resource_map.rs:146-165.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-F09",
+   "verdict": "CONFIRMED",
+   "reasoning": "agri.rs:417-432 takes INSPECT_LIMIT=25 candidates and join_alls all schema fetches before the loop that breaks at limit (agri.rs:443 area); the catalogue is re-paged on every call (agri.rs:357-383) and query filtering is applied after the whole subject is downloaded. Cost inefficiency, not a correctness bug.",
+   "how_checked": "Read agri.rs:345-460.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-F10",
+   "verdict": "CONFIRMED",
+   "reasoning": "list_climate_stations is called only from tests/climate_live.rs (grep); caveat strings such as 'stopped answering after', 'did not answer a vocabulary query', 'no longer has the climate schema', 'hold no rows at all' occur only in src (never retrieved is checked only in a live test). Slight overstatement: some caveat paths (agri dropping_tables_for_the_window_produces_a_caveat) have unit tests. Core claim holds.",
+   "how_checked": "grep across src and tests for the listed strings and list_stations; read agri.rs test name.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-F11",
+   "verdict": "CONFIRMED",
+   "reasoning": "tests/common/mod.rs:14-47 documents and implements skip-as-green; every tests/*.rs except column_properties.rs is live-gated; workflows run them only under portal-drift.yml with --ignored. Matches prior CODE-11.",
+   "how_checked": "Read tests/common/mod.rs; grep -L live-tests tests/*.rs (only column_properties.rs); grep workflows.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-F12",
+   "verdict": "CONFIRMED",
+   "reasoning": "taxi.rs:327 resources_read = wanted.len() (attempted, including failed); column-less resources hit `else { continue; }` at taxi.rs:278-285 with no caveat. Field name is misleading.",
+   "how_checked": "Read taxi.rs:268-330.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-F13",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "probe_client (resource_liveness_live.rs:447-456) builds a plain reqwest client with default redirect policy and no host filter, and sends GET to sampled catalog URLs (564-570). Code is as described, but it is a live-gated ignored test, requires a hostile catalog entry, and the family client in the same test is allowlisted. Real hardening gap in test code only.",
+   "how_checked": "Read resource_liveness_live.rs:440-460, 555-575.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-F14",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "server.rs:363-367 says '1,452 rows on 2026-08-03' which is dated and refers to rows read, not mapped. The taxi tool description in server.rs carries no figures; the README (850,858) does say '1,251 lines across 19 governorates', while the fixture shows only 13 governorate resources with rows (1,251 is the sum of rows). So drift exists in the README but the cited file/lines mostly do not show it.",
+   "how_checked": "Read server.rs:355-370 and 495-507; README.md:845-860; summed fixture row counts per governorate.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-D01",
+   "verdict": "CONFIRMED",
+   "reasoning": "ROWS_PER_STATION=2000 with Date desc, from/to applied after read (climate.rs:104, 709, 874-901) and the caveat itself admits this. Day estimates are rough but consistent. Scores defensible.",
+   "how_checked": "Read climate.rs:100-110, 700-712, 874-901.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-D02",
+   "verdict": "CONFIRMED",
+   "reasoning": "agri.rs:186-195 (cooperatives caveat with 2026-08-17 counts) and 610-614 (309/360) hard-code survey figures; server.rs:363 quotes 1,452 rows. Scores acceptable.",
+   "how_checked": "Read agri.rs:180-200, 605-616 and server.rs:363.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-D03",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "Repeated idioms and the climate-counts/places-does-not difference are real, but it is a general duplication claim; locations were not each verified line by line.",
+   "how_checked": "Compared climate.rs and places.rs handling of dropped rows; skimmed taxi/agri.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-D04",
+   "verdict": "CONFIRMED",
+   "reasoning": "Station.observations is always set to None (climate.rs:203-206, 429); a doc comment for the observation helper is merged with the paging test's doc (climate.rs:993-999); taxi resources_read is attempted count (taxi.rs:327).",
+   "how_checked": "Read climate.rs:195-215, 425-432, 985-1002; taxi.rs:327.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-D05",
+   "verdict": "CONFIRMED",
+   "reasoning": "join_all with discarded errors at climate.rs:537-555 (`Err(_)`), agri.rs:426-432, taxi.rs:261-266 (errors reduced to a count); prior CODE-07 (no end-to-end deadline) exists in the audit at line 503 and the modules add none.",
+   "how_checked": "Read climate.rs:535-560, taxi.rs:261-285, agri.rs:424-432; AUDIT-2026-11-27.md:503-509.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-D06",
+   "verdict": "PLAUSIBLE",
+   "reasoning": "pdf_survey.rs slices `&dataset[..dataset.len().min(46)]` by bytes (95-105 etc.), which panics on non-ASCII slugs; CKAN slugs are normally ASCII so it is latent. Survey writers writing fixtures from tests exist (agridata_survey.rs:241-243). The ownership argument is opinion.",
+   "how_checked": "Read pdf_survey.rs:90-150 and agridata_survey.rs:238-246.",
+   "corrected_severity": null
+  },
+  {
+   "id": "U03-D07",
+   "verdict": "CONFIRMED",
+   "reasoning": "places.rs:355 accepts lat 29.0-38.5, lon 6.0-12.5; transport_live.rs:136-141 asserts lon 7.0-12.5, so box and test disagree.",
+   "how_checked": "Read places.rs:350-360 and transport_live.rs:136-142.",
+   "corrected_severity": null
+  }
+ ]
+}

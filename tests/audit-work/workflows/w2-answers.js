@@ -110,7 +110,7 @@ Your chunk: ${c.id} — primary category "${c.cat}".
 Your questions (exact wording is in ${A}/questions.json — look each one up by question_id and answer exactly what it asks): ${c.qids.join(', ')}.
 
 Where to find the evidence (a guide — the evidence itself is the repository):
-- ${A}/synth/current-state-digest.md — a cited digest of cross-cutting facts and verified absences. Read it first if it exists.
+- ${A}/synth/current-state-architecture.md — the verified current-state description: components, flows and a table of verified absences. Read it first.
 - Subsystem maps in ${A}/maps/ (U01 CKAN server core, U02 CKAN data access, U03 CKAN domain tools, U04 CKAN client + cache, U05 HTTP client, U06 tabular/PDF, U07 HTML crawl + administrative divisions, U08 INS, U09 MCP common layer, U10 security + observability + remote edge, U11 conformance suite, U12 CI/release, U13 documentation set and stated decisions). Most relevant for you: ${c.maps}.
 - Review findings in ${A}/review/*.json with verdicts in *.verified.json (use only CONFIRMED or PLAUSIBLE items; X1 security, X2 performance, X3 data correctness, X4 architecture, X5 dependencies).
 - External evidence notes in ${A}/research/ (R1 MCP protocol, R2 Tunisian law, R3 source licences, R4 Tunisian reference data).
