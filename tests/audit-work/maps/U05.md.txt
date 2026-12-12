@@ -1,32 +1,92 @@
 # U05 — Shared HTTP client (`crates/tn-http`, `fixtures/tls`, `fixtures/portals`)
 
-Audit commit `ce34489844a60e6f81ae974727da98f8d1a5994b`. Status: IN PROGRESS (skeleton; sections filled as files are read).
+Audit commit `ce34489844a60e6f81ae974727da98f8d1a5994b`. All files in scope were read in full (src 9 files, 8 test files, 2 PEM assets, fixtures). Rough per-file notes are kept at the end (after "WORKING NOTES") as extra evidence.
 
 ## 1. Purpose and ownership
+- `tn-http` is the only crate that lists `reqwest` under `[dependencies]` for the workspace's portal traffic; its own description: host and port allowlist, public-address check on resolution, pinned TLS intermediates, retry with backoff, per-portal rate limiting (`crates/tn-http/Cargo.toml:3`).
+- Owns: `PortalClient` (`crates/tn-http/src/client.rs:32-382`), `HostAllowlist` and the API/resource/denied host lists (`allowlist.rs:65-126`), TLS profile selection and client building incl. redirect policy (`tls.rs:151-574`), DNS public-only resolver (`resolve.rs:39-205`), retry policy (`retry.rs:19-134`), per-host rate profiles and the evidence ledger (`rate.rs:98-463`), `HttpError` (`error.rs:11-358`), observer hooks (`observe.rs:24-102`), optional MCP error conversion (`mcp.rs:50-151`).
+- Does not own: CKAN/INS protocol (other crates call `get_json`/`get_bytes`/`post_bytes`; e.g. `tn-ins-client` uses `post_bytes`, `crates/tn-ins-client/src/client.rs:153`), tool registration, caching, response-size budgets above the 32 MiB transport cap.
+- Depends on (`Cargo.toml:21-38`): tn-observability, tn-mcp-security (hidden-character list for excerpts), optional tn-mcp-common (feature `mcp`, `Cargo.toml:52`), futures, governor, reqwest, rustls, rustls-pki-types, thiserror, tokio(time), tracing, serde, serde_json, url. Reverse dependents (fact from greps/audit file): tn-ckan-client, tn-ins-client, tn-html-crawl/servers via PortalClient; not exhaustively enumerated here.
 
 ## 2. Public surface
+Re-exports at `lib.rs:57-85`: `HostAllowlist`, `api_hosts`, `resource_hosts`, `DEFAULT_MAX_RESPONSE_BYTES`, `PortalClient`, `PortalClientConfig`, `iso_date_to_days`, `plaintext_refused`, `refuses_plaintext`, `HttpError`, `Observers`, `TransportObserver`, `CONSERVATIVE_RPS/BURST`, `RateEvidence`, `RateProfile`, `unmeasured_on_purpose`, `why_unmeasured`, `RetryPolicy`, `TUNTRUST_NAME_CONSTRAINTS`, `TlsProfile`, `pinned_certificate_expiring_soon`, `pinned_certificate_remaining_life`.
+- Constructors: `PortalClient::for_host(host, allowlist, config)` derives TLS profile, rate profile and retry policy from the host and joins a process-wide per-host limiter (`client.rs:215-241`); `with_profile` builds with an explicit profile and its own bucket, deriving nothing (`client.rs:252-258`).
+- Requests: `get_json` (`client.rs:304-311`), `get_bytes` returns `Vec<u8>` (`318-320`), `post_bytes(url, &'static str content_type, String body)` (`339-348`), `response_headers` (a GET, lowercased names; `375-382`).
+- MCP tools/resources/prompts registered here: none. The `mcp` feature only provides `From<&HttpError> for ToolFailure` (`mcp.rs:50-151`): Transport/5xx/RateLimited -> PortalUnavailable; 404 -> NotFound; other 4xx, FirewallBlocked, PinnedCertificate, MalformedJson, CertificateRejected -> UpstreamRejected; allowlist/port/address/redirect/plaintext variants -> HostNotAllowed; ResponseTooLarge -> BudgetExceeded; UrlMissingHost/ClientBuild -> Internal.
 
 ## 3. Execution traces
+Trace A — GET/POST to a portal (`send_with_retry`, `client.rs:395-478`):
+1. Entry `get_json/get_bytes/post_bytes` (`client.rs:304-348`).
+2. Allowlist: `allowlist.check(url)` (host normalised, port must be default or listed; `allowlist.rs:249-277`). Scheme is not examined here.
+3. Downgrade rule: `tls::would_downgrade(scheme, host, profile)` decided by the URL's host where the family knows it (`client.rs:416-418`, `tls.rs:325-342`) -> `PlaintextNotPermitted`.
+4. Operator switch: `TN_REFUSE_PLAINTEXT=1` and scheme http -> `PlaintextRefused` (`client.rs:422-424`).
+5. Loop: governor `until_ready_with_jitter(50 ms)` before every attempt including retries (`client.rs:432-434`) -> `attempt` (`480-595`).
+6. In `attempt`: send via reqwest client built by `tls::build_client` (resolver guard `resolve.rs:53-70`, custom redirect policy `tls.rs:495-538`); transport errors are classified into redirect refusal / address refusal / certificate rejection / Transport (`client.rs:497-523`).
+7. 429 -> `RateLimited` with parsed Retry-After (delta-seconds or IMF-fixdate, default 1 s) (`533-551`, `748-799`).
+8. 4xx/5xx: body read under the cap, errors swallowed (`unwrap_or_default`), firewall block page detected (`error.rs:342-358`) -> `FirewallBlocked`; else 5xx -> `UpstreamServerError`; 4xx -> `UpstreamClientError` with 200-char sanitised excerpt (`client.rs:553-580`, `728-741`).
+9. Otherwise (any status below 400, including 1xx/2xx/3xx) headers lowercased and body streamed through `read_capped` (`582-594`, `609-643`).
+10. Retry decision: only `is_transient` errors (Transport, 5xx, RateLimited; `error.rs:257-263`) and `attempt < max_attempts`; RateLimited waits Retry-After only if <= `max_retry_after`, else gives up; others use jittered exponential backoff (`client.rs:445-453`, `retry.rs:118-134`). Observer `retrying/answered/gave_up` and an `info` log per retry (`client.rs:439-473`).
+11. `get_json` then deserialises -> `MalformedJson` on failure (`client.rs:304-311`, `error.rs`).
+
+Trace B — redirect hop (`tls.rs:495-538`): >= 5 previous hops -> `attempt.stop()` (returns the 3xx response itself, see section 12/F01); else allowlist check on the hop + `hop_downgrades` (https->http, or a hop host that serves TLS); PortNotAllowed / RedirectDowngradedToPlaintext / RedirectedOffAllowlist raised before the next request is sent.
+
+Trace C — DNS (`resolve.rs:53-101`): name normalised; for allowlisted names `lookup_host`, non-public addresses removed (mixed answer keeps public with a warn log; all non-public -> `AddressNotPublic`); non-allowlisted names are not filtered.
 
 ## 4. Data model and semantics
+- Transport-level only: bodies are `Vec<u8>`, `content_type` string, host string, lowercase header map (`client.rs:486`, `582-591`). Nothing is parsed for dates, numbers, Arabic/French; the only date logic is `iso_date_to_days` (strict `YYYY-MM-DD`, `client.rs:823-842`) and IMF-fixdate parsing bounded to years 1970..=9999 (`client.rs:787-796`).
+- Error bodies are transformed: control/hidden characters -> space, whitespace collapsed, truncated to 200 chars (`client.rs:728-741`). Success bodies are source-faithful bytes.
+- Host identifiers are lowercased and trailing dots stripped consistently (`allowlist.rs:280-282`, `tls.rs:333`, `rate.rs:160`); exact-match tables elsewhere (`retry.rs:90-100`, `rate.rs:450-455` `why_unmeasured` has no normalisation).
 
 ## 5. State and resource control
+- Process-wide `HOST_LIMITERS`: map host -> governor limiter, first builder's quota wins (`client.rs:151-164`); `quota()` rps min 1, burst >= rps (`128-133`).
+- Defaults: 5 rps, burst 10, connect timeout 10 s, request timeout 60 s (whole request incl. body, `tls.rs:543`), 32 MiB cap (`client.rs:32`, `110-125`). Per-host: catalog.data.gov.tn 10 rps/burst 20/60 s; dataportal.ins.tn 2/3/180 s; others 5/10/60 s (`rate.rs:189-349`).
+- Retry default 5 attempts, 250 ms initial, 8 s max backoff, 30 s max Retry-After; registre.data.gov.tn 8 attempts/20 s, marked "unvalidated against the live host" (`retry.rs:40-76`). Full-jitter seeded from wall-clock sub-second nanos (`retry.rs:228-242`).
+- Redirect cap 5 (`tls.rs:369`). No cache, no files; the only global state is the limiter map and a once-per-process plaintext log set (`client.rs:82-108`). Cancellation: dropping the future cancels; no explicit token.
+- Streaming cap: Content-Length pre-check then per-chunk check (`client.rs:617-641`).
 
 ## 6. Failure semantics
+- `HttpError` is `#[non_exhaustive]` with 18 variants (`error.rs:11-248`). Transient = Transport, 5xx, RateLimited; "portal failure" additionally includes CertificateRejected (`error.rs:257-283`). Policy refusals (allowlist, redirect, address, plaintext) are not retried and are not counted as portal failures (`tests/observer.rs:144-155`, `189-210`).
+- Error-body read failures are swallowed so a truncated 5xx still maps to its status (`client.rs:554-557`); an oversize error body yields an empty excerpt silently.
+- Transport Display omits the underlying cause and the URL; `mcp.rs:25-40` re-adds causes except reqwest's own layer (which prints the URL with query).
+- Fact (verified by scratch run, see F01): a redirect chain longer than 5, and any non-redirect 3xx, returns `Ok(body)`; no error or flag.
 
 ## 7. Security-relevant behaviour
+- Allowlist: 9 API hosts, 8 resource hosts, denied `www.agridata.tn`/`agridata.tn` (`allowlist.rs:65-126`); default ports only unless explicitly listed (`allowlist.rs:249-277`, test `a_non_default_port_is_refused`).
+- SSRF: every redirect hop checked before the request is sent (`tls.rs:495-538`; `tests/redirect_allowlist.rs:106-147`, `257-293`); resolver drops loopback/private/link-local/NAT64/6to4-embedded addresses (`resolve.rs:119-205`; `redirect_allowlist.rs:300-333`). Documented non-coverage: non-allowlisted names, behind an HTTP proxy, IP literals (`resolve.rs:17-27`). The builder never calls `.no_proxy()` (`tls.rs:540-549`), so `HTTPS_PROXY`/`HTTP_PROXY` in the environment moves resolution to the proxy and the guard is bypassed (inference from reqwest default behaviour; not run).
+- TLS: Pinned (Sectigo R36 intermediate merged with platform verifier, `tls.rs:551-557`, pin expiry checked at client build `394-407`, not-after 2036), TunTrust (single vendored anchor with one name-constraint subtree removed, `tls.rs:106-144`, `276-305`, `372-387`; tests `tests/tuntrust_chain.rs:98-135`, `208-272`), Standard (platform), PlaintextHttp for openculture.gov.tn and dataportal.ins.tn (`tls.rs:183-231`). Plaintext hosts are reachable by default; `TN_REFUSE_PLAINTEXT=1` opt-in refuses (`client.rs:68-78`, `tests/plaintext_refusal.rs`). A chain that begins HTTPS may not step down to HTTP (`tls.rs:356-364`).
+- Untrusted content: 4xx excerpt sanitised (`client.rs:728-741`); firewall block pages detected by text and Attack ID (`error.rs:342-358`); body cap 32 MiB; gzip/brotli not enabled per the prior audit (docs/07-reference/AUDIT-2026-11-27.md:41).
+- Rate limiting is client-side politeness, not authentication; no auth or secrets handled in this crate.
 
 ## 8. Observability and performance hooks
+- `TransportObserver` (`observe.rs:24-48`) with `Metrics` impl recording retries and portal failures only (`observe.rs:51-63`); `info` log on each retry (`client.rs:467-473`); warn on mixed DNS answers (`resolve.rs:78-101`); plaintext host logged once (`client.rs:82-108`). No latency histograms, no benchmarks in scope. `portal_characterisation.rs` is a measurement harness (section 10).
 
 ## 9. Configuration
+- Env: `TN_REFUSE_PLAINTEXT` (exactly "1", read once, `client.rs:68-78`); `TN_CHARACTERISE_PORTALS` (test harness filter, `tests/portal_characterisation.rs:546`). Features: `live-tests`, `mcp` (`Cargo.toml:45-52`). Constants: `MAX_REDIRECTS=5`, `EXPIRY_WARNING_WINDOW` 180 d, `PINNED_INTERMEDIATE_NOT_AFTER_UNIX=2_089_756_799` (`tls.rs:34-37`, `369`), `CONSERVATIVE_RPS=5`, `CONSERVATIVE_BURST=10` (`rate.rs:147-149`), other values as in section 5.
 
 ## 10. Tests
+- Unit tests inside src (allowlist 10, retry 10, rate 10, resolve 5, tls 15, mcp 8, client limiter/redirect/excerpt, error). Integration: `redirect_allowlist.rs` (5), `firewall_block.rs` (2), `observer.rs` (5), `plaintext_refusal.rs` (4), `rate_evidence.rs` (8, reads the fixtures), `tuntrust_chain.rs` (6), `live_tls.rs` and `live_resource_host_tls.rs` (feature `live-tests` + `#[ignore]`, not run here per CONTEXT rule 5).
+- `portal_characterisation.rs` (1855 lines): a load-ladder harness (ladder 1,2,3,5,8,12,16,24 x 20 requests, knee = p95 > 3x baseline p95; `:393-451`), a live half behind `live-tests` (`:754-990`) and 27 offline tests driving the climb logic with synthetic closures (`:1049-1855`). What it proves about real portals is only what the two committed fixtures record: 2026-08-06 (GitHub runner): four portals tolerated the whole ladder, `declared_limits` empty except INS `access-control-allow-origin: *`; 2026-08-15 (proxied sandbox): catalog.data.gov.tn halted at a latency knee at 24 (p95 15,620 ms vs 409 ms baseline), agridata and transport tolerated 24. CI proves none of this live.
+- Gaps: no test of the hop-cap outcome (`redirect_allowlist.rs:154-180` asserts only that `/next` was requested); the live rung runner's batching is untested (batches of min(concurrency, 20-issued), `portal_characterisation.rs:851-867`, so the "24" rung has at most 20 requests in flight); `live_resource_host_tls.rs` passes `RetryPolicy::none()` which `for_host` overrides (`client.rs:224-233`); `rate_evidence.rs:181-207` compares rps with a concurrency number; `tuntrust_chain.rs:74-95` asserts only that the PEM text lacks two strings; no test of env-proxy behaviour; no test of 3xx-without-Location.
 
 ## 11. Tunisia-specific handling
+- No Arabic or French text exists in the scoped code or fixtures (grep for Arabic range returned nothing; fixtures are English prose, host ids and latency numbers). The only Tunisian text is certificate subject data, e.g. leaf `O=OBSERVATOIRE NATIONAL DE L AGRICULTURE` in `fixtures/tls/agridata-chain-2026-08-15.pem` and the TunTrust issuer "Agence Nationale de Certification Electronique" (DER in the vendored asset).
+- Tunisia-specific infrastructure facts encoded: `tn` TLD name constraint on the TunTrust anchor, IPv4/IPv6 excluded (`tls.rs:106-144`); `.gov.tn`/`.tn` host tables (`allowlist.rs:65-90`, `tls.rs:183-231`); plaintext-only openculture.gov.tn and dataportal.ins.tn; INS 180 s timeout and 2 rps (`rate.rs:241-251`); portal quirks: opendata.interieur.gov.tn resets HEAD (`client.rs:487`), agridata.tn answers 200+HTML for any path so is denied (`allowlist.rs:126`), catalog.industrie.gov.tn redirects every URL to itself (`tests/redirect_allowlist.rs:150-153`, `docs/04-ops-reference/KNOWN-LIMITATIONS.md:79`).
+- Governorate/delegation/imada handling, currency, units: none in this unit.
 
-## 12. Stubs, dead code, duplication, implicit contracts, hidden coupling, doc-vs-code contradictions
+## 12. Stubs, dead code, duplication, implicit contracts, doc-vs-code
+- Redirect hop cap and non-redirect 3xx return success (F01).
+- `assets/tuntrust-services-ca.pem:57-58` says the anchor serves two hosts "and nothing else"; `tls.rs:199-222` also routes marchespublics. Line 63 cites `tuntrust_live.rs` (no such file) and lines 65-68 say `tuntrust_chain.rs` checks the asset against the fixture; the test reads the fixture's intermediate, never the asset (`tests/tuntrust_chain.rs:208-272`); I confirmed equality by openssl fingerprint manually (outside any test).
+- `rate.rs:255-260` and `portal_characterisation.rs:343-349` cite a "run 1" knee for environnement (concurrency 16, p95 2,603 vs 656 ms) with no fixture in `fixtures/portals/`.
+- `retry.rs:187-191` ties INS to a 180 s timeout while `live_tls.rs`-style configs set their own timeout that `for_host` replaces (hidden coupling: `for_host` overrides caller-supplied retry and request_timeout, `client.rs:224-233`).
+- `fixtures/tls/*` (CRLs, Sectigo R46 issuers, test-ca) are not used by tn-http; consumers are `tests/conformance/tests/pinned_intermediate.rs` and `scripts/check-pinned-intermediate.sh`. `fixtures/portals/.gitkeep` is an empty marker. `fixtures/http/firewall-block-2026-12-11.html` is used by tn-http tests but sits outside the unit's fixture dirs.
+- Four allowlisted resource hosts serve nothing and are kept deliberately (`allowlist.rs:26-51`). Prior-audit items SEC-22, CODE-04, limiter sharing, hidden-character duplication appear fixed in this code (`allowlist.rs` port rule, `client.rs:787-796`, `client.rs:151-164`, `Cargo.toml:25-27`).
 
 ## 13. Open unknowns
+- Live portal behaviour (all `.tn` hosts unreachable from the container; CONTEXT rule 5). Establish by running the characterisation harness from a network that reaches them.
+- Whether any deployment sets `HTTP(S)_PROXY`, which would bypass the resolver guard: check deployment env and run a loopback test with `HTTPS_PROXY` set.
+- Exact reverse-dependency list: `cargo tree -i tn-http`.
+- Whether `.timeout(request_timeout)` also bounds the body phase as reqwest documents: not tested here.
+- Whether a trailing-dot host passes TLS verification: not exercised.
 
 <!-- WORKING NOTES (rough; folded into sections above at the end) -->
 ### notes: Cargo.toml, lib.rs, client.rs (read fully)
@@ -107,3 +167,4 @@ Audit commit `ce34489844a60e6f81ae974727da98f8d1a5994b`. Status: IN PROGRESS (sk
 - fixture_entry / json_map hand-written JSON (998-1043): only `"` is replaced in halt text and header values.
 - Offline tests (1049-1855, 27 tests): every_portal_a_ladder_may_address_is_a_target_or_excused (1098), every_probe_url_addresses_the_host_its_client_is_built_for (1162), naming_one_portal_in_the_filter_selects_exactly_that_portal (1199), a_host_excused_from_rate_evidence_is_never_a_ladder_target (1233), the_budget_covers_the_whole_ladder_with_room_to_spare (1263), percentile tests (1281-1317), climb behaviour with synthetic closures (1320-1763: whole ladder, 429 halt, 5xx halt, latency knee, thin measurement, stray 4xx, wrong probe URL, budget, hang, warm-up, certificate rejection), filter tests (1766-1803), the_per_portal_deadline_leaves_room_for_every_portal (1806), the_fixture_entry_is_parseable_json (1828). None exercises the live rung runner's batching.
 - What it proves about real portals (through the two committed fixtures, not through CI): four portals (2026-08-06, GitHub runner) and three (2026-08-15, proxied sandbox) answered every one of 20-request bursts up to the top rung; catalog.data.gov.tn p50 rose to 15,189 ms at the top rung on 2026-08-15; no portal returned RateLimit-* headers (declared_limits {}); INS returned access-control-allow-origin: *; environnement produced one 4xx in 161 requests. The comment-cited "run 1" for environnement (knee at 16, p95 2,603 ms vs 656 ms; lines 343-349 and rate.rs:255-260) has no fixture in the repo.
+<!-- MAP-COMPLETE -->

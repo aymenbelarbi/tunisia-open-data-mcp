@@ -1,33 +1,94 @@
 # U10 — Security primitives, observability, and the remote (Streamable HTTP) edge
 
-Scope: `crates/tn-mcp-security/`, `crates/tn-observability/`, `crates/tn-mcp-remote/`. Audit commit `ce34489` (in-scope sources identical at checkpoint HEAD `93f9ed9`; `git diff --stat ce34489 HEAD -- crates/ servers/ docs/ README.md tests/` is empty).
-
-STATUS: DRAFT IN PROGRESS — all source files in scope have been read; sections below are being filled.
+Scope: `crates/tn-mcp-security/`, `crates/tn-observability/`, `crates/tn-mcp-remote/` (all 24 files read in full). Audit commit `ce34489`. Facts carry citations; "Inference" marks reasoning, "Not established" marks gaps.
 
 ## 1. Purpose and ownership
 
-(rough notes) tn-mcp-security: Budget, Sanitiser, is_hidden_format, Redacted, redact_url, validate::{cache_key, ckan_name, ckan_uuid, ckan_name_or_uuid}, SafeKey, SecurityError. tn-observability: logging init, CallId/tool_call_span, Metrics, DriftSignal/Baseline. tn-mcp-remote: Transport, RemoteConfig, Authenticator, serve_http/serve_on, HealthReport, runtime::run/preflight, slow-client wrappers.
+- **tn-mcp-security** owns payload budgets, portal-text sanitisation, one definition of "hidden format character", cache-key/CKAN-identifier validation and log redaction (`crates/tn-mcp-security/src/lib.rs:1-71`). It owns no allowlist, byte cap or parser limit; those live in `tn-http` and `tn-tabular` (`lib.rs:6-19`). Dependencies: `serde_json`, `thiserror`, `url` only (`crates/tn-mcp-security/Cargo.toml:11-17`). Dependents (Cargo.toml grep): tn-cache, tn-ckan-client, tn-ckan-server, tn-html-crawl, tn-http, tn-ins-client, tn-mcp-common, tn-tabular.
+- **tn-observability** owns stderr logging, `CallId`/`tool_call_span`, in-process `Metrics`, `DriftSignal` and the on-disk `Baseline`. It is a deliberate leaf with no workspace dependencies (`crates/tn-observability/src/lib.rs:30-35`; Cargo.toml:11-19 lists serde, serde_json, thiserror, tracing, tracing-subscriber). Dependents: tn-cache, tn-ckan-server, tn-html-crawl, tn-http, tn-ins-client, tn-mcp-common, tn-mcp-remote, the three non-CKAN server binaries, tests/conformance.
+- **tn-mcp-remote** owns transport choice (`Transport::from_env`), remote configuration, bearer auth, global rate limit, probes, slow-client defence, graceful drain and, since the runtime move, the common startup path for all eight binaries (`crates/tn-mcp-remote/src/runtime.rs:1-56`). Depends on rmcp (server, transport-io, streamable-http-server), hyper/hyper-util directly (no axum), governor, subtle, tn-observability (`crates/tn-mcp-remote/Cargo.toml:11-48`). Dependents: tn-ckan-server, tn-environnement-mcp, tn-ins-mcp, tn-interieur-mcp, tests/conformance.
+- No MCP tool, resource or prompt is registered in this unit (grep of the three crates finds none; the only protocol surface is the HTTP edge below).
 
 ## 2. Public surface
 
+**Security** (`lib.rs:39-51`): `Budget{max_response_bytes,max_rows,max_text_chars}` with `default()` = 1 MiB / 1000 rows / 4000 chars and `preview()` = 128 KiB / 50 / 1000 (`budget.rs:22-46`), `limit_rows`, `check_response_bytes`, `sanitize_text`; `Sanitiser` (`text`, `identifier`, `optional`, `json`, `row`, `absorb`, `changed`, `REMOVED`, `MAX_JSON_DEPTH=32`; `sanitise.rs:53-241`); `is_hidden_format` (`hidden.rs:77-111`); `Redacted<T>`, `redact_url` (`redact.rs:37-110`); `SafeKey`, `validate::{cache_key, ckan_name, ckan_uuid, ckan_name_or_uuid}` (`validate.rs:81-227`); `SecurityError` (3 variants, `error.rs:4-42`).
+
+**Observability** (`lib.rs:55-65`): `init`/`init_with`/`LogFormat`/`RMCP_CEILING`/`untrusted_payloads_allowed`/`log_startup` (`logging.rs`), `CallId::next`, `tool_call_span(server,tool,call)` (`correlation.rs:29-69`), `Metrics` (`record_call`, `record_upstream_retry/failure`, `record_cache_hit/miss/stale_served/incomplete_refresh`, `record_drift`, `snapshot`, `log_snapshot`; `metrics.rs:208-322`), `Outcome{Ok,ToolError,ProtocolError,Cancelled}`, `DriftSignal` (6 variants, `drift.rs:46-113`), `Baseline` (`drift.rs:173-378`).
+
+**Remote** (`lib.rs:67-82`): `Transport::{Stdio,Http}`, `RemoteConfig::{from_env,resolve,resolve_with}`, `ConfigError` (12 variants), `Authenticator::{new,public,check,mode,len,is_empty}`, `AuthFailure`, `HealthReport`, `PortalReporter`, `runtime::{run,preflight}`, `serve_http`, `serve_on`. HTTP routes: `GET /healthz` (`{"status":"ok"}`, no auth, no limit), `GET /readyz` (status only unless token valid, public mode, or `TN_MCP_READYZ_DETAIL`), `/mcp` (auth, then limiter, then rmcp `StreamableHttpService`), everything else 404 (`serve.rs:405-453`). Served by the 8 binaries via `runtime::run` (`runtime.rs:152-193`).
+
 ## 3. Execution traces
+
+1. **Remote /mcp request.** `TcpListener::accept` (`serve.rs:310-320`) -> connection semaphore `try_acquire_owned` (limit 512, else close; `324-332`) -> `WriteDeadline` wraps socket (`345`) -> hyper auto builder with header-read timeout 10 s and H2 keep-alive (`285-303`) -> `route` (`405`) -> path match; `/mcp` -> `Authenticator::check` of `Authorization` (`455-465`; 401 + `WWW-Authenticate`) -> global governor `check()` (429 + `Retry-After`, `467-474`) -> body wrapped in `TimedBody` (`478-480`) -> rmcp `StreamableHttpService::call`, which enforces Host allowlist, Origin (`enforce_origin_validation`, `207`), body cap (`208`) and statelessness (`193-197`) -> handler -> JSON response (`json_response=true`).
+2. **Probe.** `GET /readyz` builds `HealthReport` from `Metrics::snapshot` + `PortalReporter::read` (`health.rs:179-215`), then compares the presented header; full JSON for token holders/public/`readyz_detail`, else `{"status":"ok"}` (`serve.rs:425-444`).
+3. **Startup.** `runtime::run` -> `preflight` (reads `RemoteConfig` only if `TN_MCP_TRANSPORT` is http, `258-263`) -> `log_startup` -> http: `RemoteConfig::from_env` + `serve_http` with the server cloned per session (`175-182`); else `server.serve(stdio())`, wait, `metrics.log_snapshot()` (`184-192`).
+4. **Config resolution.** tokens from `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE` (both -> error) -> public-mode two-variable check -> length >=32 and >=8 distinct chars -> bind, hosts, origins validated, numbers parsed (`config.rs:310-392`).
+5. **Portal text sanitisation (library path used by other crates).** `Sanitiser::text` -> `Budget::sanitize_text`: iterate chars, stop at `max_text_chars`, drop `is_hidden_format` or `is_control` except `\n`/`\t`, return `(string, changed)` (`budget.rs:144-174`); `row`/`json` walk values and keys, renaming collisions with ` (n)` (`sanitise.rs:137-214`).
+6. **Cache key / identifier validation.** `validate::cache_key`: non-empty, <=200 bytes, no leading dot, printable ASCII only, no `/ \ : * ? " < > |`, not a Windows device stem (`validate.rs:81-134`); `ckan_name` lowercase/digits/`-`/`_` <=100 chars; `ckan_uuid` 8-4-4-4-12 hex.
+7. **Drift.** `Baseline::observe_capabilities` sorts/dedups extensions, joins with `,`, inserts and returns the old value if different (`drift.rs:321-365`); its only caller loads, observes, saves under an in-process mutex (`crates/tn-ckan-server/src/runtime.rs:163-203`).
 
 ## 4. Data model and semantics
 
+Mostly infrastructure; no dates/currencies. `CallId` renders `{pid}-{seq:06}` (`correlation.rs:46-50`). `ToolStats` keeps counts, `total_micros`, `max_micros`, and non-cumulative latency buckets keyed `le_10, le_50, le_250, le_1000, le_5000, le_30000, +Inf` in a `BTreeMap<String,u64>` (`metrics.rs:31,69-137`). `Baseline` is `{fingerprints: map, note}` JSON; keys `ckan_extensions:{portal}`; value = sorted comma-joined extension names (`drift.rs:172-179,346`). `MetricsSnapshot`/`HealthReport` JSON keys: status, server, version, auth, uptime_seconds, portals[], portals_available, drift_signals, calls{ok,tool_errors,protocol_errors,cancelled}, upstream{retries,failures}, cache{hits,misses,stale_served,incomplete_refreshes} (`health.rs:93-129`). Source-faithful vs transformed: sanitised portal text is transformed (hidden chars removed, truncated at char count, collided column names suffixed); identifiers are cleaned but never truncated (`sanitise.rs:94-101`).
+
 ## 5. State and resource control
+
+- Metrics: one `Mutex<BTreeMap>` plus atomics; unknown tool names fold into `<unknown>` (`metrics.rs:232-244,325`).
+- Connection cap 512 (`config.rs:210`), slow-client timeout 10 s (`216`); header-read timer, H2 keep-alive 2x/1x timeout (`serve.rs:291-303`); first-request deadline via a `sleep(silence)` race (`364-376`); body stall timer reset per frame (`slow.rs:60-76`); write stall timer (`slow.rs:107-134`).
+- Global (not per-client) governor limiter, default 10 rps, burst 20; zero is coerced to 1 (`serve.rs:222-225,539-541`; `config.rs:253-254`). Body cap 4 MiB (`config.rs:257`). Drain window default 20 s (`config.rs:382-386`), `cancellation.cancel()` then `graceful.shutdown()` vs sleep (`serve.rs:388-398`).
+- Files: baseline JSON at `TN_DRIFT_BASELINE`, `$XDG_STATE_HOME/tn-gov-data-mcp/drift-baseline.json`, `%LOCALAPPDATA%`, or `~/.local/state/...`; written to fixed `*.json.tmp` then renamed, no fsync (`drift.rs:220-254,297-313`).
+- Tokens read once at startup; rotation requires restart (Inference from `config.rs:310-358`; prior audit SEC-24 area).
 
 ## 6. Failure semantics
 
+`SecurityError` is returned, never panics (`error.rs`); oversize payload is a hard error not a clamp (`budget.rs:85-93`). `StartupError{Config,Remote,Stdio,Serving}` (`runtime.rs:74-98`); config errors are fatal and name the variable. 401 for all auth failures with reason only in the WARN log (`auth.rs:90-107`, `serve.rs:460-465`); 429 with `Retry-After` min 1 s (`serve.rs:467-474`); bad factory -> rmcp 500. Failed accept is logged and the loop continues immediately (`serve.rs:311-318`). Baseline load error is logged and drift detection skipped for that observation (`tn-ckan-server/src/runtime.rs:182-191`). Readiness never gates on portals (`health.rs:1-29`). Metrics mutex poisoning drops samples with a warn (`metrics.rs:234-239`).
+
 ## 7. Security-relevant behaviour
+
+- Bearer: constant-time compare over all tokens without early exit; length mismatch short-circuits (leaks length); scheme case-insensitive (`auth.rs:176-214`). Default fail-closed: empty token list matches nothing; `Public` only via `public()` and two agreeing variables, exact phrase `yes-serve-unauthenticated` (`config.rs:138-144,418-445`). Tokens >=32 bytes and >=8 distinct chars (`config.rs:129-136,340-357`). Debug impls never print tokens (`auth.rs:56-74`, `config.rs:218-238`).
+- DNS-rebinding/Origin: delegated to rmcp; Origin enforced always (`serve.rs:201-207`); origin entries validated at startup (`config.rs:465-503`). Default bind loopback (`config.rs:244`).
+- Probe detail withheld from anonymous callers (SEC-25) (`serve.rs:411-444`).
+- Logging: stderr only; rmcp held at INFO via a second filter unless `TN_LOG_UNTRUSTED=1` exactly (`logging.rs:40-49,127-164`); `redact_url` drops userinfo, query, fragment (`redact.rs:98-110`).
+- Prompt-injection containment: structural (labels + cleaning), explicitly no detector (`budget.rs:100-107`); Default_Ignorable code points except ZWNJ/ZWJ/LRM/RLM/ALM are stripped, test checks all of Unicode (`hidden.rs:154-186`); kept five are documented as an accepted steganography risk (`hidden.rs:62-70`).
+- Filename safety: `SafeKey` ASCII-only (`validate.rs:109-123`).
+- Resource limits as in section 5. TLS termination, per-client limits, OAuth are explicitly out of scope (`tn-mcp-remote/src/lib.rs:56-65`).
 
 ## 8. Observability and performance hooks
 
+stderr tracing, JSON when stderr is not a terminal, honours `RUST_LOG` (default `info`; an unparsable value silently falls back, `logging.rs:110`). Per-call span `tool_call{server,tool,call_id}` (`correlation.rs:62-69`). Metrics are in-process only: logged at stdio exit and at remote drain (`runtime.rs:190`, `serve.rs:400`), and reported via `/readyz` for authorised callers; no scrape endpoint (`metrics.rs:3-15`). Drift emits one WARN/INFO with stable `drift_kind` (`drift.rs:145-163`). No benchmarks in scope (no `benches/` dir; `find` shows none). Failed-auth and rate-limit WARN lines carry no peer address (`serve.rs:463,472`).
+
 ## 9. Configuration
+
+Remote: `TN_MCP_TRANSPORT` (http, case-insensitive, else stdio, no trim; `config.rs:931-936`), `TN_MCP_TOKEN`, `TN_MCP_TOKEN_FILE`, `TN_MCP_AUTH` (bearer|public), `TN_MCP_PUBLIC_ACK`, `TN_MCP_BIND` (127.0.0.1:8080), `TN_MCP_RPS` (10), `TN_MCP_BURST` (20), `TN_MCP_MAX_BODY_BYTES` (4194304), `TN_MCP_ALLOWED_HOSTS` (localhost,127.0.0.1,::1), `TN_MCP_ALLOWED_ORIGINS` (none), `TN_MCP_DRAIN_SECONDS` (20), `TN_MCP_READYZ_DETAIL` (accepts 1/true/yes; `config.rs:389-390`). Constants: `MAX_CONNECTIONS=512`, `SLOW_CLIENT_TIMEOUT=10s`, `MINIMUM_TOKEN_LENGTH=32`, `MINIMUM_DISTINCT_TOKEN_CHARACTERS=8`, `MAX_CACHE_KEY_BYTES=200`, CKAN name 100 chars. Observability: `RUST_LOG`, `TN_LOG_FORMAT` (json|human|text|pretty), `TN_LOG_UNTRUSTED`, `TN_DRIFT_BASELINE`, `XDG_STATE_HOME`, `LOCALAPPDATA`, `HOME`. No cargo features in these crates.
 
 ## 10. Tests
 
+- Security (unit, in-file): `every_listed_range_is_hidden`, `exactly_the_default_ignorables_are_removed_but_five` (all chars), `what_arabic_and_emoji_need_is_kept` (`hidden.rs:117-196`); budget tests incl. `unicode_tag_smuggling_is_stripped`, `long_text_is_cut_on_a_character_boundary` (`budget.rs:187-295`); sanitiser collision/depth/absorb tests (`sanitise.rs:263-470`); validate traversal/Windows/length (`validate.rs:236-351`); redact tests. Doc-tests on Sanitiser, Budget, Redacted, redact_url, cache_key. Cross-crate: `tests/conformance/tests/one_implementation.rs::hidden_characters_have_one_definition`, `sanitisation_behaviour.rs`.
+- Observability: logging ceiling tests `debug_logging_does_not_write_rmcp_payloads`, `the_opt_in_lets_rmcp_debug_through` (`logging.rs:252-284`); metrics tests (`metrics.rs:333-455`); drift tests incl. disk round trip and corrupt file (`drift.rs:390-622`); CallId thread test.
+- Remote: unit tests in auth/config/health/serve/slow (paused-clock tests of `TimedBody`, `WriteDeadline`, `slow.rs:209-268`); `tests/edge.rs` (real socket: 401/429, public mode, Host/Origin 403, silent connection, header trickle, connection cap, HTTP/2 quiet and partial preface, body that never arrives; names listed by grep) and `tests/unknown_tools.rs::unknown_tool_names_do_not_grow_memory`; `tests/conformance/tests/remote_lifecycle.rs` for both protocol lifecycles over HTTP.
+- **No test for**: SIGTERM/graceful drain (grep for "drain|SIGTERM" in tests finds only a comment), a body that trickles bytes just inside the limit, accept-error behaviour, `TN_MCP_RPS=0`/`BURST=0`, token-file edge cases (BOM, comments), concurrent `Baseline::save` from two processes, truncation splitting a grapheme, ordering of serialised latency buckets.
+
 ## 11. Tunisia-specific handling
 
-## 12. Stubs, dead code, duplication, implicit contracts, hidden coupling, doc-vs-code contradictions
+Very little is Tunisia-specific here. Arabic/French: ZWNJ, ZWJ, LRM, RLM, ALM are deliberately kept, other bidi/invisible characters removed (`hidden.rs:54-60`); tests use real strings such as "سوق الدواب-حي النسمة", "Musée archéologique de Sousse", "إحصائيات الطاقة المتجددة", "Répartition des périmètres irrigués" (`sanitise.rs:330-334`, `budget.rs:228-231`). Sanitiser test data names `Gouvernorat` -> "Nabeul"/"نابل" and `Ariana`/576088 (`sanitise.rs:317-318,388-413`). The longest real CKAN name fixture (94 chars, Mahdia climate station) is pinned in `validate.rs:307-313`. Cache keys are forced to ASCII so Arabic/accented titles cannot name files (`validate.rs:109-123`, test at `261-272`). No governorate/delegation/imada, date, number or currency handling in scope. `redact_url` test names `dataportal.ins.tn` plain HTTP (`redact.rs:161-168`). Portal ids in drift/health are opaque strings. Truncation counts `char`s, so a long Arabic word with combining marks can be cut between a base letter and its mark (Inference from `budget.rs:149-160`; not tested).
+
+## 12. Stubs, dead code, duplication, implicit contracts, doc-vs-code contradictions
+
+- `Budget::limit_rows` is unused by workspace tools by declared policy (`budget.rs:55-68`); `Sanitiser::row`'s `debug_assert_eq!(out.len(), row.len())` encodes a contract (`sanitise.rs:148`).
+- Contradiction: `ConfigError::NoToken` says "There is no way to disable authentication" (`config.rs:15-19`) while `TN_MCP_AUTH=public` exists (`config.rs:67-76`).
+- Contradiction: `Authenticator::Public` doc says "Only constructible through `Authenticator::public`" (`auth.rs:48-53`) but the enum and variant are `pub`.
+- Contradiction: `budget.rs:111-117` lists four removed classes; the code removes the full default-ignorable set (`budget.rs:166-174`, `hidden.rs:77-111`).
+- Contradiction: "Every binary speaks stdio ... no socket" (`metrics.rs:3-9`, `crates/tn-observability/Cargo.toml:12-14`, `docs/04-ops-reference/OBSERVABILITY.md:125`) beside a remote mode that serves `/readyz`; metrics are not exposed on a scrape endpoint but are exposed over HTTP in readiness.
+- Doc drift: `README.md:1055` says `TN_LOG_FORMAT` default "human-readable"; code picks JSON when stderr is not a terminal (`logging.rs:85-93`; prior DOC-09 at `docs/07-reference/AUDIT-2026-11-27.md:1285`, still present). `README.md:1067` says `TN_MCP_READYZ_DETAIL=1` only; code also accepts `true`/`yes` (`config.rs:389-390`). `README.md:1066` says token file "one per line"; code also splits on commas (`config.rs:323`).
+- Hidden coupling: all CKAN binaries share one default baseline path (`drift.rs:230-253`) with only an in-process mutex (`tn-ckan-server/src/runtime.rs:171-175`). `Transport::decide` does not trim whereas `TN_MCP_AUTH` does (`config.rs:933` vs `420`).
+- Oversized: `config.rs` 969 lines (half tests); `serve.rs` 654.
 
 ## 13. Open unknowns
+
+- Whether rmcp's Host/Origin/body-cap behaviour matches the doc claims: not verified against rmcp source; establish by reading rmcp 3.12 `streamable_http_server` or via `edge.rs` tests (they pass per central log).
+- Real-world effect of cross-process baseline races: not reproduced; establish by starting two CKAN binaries concurrently with an empty baseline and diffing the file.
+- Whether trickled request bodies defeat the 512-connection cap: derived from `slow.rs:60-76`, not reproduced; establish with a script sending 1 byte per 9 s on 512 sockets against `serve_on` with a token.
+- Whether any caller uses `Budget::check_response_bytes` for the 1 MiB limit: not traced here (`tn-mcp-common` is another unit).
+- Deployment documents (DEPLOYMENT.md) were only grepped, not read.
+
+<!-- MAP-COMPLETE -->

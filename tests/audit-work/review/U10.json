@@ -1,10 +1,254 @@
 {
   "unit": "U10",
-  "complete": false,
-  "summary": "IN PROGRESS. Three small, heavily documented and unit-tested crates (security primitives, observability, remote edge).",
+  "complete": true,
+  "summary": "Three small, heavily documented and well unit-tested crates. The security primitives and the fail-closed remote configuration are carefully built, and prior audit items SEC-09/10/17/18/24/25/26 are visibly fixed with tests. The remaining weaknesses are at the edges the tests do not reach: progress-only body timeouts, a cross-process drift baseline with last-writer-wins semantics and report-once drift, an accept loop with no back-off, silent coercions in configuration, and several stale documentation claims.",
   "what_looks_good": [
-    "crates/tn-mcp-security/src/hidden.rs:153-186 checks is_hidden_format against the whole Default_Ignorable_Code_Point table for every char, so an off-by-one range fails a test."
+    "crates/tn-mcp-security/src/hidden.rs:154-186 checks is_hidden_format against the whole Default_Ignorable_Code_Point table for every char in Unicode, so an off-by-one range fails a test; the five Arabic/emoji characters kept are justified in the docs (hidden.rs:54-70).",
+    "crates/tn-mcp-security/src/sanitise.rs:152-178 renames sanitised column names that collide instead of silently dropping a column, with three tests (sanitise.rs:263-311).",
+    "crates/tn-mcp-remote/src/config.rs:418-445 makes public (unauthenticated) mode require two agreeing variables and refuses every half-configured combination; crates/tn-mcp-remote/src/auth.rs:113-122 keeps an empty token list fail-closed.",
+    "crates/tn-mcp-remote/src/auth.rs:198-213 compares every token in constant time with no early exit; tests/edge.rs exercises the check over a real socket.",
+    "crates/tn-observability/src/logging.rs:127-164 holds rmcp at INFO with a second filter that no RUST_LOG spelling can lift, tested against seven spellings (logging.rs:252-275).",
+    "crates/tn-mcp-remote/src/serve.rs:285-380 plus slow.rs give a layered slow-client defence (header timer, first-request deadline, body stall, write stall, 512 connection cap), each with an edge test.",
+    "crates/tn-observability/src/metrics.rs:232-244 folds unknown tool names into one bucket so wire-supplied names cannot grow memory."
   ],
-  "findings": [],
-  "debt": []
+  "findings": [
+    {
+      "id": "U10-F01",
+      "kind": "security",
+      "title": "Request-body timeout limits idle gaps, not total time: a trickling client can hold a connection slot indefinitely",
+      "file": "crates/tn-mcp-remote/src/slow.rs",
+      "line_start": 60,
+      "line_end": 76,
+      "severity": "medium",
+      "description": "TimedBody resets its deadline on every frame (slow.rs:67-68). The module header states a body 'may take as long as it likes to arrive as long as a frame arrives within the limit' (slow.rs:9-10). The only other bounds are the 4 MiB body cap and the 512 connection cap. No total per-request deadline exists, and the rate limiter is charged once at request start (serve.rs:467), not per byte held.",
+      "failure_scenario": "With a valid token (or in public mode, with none), a client opens 512 connections, each POSTs /mcp with Content-Length 4194304 and sends one byte every 9 s (limit is 10 s). Every request passes auth and the limiter at the first 51 s (10 rps), then each holds its permit for years (4 M frames x 9 s). All 512 permits are taken; later clients are closed at accept (serve.rs:324-332), so the server is down for everybody until restart. Not reproduced here.",
+      "evidence": "slow.rs:65-69 `Poll::Ready(frame) => { this.deadline.as_mut().reset(Instant::now() + this.limit); ...`; serve.rs:476-480 wraps the body in TimedBody with only `slow_client_timeout`; no other deadline in serve.rs.",
+      "suggested_fix": "Add an absolute deadline for receiving a whole request body (e.g. 30-60 s or a minimum-rate rule such as bytes/second), checked in poll_frame alongside the idle gap; add an edge test that trickles one byte per 9 s and asserts the connection is cut.",
+      "already_tracked": "Related to SEC-17 (half-open connections, fixed for idle/header cases); the trickle residual is not tracked"
+    },
+    {
+      "id": "U10-F02",
+      "kind": "correctness",
+      "title": "Drift baseline is shared by all CKAN binaries with only an in-process mutex and a fixed temp filename",
+      "file": "crates/tn-observability/src/drift.rs",
+      "line_start": 297,
+      "line_end": 313,
+      "severity": "medium",
+      "description": "Baseline::default_path is the same for every process (drift.rs:230-253). Each of the CKAN binaries loads the whole file, updates its own portal keys and writes the whole file back via a fixed `drift-baseline.json.tmp` (drift.rs:310-312). The serialising mutex in tn-ckan-server is per process (crates/tn-ckan-server/src/runtime.rs:171-175), so concurrent processes can overwrite each other's fingerprints or race on the temp file. No fsync.",
+      "failure_scenario": "A desktop client starts tn-opendata-mcp and tn-agridata-mcp together. A loads (empty), B loads (empty); A saves {datagovtn:X}; B saves {agridata:Y}, erasing datagovtn. Next start, datagovtn is a 'first observation' and a real removal of `scheming` is not reported. Alternatively both write drift-baseline.json.tmp and the second rename fails NotFound, logged only as a warn (runtime.rs:197-199). Not reproduced here.",
+      "evidence": "drift.rs:310-312 `let temporary = path.with_extension(\"json.tmp\"); std::fs::write(&temporary, json)...; std::fs::rename(&temporary, path)`; runtime.rs:171-175 comment 'Serialised, so two cannot interleave' applies to one process only.",
+      "suggested_fix": "Make the file per server/portal (or per process name), or write per-key files, or take an advisory file lock around load-modify-save and use a unique temp name (pid-suffixed); fsync before rename.",
+      "already_tracked": null
+    },
+    {
+      "id": "U10-F03",
+      "kind": "correctness",
+      "title": "Drift is reported once, then absorbed into the baseline, so a missed log line makes the degraded state permanent and silent",
+      "file": "crates/tn-observability/src/drift.rs",
+      "line_start": 321,
+      "line_end": 329,
+      "severity": "medium",
+      "description": "observe() overwrites the stored fingerprint in the same call that reports the change, and the caller saves unconditionally (tn-ckan-server runtime.rs:192-199). The signal exists only as a WARN on stderr and one count in an in-memory counter. Stdio servers launched by a desktop client typically have stderr discarded.",
+      "failure_scenario": "data.gov.tn drops `scheming` between two starts. Start 2 emits capabilities-changed once to a stderr nobody reads and records the new fingerprint. Start 3 compares equal and reports nothing; drift_signals is 0 on /readyz; responses lack scheming-only fields for ever, the exact silent-wrong-answer case the crate exists to catch (drift.rs:9-16).",
+      "evidence": "drift.rs:322-328 `match self.fingerprints.insert(subject.to_owned(), fingerprint.to_owned()) { Some(previous) if previous != fingerprint => Some(previous), _ => None }`.",
+      "suggested_fix": "Keep the previously accepted fingerprint until acknowledged (e.g. record `current` and `accepted` separately, re-emit each start while they differ), or surface a standing 'degraded since' state through list_portals/readyz.",
+      "already_tracked": null
+    },
+    {
+      "id": "U10-F04",
+      "kind": "correctness",
+      "title": "Accept loop retries failed accepts immediately with no back-off",
+      "file": "crates/tn-mcp-remote/src/serve.rs",
+      "line_start": 309,
+      "line_end": 318,
+      "severity": "low",
+      "description": "On any accept error the loop logs a WARN and continues at once. For persistent errors such as EMFILE/ENFILE the listener stays readable, so accept returns the same error in a tight loop.",
+      "failure_scenario": "The process reaches its file-descriptor limit (512 connections plus upstream sockets and cache files exceed a low ulimit). accept() returns EMFILE repeatedly; the task spins at 100% CPU and writes unbounded WARN lines until a connection closes. Not reproduced.",
+      "evidence": "serve.rs:312-317 `Err(e) => { tracing::warn!(error = %e, \"accept failed; continuing\"); continue; }`",
+      "suggested_fix": "Sleep briefly (e.g. 50-100 ms, as hyper examples do) after an accept error, and rate-limit the log line.",
+      "already_tracked": null
+    },
+    {
+      "id": "U10-F05",
+      "kind": "correctness",
+      "title": "Zero or nonsensical numeric settings are silently coerced or accepted while the error text promises positive integers",
+      "file": "crates/tn-mcp-remote/src/config.rs",
+      "line_start": 506,
+      "line_end": 522,
+      "severity": "low",
+      "description": "number() accepts 0 for TN_MCP_RPS, TN_MCP_BURST and TN_MCP_MAX_BODY_BYTES; positive() then turns 0 rps/burst into 1 (serve.rs:539-541) while max_body_bytes=0 is passed to rmcp. The error text says 'is not a positive integer' (config.rs:39) and the module's stated policy is to refuse rather than ignore (config.rs:48-51, 59-61).",
+      "failure_scenario": "An operator sets TN_MCP_RPS=0 meaning 'unlimited' or 'off'. The server starts, logs rps=0 (serve.rs:242) but enforces 1 request/second globally with burst 20; clients see 429s with no explanation. TN_MCP_MAX_BODY_BYTES=0 makes every POST fail with 413.",
+      "evidence": "serve.rs:539-541 `NonZeroU32::new(value).unwrap_or(NonZeroU32::MIN)`; config.rs:514-521 parses any u32/usize incl. 0; test serve.rs:581-584 only asserts the coercion.",
+      "suggested_fix": "Reject 0 (and absurdly large values) in RemoteConfig::resolve_with with ConfigError::BadNumber; log the effective value after coercion if any remains.",
+      "already_tracked": null
+    },
+    {
+      "id": "U10-F06",
+      "kind": "correctness",
+      "title": "TN_MCP_TRANSPORT is not trimmed, so a stray space silently selects stdio in a container",
+      "file": "crates/tn-mcp-remote/src/config.rs",
+      "line_start": 930,
+      "line_end": 936,
+      "severity": "low",
+      "description": "Transport::decide matches eq_ignore_ascii_case(\"http\") on the raw value, whereas TN_MCP_AUTH, token lists and numbers are trimmed (config.rs:420,451,516). Unrecognised values silently fall back to stdio.",
+      "failure_scenario": "A compose file has `TN_MCP_TRANSPORT: \"http \"` or `' http'`. The process starts in stdio mode, finds EOF on stdin, logs 'stopped' and exits 0 (runtime.rs:184-191); an orchestrator sees a clean exit and a restart loop with no error naming the variable.",
+      "evidence": "config.rs:933 `Some(value) if value.eq_ignore_ascii_case(\"http\") => Self::Http`; test list at config.rs:965 includes `\"\"` and `\"stdio\"` but no whitespace case.",
+      "suggested_fix": "Trim before matching and log a WARN naming the variable when the value is set but unrecognised.",
+      "already_tracked": null
+    },
+    {
+      "id": "U10-F07",
+      "kind": "security",
+      "title": "Authentication failures are unthrottled and logged at WARN without the peer address",
+      "file": "crates/tn-mcp-remote/src/serve.rs",
+      "line_start": 455,
+      "line_end": 474,
+      "severity": "low",
+      "description": "By design auth runs before the limiter (serve.rs:21-32), so token guessing is not rate limited at the edge, and each failure writes a WARN line (`reason` only) with no peer address, because route() is not passed one (serve.rs:405,463).",
+      "failure_scenario": "An attacker sends thousands of requests per second with wrong tokens: each produces a WARN log line and a constant-time scan; the operator cannot tell which client or proxy hop to block from the log, and the log volume can fill a disk. The 32-byte/8-distinct minimum limits guessability but not log flooding.",
+      "evidence": "serve.rs:460-465 `tracing::warn!(reason = failure.as_str(), \"request refused\"); return unauthorized();`",
+      "suggested_fix": "Pass the peer SocketAddr into route(), include it in the log field, and sample or rate-limit auth-failure logging.",
+      "already_tracked": null
+    },
+    {
+      "id": "U10-F08",
+      "kind": "doc-drift",
+      "title": "Several messages and docs contradict the code (no way to disable auth; Public only constructible via public(); stdio-only metrics; README log default)",
+      "file": "crates/tn-mcp-remote/src/config.rs",
+      "line_start": 15,
+      "line_end": 20,
+      "severity": "low",
+      "description": "(a) ConfigError::NoToken says 'There is no way to disable authentication' (config.rs:15-19) but TN_MCP_AUTH=public disables it (config.rs:67-76). (b) auth.rs:48-53 says Public is 'Only constructible through Authenticator::public', but the enum and variant are pub. (c) crates/tn-observability/src/metrics.rs:3-9 and Cargo.toml:12-14 say every binary speaks stdio and there is no socket, while remote mode serves /readyz with the counters (health.rs:179-215). (d) README.md:1055 says TN_LOG_FORMAT defaults to 'human-readable'; logging.rs:85-93 picks JSON when stderr is not a terminal. (e) README.md:1067 documents only `1` for TN_MCP_READYZ_DETAIL; config.rs:389-390 accepts 1/true/yes. (f) budget.rs:111-117 lists four removed classes though the code removes the full default-ignorable set.",
+      "failure_scenario": "An operator who sees 'no way to disable authentication' in the startup error and then finds public mode distrusts the other messages; an operator relying on README for TN_LOG_FORMAT parses human text in a JSON pipeline (or the reverse) because stderr is redirected.",
+      "evidence": "config.rs:15-19 vs 67-76; auth.rs:48-53 vs `pub enum Authenticator` at auth.rs:42; README.md:1055 vs logging.rs:91-92.",
+      "suggested_fix": "Reword NoToken to 'unless public mode is explicitly acknowledged'; make the variant doc accurate or make it non-pub; update metrics.rs/Cargo.toml/OBSERVABILITY.md:125 and README rows.",
+      "already_tracked": "DOC-09 (TN_LOG_FORMAT default) - still present at README.md:1055; others not tracked"
+    },
+    {
+      "id": "U10-F09",
+      "kind": "test-gap",
+      "title": "Graceful drain, accept errors, body trickling and config edge cases have no test",
+      "file": "crates/tn-mcp-remote/tests/edge.rs",
+      "line_start": 1,
+      "line_end": 30,
+      "severity": "low",
+      "description": "edge.rs covers auth, probes, rate limit, public mode, Host/Origin and silent/header/body-stall clients, but nothing exercises SIGTERM/graceful drain with an in-flight request, the drain timeout, accept failure handling, a body that keeps trickling inside the idle limit, TN_MCP_RPS=0, or token-file oddities. A grep for drain/SIGTERM in crates/tn-mcp-remote/tests and tests/conformance/tests finds only a comment (edge.rs:312).",
+      "failure_scenario": "A change that breaks cancellation.cancel() ordering (serve.rs:383-398) would make every rolling restart wait the full 20 s drain, or drop in-flight calls, and no test would fail.",
+      "evidence": "grep -rn 'drain\\|SIGTERM\\|shutdown' crates/tn-mcp-remote/tests tests/conformance/tests -> only comments and socket.shutdown() calls.",
+      "suggested_fix": "Add a serve_on test that triggers shutdown via a seam (inject the shutdown future), starts a slow request, and asserts it completes and that drain timeout is honoured.",
+      "already_tracked": null
+    }
+  ],
+  "debt": [
+    {
+      "id": "U10-D01",
+      "type": "code",
+      "title": "Latency histogram is non-cumulative with String keys that serialise out of numeric order",
+      "locations": [
+        "crates/tn-observability/src/metrics.rs:31",
+        "crates/tn-observability/src/metrics.rs:83-137"
+      ],
+      "description": "Buckets are stored in BTreeMap<String,u64> keyed le_10..., so JSON output order is lexicographic (+Inf, le_10, le_1000, le_250, ...), and counts are per-bucket rather than cumulative, so they are not Prometheus-compatible when the planned exporter arrives (#35).",
+      "impact": 2,
+      "risk": 2,
+      "effort": 2,
+      "business_justification": "Dashboards built on the snapshot will misread the distribution and need rework when a real exporter is added.",
+      "remediation": "Use a fixed array indexed by bucket, serialise as ordered list of {le,count} (cumulative).",
+      "already_tracked": null
+    },
+    {
+      "id": "U10-D02",
+      "type": "code",
+      "title": "Invalid RUST_LOG silently falls back to info",
+      "locations": [
+        "crates/tn-observability/src/logging.rs:110"
+      ],
+      "description": "EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(\"info\")) discards the parse error without a message.",
+      "impact": 2,
+      "risk": 1,
+      "effort": 1,
+      "business_justification": "An operator diagnosing a portal problem with a typo'd directive gets no extra logs and no hint why.",
+      "remediation": "Log a WARN (after init) naming the rejected RUST_LOG value.",
+      "already_tracked": null
+    },
+    {
+      "id": "U10-D03",
+      "type": "architecture",
+      "title": "No metrics export path for long-running remote mode beyond /readyz and a shutdown snapshot",
+      "locations": [
+        "crates/tn-observability/src/metrics.rs:3-15",
+        "crates/tn-mcp-remote/src/serve.rs:400",
+        "crates/tn-mcp-remote/src/health.rs:179-215"
+      ],
+      "description": "Per-tool counts and latency buckets appear only in the shutdown log line; /readyz aggregates calls across tools and omits latency and per-tool data, and sits behind the token. A weeks-long remote process has no latency visibility until it exits.",
+      "impact": 3,
+      "risk": 2,
+      "effort": 3,
+      "business_justification": "Latency and per-tool error rates are the signals needed to see a degrading ministry portal in remote deployments.",
+      "remediation": "Add an authenticated /metrics (or add per-tool stats to the detailed /readyz) and periodic log_snapshot; resolve #35.",
+      "already_tracked": "#35 (remote mode metrics surface) - check status in existing_issues_index.md"
+    },
+    {
+      "id": "U10-D04",
+      "type": "code",
+      "title": "Token handling limits: restart needed to rotate, length counted in bytes, token file has no comment support",
+      "locations": [
+        "crates/tn-mcp-remote/src/config.rs:314-358",
+        "crates/tn-mcp-remote/src/auth.rs:118-122"
+      ],
+      "description": "Tokens are read once at startup (rotation = restart), length uses byte length, and a token file line such as a '#' comment or a UTF-8 BOM would be treated as a token and then rejected or accepted as a credential.",
+      "impact": 2,
+      "risk": 2,
+      "effort": 2,
+      "business_justification": "Rotation without downtime is the stated reason for a token list; today it needs a restart.",
+      "remediation": "Support SIGHUP/file re-read, count chars or require ASCII, skip comment lines and strip BOM.",
+      "already_tracked": "SEC-24 (bearer rotation needs a restart) - still present"
+    },
+    {
+      "id": "U10-D05",
+      "type": "code",
+      "title": "Sanitiser truncation can split a grapheme and does not mark the cut",
+      "locations": [
+        "crates/tn-mcp-security/src/budget.rs:144-163"
+      ],
+      "description": "Text is cut at max_text_chars Unicode scalar values; an Arabic base letter can be separated from its combining marks, and no ellipsis or marker is appended inside the string (only the changed flag). U+2028/2029 are not removed.",
+      "impact": 1,
+      "risk": 2,
+      "effort": 2,
+      "business_justification": "Truncated Arabic titles could render incorrectly or be read as complete.",
+      "remediation": "Cut on grapheme or at least avoid ending on a base followed by marks; append a visible marker; add a test with Arabic combining marks.",
+      "already_tracked": null
+    },
+    {
+      "id": "U10-D06",
+      "type": "code",
+      "title": "Probe and error paths build work for unauthenticated callers",
+      "locations": [
+        "crates/tn-mcp-remote/src/serve.rs:425-444"
+      ],
+      "description": "/readyz builds the full report (metrics snapshot clone plus portal reader callback) before checking whether the caller may see it; probes are intentionally unthrottled.",
+      "impact": 1,
+      "risk": 2,
+      "effort": 1,
+      "business_justification": "Cheap but unthrottled work reachable by anyone who can connect; bounded only by the 512 connection cap.",
+      "remediation": "Compute the report only when it will be returned.",
+      "already_tracked": null
+    },
+    {
+      "id": "U10-D07",
+      "type": "documentation",
+      "title": "Policy for the Public enum variant and unused Budget::limit_rows is carried in comments, not types",
+      "locations": [
+        "crates/tn-mcp-remote/src/auth.rs:42-54",
+        "crates/tn-mcp-security/src/budget.rs:55-76"
+      ],
+      "description": "Authenticator::Public is a pub variant despite documentation saying it is only reachable via public(); Budget::limit_rows is a pub API unused by any tool by declared policy.",
+      "impact": 1,
+      "risk": 2,
+      "effort": 1,
+      "business_justification": "Invariants enforced only by prose erode as more binaries are added.",
+      "remediation": "Make the enum opaque (private variants behind constructors) and decide whether to keep or delete limit_rows.",
+      "already_tracked": null
+    }
+  ]
 }

@@ -1,0 +1,63 @@
+# Rules for text that will be published in the repository's docs
+
+Text you write for the audit documents is rendered into `docs/05-architecture/` and is then read by
+the repository's own guards (a shell check and a conformance test suite). Break a rule and the
+build fails. Follow all of these.
+
+## Audience and voice
+
+- The reader is a maintainer who has never seen this audit, the brief, or any chat. Write plain,
+  complete sentences. Define a term the first time you use it. No internal labels from the working
+  files (unit numbers such as U05, chunk numbers such as C11b, "the map", "the digest") — name the
+  crate, file or document instead.
+- Keep fact, inference, recommendation and decision visibly apart. Current state is what exists
+  today. A recommendation is a proposal until an accountable owner approves it: say "proposed".
+- No legal conclusions, no invented licence permissions, no invented performance numbers or
+  guarantees. Where a legal reading is needed, say it needs qualified legal review.
+- Roles, not people: Product Owner, Technical Lead, Data Steward, Security Owner, Commercial Owner,
+  Legal Counsel.
+- Out of scope: hosting, deployment topology, networks, containers, infrastructure sizing. Where
+  something depends on them, state the application-level requirement and the assumption only.
+
+## References — use tokens, never hand-written links
+
+Write these tokens and nothing else; a script turns them into links:
+
+- a question: `[[Q123]]`
+- a gap recorded in an answer record (it becomes a GitHub issue link): `[[G-Q123-1]]`
+- a risk: `[[R-07]]`; a decision record: `[[ADR-0003]]`
+- a code-review finding or tech-debt item, by its working identifier: `[[CR:U05-F02]]`, `[[TD:U05-D01]]`
+- an existing GitHub issue: `[[#57]]`
+
+Do NOT write markdown links of the form label-in-square-brackets followed by a target in
+parentheses, and never put a closing square bracket directly before an opening parenthesis for any
+reason (the link checker treats that pair as a link and fails on it). External sources: write the
+bare URL inside angle brackets, like `<https://example.org/page>`.
+
+## Citing the repository
+
+- Cite code as a backticked repo-relative path with a line range: `crates/tn-http/src/client.rs:446-479`.
+  Open the lines before you cite them.
+- A backticked path that ends in `.rs` must exist exactly as written.
+- Never write the pattern: backticked identifier, the word "in", backticked file name — unless that
+  identifier really is defined in that file (a guard checks it). Prefer "`name` (`path:line`)".
+- Do not state how many crates, binaries, servers or tools exist unless you counted them in the
+  tree at the audit commit; say where the count comes from.
+
+## Phrases the guards reject
+
+- Do not use: "revisit when", "revisit if", "revisit trigger", "re-check trigger", or a table column
+  named "Revisit". For decision records use "Review this decision when: …" instead.
+- Do not write these superseded figures anywhere: 2898 (in any spelling), "39 datasets", "92%",
+  "1,251 lines across 24 governorates".
+- Do not write the refuted endpoint paths. If you must name the transport portal's API host, write
+  only the host name.
+
+## Diagrams
+
+- Diagrams are Mermaid code blocks inside the document. Keep them small enough to read.
+- Quote every node label that contains anything but letters, digits and spaces:
+  `A["tn-http: allowlist, TLS, retry"]`. No parentheses, brackets or pipes inside labels.
+- Under each diagram put a legend line and the questions it relates to, as tokens.
+- A current-state diagram shows only what the code does. A target diagram is titled
+  "Proposed target" and is not presented as fact.

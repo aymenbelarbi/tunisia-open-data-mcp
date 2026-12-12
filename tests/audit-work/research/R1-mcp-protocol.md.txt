@@ -1,6 +1,6 @@
 # R1 — MCP protocol and ecosystem facts
 
-Status: IN PROGRESS (file created at start of run; sections are filled as each sub-topic is finished).
+Status: COMPLETE (see Limitations at the end).
 Audit commit: `ce34489844a60e6f81ae974727da98f8d1a5994b`. Retrieval date for all external sources: 2026-12-11.
 
 Claim labels used throughout: **REPO-VERIFIED** (path:line), **SOURCE-VERIFIED** (URL + retrieval date + section),
@@ -352,3 +352,18 @@ How to read it. "Spec status" restates rows of Part B (SOURCE-VERIFIED there; th
 4. **Two behaviours could not be confirmed from code and tests alone** and would need a wire capture: `serverInfo` in the `_meta` of every result (C1.8) and cancellation of a tool call when an HTTP client disconnects from a plain-JSON response (C2.7).
 5. **Forward look.** The published cadence points to a further revision near the end of March 2027 (B1.6, B1.7), and deprecated features may be removed from the first revision on or after 2027-07-28 (B6.12). The repository's exposure to those removals is nil on the evidence gathered.
 6. **The MCP security best-practices page is mostly about OAuth proxies and OAuth clients.** For a read-only, keyless-upstream server its directly relevant parts are DNS-rebinding protection and local-server guidance. Server-side URL fetching and injection through upstream content, the risks that matter most for this kind of server, are not treated there (C6.5, C6.6).
+
+---
+
+## Limitations of this research
+
+1. **Wire behaviour was not captured.** No server was run and no HTTP/stdio traffic was recorded in this research. Statements about what rmcp does on the wire (HTTP status mapping, header validation, `-32022`, 405 on GET/DELETE, `serverInfo` in `_meta` of every result, handling of `subscriptions/listen`, cancellation on client disconnect) rest on reading rmcp 3.12.1 source and repository tests, not on observed traffic. Items flagged in Part D.4 (serverInfo stamping; disconnect cancellation) remain UNVERIFIED.
+2. **rmcp 3.13.0 (published 2026-12-09) was not examined.** Its changelog or release notes were not fetched, so whether it changes protocol behaviour, or fixes anything relevant to this repository, is not established (B8.4).
+3. **The tasks extension specification (`io.modelcontextprotocol/tasks`) and the extension framework pages beyond the overview were not read in full.** The statement that the repository has no gap on long-running operations is limited to the core specification.
+4. **Revision dates** are taken from the revision identifiers; no separate "published on" date was found (B1.5, INTERPRETATION). The next revision's date is an inference from the stated release cadence only.
+5. **The RUSTSEC-2026-0189 advisory page was not opened**; its patched bound was not read (B8.8).
+6. **Sanitisation tests** (`tests/conformance/tests/sanitisation*.rs`) were not read; adequacy of prompt-injection and SSRF defences is outside this note and belongs to the security units (C6.5, C6.6).
+7. **Source access.** Spec pages were read via curl from `modelcontextprotocol.io` (Markdown renderings), crates.io and rustsec.org; all responded. Nothing in this note depends on the Tunisian government portals, and no legal conclusions are drawn. No claim here involves Tunisian law, personal data or licensing; any such question requires qualified legal review and belongs to the R2 note.
+8. **Model knowledge** was not used as a source of record; where a claim could not be tied to a source or repository line it is marked UNVERIFIED or INTERPRETATION in the text.
+
+<!-- RESEARCH-COMPLETE -->

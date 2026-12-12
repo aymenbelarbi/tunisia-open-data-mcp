@@ -1,0 +1,56 @@
+# R4 - Tunisian reference data, administrative geography and language conventions
+
+Audit commit ce34489844a60e6f81ae974727da98f8d1a5994b. Research date 2026-12-11 (container clock 2026-12-12). Questions: Q239-Q246, Q251, Q252.
+Labels: REPO-VERIFIED (path:line), SOURCE-VERIFIED (URL + retrieval date + section), UNVERIFIED, INTERPRETATION.
+
+STATUS: IN PROGRESS (sections written incrementally; final marker at end of file only when complete).
+
+## 1. Administrative geography (external authority)
+
+### 1.1 Primary source obtained: INS "Classification Nationale des Unites Administratives - Code geographique tunisien", edition December 2012
+- Publisher/authority: Institut National de la Statistique (INS), Tunisia. Landing: https://www.ins.tn/nomenclatures (card "Classification Nationale des Unités Administratives Code géographique Tunisien") ; publication page https://www.ins.tn/publication/classification-nationale-des-unites-administratives ; PDF https://www.ins.tn/sites/default/files-ftp3/files/publication/pdf/code%20geographique%202012_0.pdf (8 pages in PDF metadata, 750 KB, HTTP 200). Retrieved 2026-12-11 (clock 2026-12-12) with curl from this container; text extracted with pdftotext (scratch: /tmp/claude-0/s/915362962993/scratchpad/audit/scratch/R4/cg2012.txt). Arabic text in the extraction is garbled by font encoding; the French half is legible, so only French statements are relied on.
+- SOURCE-VERIFIED (PDF, "Introduction"/section 1 "Organisation administrative du pays", printed pp. 7-8): the territory is divided into governorates, each into delegations, each into sectors; the legal frame is the decree of 21 June 1956 and law no. 71 of 27 March 1969; the sector is the smallest administrative subdivision, run by an "Omda" appointed by the Ministry of the Interior; **2083 sectors, 264 delegations, 24 governorates, 264 communes (law of 14 March 1957), 141 municipal arrondissements belonging to 42 communes, all "au 31 decembre 2012"**.
+- SOURCE-VERIFIED (same PDF, "Methodologie de codification", pp. 8-10): governorate code 2 digits (tens digit = one of 6 regions, units = rank in region); delegation code 4 digits (governorate + rank 51..99, 51 normally the governorate seat); sector code 6 digits (delegation + rank 51..99); commune code 4 digits (governorate + rank 11..49); arrondissement code 6 digits. The INS says the full code list will be reprinted every five years with an annual annex of updates (preface, p. 3).
+- SOURCE-VERIFIED (same PDF, p. 11 "Références juridiques"): main legal reference is decree no. 543 of 1 April 1996 (number and names of delegations), completed by an arrete of 16 July 1996 (sectors); changes since July 1996 include creation of the governorate of Manouba and, "depuis decembre 2007", 10 new sectors.
+- SOURCE-VERIFIED (same PDF, p. 13 table and p. 15 list "Liste des gouvernorats et leurs codes") INS governorate codes at 2012-12-31: Tunis 11, Ariana 12, Ben Arous 13, Mannouba 14, Nabeul 15, Zaghouan 16, Bizerte 17, Beja 21, Jendouba 22, Le Kef 23, Siliana 24, Sousse 31, Monastir 32, Mahdia 33, Sfax 34, Kairouan 41, Kasserine 42, Sidi Bouzid 43, Gabes 51, Medenine 52, Tataouine 53, Gafsa 61, Tozeur 62, Kebili 63.
+- SOURCE-VERIFIED (same PDF, p. 13): per-governorate counts (delegations / sectors / communes / arrondissements), 2012-12-31: Tunis 21/163/8/29; Ariana 7/48/6/8; Ben Arous 12/76/11/4; Mannouba 8/47/9/0; Nabeul 16/101/24/11; Zaghouan 6/48/6/0; Bizerte 14/102/13/11; Beja 9/101/8/0; Jendouba 9/95/8/2; El Kef 11/87/12/2; Siliana 11/86/10/0; Sousse 16/105/16/14; Monastir 13/79/31/12; Mahdia 11/99/14/5; Sfax 16/127/16/9; Kairouan 11/114/12/5; Kasserine 13/106/10/3; Sidi Bouzid 12/113/10/0; Gabes 10/73/10/6; Medenine 9/94/7/18; Tataouine 7/64/5/0; Gafsa 11/76/8/2; Tozeur 5/36/5/0; Kebili 6/43/5/0; total 264/2083/264/141. (Column order recovered from the extraction; sums reproduce the printed totals 264 and 2083.)
+- INTERPRETATION / caution: this edition is 14 years old at audit date and pre-dates the 2015-2016 municipal extension (see 1.3). It is the only INS code file reached from here; a later edition or annex was not found (the INS card text is itself mislabelled: it describes the NAT activity classification under the heading of the geographic code, ins.tn/nomenclatures, retrieved 2026-12-11).
+
+### 1.2 Two code systems exist and they differ (important)
+| Governorate | INS code (2012 CNUA) | ISO 3166-2:TN |
+|---|---|---|
+| Tunis | 11 | TN-11 |
+| Ariana | 12 | TN-12 |
+| Ben Arous | 13 | TN-13 |
+| Manouba | 14 | TN-14 |
+| Nabeul / Zaghouan / Bizerte | 15 / 16 / 17 | TN-21 / 22 / 23 |
+| Beja / Jendouba / Le Kef / Siliana | 21 / 22 / 23 / 24 | TN-31 / 32 / 33 / 34 |
+| Sousse / Monastir / Mahdia / Sfax | 31 / 32 / 33 / 34 | TN-51 / 52 / 53 / 61 |
+| Kairouan / Kasserine / Sidi Bouzid | 41 / 42 / 43 | TN-41 / 42 / 43 |
+| Gabes / Medenine / Tataouine | 51 / 52 / 53 | TN-81 / 82 / 83 |
+| Gafsa / Tozeur / Kebili | 61 / 62 / 63 | TN-71 / 72 / 73 |
+- INS column: SOURCE-VERIFIED (above). ISO column: SOURCE-VERIFIED only at secondary level: https://en.wikipedia.org/wiki/ISO_3166-2:TN and https://www.geonames.org/TN/administrative-division-tunisia.html (both fetched 2026-12-11; both list the same 24 codes; neither is the ISO publisher). The ISO Online Browsing Platform and iso.org returned HTTP 403 from this container (https://www.iso.org/obp/ui/ , https://www.iso.org/iso-3166-country-codes.html), so the ISO column is UNVERIFIED against the standards body. Wikipedia reports change history: newsletter I-5 (2003-09-05) added TN-14 Manouba, I-6 (2004-03-08) name form, II-3 (2011-12-13) toponym changes (secondary, UNVERIFIED against ISO).
+- INTERPRETATION: the repository's phrase "in the order of their official codes (11 Tunis to 83 Tataouine)" (crates/tn-mcp-common/src/governorates.rs:59) matches neither system's ordering: ISO ends Tataouine=83 but INS ends Kebili=63, and the table is ordered Sousse, Monastir, Mahdia, Sfax, Kairouan... which is neither (ISO: Kairouan 41 before Sousse 51).
+
+### 1.3 Counts and changes over time
+| Fact | Figure | Authority and date | Label |
+|---|---|---|---|
+| Governorates | 24 | INS CNUA 2012-12-31 (above); repo GOVERNORATES=24 | SOURCE-VERIFIED |
+| Delegations | 264 | INS CNUA 2012-12-31 | SOURCE-VERIFIED |
+| Sectors (imada / عمادة) | 2083 | INS CNUA 2012-12-31 | SOURCE-VERIFIED |
+| Communes | 264 | INS CNUA 2012-12-31 | SOURCE-VERIFIED |
+| Communes after 2015-2016 extension | 350 (86 new, 187 extended per an Italian cooperation fact sheet cited by a search summary; OECD summary says 25 new in 2015 + 61 in 2016 under government decree 2016-602 of 26 May 2016) | OECD "Open Government in La Marsa, Sayada and Sfax" component 7 (URL https://www.oecd.org/en/publications/open-government-in-la-marsa-sayada-and-sfax-in-tunisia_9789264310995-en/full-report/component-7); WebFetch returned HTTP 403, so only a search-engine summary of it was seen | UNVERIFIED (second-hand summary) |
+| Delegations "as of 2024" | 272 (Wikipedia citing INS 2024 census via citypopulation.de) | secondary | UNVERIFIED |
+| Sectors "as of 2024" | 2073 (same secondary) | secondary | UNVERIFIED (conflicts with 2083 above, which may be an edition difference or an error) |
+| 2023 districts | Decree 589 of 2023-09-21 created five "districts" grouping governorates (e.g. Bizerte, Beja, Jendouba, Kef) | search summary only | UNVERIFIED |
+- From model knowledge, not verified against a source on 2026-12-11: after the 2011 revolution further delegations and sectors were created; the Interior portal's "274" figure (see section 2.2) probably reflects such later creations. The repository itself says the Arabic page lists 274 delegation rows (crates/tn-html-crawl/src/divisions.rs:16-24).
+- Where authoritative reference files are published: INS (CNUA PDF above; INS data portal dataportal.ins.tn linked from https://www.ins.tn, but dataportal.ins.tn did not respond to curl from this container: HTTP 000, 2026-12-11); Ministry of the Interior open data portal opendata.interieur.gov.tn (curl no response; web.archive.org snapshot URLs returned "Blocked by egress policy" HTTP 403, so the Wayback copy could not be read; the Wayback availability API at archive.org did respond and reported snapshots dated 2026-03-12 for opendata.interieur.gov.tn, 2026-06-17 inpdp.tn, 2026-06-08 tuneps.tn, none for catalog.data.gov.tn). RGPH 2024 (census) pages exist at https://www.ins.tn/enquetes/recensement-general-de-la-population-et-de-lhabitat-2024 (home page shows a headline population figure 11 972 169; the meaning of that figure was not established).
+- INS 2012 vs Interior-portal fixtures (REPO-VERIFIED computation, script scratch/R4/cmp.py over crates/tn-html-crawl/fixtures/interieur-*-2026-08-17.html): the Interior dataset "delegations-par-gouvernorats-de-la-republique" (264 total) equals the INS 2012 delegation count for all 24 governorates; the dataset "nombre-de-delegations-par-gouvernorat" (274 total) differs from INS 2012 in exactly 8 governorates (Kef 12 vs 11, Kairouan 13 vs 11, Sidi Bouzid 13 vs 12, Gabes 11 vs 10, Tataouine 8 vs 7, Gafsa 13 vs 11, Tozeur 6 vs 5, Kebili 7 vs 6); the sector dataset "nombre-de-secteurs-par-gouvernorat" (2,084) equals INS 2012 (2083) except Sidi Bouzid 114 vs 113. INTERPRETATION: the "listed/264" dataset is an INS-2012-vintage snapshot republished with a 2026-08-17 modification date; the divergence the repository documents as portal inconsistency is consistent with a vintage difference (pre vs post creation of new delegations), but the creation decrees were not located.
+
+## 2. What the repository hardcodes or derives
+
+### 2.1 governorates.rs (crates/tn-mcp-common/src/governorates.rs)
+- REPO-VERIFIED: a static table `GOVERNORATES: [Governorate; 24]` with fields french, arabic, also (transliterations), published (catalogue spellings) (governorates.rs:19-33, 64-89).
+- REPO-VERIFIED: the table carries NO numeric code (no INS code, no ISO 3166-2). The doc comment says "in the order of their official codes (11 Tunis to 83 Tataouine)" (governorates.rs:59) but the table's last entries are Gafsa, Tozeur, Kébili (governorates.rs:86-88) and the order (Sousse, Monastir, Mahdia, Sfax, Kairouan...) follows neither ISO nor INS code order (see 1.2). INTERPRETATION: the comment is inaccurate.
+- REPO-VERIFIED: the stated date of the `published` spellings is 2026-12-11 (governorates.rs:7-9, 29-32, 60-63); the stated source is the national catalogue's `spatial_geoName` field. French/Arabic names: "official" (governorates.rs:11) with no citation to a gazette or INS file.
+- REPO-VERIFIED: no version, no valid-from date, no change history for the table. Fixed assumption: 24 governorates.

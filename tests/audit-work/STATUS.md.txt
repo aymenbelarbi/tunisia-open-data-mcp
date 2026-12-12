@@ -137,20 +137,20 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-12 20:38 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-12 20:46 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
-| U01 | partial (sections missing: none, no completion marker) | partial (OK: 11 findings, 0 debt items; not marked complete) | missing |
-| U02 | missing | missing | missing |
-| U03 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
-| U04 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
-| U05 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
-| U06 | partial (sections missing: none, no completion marker) | partial (OK: 6 findings, 0 debt items; not marked complete) | missing |
-| U07 | missing | missing | missing |
+| U01 | done | done (OK: 13 findings, 6 debt items) | missing |
+| U02 | done | partial (what_looks_good must be a non-empty list of strings; not marked complete) | missing |
+| U03 | done | done (OK: 14 findings, 7 debt items) | missing |
+| U04 | done | done (OK: 7 findings, 8 debt items) | missing |
+| U05 | done | done (OK: 8 findings, 6 debt items) | missing |
+| U06 | partial (sections missing: none, no completion marker) | partial (OK: 13 findings, 9 debt items; not marked complete) | missing |
+| U07 | partial (sections missing: 2,3,4,5,6,7,8,9,10,11,12,13) | partial (what_looks_good must be a non-empty list of strings; not marked complete) | missing |
 | U08 | missing | missing | missing |
-| U09 | missing | missing | missing |
-| U10 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
+| U09 | done | missing | missing |
+| U10 | done | done (OK: 9 findings, 7 debt items) | missing |
 | U11 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
 | U12 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
 | U13 | partial (sections missing: none, no completion marker) | partial (OK: 0 findings, 0 debt items; not marked complete) | missing |
@@ -162,16 +162,16 @@ _Derived from the files on 2026-12-12 20:38 UTC by `tools/status.py`._
 
 | Research note | State |
 |---|---|
-| R1 | partial (88915 chars, no completion marker) |
-| R2 | partial (65359 chars, no completion marker) |
-| R3 | missing |
-| R4 | missing |
+| R1 | done |
+| R2 | done |
+| R3 | done |
+| R4 | partial (10676 chars, no completion marker) |
 
 | Answer file | State |
 |---|---|
 | (none yet) | |
 
-Synthesis files: review_all.json
+Synthesis files: answers_digest.md, gaps.json, review_all.json, review_digest.md
 <!-- progress:end -->
 
 ## Session log
@@ -230,4 +230,11 @@ Synthesis files: review_all.json
 - **Constraints learned, added.** A usage window allows roughly 2 to 2.5 million agent tokens
   on the session model, which is about 17 minutes of six to eleven agents. Plan each window
   around that, and checkpoint before launching anything.
+- **20:40** — Relaunched the first wave with the bulk-reading model set to `sonnet` and
+  verification deferred (`noVerify`), so spend can be watched: units U01, U09, U07, U13 (run
+  `wf_d8e1b89f-1f0`); U05, U02, U08 (`wf_59970000-36b`); U10, U03, U11 (`wf_7e1326fb-3fa`);
+  U06, U04, U12 (`wf_a1834d3f-eff`); research R1 to R4 (`wf_8a104eaa-0f5`). The workflow
+  scripts now take `{ "ids": [...], "model": "...", "verifyModel": "...", "noVerify": true }`;
+  `w1-units.js` carries the unit definitions itself. To verify later without re-analysing:
+  `{ "ids": ["U01"], "skipAnalysis": ["U01"] }`.
 

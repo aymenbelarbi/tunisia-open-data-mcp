@@ -1,0 +1,126 @@
+# U09 — MCP common layer (`crates/tn-mcp-common`)
+
+Audit commit ce34489. All files in `crates/tn-mcp-common/` were read in full (src: lib, error, envelope, window, id, discovery, text, governorates, filters, blocking, progress, portable, instrument, surface, identity; tests/tool_surface.rs). Targeted test run: `cargo test -p tn-mcp-common --locked --offline` gave 104 unit + 5 `tool_surface` + 10 doc tests passing (1 ignored).
+
+## 1. Purpose and ownership
+
+- Owns the protocol glue every server shares: error taxonomy (`crates/tn-mcp-common/src/error.rs:66-98`), result envelope and caveats (`envelope.rs:20-79,302-317`), the one `call_tool` dispatch with deadline, panic catch, cancellation, argument policing, response budget and progress heartbeat (`instrument.rs:126-325`), `search`/`fetch` wire types (`discovery.rs:52-119`), opaque document ids (`id.rs:126-235`), schema flattening for client portability (`portable.rs:72-82`), cacheable `tools/list` + `server/discover` (`surface.rs:56-88`), `ServerIdentity` (`identity.rs:34-99`), accent/Arabic folding and a catalogue accent lexicon (`text.rs:138-176,381-562`), the 24-governorate name table (`governorates.rs:64-89`), `limit` windows and paging (`window.rs:44-149,183-240`), numeric `filters` coercion (`filters.rs:29-90`), blocking-pool parsing with slots (`blocking.rs:47-155`).
+- Re-exports `rmcp` so servers need not name it (`lib.rs:58`). Claimed "only crate that names rmcp" (`docs/05-architecture/dependency-matrix.md:97`) is false: `crates/tn-ckan-server/Cargo.toml:13`, `tn-html-crawl/Cargo.toml:12`, `tn-ins-client/Cargo.toml:13`, `tn-mcp-remote/Cargo.toml:26` depend on rmcp directly (prior finding CODE-24, still present).
+- Does not own: HTTP, cache, CKAN, parsing of files (`lib.rs:3-5`), transports/remote mode (`tn-mcp-remote` does not depend on it), the metrics registry (`tn-observability`) or the sanitiser/budget (`tn-mcp-security`).
+- Depends on (Cargo.toml): futures, tokio (rt, sync, time, macros), rmcp (server, macros, schemars), schemars, serde, serde_json, thiserror, tracing, `tn-mcp-security`, `tn-observability` (`crates/tn-mcp-common/Cargo.toml:15-36`). Dev: tokio rt-multi-thread.
+- Depended on by (grep of Cargo.toml): tn-ckan-client, tn-ckan-server, tn-html-crawl, tn-http (feature `mcp`), tn-ins-client, tn-tabular (feature `mcp`), `tests/conformance`.
+
+## 2. Public surface
+
+This crate registers **no MCP tools, resources or prompts**. `ServerIdentity::into_server_info` declares only the `tools` capability (`identity.rs:90-99`; test `only_the_tools_capability_is_declared`). It supplies types that servers use for the `search`/`fetch` pair (each server writes the tool; names/annotations live in U-units for those servers; the four-server `search`/`fetch` pair is documented in `README.md:798-808`).
+
+Key items (all re-exported in `lib.rs:77-93`):
+- Errors: `ToolErrorKind` (9 kinds; protocol side = `UnknownTool`, `Internal` only, `error.rs:106-108`; retryable by kind = `PortalUnavailable` only, `:115-117`), `ToolFailure` (`new`, `suggesting`, `retryable`, `into_tool_response`, `error.rs:150-281`), `IntoCallToolResult for ToolFailure` (`:297-301`), `failure_payload` (`:308-313`), `describe_with_causes` (depth cap 8, `:365-387`), `cache_key` (`:418-421`), `ERROR_META_KEY = "tn-gov-data/error"` (`:61`), `ToolResult<T>` (`lib.rs:93`).
+- Envelope: `ResultEnvelope<T>{data, source, caveats, warnings}` with `new`, `for_portal`, `from_cache`, `for_server`, `with_caveat(s)` (`envelope.rs:302-440`); `Provenance{portal,url?,retrieved_at}` (`:264-293`); `Caveat` (non_exhaustive, tag `caveat`): `stale{age_seconds}`, `truncated{returned,limit}`, `uncertain_header{detail}`, `partial_coverage{detail}`, `plaintext_transport{host}`, `portal_sourced_text` (`:20-79`); helpers `truncate`, `page`, `unsteady_listing` (`:185-260`).
+- Windows/paging: `Window::new(default,max)` (const assert 1<=default<=max, `window.rs:59-65`), `resolve`, `resolve_usize`, `schema()` transform writing minimum 1 / maximum / default (`:117-123`), `is_stated_by`, `documented`, `next_offset`, `check_offset`, `PastTheEnd` (-> `invalid_arguments`, `:198-215`). Windows in use: SEARCH_ROWS 25/200 (`tn-html-crawl/src/interieur_server.rs:82`), READ_ROWS 50/500 (`environnement_server.rs:100`), SEARCH_HITS 10/50 and POINTS 500/1000 (`tn-ins-client/src/server.rs:183,273`), OBSERVATIONS 100/500, TABLES 10/INSPECT_LIMIT, FOUND 50/200, RESULTS 10/50, LINES 50/200, ROWS 50/500, PAGES 10/50 (tn-ckan-server `climate.rs:130`, `agri.rs:212`, `places.rs:114`, `catalog.rs:60`, `taxi.rs:72`, `rows.rs:45,593`).
+- Discovery: `SearchHit{id,title,text,url?}`, `SearchHits{results}`, `FetchedDocument{id,title,text,url?,metadata?}`, `DocumentMetadata{portal,retrieved_at,caveats:[String]}` (`discovery.rs:52-167`); sentence constants `PREFER_THE_NAMED_TOOL`, `FETCH_TAKES_A_SEARCH_ID` (`:175-182`).
+- Ids: `DocumentId{portal,kind,key}`, `DocumentKind{Dataset,Resource,Sheet,Cube}` (`id.rs:81-235`).
+- Surface: `tool_list`, `discovery`, `advertised`, `SURFACE_TTL_MS = 300000` (`surface.rs:56-88`); `portable(Tool)` (`portable.rs:72`).
+- Dispatch: `dispatch`, `dispatch_within`, `dispatch_paced`, `Pacing`, `TOOL_DEADLINE = 600 s` (`instrument.rs:126-198,139`); `progress::phase(&'static str)` (`progress.rs:58-64`); `off_the_workers`, `off_the_workers_keeping` (`blocking.rs:67-97`).
+- Text/place: `fold`, `accent_variants`, `catalogue_spellings`, `CATALOGUE_SPELLINGS` (150-ish accented words, `text.rs:381-527`), `text_caveats`, `GOVERNORATES`, `governorate`, `same_place`; `filters::scalar_map`/`scalar_values`.
+- Binaries serving (via dispatch/tool_list callers): tn-ckan-server (`server.rs:1755`) for opendata/datagovtn/agridata/transport/openculture, tn-html-crawl `interieur_server.rs:1526,1585` and `environnement_server.rs:703,747`, tn-ins-client `server.rs:1377,1421`.
+
+## 3. Execution traces
+
+**T1 — a tool call through dispatch.** (1) Server's hand-written `call_tool` -> `tn_mcp_common::dispatch(name, metrics, router, ctx)` (`tn-ckan-server/src/server.rs:1755`) -> `dispatch_within(.., TOOL_DEADLINE)` -> `dispatch_paced` (`instrument.rs:126-198`). (2) `router.get(&tool)` decides `known` (keeps unknown names out of metrics) and the declared arguments from the schema's `properties` (`:203-205,382-388`). (3) Argument policing: `unknown_arguments` refuses any argument key not in `properties` with `invalid_arguments` quoting <=5 names of <=64 chars (`:415-450`); else `into_range` clamps/refuses numbers (see T2) (`:208-218`). (4) Heartbeat created only if the request has a progress token (`:227-233`). (5) Call is `router.call(context)` instrumented with a `tool_call_span`, wrapped in `catch_unwind` and a task-local phase (`:236-240`). (6) `select!` (biased) over cancellation token, deadline sleep, the call, and the heartbeat tick (`:249-275`). (7) Result reshaping: `in_family_shape` (rmcp's "failed to deserialize parameters:" text -> family `invalid_arguments`, `:606-637`), `noting` (append clamp notes as `partial_coverage` caveats to an envelope, `:558-592`), `within_budget` (serialised size counted with a sink; > `Budget::default().max_response_bytes` = 1 MiB (`tn-mcp-security/src/budget.rs:30`) is replaced by a `budget_exceeded` tool error, `:692-791`). (8) `classify` -> `Outcome::{Ok,ToolError,ProtocolError,Cancelled}`; `metrics.record_call`; one `tracing` line (info or warn with kind and a 300-char reason) (`:285-322,331-378`).
+
+**T2 — numeric argument policy (`into_range`, `instrument.rs:486-551`).** For each argument whose schema property exists and whose JSON value is numeric: integer property with a fraction -> refuse; value outside `minimum`/`maximum`: if the property is "a count" (integer && has `maximum` && has `default`, `:514`) it is clamped and a note is queued; otherwise refused (`invalid_arguments`, "Nothing was run"); in-range integral floats are rewritten as integers (`:518-521`). Bounds are read from the router's registered (raw schemars) schema; the Window transform provides them (`window.rs:117-123`).
+
+**T3 — tool failure to wire.** `ToolFailure::into_tool_response` (`error.rs:240-281`): message and suggestion pass through `Budget::default().sanitize_text` (4000 chars, hidden/control chars removed, `:245-247`; `budget.rs:144-160`); `UnknownTool` -> JSON-RPC `-32602` `Err`, `Internal` -> `internal_error`; everything else -> `Ok(CallToolResult::error)` whose text block is `{"error","message","retryable","suggestion"?}` and the same object under `_meta["tn-gov-data/error"]`, never `structured_content` (`:260-280`).
+
+**T4 — timeout / panic / cancel.** Deadline arm -> `too_slow` = `portal_unavailable` tool error (retryable) (`:263,639-652`). Panic -> `panicked` logs the payload at `error`, answers `internal` protocol error with a generic message (`:264-266,659-679`). Cancellation arm -> `Err(internal_error)` that rmcp discards; counted as `Outcome::Cancelled` (`:254-262,285-289`). Panics inside `off_the_workers` become `unsupported_resource` (`blocking.rs:137-143`).
+
+**T5 — blocking parse (`blocking.rs:106-155`).** Acquire one of 2 static semaphore permits within 30 s (else retryable `budget_exceeded`) -> move permit into `spawn_blocking` -> await the join handle within a second 30 s (else non-retryable `budget_exceeded`, the thread keeps running and keeps its permit) -> `JoinError` -> `unsupported_resource`.
+
+**T6 — search/fetch ids.** Server builds ids with `DocumentId::new(portal, kind, key)` (`id.rs:144-151`), e.g. `tn-ckan-server/src/server.rs:1184`, `interieur_server.rs:480`; `fetch` calls `DocumentId::parse` (trim, `splitn(3, ':')`, non-empty portal, kind token, key alphabet `[A-Za-z0-9_-]`, `id.rs:166-197,253-267`), then the owning server checks portal and key (`server.rs:1224-1235`), refusing with `not_issued` (`id.rs:226-234`).
+
+**T7 — paging.** `page(items, offset, limit)`: `check_offset` (offset>0 and >= total refuses, `window.rs:234-240`) -> drain offset -> `truncate` (caveat `truncated`) -> `next_offset(offset, returned, total)` (`envelope.rs:231-241`). Used by climate, places, taxi (`climate.rs:807`, `places.rs:621`, `taxi.rs:340`).
+
+**T8 — tools/list and discover.** Servers call `tool_list(self.tool_router_surface())` / `discovery(..)` (`interieur_server.rs:1526,1547`); the result carries `ttlMs=300000`, `cacheScope=public`, `resultType=complete` (`surface.rs:74-88`). `advertised` = `portable` per tool (`:63-65`).
+
+**T9 — schema flattening (`portable.rs`).** `flatten` inlines `#/$defs/*`, collapses `anyOf[X,null]` to nullable X and `oneOf` of consts to `enum` (folding variant descriptions into the property description); input schemas then get root `additionalProperties:false`, `"default":null` removed, non-standard `format` removed with the integer ceiling written as `maximum` (`:205-239`); output schemas lose all `description`/`title` keywords and the caveat union becomes a tag enum (`:107-166`).
+
+## 4. Data model and semantics
+
+- Envelope: `data` is the answer; `source.retrieved_at` is RFC 3339 UTC from Unix seconds via a hand-written civil-date conversion (`envelope.rs:455-476`, tested at `:485-497`); on a stale cache hit the date is `now - age` and a `stale` caveat is added (`:389-406`). `warnings` duplicates `caveats` as sentences (`:310-316,426-431`).
+- Source-faithful vs derived: `fold` output is for comparison only and never display (`text.rs:72-76`). Clamped limits are reported as `partial_coverage` caveats (`instrument.rs:578-585`) - a derived label for a non-coverage event.
+- Ids: exactly `portal:kind:key`; CKAN keys are UUIDs by server convention, other portals use slugs (`id.rs:21-45`, test at `:298-300`). The id is not a cache key (`:59-64`).
+- Dates/numbers: this crate formats only one date. `filters::scalar_map` turns JSON numbers/bools into the text a portal stores: integers and integral floats without fraction, decimals in shortest text, exponent form refused, null refused (`filters.rs:38-90`). Windows are `u32`.
+- Languages: see section 11. `text_caveats` always adds `portal_sourced_text` and adds `partial_coverage` with `Sanitiser::REMOVED` text only if sanitiser changed text (`text.rs:62-70`).
+
+## 5. State and resource control
+
+- No caches or files here. Globals: `static SLOTS: Semaphore` (2 permits, `blocking.rs:47,55`); task-local `PHASE` (`progress.rs:48-51`).
+- Limits: tool deadline 600 s (`instrument.rs:139`); parse wait 30 s + parse run 30 s (`blocking.rs:53`); response budget 1 MiB counted over the whole `CallToolResult` (structured plus text mirror) (`instrument.rs:756-769`; counting sink stops at ceiling `:777-786`); error message cap 4000 chars (via Budget); `describe_with_causes` 8 levels; log reason 300 chars (`:331`); unknown-argument names 5 x 64 chars (`:395-396`); heartbeat every 5 s (`progress.rs:46`), `MissedTickBehavior::Delay` (`:112`).
+- Cancellation: the client's cancellation token is raced and the handler future dropped (`instrument.rs:224,254-262`); `spawn_blocking` work is not cancelled and holds its permit until it ends (`blocking.rs:130-134`; admitted in `docs/04-ops-reference/KNOWN-LIMITATIONS.md:243-247`).
+- Retries/backoff: none in this crate; `retryable` only labels failures.
+- Concurrency note: the heartbeat notification is awaited inside the select arm, so while it is being written the call future, deadline and cancellation are not polled (`instrument.rs:269-273`; rmcp `send_notification` awaits the transport write, `rmcp-3.12.1/src/service.rs:897-907`).
+
+## 6. Failure semantics
+
+- Protocol errors (`Err(ErrorData)`) only for unknown tool and internal faults/panics (`error.rs:106-108,250-258`); everything else, including bad arguments, is `Ok` with `is_error:true` (`:20-36`).
+- `retryable` = kind is `portal_unavailable` or explicitly flagged (`:176-185`); the parse-slot failure is flagged (`blocking.rs:119-128`). A deadline hit is `portal_unavailable` even if the portal was fast and the tool slow (`instrument.rs:639-652`).
+- Oversize result -> refused, never cut (`:692-738`); message says "produced N bytes" but N is the byte count at which the sink stopped (`:756-769,777-786`), not the true size.
+- Truncation: `truncate`/`page` return a `truncated` caveat only when something was dropped (`envelope.rs:185-194,231-241`); `next_offset` is `None` at the end (`window.rs:183-186`); an offset past the end is an `invalid_arguments` error, not an empty page (`:234-240`).
+- Clamp notes are attached only to envelope-shaped successes; for other shapes (e.g. `FetchedDocument`) a clamped number is applied silently (`instrument.rs:558-575`).
+- Partial results: none beyond caveats. Stale data -> `stale` caveat with correct `retrieved_at` (`envelope.rs:389-406`; `discovery.rs:148-166`).
+
+## 7. Security-relevant behaviour
+
+- Containment of untrusted portal text: error messages/suggestions are sanitised once on exit (`error.rs:245-247`); caveats are scrubbed on attach to an envelope (`envelope.rs:91-112,426-431`) but **`DocumentMetadata::new/from_cache` render caveats with `describe()` without `scrubbed`** (`discovery.rs:129-166`). `portal_sourced_text` is a label, not a defence (`envelope.rs:73-78`).
+- Argument allowlist: unknown arguments refused before the tool runs (`instrument.rs:415-450`); numeric bounds enforced centrally (`:486-551`). Only top-level properties; nested objects are not closed (`portable.rs:206-208`).
+- Ids: strict ASCII key alphabet blocks separators/path characters (`id.rs:253-267`); the portal segment is not alphabet-checked (`:166-181`, `:144-151`).
+- Panic containment, deadline, cancellation (T4); parse slots bound CPU-bound threads; abort-class failures are explicitly not contained (`blocking.rs:30-34`).
+- Panic text is logged, not returned (`instrument.rs:659-679`). Tool name in messages is only for registered tools.
+- No authn/authz, TLS or rate limiting in this crate.
+
+## 8. Observability and performance hooks
+
+- `tool_call_span(server, tool, CallId)` correlates logs (`instrument.rs:220-222`); `metrics.record_call(tool, known, outcome, elapsed)` with a `Cancelled` bucket (`:291`; `tn-observability/src/metrics.rs:41-53`); structured warn line with `kind` and clipped `reason` (`instrument.rs:312-321`); `tracing::warn!` for parser task failure and oversize (`blocking.rs:138`, `instrument.rs:720-725`); `debug` for undelivered progress (`progress.rs:148-150`).
+- Progress notifications every 5 s with phase or generic text, only for calls with a progress token (`progress.rs:98-152`).
+- No benchmarks in this crate (none found under crates/tn-mcp-common).
+- Performance notes: counting sink avoids a second copy (`instrument.rs:742-755`); `catalogue_spellings` re-folds every lexicon entry per call (`text.rs:550-554`); `governorate()` re-folds all names per call (`governorates.rs:128-136`).
+
+## 9. Configuration
+
+No environment variables or feature flags read here (grep of the crate: none). Constants: `SURFACE_TTL_MS=300000` (`surface.rs:56`), `TOOL_DEADLINE=600 s` (`instrument.rs:139`), `PROGRESS_EVERY=5 s` (`progress.rs:46`), `PARSE_SLOTS=2`, `PARSE_DEADLINE=30 s` (`blocking.rs:47,53`), protocol version `2026-07-28` pinned (`identity.rs:98`), `PROJECT_URL` (`identity.rs:44`), `ERROR_META_KEY` (`error.rs:61`), `REASON_CHARS=300`, `QUOTED_NAMES=5`, `QUOTED_NAME_CHARS=64` (`instrument.rs:331,395-396`), response budget from `tn_mcp_security::Budget::default()` (1 MiB, 1000 rows, 4000 chars; `budget.rs:30-32`), not configurable per server.
+
+## 10. Tests
+
+In-crate (104 unit tests): error routing per kind and meta payload (`error.rs` tests `every_kind_lands_on_the_intended_side`, `a_tool_error_carries_no_structured_content`, `a_failures_words_are_cleaned_on_the_way_out`); envelope (`known_timestamps_format_correctly`, `a_caveat_is_cleaned_on_the_way_in`, `a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer`); windows (`zero_clamps_to_one_rather_than_falling_back_to_the_default`, `a_number_is_not_matched_by_a_longer_one_containing_it`); ids (`a_fourth_segment_is_refused_rather_than_folded_into_the_key`, `a_server_cannot_emit_an_id_it_could_not_read_back` - key only); fold (`arabic_letters_are_kept_and_only_their_variance_unified`, `folding_is_idempotent`); governorates (`a_name_matches_across_scripts_spellings_and_articles`); filters (4 tests); blocking (5 tokio tests incl. slot retention and deadline-per-phase); portable (6); instrument (argument refusal, `only_a_count_is_clamped_and_every_other_bound_refuses`, budget sink tests). `tests/tool_surface.rs` pins `ToolRouter::list_all` sorting.
+End-to-end dispatch behaviour (deadline, cancel, panic, progress, budget, metrics) is tested outside the crate in `tests/conformance/tests/instrumentation.rs` (e.g. `a_call_past_its_deadline_is_answered_and_stopped`, `a_panicking_tool_is_answered_and_counted`, `a_long_call_reports_progress_before_its_result`). Schema portability is guarded in `tests/conformance/tests/client_portability.rs`.
+No test found for: NFD/decomposed accents in `fold`; `page` with `limit` 0; `Heartbeat::send` blocking; recursive `$ref` in `portable`; scrubbing of `DocumentMetadata` caveats; `DocumentId::new` with an invalid portal; `Tatouine`-type governorate misspellings; any property-based test (prior CODE-31, no proptest in `crates/tn-mcp-common/Cargo.toml`).
+
+## 11. Tunisia-specific handling
+
+- Folding: lower-cases, strips French accents (`é è ê ë ...ç œ->oe æ->ae`), repairs two CP850 mojibake bytes `\u{82}`->e and `\u{8a}`->e (`text.rs:140-160`), and unifies Arabic: drops harakat U+064B-065F, U+0670, tatweel; `أ إ آ ٱ`->`ا`, `ة`->`ه`, `ى ئ ی`->`ي`, `ؤ`->`و`, `ک`->`ك`; Arabic-Indic and Persian digits -> ASCII (`:161-170`). Example in doc tests: `fold("أريانة") == fold("اريانة")` (`:130`), `fold("٢٠٢٤") == "2024"` (`:135`). Not handled: combining marks (NFD), Arabic presentation forms, other CP850 bytes (verified: scratch run printed `fold("Pre\u{301}cipitation") = "pre\u{301}cipitation"`).
+- Catalogue lexicon: ~150 accented French words from the 2026-12-11 national-catalogue measurement, e.g. `pétrole` found 14 datasets vs `petrole` 8, `maraîchères` 31 vs `maraichères` 44 (`text.rs:366-380`), including portal misspellings `cotière`, `societés`, `maraichères` (`:405,510,461`) and governorate names `béja gabès kassérine kébili kélibia médenine` (`:398,446,456,457,458,467`). Query words matched via `fold` equality; words with syntax are ignored (`:543-562`).
+- Governorates: 24 entries with French, Arabic, alternates and the catalogue's own spellings: `Kbelli`, `Bizert`, `Mednine`, `Sidi bouzid`, `gouvernorat de Zaghouan` (`governorates.rs:64-89`). Matching key: folded, spaces/hyphens/apostrophes/dots removed, leading `ولاية` removed, leading `ال` removed when >= 3 letters remain (`:108-121`). `same_place`: both governorates -> identity compare (so `صفاقس` matches `Sfax`), else folded substring (`:144-149`), so a delegation name falls back to `contains` and an empty needle matches everything (`:147`). `filed_as` deliberately omits transliterations because the catalogue firewall returned HTTP 500 for a longer OR list (`:44-56`). Missing: the interior ministry's `Tatouine` spelling (see `crates/tn-html-crawl/src/divisions.rs:307,520-521,545`, which keeps its own `MISSPELLINGS = [("tatouine","tataouine")]`).
+- Dates/units/currency: none handled here. `filters` coerce `{"Annee": 2019}` to `"2019"` (`filters.rs:1-11`).
+- Fixtures: none inside this crate; examples are inline strings (`Sfax`, `صفاقس`, `Gabès`, `station-climatique-station-mahdia-...` slug in `id.rs:12`).
+
+## 12. Stubs, dead code, duplication, implicit contracts, doc drift
+
+- Dead: `error::failure_content` is public and unused anywhere in the workspace (`error.rs:317-319`; grep).
+- Misplaced doc comment: `instrument.rs:380-381` carries the `too_slow` sentence on `accepted_arguments`.
+- Tests sit in the middle of `text.rs` (`:183-301`) before items that follow; `instrument.rs` is 1180 lines mixing five concerns.
+- Implicit contracts: clamp behaviour is inferred from schema shape (`integer && maximum && default`, `instrument.rs:514`) rather than declared; rmcp's error text prefix `"failed to deserialize parameters:"` is string-matched (`:606,623-631`); `ResultEnvelope` detection by `data`+`source` keys (`:568-572`); `DocumentMetadata` caveat strings can bypass `scrubbed`; `Provenance.url` "with query string and credentials removed" (`envelope.rs:267-270`, `discovery.rs:28,67`) is a caller duty, `for_portal` takes any string (`:355-362`) and README says the naming parameter is kept (`README.md:669`).
+- Duplication/divergence: governorate misspelling handling lives in two crates (above); `Window::is_stated_by` re-states numbers in prose.
+- Doc drift: `docs/05-architecture/dependency-matrix.md:97` (rmcp, CODE-24); `README.md:663` says every tool returns the envelope while `search`/`fetch` return `SearchHits`/`FetchedDocument` by design (`discovery.rs:19-32`); `governorates.rs:59` says order of official codes "11 Tunis to 83 Tataouine" but the last table entry is Kébili (`:88`) and no code is stored; `error.rs:34-36` says rmcp answers undeserialisable arguments itself, while `instrument.rs:606-637` shows dispatch reshapes it into a family tool error (consistent only if read together).
+- Prior audit items touching this unit and now fixed in code: CODE-05 panic catch, CODE-07 deadline/cancel, CODE-10 failure log reason, MCP-09 progress, TOOL-11 window schema, TOOL-17 Arabic fold, SEC-10 error/caveat cleaning; CODE-31 (no property tests) still open.
+
+## 13. Open unknowns
+
+- Whether the router's registered schema (used by `into_range`) always carries `maximum` for `u32` arguments: only the advertised (portable) schema gets the integer ceiling (`portable.rs:222-224`). Establish by printing `router.get(name).input_schema` for `offset` in a server test.
+- Whether rmcp's stdio/HTTP transports can block `send_notification` long enough to stall a call; confirm with a client that stops reading stdout while a progress-token call runs.
+- Whether any registered tool's argument type is recursive (would break `portable::simplify`); establish by running the conformance `client_portability` guard (not run here) or by grep of `JsonSchema` types.
+- Real distribution of interior-ministry slugs with characters outside `[A-Za-z0-9_-]` (would be silently dropped from `search`, `interieur_server.rs:480-485`): needs the portal (unreachable from the audit container) or the recorded fixtures under `crates/tn-html-crawl/tests`.
+- Governorate numeric codes referenced in `governorates.rs:59`: no source in repo; check the INS code list.
+- Whether any caller passes a quoting caveat (`uncertain_header`, `partial_coverage`) into `DocumentMetadata::new` with portal text: `environnement_server.rs:577`, `tn-ins-client/src/server.rs:1216`, `tn-ckan-server/src/server.rs:1425` build the caveat vectors; trace their sources.
+
+<!-- MAP-COMPLETE -->

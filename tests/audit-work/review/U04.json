@@ -1,8 +1,247 @@
 {
-  "unit": "U04",
-  "complete": false,
-  "summary": "In progress.",
-  "what_looks_good": ["(pending)"],
-  "findings": [],
-  "debt": []
+ "unit": "U04",
+ "complete": true,
+ "summary": "Both crates are carefully built: tn-cache has single-flight refresh with shared failures, gate cleanup, byte budget, fsync-before-rename and an OS-lock owner file, and the CKAN client avoids SQL, joins fq safely and sanitises error text. The weak points are strict non-nullable serde fields that let one null abort a whole search page, a clock-at-zero doc/code contradiction that makes entries immortal, a wrong fallback suggestion for Unsupported errors, and thin offline tests of the client call path (local projection, envelope errors, dcat). Nothing found is an exploitable exposure reachable today.",
+ "what_looks_good": [
+  "crates/tn-cache/src/cache.rs:540-622 get_or_refresh runs the refresh as a detached task, shares failures with already-waiting callers only (cache.rs:685-691) and releases per-key gates in Drop (cache.rs:742-753); tests cover herds, cancellation and panic (crates/tn-cache/tests/cache.rs).",
+  "crates/tn-cache/src/disk.rs:243-252 stages writes with std::fs on the blocking pool and fsyncs, with a /dev/full regression test (disk.rs:339); ownership is an OS try_lock rather than file existence (disk.rs:270).",
+  "crates/tn-cache/src/cache.rs:439-492 evicts expired entries first, then oldest by a monotonic insertion counter, honouring a byte budget without dropping a lone oversized value; weighing is on the blocking pool (cache.rs:395-408).",
+  "crates/tn-ckan-client/src/client.rs:846-861 sends one parenthesised fq joined with AND, avoiding the CKAN list-literal 409; tests at client.rs:878-934.",
+  "crates/tn-ckan-client/src/client.rs:372-397 and 411-473 handle comma-named DataStore columns by projecting locally instead of sending an ambiguous fields list, and refuse distinct rather than answer a narrower question.",
+  "crates/tn-ckan-client/src/mcp.rs:61 sanitises portal-supplied error text before it reaches the model.",
+  "All prior-audit cache findings (CODE-06, CODE-15, CODE-17, CODE-29) are fixed in the current code."
+ ],
+ "findings": [
+  {
+   "id": "U04-F01",
+   "kind": "correctness",
+   "title": "One null in a non-Option field fails the whole package_search / package_show / resource_show response",
+   "file": "crates/tn-ckan-client/src/models.rs",
+   "line_start": 103,
+   "line_end": 240,
+   "severity": "medium",
+   "description": "Package.id/name/title (String), Package.num_resources (u32), Resource.id/url (String), Resource.datastore_active (bool) and Tag.name (String) carry #[serde(default)], which covers a missing key but not an explicit JSON null. The module's own rule is 'tolerate variance', and the real portals emit nulls widely (fixtures show last_modified, size, cache_url, version null). A single dataset with a null in one of these fields makes serde reject the entire envelope, so the model gets a MalformedJson transport-style error for the whole page of up to rows datasets, and cannot see the other 99.",
+   "failure_scenario": "package_search rows=100 where dataset #57 has \"title\": null (title is nullable in CKAN) or a resource with \"url\": null: serde_json::from_slice fails in tn_http::get_json, the call returns an error and zero datasets, as if the portal were broken. Reproduced with a scratch crate against the real types: title null, resource url null, datastore_active null, num_resources null, tag name null each gave 'invalid type: null, expected a string/bool/u32'.",
+   "evidence": "scratch run (audit/scratch/U04/nulltest): 'title null: ERR invalid type: null, expected a string at line 1 column 80' (same for res url, datastore_active, num_resources, tags name). models.rs:112-113 `#[serde(default)] pub title: String`, models.rs:233-234 `pub url: String`, models.rs:239-240 `pub datastore_active: bool`.",
+   "suggested_fix": "Use a deserialize_with helper (null -> Default) for String/bool/u32 fields, or make them Option; add a fixture test with nulls in each field and one bad dataset among several.",
+   "already_tracked": null
+  },
+  {
+   "id": "U04-F02",
+   "kind": "correctness",
+   "title": "A clock at or before the epoch makes cache entries never expire, contrary to the code comment and docs",
+   "file": "crates/tn-cache/src/clock.rs",
+   "line_start": 27,
+   "line_end": 36,
+   "severity": "low",
+   "description": "SystemClock::now_unix returns 0 for a pre-epoch clock and its comment (and docs/05-architecture/state-and-cache-policy.md:161-165) says zero makes every entry look maximally old so the cache refetches. StoredEntry::freshness computes age as now.saturating_sub(cached_at) (entry.rs:121-123), so now=0 gives age 0 = Fresh. An entry written while the clock reads 0 has cached_at 0 and stays Fresh until the clock advances past ttl, and persisted entries from 2026 are all Fresh with no stale caveat. The same applies to a clock stepped back to 1970 on a VM or board with no RTC.",
+   "failure_scenario": "INS server restarts on a machine whose clock reads 1970-01-01 (no RTC, NTP not yet synced) with a persisted catalogue written in 2026: open() keeps it as Fresh (age saturates to 0) and serves 78-cube metadata as current with no Stale caveat for as long as the clock stays wrong; the portal is never asked, which is the opposite of what the docs promise and of MCP-03's 'fail clearly'.",
+   "evidence": "clock.rs:27-31 'Zero makes every entry look maximally old'; entry.rs:121-123 `Duration::from_secs(now_unix.saturating_sub(self.cached_at_unix))`; entry.rs:183-190 test pins saturating behaviour only for a backwards move. No test for now=0.",
+   "suggested_fix": "Treat now==0 (or now < cached_at by more than a tolerance) as 'age unknown': return None from freshness so the entry is not served; fix the comment and the doc accordingly; add a test with ManualClock(0).",
+   "already_tracked": null
+  },
+  {
+   "id": "U04-F03",
+   "kind": "maintainability",
+   "title": "Expired entries are skipped at open but their files are never deleted",
+   "file": "crates/tn-cache/src/cache.rs",
+   "line_start": 316,
+   "line_end": 337,
+   "severity": "low",
+   "description": "open_with_clock counts expired entries and drops them from memory, but only keys returned by evict() (over-bound or newly unservable in memory) have their files removed. An expired file whose key is never written again stays on disk and is read and JSON-decoded on every start.",
+   "failure_scenario": "A persisted cache directory used with caller-chosen keys: after the grace period every entry file for a key that is not requested again remains forever and is fully read (no size limit, disk.rs:199-207) at each startup. Today only the INS catalogue persists, so the key space is tiny; with any additional persisted cache the directory and startup time grow without bound.",
+   "evidence": "cache.rs:320-328 `} else { expired += 1; }` with no forget_on_disk for it; test cache.rs:203-227 asserts only that get() is None, not that the file is gone.",
+   "suggested_fix": "Collect expired keys during load and pass them to forget_on_disk; extend the test to assert the file is removed.",
+   "already_tracked": null
+  },
+  {
+   "id": "U04-F04",
+   "kind": "correctness",
+   "title": "Unsupported errors always tell the model to fall back to package_search, and the distinct message is garbled",
+   "file": "crates/tn-ckan-client/src/mcp.rs",
+   "line_start": 83,
+   "line_end": 88,
+   "severity": "low",
+   "description": "Every CkanError::Unsupported gets the fixed suggestion 'This portal does not have {capability}. Fall back to paginated `package_search`'. That is right for dcat_json_interface but wrong for datastore_search (package_search returns metadata, not rows) and nonsensical for the distinct-over-comma-column refusal, whose capability string is a sentence. That sentence also contains a run of about thirty literal spaces from a broken line continuation.",
+   "failure_scenario": "datastore_query(distinct=true, fields=['musees,sites et monuments']) -> Unsupported{capability: \"`distinct` over a column ... CKAN                              cannot be asked ...\"} -> model sees 'This portal does not have `distinct` over a column whose name contains a comma — CKAN [30 spaces] cannot be asked ... Fall back to paginated `package_search`' and may loop on metadata searches instead of dropping distinct or reading the file.",
+   "evidence": "client.rs:426 (cat -A shows 'CKAN' + 30 spaces + 'cannot'); mcp.rs:83-88 suggestion text; client.rs:327-332 uses capability 'datastore_search'.",
+   "suggested_fix": "Give Unsupported an optional per-case suggestion (or match on capability): datastore_search -> 'download the file and read it with read_tabular_resource'; distinct -> 'drop distinct or project columns without commas'. Rewrite the literal on one line with proper string continuation.",
+   "already_tracked": null
+  },
+  {
+   "id": "U04-F05",
+   "kind": "test-gap",
+   "title": "No offline test of the client call path, local projection, dcat_page or null handling",
+   "file": "crates/tn-ckan-client/src/client.rs",
+   "line_start": 203,
+   "line_end": 516,
+   "severity": "medium",
+   "description": "The crate's non-live tests cover only query-parameter assembly, model fixtures and the error mapping. Envelope handling (success:false, missing result), capability gating of datastore_search/dcat_page, locally_projected (including the missing-column error and distinct refusal), and dcat_page's page clamp have no offline test in this crate; the only test of local projection is #[ignore]d and live-only. The feature that changes which data reaches the model (dropping columns client-side) is therefore unverified in CI.",
+   "failure_scenario": "A refactor changes locally_projected to retain by the wrong key or to return columns for records but not page.fields; CI stays green because the only test needs live openculture over plain HTTP.",
+   "evidence": "live_ckan.rs:279-280 `#[ignore = ...] async fn a_column_name_containing_a_comma_is_still_projectable`; live_ckan.rs:14 `#![cfg(feature = \"live-tests\")]`; grep for locally_projected/'musees,sites' outside client.rs finds only the live test. CkanClient::over exists for local sockets (client.rs:157) but is used by other crates' tests, not here.",
+   "suggested_fix": "Add a tests/ file serving canned envelopes from a local socket via CkanClient::over: success:false, success without result, comma-column projection (found and missing), distinct refusal, dcat gating, null fields (see U04-F01).",
+   "already_tracked": null
+  },
+  {
+   "id": "U04-F06",
+   "kind": "test-gap",
+   "title": "Capability and model tests rely on a stale openculture 2.5.3 fixture; the 2.11.7 shape is untested",
+   "file": "crates/tn-ckan-client/src/capabilities.rs",
+   "line_start": 159,
+   "line_end": 168,
+   "severity": "low",
+   "description": "openculture was upgraded to CKAN 2.11.7 between 2026-08 and 2026-12-11 per the code's own docs (client.rs:78, lib.rs:5-6), but the only offline openculture fixtures are the 2.5.3 status_show and a package_search from that era, and the tests assert version 2.5.3 and no scheming. A change in extension names or result shapes on the upgraded portal (e.g. gaining scheming_datasets, different Package fields) would not be caught offline, and the fixture-driven claim 'deserialises on all four portals' is no longer true of the current portal.",
+   "failure_scenario": "openculture 2.11.7 reports extensions the code does not know or omits 'datastore'; capabilities.datastore=false and datastore_query returns Unsupported for every openculture resource, while all offline tests still pass against the 2016-era status_show.",
+   "evidence": "capabilities.rs:160-168 asserts `Some(\"2.5.3\")` from fixtures/ckan/openculture/status_show.json (contains \"ckan_version\": \"2.5.3\"); fixtures/ckan/openculture holds only package_search_rows1.json and status_show.json; client.rs:78-80 says 2.11.7.",
+   "suggested_fix": "Record a 2026-12 status_show and package_search for openculture, keep the 2.5.3 ones as a legacy case, and assert both.",
+   "already_tracked": null
+  },
+  {
+   "id": "U04-F07",
+   "kind": "performance",
+   "title": "get_or_refresh has no deadline: a hung refresh blocks every caller of that key, including ones that could be served stale",
+   "file": "crates/tn-cache/src/cache.rs",
+   "line_start": 565,
+   "line_end": 613,
+   "severity": "low",
+   "description": "The refresh runs in a detached task holding the per-key lock; callers queue on that lock before checking for a stale fallback. Nothing bounds the refresh itself, and a caller that is abandoned stops waiting but the refresh continues and keeps the lock. A refresh that stalls (a download plus parse with no overall deadline) blocks all later callers of that key until the task ends, even when a stale-but-complete value is available.",
+   "failure_scenario": "Parsed-file cache key for a resource whose download stalls: first caller spawns the refresh; the next 50 callers for that resource each wait on the lock rather than receiving the stale table that is inside the grace period; their own tool calls then hit client deadlines with no data.",
+   "evidence": "cache.rs:567-569 lock_owned().await before any stale check; cache.rs:587-604 spawned task holds `_guard`; fall_back (cache.rs:626) is reached only after the lock is obtained. Bounded in practice only by tn-http timeouts, which this crate does not know.",
+   "suggested_fix": "Let callers that already hold a Stale value race the lock against a short timeout (or try_lock) and return the stale value; optionally accept an overall refresh deadline in the policy.",
+   "already_tracked": null
+  }
+ ],
+ "debt": [
+  {
+   "id": "U04-D01",
+   "type": "code",
+   "title": "SearchQuery strings (fq, q, sort, facet.field) are unvalidated; safety depends on every caller",
+   "locations": [
+    "crates/tn-ckan-client/src/client.rs:813-861",
+    "crates/tn-ckan-server/src/catalog.rs:283-327"
+   ],
+   "description": "fq filters are wrapped in parentheses and ANDed without checking that each is a balanced Solr clause; facet.field is built with format!(\"\\\"{f}\\\"\") without JSON escaping; q and sort are passed raw. A caller passing a filter with an unbalanced parenthesis or quote can alter the whole query or produce malformed JSON. In-repo callers strip quotes and validate slugs, so nothing is exploitable now (not demonstrated against Solr).",
+   "impact": 2,
+   "risk": 3,
+   "effort": 2,
+   "business_justification": "The client is the last line before a portal Solr; a new tool added by a contributor who does not know the caller-side contract could widen or break queries silently.",
+   "remediation": "Add a SolrClause newtype with a validating constructor (balanced quotes/parentheses, no stray operators) and serialise facet fields with serde_json; keep raw q only behind a named method.",
+   "already_tracked": null
+  },
+  {
+   "id": "U04-D02",
+   "type": "architecture",
+   "title": "Capabilities are detected once at connect and never refreshed on a live client",
+   "locations": [
+    "crates/tn-ckan-client/src/client.rs:112-117",
+    "crates/tn-ckan-client/src/capabilities.rs:59-63"
+   ],
+   "description": "A CkanClient keeps the Capabilities from its connect-time status_show for its lifetime. openculture changed major version within four months, so a long-running server can keep gating datastore_search or dcat_page on an outdated extension list; only portals that failed to connect are re-probed (client doc, registry out of scope).",
+   "impact": 2,
+   "risk": 2,
+   "effort": 3,
+   "business_justification": "Portal upgrades are real in this family; stale gating produces confident but wrong 'unsupported' answers until restart.",
+   "remediation": "Re-run status_show on a long interval or on the first Unsupported/404, and swap the Capabilities atomically.",
+   "already_tracked": null
+  },
+  {
+   "id": "U04-D03",
+   "type": "test",
+   "title": "tn-ckan-client has no HTTP-level test harness of its own",
+   "locations": [
+    "crates/tn-ckan-client/tests/live_ckan.rs:14",
+    "crates/tn-ckan-client/tests/solr_fields.rs:20"
+   ],
+   "description": "Both integration test files are live-tests only and #[ignore]. All client behaviour beyond parameter assembly is verified in other crates or against live portals that the audit environment and CI cannot reach reliably.",
+   "impact": 3,
+   "risk": 3,
+   "effort": 3,
+   "business_justification": "The shared client underlies four portals; regressions are only seen by tn-ckan-server tests or in production.",
+   "remediation": "See U04-F05; add a small canned-response server fixture reused by tests.",
+   "already_tracked": null
+  },
+  {
+   "id": "U04-D04",
+   "type": "code",
+   "title": "Disk entries have no schema version, integrity check or size limit",
+   "locations": [
+    "crates/tn-cache/src/disk.rs:165-220",
+    "crates/tn-cache/src/entry.rs:100-115"
+   ],
+   "description": "A persisted file is deserialised straight into StoredEntry<T>; a compatible-but-semantically-changed T (new serde default) decodes silently, and load_all reads each file whole with no cap. Entries that fail to decode are skipped, which is the only protection.",
+   "impact": 2,
+   "risk": 2,
+   "effort": 3,
+   "business_justification": "A release that changes the catalogue struct could serve defaulted fields from the old cache for up to 36 h.",
+   "remediation": "Add a format/type version field to the entry and a maximum file size at load; discard on mismatch.",
+   "already_tracked": null
+  },
+  {
+   "id": "U04-D05",
+   "type": "code",
+   "title": "Insert/evict ordering between disk and memory can leave disk disagreeing with memory",
+   "locations": [
+    "crates/tn-cache/src/cache.rs:372-387",
+    "crates/tn-cache/src/cache.rs:499-508"
+   ],
+   "description": "insert_complete writes the file before taking the memory lock, and evicted files are deleted after releasing it. Two concurrent inserts of one key can leave the older value on disk, and a concurrent re-insert of a just-evicted key can have its fresh file deleted. Consequence is one extra fetch after a restart, not wrong data in memory. get_or_refresh serialises per key, so only direct insert_complete callers are exposed.",
+   "impact": 1,
+   "risk": 2,
+   "effort": 3,
+   "business_justification": "Low today; becomes visible if more caches persist or insert_complete is called outside get_or_refresh.",
+   "remediation": "Take the per-key gate for direct inserts, or write to disk under the memory lock's ordering counter and skip deletion when the key was re-inserted.",
+   "already_tracked": null
+  },
+  {
+   "id": "U04-D06",
+   "type": "code",
+   "title": "Case-insensitive filesystems can collide cache keys that memory treats as distinct",
+   "locations": [
+    "crates/tn-cache/src/disk.rs:98-100",
+    "crates/tn-mcp-security/src/validate.rs:81-125"
+   ],
+   "description": "cache_key accepts upper and lower case, so keys 'Foo' and 'foo' are two memory entries but one file on macOS/Windows default filesystems. The validator handles Unicode normalisation and Windows device names but not case.",
+   "impact": 1,
+   "risk": 2,
+   "effort": 1,
+   "business_justification": "Cheap to rule out; INS keys are cube-dimension strings whose case is portal-controlled.",
+   "remediation": "Lower-case the file name (or reject case-colliding keys at insert) and document it.",
+   "already_tracked": null
+  },
+  {
+   "id": "U04-D07",
+   "type": "documentation",
+   "title": "Duplicated and misplaced doc comments and a dead-by-measurement NOT_FOUND branch with a very long comment",
+   "locations": [
+    "crates/tn-ckan-client/src/models.rs:104-107",
+    "crates/tn-ckan-client/src/models.rs:209-210",
+    "crates/tn-ckan-client/src/mcp.rs:11-42",
+    "crates/tn-ckan-client/src/capabilities.rs:53-56"
+   ],
+   "description": "Package::id and Resource::id carry doubled doc lines; NOT_FOUND_TYPES is documented as classifying nothing on any measurable portal yet keeps a 30-line history; StatusShow keeps error_emails_to though it is 'never surfaced' and derives Debug and Serialize.",
+   "impact": 1,
+   "risk": 1,
+   "effort": 1,
+   "business_justification": "Small readability cost in the crate every portal depends on.",
+   "remediation": "Remove the duplicate lines, trim the history to a pointer to live_ckan.rs, and drop or skip_serializing error_emails_to.",
+   "already_tracked": null
+  },
+  {
+   "id": "U04-D08",
+   "type": "code",
+   "title": "Client does not clamp rows, start, limit or offset",
+   "locations": [
+    "crates/tn-ckan-client/src/client.rs:321-344",
+    "crates/tn-ckan-client/src/client.rs:625-650",
+    "crates/tn-ckan-client/src/client.rs:819"
+   ],
+   "description": "All paging arguments are u32 pass-through. Bounds come from tn-ckan-server's resolvers and the 32 MiB response cap in tn-http, not from this crate, so any new consumer can request enormous pages.",
+   "impact": 2,
+   "risk": 2,
+   "effort": 1,
+   "business_justification": "Defence in depth for a shared client; one line per method.",
+   "remediation": "Clamp to a documented maximum (e.g. 1,000 rows for package_search, the DataStore limit) in SearchQuery::params and DatastoreQuery::params.",
+   "already_tracked": null
+  }
+ ]
 }

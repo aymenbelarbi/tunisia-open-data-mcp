@@ -1,9 +1,15 @@
 {
   "unit": "U01",
-  "complete": false,
-  "summary": "In progress.",
+  "complete": true,
+  "summary": "The CKAN server core is carefully engineered: degradation instead of start-up failure, atomic re-check claims, a paused-clock registry test suite, per-tool sanitisation with an unconditional portal-text caveat, and UUID-only ids for fetch. Its weak spot is the deep search/fetch door and silent-partial results: search can return an empty success when every portal failed, and its 20 s budget can blame a healthy portal for this process's own rate limiter. Several docs and schema strings still promise cross-portal fallback and a data-gov-tn default that the code does not implement. Test coverage focuses on happy paths and timing, not failure paths of search, fetch and get_resource_schema.",
   "what_looks_good": [
-    "(in progress)"
+    "crates/tn-ckan-server/src/registry.rs:376-387 claim_check_if_due is atomic (send_if_modified), and the Unanswered drop guard (396-427) cannot leave a portal stuck in 'checking'; both have tests (claiming_a_check_is_atomic_across_threads, a_check_that_panics_leaves_the_portal_unavailable_not_checking).",
+    "crates/tn-ckan-server/src/runtime.rs:57-97 and servers/tn-opendata-mcp/tests/first_response.rs:165-231: server answers initialize/tools/list before any portal does, verified against the real binary behind a blackhole proxy that must have swallowed connections.",
+    "crates/tn-ckan-server/src/server.rs:1229-1233, 1261-1289: fetch requires a CKAN UUID and a portal this process fronts and never defaults to the national catalog, preventing wrong-document resolution.",
+    "crates/tn-ckan-server/src/server.rs:1531-1540 note_portal_text attaches the portal-sourced-text caveat unconditionally; the SEC-10 sanitising of unavailable_reason, ckan_version and field types is tested (1927-1945).",
+    "crates/tn-ckan-server/src/server.rs:2541-2552: citation URLs are percent-encoded so an identifier cannot add path, query or fragment.",
+    "crates/tn-ckan-server/src/profile.rs:205-270: every portal statistic is dated and DatastoreCoverage keeps its sample size; the 192/5157 correction (issue #62) is documented in the code.",
+    "crates/tn-ckan-server/src/server.rs:236-325: tools tied to a portal are removed from single-portal binaries, with a source-level test pinning the nine shortcuts (2113-2138)."
   ],
   "findings": [
     {
@@ -159,7 +165,136 @@
       "evidence": "`grep -rn \"does not front\\|refused by this deployment\\|is not a kind of document\" crates tests servers` -> only crates/tn-ckan-server/src/server.rs:709,1253,1283 and registry.rs (source, no test). server.rs:1886-1897: `let registry = Arc::new(PortalRegistry::connect(&[]).await); ... assert!(envelope.data.is_empty()); assert!(!envelope.is_provisional(), \"nothing configured, nothing missing\");`.",
       "suggested_fix": "Add offline tests using the existing `routing_portal`/`fake_portal` helpers: `search` with every portal down (expect a tool error), with one portal down (expect the miss to be reported), `get_resource_schema` with a 500 from `datastore_search`, `fetch` of a CSV resource and of a PDF resource, `fetch` with an id naming an unserved portal and a `cube` kind, and `list_portals` with `start_refusing(..., true)`. Rename or delete the misnamed test.",
       "already_tracked": null
+    },
+    {
+      "id": "U01-F12",
+      "kind": "correctness",
+      "title": "Deep `search` truncates to the first 10 datasets per portal and concatenates portals, with no total, offset or truncation signal",
+      "file": "crates/tn-ckan-server/src/server.rs",
+      "line_start": 1147,
+      "line_end": 1202,
+      "severity": "medium",
+      "description": "`search` builds `SearchArgs` with only `query`, so `catalog::search` uses the default window of 10 (crates/tn-ckan-server/src/catalog.rs:60,564). The hits of each portal are appended in portal order (server.rs:1177-1200), national catalog first. `SearchHits` has a single `results` array documented as 'most relevant first' (crates/tn-mcp-common/src/discovery.rs:77-79) and nothing carries `total_matched`, an offset, or a flag that more exist. The typed tool reports these; the deep door drops them. Ranking across portals is simply portal order, so sector-portal hits can never outrank the first ten national-catalog hits.",
+      "failure_scenario": "A deep-research client calls `search {\"query\":\"eau\"}` on tn-opendata-mcp. The national catalog has 128 matches (server.rs:38-39) but only ten come back, followed by up to ten per sector portal. The client has no offset argument and no signal of truncation, so it reports the ten as the matching datasets and never finds the other 118, and treats national-catalog hits as more relevant than agridata hits only because of portal order.",
+      "evidence": "server.rs:1131-1134 `catalog::SearchArgs { query: Some(query.to_owned()), ..Default::default() }`; catalog.rs:60 `const RESULTS: Window = Window::new(10, 50);`; server.rs:1202 `Ok(Json(tn_mcp_common::SearchHits { results }))`.",
+      "suggested_fix": "Request a larger window (for example 20 per portal), interleave hits by portal rank rather than concatenating, and expose truncation in the only free-text place the contract leaves (a final synthetic hit or the id/title of a 'more results' document), or add an optional `page` argument. Document the ordering in the tool description.",
+      "already_tracked": "TOOL-23 (docs/07-reference/AUDIT-2026-11-27.md:1955-1961) covers 'unranked' and duplicates for the deep search; concurrency was fixed (TOOL-09) but ranking, dedup and the missing truncation signal are still present."
+    },
+    {
+      "id": "U01-F13",
+      "kind": "doc-drift",
+      "title": "`title_ar` is documented and described as the Arabic title, but real portal records carry the French title there",
+      "file": "crates/tn-ckan-server/src/server.rs",
+      "line_start": 1636,
+      "line_end": 1647,
+      "severity": "low",
+      "description": "`DatasetDetail.title_ar` is documented as 'Arabic title' (server.rs:1637-1640) and the instructions say 'Dataset titles exist as both `title` and `title_ar`' (server.rs:40). Both recorded fixtures have `title_ar` identical to the French `title` (fixtures/ckan/data-gov-tn/package_search_rows1.json first result; package_show_harvested_2026-12-11.json). The value is passed through unchanged (server.rs:924), which is source-faithful, but nothing tells the model the field may not be Arabic, and `fetch_dataset` prints it as a second title line (server.rs:1308-1311), duplicating the French title.",
+      "failure_scenario": "`fetch` of the harvested museum dataset returns text starting 'Statistiques des revenus des visites  des musées en 2018\\nStatistiques des revenus des visites  des musées en 2018'. A model told that `title_ar` is Arabic concludes the dataset has an Arabic title, may offer it to an Arabic-speaking user as a translation, or skips an Arabic-only search because it believes the Arabic title was shown.",
+      "evidence": "python3 on fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json: title and title_ar both 'Statistiques des revenus des visites  des musées en 2018'; server.rs:1308-1311 pushes `arabic` after `title` unconditionally.",
+      "suggested_fix": "Skip the second line in fetch_dataset when title_ar equals title, and reword the field and instruction text to 'the portal's second-language title field, often a copy of the French title'.",
+      "already_tracked": null
     }
   ],
-  "debt": []
+  "debt": [
+    {
+      "id": "U01-D01",
+      "type": "code",
+      "title": "server.rs mixes tool handlers, deep-search/fetch adapter, report types and 1,000 lines of tests in one 2,797-line file",
+      "locations": [
+        "crates/tn-ckan-server/src/server.rs:280-1460",
+        "crates/tn-ckan-server/src/server.rs:1785-2797"
+      ],
+      "description": "The tool router, the `search`/`fetch` adapter with its renderers, PortalReport, argument structs and test helpers (a loopback HTTP server, clients) all live in server.rs. The `search`/`fetch` adapter has different failure rules from the typed tools and deserves its own module; several findings in this review (F01, F03, F05, F07, F12) sit there.",
+      "impact": 3,
+      "risk": 2,
+      "effort": 2,
+      "business_justification": "The deep-research door is the only path for a whole client family, yet its logic is hardest to find and test in isolation.",
+      "remediation": "Move search/fetch and `each_within` into `deep.rs`, move loopback fixtures into `tests/common`, and keep server.rs as the router and report types.",
+      "already_tracked": null
+    },
+    {
+      "id": "U01-D02",
+      "type": "documentation",
+      "title": "Hand-maintained statistics repeated in tool descriptions, instructions, profile and README",
+      "locations": [
+        "crates/tn-ckan-server/src/server.rs:29-34",
+        "crates/tn-ckan-server/src/server.rs:416-418",
+        "crates/tn-ckan-server/src/server.rs:808-809",
+        "crates/tn-ckan-server/src/profile.rs:222-226"
+      ],
+      "description": "'3.7%', '62%', '1,452 rows', '10,902 stops', '23 of 35 PDFs', '220/55 organisations' are typed into strings that a model reads as facts, beside a PortalProfile that holds the dated measurement. The profile comment records that a stale figure was repeated across fourteen documents (issue #62).",
+      "impact": 3,
+      "risk": 3,
+      "effort": 2,
+      "business_justification": "A stale number in a tool description reaches every client on every list call and reads as current.",
+      "remediation": "Format description strings from PortalProfile constants at build time or keep numbers only in list_portals; add a test that every number in descriptions is derived from a profile constant.",
+      "already_tracked": "issue #62 (stale coverage figure); pattern still present"
+    },
+    {
+      "id": "U01-D03",
+      "type": "test",
+      "title": "Failure paths of the deep search/fetch door and get_resource_schema are untested; source-text tests stand in for behaviour",
+      "locations": [
+        "crates/tn-ckan-server/src/server.rs:2113-2138",
+        "crates/tn-ckan-server/src/server.rs:1356-1411"
+      ],
+      "description": "See U01-F11. Additionally, `every_fixed_portal_is_asked_for_through_pinned` greps the file's own source with include_str! and a hard-coded count of nine, which breaks on any rename and passes on any behaviour change that keeps the strings.",
+      "impact": 3,
+      "risk": 3,
+      "effort": 2,
+      "business_justification": "The defects found in this unit (empty-success search, mislabelled schema failure) pass the 1,289 tests.",
+      "remediation": "Add table tests with a scripted registry for all-down, one-down, rate-limited and DataStore-500 cases; replace the string-counting test with a check of router_for output per portal.",
+      "already_tracked": null
+    },
+    {
+      "id": "U01-D04",
+      "type": "code",
+      "title": "Synchronous file I/O and a blocking std Mutex inside the async portal check callback",
+      "locations": [
+        "crates/tn-ckan-server/src/runtime.rs:166-202",
+        "crates/tn-ckan-server/src/registry.rs:489-491"
+      ],
+      "description": "`OnAvailable` is a sync `Fn`; the drift closure takes a std mutex and does Baseline::load/save (file reads and writes) on a tokio worker inside `check`. The file is small, so the cost is low, but a slow state directory (network home, full disk) blocks a worker thread for each portal on every recovery.",
+      "impact": 1,
+      "risk": 2,
+      "effort": 2,
+      "business_justification": "Keeps the async runtime free of blocking calls as portals are added.",
+      "remediation": "Run the callback through tokio::task::spawn_blocking, or make OnAvailable return a future.",
+      "already_tracked": null
+    },
+    {
+      "id": "U01-D05",
+      "type": "documentation",
+      "title": "Misplaced rustdoc and four copies of 'can fall back' prose across binaries",
+      "locations": [
+        "crates/tn-ckan-server/src/runtime.rs:143-166",
+        "servers/tn-datagovtn-mcp/src/main.rs:7-9",
+        "servers/tn-agridata-mcp/src/main.rs:6-9",
+        "servers/tn-openculture-mcp/src/main.rs:6-9",
+        "servers/tn-transport-mcp/src/main.rs:6-9"
+      ],
+      "description": "The doc block for capability_drift is concatenated onto watchers_for (runtime.rs:143-157) and capability_drift has no docs. The four single-portal binaries repeat the same unimplemented 'fall back between them' paragraph (see U01-F09).",
+      "impact": 2,
+      "risk": 1,
+      "effort": 1,
+      "business_justification": "Wrong docs on the entry points mislead operators and reviewers about behaviour.",
+      "remediation": "Split the doc blocks, and correct the binary docs to say the bundle suggests another portal in its error text.",
+      "already_tracked": null
+    },
+    {
+      "id": "U01-D06",
+      "type": "architecture",
+      "title": "PortalProfile keeps host, base_url and TLS profile as separate sources of truth",
+      "locations": [
+        "crates/tn-ckan-server/src/profile.rs:205-297"
+      ],
+      "description": "`host()` is a second set of literals beside `base_url`, and `tls()` looks the host up in tn-http. A new portal or a changed host has to be edited in three places; one test (base_urls_match_their_hosts_and_schemes) guards two of them.",
+      "impact": 2,
+      "risk": 2,
+      "effort": 2,
+      "business_justification": "Portal hosts have changed before; a mismatch silently applies the wrong TLS profile or allowlist.",
+      "remediation": "Derive host from base_url with a const-validated parse at construction, or store a single struct with a const constructor tested for all variants.",
+      "already_tracked": null
+    }
+  ]
 }

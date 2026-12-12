@@ -1,9 +1,16 @@
 {
  "unit": "U06",
  "complete": false,
- "summary": "IN PROGRESS — six findings verified by reproduction so far; debt list and remaining checks pending.",
+ "summary": "tn-tabular is carefully engineered for hostile input: every gate (size, zip expansion to a sink, style-table scan, sparse XLSX streaming, a model of lopdf/pdf-extract memory costs, recursion bounds, catch_unwind) is deliberate, commented with its measured origin, and covered by real tests. The remaining weaknesses are where the model stops: pdf-extract's output size and page-count cost, XLS shared-string amplification, and CPU inside the guard itself. The larger risk for the project's 'never return wrong data as correct' rule is in the data path: silent CSV delimiter/encoding/cell-cut assumptions, a hidden sheet chosen as the default sheet, swallowed sheet-open errors and clamped impossible dates, none of which raise a caveat.",
  "what_looks_good": [
-  "in progress"
+  "crates/tn-tabular/src/parse.rs:107-171 expands every zip entry to a counting sink under a running budget instead of trusting declared sizes; the test an_archive_that_lies_about_its_size_is_refused_like_one_that_does_not (tests/ingest.rs:309) pins it.",
+  "crates/tn-tabular/src/parse.rs:421-553 streams XLSX cells sparsely, caps area and text bytes and refuses SheetTooSparse/TextTooLarge, closing the 1.5 KB far-cell abort (seed in fuzz/seeds/tabular_xlsx).",
+  "crates/tn-tabular/src/pdf_guard.rs:1-95 documents what it models and, explicitly, what it does not bound; budgets are separate (decode vs parsed objects vs per-page) and every refusal has a readable sentence (pdf_guard.rs:140-176).",
+  "crates/tn-tabular/src/pdf.rs:198-206 wraps pdf-extract in catch_unwind and the scan runs before lopdf touches the bytes (pdf.rs:187-196); NoTextLayer is an error rather than an empty success (pdf.rs:211-219).",
+  "crates/tn-tabular/src/table.rs:122-155 carries truncated, dropped_columns, header_confidence and sheet_names as separate loss signals, and crates/tn-tabular/src/mcp.rs:110-153 turns each into a Caveat; text cells are sanitised by the caller via cell_to_json (mcp.rs:166-175).",
+  "crates/tn-tabular/src/parse.rs:748-773 decides UTF-8 vs Windows-1252 from evidence rather than from any-error, so one damaged byte does not mojibake a whole Arabic file (test a_single_bad_byte_does_not_mojibake_a_whole_arabic_file).",
+  "fuzz/src/lib.rs:25-39 distinguishes dependency panics (ignored) from panics in repository code (abort), and fuzz limits are scaled by 1/8 so the 512 MB rss limit is meaningful (fuzz/README.md:50-60).",
+  "crates/tn-tabular/tests/pdf_hostile.rs (~60 tests) builds each hostile PDF in memory from lopdf so every byte is visible in source; seeds in fuzz/seeds/pdf_text reproduce the earlier aborts."
  ],
  "findings": [
   {
@@ -89,7 +96,263 @@
    "evidence": "scratch/U06/gen_quad.py + probe: K=M=5,000 -> 0.26 s; 10,000 -> 1.18 s; 20,000 -> 6.69 s; 40,000 -> `elapsed=41.626637323s input_bytes=4151360`. Controls: K=1, M=40,000 -> 82 ms; K=40,000, M=1 -> 15 ms.",
    "suggested_fix": "Resolve each target once: memoise `resolve` in a HashMap<u32, Option<i64>> (or precompute the maximum integer per object number while building at_offset), which makes the pass linear. Add a pdf_hostile.rs test with a time bound, and charge candidate iterations to `work` so the documented cap is true.",
    "already_tracked": "Partly: CPU time in general is listed as unbounded (issue #70 'Still open', #68 item 13), but this loop is in the guard itself, which claims its own work is capped."
+  },
+  {
+   "id": "U06-F07",
+   "kind": "performance",
+   "title": "Page count makes PDF reading super-quadratic: a 1.2 MB, 8,000-page PDF takes 28 s, nearly the 30 s deadline, and ignores the requested window",
+   "file": "crates/tn-tabular/src/pdf.rs",
+   "line_start": 278,
+   "line_end": 297,
+   "severity": "medium",
+   "description": "read_pages calls pdf_extract::output_doc_page for every page from 1 until one fails, whatever window was asked for (the window is applied afterwards, pdf.rs:225-233). pdf-extract's output_doc_page calls doc.get_pages() on every call (pdf-extract 0.12.1 lib.rs:2394), which walks the whole page tree, so the loop costs O(pages^2) (measured worse than quadratic). pdf_guard::check_pages also walks every page. Nothing bounds the number of pages; max_input_bytes (64 MiB) allows hundreds of thousands of tiny pages.",
+   "failure_scenario": "A structurally valid 1.2 MB PDF with a flat /Kids of 8,000 pages, each one tiny text stream, is passed to read_pdf_resource with pages=10. All 8,000 pages are processed: 28.3 s of CPU. At about 8,500 pages the 30 s PARSE_DEADLINE fires; the blocking thread keeps running and keeps its parse slot (2 slots per server process, tn-mcp-common blocking.rs:47,130-134), so two such requests starve every spreadsheet and PDF parse for the rest of the run. Genuine large compilations (official gazettes) are legitimate inputs of this shape.",
+   "evidence": "scratch/U06/gen_pages.py N + `u06-probe pdf`: N=2000 (314,293 bytes) -> `OK total_pages=2000 ... elapsed=844ms VmHWM 11020 kB`; N=8000 (1,262,294 bytes) -> `OK total_pages=8000 pages=8000 truncated=false elapsed=28.326887471s VmHWM 32040 kB`. pdf-extract lib.rs:2394: `let pages = doc.get_pages();` inside output_doc_page.",
+   "suggested_fix": "Refuse (or window) documents above a page-count ceiling before reading: take doc.get_pages() once in read_pages, and call pdf-extract's per-page entry only for first_page..first_page+cap (still judging scan-ness on a bounded sample), or process pages through output_doc with a page filter. Add a page-count term to the pdf_guard work allowance.",
+   "already_tracked": "Partly: CPU time unbounded for the process is listed as open (issue #70 'Still open', #68 item 13; pdf_guard.rs:83-87). The page-count amplification and the ignored window are not mentioned."
+  },
+  {
+   "id": "U06-F08",
+   "kind": "correctness",
+   "title": "A hidden or very-hidden sheet is returned as the workbook's default sheet with no caveat",
+   "file": "crates/tn-tabular/src/parse.rs",
+   "line_start": 437,
+   "line_end": 440,
+   "severity": "medium",
+   "description": "With no sheet named, the first sheet in workbook order that has rows is read. Sheet visibility is never consulted, although calamine exposes it (sheets_metadata, calamine lib.rs:498; SheetVisible lib.rs:404). Ministry workbooks routinely keep calculation, draft or lookup sheets hidden. The mcp::other_sheets caveat (mcp.rs:185-203) lists the other sheets but calls the one read 'the first with rows' and does not say it is hidden.",
+   "failure_scenario": "A workbook whose first sheet 'Calc' is state=\"hidden\" and whose published table is 'Public': read_tabular_resource without `sheet` returns Calc's cells, header_confidence High, needs_caveat false for the table itself; the model reports internal working data as the dataset.",
+   "evidence": "scratch/U06/gen_xlsx.py hidden_first.xlsx: `u06-probe xlsx in/hidden_first.xlsx` -> `OK rows=1 cols=1 truncated=false ... header=High sheet=Some(\"Hidden\") sheets=[\"Hidden\", \"Public\"] needs_caveat=false / col \"secret\" Float`.",
+   "suggested_fix": "Skip non-visible sheets when choosing the default (still list them), or at least set a caveat when the sheet read is hidden; expose visibility in TabularTable.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-F09",
+   "kind": "correctness",
+   "title": "A sheet that fails to open is skipped silently: the next sheet is presented as 'the first with rows', and a named sheet is reported as empty",
+   "file": "crates/tn-tabular/src/parse.rs",
+   "line_start": 354,
+   "line_end": 357,
+   "severity": "low",
+   "description": "Both workbook readers do `let Ok(..) = workbook.worksheet_range(&name) else { continue }` / `worksheet_cells_reader(&name) else { continue }` (parse.rs:355-357, 438-440). The open error is discarded. Errors raised while reading cells propagate (so the behaviour is inconsistent), but a missing or unreadable worksheet part is treated as 'no rows'.",
+   "failure_scenario": "An XLSX whose first sheet's part is absent from the zip (workbook.xml still lists it): without `sheet`, the second sheet is returned with header High and needs_caveat false, and the other-sheets caveat says 'this is `S2`, the first with rows'. With sheet=S1 the error says 'sheet `S1` holds no rows', blaming the data rather than the corrupt file.",
+   "evidence": "scratch/U06/in/missing_first.xlsx: `u06-probe xlsx ... ` -> `OK rows=1 ... sheet=Some(\"S2\")`; with sheet S1 -> `ERR could not read XLSX input: sheet `S1` holds no rows`.",
+   "suggested_fix": "Keep the open error: return Malformed with it for a named sheet, and for the default read record the skipped sheet so a caveat can say it could not be read.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-F10",
+   "kind": "correctness",
+   "title": "Impossible Excel date serials are rendered as plausible clamped dates (9999-12-31, 1899-12-31)",
+   "file": "crates/tn-tabular/src/parse.rs",
+   "line_start": 618,
+   "line_end": 646,
+   "severity": "medium",
+   "description": "render_excel_datetime defers to calamine's to_ymd_hms_milli, which is documented as valid only up to 9999-12-31 and silently clamps outside. A numeric cell carrying a date number format whose value is not a real serial (a typed 20230315, a 1e15, a negative) becomes a well-formed ISO string indistinguishable from a real date, and the column is typed Text. The original number is lost.",
+   "failure_scenario": "A ministry sheet where a clerk typed 20230315 into a date-formatted cell: the tool returns '9999-12-31' for it; a negative value returns '1899-12-31'. A model answering 'when was this collected' states a fabricated date.",
+   "evidence": "scratch/U06/gen_xlsx.py date_huge.xlsx (style numFmtId 14): cells 1e15, -5, 45000.99999999 -> rows `Text(\"9999-12-31\")`, `Text(\"1899-12-31\")`, `Text(\"2023-03-15T23:59:59.999\")`.",
+   "suggested_fix": "Validate the serial before rendering (finite, within calamine's supported range, 1900 and 1904 bounds); outside it emit the raw number as a Float or a '#DATE?:<value>' text, and count the cells so a caveat can be raised.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-F11",
+   "kind": "doc-drift",
+   "title": "Model-facing error and crate docs say PDFs cannot be read by this server, but read_pdf_resource reads them",
+   "file": "crates/tn-tabular/src/mcp.rs",
+   "line_start": 63,
+   "line_end": 67,
+   "severity": "low",
+   "description": "The suggestion attached to TabularError::UnsupportedFormat tells the model 'PDF and GeoJSON resources cannot be parsed by this server'. The same crate exports PDF extraction (lib.rs:83-87) and README.md:849 documents read_pdf_resource. lib.rs:16 ('Nothing else - notably not PDF'), format.rs:43-45 and error.rs:11-12 repeat the claim. The message is what the model reads when read_tabular_resource is pointed at a PDF.",
+   "failure_scenario": "A model calls read_tabular_resource on a PDF resource; the failure tells it the server cannot parse PDFs and to look for another resource, so it never tries read_pdf_resource and reports the content as unreachable.",
+   "evidence": "mcp.rs:63-67: \"PDF and GeoJSON resources cannot be parsed by this server.\"; lib.rs:83-87 re-exports extract_pdf_pages; README.md:849 lists `read_pdf_resource`.",
+   "suggested_fix": "Special-case a PDF hint in the suggestion: 'use read_pdf_resource for PDFs'; update the three doc comments to say the tabular allowlist excludes PDF but PDF has its own entry point.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-F12",
+   "kind": "test-gap",
+   "title": "TSV, XLSM, a workbook with hidden/unreadable sheets and any non-UTF-8-non-1252 CSV have no test or fuzz coverage",
+   "file": "crates/tn-tabular/src/format.rs",
+   "line_start": 55,
+   "line_end": 62,
+   "severity": "low",
+   "description": "grep for Tsv/tsv in crates/tn-tabular/tests finds nothing; the fuzz targets run only Csv, Xls and Xlsx (fuzz/fuzz_targets/*.rs) with a single default sheet and never call parse_sheet with a name or extract_pdf_pages with first_page != 1. TSV is advertised in the allowlist, error text and README. The tests in sheets.rs cover sheet choice but not visibility or open failures.",
+   "failure_scenario": "A regression in the tab delimiter (format.rs:76-82) or in TSV handling of quotes would ship green; the CSV default delimiter bug (U06-F03) shows the delimiter path is where the data-correctness risk sits.",
+   "evidence": "`grep -rn 'Tsv\\|tsv' crates/tn-tabular/tests` -> no output; fuzz targets: tabular_csv.rs uses TabularFormat::Csv only.",
+   "suggested_fix": "Add a TSV ingest test with quoted tabs and Arabic text, a tabular_tsv fuzz target, a parse_sheet fuzz variant, and tests for hidden and unopenable sheets.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-F13",
+   "kind": "correctness",
+   "title": "Integer-valued XLSX numbers are returned as Float, so years and counts serialise as 2011.0 and the column is typed float",
+   "file": "crates/tn-tabular/src/parse.rs",
+   "line_start": 565,
+   "line_end": 571,
+   "severity": "low",
+   "description": "convert_ref maps DataRef::Float(f) to Cell::Float(f) with no check for whole numbers. Excel stores every number as a double and calamine hands back Float, so a column of years (ANGED: 'Année de la première collecte/production des données') is typed Float and cell_to_json emits 2011.0 (serde_json prints floats with a point). CSV and XLSX therefore disagree for the same data (CSV text '2011' -> integer).",
+   "failure_scenario": "The ANGED inventory's year columns come back as 2011.0 / 2023.0 with inferred_type 'float'; a downstream caller treating the type as truth formats years with decimals or refuses to use them as integer keys.",
+   "evidence": "`u06-probe xlsx fixtures/xlsx/inventaire_ANGED.xlsx` -> `col \"Année de la première collecte/production des données \" Float`; cell_to_json (mcp.rs:166-175) uses Number::from_f64.",
+   "suggested_fix": "Convert whole, safely representable doubles (|f| < 2^53, fract == 0) to Cell::Integer in convert_ref/convert_cell, unless the cell carries a decimal number format.",
+   "already_tracked": null
   }
  ],
- "debt": []
+ "debt": [
+  {
+   "id": "U06-D01",
+   "type": "architecture",
+   "title": "pdf_guard is a hand-maintained model of two third-party libraries' memory behaviour",
+   "locations": [
+    "crates/tn-tabular/src/pdf_guard.rs:1-95",
+    "crates/tn-tabular/src/pdf_guard.rs:653-677",
+    "Cargo.toml:97-103"
+   ],
+   "description": "2,866 lines mirror lopdf 0.42 and pdf-extract 0.12.1 internals (tokenizer rules, per-value byte costs, filter fallbacks, ASCII85 overflow behaviour). Correctness depends on constants measured on one date and on library versions staying fixed; it already missed pdf-extract's output size (U06-F01) and time. A lopdf/pdf-extract bump silently invalidates it, and no test pins the library versions against the model.",
+   "impact": 4,
+   "risk": 4,
+   "effort": 5,
+   "business_justification": "This is the only barrier between a hostile 1 MB portal file and an aborted server process; its maintenance cost grows with every dependency update, and the owner decision (#68) on running the parser in a child process would retire it.",
+   "remediation": "Decide #68: run PDF parsing in a child process under an address-space and CPU limit and shrink the guard to a cheap pre-filter; until then add a test that fails when lopdf or pdf-extract versions change so the constants are re-measured.",
+   "already_tracked": "#68 (owner decision, child process) and #70 are the tracked parts; the version-pinning test is not tracked."
+  },
+  {
+   "id": "U06-D02",
+   "type": "code",
+   "title": "pdf_guard.rs is the workspace's largest file (2,866 lines) holding six separable concerns",
+   "locations": [
+    "crates/tn-tabular/src/pdf_guard.rs:179-576",
+    "crates/tn-tabular/src/pdf_guard.rs:578-1040",
+    "crates/tn-tabular/src/pdf_guard.rs:1041-1653",
+    "crates/tn-tabular/src/pdf_guard.rs:1655-2606"
+   ],
+   "description": "Budget meters, stream decoders, a PDF tokenizer, the raw cross-reference scan, the loaded-document page walk and font-program checks live in one module with shared private types. Unit tests (pdf_guard.rs:2608-2866) cover only the tokenizer, decoders and font checks; scan_raw and check_pages are tested only through tests/pdf_hostile.rs.",
+   "impact": 3,
+   "risk": 2,
+   "effort": 3,
+   "business_justification": "Reviewing or changing a limit means loading all of it; the finding in U06-F06 sat unnoticed in the middle of the file.",
+   "remediation": "Split into pdf_guard/{meter,decode,tokenizer,rawscan,pages,fonts}.rs with no behaviour change; give scan_raw and check_pages unit tests next to their code.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-D03",
+   "type": "code",
+   "title": "Two parallel code paths for sheet reading (XLS dense via worksheet_range, XLSX sparse stream) with different cap semantics",
+   "locations": [
+    "crates/tn-tabular/src/parse.rs:337-383",
+    "crates/tn-tabular/src/parse.rs:421-553",
+    "crates/tn-tabular/src/parse.rs:365-369",
+    "crates/tn-tabular/src/parse.rs:466-469"
+   ],
+   "description": "Column caps are absolute in XLSX (column index >= max_columns from column A) but relative to the range's first column in XLS and CSV; text budgets exist only for XLSX; row budget counts row positions (including blank interior rows) in XLSX but rows kept in XLS/CSV. A sheet whose data lies only past column 512 reads as empty in XLSX and the next sheet is returned.",
+   "impact": 3,
+   "risk": 3,
+   "effort": 3,
+   "business_justification": "The same workbook can yield different truncation and caveat behaviour by extension; each caveat is a place the 'never present a partial table as complete' rule can leak.",
+   "remediation": "Converge on one sparse intermediate for XLS and XLSX (or drop XLS per #68) and one definition of the row/column budget; add a property test comparing the two readers on equivalent workbooks.",
+   "already_tracked": "#68 (keeping XLS) relates; the semantic differences are not tracked."
+  },
+  {
+   "id": "U06-D04",
+   "type": "code",
+   "title": "TabularTable::needs_caveat ignores dropped_columns and is documented as the one flag callers must check",
+   "locations": [
+    "crates/tn-tabular/src/table.rs:206-213",
+    "crates/tn-tabular/src/lib.rs:31-32",
+    "crates/tn-tabular/src/mcp.rs:124-132"
+   ],
+   "description": "needs_caveat returns truncated || header != High; a table that lost columns reports false. The production callers use mcp::caveats (which handles dropped_columns), and no caller outside tests uses needs_caveat, but the crate-level documentation and example (lib.rs:31-32, 47-49) present it as the check.",
+   "impact": 2,
+   "risk": 3,
+   "effort": 1,
+   "business_justification": "A future caller following the documented example would drop the column-loss warning that this crate added specifically because it vanished once before.",
+   "remediation": "Include dropped_columns in needs_caveat, and add a test next to a_truncated_or_uncertain_table_demands_a_caveat.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-D05",
+   "type": "code",
+   "title": "Column typing and header heuristics misread common French/Tunisian table shapes",
+   "locations": [
+    "crates/tn-tabular/src/table.rs:43-50",
+    "crates/tn-tabular/src/table.rs:249-255",
+    "crates/tn-tabular/src/parse.rs:880-885"
+   ],
+   "description": "(a) A header of years (Gouvernorat,2018,2019,2020) is treated as data: header_confidence None, columns column_1.. and the real labels returned as a row (caveat is honest, usability poor). (b) '1,056' (English thousands) is typed Float and as_f64 returns 1.056; '1 056' with a space or NBSP is Text. (c) Rust's f64 parser accepts 'nan', 'inf', 'infinity' and '1e5' as numbers. Probes: scratch/U06/in/years_header.csv, thousands.csv.",
+   "impact": 3,
+   "risk": 2,
+   "effort": 2,
+   "business_justification": "INS-style year-column tables are the common case for statistics; they arrive with no usable column names.",
+   "remediation": "Treat an all-integer-year header of 4-digit values 1900-2100 beside a text first column as a header; reject non-finite and exponent forms in as_f64/infer; treat ',' as thousands when groups of three digits follow.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-D06",
+   "type": "architecture",
+   "title": "PDF path caches nothing and re-downloads and re-parses on every call, reading all pages for any window",
+   "locations": [
+    "crates/tn-ckan-server/src/rows.rs:744-760",
+    "crates/tn-tabular/src/pdf.rs:208-233"
+   ],
+   "description": "read_pdf downloads the file and runs the full guard plus all-page extraction on each request ('caches nothing', rows.rs comment near 790); paging through a 60-page report with pages=10 repeats the whole cost six times and holds a parse slot each time. The tabular path caches parsed tables (rows.rs:431-470).",
+   "impact": 3,
+   "risk": 3,
+   "effort": 3,
+   "business_justification": "Parse slots are scarce (2 per server) and the 30 s deadline is shared; repeated full parses of large reports make paging slow and contend with other callers.",
+   "remediation": "Cache the extracted per-page text (bounded by the byte-weighted cache already used for tables) keyed by resource id, and serve windows from it.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-D07",
+   "type": "code",
+   "title": "Double decompression and several full copies per workbook",
+   "locations": [
+    "crates/tn-tabular/src/parse.rs:107-171",
+    "crates/tn-tabular/src/parse.rs:261",
+    "crates/tn-tabular/src/parse.rs:789-790",
+    "crates/tn-tabular/src/parse.rs:845-846"
+   ],
+   "description": "An XLSX is inflated once by check_archive_safety and again by calamine (acknowledged, parse.rs:100-106); the input is copied (data.to_vec()), the header row cloned, and infer_column_type clones every cell of every column. Bounded by the caps, but a 64 MiB input at the limits costs several times its size in transient memory and CPU.",
+   "impact": 2,
+   "risk": 2,
+   "effort": 2,
+   "business_justification": "Parse slots and the 30 s deadline are the scarce resources; wasted copies lower the size of file that fits.",
+   "remediation": "Pass a borrowed cursor to calamine, infer types by borrowing cells, and have the archive check feed calamine from the same decompressed sink if the zip API allows.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-D08",
+   "type": "test",
+   "title": "No end-to-end test with a real portal PDF or Arabic PDF in visual order; fixtures hold one XLSX, one CSV and one XLS",
+   "locations": [
+    "fixtures/xlsx/inventaire_ANGED.xlsx",
+    "fixtures/csv/agridata_sample.csv",
+    "crates/tn-tabular/tests/pdf.rs:20-44",
+    "crates/tn-tabular/tests/common/mod.rs:1-12"
+   ],
+   "description": "All PDFs are synthesised with lopdf (tests/common/mod.rs:1-6 says so on purpose), so the Arabic assertion at pdf.rs:36-43 compares letters with whitespace stripped against a ToUnicode map the test itself wrote. Real Arabic PDFs frequently store text in visual order and the pdf-extract output order is untested. There is no Windows-1256, semicolon-delimited, TSV or multi-sheet portal fixture, and the one CSV fixture holds no Arabic (its nom_ar column is English).",
+   "impact": 3,
+   "risk": 3,
+   "effort": 2,
+   "business_justification": "Tunisian data is half Arabic; the failures in U06-F03/F05 would have been caught by two small recorded fixtures.",
+   "remediation": "Record one real Arabic text PDF, one CP1256 CSV, one semicolon CSV and one multi-sheet XLSX (with redistribution rights checked) and assert on their content; fuzz-seed them.",
+   "already_tracked": null
+  },
+  {
+   "id": "U06-D09",
+   "type": "documentation",
+   "title": "Crate-level and error documentation still describe the crate as 'XLSX/XLS/CSV only, not PDF'",
+   "locations": [
+    "crates/tn-tabular/src/lib.rs:16",
+    "crates/tn-tabular/Cargo.toml:3",
+    "crates/tn-tabular/src/error.rs:11-12",
+    "crates/tn-tabular/src/format.rs:43-45"
+   ],
+   "description": "The crate also hosts the PDF reader and its 2,866-line guard, yet the description, the lib.rs module list and the module docs present a spreadsheet crate; the guard's existence is invisible from the crate root documentation.",
+   "impact": 2,
+   "risk": 2,
+   "effort": 1,
+   "business_justification": "A reviewer of docs.rs output would not find the PDF reader or its limits.",
+   "remediation": "Add a PDF section to the crate docs, link pdf_guard's limits, and reword the 'notably not PDF' sentences.",
+   "already_tracked": null
+  }
+ ]
 }

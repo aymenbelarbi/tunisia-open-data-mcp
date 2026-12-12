@@ -1,0 +1,13 @@
+# Digest of the verified review findings and debt items (working file, not published)
+
+## Findings
+
+- U01-F01 [high, correctness, UNVERIFIED] crates/tn-ckan-server/src/server.rs:1161 — Deep-research `search` returns an empty, successful result when every portal failed (already tracked: TOOL-09 (AUDIT-2026-11-27.md:552-559) asked for a PartialCoverage caveat naming a portal that timed out; concurrency and the budget were delivered, the caveat was not, and the all-portals-failed case is not mentioned there. Still present.)
+- U01-F03 [high, correctness, UNVERIFIED] crates/tn-ckan-server/src/server.rs:1161 — A healthy portal is declared 'stopped answering' when `search` calls queue behind this process's own rate limiter
+- U01-F04 [medium, correctness, UNVERIFIED] crates/tn-ckan-server/src/server.rs:1000 — `get_resource_schema` reports a failed `datastore_search` as 'this resource exposes no column schema'
+- U01-F05 [medium, correctness, UNVERIFIED] crates/tn-ckan-server/src/server.rs:1321 — `fetch` advertises resource ids it then refuses: PDF and other non-tabular resources are listed as fetchable (already tracked: Related to TOOL-03 (AUDIT-2026-11-27.md:942-949), which fixed the same stale 'PDFs cannot be read' claim in catalog.rs's access hint; this site (fetch routing and the tn-tabular suggestion) was not listed there and is still present.)
+- U01-F06 [low, doc-drift, UNVERIFIED] crates/tn-ckan-server/src/server.rs:57 — A portal refused by TN_REFUSE_PLAINTEXT is reported with fields whose documented meaning is 'will be re-checked' and 'first check still running'
+- U01-F02 [low, correctness, UNVERIFIED] crates/tn-ckan-server/src/server.rs:893 — Arguments are validated after the portal lookup, so a malformed id waits ten seconds and is reported as a portal outage
+
+## Debt items
+

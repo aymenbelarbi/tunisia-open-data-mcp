@@ -8,6 +8,9 @@ export const meta = {
 }
 
 const A = '/tmp/claude-0/s/915362962993/scratchpad/audit'
+const OPT = (args && args.model) ? { model: args.model } : {}
+const VOPT = (args && args.verifyModel) ? { model: args.verifyModel } : {}
+const NOVERIFY = !!(args && args.noVerify)
 const q = (a, b) => { const out = []; for (let i = a; i <= b; i++) out.push('Q' + String(i).padStart(3, '0')); return out }
 
 const CHUNKS = [
@@ -147,9 +150,9 @@ const results = await pipeline(
   chunks,
   c => skipAnswer.includes(c.id)
     ? { summary: 'answers already complete', complete: true }
-    : agent(answerPrompt(c), { label: `answer:${c.id}`, phase: 'Answer', schema: DONE }),
-  (prev, c) => (prev && prev.complete)
-    ? agent(verifyPrompt(c), { label: `verify:${c.id}`, phase: 'Verify', schema: DONE }).then(v => ({ answer: prev, verify: v }))
+    : agent(answerPrompt(c), { label: `answer:${c.id}`, phase: 'Answer', schema: DONE, ...OPT }),
+  (prev, c) => (prev && prev.complete && !NOVERIFY)
+    ? agent(verifyPrompt(c), { label: `verify:${c.id}`, phase: 'Verify', schema: DONE, ...VOPT }).then(v => ({ answer: prev, verify: v }))
     : { answer: prev, verify: null },
 )
 return results.map((r, i) => ({ chunk: chunks[i].id, result: r }))

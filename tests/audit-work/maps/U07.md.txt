@@ -1,0 +1,4 @@
+# U07 map (in progress)
+
+## 1. Purpose and ownership
+Notes so far: crate tn-html-crawl (Cargo.toml) holds crawlers + two MCP servers (InterieurMcpServer, EnvironnementMcpServer) per crates/tn-html-crawl/src/lib.rs:12-24; binaries servers/tn-interieur-mcp/src/main.rs, servers/tn-environnement-mcp/src/main.rs only build the server and call tn_mcp_remote::run.

@@ -1,6 +1,6 @@
 # R2 — Tunisian legal and regulatory framework for open data, personal data and reuse
 
-Status: IN PROGRESS (skeleton written first for interruption safety; sections fill in as each sub-topic is finished).
+Status: COMPLETE (see end marker).
 
 - Audit: `aymenbelarbi/tn-gov-data-mcp`, audit commit `ce34489844a60e6f81ae974727da98f8d1a5994b`
 - Retrieval date for every external source in this note: 2026-12-11
@@ -319,10 +319,62 @@ Why B.7 may matter (INTERPRETATION — requires qualified legal review):
 - Documents, reports, maps and PDFs published on the portals (as opposed to bare facts) may be protected works. The national licence says the producer warrants there are no third-party IP rights (B.5, Art. 2), which matters only where that licence actually applies.
 - A site footer such as "Tous droits réservés" (Part A, row A16) is a rights assertion by the publisher; its effect on factual tables in files linked from that page requires qualified legal review.
 
-## Work log
+### B.8 Council of Europe Convention 108 / 108+ and any reform of Loi 2004-63
 
-- [x] Part A — repository evidence (saved)
-- [ ] Part B — external instruments
-- [ ] Part C — mapping to the audit questions
-- [ ] Questions requiring qualified legal review
-- [ ] Limitations
+| Item | Content | Label |
+|---|---|---|
+| Convention 108 and Protocol 181 | The 2021 decree (B.4) cites, in its visas, Convention 108 and Additional Protocol 181 as approved by organic law n° 42 of 2017 (30 May 2017) and ratified by presidential decree n° 75 of 2017 (30 May 2017). | SOURCE-VERIFIED (visas of the decree, read in Arabic; see B.4) |
+| Entry into force / "51st Party" | A web-search summary (WebSearch tool, 2026-12-11) of Council of Europe pages said the Convention and Protocol entered into force for Tunisia on 1 November 2017. The underlying coe.int pages returned HTTP 403 to the fetch tool and were not read. | UNVERIFIED (search summary only; source page blocked) |
+| Convention 108+ (CETS 223) | The same search summary said Tunisia signed the amending Protocol in May 2019 (CoE news item "Tunisia, 30th country to sign Convention 108+", `https://coe.int/en/web/data-protection/-/tunisia-30th-country-to-sign-convention-108-`). One secondary source (DataGuidance) said ratified, another said not yet; the CoE material points to signature only. Ratification status in 2026 was not established. | UNVERIFIED (conflicting secondary sources; CoE treaty office page returned HTTP 403) |
+| Reform bill replacing Loi 2004-63 | No source describing a current bill or its status was found or read. | UNVERIFIED (nothing found) |
+| INPDP website | `https://www.inpdp.tn/` failed from this container (proxy CONNECT 502); a web.archive.org copy returned HTTP 403. INPDP decisions, guidance and forms were therefore not read. A CoE page about the INPDP exists (`https://www.coe.int/web/tunis/inpdp`, from search results, not opened). | UNVERIFIED (unreachable) |
+
+INTERPRETATION: whether the 2004 law is still the operative text, whether it has been amended, and what the Convention 108 membership adds for processing and transfers, requires qualified legal review. Part B.1 reads the 2004 text as copied in the DCAF database; consolidation with any later amendment is not established.
+
+---
+
+## Part C — Mapping to audit questions (INTERPRETATION unless a label says otherwise)
+
+The audit brief's question text was not re-read for this note; the topics below follow the task statement. Each row says what evidence in Parts A and B bears on the topic. None is a legal conclusion; all require qualified legal review.
+
+| Topic (question ids as given in the task) | Repo evidence (Part A) | External evidence (Part B) | Gap |
+|---|---|---|---|
+| Is a licence surfaced with data? Attribution (Q057, Q249) | Only `get_dataset_metadata` returns a free-text licence; envelope has no licence/attribution field (A8, A9); Interior, Environment, INS tools show none (A10); README says "Licence Ouverte" (A3) which fixtures contradict (A11-A16) | National licence Art. 4 requires producer, source and date of last update (B.5); INS terms Art. 4 same (B.6bis); Interior footer is CC BY 3.0 (A15) | No in-repo mapping from licence to obligation; the update date is not carried on row-returning outputs |
+| Commercial redistribution / paid MCP capabilities (Q058) | No commercial offering exists (A6) | National licence and INS terms permit commercial reuse and redistribution under conditions (B.5 Arts. 3-4, B.6bis); decree Art. 11 (B.4); Loi 99-32 Art. 11 mentions a possible paid user contribution set by decree (B.6) | Which licence governs each dataset; copyright in documents/databases (B.7); whether an intermediary is a "réutilisateur" |
+| Public accessibility versus permission to reuse (Q059) | Servers read any public dataset or file on allowlisted portals (A.4 intro) | Decree Art. 3 and the licence define "open" data as free of private-life, personal-data and IP restrictions (B.4, B.5); Loi 2004-63 states no general exemption for publicly available data apart from Art. 14 (B.1) | Status of non-portal pages such as the Environment ministry page (A16) |
+| Personal data in public datasets (Q147-Q150, Q247, Q248) | Columns that can hold names and contacts exist (A18-A21, A23); no classification, masking or filter (A.4 summary); caches may store rows (A29) | Producer duty to mask personal data (decree Art. 10, licence Art. 5); Loi 2004-63 Arts. 4, 6, 7, 12, 27, 44, 47 (B.1) | Who is controller; whether names of office-holders count as "vie publique" (Art. 4); downstream duty when a producer failed to mask |
+| Cross-border transfer to AI clients (Q151-Q152) | Servers relay rows to MCP clients; remote mode exists; no statement on transfer (A1, A.5) | Loi 2004-63 Arts. 50-52 require INPDP authorisation for transfer abroad "dans tous les cas" (B.1); decree 2007-3004 Art. 11 (B.1bis) | Applicability to open datasets; INPDP guidance unread (B.8) |
+| Retention and logging (Q153) | Disk cache and logs described without personal-data retention rules (A29, A30) | Loi 2004-63 Art. 45 retention and destruction; Art. 31 information duty (B.1) | Whether caching public rows is "processing" by the operator |
+| Statistical confidentiality / re-identification (Q150, Q250) | INS client returns aggregate series only (A28) | Loi 99-32 Art. 5 binds producers; Art. 13 (B.6) | Small-cell risk for downstream users; any decree under Art. 11 |
+| Licence compatibility when combining sources (Q249) | Mixed licences across sources (A11-A16) | National licence Art. 7 compatibility claim with CC-BY (B.5); INS terms name CC-BY 2.0 (B.6bis); Interior uses CC BY 3.0 (A15) | Combined-notice rules; "other-open"/"other-at" placeholders have no text |
+
+---
+
+## Questions requiring qualified legal review
+
+All of the following need a lawyer qualified in Tunisian law (and, where noted, in the law of the operator's and users' countries). This note answers none of them.
+
+1. Is retrieving, caching, combining and relaying rows that identify natural persons from a public portal "processing" under Loi organique 2004-63 Art. 6, and who is the "responsable du traitement": the publisher, the operator of a hosted server, the end user, or several?
+2. Does publication on a government open-data portal take names of office-holders, subsidy recipients and similar persons out of the definition of personal data through the "vie publique" wording of Art. 4, or does Art. 27 consent or Art. 44 (collection from third parties) still apply?
+3. Does relaying such rows to an MCP client or model provider outside Tunisia fall under the transfer rules (Arts. 50-52, decree 2007-3004 Art. 11), and is INPDP authorisation needed?
+4. Do the declaration and authorisation regimes (Arts. 7, 8; decree 2007-3004) apply to an operator of this product, and do Art. 22 (nationality, residence, clean record) and the personal criminal liability provisions (Arts. 86-101) affect who may operate a hosted or commercial service?
+5. What must a reuser do when a dataset published under decree Art. 10 / licence Art. 5 nevertheless contains unmasked personal data? Is there a duty to filter, to notify, or to stop?
+6. Is Loi 2004-63 still the operative text, has it been amended, is there a reform bill, and what is the current status of Convention 108+ (CETS 223) for Tunisia (B.8)?
+7. Which licence governs each dataset the servers expose (national licence, CC BY 3.0, "other-open"/"other-at" placeholders, "Tous droits réservés", INS terms), and is a dataset published under a generic placeholder reusable commercially?
+8. Is an intermediary software operator a "réutilisateur" under the national licence Art. 1, and what attribution output (producer, source, date of last update, no implied endorsement) satisfies Art. 4 for tool outputs that return rows?
+9. May data under the national licence be combined with data under CC BY 3.0, CC-BY 2.0 or all-rights-reserved terms, and under what combined notice? Is the licence's own compatibility claim (Art. 7) reliable?
+10. Does Tunisian law give any right in databases beyond Loi 94-36 Art. 6 (originality of selection or arrangement), and does extracting rows from a portal engage it? Who holds rights where works are made by public agents (Art. 4)?
+11. Does Loi 99-32 Art. 13 oblige a private body that exploits INS-derived information to inform the Conseil National de la Statistique, and has a decree under Art. 11 set fees that affect redistribution of INS data? Which terms govern data from `dataportal.ins.tn` itself?
+12. Does the 2021 decree reach every source read (Art. 2 scope), including ministry pages that are not open-data portals (the Environment ministry page, the Interior HTML pages)?
+13. Is the README statement that data is under "Licence Ouverte / Open Licence" (README.md:1337-1343) accurate, and what disclaimer, if any, should accompany the software?
+
+## Limitations of this research
+
+- The JORT was not reached (iort.gov.tn returned a 159-byte page, pist.tn did not answer). No text was read in the official gazette. Copies came from the DCAF database, ins.tn, WIPO Lex, and data.gov.tn. Consolidation of those copies with later amendments is not established.
+- The 2004 law copy is an OCR scan. The 2021 decree was read only in Arabic and the article summaries are the researcher's translation; no French copy was found.
+- The text of Décret-loi 2011-41 and Décret 2007-3003 was not read. The INS data portal's own terms, the INPDP and the INAI decisions and guidance were not read. inpdp.tn failed, the web.archive.org copy returned 403, and inai.tn answered but was only checked for reachability.
+- Convention 108/108+ status rests on a search summary and the 2021 decree's visas; coe.int pages returned 403. No reform bill was found.
+- Portal contents: catalog.data.gov.tn, dataportal.ins.tn and the Interior portal could not be queried from this container, so Part A relies on recorded fixtures. Those show what portals returned at recording time, not current content. Whether the 210 Interior datasets contain person-level rows is not established.
+- Model knowledge is used only where labelled. No legal conclusions are drawn. The brief's exact question wording for Q057-Q059 and others was not re-read; Part C follows the task statement.
+
+<!-- RESEARCH-COMPLETE -->

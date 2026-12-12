@@ -5,6 +5,9 @@ export const meta = {
 }
 
 const A = '/tmp/claude-0/s/915362962993/scratchpad/audit'
+const OPT = (args && args.model) ? { model: args.model } : {}
+const VOPT = (args && args.verifyModel) ? { model: args.verifyModel } : {}
+const NOVERIFY = !!(args && args.noVerify)
 const DONE = {
   type: 'object',
   properties: {
@@ -65,5 +68,5 @@ ${r.brief}
 
 The note must be self-contained, structured with headings and tables, and every claim labelled as one of: REPO-VERIFIED (with path:line), SOURCE-VERIFIED (with URL + retrieval date + section), UNVERIFIED (say why), or INTERPRETATION. Finish with "Limitations of this research" (what could not be reached or established), then the line <!-- RESEARCH-COMPLETE -->. Return the structured result (complete = true only when that marker is written).`
 
-const results = await parallel(wanted.map(r => () => agent(researchPrompt(r), { label: `research:${r.id}`, phase: 'Research', schema: DONE })))
+const results = await parallel(wanted.map(r => () => agent(researchPrompt(r), { label: `research:${r.id}`, phase: 'Research', schema: DONE, ...OPT })))
 return results.map((r, i) => ({ id: wanted[i].id, result: r }))

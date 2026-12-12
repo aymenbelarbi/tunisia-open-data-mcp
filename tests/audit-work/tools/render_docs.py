@@ -176,6 +176,11 @@ def resolve(text, here, adr=False):
             if not d: problem(f'{here}: unknown or refuted debt item {t}'); return f'(debt item {t[3:]})'
             return f'[TD-{d["n"]:03d}]({to_audit}tech-debt-register.md#td-{d["n"]:03d})'
         if re.fullmatch(r'#\d+', t): return f'[{t}]({GH}/issues/{t[1:]})'
+        if t.startswith('ISSUES-FOR:'):
+            ref = t[len('ISSUES-FOR:'):]
+            ks = list(ADR_TO_ISSUE.get(ref, [])) + list(RISK_TO_ISSUE.get(ref, []))
+            if not ks: problem(f'{here}: no issue in the plan is linked to {ref}'); return '(no issue yet)'
+            return ', '.join(issue_link(k, True) for k in ks)
         problem(f'{here}: unresolved token [[{t}]]'); return m.group(0)
     return TOKEN.sub(rep, text)
 def cell(s):
@@ -186,6 +191,7 @@ written = []
 def write(name, text, adr=False):
     d = ADR_OUT if adr else OUT
     os.makedirs(d, exist_ok=True)
+    text = re.sub(r'<!-- [A-Z-]+-COMPLETE -->\n?', '', text)
     text = re.sub(r'\n{3,}', '\n\n', text).rstrip() + '\n'
     open(os.path.join(d, name), 'w', encoding='utf-8').write(text)
     written.append(os.path.join(os.path.relpath(d, REPO), name))

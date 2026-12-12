@@ -8,6 +8,9 @@ export const meta = {
 }
 
 const A = '/tmp/claude-0/s/915362962993/scratchpad/audit'
+const OPT = (args && args.model) ? { model: args.model } : {}
+const VOPT = (args && args.verifyModel) ? { model: args.verifyModel } : {}
+const NOVERIFY = !!(args && args.noVerify)
 const DONE = {
   type: 'object',
   properties: {
@@ -123,9 +126,9 @@ const results = await pipeline(
   wanted,
   s => skip.includes(s.id)
     ? { summary: 'sweep already complete', complete: true }
-    : agent(sweepPrompt(s), { label: `sweep:${s.id}`, phase: 'Sweep', schema: DONE }),
-  (prev, s) => (prev && prev.complete)
-    ? agent(verifyPrompt(s), { label: `verify:${s.id}`, phase: 'Verify', schema: DONE }).then(v => ({ sweep: prev, verify: v }))
+    : agent(sweepPrompt(s), { label: `sweep:${s.id}`, phase: 'Sweep', schema: DONE, ...OPT }),
+  (prev, s) => (prev && prev.complete && !NOVERIFY)
+    ? agent(verifyPrompt(s), { label: `verify:${s.id}`, phase: 'Verify', schema: DONE, ...VOPT }).then(v => ({ sweep: prev, verify: v }))
     : { sweep: prev, verify: null },
 )
 return results.map((r, i) => ({ id: wanted[i].id, result: r }))
