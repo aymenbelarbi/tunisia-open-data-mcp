@@ -108,6 +108,11 @@
      "type": "doc",
      "ref": "docs/MCP-Server-Engineering-Handbook.md:147-153",
      "note": "External-guidance handbook recommends single-purpose tools over general executors; it is guidance, not a repository decision."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/read_only.rs::no_code_in_this_family_calls_datastore_search_sql",
+     "note": "Passed: guard that the general SQL endpoint is never called, the one general-purpose capability refused by design."
     }
    ],
    "assessment": "The mix suits the corpus (heterogeneous tables, 3.7% DataStore coverage) and keeps the bundle under a measured context budget, but the criteria that decided each tool are scattered across ledger rows. Risk: the budget is a ceiling raised by editing a constant (it was raised from 60,000 on 2026-12-11), so growth is reviewable but not principled. No measurement exists of model tool-selection accuracy versus catalogue size; evaluation is open work in epic #83 (M21). Inference: 20 tools is near the point where the 9 portal-bound tools, which only matter for one portal each, are the first candidates for a different grouping.",
@@ -205,6 +210,339 @@
     "current_state_summary": "snake_case names with six verb prefixes, unique, sorted and titled, enforced by passing tests; per-binary filtering hides irrelevant tools; flat 20-tool list with no grouping metadata.",
     "assessment": "Naming is strong and tested; grouping is thin and the verb vocabulary is a test convention not a written rule; four same-named search tools differ in contract.",
     "target_recommendation": "Write the naming vocabulary and exemptions into the decision record and add a verb-prefix conformance test; defer namespace renames to evaluation evidence because renames are major bumps."
+   }
+  },
+  {
+   "question_id": "Q012",
+   "decision_status": "DECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CONFLICTING",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "ARCHITECTURE.md states a rule for what may vary by portal, so DECIDED. The reuse exists but code departs from the rule's wording (per-portal tool routing and host maps), so PARTIAL, and documents and code disagree, so CONFLICTING.",
+   "current_state": "**Reusable across datasets (and portals):** the envelope, caveat vocabulary, error taxonomy and instrumented dispatch (`docs/01-program/ARCHITECTURE.md:30-39`); the paging `Window` (`crates/tn-mcp-common/src/window.rs:44-80`); accent folding, one implementation guarded by `tests/conformance/tests/one_implementation.rs`; the 24-governorate name table (`crates/tn-mcp-common/src/governorates.rs`); tabular and PDF reading by resource id for any CKAN portal (`query_tabular_dataset`, `read_tabular_resource`, `read_pdf_resource`, each taking `portal`).\n\n**Dataset-specific:** two committed resource maps, `crates/tn-ckan-server/resources/openculture.toml` and `transport.toml`, loaded with `include_str!` (`crates/tn-ckan-server/src/resource_map.rs:36-38`), with validation dates; the climate, taxi, places, crop, water and cooperative tools that hard-code `PortalId::Agridata`, transport or culture (`crates/tn-ckan-server/src/agri.rs:295`, `climate.rs:495`); the Interior administrative-division join; the Environment workbook reader; INS cube/dimension logic.\n\n`ARCHITECTURE.md:41-56` says everything portal-specific is 'a value looked up by host or by `PortalId`, never a branch copied into a server'. The code has the `PORTAL_TOOLS` table (`server.rs:228-246`) and per-portal tool modules, so the sentence overstates uniformity. Three governorate representations coexist and are not unified (INS region keys, the shared table, the Interior join).",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "docs/01-program/ARCHITECTURE.md:30-56",
+     "note": "Invariants identical across binaries and the 'what varies by portal, and only these' rule."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:228-246",
+     "note": "Per-portal task tools: portal-specific behaviour expressed as tool routing, not only as a profile value."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/resource_map.rs:36-38",
+     "note": "Pinned per-portal resource maps compiled into the binary."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/governorates.rs:1-25",
+     "note": "Shared governorate vocabulary reused by several crates."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/one_implementation.rs::accent_folding_has_one_implementation",
+     "note": "Passed: only one accent-folding implementation exists in the workspace."
+    }
+   ],
+   "assessment": "The reuse seam is well placed (shared result shape, windowing, folding, tabular reading), and dataset-specific knowledge is isolated to pinned maps and task tools with validation dates. Weaknesses: the doc rule is stricter than the code; the transport map's validity against the live portal is unknown because the portal has not answered since 2026-10-12 (`COMPATIBILITY.md:101`); cross-source entities (governorate, delegation, region) have no shared identifier, so a question joining INS and Interior data is manual (prior-audit theme; shared identity is Q041). Inference: adding a fifth CKAN portal requires touching `PORTAL_TOOLS`, host maps and profiles, which the doc does not say.",
+   "target_recommendation": "PROPOSAL: correct ARCHITECTURE.md to list the three portal-aware places (profile, PORTAL_TOOLS, host-to-portal map) and add the boundary rule to the decision record (G-Q009-1): generic tools take a `portal`/`cube` argument; a dataset-specific contract needs a pinned map with a validated date and a live revalidation test. Cross-source identity belongs to Q041.",
+   "decision_owner": "Technical Lead",
+   "validation": "ARCHITECTURE.md matches `grep -n PortalId:: crates/tn-ckan-server/src`; the decision record lists reusable layers and pinned-map criteria.",
+   "related_questions": [
+    "Q009",
+    "Q010",
+    "Q041",
+    "Q013"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q012-1",
+     "type": "Documentation",
+     "priority": "P3",
+     "owner_role": "Technical Lead",
+     "title": "Correct ARCHITECTURE.md's 'what varies by portal' section to match PORTAL_TOOLS, host maps and per-portal tool modules",
+     "summary": "ARCHITECTURE.md:84-91 and :41-56 claim portal specifics are only profile values and that rmcp references number fifteen; code has per-portal tool routing and 19 rmcp mentions in server.rs (review finding X4-F02).",
+     "acceptance": "The section lists every place a new portal must be added and a test or grep recipe in the doc reproduces the counts it states."
+    },
+    {
+     "gap_id": "G-Q012-2",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Record the capability-surface design principles (organising principle, granularity, grouping and naming, reuse boundary) as a decision record",
+     "summary": "The reuse boundary (generic versus dataset-specific contract) is not recorded as a rule. See G-Q009-1.",
+     "acceptance": "Decision record contains the reuse boundary and pinned-map criteria."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Shared envelope, errors, windowing, folding, governorate table and tabular/PDF readers are reused; pinned culture/transport maps and per-portal task tools are dataset-specific.",
+    "assessment": "Seam is well placed, but ARCHITECTURE.md overstates uniformity versus PORTAL_TOOLS and per-portal modules; transport map validity is unknown; no shared cross-source identifiers.",
+    "target_recommendation": "Correct ARCHITECTURE.md to name all portal-aware places and record the reuse boundary and pinned-map criteria in the decision record."
+   }
+  },
+  {
+   "question_id": "Q013",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "No written process or policy for spotting overlap exists, so UNDECIDED. Several mechanical guards exist (unique names, one-implementation, golden surface) but no overlap review, so PARTIAL; assessed by reading the guards and searching for a process.",
+   "current_state": "Mechanisms that prevent drift: tool names unique across servers except `search`/`fetch` (`tests/conformance/tests/protocol.rs:65-100`); the golden tool and schema records make every addition or rename a reviewable diff (`protocol.rs:408-500`, `docs/01-program/COMPATIBILITY.md:149-186`); primitives with one implementation (`tests/conformance/tests/one_implementation.rs`); provenance built only by two named constructors (`tests/conformance/tests/provenance.rs`); every text-routed tool name must exist on that server (`tests/conformance/tests/routing.rs:61-100`); a ledger records the fate of all 33 prescribed tools (`COMPATIBILITY.md:406-424`).\n\nOverlaps that exist today: four servers each declare `search` and `fetch`, with the `protocol.rs` comment admitting that composing routers would force a merge, 'a design decision and not a rename'; the bundle's `search` duplicates `search_tunisian_open_data` with a narrower contract (query only, ten datasets per portal, no truncation signal; review finding U01-F12); `fetch` of a dataset and `get_dataset_metadata` return overlapping content, and `fetch` of a resource duplicates `read_tabular_resource`; Interior and Environment `search` overlap their typed searches and the Interior one matches only French (U07-F03). `CONTRIBUTING.md` has no 'adding a tool' step.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "tests/conformance/tests/protocol.rs:65-100",
+     "note": "Uniqueness guard with the recorded `search`/`fetch` exemption and its stated debt."
+    },
+    {
+     "type": "code",
+     "ref": "tests/conformance/tests/one_implementation.rs:1-40",
+     "note": "Guard that prevents a fourth accent-fold copy; example of divergence prevention at code level, not at capability level."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:406-424",
+     "note": "Ledger accounting for every prescribed tool; the only capability inventory."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:1111-1202",
+     "note": "Generic `search` re-implements catalogue search with a reduced contract next to `search_tunisian_open_data`."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -n -iE \"new tool|adding a tool|golden|tool-surface\" CONTRIBUTING.md docs/06-runbooks/*.md",
+     "note": "No output (0 lines): no contributor step for adding a tool or reviewing overlap."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/routing.rs::every_reading_tool_is_named_by_its_servers_text",
+     "note": "Passed: every reading tool is named in its server's text, so a new tool cannot be added without being routed to."
+    }
+   ],
+   "assessment": "The guards stop silent divergence of shared primitives and silent surface changes, but nothing compares what tools do. The `search`/`fetch` pair is an acknowledged duplication that already diverges in behaviour (Arabic matching, truncation, resource ids that `fetch` advertises and then refuses, U01-F05). Risk is moderate: the pair is an adapter for deep-research clients, so some duplication is intended, but the contradiction cases are real.",
+   "target_recommendation": "PROPOSAL: add a short 'new or changed tool' checklist to CONTRIBUTING.md (which layer, which existing tool it could be, which golden files change, which contract fields it shares) and a test that `search`/`fetch` agree with the typed tools on the facts they both return (ids, coverage counts, language note). Alternative: generate `search`/`fetch` from the typed implementations so they cannot drift.",
+   "decision_owner": "Technical Lead",
+   "validation": "CONTRIBUTING.md checklist reviewed; a conformance test compares `search` hits with `search_tunisian_open_data` results for the same query offline on a fixture.",
+   "related_questions": [
+    "Q009",
+    "Q011",
+    "Q012",
+    "Q019",
+    "Q020"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q013-1",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add an overlap review step and a search/fetch-versus-typed-tool consistency test",
+     "summary": "No process or test detects capability overlap; the generic search/fetch pair already diverges from the typed tools (U01-F05, U01-F12, U07-F03).",
+     "acceptance": "CONTRIBUTING.md has a new-tool checklist; a conformance test fails when search/fetch return different facts from the typed tool for one fixture."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Unique-name, one-implementation, golden-surface and routing guards exist; 33-tool ledger records outcomes; search/fetch duplicates typed tools and already diverges.",
+    "assessment": "Guards stop primitive divergence and silent surface changes but no process compares what tools do; the search/fetch adapter pair is documented debt.",
+    "target_recommendation": "Add a new-tool checklist to CONTRIBUTING.md and a search/fetch-versus-typed-tool consistency test, or generate the pair from the typed implementations."
+   }
+  },
+  {
+   "question_id": "Q014",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Only Tools are implemented; whether Resources and Prompts should exist is tracked as an open item (#82) with no recorded decision, so UNDECIDED. The Tools-only state is confirmed by a passing test and code search.",
+   "current_state": "Every server declares only the `tools` capability (`crates/tn-mcp-common/src/identity.rs:96`). `resources/list`, `resources/templates/list` and `prompts/list` answer method-not-found at every protocol revision on every server, pinned by `an_unadvertised_method_is_not_found` (`tests/conformance/tests/client_simulation.rs:714-760`, passed in test_all.log). No completions, logging, tasks, sampling, elicitation or roots (`grep` below). Datasets have stable identifiers (`portal:dataset:<uuid>` via `DocumentId`, `crates/tn-mcp-common/src/id.rs`) that the `fetch` tool resolves, which is what would be exposed as resources.\n\nA curated prompt exists only as markdown (`examples/prompts/flagship-path.md`), not as an MCP prompt. Epic #82 (M20, open) lists 'resources, prompts, completions' as items MCP-10 and TOOL-30 with an acceptance of at least one resource template and one prompt per server; no owner decision is recorded in #68 for it.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/identity.rs:96",
+     "note": "ServerCapabilities built with enable_tools() only."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/client_simulation.rs::an_unadvertised_method_is_not_found",
+     "note": "Passed: resources/list, resources/templates/list and prompts/list return -32601 on every server and revision."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rnE 'enable_resources|enable_prompts|enable_completions|enable_logging|enable_tasks|#\\[prompt|list_resources|list_prompts' --include=*.rs crates servers tests",
+     "note": "2 lines, both the client calls in tests/conformance/tests/client_simulation.rs:738-749; no server-side implementation."
+    },
+    {
+     "type": "code",
+     "ref": "examples/prompts/flagship-path.md:1",
+     "note": "The only curated prompt is a markdown file shipped as an example, not an MCP prompt."
+    },
+    {
+     "type": "issue",
+     "ref": "#82",
+     "note": "M20 'Capability expansion beyond parity' lists MCP resources, prompts and completions (MCP-10, TOOL-30) as open P2/P3 work."
+    },
+    {
+     "type": "external",
+     "ref": "https://modelcontextprotocol.io/specification/2025-11-25/server/resources",
+     "note": "Per the research notes: the protocol defines resources as application-controlled context identified by URI and prompts as user-controlled templates; tools are model-controlled."
+    }
+   ],
+   "assessment": "Tools-only is a valid and widely supported baseline and gives every client full capability, but it forgoes: stable URIs for datasets and governorate/portal profiles (resources), parameterised workflows such as 'find a dataset, check queryability, read rows' (prompts), and argument completion for `portal`, `theme`, `agency`, `cube`. The `search`/`fetch` pair already behaves like a resource listing/reading surface for clients that cannot use anything else. Client support for resources and prompts is uneven (research note R1; not re-verified here), so a Tools-only default with additive resources is lower risk than a switch. Adding capabilities would change `server/discover` output and the golden test (`client_simulation.rs:714` says where to update).",
+   "target_recommendation": "PROPOSAL (Product Owner decision): keep Tools as the only required primitive; add (a) resource templates for datasets and cubes that return the same text as `fetch`, (b) two or three prompts for the documented workflows, (c) completions for enumerated arguments, each behind the same sanitisation. Decide scope under #82. Alternative: stay tools-only and document why. Trade-off: more surface to keep stable and to sanitise (resource content is portal text) against better discoverability for clients that surface prompts and resources to users.",
+   "decision_owner": "Product Owner",
+   "validation": "Product Owner decision recorded on #82/#68; if accepted, a conformance test lists the resource templates and prompts per server and the prompt text is checked by routing.rs-style tests.",
+   "related_questions": [
+    "Q015",
+    "Q017",
+    "Q020",
+    "Q033"
+   ],
+   "external_sources": [
+    "Model Context Protocol specification, resources and prompts — modelcontextprotocol.io — https://modelcontextprotocol.io/specification/2025-11-25/server/resources — retrieved 2026-12-11 (via research note R1)"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q014-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide whether to expose MCP resources, prompts and completions, and for which servers",
+     "summary": "Servers are tools-only. #82 (MCP-10, TOOL-30) tracks the work but no owner decision on scope or priority is recorded; the flagship prompt exists only as markdown.",
+     "acceptance": "A decision is recorded on #82 or #68 stating yes/no and scope per server; if yes, resource templates and prompts are listed by a conformance test."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Only the tools capability is declared; resources and prompts answer method-not-found (tested); no completions; one curated prompt exists only as markdown; #82 tracks the idea.",
+    "assessment": "Tools-only is a sound baseline but forgoes stable dataset URIs, workflow prompts and argument completion; client support is uneven so additions should be additive.",
+    "target_recommendation": "Product Owner decides scope under #82: keep tools required, add dataset/cube resource templates, a few workflow prompts and argument completions behind the same sanitisation."
+   }
+  },
+  {
+   "question_id": "Q015",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "EXTERNALLY_VERIFIABLE",
+   "status_rationale": "No document states criteria for choosing tool, resource or prompt, so UNDECIDED; the criteria are therefore not implemented anywhere (only one primitive exists). The protocol's own definitions can be checked externally, and client behaviour is not established.",
+   "current_state": "No criteria are written. The practical rule in force is 'everything is a tool': even static or slowly changing reference information is a tool call, for example `list_portals` (portal coverage, status), `list_themes`, `list_organizations`, `list_ins_cubes`, `list_environment_inventories` and `get_administrative_divisions`. Identifiable documents are fetched through the `fetch` tool by opaque id (`crates/tn-ckan-server/src/server.rs:1207-1260`). The Engineering Handbook states generic external guidance (resources for identifiable data with stable URIs, tools for parameterised work) at `docs/MCP-Server-Engineering-Handbook.md` Part V, but it is not a repository decision and no tool was classified against it. The MCP specification distinguishes the primitives by who controls them: model (tools), application (resources), user (prompts), per research note R1.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/identity.rs:96",
+     "note": "Only tools are enabled, so every classification outcome is 'tool'."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:651-700",
+     "note": "list_portals: a status and coverage reference exposed as a tool because no resource primitive exists."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/MCP-Server-Engineering-Handbook.md:147-153",
+     "note": "External guidance on tool design; not a repository rule."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -n -iE \"resource template|resources/list|prompts/list|primitive\" Claude.md CONTRIBUTING.md docs/01-program/ARCHITECTURE.md docs/01-program/COMPATIBILITY.md docs/01-program/TRANSPORTS.md",
+     "note": "Checked by me: no authoritative document defines when to use each primitive."
+    },
+    {
+     "type": "external",
+     "ref": "https://modelcontextprotocol.io/specification/2025-11-25/server/tools",
+     "note": "Per research note R1: tools are model-controlled; resources are application-controlled context; prompts are user-controlled templates."
+    }
+   ],
+   "assessment": "Without criteria, the decision in Q014 will be made ad hoc. Candidate criteria that fit this corpus (inference): *tool* when the call takes parameters, hits an upstream portal, or can fail (all current tools); *resource* when the content is a stable, citeable document with an id and a retrieval date (dataset record, cube description, governorate table, portal profile) and a client UI may want to attach it; *prompt* when a multi-step workflow repeats and benefits from user selection (flagship path: list_portals, search, get_dataset_metadata, read rows). Risks to weigh: resources carry portal-authored text, so each must pass the same sanitiser; clients that expose only tools would see no benefit.",
+   "target_recommendation": "PROPOSAL: adopt the three criteria above in the decision record (G-Q014-1 covers whether to build) and revisit after one client evaluation. No code change until Q014 is decided.",
+   "decision_owner": "Product Owner",
+   "validation": "Criteria recorded; each existing `list_*`/`get_*` tool classified in a table as 'stays a tool' or 'also a resource'; reviewed with at least two client types.",
+   "related_questions": [
+    "Q014",
+    "Q017",
+    "Q009"
+   ],
+   "external_sources": [
+    "Model Context Protocol specification, server concepts — modelcontextprotocol.io — https://modelcontextprotocol.io/specification/2025-11-25/server/tools — retrieved 2026-12-11 (via research note R1)"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q015-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide whether to expose MCP resources, prompts and completions, and for which servers",
+     "summary": "The criteria for choosing a primitive are unwritten and depend on the same decision tracked by #82. Same gap as Q014.",
+     "acceptance": "The decision record states primitive-choice criteria and classifies each reference tool."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No written criteria; every capability is a tool, including static reference data such as list_portals and list_themes; handbook gives only external guidance.",
+    "assessment": "Unwritten criteria will make the resources/prompts decision ad hoc; candidate criteria (parameterised, citeable, repeated workflow) fit the corpus but client benefit is unmeasured.",
+    "target_recommendation": "Adopt tool/resource/prompt criteria in the decision record and classify each reference tool; revisit after a client evaluation."
+   }
+  },
+  {
+   "question_id": "Q016",
+   "decision_status": "DECIDED",
+   "implementation_status": "IMPLEMENTED",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "ARCHITECTURE.md and COMPATIBILITY.md state read-only as an invariant, so DECIDED. Behaviour and annotations are enforced by passing tests, so IMPLEMENTED and TEST_VERIFIED. Whether a write is ever required is a product question but none is currently claimed.",
+   "current_state": "All tools are read-only. `docs/01-program/ARCHITECTURE.md:39` lists 'Read-only: everywhere' as an invariant. Every `#[tool]` declares `read_only_hint = true`, `destructive_hint = false`, `idempotent_hint = true`, `open_world_hint = true` (for example `crates/tn-ckan-server/src/server.rs:845-856`), and `every_tool_is_annotated_read_only_and_titled` fails if a tool does not (`tests/conformance/tests/protocol.rs:150-199`). `no_code_in_this_family_can_write_to_a_portal` scans all Rust sources for forbidden CKAN write actions, HTTP verbs and DataStore mutation (`tests/conformance/tests/read_only.rs:119-180`). The CKAN SQL endpoint is also refused (`read_only.rs:438-470`). `COMPATIBILITY.md:70-78` records why annotations are written explicitly.\n\nNo product document requires a state-changing operation: the product is a reader of public portals. Local side effects exist but are not user-visible state: in-memory caches, an optional INS disk cache directory (`TN_INS_CACHE_DIR`), and a drift baseline file; the `readOnlyHint` refers to the upstream and user data, not to these. Outbound fetches are `GET` through the allowlisted client only.",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "docs/01-program/ARCHITECTURE.md:39",
+     "note": "Read-only invariant 'No write operation exists to be disabled'."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:70-78",
+     "note": "Why every tool declares annotations explicitly."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal",
+     "note": "Passed: source scan finds no write-capable calls."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/protocol.rs::every_tool_is_annotated_read_only_and_titled",
+     "note": "Passed: every advertised tool carries the four annotations and a title."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/read_only.rs::no_code_in_this_family_calls_datastore_search_sql",
+     "note": "Passed: the general SQL endpoint is never called."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:845-856",
+     "note": "Example of annotations on a tool declaration."
+    }
+   ],
+   "assessment": "Strong and mechanically enforced. Limits (inference): the scan is textual, so a new write path through an unforeseen library call would pass it; `openWorldHint: true` is correct. A purely local state change (cache clear, refresh) is not exposed and no use case for one is documented. A requirement for state-changing capabilities (saved queries, alerts, subscriptions) would be new product scope and would trigger authentication and audit design, which do not exist (no per-caller identity; see security category).",
+   "target_recommendation": "No change proposed because the product is read-only by decision and tested. If future scope adds side effects (watchlists, notifications), require a decision record plus changed annotations and a tier in the guard before any code lands.",
+   "decision_owner": "Product Owner",
+   "validation": "Continue running the two conformance tests; any proposal for a write tool must fail them first and be accepted by the Product Owner.",
+   "related_questions": [
+    "Q014",
+    "Q017",
+    "Q020"
+   ],
+   "external_sources": [],
+   "gaps": [],
+   "no_issue_reason": "Read-only is decided, implemented and enforced by passing conformance tests; no requirement for a state-changing capability exists in the repository or the open issues, so no work is warranted.",
+   "csv_summary": {
+    "current_state_summary": "All tools are read-only: invariant in ARCHITECTURE.md, readOnlyHint on every tool (tested), a source scan that bans write calls and the CKAN SQL endpoint; local caches are the only side effect.",
+    "assessment": "Strong and mechanically enforced; the guard is textual so an unforeseen library write would pass; no state-changing requirement exists.",
+    "target_recommendation": "No change proposed; require a decision record, new annotations and an extended guard before any write tool."
    }
   }
  ]

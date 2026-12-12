@@ -1,0 +1,1079 @@
+{
+ "records": [
+  {
+   "question_id": "Q060",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document states a representation policy per workload, so the decision is undecided; two transient representations exist (JSON row maps, typed in-memory table) but no columnar, graph, search, geospatial or time-series structure, so implementation is partial; absence verified by search.",
+   "current_state": "The workspace holds no persistent data store. Three transient representations exist. (1) CKAN DataStore rows are passed through as JSON maps with the portal's own column list and types, sanitised cell by cell and never cached ([crates/tn-ckan-server/src/rows.rs:202-300](crates/tn-ckan-server/src/rows.rs), `docs/05-architecture/state-and-cache-policy.md:109`). (2) Spreadsheets are parsed into a row-oriented `TabularTable` of `Cell` values (Null, Integer, Float, Boolean, Text) with an inferred `ColumnType`, held in a bounded in-memory cache keyed by resource id and sheet (`crates/tn-tabular/src/table.rs:11-90`). (3) INS observations are series of (period, f64) points with coordinates keyed by dimension id (`crates/tn-ins-client/src/observations.rs:1040-1049`). Geographic data exists only as latitude/longitude pairs in a place struct filtered by a haversine radius (`crates/tn-ckan-server/src/places.rs:225-235`). No database, search index, geospatial or columnar dependency is declared in any manifest.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/table.rs:11-90",
+     "note": "Row-oriented table: Cell enum and per-column inferred type."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/rows.rs:202-300",
+     "note": "DataStore rows returned as column/row maps as the portal sent them, with CKAN's declared types."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/observations.rs:1040-1049",
+     "note": "INS series represented as (period, value) points."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:225-235",
+     "note": "Haversine on a spherical Earth, radius 6371 km: the only geospatial computation in the workspace."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/05-architecture/state-and-cache-policy.md:109",
+     "note": "CKAN catalogue metadata and DataStore rows are never cached: every row query goes to the portal."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'sqlite|rusqlite|sqlx|tantivy|rocksdb|redb|sled|lmdb|diesel|postgres' --include=Cargo.toml crates servers Cargo.toml",
+     "note": "0 matches in any manifest: no local database, search index or embedded store dependency."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'query planner|query engine|datafusion|polars|sql parser|sqlparser|duckdb' --include=*.rs --include=Cargo.toml crates servers",
+     "note": "0 matches: no planner, engine or SQL parser exists in the workspace."
+    }
+   ],
+   "assessment": "Inference: for the present workload (answer one question by fetching a bounded window on demand) transient row maps are adequate and a columnar or search representation would add state the project has avoided on purpose (read-only, nothing persisted but a drift baseline and an optional INS catalogue file). Limits: no representation supports analytical scans, text ranking or spatial queries; every analytical need is pushed to the portal or done on at most a few thousand rows. Whether any workload justifies a local representation depends on the scope decision, not on a technical finding.",
+   "target_recommendation": "PROPOSAL: keep transient row-oriented representations until the analytical-scope decision is made. If aggregation or cross-dataset work is accepted, evaluate an embedded columnar engine for derived, rebuildable data rather than a service, weighing the added dependency surface, ingestion limits and cache invalidation (no server calls invalidate today). Alternative: delegate analytics to a downstream service and keep the MCP a thin access layer. Assumption: no commercial or hosting decisions are made here.",
+   "decision_owner": "Product Owner",
+   "validation": "Decision recorded in an ADR or KNOWN-LIMITATIONS.md naming the representation per workload; if a store is chosen, a spike measuring parse-to-query time on the largest pinned resource.",
+   "related_questions": [
+    "Q061",
+    "Q062",
+    "Q063",
+    "Q065",
+    "Q067",
+    "Q072"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q060-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the MCP's analytical scope: structured range/aggregate predicates, any local engine or store, and what is delegated",
+     "summary": "The repository bans datastore_search_sql (COMPATIBILITY.md) and exposes only equality, full text, sort, projection and paging; no range, grouping, aggregation, join, local engine or store exists. Whether to add schema-checked structured predicates compiled to SQL (#68 item 21, TOOL-22 in #82), to build any local engine, or to declare these operations out of scope and delegated is undecided. Record the decision in KNOWN-LIMITATIONS.md or an ADR so later work (planner, pushdown, representation) follows from it. Tracked by #68 item 21 and #82 (M20); this gap is the decision record, not a new issue if #68 is answered.",
+     "acceptance": "A dated decision is recorded in the repository (ADR or KNOWN-LIMITATIONS.md) stating, per operation class (range filter, group/aggregate, join, geospatial, time series), whether the MCP supports it, delegates it, or declares it out of scope, and #68 item 21 is ticked with a link to it."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Only transient representations exist: JSON row maps from CKAN, a typed row-oriented in-memory table for spreadsheets, and INS point series; no store, index or columnar structure.",
+    "assessment": "Adequate for bounded on-demand reads; no representation exists for analytics, text ranking or spatial queries, and no decision says which workloads need one.",
+    "target_recommendation": "Keep transient representations pending the analytical-scope decision; if analytics is accepted, evaluate an embedded columnar engine for rebuildable derived data."
+   }
+  },
+  {
+   "question_id": "Q061",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No decision names needed indexes; the MCP builds none (absence verified), and lookups are either portal-side or linear scans, so implementation is not implemented; which indexes the portals have is outside the repository.",
+   "current_state": "No index or specialised access structure is built or persisted. Identifier lookups rely on the portal (`resource_show`, `package_show`) or on exact string match over cached lists: `Catalogue::cube` and `resolve_cube` scan all cubes linearly and rank substring hits by name length (`crates/tn-ins-client/src/catalogue.rs:133-165`). Text search is delegated to CKAN's `q` or to substring containment over folded names in process; folding and the 24-entry governorate table give name equivalence, not an index (`crates/tn-mcp-common/src/governorates.rs:128-149`). Date ranges are text comparison over a fetched window (`crates/tn-ckan-server/src/climate.rs:371-392`). Geographic search is a linear haversine pass over fetched rows (`crates/tn-ckan-server/src/places.rs:554-560`). Hierarchy (governorate > delegation > imada) is assembled per call from four datasets (`crates/tn-html-crawl/src/divisions.rs:288-515`). No cross-dataset relationship structure exists.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/catalogue.rs:133-165",
+     "note": "Cube lookup is a linear scan with substring matching."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/governorates.rs:128-149",
+     "note": "24-entry governorate table; governorate() and same_place() match French, Arabic and Latin spellings folded; the only shared entity vocabulary."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:554-560",
+     "note": "Radius filter and distance rounded to two decimals, computed in-process over rows fetched."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:371-392",
+     "note": "Date range (from/to) is applied locally by text comparison on rows already fetched."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/divisions.rs:288-515",
+     "note": "The only cross-dataset join: governorates, delegations and imadas assembled from four fixed Interior datasets by folded governorate name; disagreements are reported."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'sqlite|rusqlite|sqlx|tantivy|rocksdb|redb|sled|lmdb|diesel|postgres' --include=Cargo.toml crates servers Cargo.toml",
+     "note": "0 matches in any manifest: no local database, search index or embedded store dependency."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'tantivy|rstar|hnsw|inverted index|btreeindex|trie' --include=*.rs --include=Cargo.toml crates servers",
+     "note": "No index structure beyond std collections; any BTreeMap use is for ordered maps of arguments, not indexes."
+    }
+   ],
+   "assessment": "Inference: scale today is small (78 INS cubes, hundreds of rows per pinned resource, at most 2,000 rows per climate station read), so linear scans are not shown to be a problem; no measurement of scan cost exists in the repository. The need for indexes arises only if a local store is introduced. Portal-side indexing is the portal's concern and unknown to this audit (not established).",
+   "target_recommendation": "PROPOSAL: no index work until the scope decision; if a local engine is adopted, define indexes per access pattern then (identifier hash, folded-name text index, date range, spatial grid for places). Meanwhile record the per-tool scan bounds (already limits) in the capability matrix. Alternative: rely on portal indexes and keep the MCP stateless.",
+   "decision_owner": "Technical Lead",
+   "validation": "Review against the scope decision; if indexes are added, a benchmark on the largest pinned resource shows lookup latency before and after.",
+   "related_questions": [
+    "Q060",
+    "Q062",
+    "Q065",
+    "Q069"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q061-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the MCP's analytical scope: structured range/aggregate predicates, any local engine or store, and what is delegated",
+     "summary": "The repository bans datastore_search_sql (COMPATIBILITY.md) and exposes only equality, full text, sort, projection and paging; no range, grouping, aggregation, join, local engine or store exists. Whether to add schema-checked structured predicates compiled to SQL (#68 item 21, TOOL-22 in #82), to build any local engine, or to declare these operations out of scope and delegated is undecided. Record the decision in KNOWN-LIMITATIONS.md or an ADR so later work (planner, pushdown, representation) follows from it. Tracked by #68 item 21 and #82 (M20); this gap is the decision record, not a new issue if #68 is answered.",
+     "acceptance": "A dated decision is recorded in the repository (ADR or KNOWN-LIMITATIONS.md) stating, per operation class (range filter, group/aggregate, join, geospatial, time series), whether the MCP supports it, delegates it, or declares it out of scope, and #68 item 21 is ticked with a link to it."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No indexes are built; lookups are portal-side or linear scans over fetched or cached lists, with folded-name matching and a 24-entry governorate table.",
+    "assessment": "Not shown to be a problem at current scale but unmeasured; indexing need depends on whether a local engine is ever adopted.",
+    "target_recommendation": "No index work until the analytical-scope decision; define indexes per access pattern only if a local store is adopted."
+   }
+  },
+  {
+   "question_id": "Q062",
+   "decision_status": "NOT_APPLICABLE",
+   "implementation_status": "NOT_APPLICABLE",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Partitioning or clustering applies to stored datasets; the MCP stores none (absence verified), so no decision is needed unless a store is introduced, which is the scope decision tracked under Q060.",
+   "current_state": "The MCP holds no dataset at rest: nothing is partitioned, clustered or scanned from local storage. Scanning is bounded by fetch windows instead. Climate reads the 2,000 most recent rows of one station resource, newest first (`DatastoreQuery::new(ROWS_PER_STATION).sort(\"Date desc\")`, `crates/tn-ckan-server/src/climate.rs:709`), and the portal's own resource-per-station layout acts as the partition; the `measurement` filter is pushed to the portal while `from`/`to` are applied locally and cannot reach older rows (`crates/tn-ckan-server/src/climate.rs:876-904`). INS selections push dimension elements and a period range to the portal (`crates/tn-ins-client/src/observations.rs:496-530`). Parsed spreadsheets are cached per resource id and sheet, not partitioned. Taxi and places tools read every pinned resource of a portal up to a row ceiling (`crates/tn-ckan-server/src/taxi.rs:260-266`).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:709-711",
+     "note": "Climate read fixed at the newest 2,000 rows via portal-side sort."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:876-904",
+     "note": "Caveat states that from/to cannot reach rows older than the 2,000 most recent read, because DataStore has no range comparison and SQL is declined."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/observations.rs:496-530",
+     "note": "GetData request is built as a DataWhere block of dimension/element selections plus an optional Period range; the portal computes the selection."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/taxi.rs:260-266",
+     "note": "Taxi tool fetches every wanted resource concurrently up to a per-resource row cap."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'sqlite|rusqlite|sqlx|tantivy|rocksdb|redb|sled|lmdb|diesel|postgres' --include=Cargo.toml crates servers Cargo.toml",
+     "note": "0 matches in any manifest: no local database, search index or embedded store dependency."
+    }
+   ],
+   "assessment": "Inference: because the MCP is a read-through layer, partitioning by time, geography or institution is already determined by how each portal organises resources (one resource per climate station, one dataset per agency). The material scan risk is the opposite: reading a fixed recent window and filtering locally, which silently cannot answer older-range questions except by caveat. This is a scope limit, not a partitioning problem.",
+   "target_recommendation": "No change proposed because there is no stored data to partition. If a local store is adopted under the scope decision (Q060), revisit partitioning by time (period) and by governorate, the two dimensions every current tool already filters on.",
+   "decision_owner": "Technical Lead",
+   "validation": "Re-evaluate when the Q060 decision is recorded; until then no test applies.",
+   "related_questions": [
+    "Q060",
+    "Q061",
+    "Q071"
+   ],
+   "external_sources": [],
+   "gaps": [],
+   "no_issue_reason": "No gap of its own: the question is conditional on introducing a local store, which is decided by the shared gap raised under Q060 (G-Q060-1); the local-window limitation is already disclosed to callers by a caveat.",
+   "csv_summary": {
+    "current_state_summary": "No data is stored, so nothing is partitioned; scan volume is bounded by fetch windows (e.g. newest 2,000 climate rows) and by how each portal organises resources.",
+    "assessment": "Not applicable to a stateless read-through layer; the real risk is a fixed recent window that cannot answer older-range queries, which a caveat discloses.",
+    "target_recommendation": "No change; revisit partitioning by period and governorate only if a local store is adopted."
+   }
+  },
+  {
+   "question_id": "Q063",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "A rule of not normalising across datasets is documented, but no document allocates transformations between fetch-time and query-time, so the decision is undecided; fetch-time parsing and sanitising exist while normalisation is deliberately absent, hence partial.",
+   "current_state": "There is no ingestion pipeline; the nearest stage is fetch-and-parse on demand. Done when a file is fetched: bounded parse of XLSX/XLS/CSV into typed cells, header detection with a confidence level, column type inference, error cells kept as text, cell truncation at 32 KiB (`crates/tn-tabular/src/parse.rs:584-600`, `crates/tn-tabular/src/limits.rs:49-80`), and sanitising of every portal string before output (`crates/tn-ckan-server/src/rows.rs:241-262`). Column names are kept verbatim and never tidied (`crates/tn-tabular/src/table.rs:77-86`). Done at call time: name folding and matching, comma-decimal parsing of climate values, local date windows, distance, sorting and paging. Deliberately not done anywhere: renaming or normalising columns across datasets, unit conversion and date normalisation (`docs/01-program/COMPATIBILITY.md:530-535`, `README.md:948-952`, `docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-125`). No transformed result is persisted; only the parsed table is cached for 24 h.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/parse.rs:584-600",
+     "note": "Cell conversion at parse time; formulas are not evaluated; error cells become text."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/limits.rs:49-80",
+     "note": "Default ingestion bounds: 100,000 rows, 512 columns, 32 KiB per cell, 5,000,000 cells, 64 MiB input."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/table.rs:77-86",
+     "note": "Column names used verbatim, never reconstructed."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/rows.rs:241-262",
+     "note": "Sanitiser walks every column name and cell before output."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:530-535",
+     "note": "States that nothing is normalised across datasets because 31 sampled Interior datasets had 30 distinct column-name sets."
+    },
+    {
+     "type": "doc",
+     "ref": "README.md:948-952",
+     "note": "Repeats the rule: nothing is renamed or normalised across datasets."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-125",
+     "note": "Units are returned verbatim per reading and not normalised; the same measurement appears in conflicting units (Pression atmospherique in hPa and mm/j)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:339-363",
+     "note": "valeur typed text upstream; comma replaced by dot, parsed as f64, non-finite dropped and counted."
+    }
+   ],
+   "assessment": "Inference: leaving normalisation to the reader preserves provenance and avoids confident wrong merges (the project's stated worst failure mode in CONTRIBUTING.md:47-53), but it pushes cleaning, unit reconciliation and date handling onto the model, with no rules written for them. Which fetch-time versus call-time transforms are intended (for example comma decimals, date text) is knowable only from code.",
+   "target_recommendation": "PROPOSAL: record the split in the data-semantics contract: parse-time (typing, bounds, sanitising, header confidence), call-time (matching, windowing, sorting) and never (cross-dataset renaming, unit conversion), with the reason for each. Alternative considered: a normalised layer built at ingestion; rejected here only as a proposal because it needs the scope decision and a data-steward view on unit and schema authority.",
+   "decision_owner": "Data Steward",
+   "validation": "Document reviewed by the Data Steward and each statement tied to a test; sample tools show the documented behaviour.",
+   "related_questions": [
+    "Q060",
+    "Q066",
+    "Q068",
+    "Q073"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q063-1",
+     "type": "Documentation",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Write the data-semantics contract: types, null handling, numeric coercion and precision, units and dates across adapters",
+     "summary": "Semantics are implemented per adapter and recorded only in code comments and scattered docs: CKAN rows pass through as the portal sent them, spreadsheet cells are typed by inference with comma-decimal acceptance, INS values are f64 with the raw string kept only when unparseable, climate values are parsed from text, dates are compared as text, units are verbatim and may conflict. No single document states these rules, rounding (distance rounded to 2 dp) or the absence of aggregation semantics. Without it a client cannot know whether two answers are comparable.",
+     "acceptance": "A reference document in docs/ states for each source family the type model, null/empty rules, decimal and thousands handling, precision and rounding, date and period formats, and unit policy, each statement linked to code and a passing test; a conformance test fails if a new tool omits its row in the document."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Fetch-time parse, typing and sanitising exist; names, units and dates are deliberately not normalised across datasets; no ingestion pipeline or persisted transform exists.",
+    "assessment": "The no-normalisation rule is documented but the allocation of transforms between parse time and call time is not written down, so intent must be read from code.",
+    "target_recommendation": "Document parse-time, call-time and never-transform rules in a data-semantics contract; defer any normalised layer to the scope decision."
+   }
+  },
+  {
+   "question_id": "Q064",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "The SQL refusal is a documented decision, but the positive query model clients should use is not decided (#68 item 21 is open), so UNDECIDED; each adapter has its own tool-argument model, which is partial consistency; traced in code.",
+   "current_state": "There is no query language. Clients call tools with typed arguments, each family with its own vocabulary. CKAN: exact-match `filters` (string map), full-text `query`, `fields`, `sort`, `limit`, `offset` passed to `datastore_search` (`crates/tn-ckan-server/src/rows.rs:49-80`, `crates/tn-ckan-client/src/client.rs:524-546`). INS: indicator keys, region, dimension-id to element-key filters and `from_year`/`to_year`, translated into a `GetData` selection that the portal computes (`crates/tn-ins-client/src/server.rs:204-262`). Spreadsheet and Interior/Environment tools offer only `limit`, `offset` (and `sheet`) over a parsed table (`crates/tn-ckan-server/src/rows.rs:82-101`). Typed tools add their own arguments, for example climate `from`/`to` and places `near`/`within_km`. Consistency mechanisms are structural: one result envelope with caveats, one error taxonomy, shared windows and a rule that unknown arguments are refused (`docs/01-program/ARCHITECTURE.md:30-40`). SQL is excluded by documented rule (`docs/01-program/COMPATIBILITY.md:387-391`), enforced by a passing conformance test. The owner has not answered whether compiled structured predicates are allowed (#68 item 21).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/rows.rs:49-80",
+     "note": "query_tabular_dataset arguments: equality filters, query, fields, sort, limit, offset; doc says no comparisons and no SQL."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/client.rs:524-546",
+     "note": "DatastoreQuery: exact-match filters, full-text q, fields, sort, distinct, limit, offset are the whole CKAN query surface."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/server.rs:204-262",
+     "note": "INS observation arguments: indicator keys, region, dimension filters (equality by element key), from_year/to_year, limit/offset; omission of a dimension returns all combinations."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/rows.rs:82-101",
+     "note": "ReadArgs: limit, offset, sheet only; no filter or sort on file reads."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/ARCHITECTURE.md:30-40",
+     "note": "Documents the shared invariants (envelope, caveats, error kinds, dispatch) that give uniform result semantics, not a uniform query model."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:387-391",
+     "note": "States as a rule that datastore_search_sql is never called because arbitrary SQL from a model is an injection surface; the refusal does not depend on the endpoint working."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/read_only.rs::no_code_in_this_family_calls_datastore_search_sql",
+     "note": "Passed in test_all.log: no Rust source in the family contains the string literal for datastore_search_sql."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Owner-decisions list item 21 (M20): asks whether the datastore_search_sql refusal also covers SQL the server compiles from schema-checked structured predicates; unchecked, so undecided."
+    }
+   ],
+   "assessment": "Inference: the same word means different things across tools: `filters` is equality by column value on CKAN but equality by element key on INS, and `sort` exists only on DataStore reads. A client cannot learn one query model and apply it everywhere. The safe-by-construction choice (no SQL) is sound and decided; the unresolved part is how much expressiveness to add and in which form.",
+   "target_recommendation": "PROPOSAL: keep the typed-argument model (no query language) and make it explicit: a small shared vocabulary (filters, window, sort) with per-tool support declared in a capability matrix, plus an owner decision on compiled structured predicates (TOOL-22). Alternatives: a restricted predicate DSL compiled to SQL (injection surface managed by identifier checks), or delegation of all analytics. Trade-off: expressiveness versus the project's read-only, injection-averse stance.",
+   "decision_owner": "Product Owner",
+   "validation": "Owner answers #68 item 21; capability matrix exists and a conformance test compares it with published tool schemas.",
+   "related_questions": [
+    "Q065",
+    "Q067",
+    "Q068",
+    "Q071"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q064-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the MCP's analytical scope: structured range/aggregate predicates, any local engine or store, and what is delegated",
+     "summary": "The repository bans datastore_search_sql (COMPATIBILITY.md) and exposes only equality, full text, sort, projection and paging; no range, grouping, aggregation, join, local engine or store exists. Whether to add schema-checked structured predicates compiled to SQL (#68 item 21, TOOL-22 in #82), to build any local engine, or to declare these operations out of scope and delegated is undecided. Record the decision in KNOWN-LIMITATIONS.md or an ADR so later work (planner, pushdown, representation) follows from it. Tracked by #68 item 21 and #82 (M20); this gap is the decision record, not a new issue if #68 is answered.",
+     "acceptance": "A dated decision is recorded in the repository (ADR or KNOWN-LIMITATIONS.md) stating, per operation class (range filter, group/aggregate, join, geospatial, time series), whether the MCP supports it, delegates it, or declares it out of scope, and #68 item 21 is ticked with a link to it."
+    },
+    {
+     "gap_id": "G-Q064-1",
+     "type": "Documentation",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Publish a query-capability matrix per tool: supported operators, pushdown versus local, bounds and consistency across adapters",
+     "summary": "Each tool defines its own argument vocabulary (CKAN filters/query/sort/fields; INS dimension filters and from_year/to_year; climate from/to applied locally; spreadsheet reads with limit/offset only). No document lists which operations each tool supports, whether they run at the portal or in-process, and which cap applies, so semantic consistency across adapters cannot be checked.",
+     "acceptance": "A table in docs/ lists every data-returning tool with filter, sort, projection, range, paging and search support, execution site (portal or in-process) and cap, and a conformance test compares it with the tool schemas."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No query language: typed tool arguments per family (CKAN equality/full-text/sort, INS dimension selection, window-only file reads); SQL is excluded by a documented rule and a passing test.",
+    "assessment": "The same argument names mean different things across adapters and expressiveness is limited; owner question #68 item 21 on structured predicates is unanswered.",
+    "target_recommendation": "Keep typed arguments, publish a per-tool capability matrix, and obtain the owner decision on compiled structured predicates."
+   }
+  },
+  {
+   "question_id": "Q065",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document lists required operations, so UNDECIDED; filtering, projection, sorting, paging, search and one radius operation exist while grouping, aggregation, joins, statistics and time-series operations do not, so partial; verified by tracing tools and searching.",
+   "current_state": "Supported today: equality filtering and full text (CKAN DataStore), projection (`fields`, with a local fallback for column names containing a comma, `crates/tn-ckan-client/src/client.rs:395-397`), sorting by a portal-side expression (DataStore only) or a fixed local order, pagination by `limit`/`offset`/`next_offset` everywhere (`crates/tn-mcp-common/src/window.rs:59-76`, `crates/tn-mcp-common/src/envelope.rs:231-241`), catalogue search (portal full text and folded in-process substring), a distinct-value projection in the client (`DatastoreQuery::distinct`), local date windows for climate (`crates/tn-ckan-server/src/climate.rs:371-392`), INS year range and dimension selection pushed to the portal, and one geospatial operation: haversine radius with nearest-first ordering (`crates/tn-ckan-server/src/places.rs:225-235`, `:554-560`). Absent: comparisons (gt/lt/between), grouping, aggregation, joins, statistical functions and time-series operations such as resampling. The `get_administrative_divisions` assembly is a fixed join, not a general one.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/client.rs:524-546",
+     "note": "DatastoreQuery: exact-match filters, full-text q, fields, sort, distinct, limit, offset are the whole CKAN query surface."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/client.rs:395-397",
+     "note": "Columns whose names contain a comma are projected locally because CKAN fields has no escape."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/window.rs:59-76",
+     "note": "Window::new(default,max) and resolve clamp a caller limit into range; used per tool."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:231-241",
+     "note": "Shared in-memory page(): drain offset rows, truncate to limit, return next_offset; the paging primitive for locally held lists."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:371-392",
+     "note": "Date range (from/to) is applied locally by text comparison on rows already fetched."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:225-235",
+     "note": "Haversine on a spherical Earth, radius 6371 km: the only geospatial computation in the workspace."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:554-560",
+     "note": "Radius filter and distance rounded to two decimals, computed in-process over rows fetched."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'group_by|groupby|\\.sum::<|median|percentile|stddev' --include=*.rs crates servers",
+     "note": "No computed aggregate in non-test code; the tools return rows, series or table descriptions, never computed aggregates (matches seen are comments or unrelated)."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-client/src/client.rs::distinct_rides_along_with_a_projection",
+     "note": "Passed: fields and distinct are sent to the portal together."
+    },
+    {
+     "type": "issue",
+     "ref": "#82",
+     "note": "Epic M20 includes TOOL-22 (range and aggregate predicates, owner decision) and TOOL-29 (column profiling)."
+    }
+   ],
+   "assessment": "Which operations 'must' be supported is unanswered. Inference from the code's own comments: the missing range comparison forces client-side date windows that cannot reach beyond a fetched window, so the gap already causes incomplete answers (disclosed by caveat), and any aggregate question (average rainfall, sum by governorate) must be answered by the model from returned rows, within caps of 50 to 500 rows.",
+   "target_recommendation": "PROPOSAL: classify operations as must (done: filter, project, page, search), should (range filter, distinct, group-count via portal where possible), and delegate (joins, statistics, time-series, general geospatial). Decide on compiled predicates for range and aggregate (TOOL-22) before adding any. Alternative: keep the MCP a retrieval layer and recommend a separate analytical service.",
+   "decision_owner": "Product Owner",
+   "validation": "Decision record per operation class; if range predicates are accepted, tests show identifier refusal outside the field list and quote escaping, and read_only.rs allows only the compiled path.",
+   "related_questions": [
+    "Q064",
+    "Q066",
+    "Q067",
+    "Q068",
+    "Q071"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q065-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the MCP's analytical scope: structured range/aggregate predicates, any local engine or store, and what is delegated",
+     "summary": "The repository bans datastore_search_sql (COMPATIBILITY.md) and exposes only equality, full text, sort, projection and paging; no range, grouping, aggregation, join, local engine or store exists. Whether to add schema-checked structured predicates compiled to SQL (#68 item 21, TOOL-22 in #82), to build any local engine, or to declare these operations out of scope and delegated is undecided. Record the decision in KNOWN-LIMITATIONS.md or an ADR so later work (planner, pushdown, representation) follows from it. Tracked by #68 item 21 and #82 (M20); this gap is the decision record, not a new issue if #68 is answered.",
+     "acceptance": "A dated decision is recorded in the repository (ADR or KNOWN-LIMITATIONS.md) stating, per operation class (range filter, group/aggregate, join, geospatial, time series), whether the MCP supports it, delegates it, or declares it out of scope, and #68 item 21 is ticked with a link to it."
+    },
+    {
+     "gap_id": "G-Q065-1",
+     "type": "Documentation",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Publish a query-capability matrix per tool: supported operators, pushdown versus local, bounds and consistency across adapters",
+     "summary": "Each tool defines its own argument vocabulary (CKAN filters/query/sort/fields; INS dimension filters and from_year/to_year; climate from/to applied locally; spreadsheet reads with limit/offset only). No document lists which operations each tool supports, whether they run at the portal or in-process, and which cap applies, so semantic consistency across adapters cannot be checked.",
+     "acceptance": "A table in docs/ lists every data-returning tool with filter, sort, projection, range, paging and search support, execution site (portal or in-process) and cap, and a conformance test compares it with the tool schemas."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Filtering (equality, full text), projection, sorting, paging, search and a radius query exist; comparisons, grouping, aggregation, joins, statistics and time-series operations do not.",
+    "assessment": "Missing range comparison already limits answers (local date windows cannot reach older rows); aggregate questions fall to the model over capped row windows.",
+    "target_recommendation": "Classify operations as supported, conditional or delegated, and decide on compiled range/aggregate predicates before adding any."
+   }
+  },
+  {
+   "question_id": "Q066",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No decision specifies cross-dataset behaviour; the product has no cross-dataset query (absence verified), only name matching and one fixed join, so not implemented.",
+   "current_state": "There is no canonical cross-source schema, no record linkage and no cross-dataset query. The nearest elements: a 24-entry governorate table that resolves French, Arabic and Latin spellings to one entry (`crates/tn-mcp-common/src/governorates.rs:128-149`, test passed), used by place, taxi and INS name filters; and the Interior administrative-division assembly that joins governorates, delegations and imadas from four fixed datasets by folded governorate name and reports source disagreements rather than choosing (`crates/tn-html-crawl/src/divisions.rs:288-515`). Entity keys differ by source (INS region element keys, CKAN free-text governorate columns, Interior names). Units are returned verbatim and may conflict (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-125`); dates are source text (CKAN naive ISO, Interior YYYY/MM/DD, INS yyyy or m.yyyy) with no date library in the query paths. Documents state that nothing is normalised across datasets.",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'record linkage|entity resolution|levenshtein|jaro|strsim|edit distance' --include=*.rs --include=Cargo.toml crates servers",
+     "note": "0 workspace matches: no entity resolution or record linkage."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/governorates.rs:128-149",
+     "note": "24-entry governorate table; governorate() and same_place() match French, Arabic and Latin spellings folded; the only shared entity vocabulary."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-common/src/governorates.rs::every_name_finds_its_own_governorate_and_no_other",
+     "note": "Passed: each listed name resolves to its own governorate and no other."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/divisions.rs:288-515",
+     "note": "The only cross-dataset join: governorates, delegations and imadas assembled from four fixed Interior datasets by folded governorate name; disagreements are reported."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:530-535",
+     "note": "States that nothing is normalised across datasets because 31 sampled Interior datasets had 30 distinct column-name sets."
+    },
+    {
+     "type": "doc",
+     "ref": "README.md:948-952",
+     "note": "Repeats the rule: nothing is renamed or normalised across datasets."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-125",
+     "note": "Units are returned verbatim per reading and not normalised; the same measurement appears in conflicting units (Pression atmospherique in hPa and mm/j)."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'chrono|jiff|time = ' --include=Cargo.toml crates servers Cargo.toml",
+     "note": "Only a comment about chrono being optional; no date or time-zone library is a dependency of the query paths. Dates are compared as text."
+    },
+    {
+     "type": "issue",
+     "ref": "#82",
+     "note": "TOOL-24 (open, in M20): no stable geographic identifiers, divisions, INS regions, CKAN spatial fields and taxi governorates cannot be joined."
+    }
+   ],
+   "assessment": "Inference: a cross-dataset answer today is assembled by the model, using governorate names as the only common key, and unit and period compatibility is the model's responsibility. The refusal to normalise is consistent with the project's failure-mode rule, but it means the MCP cannot promise consistent entity, unit or temporal semantics across datasets. The geography spine depends on a source decision (a non-government source such as HDX COD-AB is an open owner question in #68).",
+   "target_recommendation": "PROPOSAL: define consistency in tiers: (1) shared place key for governorates and delegations from a recorded authoritative source (TOOL-24), (2) explicit unit and period metadata passed through (already verbatim), (3) no automatic cross-dataset joins. Alternatives: build a federation layer (higher risk of confident wrong merges) or keep model-side joins with better metadata.",
+   "decision_owner": "Data Steward",
+   "validation": "Decision record naming the identifier source; a test that all 24 governorates resolve from French, Arabic and Latin variants to one code and every tool that names a place returns that code.",
+   "related_questions": [
+    "Q063",
+    "Q065",
+    "Q067",
+    "Q068"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q066-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Data Steward",
+     "title": "Decide and specify cross-dataset semantics: shared geography key, entity vocabulary, units and time basis",
+     "summary": "No canonical cross-source schema, record linkage or cross-dataset join exists; the nearest things are the 24-governorate table and the Interior division join. Existing TOOL-24 (open, in #82) proposes a shared gazetteer crate; #68 item on the geography spine asks whether a non-government source is acceptable. A decision on what cross-dataset consistency the MCP promises (names only, codes, units, periods) is required before any cross-dataset tool.",
+     "acceptance": "A recorded decision names the identifier scheme for governorates and delegations and the source it comes from, and states whether unit and period harmonisation is in or out of scope; TOOL-24 is updated or closed accordingly."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No cross-dataset query, linkage or canonical schema; only a 24-governorate name table and one fixed Interior division join; units and dates are source text.",
+    "assessment": "Consistency across datasets is left to the model with governorate names as the only shared key; the geography spine source is an open owner question.",
+    "target_recommendation": "Define tiered cross-dataset consistency starting with a shared place key (TOOL-24) and pass-through unit and period metadata; no automatic joins."
+   }
+  },
+  {
+   "question_id": "Q067",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Read-only and no-SQL are documented rules but the supported versus delegated operation boundary is not written, so UNDECIDED; the boundary exists only implicitly in what tools do, hence partial.",
+   "current_state": "Directly supported today (code): portal pass-through filtering, projection, sorting and paging; bounded parsing of spreadsheets and PDFs; INS selection of indicators, regions and dimensions; local sorting, name filtering, date windowing and radius filtering on fetched rows. Explicitly excluded by documented rule: any write ('Not disabled by config - absent', `CONTRIBUTING.md:28-30`) and datastore_search_sql (`docs/01-program/COMPATIBILITY.md:387-391`). Stated as declined in code comments: ranges, joins and aggregation that would need SQL (`crates/tn-ckan-client/src/client.rs:346-355`). Nowhere is a list of operations delegated to another analytical service; the README only notes the no-SQL refusal (`README.md:1209`). The open owner question #68 item 21 concerns exactly this boundary.",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "CONTRIBUTING.md:28-30",
+     "note": "Hard rule: no write operations, absent rather than disabled."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:387-391",
+     "note": "States as a rule that datastore_search_sql is never called because arbitrary SQL from a model is an injection surface; the refusal does not depend on the endpoint working."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/client.rs:346-355",
+     "note": "datastore_query docs: comparisons, joins and aggregation would have needed datastore_search_sql, deliberately absent."
+    },
+    {
+     "type": "doc",
+     "ref": "README.md:1209",
+     "note": "README row: No arbitrary SQL, refused by design."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Owner-decisions list item 21 (M20): asks whether the datastore_search_sql refusal also covers SQL the server compiles from schema-checked structured predicates; unchecked, so undecided."
+    },
+    {
+     "type": "issue",
+     "ref": "#82",
+     "note": "Epic M20 Capability expansion beyond parity; it holds TOOL-22 (range/aggregate predicates, needs owner), TOOL-23, TOOL-24, TOOL-29."
+    }
+   ],
+   "assessment": "Inference: the effective boundary is 'retrieve a bounded, attributed window and let the model reason', which is coherent but unwritten. Users who need statistics are not told where to go.",
+   "target_recommendation": "PROPOSAL: write an explicit supported/delegated/out-of-scope table in the docs, with recommended delegation (for example, an external analytical tool reading the file URLs the MCP returns) and labelled as a proposal until the owner accepts it.",
+   "decision_owner": "Product Owner",
+   "validation": "Owner sign-off on the table; documentation check that every tool maps to a row.",
+   "related_questions": [
+    "Q064",
+    "Q065",
+    "Q071",
+    "Q072"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q067-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the MCP's analytical scope: structured range/aggregate predicates, any local engine or store, and what is delegated",
+     "summary": "The repository bans datastore_search_sql (COMPATIBILITY.md) and exposes only equality, full text, sort, projection and paging; no range, grouping, aggregation, join, local engine or store exists. Whether to add schema-checked structured predicates compiled to SQL (#68 item 21, TOOL-22 in #82), to build any local engine, or to declare these operations out of scope and delegated is undecided. Record the decision in KNOWN-LIMITATIONS.md or an ADR so later work (planner, pushdown, representation) follows from it. Tracked by #68 item 21 and #82 (M20); this gap is the decision record, not a new issue if #68 is answered.",
+     "acceptance": "A dated decision is recorded in the repository (ADR or KNOWN-LIMITATIONS.md) stating, per operation class (range filter, group/aggregate, join, geospatial, time series), whether the MCP supports it, delegates it, or declares it out of scope, and #68 item 21 is ticked with a link to it."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Only no-writes and no-SQL are documented rules; the supported versus delegated boundary exists only implicitly in tool behaviour and code comments.",
+    "assessment": "Users needing statistics, joins or ranges are not told where to go; #68 item 21 is the open owner question.",
+    "target_recommendation": "Publish a supported/delegated/out-of-scope operation table for owner sign-off."
+   }
+  },
+  {
+   "question_id": "Q068",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document defines operator, coercion, null, precision or aggregation semantics, so UNDECIDED; row and size limits and some coercion rules exist in code and tests, hence partial; aggregation semantics are absent because aggregation is.",
+   "current_state": "Limits are defined: per-tool windows clamp `limit` (CKAN rows default 50 max 500, INS 500 default and 1,000 maximum, at most 40 series per page) (`crates/tn-mcp-common/src/window.rs:59-76`, `crates/tn-ins-client/src/server.rs:262-280`), ingestion bounds apply to files (`crates/tn-tabular/src/limits.rs:49-80`), and an unknown dimension id is refused before a request (`crates/tn-ins-client/src/observations.rs:477-494`). Operators: equality and full text only on CKAN. Coercion: spreadsheet columns are typed from data and accept comma decimals (`crates/tn-tabular/src/table.rs:217-272`); `as_f64` replaces every comma with a dot (`:43-50`), so a thousands-separated text value would be read as a different number or fail; climate `valeur` text is parsed the same way, non-finite values dropped (`crates/tn-ckan-server/src/climate.rs:339-363`). Nulls: blank text counts as null (`crates/tn-tabular/src/table.rs:55-58`); unparseable INS values are reported rather than dropped. Precision: INS values are f64 and the portal's formatting (for example ten decimals) is kept in the raw string only when unparseable; distance is rounded to two decimals (`crates/tn-ckan-server/src/places.rs:559`). Aggregation: none. Tests passed: `a_comma_decimal_is_read_as_a_number`, `column_types_are_inferred_from_data_not_declarations`.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/window.rs:59-76",
+     "note": "Window::new(default,max) and resolve clamp a caller limit into range; used per tool."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/limits.rs:49-80",
+     "note": "Default ingestion bounds: 100,000 rows, 512 columns, 32 KiB per cell, 5,000,000 cells, 64 MiB input."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/observations.rs:477-494",
+     "note": "Dimension ids are validated against the cube before the request is sent, because an unknown id would drop the filter and return the whole cube."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/table.rs:217-272",
+     "note": "Column type inferred over all non-empty values: boolean, integer, float (comma decimal accepted), else text."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/table.rs:43-50",
+     "note": "Cell::as_f64 parses text after replacing every comma with a dot; Boolean and Null give None."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:339-363",
+     "note": "valeur typed text upstream; comma replaced by dot, parsed as f64, non-finite dropped and counted."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:554-560",
+     "note": "Radius filter and distance rounded to two decimals, computed in-process over rows fetched."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/src/climate.rs::a_comma_decimal_is_read_as_a_number",
+     "note": "Passed: comma decimal read as number."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-tabular/src/table.rs::column_types_are_inferred_from_data_not_declarations",
+     "note": "Passed: inference from data (integer, float, text, empty)."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ins-client/src/observations.rs::an_unknown_dimension_id_is_refused_before_the_request_is_sent",
+     "note": "Passed: an unknown dimension id is refused before any request is sent."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/observations.rs:1040-1049",
+     "note": "INS Point carries value as Option<f64> and raw_value only when unparseable."
+    }
+   ],
+   "assessment": "Inference: rules exist but are scattered and not uniform: nulls are blank text for spreadsheets, JSON null for DataStore, None for INS; rounding applies to one field; a column inferred Float from comma text still holds Text cells, so type and cell can disagree (column type from `t.replace(',', \".\").parse::<f64>()`, cell kept as text). Limits are well defined; the rest is implicit. No precision or rounding guarantee can be stated for any computation because none beyond distance exists.",
+   "target_recommendation": "PROPOSAL: specify in the data-semantics contract operators per tool, decimal and thousands handling (reject ambiguous 1,234 rather than guess), null representation per family, and that the MCP performs no aggregation (or the semantics if added). Add tests for the ambiguous cases. Alternative: keep rules in code comments only (current), which cannot be checked by clients.",
+   "decision_owner": "Technical Lead",
+   "validation": "Contract document plus tests for thousands separators, ambiguous decimals and null forms; schema descriptions state limits and operators.",
+   "related_questions": [
+    "Q063",
+    "Q064",
+    "Q065",
+    "Q073"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q068-1",
+     "type": "Documentation",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Write the data-semantics contract: types, null handling, numeric coercion and precision, units and dates across adapters",
+     "summary": "Semantics are implemented per adapter and recorded only in code comments and scattered docs: CKAN rows pass through as the portal sent them, spreadsheet cells are typed by inference with comma-decimal acceptance, INS values are f64 with the raw string kept only when unparseable, climate values are parsed from text, dates are compared as text, units are verbatim and may conflict. No single document states these rules, rounding (distance rounded to 2 dp) or the absence of aggregation semantics. Without it a client cannot know whether two answers are comparable.",
+     "acceptance": "A reference document in docs/ states for each source family the type model, null/empty rules, decimal and thousands handling, precision and rounding, date and period formats, and unit policy, each statement linked to code and a passing test; a conformance test fails if a new tool omits its row in the document."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Windows and ingestion bounds are defined; coercion (comma decimals), null and rounding rules exist piecemeal in code and tests; there is no aggregation semantics.",
+    "assessment": "Rules are scattered and non-uniform; a comma-as-decimal assumption and cell/type disagreement are unspecified edge cases.",
+    "target_recommendation": "Specify operators, coercion, nulls and rounding per tool in one contract with tests for ambiguous cases."
+   }
+  },
+  {
+   "question_id": "Q069",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No decision says a planner is wanted; none exists (absence verified); execution is hard-coded per tool.",
+   "current_state": "There is no query planner, plan representation or computation engine. Each tool is a fixed procedure: validate arguments, call one or more portal endpoints, convert, filter or sort locally, page and return. Examples: `query_rows` checks `datastore_active`, builds one `DatastoreQuery` and calls `datastore_search` (`crates/tn-ckan-server/src/rows.rs:202-300`); climate resolves a measurement name against the station's vocabulary with one extra request, then filters upstream (`crates/tn-ckan-server/src/climate.rs:709-760`); INS validates dimensions, builds a `GetData` body and lets the portal compute (`crates/tn-ins-client/src/observations.rs:496-530`); the deep `search` fans out one job per portal concurrently (`crates/tn-ckan-server/src/server.rs:1147-1161`). The only data-dependent choice of path is the DataStore versus file fallback and the capability gate (`supports_row_queries`).",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'query planner|query engine|datafusion|polars|sql parser|sqlparser|duckdb' --include=*.rs --include=Cargo.toml crates servers",
+     "note": "0 matches: no planner, engine or SQL parser exists in the workspace."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'sqlite|rusqlite|sqlx|tantivy|rocksdb|redb|sled|lmdb|diesel|postgres' --include=Cargo.toml crates servers Cargo.toml",
+     "note": "0 matches in any manifest: no local database, search index or embedded store dependency."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:709-760",
+     "note": "Fixed pipeline: resolve name, then upstream equality filter, newest-first read."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/observations.rs:496-530",
+     "note": "GetData request is built as a DataWhere block of dimension/element selections plus an optional Period range; the portal computes the selection."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:1147-1161",
+     "note": "Fan-out is one job per portal, not a plan."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/client.rs:360-370",
+     "note": "Capability gate refuses row queries on portals without DataStore."
+    }
+   ],
+   "assessment": "Inference: with no multi-dataset or computed query there is nothing to plan, so a planner would be over-engineering today; it would become necessary only if cross-dataset or aggregate queries are accepted.",
+   "target_recommendation": "No change proposed now because no operation needs planning. If the scope decision introduces joins or aggregation, design a minimal plan representation then (source calls, pushdown set, local steps) and keep it deterministic and bounded.",
+   "decision_owner": "Technical Lead",
+   "validation": "Revisit after the scope decision; if built, golden plan tests per query shape.",
+   "related_questions": [
+    "Q065",
+    "Q070",
+    "Q071",
+    "Q072"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q069-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the MCP's analytical scope: structured range/aggregate predicates, any local engine or store, and what is delegated",
+     "summary": "The repository bans datastore_search_sql (COMPATIBILITY.md) and exposes only equality, full text, sort, projection and paging; no range, grouping, aggregation, join, local engine or store exists. Whether to add schema-checked structured predicates compiled to SQL (#68 item 21, TOOL-22 in #82), to build any local engine, or to declare these operations out of scope and delegated is undecided. Record the decision in KNOWN-LIMITATIONS.md or an ADR so later work (planner, pushdown, representation) follows from it. Tracked by #68 item 21 and #82 (M20); this gap is the decision record, not a new issue if #68 is answered.",
+     "acceptance": "A dated decision is recorded in the repository (ADR or KNOWN-LIMITATIONS.md) stating, per operation class (range filter, group/aggregate, join, geospatial, time series), whether the MCP supports it, delegates it, or declares it out of scope, and #68 item 21 is ticked with a link to it."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No planner, plan representation or engine exists; each tool is a fixed procedure that calls portal endpoints, filters locally, pages and returns.",
+    "assessment": "Nothing needs planning at present; a planner matters only if cross-dataset or aggregate queries are accepted.",
+    "target_recommendation": "No planner now; design a minimal deterministic plan form only if the scope decision adds joins or aggregation."
+   }
+  },
+  {
+   "question_id": "Q070",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No decision requires cost-based choices; no join algorithm, order selection, statistics or strategy choice exists (absence verified).",
+   "current_state": "Join order, join algorithms and aggregation strategies do not exist because there are no general joins or aggregates. The only data-driven decisions are hand-coded: climate asks the station for its measurement vocabulary before choosing an equality filter and refuses an ambiguous name rather than picking (`crates/tn-ckan-server/src/climate.rs:716-760`); `distinct` is sent only with a projection so a mistaken request does not become a whole-table scan (`crates/tn-ckan-client/src/client.rs:625-654`); the cache skips the portal when a fresh parse exists (`crates/tn-cache/src/policy.rs:146-172`). No table statistics, row counts or cost estimates are collected; DataStore `total` is passed through when reported.",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'query planner|query engine|datafusion|polars|sql parser|sqlparser|duckdb' --include=*.rs --include=Cargo.toml crates servers",
+     "note": "0 matches: no planner, engine or SQL parser exists in the workspace."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'group_by|groupby|\\.sum::<|median|percentile|stddev' --include=*.rs crates servers",
+     "note": "No computed aggregate in non-test code; the tools return rows, series or table descriptions, never computed aggregates (matches seen are comments or unrelated)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:716-760",
+     "note": "Name resolution against the live vocabulary before choosing a filter."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/client.rs:625-654",
+     "note": "Parameter assembly; distinct dropped without projection."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-client/src/client.rs::distinct_rides_along_with_a_projection",
+     "note": "Passed: distinct and fields travel together."
+    }
+   ],
+   "assessment": "Inference: not needed for the current single-source retrieval workload; the question is contingent on the scope decision and has no independent action.",
+   "target_recommendation": "No change proposed because no operation involves join or aggregation strategy. Revisit with the plan design if joins are accepted; collect only portal-reported totals unless profiling (TOOL-29) is built.",
+   "decision_owner": "Technical Lead",
+   "validation": "Revisit with the scope decision; no test applies now.",
+   "related_questions": [
+    "Q069",
+    "Q071",
+    "Q072"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q070-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the MCP's analytical scope: structured range/aggregate predicates, any local engine or store, and what is delegated",
+     "summary": "The repository bans datastore_search_sql (COMPATIBILITY.md) and exposes only equality, full text, sort, projection and paging; no range, grouping, aggregation, join, local engine or store exists. Whether to add schema-checked structured predicates compiled to SQL (#68 item 21, TOOL-22 in #82), to build any local engine, or to declare these operations out of scope and delegated is undecided. Record the decision in KNOWN-LIMITATIONS.md or an ADR so later work (planner, pushdown, representation) follows from it. Tracked by #68 item 21 and #82 (M20); this gap is the decision record, not a new issue if #68 is answered.",
+     "acceptance": "A dated decision is recorded in the repository (ADR or KNOWN-LIMITATIONS.md) stating, per operation class (range filter, group/aggregate, join, geospatial, time series), whether the MCP supports it, delegates it, or declares it out of scope, and #68 item 21 is ticked with a link to it."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No join order, join algorithm or aggregation strategy exists; only hand-coded choices such as resolving a climate measurement against the live vocabulary and gating distinct.",
+    "assessment": "Not needed for single-source retrieval; contingent on the analytical-scope decision.",
+    "target_recommendation": "No change now; reconsider alongside any plan design if joins or aggregation are accepted."
+   }
+  },
+  {
+   "question_id": "Q071",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "SQL refusal limits pushdown by documented rule, but the pushdown policy itself is not decided (open #68 item 21); equality, text, sort, projection, distinct and INS selection are pushed while ranges and everything analytical run locally or not at all, so partial.",
+   "current_state": "Pushed to CKAN: equality filters (JSON), full text `q`, `sort`, `fields`, `distinct` (with projection) and limit/offset (`crates/tn-ckan-client/src/client.rs:625-654`, tests passed). Pushed to INS: indicator, region and dimension selection and a period range with frequency mask (`crates/tn-ins-client/src/observations.rs:496-530`). Run in the MCP: climate `from`/`to` (only over the newest 2,000 rows), name folding and substring filters, radius filter and distance, deterministic sorting, paging windows, and projection of columns whose names contain a comma (`crates/tn-ckan-client/src/client.rs:395-397`). A comparison or aggregate cannot be pushed because the only portal mechanism is SQL, which is refused (`docs/01-program/COMPATIBILITY.md:387-391`). Stale statement: the `DatastoreQuery` doc says the SQL endpoint returns HTTP 500 on data.gov.tn, while the library docs and tests record that it works since 2026-08-17 (`crates/tn-ckan-client/src/client.rs:524-529`, `crates/tn-ckan-client/src/lib.rs:17-31`).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/client.rs:625-654",
+     "note": "Parameter assembly for the pushed operations."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-client/src/client.rs::a_filter_value_containing_a_quote_stays_valid_json",
+     "note": "Passed: filter values serialised as JSON."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-client/src/client.rs::distinct_rides_along_with_a_projection",
+     "note": "Passed: distinct and fields pushed together."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/observations.rs:496-530",
+     "note": "GetData request is built as a DataWhere block of dimension/element selections plus an optional Period range; the portal computes the selection."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:371-392",
+     "note": "Date range (from/to) is applied locally by text comparison on rows already fetched."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:876-904",
+     "note": "Caveat states that from/to cannot reach rows older than the 2,000 most recent read, because DataStore has no range comparison and SQL is declined."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:554-560",
+     "note": "Radius filter and distance rounded to two decimals, computed in-process over rows fetched."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:387-391",
+     "note": "States as a rule that datastore_search_sql is never called because arbitrary SQL from a model is an injection surface; the refusal does not depend on the endpoint working."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/read_only.rs::no_code_in_this_family_calls_datastore_search_sql",
+     "note": "Passed in test_all.log: no Rust source in the family contains the string literal for datastore_search_sql."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/client.rs:524-529",
+     "note": "Stale doc comment: says SQL returns HTTP 500 on data.gov.tn and exact match is the whole surface because of it."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/lib.rs:17-31",
+     "note": "Crate docs record the ban and that its reason is the injection surface, not an upstream defect."
+    }
+   ],
+   "assessment": "Inference: pushdown is maximal within the allowed portal surface, and the only material loss is range predicates, which causes the documented window limitation. The stale comment contradicts the corrected record in lib.rs and read_only.rs and invites the reversal the later tests warn about.",
+   "target_recommendation": "PROPOSAL: (a) fix the stale DatastoreQuery comment; (b) decide whether compiled predicates may be pushed via the SQL endpoint (TOOL-22) with identifier and literal controls; (c) until then document the pushdown set. Alternative: accept local windows and keep caveats.",
+   "decision_owner": "Technical Lead",
+   "validation": "Doc check passes with the corrected comment; if predicates are accepted, tests show identifiers outside the field list are refused and quotes escaped, and read_only.rs allows only the compiled path.",
+   "related_questions": [
+    "Q064",
+    "Q065",
+    "Q067",
+    "Q069"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q071-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the MCP's analytical scope: structured range/aggregate predicates, any local engine or store, and what is delegated",
+     "summary": "The repository bans datastore_search_sql (COMPATIBILITY.md) and exposes only equality, full text, sort, projection and paging; no range, grouping, aggregation, join, local engine or store exists. Whether to add schema-checked structured predicates compiled to SQL (#68 item 21, TOOL-22 in #82), to build any local engine, or to declare these operations out of scope and delegated is undecided. Record the decision in KNOWN-LIMITATIONS.md or an ADR so later work (planner, pushdown, representation) follows from it. Tracked by #68 item 21 and #82 (M20); this gap is the decision record, not a new issue if #68 is answered.",
+     "acceptance": "A dated decision is recorded in the repository (ADR or KNOWN-LIMITATIONS.md) stating, per operation class (range filter, group/aggregate, join, geospatial, time series), whether the MCP supports it, delegates it, or declares it out of scope, and #68 item 21 is ticked with a link to it."
+    },
+    {
+     "gap_id": "G-Q071-2",
+     "type": "Documentation",
+     "priority": "P3",
+     "owner_role": "Technical Lead",
+     "title": "Correct the stale 'SQL endpoint returns HTTP 500' statement in DatastoreQuery documentation",
+     "summary": "crates/tn-ckan-client/src/client.rs:524-529 says the SQL endpoint returns HTTP 500 on data.gov.tn so exact match and full text are the whole surface; lib.rs, COMPATIBILITY.md and read_only.rs record that it works since 2026-08-17 and the refusal rests on the injection surface. The contradictory doc invites the reversal that read_only.rs warns about.",
+     "acceptance": "The doc comment states the refusal reason as the injection surface, consistent with lib.rs; grep for 'returns HTTP 500 on data.gov.tn' in crates finds no statement presented as current."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Equality, full text, sort, projection, distinct and INS selection and period are pushed to portals; ranges, name matching, radius and sorting run locally; SQL is refused so ranges cannot be pushed.",
+    "assessment": "Pushdown is maximal within the permitted surface; the loss is range predicates; a stale doc comment contradicts the corrected SQL record.",
+    "target_recommendation": "Fix the stale comment, document the pushdown set and obtain the decision on compiled predicates (TOOL-22)."
+   }
+  },
+  {
+   "question_id": "Q072",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No decision exists on engine strategy and no engine of either kind exists (absence verified).",
+   "current_state": "No unified or specialised query engine exists. Search is delegated to CKAN `package_search`/`q` or to substring matching over folded names; analytics is absent; geospatial is a single haversine function over fetched rows; time series is local text-ordered sorting of fetched points with period ordering for INS labels (`crates/tn-ins-client/src/observations.rs:1007-1036`, test `monthly_values_are_ordered_by_date` passed). The dependency manifests contain no search, analytical, geospatial or time-series libraries (Q060/Q061 greps).",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'query planner|query engine|datafusion|polars|sql parser|sqlparser|duckdb' --include=*.rs --include=Cargo.toml crates servers",
+     "note": "0 matches: no planner, engine or SQL parser exists in the workspace."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'sqlite|rusqlite|sqlx|tantivy|rocksdb|redb|sled|lmdb|diesel|postgres' --include=Cargo.toml crates servers Cargo.toml",
+     "note": "0 matches in any manifest: no local database, search index or embedded store dependency."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:225-235",
+     "note": "Haversine on a spherical Earth, radius 6371 km: the only geospatial computation in the workspace."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/observations.rs:1007-1036",
+     "note": "Local period ordering by (year, month) for yyyy and m.yyyy labels only; unreadable labels keep portal order."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ins-client/src/observations.rs::monthly_values_are_ordered_by_date",
+     "note": "Passed: monthly series are ordered by date, not by label text."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'geojson|geo-types|rstar|h3o|proj' --include=Cargo.toml crates servers Cargo.toml",
+     "note": "0 matches: no geospatial library dependency."
+    }
+   ],
+   "assessment": "Inference: the decision cannot be made on technical grounds alone; it depends on whether the product stays a retrieval gateway (no engine needed) or becomes an analytical layer. If analytics is added, a single embedded analytical engine would likely cover aggregation and time series with less dependency surface than four engines, while search quality for Arabic and French would need separate evaluation (inference, no measurements exist).",
+   "target_recommendation": "PROPOSAL: defer; if the scope decision accepts analytics, prototype one embedded engine against three representative questions (annual indicator by governorate, station time series, nearest places) and compare against delegation. No decision is made here.",
+   "decision_owner": "Technical Lead",
+   "validation": "Prototype comparison report with the three questions, dependency and binary-size delta, and memory under the ingestion caps.",
+   "related_questions": [
+    "Q060",
+    "Q061",
+    "Q067",
+    "Q069"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q072-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the MCP's analytical scope: structured range/aggregate predicates, any local engine or store, and what is delegated",
+     "summary": "The repository bans datastore_search_sql (COMPATIBILITY.md) and exposes only equality, full text, sort, projection and paging; no range, grouping, aggregation, join, local engine or store exists. Whether to add schema-checked structured predicates compiled to SQL (#68 item 21, TOOL-22 in #82), to build any local engine, or to declare these operations out of scope and delegated is undecided. Record the decision in KNOWN-LIMITATIONS.md or an ADR so later work (planner, pushdown, representation) follows from it. Tracked by #68 item 21 and #82 (M20); this gap is the decision record, not a new issue if #68 is answered.",
+     "acceptance": "A dated decision is recorded in the repository (ADR or KNOWN-LIMITATIONS.md) stating, per operation class (range filter, group/aggregate, join, geospatial, time series), whether the MCP supports it, delegates it, or declares it out of scope, and #68 item 21 is ticked with a link to it."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No engine of any kind exists; search is portal-side or in-process substring matching, geospatial is one haversine function and time series is local sorting.",
+    "assessment": "The choice depends on whether the product stays a retrieval gateway or becomes analytical; nothing in the repository measures either path.",
+    "target_recommendation": "Defer; if analytics is accepted, prototype one embedded engine on three representative questions and compare with delegation."
+   }
+  },
+  {
+   "question_id": "Q073",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No decision or specification exists for approximate or statistical computation, and none is implemented (absence verified); the numeric behaviour that does exist is f64 parsing and two-decimal distance rounding.",
+   "current_state": "No approximate calculation, sampling or statistical method exists in the workspace. The numeric operations are: f64 parsing of climate and INS values (non-finite dropped, unparseable counted or reported; `crates/tn-ckan-server/src/climate.rs:339-363`, `crates/tn-ins-client/src/observations.rs:1040-1049`), type inference over all non-empty values, not a sample (`crates/tn-tabular/src/table.rs:217-272`), and a spherical-earth haversine with radius 6371 km, rounded to two decimals, whose docs state a few metres of error against an ellipsoid (`crates/tn-ckan-server/src/places.rs:225-235`, `:559`; test `the_distance_between_tunis_and_sousse_is_about_right` passed). Reproducibility mechanisms exist: total sort orders so paging is stable and a `retrieved_at` timestamp on each answer. Row reads are bounded windows (for example the newest 2,000 climate rows), not statistical samples, and the caveat says so.",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'sampl(e|ing)|approx|stddev|variance|percentile|confidence interval|random' --include=*.rs crates servers | grep -vi 'test\\|approximate_bytes\\|sampling the values\\|sampled'",
+     "note": "No statistical or sampling code; remaining matches are byte-weight estimates and comments about reading data."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'group_by|groupby|\\.sum::<|median|percentile|stddev' --include=*.rs crates servers",
+     "note": "No computed aggregate in non-test code; the tools return rows, series or table descriptions, never computed aggregates (matches seen are comments or unrelated)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:339-363",
+     "note": "valeur typed text upstream; comma replaced by dot, parsed as f64, non-finite dropped and counted."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:225-235",
+     "note": "Haversine on a spherical Earth, radius 6371 km: the only geospatial computation in the workspace."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/src/places.rs::the_distance_between_tunis_and_sousse_is_about_right",
+     "note": "Passed: haversine distance Tunis to Sousse within the expected range."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:797-805",
+     "note": "Total order including value so paging is reproducible."
+    }
+   ],
+   "assessment": "Inference: because the product returns source values and no derived statistics, the interpretability risk is concentrated in two places: values that are windows presented as series (disclosed by caveat) and rounding of distances. If aggregation is introduced, stating precision, null handling, window and method would be mandatory because sample windows are not random samples.",
+   "target_recommendation": "PROPOSAL: put numeric precision and rounding rules in the data-semantics contract now; if statistical tools (TOOL-29 profiling or aggregates) are accepted, require each result to state method, population (rows read versus total), and precision, and pin results with tests.",
+   "decision_owner": "Technical Lead",
+   "validation": "Contract entry for precision and rounding; for any future statistical tool, tests with fixed inputs and an expected result including the stated population.",
+   "related_questions": [
+    "Q065",
+    "Q068",
+    "Q072"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q073-1",
+     "type": "Documentation",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Write the data-semantics contract: types, null handling, numeric coercion and precision, units and dates across adapters",
+     "summary": "Semantics are implemented per adapter and recorded only in code comments and scattered docs: CKAN rows pass through as the portal sent them, spreadsheet cells are typed by inference with comma-decimal acceptance, INS values are f64 with the raw string kept only when unparseable, climate values are parsed from text, dates are compared as text, units are verbatim and may conflict. No single document states these rules, rounding (distance rounded to 2 dp) or the absence of aggregation semantics. Without it a client cannot know whether two answers are comparable.",
+     "acceptance": "A reference document in docs/ states for each source family the type model, null/empty rules, decimal and thousands handling, precision and rounding, date and period formats, and unit policy, each statement linked to code and a passing test; a conformance test fails if a new tool omits its row in the document."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No approximate, sampling or statistical computation exists; numeric work is f64 parsing and a two-decimal haversine distance, with stable sort orders and retrieval timestamps for reproducibility.",
+    "assessment": "Risk concentrates in windows presented as series and distance rounding; any future statistic must state method, population and precision.",
+    "target_recommendation": "Record precision and rounding in the data-semantics contract and require method, population and precision on any future statistical result."
+   }
+  }
+ ]
+}
