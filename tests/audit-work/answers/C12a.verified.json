@@ -1,0 +1,77 @@
+{
+ "chunk": "C12a",
+ "verdicts": [
+  {
+   "question_id": "Q175",
+   "verdict": "CORRECTED",
+   "changes": "Statuses upheld. Shared gap summary (all copies) now names the existing open tracking: #68 item 15 (deadline/response-size owner decision) and #83.",
+   "checked": "Opened README.md:173-195, crates/tn-ckan-server/src/rows.rs:55-62, crates/tn-ckan-client/src/client.rs:346-353, docs/01-program/TESTING-STRATEGY.md:10-22; counted 20 #[tool( in server.rs:354-1206; re-ran the datastore_search_sql grep (only comments); confirmed no code drift between audit commit and HEAD outside tests/audit-work."
+  },
+  {
+   "question_id": "Q176",
+   "verdict": "CORRECTED",
+   "changes": "Statuses and evidence upheld. Shared decision-gap summary now names #68 item 15 and #83 as existing tracking. Harness gap summary (shared) now says CODE-28 is an open work item in #79 (M17) alongside #83.",
+   "checked": "Opened catalog.rs:58-60, rows.rs:45 and :590-593, places.rs:112-114, instrument.rs:686-740 with budget.rs:22-33 (1 MiB default), limits.rs:51-74, blocking.rs:38-56, climate.rs:528-539, ARCHITECTURE.md:66, client.rs:32 (32 MiB); re-ran the benchmark absence grep (5 non-benchmark hits, no benches dirs, no criterion/divan in any Cargo.toml)."
+  },
+  {
+   "question_id": "Q177",
+   "verdict": "CORRECTED",
+   "changes": "Statuses upheld (no proportions exist; INSUFFICIENT correct). Shared decision-gap summary now names #68 item 15 and #83 as existing tracking.",
+   "checked": "Opened metrics.rs:31 buckets, OBSERVABILITY.md:80-116; read #55 and #83 in existing_issues.json; benchmark absence grep re-run."
+  },
+  {
+   "question_id": "Q178",
+   "verdict": "CORRECTED",
+   "changes": "Replaced the malformed absence evidence (pseudo-command '(excluding archive)') with the exact grep run and its result; added issue evidence #68 item 15 (open owner decision on per-call deadline and response size) and mentioned it in current_state; shared gap summary names #68/#83.",
+   "checked": "Opened instrument.rs:136-139 (600 s), server.rs:1465-1477 (3 s, 20 s), first_response.rs:42,166 and confirmed the test passed in test_all.log:1745, KNOWN-LIMITATIONS.md:519-535, COMPATIBILITY.md:225-250, client.rs:116-117 and 417-470 (no elapsed bound), rate.rs:244 (180 s INS); review/X2.verified.json confirms X2-F03."
+  },
+  {
+   "question_id": "Q179",
+   "verdict": "CORRECTED",
+   "changes": "Corrected portal latency figures in assessment (was '170-340 ms p95 on two portals'; now the exact 178/336 and 173/180 p50/p95) and the stall figure (p50 15,189 ms, cited to KNOWN-LIMITATIONS.md:553-557). Added evidence serve.rs:455-482 and KNOWN-LIMITATIONS.md:519-535. Added the shared Decision gap: decision is UNDECIDED and the budget division needs an owner decision, which the record lacked. Harness gap summary (shared) now says CODE-28 is an open work item in #79 (M17) alongside #83.",
+   "checked": "Opened instrument.rs:196-215, serve.rs:455-482, client.rs:300-311 (inline serde_json::from_slice), blocking.rs:38-56, metrics.rs:31, KNOWN-LIMITATIONS.md:519-557, fixtures characterisation JSON; X2.verified.json for X2-F01/F03/F07."
+  },
+  {
+   "question_id": "Q180",
+   "verdict": "CORRECTED",
+   "changes": "current_state cited rows.rs:419-431 for the 64-entry/256 MiB policy, but those lines build the cache key; corrected to rows.rs:1097-1110 and added it as evidence. Replaced the file-level test cite cache_freshness.rs with the named test every_cache_site_surfaces_staleness and an accurate note (source-level check, not timing). Shared decision-gap summary now names #68 item 15 and #83 as existing tracking.",
+   "checked": "Opened policy.rs:146-183, rows.rs:396-398, :419-431, :460-471, :1097-1110, cache.rs:533-650 (stale served only after refresh failure), first_response.rs test pass in test_all.log:1745, cache_freshness results in test_all.log:501-507."
+  },
+  {
+   "question_id": "Q181",
+   "verdict": "CORRECTED",
+   "changes": "DECIDED had no doc evidence for the transport selection; added TRANSPORTS.md:33-37 (closed decision on HTTP+SSE) and reworded status_rationale; added serve.rs:215-226 for the single global limiter (supports X2-F08 wording correction). Harness gap summary (shared) now says CODE-28 is an open work item in #79 (M17) alongside #83.",
+   "checked": "Opened serve.rs:185-226 and :465-467, config.rs:205-210 and :253-257, TRANSPORTS.md:33-37, TESTING-STRATEGY.md:10-22 (per-client claim confirmed wrong); ran grep for pool_/http2/tcp_keepalive in crates/tn-http/src (no hits) and located Client::builder at client.rs:948 and tls.rs:540; remote_lifecycle tests at lines 129/164 passed (test_all.log:836-837)."
+  },
+  {
+   "question_id": "Q182",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened serve.rs:185-210 (legacy_session_mode=false, LocalSessionManager at :206), TRANSPORTS.md:78-92, COMPATIBILITY.md:41-44 and :244-250; confirmed both remote_lifecycle tests exist and passed. Noted no test asserts absence of a session id header, but the modern-client test demonstrates session-less discover-and-call, which is the claimed behaviour."
+  },
+  {
+   "question_id": "Q183",
+   "verdict": "CORRECTED",
+   "changes": "Content upheld. Harness gap summary (shared) now says CODE-28 is an open work item in #79 (M17) alongside #83.",
+   "checked": "Opened surface.rs:53-88 (SURFACE_TTL_MS 5 min, CacheScope::Public), protocol.rs:570-603 (budgets, 60,313-byte comment), protocol.rs:322 sorted test, COMPATIBILITY.md:55-70; confirmed a_modern_client_is_told_the_surface_is_cacheable (test_all.log:542) and every_tool_list_fits_its_budget (:759) passed; re-ran latency|elapsed|Instant grep on both test files (no hits)."
+  },
+  {
+   "question_id": "Q184",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened surface.rs:53-88, identity.rs:96 (enable_tools only, no listChanged), protocol.rs:570-603, server.rs tool count (20 #[tool( between 354 and 1206), Handbook.md:245-262 (generic advice, correctly not treated as a decision)."
+  },
+  {
+   "question_id": "Q185",
+   "verdict": "CORRECTED",
+   "changes": "Replaced the file-level test cite instrumentation.rs with the named passing test a_result_over_the_response_budget_is_refused_at_dispatch; added evidence instrument.rs:588-590 for the claimed text mirror of structured content (previously uncited). Harness gap summary (shared) now says CODE-28 is an open work item in #79 (M17) alongside #83.",
+   "checked": "Opened instrument.rs:196-215, :486-492, :575-592, :686-790, client.rs:300-311, AUDIT-2026-11-27.md:1772-1776 (CODE-28); test pass at test_all.log:681."
+  },
+  {
+   "question_id": "Q186",
+   "verdict": "CORRECTED",
+   "changes": "Absence note was incomplete (said only instrument.rs:701 matched; grep also hits lib.rs:12 doc comment) - corrected. Added the cancellation and deadline tests (both passed) since status_rationale claims cancellation works in tests.",
+   "checked": "Opened progress.rs:40-46 (5 s, 'a hundred and twenty' comment), instrument.rs:250-280 (beat.send().await inside select arm, nothing else polled), progress.rs send (notify_progress awaited with no timeout), COMPATIBILITY.md:225-250, serve.rs:194-197; re-ran Task/InputRequired grep and a broader Task( grep (no usage); tests at test_all.log:678,693,694 passed."
+  }
+ ]
+}

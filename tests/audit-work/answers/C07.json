@@ -1,0 +1,1040 @@
+{
+ "records": [
+  {
+   "question_id": "Q074",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No repository document states whether decomposition belongs in the server or the client; the code behaves client-driven with a few fixed server-side compositions, which is a pattern and not a decision. Traced in code and by absence search; the choice itself is a product and technical trade-off for the owner.",
+   "current_state": "Orchestration today is done by the AI client through successive calls. The servers expose 35 distinct tools (tests/conformance/golden/tool-surface.txt) that each answer one question from one source and return one bounded result; no tool accepts a plan, a list of steps or a cross-source request, and the only dispatch layer (`dispatch`) wraps one call with a deadline, cancellation and a panic guard (`crates/tn-mcp-common/src/instrument.rs:139`). A small number of fixed compositions exist inside single tools: the deep-research `search` fans out to every portal concurrently and concatenates hits (`crates/tn-ckan-server/src/server.rs:1139-1202`), `list_climate_stations` issues one request per station and joins the vocabularies (`crates/tn-ckan-server/src/climate.rs:532-552`), and `get_administrative_divisions` joins four Interior datasets into one hierarchy (`crates/tn-html-crawl/src/divisions.rs:289-298`). No query planner, join engine or workflow engine exists (verified absence). Server instructions guide the model on sequence in prose only, for example `list_portals` first and the `access` sentence in `get_dataset_metadata` naming the next tool (`crates/tn-ckan-server/src/server.rs:24-44`). ARCHITECTURE.md lists four things the system is not and orchestration is not among them (`docs/01-program/ARCHITECTURE.md:79-93`).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:139",
+     "note": "One 600 s deadline per tool call; the only server-side envelope around a call is dispatch, with no multi-step plan."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:1139-1202",
+     "note": "Deep-research search queries all portals concurrently and concatenates the hits: a fixed in-tool fan-out."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/divisions.rs:289-298",
+     "note": "The administrative-divisions tool joins four source datasets into one hierarchy: the one real cross-dataset composition."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:24-44",
+     "note": "Instructions tell the model the sequence in prose (list_portals, then the access sentence per resource); no machine-readable workflow."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/ARCHITECTURE.md:79-93",
+     "note": "Lists what the architecture is not (no microservices, no dynamic tool registration, domain logic independent of the SDK, no transport state); silent on orchestration."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"query planner|query engine|datafusion|polars|sqlparser|workflow engine|orchestrat\" crates servers --include=*.rs --include=Cargo.toml",
+     "note": "No planner, engine or orchestrator in code; any hit is a comment (the current-state verified-absences table records the same result for planner and engine terms)."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/protocol.rs::the_tool_surface_matches_the_golden_record",
+     "note": "Passed in test_all.log: the advertised tools equal the committed golden list; none is a composite plan or workflow tool."
+    }
+   ],
+   "assessment": "Inference: client-driven orchestration is the lowest-risk fit for a read-only family over flaky portals, because every call is bounded, cacheable and independently explainable, and no server-side state or partial-plan failure semantics are needed. Its costs are that the model carries the burden of sequencing, of remembering provenance between calls (Q076) and of combining results without a server-checked join; and the three existing compositions are ad hoc, each with its own partial-failure behaviour (Q085). Because the choice shapes tool granularity (category 2) and the public contract (tools are API under COMPATIBILITY.md), it should be recorded rather than left to accretion. Nothing here is a defect today.",
+   "target_recommendation": "PROPOSAL: record in an ADR that the default is client-driven orchestration with small, deterministic, read-only composite tools admitted only when (a) the same sequence is needed by most questions, (b) the composition can state per-source failure and provenance in one envelope, and (c) the result stays inside the 1 MiB budget. Alternatives: a general server-side plan executor (rejected for now: new state, new failure modes, no evidenced demand); pure single-source tools (loses the existing fan-out search). Dependency: Q077 candidate list and the Q081/Q085 completeness contract.",
+   "decision_owner": "Product Owner",
+   "validation": "ADR merged with the admission criteria; a conformance test or review checklist item that any new composite tool names its per-source failure behaviour; Product Owner sign-off.",
+   "related_questions": [
+    "Q075",
+    "Q076",
+    "Q077",
+    "Q085",
+    "Q086",
+    "Q014",
+    "Q020"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q074-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the orchestration boundary and record it as an ADR: client-driven tool calls versus server-side composite workflows",
+     "summary": "The repository never states whether multi-step and cross-dataset work belongs in the server or with the client; three ad hoc in-tool compositions exist (search fan-out, climate stations, division join) with inconsistent partial-failure handling. Not tracked by an existing issue (checked #67, #68, #93).",
+     "acceptance": "An ADR exists recording the orchestration boundary, the criteria for admitting composite tools and the owner sign-off; ARCHITECTURE.md links to it."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Orchestration is client-driven: 35 single-source tools, no planner or workflow engine; three fixed in-tool compositions exist (search fan-out, climate stations, division join).",
+    "assessment": "Sensible for a read-only flaky-portal family but unrecorded; the ad hoc compositions each handle partial failure differently.",
+    "target_recommendation": "Record an ADR: client-driven by default, composite tools only under admission criteria (frequency, per-source failure reporting, size budget)."
+   }
+  },
+  {
+   "question_id": "Q075",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document defines dependency resolution or ordering; the code resolves only a few local dependencies (portal ids, stable sort for paging) and has no cross-step resolver. Traced in code; the target is a design decision tied to Q074.",
+   "current_state": "There is no general dependency resolver. What exists is local. Dataset selection is by the model: `search_tunisian_open_data` returns ranked hits with DataStore coverage, `get_dataset_metadata` gives each resource an `access` sentence naming the reading tool, and the instructions tell the model to check `datastore_active` (`crates/tn-ckan-server/src/server.rs:24-44`). Identifiers encode their portal and kind so a later `fetch` resolves the right object (`crates/tn-ckan-server/src/server.rs:1180-1196`; `DocumentId`). Execution order is the model's. Inside tools, the order is fixed: the INS observation tool validates the selection against the cube before the request, then adds attribution from cached dimension elements (`crates/tn-ins-client/src/server.rs:901-934`), and list-style tools sort into a total order so offset paging is repeatable (`crates/tn-mcp-common/src/envelope.rs:206-252`). Combination of intermediate results is done only in the divisions join, where a spine dataset decides which governorates exist and disagreements are listed rather than resolved (`crates/tn-html-crawl/src/divisions.rs:208-222`, test-verified by `the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates`). Nothing else combines results across tools or sources.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:24-44",
+     "note": "Selection guidance is prose for the model: coverage facts, the access sentence, translate-before-search."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:1180-1196",
+     "note": "Hit ids encode portal and kind with the CKAN UUID so a later fetch cannot resolve to the wrong portal."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/server.rs:901-934",
+     "note": "Fixed internal ordering for INS: selection validated, data requested, borders only on empty, attribution from cached dimensions."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:206-252",
+     "note": "page() and unsteady_listing: repeatable paging depends on a total sort order and a caveat when a call read less than a full read."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/divisions.rs:208-222",
+     "note": "The one result-combining step: a spine decides existence and order, disagreements are enumerated not averaged."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-html-crawl/src/divisions.rs::the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates",
+     "note": "Passed: the join surfaces a known source disagreement instead of hiding it."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"dependency graph|topolog|execution plan|DAG|resolve_dependenc\" crates servers --include=*.rs",
+     "note": "No dependency or plan machinery in code (hits, if any, are unrelated comments)."
+    }
+   ],
+   "assessment": "Adequate for single-question lookups where the model sequences calls from tool descriptions, but nothing server-side checks that a model chose compatible datasets or combined them correctly. Inference: the risk is concentrated in cross-portal and cross-year joins that the model performs from rows it holds, with no keys, units or period alignment guaranteed (category 4 owns canonical meanings). Paging repeatability is only as good as the total order and the upstream staying stable between pages; the open item in #93 notes each page re-reads the portal.",
+   "target_recommendation": "PROPOSAL: do not build a resolver until Q074 is decided. If composite tools are admitted, express selection and ordering as explicit documented steps in each tool (as the divisions tool does) and return the per-step status. Interim, document in server instructions the recommended call order for the five most common question types (see Q077).",
+   "decision_owner": "Technical Lead",
+   "validation": "After the Q074 ADR: for each composite tool, a test showing selection, order and combination rules and the per-step status in the answer.",
+   "related_questions": [
+    "Q074",
+    "Q076",
+    "Q077",
+    "Q080",
+    "Q085"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q075-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the orchestration boundary and record it as an ADR: client-driven tool calls versus server-side composite workflows",
+     "summary": "Shared with Q074: dependency, selection and ordering rules for multi-step work depend on the orchestration-boundary decision. Not tracked by an existing issue.",
+     "acceptance": "Same acceptance as Q074: ADR merged and linked from ARCHITECTURE.md."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No dependency resolver; the model selects datasets and orders calls from prose guidance; only local fixed orders and one division join combine data.",
+    "assessment": "Fine for lookups; cross-source combination is unchecked and left to the model; paging repeats depend on total order.",
+    "target_recommendation": "Defer any resolver until the orchestration ADR; document recommended call order for common questions meanwhile."
+   }
+  },
+  {
+   "question_id": "Q076",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document decides how intermediate results are represented or referenced; each result carries its own provenance, but no handle or lineage chain exists. Code-traced; the design needs the owner (links to Q074, Q078).",
+   "current_state": "An intermediate result is simply the previous tool's JSON, held by the client. Each answer is self-describing: `ResultEnvelope` carries `data`, `source` (portal, redacted URL, `retrieved_at`), `caveats` and a `warnings` copy (`crates/tn-mcp-common/src/envelope.rs:264-317`, `:302`). Meaning is preserved inside one answer by labelling: INS series carry per-indicator attribution and unit, with the indicator key echoed (`crates/tn-ins-client/src/server.rs:918-934`), the divisions tool tags each figure with the slug that stated it (`crates/tn-html-crawl/src/divisions.rs:130-139`), and a stale value is dated from the fetch (test `a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer`). There is no result id, no server-held snapshot, no way to pass a previous result into a later call, and no lineage field for derived values; the deep-research `search` hits carry only a url and id and no retrieval time (`crates/tn-mcp-common/src/discovery.rs:52-80`). Tools are stateless: remote mode runs without sessions (`docs/01-program/COMPATIBILITY.md:141-146`). The server also computes no derived values, so there is no derived-calculation lineage to lose.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:264-317",
+     "note": "Provenance and ResultEnvelope: portal, url, retrieved_at, caveats, warnings travel with the data."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/server.rs:918-934",
+     "note": "INS observations carry per-indicator name, attribution and unit keyed by the requested indicator id."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/divisions.rs:130-139",
+     "note": "Each division figure names the source slug that stated it; disagreements keep both figures."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/discovery.rs:52-80",
+     "note": "SearchHit/SearchHits have id, title, text, url only: no provenance time or caveat field."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:141-146",
+     "note": "Stateless core: no hidden per-connection business state; sessions off in remote mode."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-common/src/envelope.rs::a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer",
+     "note": "Passed: a stale value keeps its fetch time and carries the stale caveat."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"result_id|snapshot_id|result_handle|lineage|derived_from\" crates servers --include=*.rs",
+     "note": "No result handle or lineage field exists in the code (current-state verified absences: no aggregation, no store)."
+    }
+   ],
+   "assessment": "Provenance travels with each answer, which is the strongest part of the design. Meaning can still be lost when the client copies rows into a new context: nothing ties a later statement to the originating `retrieved_at`/URL, search hits drop provenance entirely, and fresh cache hits are stamped with call time (review X3-F01, category 5 owns it), so a reused intermediate can look newer than it is. Inference: this is acceptable while all calculation is done by the model, and becomes a gap the day any tool returns an aggregate or accepts a prior result as input.",
+   "target_recommendation": "PROPOSAL: keep results self-contained and stateless; if reuse is needed, prefer a content-addressed read-only result handle whose payload embeds the original envelope (provenance unchanged) over server sessions. Decide together with Q078/Q080 whether handles are worth the state. Alternatives: instruct clients to quote `source` with every reused figure (zero code, already partially in INS instructions).",
+   "decision_owner": "Technical Lead",
+   "validation": "If handles are adopted: a conformance test that a referenced result returns the same provenance and caveats as the original and that an expired handle fails with a not_found error. If not: ADR records the stateless choice.",
+   "related_questions": [
+    "Q074",
+    "Q078",
+    "Q080",
+    "Q049",
+    "Q050",
+    "Q052"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q076-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Decide whether large or reusable results need Resources or result handles, and whether paging needs a stable continuation token",
+     "summary": "No mechanism exists to reference or reuse a prior result with its provenance; the decision on handles and Resources also governs paging continuation and response-size policy. Related open items: #93 (per-call response budget; each page re-reads the portal) and #68 item 15. No issue decides handles.",
+     "acceptance": "An ADR records whether handles/Resources are adopted, their lifetime and failure behaviour, and how paging continues; a conformance test is added if adopted."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Results are self-contained envelopes with portal, URL, retrieval time and caveats; no result ids, snapshots or lineage; search hits carry no provenance time.",
+    "assessment": "Provenance per answer is good; reuse by copying loses the link, and nothing breaks only because the server derives no values.",
+    "target_recommendation": "Stay stateless; decide whether read-only result handles embedding the original envelope are worth adding, jointly with Resources and paging."
+   }
+  },
+  {
+   "question_id": "Q077",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Which sequences deserve workflows is a product call with no recorded decision; some shortcut tools already collapse sequences, and no prompts exist. Verified by code and absence searches.",
+   "current_state": "Several sequences are already collapsed into single tools: `find_transport_stops`, `find_cultural_sites`, `find_taxi_lines` and `find_agricultural_cooperatives` replace search, metadata, schema and row reads over pinned resources; `get_climate_observations` and `list_climate_stations` replace station discovery plus vocabulary reads; `get_administrative_divisions` replaces four dataset reads and a join; INS has `search_ins_indicators` then `get_ins_observations` (tests/conformance/golden/tool-surface.txt; `docs/01-program/COMPATIBILITY.md:459-465` records that `findneareststops` and `liststopsbyarea` were merged because two tools would have been one tool twice). The generic path remains five calls: `list_portals`, `search_tunisian_open_data`, `get_dataset_metadata`, `get_resource_schema`, then `query_tabular_dataset` or `read_tabular_resource` / `read_pdf_resource`. No MCP prompts are registered, so no reusable workflow template is offered (only `tools` is declared, `crates/tn-mcp-common/src/identity.rs:92-98`). The decision record for what was not built is COMPATIBILITY.md's table of the original spec tools and what became of them (`docs/01-program/COMPATIBILITY.md:406-497`).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "tests/conformance/golden/tool-surface.txt",
+     "note": "The shipped tool list; shortcut tools and the generic five-step path are all visible."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:459-465",
+     "note": "Records which spec tools were merged or shipped under another name and why (two tools would have been one tool twice)."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:406-420",
+     "note": "Introduces the ledger of every spec tool and what became of it: the closest thing to a recorded decision on which workflows to expose."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/identity.rs:92-98",
+     "note": "Only the tools capability is declared; no prompts are offered."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rnE \"enable_prompts|#\\[prompt|prompt_router|ListPrompts\" crates servers --include=*.rs",
+     "note": "No output: no MCP prompt is registered anywhere."
+    }
+   ],
+   "assessment": "The existing shortcuts follow a consistent rule (pinned, evidence-backed resources only, per COMPATIBILITY.md) which is good restraint. Gaps are product judgments: whether common multi-step needs (compare an indicator across governorates, find the newest file in a theme, cite a dataset) deserve tools or prompts. No usage data exists in the repository to rank candidates (metrics are in-process counters per tool, no caller or sequence records), so any list now is inference.",
+   "target_recommendation": "PROPOSAL: after the Q074 ADR, assemble a candidate list from the maintainer's own question set and the three INS/CKAN/Interior flows, and expose at most a few as either composite tools or MCP prompts, each with an evidence note. Alternatives: only improve server instructions with worked call sequences (cheapest). Needs real usage evidence; do not guess.",
+   "decision_owner": "Product Owner",
+   "validation": "A dated candidate list with rationale and a decision per candidate; for each adopted one, a conformance test and an entry in the golden surface.",
+   "related_questions": [
+    "Q074",
+    "Q075",
+    "Q014",
+    "Q015",
+    "Q012"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q077-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the orchestration boundary and record it as an ADR: client-driven tool calls versus server-side composite workflows",
+     "summary": "Which sequences to promote to higher-level workflows (tools or prompts) is undecided and no usage evidence exists to rank candidates; belongs to the same orchestration ADR.",
+     "acceptance": "The ADR lists evaluated candidate workflows with accept/reject decisions and reasons."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Many sequences already collapsed into find_* and INS/divisions tools; generic path is five calls; no MCP prompts are offered.",
+    "assessment": "Existing shortcuts follow an evidence rule; remaining candidates are product judgments with no usage data to rank them.",
+    "target_recommendation": "After the orchestration ADR, evaluate a short candidate list and add composite tools or prompts only with evidence; improve instructions meanwhile."
+   }
+  },
+  {
+   "question_id": "Q078",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Inline-only delivery with a hard cap is implemented and tested, but no document decides when to use Resources or references (the per-call budget itself is an open owner item). Partial because Resources and references are absent.",
+   "current_state": "Every result is inline in the tool response. Results are bounded by per-tool windows (for example 10 default and 50 maximum catalogue hits, 50 and 500 table rows, 10 and 50 PDF pages), by sanitiser budgets, and finally by a hard 1 MiB check in `dispatch` that refuses, rather than cuts, any oversize successful result and tells the caller to narrow the request (`crates/tn-mcp-common/src/instrument.rs:692-738`; test `a_result_over_the_response_budget_is_refused_at_dispatch`, passed). No tool returns a Resource, a resource link or a result reference: the only capability declared is `tools` (`crates/tn-mcp-common/src/identity.rs:92-98`) and unadvertised methods such as resources/list are answered method-not-found (current-state, client_simulation tests). Large content is reached by paging with `offset`/`next_offset` or `from_page`/`next_page` (Q080). The size limit is documented as an open owner decision: lowering the 1 MiB budget is #68 item 15, with the work tracked in #93 ('Per-call response budget').",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:692-738",
+     "note": "within_budget refuses any result over the response budget: refused, never cut, with a suggestion to narrow."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/instrumentation.rs::a_result_over_the_response_budget_is_refused_at_dispatch",
+     "note": "Passed in test_all.log: an oversize result is refused at dispatch with budget_exceeded."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/identity.rs:92-98",
+     "note": "Capabilities builder enables tools only; no Resources capability."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rnE \"enable_resources|ListResources|resource_link|ResourceLink|read_resource\" crates servers --include=*.rs",
+     "note": "No output: no resource or resource-link is produced anywhere in code."
+    },
+    {
+     "type": "issue",
+     "ref": "#93",
+     "note": "Open items list: per-call response budget (MCP-12) set far above what clients show; a lower target waits on #68 item 15."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Owner decisions list includes item 15, the lower response-size target."
+    }
+   ],
+   "assessment": "Inline-only is simple and protocol-safe, and the refuse-not-cut rule avoids returning broken JSON. Weaknesses: the budget counts the payload twice (structured and text mirror) and is far above what many clients display (#93); the model cannot ask for 'the rest' of an oversize answer except by re-querying with narrower arguments; and large PDFs/workbooks must be re-parsed on every page unless cached. Resources would let content be fetched on demand, but would add client-support variance (Q014/Q015 own that choice).",
+   "target_recommendation": "PROPOSAL: keep inline as the default for answers that fit a stated, lower per-tool budget; consider Resources/links only for whole-file content (full workbook, full PDF) if the owner wants it, deciding in the same ADR as handles (GD). Alternatives: keep inline + paging only and document that as the decision. Trade-off: Resources add state/lifetime and uneven client support.",
+   "decision_owner": "Technical Lead",
+   "validation": "ADR states inline/Resource/reference rules and the response-size target; per-tool test of the chosen budget; client compatibility note for Resources support.",
+   "related_questions": [
+    "Q079",
+    "Q080",
+    "Q081",
+    "Q014",
+    "Q015",
+    "Q225",
+    "Q229"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q078-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Decide whether large or reusable results need Resources or result handles, and whether paging needs a stable continuation token",
+     "summary": "No decision exists on when a result should be a Resource or reference rather than inline; the response-size target is also pending (#68 item 15, #93 MCP-12). This gap is the single decision record for handles, Resources and continuation.",
+     "acceptance": "ADR merged: rules for inline vs Resource vs reference, the numeric budget, and what clients see when a result exceeds it."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "All results inline; per-tool windows plus a hard 1 MiB refuse-not-cut check at dispatch (test passed); no Resources or references exist.",
+    "assessment": "Simple and safe, but the size target is an open owner item, the budget double-counts, and re-querying is the only way past a cap.",
+    "target_recommendation": "Keep inline as default with a lower stated budget; decide in one ADR whether whole-file content merits Resources or result handles."
+   }
+  },
+  {
+   "question_id": "Q079",
+   "decision_status": "DECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "The envelope shape, caveat vocabulary and tables-not-records stance are stated as policy in COMPATIBILITY.md and enforced by a passing conformance test, so the decision exists. Implementation is partial: aggregates and derived calculations have no shape because none exist, and total/next fields are named differently per tool.",
+   "current_state": "Records, metadata, warnings and provenance share one envelope: `ResultEnvelope<T>` with `data`, `source` (portal, redacted URL, `retrieved_at`), `caveats` (six tags) and `warnings` sentences (`crates/tn-mcp-common/src/envelope.rs:23-78`, `:264-317`, `:302`). Every tool except the deep-research `search` and `fetch` must have `data` and `source` in its output schema, and a conformance test enforces it (`tests/conformance/tests/protocol.rs::every_result_is_wrapped_in_the_family_envelope`, `NOT_ENVELOPE_SHAPED = [search, fetch]` at line 250). `search`/`fetch` return the deep-research shapes, with provenance in `metadata` for `fetch` only (`crates/tn-mcp-common/src/discovery.rs:52-167`). The policy is written down: output schemas carry structure not prose, the caveat tag set is part of the contract, and an added caveat variant is a minor bump (`docs/01-program/COMPATIBILITY.md:55-93`, `:149-186`). Records are returned as tables rather than normalised records on purpose, because 309 distinct schemas make a normalised record unworkable (`docs/01-program/COMPATIBILITY.md:443`). Payload bodies differ per tool: row tools give `rows`, `returned`, `total_rows_parsed`, `next_offset` (`crates/tn-ckan-server/src/rows.rs:161-192`); catalogue search gives `total_matched` (`crates/tn-ckan-server/src/catalog.rs:215-223`); PDFs give `total_pages`/`next_page` (`rows.rs:547-566`); the Interior search gives `total_in_catalogue` and `matched` (`crates/tn-html-crawl/src/interieur_server.rs:243-254`). No tool returns an aggregate, summary statistic or derived indicator.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:264-317",
+     "note": "Provenance and the ResultEnvelope definition: data, source, caveats, warnings."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/protocol.rs::every_result_is_wrapped_in_the_family_envelope",
+     "note": "Passed: every non-search/fetch tool declares data and source in its output schema."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:55-93",
+     "note": "States output schemas are shapes, the caveat union is six tags, and what a client is told on every revision."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:443",
+     "note": "Records the decision to return tables rather than records (309 schemas across 360 resources)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/rows.rs:161-192",
+     "note": "Row tool body: rows, returned, total_rows_parsed, next_offset, header_confidence, source_url."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/interieur_server.rs:243-254",
+     "note": "Interior search names its totals total_in_catalogue and matched; CKAN search names total_matched: three vocabularies."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/discovery.rs:52-167",
+     "note": "Deep-research shapes: search hits have no provenance or caveat field; fetch carries metadata."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"\\b(group_by|groupby|aggregat|average|median|percentile)\\b\" crates servers --include=*.rs",
+     "note": "Only comments; no tool computes aggregates (see the current-state verified-absences row for joins and aggregation)."
+    }
+   ],
+   "assessment": "The envelope is a strong, enforced convention and the right place for warnings and provenance. Limits: derived calculations and aggregates have no shape because the product has none (a product-scope question owned elsewhere); `search`/`fetch` are a documented exception that loses provenance and caveats on `search`; the `warnings` field duplicates caveats as sentences, which costs context (category 12); and the total/next vocabulary is inconsistent, so a client cannot write one generic 'is there more?' rule. README.md:663 says every tool returns the same envelope while README.md:825 states the exception, a small documentation inconsistency (review U09-F12).",
+   "target_recommendation": "PROPOSAL: keep the envelope; add one documented, schema-enforced vocabulary for totals and continuation (for example `total`, `returned`, `next_offset`) used by all paged tools, and define now the shape for the first aggregate or derived value (value, unit, method, inputs' provenance) so it is ready before a tool needs it. Fix README.md:663 wording. Alternatives: leave per-tool names (cheaper, but clients must special-case).",
+   "decision_owner": "Technical Lead",
+   "validation": "A conformance test that every paged tool exposes the agreed total and continuation fields; schema golden diff reviewed under the semver table; README sentence aligned with the exception list.",
+   "related_questions": [
+    "Q018",
+    "Q020",
+    "Q049",
+    "Q052",
+    "Q078",
+    "Q081",
+    "Q226"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q079-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Define the response-completeness contract: complete, partial, truncated, sampled and approximate, with one vocabulary for totals and next-page fields",
+     "summary": "Totals and continuation fields are named differently per tool (total_matched, matched, total_in_catalogue, total_rows_parsed, total_pages) and there is no recorded definition of complete/partial/sampled/approximate or of the shape of a future aggregate. Not tracked by an existing issue (checked #67, #68, #93).",
+     "acceptance": "A short policy section in COMPATIBILITY.md defines the completeness states and the shared total/next vocabulary, and a conformance test asserts every paged tool follows it."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "One enforced envelope (data, source, caveats, warnings) for all but search/fetch; tables not records by decision; no aggregates exist; totals and next fields named differently per tool.",
+    "assessment": "Convention is strong and tested; search/fetch lose provenance, the total/next vocabulary is inconsistent, and no shape exists for derived values.",
+    "target_recommendation": "Keep the envelope; standardise total and continuation field names and pre-define an aggregate/derived-value shape before one is needed."
+   }
+  },
+  {
+   "question_id": "Q080",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Offset paging exists, is enforced across tools by a passing conformance test and per-tool tests, but no document states it as policy and there is no resumable retrieval, continuation token or result reference. Partial for that reason; the remaining design choice needs the owner.",
+   "current_state": "Paging is offset-based and stateless. Each paged tool takes `limit`/`offset` (or `pages`/`from_page`) and answers `next_offset`/`next_page` only when more remains; `Window::new(default,max)` clamps limits (`crates/tn-mcp-common/src/window.rs:44-75`), `page()` drops the offset and truncates with a `truncated` caveat (`crates/tn-mcp-common/src/envelope.rs:231-240`) and `next_offset` is computed at `window.rs:183`. A conformance test checks that every tool with a cap exposes the arguments and output field that get past it, with one named exception (`search_ins_indicators`) (`tests/conformance/tests/paging.rs::every_capped_tool_can_read_past_its_cap`, passed); per-tool tests check no overlap or skip (`places::tests::a_long_listing_pages_through_without_overlap`, `climate::tests::climate_observations_page_through_once_each`, `observations::attribution_tests::paging_crosses_and_skips_whole_series`, all passed). Every page rebuilds the answer from the portal; a later page from a call that read less says so with `unsteady_listing` (`envelope.rs:252-262`), and nothing holds a snapshot (open item in #93). An offset past the end is refused in `page`-based tools but returns an empty page in `query_tabular_dataset`, `read_tabular_resource` and the Interior search (review U02-F07, U07-F12); the Environment `fetch` renders only the first page and drops `next_offset` (`crates/tn-html-crawl/src/environnement_server.rs:546-583`). No cursor, token, resumable download or reference to a previous result exists (absence search).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/window.rs:44-75",
+     "note": "Window clamps limit into 1..=max with a compile-time default check."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:231-262",
+     "note": "page() and unsteady_listing(): offset paging with a truncation caveat and a warning when a page was cut from a shorter listing."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/paging.rs::every_capped_tool_can_read_past_its_cap",
+     "note": "Passed: every capped tool has the arguments and output field to read past the cap."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/src/places.rs::a_long_listing_pages_through_without_overlap",
+     "note": "Passed: following next_offset yields each item once on a stable portal."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ins-client/src/observations.rs::an_offset_past_the_end_is_refused",
+     "note": "Passed: INS observations refuse an offset past the end."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/environnement_server.rs:546-583",
+     "note": "Environment fetch calls the read tool with default limit and renders the first page only, dropping next_offset."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"cursor|continuation|resume|result_id\" crates servers --include=*.rs",
+     "note": "Only unrelated hits (io::Cursor, a parser cursor, rmcp list cursor in surface.rs:75); no continuation token or resumable retrieval exists."
+    },
+    {
+     "type": "issue",
+     "ref": "#93",
+     "note": "Open item: each page re-reads the portal; proposal to cache the built listing for a few minutes keyed without offset and limit."
+    }
+   ],
+   "assessment": "Offset paging is simple and works on a stable portal, with an honest warning when the listing shifted. Weak points: pages are not repeatable under portal change or when a resource fails between calls; each page repeats the whole upstream read (cost owned by category 12, tracked in #93); offset-past-the-end semantics differ (error versus empty page), and the Environment `fetch` has no continuation signal at all, so a deep-research client silently sees 50 rows. Resumable retrieval and references to previously computed results do not exist, which Q076/Q078 decide.",
+   "target_recommendation": "PROPOSAL: (1) fix the two inconsistencies now (single past-the-end rule; fetch continuation signal); (2) write the paging contract into COMPATIBILITY.md; (3) decide, with the Resources/handles ADR, whether to add an opaque continuation token bound to a short-lived snapshot (also solves #93's re-read). Alternatives: keep offset paging and document its repeatability limit. Trade-off: a snapshot adds memory and lifetime rules to a stateless server.",
+   "decision_owner": "Technical Lead",
+   "validation": "Tests: offset-past-the-end behaves identically on every paged tool; Environment fetch signals more data; if tokens are adopted, a test that a token returns the same page twice and expires with a defined error.",
+   "related_questions": [
+    "Q076",
+    "Q078",
+    "Q081",
+    "Q229",
+    "Q075"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q080-1",
+     "type": "Bug",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Fix paging signals: Environment fetch drops next_offset and offset-past-the-end behaves differently across tools",
+     "summary": "Environment fetch renders only the first 50 rows and drops next_offset, and offset-past-the-end is an error in page-based tools but an empty page in query_tabular_dataset, read_tabular_resource and the Interior search. Not tracked by an existing issue; #93 covers only the re-read cost.",
+     "acceptance": "Environment fetch states truncation and how to continue; one rule for offset past the end is applied and tested on every paged tool."
+    },
+    {
+     "gap_id": "G-Q080-2",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Decide whether large or reusable results need Resources or result handles, and whether paging needs a stable continuation token",
+     "summary": "Resumable retrieval and references to previously computed results do not exist; each page re-reads the portal (#93 open item). Decide handle/Resource/token approach in one ADR.",
+     "acceptance": "ADR merged covering continuation tokens, snapshot lifetime and the relation to Resources."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Stateless offset paging with next_offset only when more remains, enforced by a passing conformance test; no tokens or references; pages re-read the portal; past-end behaviour inconsistent.",
+    "assessment": "Works on stable portals with an honest shift warning; Environment fetch loses continuation and some tools return empty pages past the end.",
+    "target_recommendation": "Fix the two inconsistencies, document the paging contract, and decide on snapshot-backed continuation tokens in the Resources ADR."
+   }
+  },
+  {
+   "question_id": "Q081",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Truncation and partial coverage are signalled with caveats, but no document defines the five states and there is no sampled or approximate state; several tools omit data without any signal. Traced in code; the vocabulary is a contract decision.",
+   "current_state": "The only completeness vocabulary is the six caveats: `truncated` (returned and limit), `partial_coverage` (free-text detail), `stale` (age), `uncertain_header`, `plaintext_transport`, `portal_sourced_text` (`crates/tn-mcp-common/src/envelope.rs:23-78`). `truncated` is attached only when rows were actually dropped, and an exactly-full window claims nothing (`envelope.rs:185-194`; PDF page cap and row caps tested: `the_truncation_caveat_names_the_cap_that_was_applied`, `row_caps_truncate_and_say_so`). `partial_coverage` carries all other incompleteness, including events that are not coverage such as a clamped limit (`crates/tn-mcp-common/src/instrument.rs:578-585`) and the portal list degrading (`crates/tn-ckan-server/src/server.rs:650-742`, test `list_portals_reports_downed_portals_as_partial_coverage`). A complete result has no marker: absence of caveats is the only signal. There is no sampled or approximate state in code (a grep finds only unrelated hits; the only 'sampled' type is a compiled-in measurement of portal DataStore coverage, `crates/tn-ckan-server/src/profile.rs:117-130`). Counts help when present: `total_matched`, `total_rows_parsed`, `total_pages`. Known silent partials: deep `search` omits failed portals and truncates to 10 per portal with no total (`crates/tn-ckan-server/src/server.rs:1161-1202`), a multi-indicator INS answer omits an indicator with no data without a caveat (`crates/tn-ins-client/src/server.rs:901-934`), and Environment `fetch` returns only the first page without a signal.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:23-78",
+     "note": "The full caveat vocabulary: no sampled, approximate or complete state."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:185-194",
+     "note": "truncate() adds a caveat only when something was dropped."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-tabular/src/mcp.rs::the_truncation_caveat_names_the_cap_that_was_applied",
+     "note": "Passed: a truncated table or PDF names the cap that applied."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/src/server.rs::list_portals_reports_downed_portals_as_partial_coverage",
+     "note": "Passed: unavailable portals are listed with a partial_coverage caveat."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:1161-1202",
+     "note": "Deep search keeps the portals that answered and returns an empty list without caveat if all fail; SearchHits has no caveat field."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/server.rs:901-934",
+     "note": "Empty-result diagnosis runs only when the whole series is empty; a missing indicator among several is silent."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:578-585",
+     "note": "A clamped limit is reported as partial_coverage, overloading the tag."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"approximate|sampled|estimat\" crates/tn-mcp-common/src crates/tn-ckan-server/src/server.rs crates/tn-ins-client/src/server.rs",
+     "note": "No sampled or approximate marker exists in the response vocabulary (hits are byte-size estimates and portal-coverage measurements)."
+    }
+   ],
+   "assessment": "Truncation is handled well and tested; honest windows prevent false truncation claims. The vocabulary is too small to tell the reader what kind of incompleteness applies: `partial_coverage` is a free-text catch-all (clients cannot branch on it), a complete answer is indistinguishable from an answer from a tool that never reports omissions, and the three silent cases above make 'no caveat' unsafe to read as 'complete'. Sampled/approximate are not produced today (INS and CKAN values are passed through as published), so those states are future needs; the stale-cache and fresh-cache labelling gap is category 5/12 territory (Q056).",
+   "target_recommendation": "PROPOSAL: define the states (complete, partial with reason code, truncated, plus reserved sampled/approximate) in COMPATIBILITY.md; give `partial_coverage` a machine-readable reason (for example source_failed, clamped, filtered, capped) and an explicit per-answer completeness field; close the three silent cases (see the omission gap). Trade-off: adding fields is a minor bump under the semver table; changing tags is breaking.",
+   "decision_owner": "Technical Lead",
+   "validation": "Schema golden shows the new field/reason; tests that each silent-case scenario now produces a caveat; a conformance check that every tool that can omit data has a path to a partial_coverage reason.",
+   "related_questions": [
+    "Q079",
+    "Q080",
+    "Q082",
+    "Q085",
+    "Q086",
+    "Q019",
+    "Q056",
+    "Q229"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q081-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Define the response-completeness contract: complete, partial, truncated, sampled and approximate, with one vocabulary for totals and next-page fields",
+     "summary": "No definition of complete/partial/truncated/sampled/approximate exists; partial_coverage is free text used for several unrelated events. Shared with Q079.",
+     "acceptance": "COMPATIBILITY.md defines the states, with machine-readable reasons for partial_coverage, and the schema golden is updated."
+    },
+    {
+     "gap_id": "G-Q081-2",
+     "type": "Bug",
+     "priority": "P1",
+     "owner_role": "Technical Lead",
+     "title": "Stop silent omissions: report failed portals in deep-research search and absent indicators in multi-indicator INS answers",
+     "summary": "Deep-research search omits portals that failed or timed out and returns an empty successful list if all fail (no caveat field exists); get_ins_observations omits an indicator that returned nothing when others returned data; reviews U01-F01 and U08-F03 are confirmed. A model reads these as 'no data' or as complete. Not tracked by an existing issue.",
+     "acceptance": "Tests show that all-portals-failed search returns a tool error (or a visible partial note) and that a multi-indicator INS answer names every requested indicator that produced no series."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Six caveats; truncated only when rows dropped, partial_coverage as free-text catch-all; no complete, sampled or approximate state; deep search, multi-indicator INS and Environment fetch omit silently.",
+    "assessment": "Truncation is honest and tested, but no caveat cannot be read as complete and partial_coverage is not machine-branchable.",
+    "target_recommendation": "Define the completeness states, give partial_coverage reason codes, and close the three silent-omission cases."
+   }
+  },
+  {
+   "question_id": "Q082",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Per-answer context (provenance, caveats, units, attribution) is implemented, but no document decides how much context is enough, and some answers lack context (search hits, cached-age). Code-traced; the balance is a product and context-cost trade-off.",
+   "current_state": "Every enveloped answer carries portal, redacted source URL, `retrieved_at` and caveats; stale cache answers are dated from the fetch and carry the age (`crates/tn-mcp-common/src/envelope.rs:383-406`, test `a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer`). Content-specific context is added where measured necessary: INS indicators return unit, sources and methodology and a note explaining empty results (`crates/tn-ins-client/src/server.rs:912-934`), table reads state `header_confidence` and the sheets available (`crates/tn-ckan-server/src/rows.rs:161-192`), national-catalogue copies carry a harvest caveat naming the original publisher (`crates/tn-ckan-server/src/catalog.rs:990-1161`). Server instructions give the corpus facts once so they need not be repeated in results (`crates/tn-ckan-server/src/server.rs:24-44`; test `every_server_explains_its_corpus_before_the_first_call`). Gaps: deep-research `search` hits carry only id, title, snippet, url (`crates/tn-mcp-common/src/discovery.rs:52-80`); a fresh cache hit up to 12 to 24 hours old is stamped with the call time and no caveat marks its age (`crates/tn-mcp-common/src/envelope.rs:383-406`, `crates/tn-cache/src/entry.rs:46-51`, review X3-F01); no licence is returned in search results. Tool-list size is budgeted (55 KB for the bundled server, `docs/01-program/COMPATIBILITY.md:88-93`); the size of answers' context was not measured by this audit and no benchmark exists.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:383-406",
+     "note": "Stale answers are back-dated by cache age with a stale caveat; fresh hits (stale_age None) are treated as fetched now."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-cache/src/entry.rs:46-51",
+     "note": "Fresh freshness variant returns no stale age, so a cached-but-fresh entry shows the call time."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-common/src/envelope.rs::a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer",
+     "note": "Passed: stale values keep their fetch time."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/server.rs:912-934",
+     "note": "INS answers carry per-indicator attribution and unit with the figures."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/catalog.rs:990-1161",
+     "note": "Harvest caveat names the original publisher host when a record is a harvested copy."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/discovery.rs:52-80",
+     "note": "Deep-research search hits have no provenance time, licence or caveats."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:88-93",
+     "note": "Output schemas are shapes; tool list size is held to a budget; context cost is managed at the schema level, not per answer."
+    }
+   ],
+   "assessment": "The design gives a model the minimum it needs to cite and caveat an answer without a second call, and moves static facts into instructions. Weaknesses are specific: the `warnings` array repeats every caveat as a sentence (context cost, category 12), the fresh-cache stamping can make an old file look newly retrieved, and `search` hits cannot be cited with a date. Whether the licence or last-modified should be in every result is a product question that touches Q057 and Q056. No measurement of tokens per answer exists, so adequacy is judged by design, not data.",
+   "target_recommendation": "PROPOSAL: keep provenance and caveats in every answer; surface cache age whenever data came from a cache entry (not only stale ones); give search hits a retrieved-at in `metadata` equivalent where the contract allows; and let category 12 measure answer size before trimming `warnings`. Alternatives: leave search hits bare and require `fetch` for provenance (documented). Trade-off: more fields cost context.",
+   "decision_owner": "Product Owner",
+   "validation": "Tests: a cached-fresh answer exposes its age; search hits or the server instructions state that provenance comes from fetch; token-size measurement of representative answers recorded by category 12.",
+   "related_questions": [
+    "Q052",
+    "Q056",
+    "Q049",
+    "Q079",
+    "Q226",
+    "Q228",
+    "Q081"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q082-1",
+     "type": "Bug",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Show cache age on fresh cache hits and give deep-research search hits provenance and caveats",
+     "summary": "A fresh cache hit up to 12-24 h old is stamped as retrieved now with no caveat (review X3-F01/U02-F01), and deep-research search hits carry no provenance or caveats (U09). Freshness semantics are owned by category 5 (Q056); this gap is the response-context fix. Not tracked by an existing issue.",
+     "acceptance": "A cached answer exposes its cache age in the envelope or a caveat; search results either carry retrieved_at/caveat metadata or the instructions state the limitation; tests cover both."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Answers carry portal, URL, retrieved_at, caveats and tool-specific context (INS attribution, header confidence, harvest note); search hits carry none; fresh cache hits show call time.",
+    "assessment": "Enough context for citing in most tools, but search hits and cached-fresh answers mislead; answer size was never measured.",
+    "target_recommendation": "Keep per-answer provenance; show cache age on every cache hit and give search hits provenance; measure answer size before trimming warnings."
+   }
+  },
+  {
+   "question_id": "Q083",
+   "decision_status": "DECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "The nine error kinds and their wire shape are stated as contract in COMPATIBILITY.md and tested; implementation is partial because stale data, partial results, deadline overrun and computation failures have no category of their own.",
+   "current_state": "Nine kinds exist: `unknown_tool` and `internal` (JSON-RPC protocol errors) and `invalid_arguments`, `portal_unavailable`, `not_found`, `unsupported_resource`, `host_not_allowed`, `budget_exceeded`, `upstream_rejected` (tool results with `isError: true`) (`crates/tn-mcp-common/src/error.rs:66-98`). Only `portal_unavailable` is retryable by default (`error.rs:115`, test `only_transport_flakiness_is_advertised_as_retryable`), plus one explicit override when no parsing slot is free (`error.rs:168-186`). The wire shape `{error, message, retryable, suggestion?}`, mirrored under `_meta` key `tn-gov-data/error` with no `structuredContent`, is documented as part of the contract, and a new tag is a minor bump (`docs/01-program/COMPATIBILITY.md:95-135`; test `a_tool_error_carries_no_structured_content`). Mapping: invalid input is `invalid_arguments` (tested: `a_negative_offset_is_refused_rather_than_clamped`, `rmcps_refusal_of_unreadable_arguments_arrives_in_the_family_shape`); unsupported operations and unreadable files `unsupported_resource` (`crates/tn-tabular/src/mcp.rs:44-62`); unavailable datasets `not_found`; source failures `portal_unavailable` or `upstream_rejected`, with a changed page shape marked non-retryable (`crates/tn-html-crawl/src/environnement_server.rs::a_shape_change_reaches_the_model_and_is_not_retryable`); size limits `budget_exceeded`. Not represented: stale data is a success with a `stale` caveat, partial results are successes with `partial_coverage`, and a tool deadline overrun is reported as `portal_unavailable` even when the tool and not the portal was slow (`crates/tn-mcp-common/src/instrument.rs:639-652`). No server-side computation exists, so no computation-failure category is needed today; a parser panic or timeout becomes `unsupported_resource` or `budget_exceeded` (`crates/tn-mcp-common/src/blocking.rs:100-150`).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/error.rs:66-98",
+     "note": "The ToolErrorKind enum: nine kinds, two protocol and seven tool errors."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/error.rs:240-281",
+     "note": "into_tool_response builds the payload and decides tool result versus JSON-RPC error."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:95-135",
+     "note": "States the error payload, that tags are part of the contract, that invalid arguments are tool errors and that errors carry no structuredContent."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-common/src/error.rs::only_transport_flakiness_is_advertised_as_retryable",
+     "note": "Passed: retryable defaults to portal_unavailable only."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/instrumentation.rs::a_negative_offset_is_refused_rather_than_clamped",
+     "note": "Passed: invalid input becomes an invalid_arguments tool error."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-http/src/mcp.rs::flaky_portals_become_readable_retryable_tool_errors",
+     "note": "Passed: transport and 5xx failures map to retryable portal_unavailable."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:639-652",
+     "note": "A call past the 600 s deadline is answered as portal_unavailable regardless of cause."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/blocking.rs:100-150",
+     "note": "Parse slot starvation, parse timeout and parser panic map to budget_exceeded or unsupported_resource."
+    }
+   ],
+   "assessment": "The taxonomy is small, stable, documented and well tested, and the retryable flag is conservative. Gaps in coverage relative to the question: no category separates 'the portal is slow' from 'this server hit its own deadline' (both look like an outage, review U09), stale-but-served and partial answers are only visible as caveats on successes (a deliberate choice, but undocumented as a rule), and there is no distinct category for rate limiting by this server's own limiter (it maps to portal_unavailable, review U01-F03 reports a healthy portal declared stopped when searches queue behind the process's own limiter). Adding kinds is a minor bump, so the extension cost is low.",
+   "target_recommendation": "PROPOSAL: keep the nine kinds; decide whether to add `deadline_exceeded` (retryable, not blamed on the portal) and to document that stale and partial outcomes are successes with caveats by rule (Q081/Q086). Do not add a computation-failure kind until a tool computes something. Trade-off: each new tag is a client-visible contract and needs the minor-bump process.",
+   "decision_owner": "Technical Lead",
+   "validation": "Taxonomy table in COMPATIBILITY.md lists each outcome (invalid, unsupported, unavailable, stale, source failure, computation, partial, internal) and its channel; a test per added kind.",
+   "related_questions": [
+    "Q084",
+    "Q085",
+    "Q086",
+    "Q081",
+    "Q018",
+    "Q020",
+    "Q088"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q083-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Decide whether the error taxonomy needs kinds for stale data, deadline overrun, partial results and computation failure",
+     "summary": "A deadline overrun and self-inflicted rate-limit queueing are reported as portal_unavailable, and stale/partial outcomes have no documented channel rule. Decide on added kinds (deadline_exceeded, possibly rate_limited) and record the channel table. Not tracked by an existing issue.",
+     "acceptance": "COMPATIBILITY.md has a taxonomy table covering the eight categories in the question with the chosen channel and kind for each; any new kind has a test and a golden update."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Nine documented error kinds with a tested wire shape; only portal_unavailable is retryable; stale and partial outcomes are successes with caveats; deadline overrun is reported as portal_unavailable.",
+    "assessment": "Small, stable and tested, but does not separate server-deadline or self-throttling from portal outages and has no stated rule for stale/partial channel.",
+    "target_recommendation": "Keep the nine kinds, decide on a deadline_exceeded kind and document the full outcome-to-kind table; no computation-failure kind until a tool computes."
+   }
+  },
+  {
+   "question_id": "Q084",
+   "decision_status": "DECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "Documents state the error payload and that messages are cleaned and panics hidden, and tests prove it. Partial because recovery hints are free text only and some details (message truncation, rmcp wording) are not controlled.",
+   "current_state": "An error exposes `error` (kind tag), `message`, `retryable` and an optional `suggestion` (`crates/tn-mcp-common/src/error.rs:240-281`). Messages and suggestions are passed through the sanitiser once for every failure and capped at 4,000 characters, so portal-quoted text cannot smuggle hidden characters (`error.rs:240-262`, documented at `docs/01-program/SECURITY-MODEL.md:25`; behavioural tests `tests/conformance/tests/sanitisation_behaviour.rs` run every tool against a hostile upstream). A panic message is logged and not sent: the caller is told the tool failed and that it is a server bug (`crates/tn-mcp-common/src/instrument.rs:662-679`; test `a_panicking_tool_is_answered_and_counted`). Authentication failures log the reason server-side only and return 401 (current-state, edge tests). Recovery guidance is written per site as a `suggestion` sentence: for example 'try portal `data-gov-tn`, which harvests the same datasets' (`crates/tn-ckan-server/src/registry.rs:1025`), narrow the request when the 1 MiB budget is exceeded (`instrument.rs:725-738`), the candidate station names for an ambiguous name, and the accepted arguments for an undeclared one. A suggestion is omitted rather than invented when none applies (`error.rs` test `a_failure_without_a_suggestion_does_not_invent_one`). Portal hosts, attempt counts and some wording from rmcp's argument errors do appear in messages; these are not secrets. Limits: truncation at 4,000 characters has no marker (review U09-F08), and the recoverable alternatives (which portal, retry delay) are only in prose, not fields.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/error.rs:240-281",
+     "note": "Payload fields; message and suggestion cleaned once for every failure."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:25",
+     "note": "States every tool error message and suggestion is cleaned once in ToolFailure::into_tool_response and enforced by the behavioural test."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:95-135",
+     "note": "States the error payload shape and that the remedy is carried with the error."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:662-679",
+     "note": "panicked(): the panic payload is logged, never returned; the caller gets a generic internal error."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/instrumentation.rs::a_panicking_tool_is_answered_and_counted",
+     "note": "Passed: a panic is answered as an internal error and counted."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/instrumentation.rs::a_failed_call_is_logged_with_its_kind_and_reason",
+     "note": "Passed: the reason stays in the server log with the kind."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/registry.rs:1025-1038",
+     "note": "Suggestions name a reachable sibling portal only when one is reachable."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/src/server.rs::a_shortcut_over_a_down_portal_says_there_is_no_fallback",
+     "note": "Passed: when no sibling exists the suggestion says so instead of inventing one."
+    }
+   ],
+   "assessment": "Information content is well judged for a model to recover (kind, retryability, a concrete next step) and there is a conscious split between what the caller reads and what is only logged. Risks: the free-text suggestion cannot be acted on by code (no alternative-portal or retry-after field), truncation at 4,000 characters is silent, and the deadline message states a portal is slow when it may not be. Sensitive-information exposure is low in this read-only, single-token design (no per-user data); category 11 owns the security view. Warnings follow the same rule through `ResultEnvelope::with_caveat` sanitisation.",
+   "target_recommendation": "PROPOSAL: keep the free-text suggestion and add optional machine-readable fields in `_meta` (alternative portals, retry hint in seconds when the portal sent `Retry-After`) and a truncation marker on capped messages. Alternatives: leave as is (already adequate for LLM clients). Trade-off: new fields are minor bumps and increase context slightly.",
+   "decision_owner": "Technical Lead",
+   "validation": "Tests that a down-portal error exposes the alternative portal ids in a field, that Retry-After propagates, and that a capped message ends with a visible marker.",
+   "related_questions": [
+    "Q083",
+    "Q085",
+    "Q086",
+    "Q140",
+    "Q052"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q084-1",
+     "type": "Engineering",
+     "priority": "P3",
+     "owner_role": "Technical Lead",
+     "title": "Add machine-readable recovery fields to errors and mark truncated error messages",
+     "summary": "Recovery hints are prose only, and failure messages longer than 4,000 characters are cut with no marker (review U09-F08). Optional machine-readable fields would let clients retry or switch portal without parsing prose. Not tracked by an existing issue.",
+     "acceptance": "Errors for portal_unavailable carry optional alternative-portal and retry-after fields in _meta, capped messages end with a marker, and golden schemas and tests are updated."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Errors give kind, cleaned message, retryable flag and a per-site suggestion; panics are logged not returned; messages capped at 4,000 characters without a marker.",
+    "assessment": "Well judged for model recovery and tested for cleaning and panic hiding; recovery hints are prose only and truncation is unmarked.",
+    "target_recommendation": "Keep suggestions; add optional machine-readable alternative-portal and retry-after fields and a truncation marker."
+   }
+  },
+  {
+   "question_id": "Q085",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document defines multi-source failure, conflict or coverage reporting. Individual tools report them in different ways, some not at all; verified by tracing each multi-source tool.",
+   "current_state": "Only four tools combine several sources, and each handles it differently. `list_portals` never fails: unavailable or refused portals are listed with reasons and a `partial_coverage` caveat (`crates/tn-ckan-server/src/server.rs:650-742`, test `list_portals_reports_downed_portals_as_partial_coverage`). Deep `search` asks all portals at once with a per-portal budget, drops the ones that failed or timed out, logs at info level only, and returns an empty successful list if all fail; the result type has no caveat field (`server.rs:1139-1202`, `crates/tn-mcp-common/src/discovery.rs:76-80`; test `search_asks_every_portal_at_once_and_keeps_the_ones_that_answer`). `list_climate_stations` lists a station whose request failed with empty measurements and names it in a caveat, discarding the error cause (`crates/tn-ckan-server/src/climate.rs:532-552`). `get_administrative_divisions` is the only tool that keeps conflicting values: it carries the slug that stated each figure, lists every disagreement between the two delegation datasets rather than averaging, and names a source that did not answer (`crates/tn-html-crawl/src/divisions.rs:130-139`, `:208-222`; test `the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates`); if a source that did answer changes shape the whole call fails (`divisions.rs:276-298`). The catalogue records harvested copies and names the original publisher (`crates/tn-ckan-server/src/catalog.rs:990-1161`). In `get_ins_observations` with several indicators, one that produced no series is absent without a caveat (`crates/tn-ins-client/src/server.rs:901-934`). No generic per-source status structure exists.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:1139-1202",
+     "note": "Deep search: failed portals only logged, all-fail gives an empty success."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/discovery.rs:76-80",
+     "note": "SearchHits has only a results array: no place to say a portal was missed."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/src/server.rs::search_asks_every_portal_at_once_and_keeps_the_ones_that_answer",
+     "note": "Passed: search keeps the portals that answered."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/src/server.rs::list_portals_reports_downed_portals_as_partial_coverage",
+     "note": "Passed: list_portals names down portals with a caveat."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/climate.rs:532-552",
+     "note": "A station whose request failed is listed with empty measurements and named in a caveat."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/divisions.rs:130-139",
+     "note": "Disagreement keeps each source slug with its figure."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-html-crawl/src/divisions.rs::the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates",
+     "note": "Passed: known conflicting counts are enumerated, not resolved."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/server.rs:901-934",
+     "note": "An indicator that returned nothing among several is silent."
+    }
+   ],
+   "assessment": "The best examples (list_portals, divisions) follow the principle 'name the hole, keep both figures', but the pattern is hand-built per tool, and the two tools a deep-research client uses (search, fetch) hide failures. A model cannot tell 'no dataset exists' from 'one portal timed out'. Cross-source conflict handling exists for one dataset family only; the national catalogue and a sector portal can hold different versions of the same dataset (harvest caveat says so but does not compare). Inference: as soon as a third multi-source tool is added without a shared structure, the inconsistency grows.",
+   "target_recommendation": "PROPOSAL: add a shared per-source status block (source, state answered/failed/timed_out/skipped, reason code) to the envelope for tools that combine sources, with `partial_coverage` carrying a pointer to it, and extend `SearchHits` or return a tool error when all sources fail. Keep the divisions 'both figures with provenance' rule as the model for conflicts. Alternatives: caveat sentences only (what exists). Depends on the completeness vocabulary (GB).",
+   "decision_owner": "Technical Lead",
+   "validation": "Tests: with one portal scripted down, search output names it; with all down it errors; a multi-indicator INS answer with one empty indicator names it; each combining tool exposes per-source status in its schema.",
+   "related_questions": [
+    "Q081",
+    "Q083",
+    "Q086",
+    "Q045",
+    "Q052",
+    "Q074"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q085-1",
+     "type": "Bug",
+     "priority": "P1",
+     "owner_role": "Technical Lead",
+     "title": "Stop silent omissions: report failed portals in deep-research search and absent indicators in multi-indicator INS answers",
+     "summary": "Deep-research search and fetch hide which portals failed and return an empty success when all fail; multi-indicator INS answers hide an empty indicator (reviews U01-F01, U01-F12, U08-F03, all confirmed). Shared gap with Q081 and Q086. Not tracked by an existing issue.",
+     "acceptance": "Tests show a named per-source omission (or a tool error when all fail) for search, and a named missing indicator for INS; per-source status appears in the schema of every tool that combines sources."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Four multi-source tools handle failure differently: list_portals and the division join name the hole and keep conflicting figures; deep search and multi-indicator INS omit silently.",
+    "assessment": "Good pattern in two tools, hand-built and absent where deep-research clients rely on it; no shared per-source status structure.",
+    "target_recommendation": "Add a shared per-source status block for combining tools, make all-fail an error, and keep the both-figures-with-slug rule for conflicts."
+   }
+  },
+  {
+   "question_id": "Q086",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CONFLICTING",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document states a single policy for partial, retry, fallback or fail. Retries and stale-cache fallback are implemented and tested, but README and ARCHITECTURE promise answering from a sibling portal while the code only suggests one in an error message, so docs and code disagree.",
+   "current_state": "Retry: the HTTP client retries transient failures (transport errors, 5xx, rate limiting) with exponential backoff and full jitter, five attempts by default over roughly eight seconds, and eight attempts with a 20 s ceiling for the one host with measured correlated bursts; `Retry-After` is honoured up to 30 s; non-transient failures are not retried (`crates/tn-http/src/retry.rs:30-80`, `crates/tn-http/src/client.rs:446-452`, test `default_allows_four_retries_after_the_first_attempt`). The rate limiter applies to every attempt. POST requests (INS XML) go through the same loop. After retries fail the tool fails with `portal_unavailable` marked retryable, and the model decides whether to retry or change portal. Documented fallback: only the cache: a stale but complete value is served when a refresh fails, dated from the original fetch, with a `stale` caveat; partial values are never stored (`crates/tn-cache/src/cache.rs:21-34`, tests `a_stale_but_complete_value_is_served_when_a_refresh_fails` and `there_is_no_way_to_publish_a_partial_value`, passed). Partial results are returned only in the four tool-specific cases listed under Q085 plus `get_resource_schema`, which turns a failed `datastore_search` into an empty field list with a caveat (`crates/tn-ckan-server/src/server.rs:1013-1047`). Fail entirely: every other failure, plus the 600 s deadline and oversize results (refused, not cut). Cross-portal fallback is not automatic: a shortcut over a down portal returns an error whose suggestion names `data-gov-tn` or says there is no other portal (`crates/tn-ckan-server/src/registry.rs:1025-1038`, test `a_shortcut_over_a_down_portal_says_there_is_no_fallback`); yet `README.md:235-238` says the bundled server 'can often answer from a sibling', `README.md:811` says `search_tunisian_open_data` knows 'portal fallback', and `docs/01-program/ARCHITECTURE.md:83-85` says one process 'is what lets it answer from a sibling'.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-http/src/retry.rs:30-80",
+     "note": "Default policy: five attempts, 250 ms to 8 s backoff, 30 s Retry-After cap; registre host gets eight attempts with a 20 s ceiling."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-http/src/client.rs:395-460",
+     "note": "Retry loop: transient errors only, rate limit before every attempt, observer told of each retry."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-http/src/retry.rs::default_allows_four_retries_after_the_first_attempt",
+     "note": "Passed: the default allows four retries after the first attempt."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-cache/tests/cache.rs::a_stale_but_complete_value_is_served_when_a_refresh_fails",
+     "note": "Passed: stale-on-failure fallback is served."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-cache/tests/cache.rs::there_is_no_way_to_publish_a_partial_value",
+     "note": "Passed: the cache API cannot store a partial value."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/registry.rs:1025-1038",
+     "note": "Cross-portal fallback is a suggestion in an error message only."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/src/server.rs::a_shortcut_over_a_down_portal_says_there_is_no_fallback",
+     "note": "Passed: with no sibling the error says so; no automatic fallback happens."
+    },
+    {
+     "type": "doc",
+     "ref": "README.md:235-238",
+     "note": "Claims the bundled server can often answer from a sibling when a portal is down."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/ARCHITECTURE.md:83-85",
+     "note": "Says one process is what lets it answer from a sibling when one portal is down."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/server.rs:1013-1047",
+     "note": "get_resource_schema degrades a failed datastore_search to an empty schema with a caveat."
+    }
+   ],
+   "assessment": "Retries are measured-based and bounded, and the cache fallback is well designed (complete values only, dated honestly). What is missing is the explicit rule that ties them together: when is a partial answer acceptable (list_portals yes, search silently yes, get_administrative_divisions only if one of four fails and the shape holds, but a changed shape in an answering source fails everything), and which failures the server should recover from versus hand to the model. Docs overstate fallback: the model, not the server, switches portals, so a reader may expect behaviour that does not exist (review U01-F09). Another risk: ten retries-worth of waiting inside one call counts against the 600 s deadline and the client's own timeout (progress notifications partly address this).",
+   "target_recommendation": "PROPOSAL: write a failure-semantics policy in COMPATIBILITY.md: retry only transient transport failures inside the HTTP client; serve complete stale cache with a caveat; return partial results only when per-source status is named (see Q085) and at least one source answered; otherwise fail with a retryable or non-retryable tool error; no automatic cross-portal fallback unless an ADR approves it (it would blur provenance and conflict with the 'one portal, named' rule). Correct README and ARCHITECTURE wording to 'the model is told which sibling to try'. Trade-off: automatic fallback improves answer rate but must surface the substituted source.",
+   "decision_owner": "Technical Lead",
+   "validation": "Policy section merged and linked from tool docs; doc statements reconciled with `a_shortcut_over_a_down_portal_says_there_is_no_fallback`; per-tool test table of partial/fail behaviour.",
+   "related_questions": [
+    "Q081",
+    "Q083",
+    "Q084",
+    "Q085",
+    "Q056",
+    "Q029",
+    "Q028"
+   ],
+   "external_sources": [],
+   "gaps": [
+    {
+     "gap_id": "G-Q086-1",
+     "type": "Documentation",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Write the failure-semantics policy: when to return partial, retry, fall back or fail, and reconcile the sibling-fallback claims with the code",
+     "summary": "No single policy states when to return partial results, retry, use a documented fallback or fail; README.md:235-238, README.md:811 and ARCHITECTURE.md:83-85 claim sibling-portal answering that the code does not do (review U01-F09). Not tracked by an existing issue.",
+     "acceptance": "COMPATIBILITY.md contains the failure-semantics policy; README and ARCHITECTURE statements about sibling fallback are corrected or an ADR approves automatic fallback with provenance of the substituted portal."
+    },
+    {
+     "gap_id": "G-Q086-2",
+     "type": "Bug",
+     "priority": "P1",
+     "owner_role": "Technical Lead",
+     "title": "Stop silent omissions: report failed portals in deep-research search and absent indicators in multi-indicator INS answers",
+     "summary": "Silent partial results in deep-research search and multi-indicator INS answers contradict any reasonable partial-result rule (reviews U01-F01, U08-F03). Shared gap with Q081 and Q085.",
+     "acceptance": "See Q081: all-failed search errors; omitted portals and indicators are named in the answer."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Bounded jittered retries on transient failures, stale-cache fallback with caveat, partial results in four tools, whole-call failure otherwise; cross-portal fallback is a suggestion only while README and ARCHITECTURE promise sibling answers.",
+    "assessment": "Retry and cache fallback are measured and tested; the governing rule is unwritten and docs overstate fallback.",
+    "target_recommendation": "Write the failure-semantics policy, correct the sibling-fallback claims, and allow partial results only with named per-source status."
+   }
+  }
+ ]
+}

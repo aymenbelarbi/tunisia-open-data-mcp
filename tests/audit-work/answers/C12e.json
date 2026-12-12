@@ -1,0 +1,1102 @@
+{
+ "records": [
+  {
+   "question_id": "Q225",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "No workflow-architecture document defining inline/Resource/follow-up patterns exists, so nothing is decided; only the inline pattern plus paging (follow-up retrieval by offset, and search/fetch) exists; verified by code search and no measurement exists.",
+   "current_state": "The question presumes result-delivery patterns 'defined in the workflow architecture'. No document with that name or those three patterns was found in docs (grep for 'workflow architecture', 'result delivery', 'follow-up retrieval', 'inline content' matched nothing relevant). What exists in code: (1) **inline** delivery, where every structured tool returns the full envelope in the tool result, bounded by per-tool windows and a hard 1 MiB refusal ([instrument.rs:688-738](crates/tn-mcp-common/src/instrument.rs)); (2) **follow-up retrieval** by paging, `limit`/`offset` with `next_offset` ([window.rs:183](crates/tn-mcp-common/src/window.rs)), and the two-step `search`/`fetch` pair that returns snippets then a document ([discovery.rs:52-70](crates/tn-mcp-common/src/discovery.rs)); (3) **MCP Resource references**: none, the code never registers resources or emits resource links. Latency, payload size, round trips and context consumption of the three patterns have never been compared; no measurement of any kind exists.",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"list_resources|read_resource|enable_resources|resource_link|ResourceLink|resources/list\" crates servers --include=*.rs",
+     "note": "Only a match in a test about a CKAN resource URL (catalog.rs:1202); no MCP Resources capability, resource template or resource_link content is implemented."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"workflow architecture|result.delivery|follow-up retrieval|inline content\" docs --include=*.md",
+     "note": "No document defines result-delivery patterns (no matches outside the audit working copy)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:688-738",
+     "note": "`within_budget` refuses (never cuts) any result whose serialised size, including the text mirror, exceeds the budget, with a BudgetExceeded error suggesting a narrower request."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/instrumentation.rs::a_result_over_the_response_budget_is_refused_at_dispatch",
+     "note": "Passed in test_all.log: an over-budget result is refused at dispatch."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/window.rs:183",
+     "note": "next_offset(offset, returned, total) supplies the continuation value for follow-up paging."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/discovery.rs:52-70",
+     "note": "SearchHit carries id, title, snippet text and url; fetch returns the document, a two-step retrieval."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"criterion|divan|#\\[bench\\]|\\[\\[bench\\]\\]|k6 |loadtest|load.test|stress test|soak|hyperfine\" crates servers tests/conformance fuzz .github Cargo.toml --include=*.rs --include=*.toml --include=*.yml",
+     "note": "Only incidental matches (the words appear in unrelated identifiers/prose); no benchmark crate, `[[bench]]` target, `benches/` directory, load tool or workflow step exists. The repo has no criterion or divan dependency."
+    }
+   ],
+   "assessment": "Inference: without a stated pattern catalogue the comparison cannot be made. Inline plus paging is the only working pattern; a Resource pattern would only help clients that support resource reads, which varies by client (see Q237). Any latency/round-trip comparison requires the harness that does not exist (Q234, Q237).",
+   "target_recommendation": "PROPOSAL: (1) decide which delivery patterns the product supports (inline, paged follow-up, search/fetch, optionally MCP Resources) and record them in ARCHITECTURE.md; (2) for each, measure bytes, tokens, round trips and wall-clock on 5-10 representative tasks using the Q234 corpus and the #83 harness before deciding whether to add Resources. Alternative: keep inline plus paging only and close the Resource question with that rationale; trade-off is clients cannot hold large results out of context.",
+   "decision_owner": "Product Owner",
+   "validation": "Written decision record plus a measurement table (bytes, estimated tokens, round trips, latency) for each supported pattern on the same tasks.",
+   "related_questions": [
+    "Q226",
+    "Q228",
+    "Q229",
+    "Q230",
+    "Q237",
+    "Q234"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q225-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the result-delivery patterns (inline, paged, search/fetch, MCP Resources) and measure them",
+     "summary": "No document defines result-delivery patterns and the code implements inline plus paging only; whether to add MCP Resources or a handle-based pattern is undecided and unmeasured.",
+     "acceptance": "A decision record names the supported patterns and a measurement table compares them on the same tasks."
+    },
+    {
+     "gap_id": "G-Q225-2",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add a benchmark crate with baselines for parse, sanitise, serialise and dispatch",
+     "summary": "No benchmark, load or performance test exists (CODE-28 persists; #79 lists benches as an exit criterion but has not started). CPU-bound stages (spreadsheet parse, PDF extraction, sanitiser, envelope serialisation, size check) have no measured baseline.",
+     "acceptance": "`cargo bench` (or an equivalent documented command) runs at least parse (XLSX and CSV fixtures), sanitise (1 MB Arabic+French text), envelope serialise and size-check benches offline, and a baseline result file is committed with the commit it was taken at."
+    }
+   ],
+   "external_sources": [],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "Inline results with paging and search/fetch exist; no MCP Resources, no defined pattern catalogue, and no comparison measurements.",
+    "assessment": "Pattern comparison is not possible without a decision and a harness; Resource references are absent.",
+    "target_recommendation": "Decide the supported patterns, then measure bytes/tokens/round trips per pattern with the shared corpus before adding Resources."
+   }
+  },
+  {
+   "question_id": "Q226",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Some minimisation is built (empty caveats omitted, text caps, windows) but the envelope deliberately duplicates caveats and the structured content is mirrored as text; no authoritative policy on redundancy exists.",
+   "current_state": "The envelope carries `data`, `source` (portal, redacted URL, retrieved_at), `caveats` and a `warnings` copy of the caveats as sentences; empty caveat/warning lists are skipped on serialisation ([envelope.rs:292-320](crates/tn-mcp-common/src/envelope.rs)). The doc comment states the duplication is 'on purpose' so a model reads the caveat. rmcp mirrors the same JSON into text content, so a successful structured result is counted and sent twice; `dispatch` measures the serialised size over the whole result including the mirror ([instrument.rs:688-738](crates/tn-mcp-common/src/instrument.rs)). Minimising mechanisms: per-tool windows and defaults, a `fields` projection and `distinct` option for DataStore queries ([client.rs:524-553](crates/tn-ckan-client/src/client.rs)), text capped at 4,000 characters and a preview preset ([budget.rs:8-48](crates/tn-mcp-security/src/budget.rs)). Provenance (source object) repeats on every call. No measurement of the redundant fraction exists and no field-level policy is written down.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:292-320",
+     "note": "ResultEnvelope serialises data, source, caveats and a `warnings` copy of the caveats as sentences ('redundant on purpose'); rmcp mirrors the same JSON into text content, so the payload is carried twice (structured_content + text)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:688-738",
+     "note": "`within_budget` refuses (never cuts) any result whose serialised size, including the text mirror, exceeds the budget, with a BudgetExceeded error suggesting a narrower request."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-security/src/budget.rs:8-48",
+     "note": "Budget defaults: 1 MiB response, 1,000 rows, 4,000 chars per text; a preview preset of 128 KiB / 50 rows / 1,000 chars. The comment ties 1 MiB to roughly a quarter of a million tokens (an estimate in a comment, not a measurement)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/client.rs:524-553",
+     "note": "DatastoreQuery supports fields projection and distinct, enabling narrower requests."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-common/src/window.rs::a_request_beyond_the_ceiling_is_capped_rather_than_refused",
+     "note": "Passed: limit above the ceiling is capped, bounding rows per response."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"criterion|divan|#\\[bench\\]|\\[\\[bench\\]\\]|k6 |loadtest|load.test|stress test|soak|hyperfine\" crates servers tests/conformance fuzz .github Cargo.toml --include=*.rs --include=*.toml --include=*.yml",
+     "note": "Only incidental matches (the words appear in unrelated identifiers/prose); no benchmark crate, `[[bench]]` target, `benches/` directory, load tool or workflow step exists. The repo has no criterion or divan dependency."
+    }
+   ],
+   "assessment": "Fact: caveats appear twice and the whole envelope appears twice (structured + text) per successful call. Inference: for large row responses the doubling dominates context cost, though the 1 MiB check at least counts it. Removing duplication would trade model-readability of caveats and client compatibility (some clients read only text, some only structuredContent) against tokens; that trade-off is untested.",
+   "target_recommendation": "PROPOSAL: measure per-tool serialised size split into data, source, caveats, warnings and mirror; then decide (owner) whether to drop `warnings` when caveats are empty/short, shorten provenance for repeated calls, or return compact text in `content` with the full object only in structuredContent. Test against the clients in Q237. Trade-off: client compatibility versus tokens.",
+   "decision_owner": "Product Owner",
+   "validation": "Size breakdown per tool from recorded fixtures before and after, plus a client-compatibility test that caveats remain visible.",
+   "related_questions": [
+    "Q225",
+    "Q227",
+    "Q228",
+    "Q230"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q226-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Define and enforce a per-tool token/context budget with measured response sizes",
+     "summary": "Responses are bounded only by a 1 MiB byte ceiling (about a quarter of a million tokens by the code's own estimate), per-tool row windows and a 4,000-character text cap. No per-tool token budget exists, no size was ever measured per tool, and the structured-plus-text mirroring carries the envelope twice. Not tracked by an open issue except as the measurement items of #83.",
+     "acceptance": "A documented per-tool response-size budget (bytes and estimated tokens) exists for every tool in the golden surface, a test measures each tool's recorded-fixture response against it and fails on regression."
+    }
+   ],
+   "external_sources": [],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "Envelope duplicates caveats as warnings and mirrors structured content into text; windows, text caps and field projection limit size; no redundancy policy or measurement.",
+    "assessment": "Duplication is deliberate for readability but costs context; its cost and client effects are unmeasured.",
+    "target_recommendation": "Measure size by envelope part, then decide a slimmer, client-tested envelope with a per-tool budget."
+   }
+  },
+  {
+   "question_id": "Q227",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "Exactly one output encoding exists (JSON), so there is nothing to compare today; no decision on alternatives is recorded; absence verified by search.",
+   "current_state": "Tool results are JSON only: `structured_content` plus a JSON text mirror (rmcp), serialised with serde_json ([envelope.rs:292-320](crates/tn-mcp-common/src/envelope.rs); size measured with `serde_json::to_writer` into a counting sink, [instrument.rs:756-786](crates/tn-mcp-common/src/instrument.rs)). No alternative encoding (compact tabular text, CSV rendering, MessagePack/CBOR) is offered to clients. The HTTP clients are built without gzip/brotli features (`reqwest` feature list: rustls, charset, http2, json, stream) and the remote edge has no compression layer, so neither upstream nor client-facing transfer is compressed at the application level (grep below). Serialisation time, deserialisation time, memory overhead and payload size have never been measured. Memory for the size check is bounded by design (counting sink, no second copy).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:756-786",
+     "note": "serialized_len counts bytes with serde_json into a sink that stops at the ceiling; shows JSON is the only measured encoding."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:292-320",
+     "note": "ResultEnvelope serialises data, source, caveats and a `warnings` copy of the caveats as sentences ('redundant on purpose'); rmcp mirrors the same JSON into text content, so the payload is carried twice (structured_content + text)."
+    },
+    {
+     "type": "code",
+     "ref": "Cargo.toml:67-73",
+     "note": "reqwest built with rustls, charset, http2, json, stream; no gzip/brotli/deflate feature."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"gzip|brotli|accept-encoding|CompressionLayer|Content-Encoding\" crates/tn-http/src crates/tn-mcp-remote/src --include=*.rs",
+     "note": "No matches: no compression handling in the HTTP client or the remote edge."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"toon|msgpack|cbor|rmp_serde|bincode\" crates servers --include=*.rs --include=Cargo.toml",
+     "note": "No alternative serialisation format is present (only unrelated 'decompress' matches in PDF code)."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"criterion|divan|#\\[bench\\]|\\[\\[bench\\]\\]|k6 |loadtest|load.test|stress test|soak|hyperfine\" crates servers tests/conformance fuzz .github Cargo.toml --include=*.rs --include=*.toml --include=*.yml",
+     "note": "Only incidental matches (the words appear in unrelated identifiers/prose); no benchmark crate, `[[bench]]` target, `benches/` directory, load tool or workflow step exists. The repo has no criterion or divan dependency."
+    }
+   ],
+   "assessment": "The comparison asked for is moot with one format. Inference: the encoding that matters for AI context is the text the model reads (tokens), not wire speed, and MCP clients mostly expect JSON; wire compression is a transport concern outside this repo's scope except as an application requirement. Compact text renderings of tabular rows could reduce tokens but risk client incompatibility and loss of schema.",
+   "target_recommendation": "PROPOSAL: keep JSON as the interoperable format; add a benchmark of serialise/deserialise time, bytes and estimated tokens for the current envelope versus one or two compact row renderings on the Q234 corpus; adopt an alternative only for the text mirror if it shows material token savings and passes the client matrix (Q237). Alternatives: do nothing (no evidence of need).",
+   "decision_owner": "Technical Lead",
+   "validation": "Offline bench results (time, bytes, token estimate) per encoding on recorded fixtures and a client round-trip test.",
+   "related_questions": [
+    "Q225",
+    "Q226",
+    "Q228",
+    "Q234",
+    "Q237"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q227-1",
+     "type": "Engineering",
+     "priority": "P3",
+     "owner_role": "Technical Lead",
+     "title": "Add a benchmark crate with baselines for parse, sanitise, serialise and dispatch",
+     "summary": "No benchmark, load or performance test exists (CODE-28 persists; #79 lists benches as an exit criterion but has not started). CPU-bound stages (spreadsheet parse, PDF extraction, sanitiser, envelope serialisation, size check) have no measured baseline.",
+     "acceptance": "`cargo bench` (or an equivalent documented command) runs at least parse (XLSX and CSV fixtures), sanitise (1 MB Arabic+French text), envelope serialise and size-check benches offline, and a baseline result file is committed with the commit it was taken at."
+    }
+   ],
+   "external_sources": [],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "Only JSON (structured plus text mirror) is produced; no compression or alternative format; nothing measured.",
+    "assessment": "Format comparison is moot; token cost of the text mirror is the real unmeasured factor.",
+    "target_recommendation": "Benchmark current JSON against compact row renderings offline; adopt an alternative only with measured savings and client compatibility."
+   }
+  },
+  {
+   "question_id": "Q228",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Fixed per-tool limits and a preview preset exist, but no caller-selectable detail levels or policy, and no measurements; the product decision on granularity is not recorded.",
+   "current_state": "Granularity today is set per tool by `Window::new(default, max)` (for example catalogue search 10 default / 50 max, table rows 50 / 500, PDF pages 10 / 50), by the caller's `limit`/`offset` and, for DataStore, a `fields` projection ([window.rs](crates/tn-mcp-common/src/window.rs); [client.rs:524-553](crates/tn-ckan-client/src/client.rs)). `Budget::preview()` defines a tighter preset (128 KiB, 50 rows, 1,000 chars) ([budget.rs:30-48](crates/tn-mcp-security/src/budget.rs)); whether tools use it is not established by this answer. There is no 'summary/detail' parameter and no response-detail level. The effect of any setting on latency, tokens or answer quality across query complexities or clients has not been measured; the code comment equating 1 MiB with about 250k tokens is an estimate.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-security/src/budget.rs:8-48",
+     "note": "Budget defaults: 1 MiB response, 1,000 rows, 4,000 chars per text; a preview preset of 128 KiB / 50 rows / 1,000 chars. The comment ties 1 MiB to roughly a quarter of a million tokens (an estimate in a comment, not a measurement)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/window.rs:183",
+     "note": "Window/next_offset mechanics for per-tool page sizes."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/client.rs:524-553",
+     "note": "fields projection and distinct as caller-controlled granularity."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-common/src/window.rs::a_request_beyond_the_ceiling_is_capped_rather_than_refused",
+     "note": "Passed: ceiling caps requested size."
+    },
+    {
+     "type": "issue",
+     "ref": "#83",
+     "note": "M21 evaluation epic (not started): exit criteria include an opt-in eval harness over README questions plus FR/AR/EN variants, token cost per tool response and latency per tool asserted against stated budgets."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"criterion|divan|#\\[bench\\]|\\[\\[bench\\]\\]|k6 |loadtest|load.test|stress test|soak|hyperfine\" crates servers tests/conformance fuzz .github Cargo.toml --include=*.rs --include=*.toml --include=*.yml",
+     "note": "Only incidental matches (the words appear in unrelated identifiers/prose); no benchmark crate, `[[bench]]` target, `benches/` directory, load tool or workflow step exists. The repo has no criterion or divan dependency."
+    }
+   ],
+   "assessment": "Inference: defaults were chosen by judgement (the Window defaults) not by measurement, so whether 50 rows or 10 hits is the right default for a given client is unknown. Larger windows trade context for fewer round trips; the trade-off is not quantified.",
+   "target_recommendation": "PROPOSAL: define 3-5 representative query complexities (lookup, filtered rows, wide sheet, PDF text, multi-portal search), measure bytes/tokens/latency at 2-3 window sizes per tool, and record default windows with rationale; consider an explicit `detail` parameter only if measurements show benefit. Owner decision on default granularity.",
+   "decision_owner": "Product Owner",
+   "validation": "Measurement table per tool and window; evaluation results from the #83 harness on answer correctness at each setting.",
+   "related_questions": [
+    "Q225",
+    "Q226",
+    "Q229",
+    "Q230",
+    "Q237"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q228-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Define and enforce a per-tool token/context budget with measured response sizes",
+     "summary": "Responses are bounded only by a 1 MiB byte ceiling (about a quarter of a million tokens by the code's own estimate), per-tool row windows and a 4,000-character text cap. No per-tool token budget exists, no size was ever measured per tool, and the structured-plus-text mirroring carries the envelope twice. Not tracked by an open issue except as the measurement items of #83.",
+     "acceptance": "A documented per-tool response-size budget (bytes and estimated tokens) exists for every tool in the golden surface, a test measures each tool's recorded-fixture response against it and fails on regression."
+    },
+    {
+     "gap_id": "G-Q228-2",
+     "type": "Validation",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Build the opt-in LLM evaluation harness (tool selection, answer quality, token and latency per task)",
+     "summary": "No evaluation runs a model against the tools: multi-step workflows, repeated calls and client differences are unmeasured. Already tracked by #83 (TOOL-27); this gap states the performance/context dimension (tokens per task, calls per task, per-client behaviour) so it is included in that work.",
+     "acceptance": "The #83 harness records, per model/client and per commit, calls per task, total tool-result tokens per task and wall-clock per task, written to a dated results file."
+    }
+   ],
+   "external_sources": [],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "Per-tool default/max windows, fields projection and a preview budget exist; no detail levels and no measured effect of any setting.",
+    "assessment": "Defaults are judgement-based; effects on latency, tokens and answer quality are unknown.",
+    "target_recommendation": "Measure representative query classes at several window sizes and record default granularity with rationale."
+   }
+  },
+  {
+   "question_id": "Q229",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "Offset paging, truncated caveats and refusal of oversize results exist; there is no resumable/stateful continuation and some tools drop the continuation signal; no policy decision is recorded.",
+   "current_state": "Continuation is stateless offset paging: `next_offset` is present only when more remains ([window.rs:183](crates/tn-mcp-common/src/window.rs)); `truncate` adds a `Truncated{returned,limit}` caveat only when rows were dropped ([envelope.rs:185-194](crates/tn-mcp-common/src/envelope.rs)). An over-1 MiB result is refused, not cut, with a suggestion to narrow ([instrument.rs:688-738](crates/tn-mcp-common/src/instrument.rs); test passes). Gaps: offset beyond end is an error in page-based tools but an empty page in `query_tabular_dataset` and `read_tabular_resource`; the Environment `fetch` renders only the first page and drops `next_offset`, so it gives no signal that more rows remain ([environnement_server.rs:546-583](crates/tn-html-crawl/src/environnement_server.rs)). Offsets are positional, so a changed upstream dataset between pages can shift rows; no cursor, snapshot or etag is carried. The code does not implement tasks/InputRequired continuation (comment states no server returns them).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/window.rs:183",
+     "note": "next_offset returns Some only when more remains."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:185-194",
+     "note": "truncate() returns a Truncated caveat only when rows were dropped."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:688-738",
+     "note": "`within_budget` refuses (never cuts) any result whose serialised size, including the text mirror, exceeds the budget, with a BudgetExceeded error suggesting a narrower request."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/instrumentation.rs::a_result_over_the_response_budget_is_refused_at_dispatch",
+     "note": "Passed in test_all.log: an over-budget result is refused at dispatch."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/environnement_server.rs:546-583",
+     "note": "Environment fetch renders the first page of the read tool and drops next_offset."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-common/src/window.rs::a_request_beyond_the_ceiling_is_capped_rather_than_refused",
+     "note": "Passed: limit capping."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:696-706",
+     "note": "Comment: InputRequired and Task responses are not returned by any server in the family."
+    }
+   ],
+   "assessment": "Inference: for the portals here (stateless CKAN/DataStore, parsed files cached 24 h) offset paging is adequate and honest; resumable retrieval across upstream changes is not provided and may not be needed. The dropped `next_offset` in Environment `fetch` is a concrete defect that silently hides remaining rows from a client.",
+   "target_recommendation": "PROPOSAL: record the continuation policy (stateless offset paging, caveat on every truncation, refuse rather than cut); fix `fetch` to surface `next_offset` or a truncated caveat; unify offset-past-end behaviour; consider carrying the cache timestamp/ETag with each page so a client can detect a mid-paging change. MCP tasks/cursors deferred until a need is shown.",
+   "decision_owner": "Technical Lead",
+   "validation": "Conformance test over every paged tool: results truncated => caveat and next_offset present; fetch result includes continuation signal; offset past end behaves uniformly.",
+   "related_questions": [
+    "Q225",
+    "Q228",
+    "Q230"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q229-1",
+     "type": "Bug",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Make continuation signals consistent across paged tools and fetch",
+     "summary": "Environment `fetch` drops `next_offset` so more rows are invisible; offset-past-end is an error in some tools and an empty page in others; no policy for upstream change between pages is written down.",
+     "acceptance": "A conformance test shows every tool that can truncate returns a Truncated caveat and next_offset, `fetch` exposes continuation, and offset-past-end behaviour is the same and documented."
+    }
+   ],
+   "external_sources": [],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "Stateless offset paging with next_offset and truncated caveats; oversize results refused not cut; Environment fetch drops next_offset; no resumable cursors.",
+    "assessment": "Adequate for stateless portals but inconsistent at edges; silent hiding of remaining rows in one tool.",
+    "target_recommendation": "Document the continuation policy and fix inconsistent signals; defer cursors until needed."
+   }
+  },
+  {
+   "question_id": "Q230",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "A few summary-like aids exist (search snippets, schema, distinct values, totals), but there are no aggregates and no result handles; whether aggregation is in scope is undecided.",
+   "current_state": "Reasoning aids available without full retrieval: search hits with snippets then `fetch` ([discovery.rs:52-70](crates/tn-mcp-common/src/discovery.rs)); `get_resource_schema` for column lists; DataStore `distinct` (a 30,768-row station reduced to 12 rows per its doc comment) and `fields` projection ([client.rs:524-553](crates/tn-ckan-client/src/client.rs)); totals/next_offset in paged results. Not available: comparisons, grouping, sums or any aggregate: the DataStore query surface is exact match, full text, fields, sort, distinct, limit, offset, and `datastore_search_sql` is deliberately not offered ([ENDPOINT-REFERENCE.md:41-43](docs/04-ops-reference/ENDPOINT-REFERENCE.md)). References to prior results are not available: no resource handles, no result cache keyed for the model, so a repeated question re-fetches rows (parsed files are cached server-side for 24 h, which reduces upstream cost, not context cost).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/client.rs:524-553",
+     "note": "Query surface lacks comparisons/aggregation; distinct reduces a scan to a small request."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/ENDPOINT-REFERENCE.md:41-43",
+     "note": "datastore_search_sql excluded because arbitrary SQL from a model is an injection surface."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/discovery.rs:52-70",
+     "note": "search returns snippets; fetch returns the document."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"aggregate|group_by|groupby|sum_by|summari[sz]e\" crates/tn-ckan-server/src crates/tn-tabular/src --include=*.rs",
+     "note": "Matches are comments and a resource-summary helper (catalog::summarise_resource), not a model-facing aggregate tool."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-cache/src/policy.rs:146-172",
+     "note": "Parsed table cache policy (24 h plus 24 h stale grace) reduces upstream refetch, not model context."
+    }
+   ],
+   "assessment": "Inference: agents analysing a 30k-row table must page rows into context; there is no server-side summary (count, min/max, group) to avoid that. Adding aggregates is a product-scope change (security of query surface, licensing of derived data, determinism) and so needs an owner decision, not just engineering.",
+   "target_recommendation": "PROPOSAL: decide whether to offer a bounded, safe summary tool (row count, distinct counts, min/max per column, top-N values) over already-parsed tables; keep SQL excluded. Alternative: leave aggregation to the client and document it. Pair with Q228 measurements to quantify token savings.",
+   "decision_owner": "Product Owner",
+   "validation": "Tokens-per-task comparison with and without the summary tool on the Q234 corpus; security review of the new query surface.",
+   "related_questions": [
+    "Q226",
+    "Q228",
+    "Q229",
+    "Q225"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q230-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide whether to provide summary/aggregate tools to avoid repeated bulk row retrieval",
+     "summary": "Only distinct/fields/schema exist; there are no aggregates or result handles, so agents must page rows into context. Needs an owner decision on scope and a security review of any new query surface.",
+     "acceptance": "A decision record accepts or rejects a bounded summary tool; if accepted, a tool returns count/min/max/top-N for a parsed table with a conformance test and a measured token saving."
+    }
+   ],
+   "external_sources": [],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "Snippets, schema, distinct values and projection exist; no aggregates, comparisons or result handles; SQL deliberately excluded.",
+    "assessment": "Agents must page raw rows for analysis; summary scope is a product and security decision.",
+    "target_recommendation": "Decide on a bounded summary tool, measure token saving, keep SQL excluded."
+   }
+  },
+  {
+   "question_id": "Q231",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Per-tool counts and a latency histogram exist; per-dataset, per-stage, per-workflow indicators do not, and no indicator set is decided.",
+   "current_state": "Measured per tool: `ok`, `tool_errors`, `protocol_errors`, `cancelled`, `total_micros`, `max_micros` and a latency histogram with bounds 10/50/250/1000/5000/30000/+Inf ms; process-wide: upstream retries and failures, cache hits/misses/stale/incomplete, drift signals, uptime ([OBSERVABILITY.md:76-126](docs/04-ops-reference/OBSERVABILITY.md); [metrics.rs:25-31](crates/tn-observability/src/metrics.rs)). Test: `a_successful_call_is_counted_and_timed` passes. Not measured: response bytes, estimated tokens, rows returned, per-dataset or per-portal latency, per-stage time (fetch/parse/sanitise/serialise), concurrency in flight, parse-slot wait, workflow-level (multi-call) timing. Metrics are logged once at shutdown and shown in remote `/readyz`; no exporter.",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/OBSERVABILITY.md:76-126",
+     "note": "Metrics are in-process counters and a seven-bucket latency histogram, logged once at shutdown and surfaced in remote /readyz; no metrics crate and no Prometheus exporter."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/metrics.rs:25-31",
+     "note": "Fixed latency bucket bounds 10/50/250/1000/5000/30000/+Inf ms, chosen from observed portal behaviour; no percentile computation, no payload-size or concurrency series."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/instrumentation.rs::a_successful_call_is_counted_and_timed",
+     "note": "Passed in test_all.log: a successful call is counted and its latency recorded."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-observability/src/metrics.rs::latency_lands_in_the_bucket_that_distinguishes_fine_from_dying",
+     "note": "Passed: bucket assignment for the seven fixed bucket bounds."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"response_bytes|payload_size|tokens|in_flight|inflight\" crates/tn-observability/src --include=*.rs",
+     "note": "No size, token or concurrency metric exists in the observability crate."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/correlation.rs:62-69",
+     "note": "The only span is `tool_call{server,tool,call_id}`; no child spans per stage."
+    }
+   ],
+   "assessment": "Adequate for a first view of error and latency distribution per tool; insufficient to answer the question as posed. Histogram buckets are coarse (five values below 30 s) so P95/P99 can only be bounded to a bucket. Metrics being process-local and shutdown-logged limits stdio usefulness.",
+   "target_recommendation": "PROPOSAL: decide an indicator set per layer: per tool (latency, bytes, rows, error kind), per portal/dataset (upstream latency, retry count, cache outcome), per stage (fetch, parse, sanitise, serialise), per workflow (calls and total tokens, via the eval harness). Keep cardinality bounded (dataset id as a log field, not a metric label).",
+   "decision_owner": "Technical Lead",
+   "validation": "A documented indicator table and tests asserting each indicator is fed (as already done for upstream and cache counters).",
+   "related_questions": [
+    "Q232",
+    "Q233",
+    "Q235",
+    "Q237"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q231-1",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add per-stage spans and a percentile-capable latency/size metric set",
+     "summary": "Observability stops at one span per tool call and seven fixed latency buckets per tool. Time cannot be attributed to validation, upstream fetch, parse, sanitise or serialise, and there is no payload-size, concurrency or cost series, no percentile output and no exporter.",
+     "acceptance": "A tool call emits child spans (at least upstream_fetch, parse, sanitise, serialise) visible in the structured log with durations; metrics expose response bytes and in-flight calls per tool; a documented method yields P50/P95/P99 from the recorded data."
+    }
+   ],
+   "external_sources": [],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "Per-tool counts, error split and a 7-bucket latency histogram, plus upstream and cache counters; no size, token, stage or workflow indicators.",
+    "assessment": "Useful basics; cannot attribute cost or report size/concurrency.",
+    "target_recommendation": "Define and implement an indicator set across tool, portal, stage and workflow with bounded cardinality."
+   }
+  },
+  {
+   "question_id": "Q232",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "A correlated per-call span exists, but no stage spans or distributed trace context; client-side consumption is outside the server; no decision recorded.",
+   "current_state": "Each call is wrapped in `tool_call{server,tool,call_id}` and upstream requests log inside it ([correlation.rs:62-69](crates/tn-observability/src/correlation.rs); [instrument.rs:221-238](crates/tn-mcp-common/src/instrument.rs)). The span is a tracing span to stderr (JSON when not a terminal); there is no OpenTelemetry layer, no W3C trace context propagation from the HTTP edge, and no child spans for query execution, source retrieval, transformation or response generation (grep below). Total call time is recorded; the split between MCP processing, upstream fetch, parse and serialisation is not. Client-side consumption time is not observable by a server and no client-reported timing exists.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/correlation.rs:62-69",
+     "note": "The only span is `tool_call{server,tool,call_id}`; no child spans per stage."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:221-238",
+     "note": "Dispatch creates the tool_call span and instruments the router call with it."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"opentelemetry|otel|traceparent|tracing-opentelemetry\" crates servers Cargo.toml --include=*.rs --include=*.toml",
+     "note": "No matches: no OpenTelemetry integration or trace-context propagation."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rnE \"info_span!|debug_span!|#\\[instrument\" crates --include=*.rs",
+     "note": "Non-test matches: the tool_call span (correlation.rs:63), an rmcp serve_inner span (logging.rs:241) and the `.instrument` call in dispatch (instrument.rs:238); no per-stage spans in tn-http, tn-tabular or tn-ckan-server."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/OBSERVABILITY.md:76-126",
+     "note": "Metrics are in-process counters and a seven-bucket latency histogram, logged once at shutdown and surfaced in remote /readyz; no metrics crate and no Prometheus exporter."
+    }
+   ],
+   "assessment": "Inference: with only one span, the stage question cannot be answered; Instant timings exist only in tests. The correlation id lets logs be joined per call, which is the foundation for stage attribution. Distributed tracing across a remote client is out of reach without trace-context handling at the edge.",
+   "target_recommendation": "PROPOSAL: add child spans (validate, upstream_fetch with retry attempt, parse, sanitise, serialise, size_check) with durations in the log; optionally accept a W3C traceparent in remote mode. Keep exporter choice (OpenTelemetry or log-based) as an owner decision and out of the stdio default. Client-side consumption can only be measured by an evaluation harness (#83), not by the server.",
+   "decision_owner": "Technical Lead",
+   "validation": "A test asserting a recorded-fixture call emits the stage spans with non-zero durations in the captured log.",
+   "related_questions": [
+    "Q231",
+    "Q233",
+    "Q237"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q232-1",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add per-stage spans and a percentile-capable latency/size metric set",
+     "summary": "Observability stops at one span per tool call and seven fixed latency buckets per tool. Time cannot be attributed to validation, upstream fetch, parse, sanitise or serialise, and there is no payload-size, concurrency or cost series, no percentile output and no exporter.",
+     "acceptance": "A tool call emits child spans (at least upstream_fetch, parse, sanitise, serialise) visible in the structured log with durations; metrics expose response bytes and in-flight calls per tool; a documented method yields P50/P95/P99 from the recorded data."
+    }
+   ],
+   "external_sources": [],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "One correlated tool_call span per call; no stage spans, no OpenTelemetry, no trace-context propagation.",
+    "assessment": "Cannot separate MCP, fetch, parse and serialise time; client consumption unobservable server-side.",
+    "target_recommendation": "Add stage child spans and optional traceparent; measure client-side consumption with the eval harness."
+   }
+  },
+  {
+   "question_id": "Q233",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Latency is bucketed, but P50/P95/P99, throughput, concurrency, payload size and cost are not reported; reporting method is undecided.",
+   "current_state": "Per-tool latency is recorded as counts in fixed buckets plus total and max micros ([metrics.rs:25-31](crates/tn-observability/src/metrics.rs)); the snapshot is logged at shutdown and summarised in remote `/readyz` ([OBSERVABILITY.md:76-126](docs/04-ops-reference/OBSERVABILITY.md)). Percentiles can only be estimated to a bucket boundary; none are computed or published. Throughput and concurrency are not recorded (remote edge limits requests and connections but exports no series). Payload size and 'processing cost' are not recorded. The only percentile arithmetic in the repository is in a manual live harness that measures portal tolerance ([portal_characterisation.rs:172-265](crates/tn-http/tests/portal_characterisation.rs)); that harness explicitly refuses to call a maximum a p95 on small samples.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/metrics.rs:25-31",
+     "note": "Fixed latency bucket bounds 10/50/250/1000/5000/30000/+Inf ms, chosen from observed portal behaviour; no percentile computation, no payload-size or concurrency series."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-observability/src/metrics.rs::latency_lands_in_the_bucket_that_distinguishes_fine_from_dying",
+     "note": "Passed: bucket assignment for the seven fixed bucket bounds."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/OBSERVABILITY.md:76-126",
+     "note": "Metrics are in-process counters and a seven-bucket latency histogram, logged once at shutdown and surfaced in remote /readyz; no metrics crate and no Prometheus exporter."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-http/tests/portal_characterisation.rs:172-265",
+     "note": "Manual, live-only harness with a concurrency ladder and p50/p95 nearest-rank percentiles measuring portal tolerance (not this server's own performance); not run in this audit (live portals unreachable and live tests forbidden)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/metrics.rs:95-102",
+     "note": "Documents that only a mean is kept, not a percentile, because the buckets are meant to answer the percentile question."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"p50|p95|p99|percentile|quantile\" crates/tn-observability crates/tn-mcp-common crates/tn-mcp-remote --include=*.rs",
+     "note": "Only a doc comment (metrics.rs:97-99) stating latency is a mean not a percentile because true p99 needs per-sample memory; no percentile computation."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"opentelemetry|prometheus|metrics_exporter\" crates servers Cargo.toml --include=*.rs --include=*.toml",
+     "note": "No exporter or metrics backend; confirmed by the doc statement that there is no Prometheus exporter."
+    }
+   ],
+   "assessment": "Fact: the data to estimate coarse percentiles exists per process but is lost unless logs are kept. Inference: because no objective exists (Q238) and no deployment is defined, choosing percentile targets now would produce numbers without a target, which TESTING-STRATEGY explicitly warns against; the measurement method can still be settled.",
+   "target_recommendation": "PROPOSAL: decide the reporting method (log-derived histograms, an exporter in remote mode, or benchmark-run reports) and add size and in-flight series; define which percentiles are reported for benchmark runs versus production-like runs. Do not publish latency numbers without the workload and environment they came from.",
+   "decision_owner": "Technical Lead",
+   "validation": "A benchmark run produces a report with P50/P95/P99, throughput, concurrency and payload size for each tool and states workload and environment.",
+   "related_questions": [
+    "Q231",
+    "Q232",
+    "Q234",
+    "Q236",
+    "Q238"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q233-1",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add per-stage spans and a percentile-capable latency/size metric set",
+     "summary": "Observability stops at one span per tool call and seven fixed latency buckets per tool. Time cannot be attributed to validation, upstream fetch, parse, sanitise or serialise, and there is no payload-size, concurrency or cost series, no percentile output and no exporter.",
+     "acceptance": "A tool call emits child spans (at least upstream_fetch, parse, sanitise, serialise) visible in the structured log with durations; metrics expose response bytes and in-flight calls per tool; a documented method yields P50/P95/P99 from the recorded data."
+    },
+    {
+     "gap_id": "G-Q233-2",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add a benchmark crate with baselines for parse, sanitise, serialise and dispatch",
+     "summary": "No benchmark, load or performance test exists (CODE-28 persists; #79 lists benches as an exit criterion but has not started). CPU-bound stages (spreadsheet parse, PDF extraction, sanitiser, envelope serialisation, size check) have no measured baseline.",
+     "acceptance": "`cargo bench` (or an equivalent documented command) runs at least parse (XLSX and CSV fixtures), sanitise (1 MB Arabic+French text), envelope serialise and size-check benches offline, and a baseline result file is committed with the commit it was taken at."
+    }
+   ],
+   "external_sources": [],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "Fixed latency buckets and max/total per tool; no P50/P95/P99, throughput, concurrency, size or cost series; percentile code exists only in a manual live harness.",
+    "assessment": "Percentiles only estimable to bucket bounds; reporting method undecided.",
+    "target_recommendation": "Decide reporting method; add size and concurrency series; report percentiles with workload and environment in benchmark runs."
+   }
+  },
+  {
+   "question_id": "Q234",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No benchmark dataset or query suite exists (verified by search); selection requires a data steward decision.",
+   "current_state": "There are no benchmark datasets and no benchmark query suites. The repository has recorded fixtures for parsers and conformance tests (for example crates/tn-html-crawl/fixtures, spreadsheet and CSV samples, conformance golden files in tests/conformance/golden) chosen for functional coverage, not for volume, distribution or selectivity. Surveys and live suites record what portals contain but, per TESTING-STRATEGY, do not exercise tools. Prior audit finding CODE-28 notes the absence of benches; issue #79 lists benches for parse and sanitise as an unstarted exit criterion. The only volume figures in the code are observations in comments (for example a 30,768-row agridata station, a 2.3 MB INS dictionary taking 40 s).",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"criterion|divan|#\\[bench\\]|\\[\\[bench\\]\\]|k6 |loadtest|load.test|stress test|soak|hyperfine\" crates servers tests/conformance fuzz .github Cargo.toml --include=*.rs --include=*.toml --include=*.yml",
+     "note": "Only incidental matches (the words appear in unrelated identifiers/prose); no benchmark crate, `[[bench]]` target, `benches/` directory, load tool or workflow step exists. The repo has no criterion or divan dependency."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/07-reference/AUDIT-2026-11-27.md:1767-1773",
+     "note": "Prior audit finding CODE-28 records 'no benchmarks' (no benches/ dir, no criterion/divan) as P3, performance regressions in parsing/sanitising invisible; the absence persists at the audit commit."
+    },
+    {
+     "type": "issue",
+     "ref": "#79",
+     "note": "M17 test foundation epic (not started): exit criteria include 'Benches exist for parse and sanitise'."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TESTING-STRATEGY.md:5-26",
+     "note": "States load testing is 'deliberately absent' as a decision because there is no deployment to size against; bounds are enforced (rate limits, row and byte budgets) rather than measured."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/client.rs:524-553",
+     "note": "Comment cites a 30,768-row agridata station as an observed example of volume; not a benchmark dataset."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/metrics.rs:25-31",
+     "note": "Comment cites the 2.3 MB INS dictionary taking 40 s as an observation."
+    }
+   ],
+   "assessment": "Inference: the data volumes are driven by external portals the project does not control, so benchmarks should rely on frozen recorded fixtures (deterministic, offline, licence-checked) plus an optional live profile. Licensing of redistributing portal data as fixtures needs the Data Steward (see R3 source licences category).",
+   "target_recommendation": "PROPOSAL: build a frozen corpus spanning small/medium/large tables (hundreds, tens of thousands, hundreds of thousands of rows where a source offers them), wide sheets, PDF, and filter selectivity from exact id to broad text; add a query suite with expected cost class. Keep fixtures under a licence review. See Q252 for the Tunisia-specific selection.",
+   "decision_owner": "Data Steward",
+   "validation": "Corpus manifest committed with sizes, licence status and retrieval dates; the bench runner executes the suite offline.",
+   "related_questions": [
+    "Q252",
+    "Q235",
+    "Q236",
+    "Q233"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q234-1",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Data Steward",
+     "title": "Select and publish a Tunisian benchmark corpus and query suite (Arabic, French, administrative geographies)",
+     "summary": "No curated benchmark corpus or query suite exists. Fixtures are per-feature and not chosen for volume, selectivity or multilingual relevance. Needs a Data Steward decision on which datasets and queries are representative; relates to #83.",
+     "acceptance": "A versioned corpus manifest names the datasets (portal, resource id, retrieval date, licence status), the AR/FR/EN query set with expected answers, geographic cases and freshness expectations, and an offline runner executes it against recorded fixtures."
+    }
+   ],
+   "external_sources": [],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "No benchmark datasets or query suites; fixtures are functional only; volumes appear only as comments.",
+    "assessment": "Cannot test volume, distribution or selectivity; corpus selection and licensing need an owner.",
+    "target_recommendation": "Freeze a licence-checked corpus and query suite covering sizes, selectivity and complexity; run offline."
+   }
+  },
+  {
+   "question_id": "Q235",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "No performance regression test or gate exists; golden-surface tests detect tool and schema changes but not speed or size; verified by search.",
+   "current_state": "There is no performance regression testing: no benchmark target, no baseline file, no CI step comparing time or size (grep in the benchmark absence item over `.github`, crates and docs). Related functional guards exist: golden tool-surface files in tests/conformance/golden catch tool and schema changes, and the 1 MiB budget test catches an over-large response ([instrumentation.rs](tests/conformance/tests/instrumentation.rs)); drift workflow (`.github/workflows/portal-drift.yml`) detects portal changes, not performance. Dataset, query-plan and processing-logic changes have no latency or size comparison. TESTING-STRATEGY records load/perf testing as deliberately absent.",
+   "evidence": [
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"criterion|divan|#\\[bench\\]|\\[\\[bench\\]\\]|k6 |loadtest|load.test|stress test|soak|hyperfine\" crates servers tests/conformance fuzz .github Cargo.toml --include=*.rs --include=*.toml --include=*.yml",
+     "note": "Only incidental matches (the words appear in unrelated identifiers/prose); no benchmark crate, `[[bench]]` target, `benches/` directory, load tool or workflow step exists. The repo has no criterion or divan dependency."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TESTING-STRATEGY.md:5-26",
+     "note": "States load testing is 'deliberately absent' as a decision because there is no deployment to size against; bounds are enforced (rate limits, row and byte budgets) rather than measured."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/instrumentation.rs::a_result_over_the_response_budget_is_refused_at_dispatch",
+     "note": "Passed in test_all.log: an over-budget result is refused at dispatch."
+    },
+    {
+     "type": "code",
+     "ref": "tests/conformance/tests/instrumentation.rs:283-322",
+     "note": "The over-budget test is the only size-related regression guard."
+    },
+    {
+     "type": "code",
+     "ref": ".github/workflows/portal-drift.yml:1-30",
+     "note": "Drift workflow targets portal changes and live suites, not performance baselines."
+    },
+    {
+     "type": "issue",
+     "ref": "#79",
+     "note": "M17 test foundation epic (not started): exit criteria include 'Benches exist for parse and sanitise'."
+    }
+   ],
+   "assessment": "A response-size regression per tool is the cheapest, most deterministic guard (bytes and estimated tokens on recorded fixtures) and does not need infrastructure; CPU-time regression on shared CI runners is noisy and needs an instruction-count or relative approach. Inference only.",
+   "target_recommendation": "PROPOSAL: start with deterministic size-regression tests (bytes per tool on fixtures with committed ceilings) in the normal test run; add parse/sanitise benches with an informational CI comparison (non-blocking until variance is understood); record baselines with commit and toolchain.",
+   "decision_owner": "Technical Lead",
+   "validation": "Deliberately inflate a response or slow a parser in a branch and show the guard fails; show it passes on main.",
+   "related_questions": [
+    "Q233",
+    "Q234",
+    "Q236",
+    "Q231"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q235-1",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add performance and response-size regression guards to CI",
+     "summary": "No benchmark, load or performance test exists (CODE-28 persists; #79 lists benches as an exit criterion but has not started). CPU-bound stages (spreadsheet parse, PDF extraction, sanitiser, envelope serialisation, size check) have no measured baseline. No size-per-tool ceilings exist either.",
+     "acceptance": "A CI job fails when any golden tool's fixture response exceeds its committed byte ceiling, and an informational bench comparison runs on pull requests."
+    },
+    {
+     "gap_id": "G-Q235-2",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add a benchmark crate with baselines for parse, sanitise, serialise and dispatch",
+     "summary": "No benchmark, load or performance test exists (CODE-28 persists; #79 lists benches as an exit criterion but has not started). CPU-bound stages (spreadsheet parse, PDF extraction, sanitiser, envelope serialisation, size check) have no measured baseline.",
+     "acceptance": "`cargo bench` (or an equivalent documented command) runs at least parse (XLSX and CSV fixtures), sanitise (1 MB Arabic+French text), envelope serialise and size-check benches offline, and a baseline result file is committed with the commit it was taken at."
+    }
+   ],
+   "external_sources": [],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "No benchmarks, baselines or perf CI gate; golden surface and a 1 MiB test guard shape and gross size only.",
+    "assessment": "Regressions in speed, size or query plan are invisible to CI.",
+    "target_recommendation": "Add per-tool byte ceilings now and informational bench comparison; record baselines."
+   }
+  },
+  {
+   "question_id": "Q236",
+   "decision_status": "DECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "TESTING-STRATEGY records the decision not to load test; the tests themselves do not exist; verified by search. Whether that decision should stand is for the owner.",
+   "current_state": "Stress, spike, endurance and capacity tests do not exist. The decision is documented: 'Load is not tested at all, and that is a decision rather than an omission' because no deployment exists to size against; bounds are enforced instead (per-portal rate limiting, row and byte budgets, per-client RPS in remote mode) ([TESTING-STRATEGY.md:5-26](docs/01-program/TESTING-STRATEGY.md)). The remote edge uses a governor direct (single, non-keyed) rate limiter (serve.rs imports DefaultDirectRateLimiter), so the document's 'per-client' wording is at odds with a shared bucket (inference from the type; not exercised by a test here). The nearest thing to a limit finding is the manual live ladder against portals ([portal_characterisation.rs](crates/tn-http/tests/portal_characterisation.rs)), which finds portal knees (one portal at concurrency 16), not this server's limits; it is not run in CI. Known concurrency-relevant mechanisms: a two-slot parse semaphore, cache budgets (64 entries / 256 MiB), 600 s tool deadline. Ten-minute deadline exceeds typical client timeouts (prior review finding).",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TESTING-STRATEGY.md:5-26",
+     "note": "States load testing is 'deliberately absent' as a decision because there is no deployment to size against; bounds are enforced (rate limits, row and byte budgets) rather than measured."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-http/tests/portal_characterisation.rs:172-265",
+     "note": "Manual, live-only harness with a concurrency ladder and p50/p95 nearest-rank percentiles measuring portal tolerance (not this server's own performance); not run in this audit (live portals unreachable and live tests forbidden)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-http/src/rate.rs:250-260",
+     "note": "Comment records two live runs disagreeing on where one portal's latency knee is (p95 2,603 ms at concurrency 16 against a 656 ms baseline); the numbers are portal observations recorded in a comment, not reproducible benchmark output."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"criterion|divan|#\\[bench\\]|\\[\\[bench\\]\\]|k6 |loadtest|load.test|stress test|soak|hyperfine\" crates servers tests/conformance fuzz .github Cargo.toml --include=*.rs --include=*.toml --include=*.yml",
+     "note": "Only incidental matches (the words appear in unrelated identifiers/prose); no benchmark crate, `[[bench]]` target, `benches/` directory, load tool or workflow step exists. The repo has no criterion or divan dependency."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:139",
+     "note": "TOOL_DEADLINE of ten minutes bounds a call."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:305",
+     "note": "Connection cap via a semaphore sized by config.max_connections."
+    }
+   ],
+   "assessment": "The decision is reasoned but conflates capacity sizing (infrastructure, out of scope) with application limit discovery: knowing where a single process degrades (memory under concurrent 32 MiB downloads and parses, cache growth, deadline behaviour, upstream rate-limit interplay) is an application property that can be measured without a deployment target. Endurance is relevant to cache growth and stale handling. Inference only; no test has demonstrated a limit.",
+   "target_recommendation": "PROPOSAL: revisit the decision at application level: a local, offline-fixture stress profile (mock portal) measuring memory, queueing and error behaviour for parse, rows and search at stepped concurrency, plus a soak run for cache growth. Do not publish throughput promises. Requires an owner call to amend the TESTING-STRATEGY decision.",
+   "decision_owner": "Technical Lead",
+   "validation": "A stress run against a mock portal reports per-capability breaking concurrency, peak memory and error mix, with workload and environment stated.",
+   "related_questions": [
+    "Q233",
+    "Q235",
+    "Q238",
+    "Q234"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q236-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Decide whether to amend the 'no load testing' decision to allow application-level stress and soak tests",
+     "summary": "TESTING-STRATEGY forbids load tests as a deliberate decision; application limits (memory under concurrent parses, cache growth, deadline behaviour) are therefore unknown. Infrastructure sizing remains out of scope.",
+     "acceptance": "An amended TESTING-STRATEGY states the policy; if accepted, a mock-portal stress and soak profile exists with a recorded result and stated environment."
+    }
+   ],
+   "external_sources": [],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "No stress, spike, endurance or capacity tests; documented decision not to load test; only a manual live portal-tolerance ladder exists.",
+    "assessment": "Application-level limits are unknown; decision conflates infrastructure sizing with limit discovery.",
+    "target_recommendation": "Reconsider at application level with a mock-portal stress and soak profile; publish no throughput promises."
+   }
+  },
+  {
+   "question_id": "Q237",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No evaluation across clients or LLM usage exists (tracked by #83, not started); no decision on client matrix or workflows.",
+   "current_state": "Nothing evaluates performance across MCP clients or multi-step agent workflows. The conformance suite drives the servers with an rmcp test client over the protocol, not real clients or models ([tests/conformance](tests/conformance)). Issue #83 (not started) plans an opt-in eval harness over README questions with FR/AR/EN variants, recording tool-selection and answer correctness and token cost and latency per tool against stated budgets. Repeated tool calls are visible only as per-tool counters; no call-sequence or per-session accounting exists, and metrics are not tied to a caller by design. Server-side, repeated identical calls rely on caches for parsed files and metadata; the review found some paths (resource_show before cache) always call upstream.",
+   "evidence": [
+    {
+     "type": "issue",
+     "ref": "#83",
+     "note": "M21 evaluation epic (not started): exit criteria include an opt-in eval harness over README questions plus FR/AR/EN variants, token cost per tool response and latency per tool asserted against stated budgets."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"tool_selection|evals|eval_harness|llm_judge|model_eval\" crates servers tests/conformance --include=*.rs --include=*.toml",
+     "note": "No evaluation harness or feature exists in code."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-observability/src/correlation.rs:46-50",
+     "note": "Call ids are pid and sequence, per call; no session or workflow identifier links calls."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/rows.rs:398-470",
+     "note": "resource_show is awaited before the cache lookup, so repeated reads cost an upstream call (review finding X2-F01, verified)."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TESTING-STRATEGY.md:5-26",
+     "note": "States load testing is 'deliberately absent' as a decision because there is no deployment to size against; bounds are enforced (rate limits, row and byte budgets) rather than measured."
+    }
+   ],
+   "assessment": "Inference: client differences (structuredContent versus text, resource support, timeouts, progress handling) dominate how responses cost context and how repeated calls behave, and are unmeasured. The 10-minute tool deadline exceeds typical client timeouts, so slow upstream paths may be abandoned by clients before the server answers.",
+   "target_recommendation": "PROPOSAL: build the #83 harness with a small client/model matrix, define 8-12 multi-step tasks from the Tunisia corpus (Q252), and record per task: tool calls, tool-result tokens, wall-clock, correctness, per client. Add a session/workflow identifier to logs only if privacy review (Security Owner) accepts it.",
+   "decision_owner": "Product Owner",
+   "validation": "Dated results table per client/model and commit from the #83 harness.",
+   "related_questions": [
+    "Q225",
+    "Q228",
+    "Q233",
+    "Q252"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q237-1",
+     "type": "Validation",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Build the opt-in LLM evaluation harness (tool selection, answer quality, token and latency per task)",
+     "summary": "No evaluation runs a model against the tools: multi-step workflows, repeated calls and client differences are unmeasured. Already tracked by #83 (TOOL-27); this gap states the performance/context dimension (tokens per task, calls per task, per-client behaviour) so it is included in that work.",
+     "acceptance": "The #83 harness records, per model/client and per commit, calls per task, total tool-result tokens per task and wall-clock per task, written to a dated results file."
+    }
+   ],
+   "external_sources": [],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "No cross-client or multi-step agent evaluation; conformance uses a protocol test client; #83 plans a harness (not started).",
+    "assessment": "Client and workflow effects on context and latency are unmeasured; tracked by #83.",
+    "target_recommendation": "Deliver the #83 harness with a client/model matrix and per-task token, call and latency metrics."
+   }
+  },
+  {
+   "question_id": "Q238",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Protective limits exist (rate limit, deadline, budgets, connection cap), but no acceptable-degradation policy or operation-class priority is decided or implemented.",
+   "current_state": "Behaviour under abnormal load is limited to fixed protections: per-portal rate limiting and retry budgets in tn-http ([rate.rs](crates/tn-http/src/rate.rs)), a connection semaphore and edge request limits in remote mode ([serve.rs:305](crates/tn-mcp-remote/src/serve.rs)), a ten-minute tool deadline ([instrument.rs:139](crates/tn-mcp-common/src/instrument.rs)), a 1 MiB result refusal and a two-slot parse semaphore. When a refresh fails the cache serves a stale value with a `stale` caveat; a failing portal degrades to Unavailable rather than blocking startup ([TESTING-STRATEGY.md:13-16](docs/01-program/TESTING-STRATEGY.md)). There is no priority between operation classes (catalogue search, row reads, file/PDF parse, health checks all share the same limits and queues), no load shedding policy, and no stated acceptable degradation (latency, error rate or staleness). A degraded portal makes every post-TTL read wait out the whole retry window before the stale value is served (verified review finding).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-http/src/rate.rs:250-260",
+     "note": "Per-portal pacing chosen from measured portal behaviour."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:305",
+     "note": "Connection cap semaphore; no priority classes."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/blocking.rs:47-55",
+     "note": "PARSE_SLOTS = 2 permits shared by all parse work."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:139",
+     "note": "TOOL_DEADLINE ten minutes."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-cache/src/cache.rs:1-60",
+     "note": "Module of the cache that serves stale values after a failed refresh (the stale-after-failed-refresh ordering was not re-traced here; rests on the verified review finding)."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TESTING-STRATEGY.md:5-26",
+     "note": "States load testing is 'deliberately absent' as a decision because there is no deployment to size against; bounds are enforced (rate limits, row and byte budgets) rather than measured."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"priority|load.shed|shed_load|qos\" crates/tn-mcp-remote/src crates/tn-mcp-common/src crates/tn-ckan-server/src --include=*.rs",
+     "note": "No matches: no operation-class priority or load-shedding logic in the remote, common or CKAN server crates."
+    }
+   ],
+   "assessment": "Inference: because every tool class shares one path, an expensive file parse can crowd out cheap catalogue searches only through the two parse slots and upstream pacing; there is no guarantee for cheap operations. Staleness is a signalled degradation (caveat) which is a good model; latency and error budgets are unspecified. Infrastructure-level overload handling is out of scope here.",
+   "target_recommendation": "PROPOSAL: owner to rank operation classes (for example 1 health/discovery, 2 catalogue search and metadata, 3 DataStore rows, 4 file and PDF parse), set acceptable degradation per class (staleness window, maximum latency before refusal, error rate), and implement per-class concurrency limits so heavy classes cannot starve light ones. Alternative: accept the current flat model and document it.",
+   "decision_owner": "Product Owner",
+   "validation": "Stress test (Q236) showing cheap operations keep their latency while heavy ones are saturated.",
+   "related_questions": [
+    "Q233",
+    "Q236",
+    "Q231"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q238-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide performance objectives, degradation tolerance and operation-class priority",
+     "summary": "TESTING-STRATEGY records that load testing is deliberately absent because no deployment exists to size against. No latency, size or availability objective, no abnormal-workload tolerance and no priority between operation classes is decided, so tests and benchmarks have no target. Tracked in no open issue.",
+     "acceptance": "An owner-signed document states per-operation-class objectives (for example catalogue search, row reads, file/PDF reads), the accepted degradation under abnormal load, and the order in which classes are protected; it is linked from TESTING-STRATEGY.md."
+    }
+   ],
+   "external_sources": [],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "Rate limits, deadline, budgets, connection cap and stale serving exist; no priority classes or decided acceptable degradation.",
+    "assessment": "Heavy operations are not isolated from light ones; tolerance is unspecified.",
+    "target_recommendation": "Rank operation classes, set degradation limits per class, then add per-class concurrency limits."
+   }
+  },
+  {
+   "question_id": "Q252",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No Tunisian benchmark corpus or selection method exists (verified by search); selection involves data stewardship and an authoritative geography reference.",
+   "current_state": "No benchmark selects representative Tunisian datasets or workflows. What exists as building blocks: governorate matching across French, Arabic and transliterations with tests (`a_name_matches_across_scripts_spellings_and_articles`, `every_name_finds_its_own_governorate_and_no_other`, both passed) in [governorates.rs](crates/tn-mcp-common/src/governorates.rs); an accent/Arabic folding function (`fold`) with an idempotence test; HTML-crawl fixtures for the interior ministry's divisions; freshness signalling (`retrieved_at`, `stale` caveat) and a drift workflow; and tests of climate, agriculture and transport tools on recorded data. No correctness oracle exists for data values, no relevance judgments for multilingual search, no geographic operation benchmark (the code has no spatial queries beyond name matching), and no freshness measurement against portal update times. The research evidence shows known variation in the geography: the INS national classification lists 24 governorates, 264 delegations and 2,083 sectors at 2012-12-31 while a portal dataset reports 274 delegations, so correctness oracles must name a vintage.",
+   "evidence": [
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-common/src/governorates.rs::a_name_matches_across_scripts_spellings_and_articles",
+     "note": "Passed in test_all.log: governorate names match across Arabic, French and transliterations."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-common/src/governorates.rs::every_name_finds_its_own_governorate_and_no_other",
+     "note": "Passed: no cross-matching between governorates."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-common/src/text.rs::folding_is_idempotent",
+     "note": "Passed: folding is idempotent (text normalisation for matching)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/governorates.rs:19-33",
+     "note": "Table stores French, Arabic, aliases and portal spellings only; no INS code, validity date or vintage."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"criterion|divan|#\\[bench\\]|\\[\\[bench\\]\\]|k6 |loadtest|load.test|stress test|soak|hyperfine\" crates servers tests/conformance fuzz .github Cargo.toml --include=*.rs --include=*.toml --include=*.yml",
+     "note": "Only incidental matches (the words appear in unrelated identifiers/prose); no benchmark crate, `[[bench]]` target, `benches/` directory, load tool or workflow step exists. The repo has no criterion or divan dependency."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"relevance|ndcg|recall@|precision@|mrr|judg(e)?ments\" crates tests/conformance --include=*.rs",
+     "note": "No search-relevance evaluation or judged query set exists."
+    },
+    {
+     "type": "issue",
+     "ref": "#83",
+     "note": "M21 evaluation epic (not started): exit criteria include an opt-in eval harness over README questions plus FR/AR/EN variants, token cost per tool response and latency per tool asserted against stated budgets."
+    },
+    {
+     "type": "external",
+     "ref": "https://www.ins.tn/publication/classification-nationale-des-unites-administratives",
+     "note": "INS publication of the national classification of administrative units states 24 governorates, 264 delegations and 2,083 sectors at 31 December 2012 (per the research note, read from the PDF)."
+    }
+   ],
+   "assessment": "Inference: a credible Tunisian benchmark needs (a) frozen recorded fixtures per source family with licence status, (b) a judged AR/FR/EN query set including diacritic and transliteration variants (known gaps from probing: decomposed accents, NBSP, Tunisian gaf not matched), (c) administrative-geography cases versioned by vintage (INS 2012 versus later portal figures), (d) freshness cases using the stale and drift signals, and (e) end-to-end timing tasks. Selection of 'representative' datasets is a stewardship judgement, not a code fact.",
+   "target_recommendation": "PROPOSAL: Data Steward and Product Owner choose 10-20 datasets across the four CKAN portals, INS and the interior and environment sources by usage and risk; build 60-100 judged queries in AR/FR/EN with expected tool and answer; add geography cases keyed to a named INS vintage; add freshness cases against recorded portal modification dates; run via the #83 harness and the Q234 bench runner. Respect licence review before committing any fixture.",
+   "decision_owner": "Data Steward",
+   "validation": "Committed corpus manifest and judged query file; a run reporting per-language match rate, answer correctness, staleness handling and timing, reproducible offline.",
+   "related_questions": [
+    "Q234",
+    "Q237",
+    "Q231"
+   ],
+   "external_sources": [
+    "Classification Nationale des Unites Administratives, Code geographique tunisien (2012) — Institut National de la Statistique — https://www.ins.tn/publication/classification-nationale-des-unites-administratives — retrieved 2026-12-11"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q252-1",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Data Steward",
+     "title": "Select and publish a Tunisian benchmark corpus and query suite (Arabic, French, administrative geographies)",
+     "summary": "No curated benchmark corpus or query suite exists. Fixtures are per-feature and not chosen for volume, selectivity or multilingual relevance. Needs a Data Steward decision on which datasets and queries are representative; relates to #83.",
+     "acceptance": "A versioned corpus manifest names the datasets (portal, resource id, retrieval date, licence status), the AR/FR/EN query set with expected answers, geographic cases and freshness expectations, and an offline runner executes it against recorded fixtures."
+    },
+    {
+     "gap_id": "G-Q252-2",
+     "type": "Validation",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Build the opt-in LLM evaluation harness (tool selection, answer quality, token and latency per task)",
+     "summary": "No evaluation runs a model against the tools: multi-step workflows, repeated calls and client differences are unmeasured. Already tracked by #83 (TOOL-27); this gap states the performance/context dimension (tokens per task, calls per task, per-client behaviour) so it is included in that work.",
+     "acceptance": "The #83 harness records, per model/client and per commit, calls per task, total tool-result tokens per task and wall-clock per task, written to a dated results file."
+    }
+   ],
+   "no_issue_reason": "",
+   "csv_summary": {
+    "current_state_summary": "No Tunisian benchmark corpus; building blocks exist: multilingual governorate matching tests, folding, fixtures, freshness caveats; no relevance judgments or geography vintage oracle.",
+    "assessment": "Selection needs steward judgement; known matching gaps and conflicting delegation counts require vintage-aware oracles.",
+    "target_recommendation": "Build a licence-checked, vintage-named AR/FR/EN corpus and judged query set and run it through the eval and bench harnesses."
+   }
+  }
+ ]
+}

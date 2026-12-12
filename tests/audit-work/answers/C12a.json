@@ -53,7 +53,7 @@
      "priority": "P2",
      "owner_role": "Product Owner",
      "title": "Decide the workload classes and per-class performance objectives for the MCP servers",
-     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Related to #83 (M21 exit criteria: latency per tool asserted against stated budgets) which does not yet define the budgets.",
+     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Existing open tracking: #68 item 15 (owner decision still open: what per-call deadline a client can rely on and what response size results should target) and #83 (M21 exit criterion: latency per tool asserted against stated budgets, which does not yet define the budgets). This gap is the per-class objectives decision those two depend on; merge into #68 item 15 if preferred.",
      "acceptance": "A repository document states, per workload class (lookup, catalogue search, row query, file read, INS observation read, fan-out discovery), the input bounds, expected response size and a latency objective (cold and warm) with a named owner, and #83 links to it."
     }
    ],
@@ -132,7 +132,7 @@
      "priority": "P2",
      "owner_role": "Product Owner",
      "title": "Decide the workload classes and per-class performance objectives for the MCP servers",
-     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Related to #83 (M21 exit criteria: latency per tool asserted against stated budgets) which does not yet define the budgets.",
+     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Existing open tracking: #68 item 15 (owner decision still open: what per-call deadline a client can rely on and what response size results should target) and #83 (M21 exit criterion: latency per tool asserted against stated budgets, which does not yet define the budgets). This gap is the per-class objectives decision those two depend on; merge into #68 item 15 if preferred.",
      "acceptance": "A repository document states, per workload class (lookup, catalogue search, row query, file read, INS observation read, fan-out discovery), the input bounds, expected response size and a latency objective (cold and warm) with a named owner, and #83 links to it."
     },
     {
@@ -141,7 +141,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Add a repeatable in-process performance harness: per-tool latency, response bytes and transport comparison against recorded fixtures",
-     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks) and #83 (latency per tool measured and asserted).",
+     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks), which is an open work item in #79 (M17), and #83 (M21 exit criterion: latency per tool measured and asserted); fold into those if preferred.",
      "acceptance": "A command in CI or documented scripts prints, per tool and per transport, latency percentiles, response bytes and peak memory over fixtures with no live portal, and results are stored with a date and commit."
     }
    ],
@@ -199,7 +199,7 @@
      "priority": "P2",
      "owner_role": "Product Owner",
      "title": "Decide the workload classes and per-class performance objectives for the MCP servers",
-     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Related to #83 (M21 exit criteria: latency per tool asserted against stated budgets) which does not yet define the budgets.",
+     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Existing open tracking: #68 item 15 (owner decision still open: what per-call deadline a client can rely on and what response size results should target) and #83 (M21 exit criterion: latency per tool asserted against stated budgets, which does not yet define the budgets). This gap is the per-class objectives decision those two depend on; merge into #68 item 15 if preferred.",
      "acceptance": "A repository document states, per workload class (lookup, catalogue search, row query, file read, INS observation read, fan-out discovery), the input bounds, expected response size and a latency objective (cold and warm) with a named owner, and #83 links to it."
     }
    ],
@@ -217,7 +217,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No latency targets are written anywhere (undecided, not implemented); verified by absence searches.",
-   "current_state": "There are timeouts, not targets: outbound connect 10 s and request 60 s (INS 180 s), tool deadline 600 s (`crates/tn-mcp-common/src/instrument.rs:139`), `search` budget 20 s and `list_portals` wait 3 s (`crates/tn-ckan-server/src/server.rs:1469-1477`). A first-response test demands `tools/list` within 5 s while every portal is blackholed (`servers/tn-opendata-mcp/tests/first_response.rs::first_response_does_not_wait_for_the_portal_probe`, passed in the baseline run). The only latency numbers in the repository describe portals, not this system: baseline p50/p95 of 178/336 ms (agridata) and 173/180 ms (transport) on 2026-08-15 (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:519-535`, `fixtures/portals/characterisation-2026-08-15.json:15-24`). `docs/MCP-Server-Engineering-Handbook.md:245-262` offers a generic performance checklist without numbers. No per-class target, SLO or budget exists.",
+   "current_state": "There are timeouts, not targets: outbound connect 10 s and request 60 s (INS 180 s), tool deadline 600 s (`crates/tn-mcp-common/src/instrument.rs:139`), `search` budget 20 s and `list_portals` wait 3 s (`crates/tn-ckan-server/src/server.rs:1469-1477`). A first-response test demands `tools/list` within 5 s while every portal is blackholed (`servers/tn-opendata-mcp/tests/first_response.rs::first_response_does_not_wait_for_the_portal_probe`, passed in the baseline run). The only latency numbers in the repository describe portals, not this system: baseline p50/p95 of 178/336 ms (agridata) and 173/180 ms (transport) on 2026-08-15 (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:519-535`, `fixtures/portals/characterisation-2026-08-15.json:15-24`). `docs/MCP-Server-Engineering-Handbook.md:245-262` offers a generic performance checklist without numbers. No per-class target, SLO or budget exists; the per-call deadline a client can rely on is an open owner decision (#68 item 15).",
    "evidence": [
     {
      "type": "code",
@@ -240,14 +240,19 @@
      "note": "Portal latency characterisation, not system latency."
     },
     {
-     "type": "absence",
-     "ref": "grep -rniE \"latency (target|budget|objective)|SLO|p95\" docs Claude.md CONTRIBUTING.md README.md --include=*.md (excluding archive)",
-     "note": "Hits describe observed portal figures or generic handbook text; no target for this system."
-    },
-    {
      "type": "doc",
      "ref": "docs/01-program/TESTING-STRATEGY.md:10-22",
      "note": "States that load is not tested 'on purpose' because there is no deployment to size against; bounds are enforced rather than measured."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"latency (target|budget|objective)|\\bSLO\\b|p95\" docs Claude.md CONTRIBUTING.md README.md --include=*.md | grep -v docs/09-archive",
+     "note": "Two hits, both in docs/04-ops-reference/KNOWN-LIMITATIONS.md (lines 523 and 542) describing measured portal latency; no latency target, budget or SLO for this system."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Owner-decisions issue, item 15 'Deadlines and budgets' is still unticked: what per-call deadline a client should be able to rely on (e.g. 60 s) and what per-call response size results should target."
     }
    ],
    "assessment": "Fact: no target exists. Inference: because worst-case latency is not bounded by retries (X2-F03: up to about 5 minutes per CKAN request and 15 minutes for INS in arithmetic from constants, versus a 600 s deadline), a target cannot be met under degradation today. Differentiating lookups from analytical and multi-dataset operations is a product decision; stated client timeouts (about 60 s default in some SDKs, see `docs/01-program/COMPATIBILITY.md:225-243`) are a constraint to design against.",
@@ -268,7 +273,7 @@
      "priority": "P2",
      "owner_role": "Product Owner",
      "title": "Decide the workload classes and per-class performance objectives for the MCP servers",
-     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Related to #83 (M21 exit criteria: latency per tool asserted against stated budgets) which does not yet define the budgets.",
+     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Existing open tracking: #68 item 15 (owner decision still open: what per-call deadline a client can rely on and what response size results should target) and #83 (M21 exit criterion: latency per tool asserted against stated budgets, which does not yet define the budgets). This gap is the per-class objectives decision those two depend on; merge into #68 item 15 if preferred.",
      "acceptance": "A repository document states, per workload class (lookup, catalogue search, row query, file read, INS observation read, fan-out discovery), the input bounds, expected response size and a latency objective (cold and warm) with a named owner, and #83 links to it."
     },
     {
@@ -321,9 +326,19 @@
      "type": "code",
      "ref": "crates/tn-observability/src/metrics.rs:31-137",
      "note": "Metrics per tool total, not per stage."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:455-482",
+     "note": "Remote edge stages before rmcp: authentication, global rate-limit check, timed body, then the MCP service."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/KNOWN-LIMITATIONS.md:519-535",
+     "note": "Portal latency characterisation (upstream, not this system)."
     }
    ],
-   "assessment": "Inference: for portal-backed calls the upstream round trip and retry waits dominate by construction (the code does no local planning or computation beyond parsing), but this has not been measured; portal baselines are 170-340 ms p95 on two portals (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:519-535`), and the national catalogue showed a stall at concurrency 24 with p50 15 s on 2026-08-15, noted open.",
+   "assessment": "Inference: for portal-backed calls the upstream round trip and retry waits dominate by construction (the code does no local planning or computation beyond parsing), but this has not been measured; sequential portal baselines were 178/336 ms (agridata) and 173/180 ms (transport) p50/p95 on 2026-08-15 (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:519-535`), and the national catalogue showed a stall at concurrency 24 with p50 15,189 ms on 2026-08-15, recorded as an open observation (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:553-557`).",
    "target_recommendation": "PROPOSAL: add per-stage timing to the existing tracing spans (edge, argument checks, upstream wait, parse, serialisation) and derive the budget from measured data; fix X2-F01/F03 first since they move upstream-wait. Owner: Technical Lead for the instrumentation; Product Owner for the targets.",
    "decision_owner": "Technical Lead",
    "validation": "A trace or metric per stage on fixtures; a budget table checked by the harness.",
@@ -335,12 +350,21 @@
    "external_sources": [],
    "gaps": [
     {
+     "gap_id": "G-Q179-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the workload classes and per-class performance objectives for the MCP servers",
+     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Existing open tracking: #68 item 15 (owner decision still open: what per-call deadline a client can rely on and what response size results should target) and #83 (M21 exit criterion: latency per tool asserted against stated budgets, which does not yet define the budgets). This gap is the per-class objectives decision those two depend on; merge into #68 item 15 if preferred.",
+     "acceptance": "A repository document states, per workload class (lookup, catalogue search, row query, file read, INS observation read, fan-out discovery), the input bounds, expected response size and a latency objective (cold and warm) with a named owner, and #83 links to it."
+    },
+    {
      "gap_id": "G-Q179-2",
      "type": "Engineering",
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Add a repeatable in-process performance harness: per-tool latency, response bytes and transport comparison against recorded fixtures",
-     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks) and #83 (latency per tool measured and asserted).",
+     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks), which is an open work item in #79 (M17), and #83 (M21 exit criterion: latency per tool measured and asserted); fold into those if preferred.",
      "acceptance": "A command in CI or documented scripts prints, per tool and per transport, latency percentiles, response bytes and peak memory over fixtures with no live portal, and results are stored with a date and commit."
     }
    ],
@@ -358,7 +382,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No objectives for cold, repeated, warm or first-time access are stated (undecided). Mechanisms that make repeated access cheaper exist for some paths only (partial); verified by tracing the cache code.",
-   "current_state": "Differences between access types come from caches, not objectives. Parsed spreadsheets, INS catalogue and dimension elements, Interior listing and pages, and Environment workbooks are cached with freshness plus stale grace (for example 24 h plus 24 h and 64 entries or 256 MiB for CKAN files, `crates/tn-cache/src/policy.rs:146-183`, `crates/tn-ckan-server/src/rows.rs:419-431`); concurrent callers of one key share one fetch. Not cached: CKAN metadata, DataStore rows, PDFs, INS observations, fan-out discovery results (current-state description; `crates/tn-ckan-server/src/climate.rs:530-539`). A repeated file read still starts with an uncached `resource_show` before the cache is consulted (`crates/tn-ckan-server/src/rows.rs:398`, `:462-470`; review finding X2-F01, CONFIRMED). A stale value is served only after the refresh has failed, so a degraded portal makes every post-TTL read wait the full retry window (`crates/tn-cache/src/cache.rs:540-650`; X2-F04, CONFIRMED). First-time access to a dataset has no warm-up: nothing is ingested ahead of a request; the only start-up work is a capability probe per portal, and the server answers `tools/list` before any portal answers (`servers/tn-opendata-mcp/tests/first_response.rs::first_response_does_not_wait_for_the_portal_probe`). Warm sessions: HTTP mode is stateless, so there is no session warmth; the caches are process-wide. Cold versus warm timing: not measured.",
+   "current_state": "Differences between access types come from caches, not objectives. Parsed spreadsheets, INS catalogue and dimension elements, Interior listing and pages, and Environment workbooks are cached with freshness plus stale grace (for example 24 h plus 24 h and 64 entries or 256 MiB for CKAN files, `crates/tn-cache/src/policy.rs:146-183`, `crates/tn-ckan-server/src/rows.rs:1097-1110`); concurrent callers of one key share one fetch. Not cached: CKAN metadata, DataStore rows, PDFs, INS observations, fan-out discovery results (current-state description; `crates/tn-ckan-server/src/climate.rs:530-539`). A repeated file read still starts with an uncached `resource_show` before the cache is consulted (`crates/tn-ckan-server/src/rows.rs:398`, `:462-470`; review finding X2-F01, CONFIRMED). A stale value is served only after the refresh has failed, so a degraded portal makes every post-TTL read wait the full retry window (`crates/tn-cache/src/cache.rs:540-650`; X2-F04, CONFIRMED). First-time access to a dataset has no warm-up: nothing is ingested ahead of a request; the only start-up work is a capability probe per portal, and the server answers `tools/list` before any portal answers (`servers/tn-opendata-mcp/tests/first_response.rs::first_response_does_not_wait_for_the_portal_probe`). Warm sessions: HTTP mode is stateless, so there is no session warmth; the caches are process-wide. Cold versus warm timing: not measured.",
    "evidence": [
     {
      "type": "code",
@@ -386,9 +410,14 @@
      "note": "Start-up does not block on portals."
     },
     {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/rows.rs:1097-1110",
+     "note": "Parsed-file cache: parsed_files policy, 64 entries, 256 MiB byte budget."
+    },
+    {
      "type": "test",
-     "ref": "tests/conformance/tests/cache_freshness.rs",
-     "note": "Freshness and stale behaviour are covered by the conformance suite (file-level cite; passed in baseline run)."
+     "ref": "tests/conformance/tests/cache_freshness.rs::every_cache_site_surfaces_staleness",
+     "note": "Source-level check that every cache site reports the age of what it serves (passed in baseline run); it does not time cold versus warm calls."
     }
    ],
    "assessment": "Fact: warm and cold paths differ structurally but there is no objective, and a 'repeated request' for a file still costs one upstream call, so it is not a pure warm path. Cold file reads can reach minutes (download up to 32 MiB, retried, then parse). Inference: objectives that distinguish cold from warm only make sense after the two defects above are addressed.",
@@ -408,7 +437,7 @@
      "priority": "P2",
      "owner_role": "Product Owner",
      "title": "Decide the workload classes and per-class performance objectives for the MCP servers",
-     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Related to #83 (M21 exit criteria: latency per tool asserted against stated budgets) which does not yet define the budgets.",
+     "summary": "No document defines workload classes, expected data volumes, latency targets or a latency budget; docs/01-program/TESTING-STRATEGY.md:10-22 records that load is deliberately not measured because there is no deployment target. Without agreed objectives no measurement can pass or fail. Existing open tracking: #68 item 15 (owner decision still open: what per-call deadline a client can rely on and what response size results should target) and #83 (M21 exit criterion: latency per tool asserted against stated budgets, which does not yet define the budgets). This gap is the per-class objectives decision those two depend on; merge into #68 item 15 if preferred.",
      "acceptance": "A repository document states, per workload class (lookup, catalogue search, row query, file read, INS observation read, fan-out discovery), the input bounds, expected response size and a latency objective (cold and warm) with a named owner, and #83 links to it."
     },
     {
@@ -434,9 +463,14 @@
    "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "The decision not to load-test is documented (decided) but it is the decision, not a transport comparison; no measurement exists (not implemented); absence verified by search.",
+   "status_rationale": "The supported transports (stdio and Streamable HTTP, no HTTP+SSE) and the choice not to load-test are documented decisions (decided); no transport measurement exists (not implemented); absence verified by search.",
    "current_state": "Two transports are supported: standard input and output, and Streamable HTTP in stateless mode with plain JSON responses; the older HTTP+SSE transport is a closed decision not to implement (`crates/tn-mcp-remote/src/serve.rs:185-210`, `docs/01-program/TRANSPORTS.md:33-37`). No document or test reports latency, throughput, connection reuse or resource overhead for either. `docs/01-program/TESTING-STRATEGY.md:10-22` states load is not tested on purpose. Tests prove function over HTTP (`tests/conformance/tests/remote_lifecycle.rs::a_modern_client_discovers_and_calls_over_http`, `::an_initializing_client_still_calls_over_http`, both passed in the baseline run) and the edge's limits (`crates/tn-mcp-remote/tests/edge.rs`), not speed. Remote edge limits: one global token bucket (default 10 rps, burst 20), 512 connections, 4 MiB body (`crates/tn-mcp-remote/src/serve.rs:215-226`, `crates/tn-mcp-remote/src/config.rs:210`). Outbound connection reuse is whatever reqwest does by default; no pool or HTTP/2 setting is made (grep in `crates/tn-http/src` finds only the client builders at `client.rs:948` and `tls.rs:540`). Observed differences: none.",
    "evidence": [
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TRANSPORTS.md:33-37",
+     "note": "Closed decision: Streamable HTTP is the only remote transport; HTTP+SSE will not be implemented."
+    },
     {
      "type": "test",
      "ref": "tests/conformance/tests/remote_lifecycle.rs::a_modern_client_discovers_and_calls_over_http",
@@ -471,6 +505,11 @@
      "type": "absence",
      "ref": "grep -rniE \"benchmark|criterion|load test\" --include=*.rs --include=Cargo.toml --include=*.yml crates servers tests/conformance fuzz .github; ls -d benches crates/*/benches",
      "note": "5 hits, none a benchmark (IP-range comments and the phrase 'exit criterion'); no benches directory exists. No benchmark, load test or latency budget is present."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:215-226",
+     "note": "One RateLimiter::direct per listener (global bucket), not per client."
     }
    ],
    "assessment": "The only transport measurements in the repository are of upstream portals. Review finding X2-F08 (CONFIRMED): TESTING-STRATEGY justifies not load-testing by citing 'per-client RPS and burst caps in remote mode', but the edge limiter is one global bucket per listener, so that sentence is wrong (`crates/tn-mcp-remote/src/serve.rs:222-225`, `:467`). Inference: stdio avoids HTTP overhead and the edge; HTTP adds auth, rate limit and JSON framing, but the size of that is unknown. Infrastructure sizing is out of scope; only the application-level overhead is in question here.",
@@ -492,7 +531,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Add a repeatable in-process performance harness: per-tool latency, response bytes and transport comparison against recorded fixtures",
-     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks) and #83 (latency per tool measured and asserted).",
+     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks), which is an open work item in #79 (M17), and #83 (M21 exit criterion: latency per tool measured and asserted); fold into those if preferred.",
      "acceptance": "A command in CI or documented scripts prints, per tool and per transport, latency percentiles, response bytes and peak memory over fixtures with no live portal, and results are stored with a date and commit."
     },
     {
@@ -629,7 +668,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Add a repeatable in-process performance harness: per-tool latency, response bytes and transport comparison against recorded fixtures",
-     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks) and #83 (latency per tool measured and asserted).",
+     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks), which is an open work item in #79 (M17), and #83 (M21 exit criterion: latency per tool measured and asserted); fold into those if preferred.",
      "acceptance": "A command in CI or documented scripts prints, per tool and per transport, latency percentiles, response bytes and peak memory over fixtures with no live portal, and results are stored with a date and commit."
     }
    ],
@@ -733,14 +772,19 @@
      "note": "CODE-28: no benchmarks, input copy."
     },
     {
-     "type": "test",
-     "ref": "tests/conformance/tests/instrumentation.rs",
-     "note": "Behavioural tests for argument refusal, clamping and the response budget; correctness, not cost."
-    },
-    {
      "type": "absence",
      "ref": "grep -rniE \"benchmark|criterion|load test\" --include=*.rs --include=Cargo.toml --include=*.yml crates servers tests/conformance fuzz .github; ls -d benches crates/*/benches",
      "note": "5 hits, none a benchmark (IP-range comments and the phrase 'exit criterion'); no benches directory exists. No benchmark, load test or latency budget is present."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/instrumentation.rs::a_result_over_the_response_budget_is_refused_at_dispatch",
+     "note": "The response-size stage refuses an oversize result (passed); correctness, not cost."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:588-590",
+     "note": "structured_content is re-serialised into a text content block, so each result is carried twice."
     }
    ],
    "assessment": "Inference: for small results these stages are negligible next to an upstream round trip; for results near 1 MiB and for large file parses the double serialisation, text mirror and parse copy matter. Neither claim is measured. Priority candidates by reasoning: parse-copy and inline decode of large bodies.",
@@ -760,7 +804,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Add a repeatable in-process performance harness: per-tool latency, response bytes and transport comparison against recorded fixtures",
-     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks) and #83 (latency per tool measured and asserted).",
+     "summary": "Nothing in the repository measures this system's own latency, payload size or CPU cost (no benches directory, no load test). A harness over fixtures/stubbed portals, run for stdio and Streamable HTTP, would give the first numbers. Overlaps AUDIT-2026-11-27 CODE-28 (no benchmarks), which is an open work item in #79 (M17), and #83 (M21 exit criterion: latency per tool measured and asserted); fold into those if preferred.",
      "acceptance": "A command in CI or documented scripts prints, per tool and per transport, latency percentiles, response bytes and peak memory over fixtures with no live portal, and results are stored with a date and commit."
     }
    ],
@@ -808,7 +852,17 @@
     {
      "type": "absence",
      "ref": "grep -rniE \"CallToolResponse::Task|InputRequired\" --include=*.rs crates servers",
-     "note": "Only a comment says no server returns these variants (instrument.rs:701)."
+     "note": "Two hits, both comments: instrument.rs:701 (no server returns InputRequired or Task) and lib.rs:12 (module doc). No code constructs either variant."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/instrumentation.rs::a_call_the_client_cancels_is_dropped",
+     "note": "Cancellation drops the call (passed)."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/instrumentation.rs::a_call_past_its_deadline_is_answered_and_stopped",
+     "note": "Deadline answers and stops a long call (passed)."
     }
    ],
    "assessment": "The design mitigates client timeouts, which a doc entry says caused calls to fail before 2026-12-08 for the TypeScript SDK's 60 s default. The remaining client-perceived cost is that a long file read returns nothing until it ends; a task or partial-result pattern would help but needs session or storage state that the stateless design forgoes. The unpolled progress write is a minor liveness risk (inference: a stuck writer would delay deadline handling).",
