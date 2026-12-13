@@ -3,8 +3,8 @@
 //!
 //! hyper's header timer covers a request until its headers are in, and no further. After
 //! that a client could send `Content-Length: 1000` and then nothing, or ask for a large
-//! result and never read it, and hold its connection — one of the 512 — for ever, with no
-//! token needed in public mode and one valid token otherwise. The M10 review found both.
+//! result and never read it, and hold its connection — one of the 512 — for ever, with one
+//! valid token. The M10 review found both.
 //!
 //! Each limit is on *progress*, not on the whole: a body may take as long as it likes to
 //! arrive as long as a frame arrives within the limit, and a slow reader is fine as long

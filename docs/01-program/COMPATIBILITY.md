@@ -217,7 +217,7 @@ about *evidence*, not about quality:
 | Cursor | stdio | none needed | **Tested.** [`examples/cursor/`](../../examples/cursor/) |
 | Any stdio client | stdio | none needed | **Expected to work.** No credential, no port; the flagship path |
 | A hosted connector, token | Streamable HTTP | bearer | **Expected to work.** [`examples/hosted/`](../../examples/hosted/); exercised over real HTTP by `tn-mcp-remote`'s `edge.rs` |
-| A hosted connector, no auth | Streamable HTTP | none | **Expected to work**, via [public mode](../04-ops-reference/DEPLOYMENT.md#public-mode). Read what it costs first |
+| A hosted connector, no auth | Streamable HTTP | none | **Cannot connect.** Public mode was removed before the first release; the server answers `401` without a bearer token |
 | A client requiring OAuth 2.1 | Streamable HTTP | OAuth | **Not supported.** See below |
 | A deep-research client | either | either | **Expected to work.** Every server offers `search` and `fetch` with the single string argument that contract fixes |
 | An HTTP+SSE-only client | HTTP+SSE | — | **Not supported**, and will not be. See below |
@@ -260,8 +260,8 @@ why: the authorization framework in the current specification exists for servers
 needing delegated user identity, and there is none here — no per-user data, no
 third party to delegate from. A token-issuing endpoint nobody needs is attack
 surface, not less of it. The cost is real and is this row: a client whose only
-authenticated option is OAuth cannot connect, and its alternative here is public
-mode. If this ever serves per-user data, that is the point to revisit it.
+authenticated option is OAuth cannot connect, and there is no unauthenticated
+alternative (public mode was removed). If this ever serves per-user data, that is the point to revisit it.
 
 [Issue #57](../../../../issues/57) records what OAuth would take and what it
 would unlock, so the option not taken is read rather than rediscovered.

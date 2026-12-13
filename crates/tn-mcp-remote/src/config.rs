@@ -43,11 +43,11 @@ pub enum ConfigError {
         /// What was supplied.
         value: String,
     },
-    /// `TN_MCP_AUTH` was neither of the two modes.
+    /// `TN_MCP_AUTH` was not `bearer`.
     #[error(
-        "TN_MCP_AUTH is `{value}`; the only values are `bearer` (the default) and `public`. \
-         Refused rather than ignored: a typo that quietly kept the previous mode is how a \
-         deployment ends up in one nobody chose."
+        "TN_MCP_AUTH is `{value}`; the only value is `bearer` (the default, and the only mode \
+         there is). Refused rather than ignored: a typo that quietly kept the previous mode is \
+         how a deployment ends up in one nobody chose."
     )]
     BadAuthMode {
         /// What was supplied.
@@ -64,33 +64,16 @@ pub enum ConfigError {
         /// What was supplied.
         value: String,
     },
-    /// Public mode was asked for without the acknowledgement.
+    /// A setting of the removed public (no-credential) mode was present.
     #[error(
-        "TN_MCP_AUTH=public also requires TN_MCP_PUBLIC_ACK={PUBLIC_ACKNOWLEDGEMENT}. \
-         Public mode serves every request with no credential, to anyone who can route to \
-         the port: the rate limiter becomes the only thing between the internet and four \
-         fragile ministry websites. It exists because some hosted clients cannot carry a \
-         bearer token at all. Two variables rather than one, so it cannot be reached by a \
-         single stray line in a compose file."
+        "{variable} is set, but public mode (serving every request with no credential) was \
+         removed before the first release and no longer exists. Remove {variable} and give \
+         the server a bearer token in TN_MCP_TOKEN or TN_MCP_TOKEN_FILE. A client that cannot \
+         send a bearer token cannot reach this server."
     )]
-    PublicWithoutAcknowledgement,
-    /// The acknowledgement was set but the mode was not.
-    #[error(
-        "TN_MCP_PUBLIC_ACK is set but TN_MCP_AUTH is not `public`, so nothing is open and \
-         nothing is disabled — the acknowledgement is not the switch. Set TN_MCP_AUTH=public \
-         if that is what was meant, or remove TN_MCP_PUBLIC_ACK."
-    )]
-    AcknowledgementWithoutPublicMode,
-    /// Both a public mode and tokens were configured.
-    #[error(
-        "TN_MCP_AUTH=public was set alongside {count} token(s) in TN_MCP_TOKEN. One of them \
-         is not what was meant, and guessing which would either serve the world a deployment \
-         that thinks it is authenticated, or reject the clients the tokens were issued for. \
-         Remove one."
-    )]
-    PublicWithTokens {
-        /// How many tokens were also configured.
-        count: usize,
+    PublicModeRemoved {
+        /// Which of the removed settings was present.
+        variable: &'static str,
     },
     /// Tokens were configured in both `TN_MCP_TOKEN` and `TN_MCP_TOKEN_FILE`.
     #[error(
@@ -135,14 +118,6 @@ pub const MINIMUM_TOKEN_LENGTH: usize = 32;
 /// far above what a typed or patterned one does.
 pub const MINIMUM_DISTINCT_TOKEN_CHARACTERS: usize = 8;
 
-/// The exact value `TN_MCP_PUBLIC_ACK` must carry to open the server.
-///
-/// A fixed phrase rather than a boolean, deliberately. `=1`, `=true` and `=yes`
-/// are all things that end up in an environment by copy-paste, by a templating
-/// default, or by a variable meant for something else; this is not. Whoever
-/// typed it read what it says.
-pub const PUBLIC_ACKNOWLEDGEMENT: &str = "yes-serve-unauthenticated";
-
 /// Everything remote mode reads from the environment.
 #[derive(Clone)]
 pub struct RemoteConfig {
@@ -154,15 +129,9 @@ pub struct RemoteConfig {
     /// in which no token works: add the new one, redeploy clients, drop the
     /// old one.
     ///
-    /// Empty if and only if [`Self::public`] is set — [`Self::resolve`] refuses
-    /// every other combination, so no reader has to work out which one wins.
+    /// Never empty: [`Self::resolve`] refuses a start without one. There is no mode
+    /// that serves without a credential.
     pub tokens: Vec<String>,
-    /// Serve every request with no credential.
-    ///
-    /// Reachable only through two agreeing environment variables. See
-    /// [`ConfigError::PublicWithoutAcknowledgement`] for what it costs and why
-    /// it exists anyway.
-    pub public: bool,
     /// Requests per second across the whole server, before `429`.
     pub requests_per_second: u32,
     /// How many requests may arrive at once without waiting.
@@ -185,9 +154,8 @@ pub struct RemoteConfig {
     /// How long to let in-flight requests finish after a shutdown signal.
     pub drain_timeout: Duration,
     /// Whether `/readyz` shows its full report — version, auth mode, portals, counters —
-    /// to a caller without a token in bearer mode. Off by default: such a probe gets the
-    /// status alone, and a caller with a valid token, or anyone in public mode, gets the
-    /// report (SEC-25).
+    /// to a caller without a token. Off by default: such a probe gets the status alone,
+    /// and a caller with a valid token gets the report (SEC-25).
     pub readyz_detail: bool,
     /// How many connections may be open at once; one more is closed as soon as it is
     /// accepted. [`MAX_CONNECTIONS`] unless a test changes it.
@@ -223,7 +191,7 @@ impl std::fmt::Debug for RemoteConfig {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("RemoteConfig")
             .field("bind", &self.bind)
-            .field("auth", &if self.public { "public" } else { "bearer" })
+            .field("auth", &"bearer")
             .field("tokens", &format_args!("{} configured", self.tokens.len()))
             .field("requests_per_second", &self.requests_per_second)
             .field("burst", &self.burst)
@@ -264,8 +232,7 @@ impl RemoteConfig {
     /// | `TN_MCP_TOKEN` | *required* unless `TN_MCP_TOKEN_FILE` is set, comma-separated |
     /// | `TN_MCP_TOKEN_FILE` | unset; a file holding the tokens, comma- or line-separated |
     /// | `TN_MCP_READYZ_DETAIL` | unset; `1` shows the full `/readyz` report to anyone |
-    /// | `TN_MCP_AUTH` | `bearer` |
-    /// | `TN_MCP_PUBLIC_ACK` | unset; required by `TN_MCP_AUTH=public` |
+    /// | `TN_MCP_AUTH` | `bearer`, the only value; `public` is refused, it was removed |
     /// | `TN_MCP_BIND` | `127.0.0.1:8080` |
     /// | `TN_MCP_RPS` | `10` |
     /// | `TN_MCP_BURST` | `20` |
@@ -277,9 +244,9 @@ impl RemoteConfig {
     /// # Errors
     ///
     /// [`ConfigError`] if a token is missing or too short, or a value does not
-    /// parse. Starting anyway with a default token is not an option this
-    /// function offers, and neither is inferring public mode from the absence
-    /// of one.
+    /// parse, or a setting of the removed public mode is present. Starting anyway with a
+    /// default token is not an option this function offers, and neither is serving
+    /// without one.
     pub fn from_env() -> Result<Self, ConfigError> {
         Self::resolve_with(
             |key| std::env::var(key).ok(),
@@ -322,38 +289,27 @@ impl RemoteConfig {
             })?;
             tokens = split_list(Some(&text.replace(['\n', '\r'], ",")));
         }
-        let public = public_mode(&get)?;
+        refuse_removed_public_mode(&get)?;
 
-        if public {
-            // Not "ignore the tokens" and not "prefer the tokens". Either
-            // choice serves a deployment that believes the other one, which is
-            // the only outcome here that could go unnoticed.
-            if !tokens.is_empty() {
-                return Err(ConfigError::PublicWithTokens {
-                    count: tokens.len(),
+        if tokens.is_empty() {
+            return Err(ConfigError::NoToken);
+        }
+        if let Some(weak) = tokens.iter().find(|t| t.len() < MINIMUM_TOKEN_LENGTH) {
+            return Err(ConfigError::WeakToken {
+                length: weak.len(),
+                minimum: MINIMUM_TOKEN_LENGTH,
+            });
+        }
+        for token in &tokens {
+            let distinct = token
+                .chars()
+                .collect::<std::collections::BTreeSet<_>>()
+                .len();
+            if distinct < MINIMUM_DISTINCT_TOKEN_CHARACTERS {
+                return Err(ConfigError::RepetitiveToken {
+                    distinct,
+                    minimum: MINIMUM_DISTINCT_TOKEN_CHARACTERS,
                 });
-            }
-        } else {
-            if tokens.is_empty() {
-                return Err(ConfigError::NoToken);
-            }
-            if let Some(weak) = tokens.iter().find(|t| t.len() < MINIMUM_TOKEN_LENGTH) {
-                return Err(ConfigError::WeakToken {
-                    length: weak.len(),
-                    minimum: MINIMUM_TOKEN_LENGTH,
-                });
-            }
-            for token in &tokens {
-                let distinct = token
-                    .chars()
-                    .collect::<std::collections::BTreeSet<_>>()
-                    .len();
-                if distinct < MINIMUM_DISTINCT_TOKEN_CHARACTERS {
-                    return Err(ConfigError::RepetitiveToken {
-                        distinct,
-                        minimum: MINIMUM_DISTINCT_TOKEN_CHARACTERS,
-                    });
-                }
             }
         }
 
@@ -373,7 +329,6 @@ impl RemoteConfig {
         Ok(Self {
             bind,
             tokens,
-            public,
             requests_per_second: number(&get, "TN_MCP_RPS", DEFAULT_RPS)?,
             burst: number(&get, "TN_MCP_BURST", DEFAULT_BURST)?,
             max_body_bytes: number(&get, "TN_MCP_MAX_BODY_BYTES", DEFAULT_MAX_BODY_BYTES)?,
@@ -402,45 +357,30 @@ impl RemoteConfig {
     }
 }
 
-/// Whether the two variables agree that this server should serve everyone.
+/// Refuse a start that still carries a setting of the removed public mode.
 ///
-/// Both must be present and both must be right. Either one alone is an error
-/// rather than a default, in *both* directions:
-///
-/// - `TN_MCP_AUTH=public` without the acknowledgement is the deployment that
-///   thinks it opened the server and did not, which fails safe but confusingly;
-/// - the acknowledgement without the mode is the deployment that thinks the
-///   acknowledgement *is* the switch, and would eventually reach for something
-///   blunter when nothing happened.
-///
-/// Neither is a state anyone meant to be in, so neither is a state this starts
-/// in.
-fn public_mode(get: &impl Fn(&str) -> Option<String>) -> Result<bool, ConfigError> {
+/// Public mode served every request with no credential, behind two agreeing variables.
+/// It was removed before the first release (ADR-0001, ADR-0007, ADR-0008). An operator
+/// whose environment still holds either variable must be told, at start, rather than have
+/// the setting ignored: an ignored `TN_MCP_AUTH=public` would leave a deployment that
+/// believes it is open and in fact rejects every client. Only `bearer`, or nothing, passes.
+fn refuse_removed_public_mode(get: &impl Fn(&str) -> Option<String>) -> Result<(), ConfigError> {
+    if get("TN_MCP_PUBLIC_ACK").is_some_and(|value| !value.trim().is_empty()) {
+        return Err(ConfigError::PublicModeRemoved {
+            variable: "TN_MCP_PUBLIC_ACK",
+        });
+    }
     let mode = get("TN_MCP_AUTH").unwrap_or_default();
     let mode = mode.trim();
-    let acknowledged =
-        get("TN_MCP_PUBLIC_ACK").is_some_and(|value| value.trim() == PUBLIC_ACKNOWLEDGEMENT);
-    let acknowledgement_present =
-        get("TN_MCP_PUBLIC_ACK").is_some_and(|value| !value.trim().is_empty());
-
-    let asked_for_public = match mode {
-        "" => false,
-        m if m.eq_ignore_ascii_case("public") => true,
-        m if m.eq_ignore_ascii_case("bearer") => false,
-        other => {
-            return Err(ConfigError::BadAuthMode {
-                value: other.to_owned(),
-            });
-        }
-    };
-
-    match (asked_for_public, acknowledged) {
-        (true, true) => Ok(true),
-        (true, false) => Err(ConfigError::PublicWithoutAcknowledgement),
-        // A wrong acknowledgement beside a non-public mode is caught here too:
-        // it is set, so it was meant to do something, and it is doing nothing.
-        (false, _) if acknowledgement_present => Err(ConfigError::AcknowledgementWithoutPublicMode),
-        (false, _) => Ok(false),
+    match mode {
+        "" => Ok(()),
+        m if m.eq_ignore_ascii_case("bearer") => Ok(()),
+        m if m.eq_ignore_ascii_case("public") => Err(ConfigError::PublicModeRemoved {
+            variable: "TN_MCP_AUTH=public",
+        }),
+        other => Err(ConfigError::BadAuthMode {
+            value: other.to_owned(),
+        }),
     }
 }
 
@@ -749,15 +689,11 @@ mod tests {
         assert!(rendered.contains("bearer"), "{rendered}");
     }
 
-    // ------------------------------------------------ public mode
+    // ------------------------------------------------ public mode was removed
 
     #[test]
-    fn the_default_is_still_authenticated() {
-        // The property every test below is here to avoid weakening. Adding a
-        // public mode must not make the *absence* of configuration mean
-        // anything new.
+    fn the_default_is_authenticated_and_nothing_serves_without_a_token() {
         let config = RemoteConfig::resolve(env(&[("TN_MCP_TOKEN", GOOD)])).unwrap();
-        assert!(!config.public);
         assert_eq!(config.tokens, [GOOD]);
 
         let err = RemoteConfig::resolve(env(&[])).unwrap_err();
@@ -765,100 +701,38 @@ mod tests {
     }
 
     #[test]
-    fn public_mode_needs_both_variables_and_says_so_from_either_side() {
-        // Half-configured in one direction: the operator believes the server is
-        // open and it is not.
-        let err = RemoteConfig::resolve(env(&[("TN_MCP_AUTH", "public")])).unwrap_err();
-        assert!(
-            matches!(err, ConfigError::PublicWithoutAcknowledgement),
-            "{err}"
-        );
-        let message = err.to_string();
-        assert!(message.contains("TN_MCP_PUBLIC_ACK"), "{message}");
-        assert!(message.contains(PUBLIC_ACKNOWLEDGEMENT), "{message}");
-
-        // And in the other: the operator believes the acknowledgement is the
-        // switch. Silently doing nothing is how they reach for something worse.
-        let err = RemoteConfig::resolve(env(&[
-            ("TN_MCP_TOKEN", GOOD),
-            ("TN_MCP_PUBLIC_ACK", PUBLIC_ACKNOWLEDGEMENT),
-        ]))
-        .unwrap_err();
-        assert!(
-            matches!(err, ConfigError::AcknowledgementWithoutPublicMode),
-            "{err}"
-        );
-        assert!(err.to_string().contains("TN_MCP_AUTH"), "{err}");
-    }
-
-    #[test]
-    fn the_acknowledgement_is_a_phrase_that_nothing_sets_by_accident() {
-        // The reason it is not a boolean. Every one of these appears in real
-        // environments for other reasons.
-        for near_miss in [
-            "1",
-            "true",
-            "yes",
-            "y",
-            "on",
-            "YES-SERVE-UNAUTHENTICATED",
-            " ",
-        ] {
-            let err = RemoteConfig::resolve(env(&[
+    fn the_removed_public_mode_fails_the_start_with_a_message_that_says_so() {
+        // Every spelling an operator with an old environment could still carry:
+        // the mode alone, with its old acknowledgement, beside a token, and the
+        // acknowledgement alone. None may start, and none may be ignored.
+        let old_ack = "yes-serve-unauthenticated";
+        let cases: [&[(&str, &str)]; 5] = [
+            &[("TN_MCP_AUTH", "public")],
+            &[("TN_MCP_AUTH", "PUBLIC"), ("TN_MCP_PUBLIC_ACK", old_ack)],
+            &[
                 ("TN_MCP_AUTH", "public"),
-                ("TN_MCP_PUBLIC_ACK", near_miss),
-            ]))
-            .unwrap_err();
+                ("TN_MCP_PUBLIC_ACK", old_ack),
+                ("TN_MCP_TOKEN", GOOD),
+            ],
+            &[("TN_MCP_TOKEN", GOOD), ("TN_MCP_PUBLIC_ACK", old_ack)],
+            &[("TN_MCP_TOKEN", GOOD), ("TN_MCP_PUBLIC_ACK", "1")],
+        ];
+        for pairs in cases {
+            let err = RemoteConfig::resolve(env(pairs)).unwrap_err();
             assert!(
-                matches!(err, ConfigError::PublicWithoutAcknowledgement),
-                "{near_miss:?} was accepted: {err}"
+                matches!(err, ConfigError::PublicModeRemoved { .. }),
+                "{pairs:?} was not refused as removed: {err}"
             );
+            let message = err.to_string();
+            assert!(message.contains("removed"), "{message}");
+            assert!(message.contains("TN_MCP_TOKEN"), "{message}");
         }
     }
 
     #[test]
-    fn both_agreeing_opens_the_server_and_leaves_everything_else_alone() {
-        let config = RemoteConfig::resolve(env(&[
-            ("TN_MCP_AUTH", "public"),
-            ("TN_MCP_PUBLIC_ACK", PUBLIC_ACKNOWLEDGEMENT),
-        ]))
-        .unwrap();
-
-        assert!(config.public);
-        assert!(config.tokens.is_empty());
-        // The limiter is what stands in front of the portals once the token is
-        // gone, so its defaults matter more here than anywhere else.
-        assert_eq!(config.requests_per_second, 10);
-        assert_eq!(config.burst, 20);
-        assert!(
-            config.bind.ip().is_loopback(),
-            "still not exposed by itself"
-        );
-    }
-
-    #[test]
-    fn public_mode_beside_a_token_is_refused_rather_than_one_of_them_winning() {
-        // Ignoring the token serves the world a deployment that believes it is
-        // authenticated. Preferring the token rejects every client the public
-        // mode was turned on for. Both are silent; this is not.
-        let err = RemoteConfig::resolve(env(&[
-            ("TN_MCP_AUTH", "public"),
-            ("TN_MCP_PUBLIC_ACK", PUBLIC_ACKNOWLEDGEMENT),
-            ("TN_MCP_TOKEN", GOOD),
-        ]))
-        .unwrap_err();
-        let ConfigError::PublicWithTokens { count } = err else {
-            panic!("expected PublicWithTokens, got {err}");
-        };
-        assert_eq!(count, 1);
-    }
-
-    #[test]
     fn an_unrecognised_auth_mode_is_fatal_rather_than_a_silent_fallback() {
-        // `TN_MCP_TRANSPORT` falls back on a typo because its safe direction is
-        // stdio. This variable has no safe direction to fall back *to*: silently
-        // keeping bearer would strand a client nobody could debug, and silently
-        // choosing public is unthinkable. So it refuses.
+        // This variable has no safe direction to fall back *to*: silently keeping
+        // bearer would strand a client nobody could debug. So it refuses.
         for typo in ["publik", "none", "off", "open", "Bearer token"] {
             let err = RemoteConfig::resolve(env(&[("TN_MCP_TOKEN", GOOD), ("TN_MCP_AUTH", typo)]))
                 .unwrap_err();
@@ -875,22 +749,8 @@ mod tests {
             let config =
                 RemoteConfig::resolve(env(&[("TN_MCP_TOKEN", GOOD), ("TN_MCP_AUTH", spelling)]))
                     .unwrap();
-            assert!(!config.public, "{spelling}");
+            assert_eq!(config.tokens, [GOOD], "{spelling}");
         }
-    }
-
-    #[test]
-    fn debug_says_which_mode_without_needing_the_token_count_read_as_a_hint() {
-        // `0 configured` is true of a public server and of one that rejects
-        // everything. The mode is printed so the two are never inferred from
-        // the same number.
-        let config = RemoteConfig::resolve(env(&[
-            ("TN_MCP_AUTH", "public"),
-            ("TN_MCP_PUBLIC_ACK", PUBLIC_ACKNOWLEDGEMENT),
-        ]))
-        .unwrap();
-        let rendered = format!("{config:?}");
-        assert!(rendered.contains("public"), "{rendered}");
     }
 }
 

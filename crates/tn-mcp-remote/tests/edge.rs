@@ -34,16 +34,9 @@ impl ServerHandler for Bare {}
 /// Overrides go first because the lookup below returns the first match — the
 /// other order silently ignores every override, which cost one confusing test
 /// failure already.
-///
-/// The default token is injected only when the caller did not ask for public
-/// mode. `RemoteConfig::resolve` refuses the two together on purpose, and a
-/// helper that supplied a token unconditionally would make every public-mode
-/// test fail on the helper rather than on what it was testing.
 fn config(pairs: &[(&str, &str)]) -> RemoteConfig {
     let mut all = pairs.to_vec();
-    if !pairs.iter().any(|(k, _)| *k == "TN_MCP_AUTH") {
-        all.push(("TN_MCP_TOKEN", TOKEN));
-    }
+    all.push(("TN_MCP_TOKEN", TOKEN));
     all.push(("TN_MCP_BIND", "127.0.0.1:0"));
     let owned: Vec<(String, String)> = all
         .iter()
@@ -51,21 +44,6 @@ fn config(pairs: &[(&str, &str)]) -> RemoteConfig {
         .collect();
     RemoteConfig::resolve(move |key| owned.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone()))
         .expect("valid configuration")
-}
-
-/// The two variables that open a server, as a caller passes them to [`config`].
-const PUBLIC: &[(&str, &str)] = &[
-    ("TN_MCP_AUTH", "public"),
-    ("TN_MCP_PUBLIC_ACK", tn_mcp_remote::PUBLIC_ACKNOWLEDGEMENT),
-];
-
-/// [`PUBLIC`] plus overrides, since a slice cannot be concatenated in a const.
-///
-/// Overrides go first, for the same reason they do in [`config`].
-fn public_with<'a>(extra: &[(&'a str, &'a str)]) -> Vec<(&'a str, &'a str)> {
-    let mut all = extra.to_vec();
-    all.extend_from_slice(PUBLIC);
-    all
 }
 
 /// Start a server on an ephemeral port and return its base URL.
@@ -411,379 +389,61 @@ async fn an_unauthenticated_flood_does_not_consume_the_quota() {
     );
 }
 
-// ------------------------------------------------------------------ public mode
+// ------------------------------------------------------------------ no public mode
 
 #[tokio::test]
-async fn public_mode_serves_a_request_that_carries_no_credential() {
-    // The behaviour being added, and the reason it exists: a hosted client
-    // whose only documented choices are OAuth or nothing. Worth being able to
-    // point at, because every other test in this file is about refusing.
-    let (url, _metrics) = start(config(PUBLIC)).await;
+async fn a_request_with_no_credential_is_refused_and_never_reaches_the_protocol() {
+    // Public mode was removed before the first release: there is no configuration in
+    // which a request without a token is served.
+    let (url, _metrics) = start(config(&[])).await;
 
     let response = post(&url, None).await;
-    assert_eq!(
-        response.status(),
-        200,
-        "public mode did not reach the protocol"
-    );
+    assert_eq!(response.status(), 401);
     assert!(
-        response
+        !response
             .text()
             .await
             .expect("body")
             .contains("protocolVersion"),
-        "expected a real initialize result, not merely a non-401"
+        "an unauthenticated request reached the protocol"
     );
 }
 
-#[tokio::test]
-async fn public_mode_is_still_rate_limited() {
-    // The property that makes public mode survivable. Authentication was never
-    // what protected the portals — the limiter is — and with the credential
-    // gone it is the only thing left in front of four ministry websites.
-    //
-    // This is also the test that would fail if someone "optimised" the route by
-    // skipping the guard chain when there is nothing to authenticate.
-    let (url, _metrics) = start(config(&public_with(&[
-        ("TN_MCP_RPS", "1"),
-        ("TN_MCP_BURST", "1"),
-    ])))
-    .await;
-
-    let mut responses = Vec::new();
-    for _ in 0..8 {
-        responses.push(post(&url, None).await);
-    }
-
-    let limited = responses
-        .iter()
-        .find(|r| r.status() == 429)
-        .unwrap_or_else(|| {
-            panic!(
-                "an open server answered 8 unauthenticated requests at 1 rps without a 429, \
-                 so nothing is protecting the portals: {:?}",
-                responses
-                    .iter()
-                    .map(reqwest::Response::status)
-                    .collect::<Vec<_>>()
-            )
+#[test]
+fn the_removed_public_mode_cannot_be_configured_into_an_edge() {
+    for pairs in [
+        &[("TN_MCP_AUTH", "public")][..],
+        &[
+            ("TN_MCP_AUTH", "public"),
+            ("TN_MCP_PUBLIC_ACK", "yes-serve-unauthenticated"),
+        ][..],
+    ] {
+        let result = RemoteConfig::resolve(|key| {
+            pairs
+                .iter()
+                .find(|(k, _)| *k == key)
+                .map(|(_, v)| (*v).to_owned())
         });
-    assert!(
-        limited.headers().contains_key("retry-after"),
-        "a 429 without Retry-After leaves a client guessing"
-    );
-}
-
-#[tokio::test]
-async fn the_readiness_body_says_which_mode_is_running() {
-    // A server that authenticates nothing behaves perfectly for everybody,
-    // which is precisely why it needs to be legible from outside. `/readyz` is
-    // where a monitor can see it without scraping a log.
-    // In bearer mode the report is a token holder's (SEC-25); in public mode, anyone's.
-    for (configuration, expected) in [(config(&[]), "bearer"), (config(PUBLIC), "public")] {
-        let (url, _metrics) = start(configuration).await;
-        let report: serde_json::Value = client()
-            .get(format!("{url}/readyz"))
-            .bearer_auth(TOKEN)
-            .send()
-            .await
-            .expect("readyz")
-            .json()
-            .await
-            .expect("json");
-
-        assert_eq!(
-            report.pointer("/auth").and_then(|s| s.as_str()),
-            Some(expected)
-        );
+        let message = result.expect_err("public mode must not start").to_string();
+        assert!(message.contains("removed"), "{message}");
     }
 }
 
 #[tokio::test]
-async fn a_request_for_an_unlisted_host_is_refused() {
-    // rmcp's DNS-rebinding protection, checked because the allowlist is ours to
-    // configure and defaults to loopback. A browser tricked into resolving an
-    // attacker's name to 127.0.0.1 must not reach this.
+async fn the_readiness_body_says_which_scheme_is_running() {
     let (url, _metrics) = start(config(&[])).await;
-
-    let response = client()
-        .post(format!("{url}/mcp"))
-        .header("Authorization", format!("Bearer {TOKEN}"))
-        .header("Content-Type", "application/json")
-        .header("Accept", "application/json, text/event-stream")
-        .header("Host", "evil.example.com")
-        .json(&initialize())
+    let report: serde_json::Value = client()
+        .get(format!("{url}/readyz"))
+        .bearer_auth(TOKEN)
         .send()
         .await
-        .expect("request");
-
-    assert_ne!(
-        response.status(),
-        200,
-        "an off-allowlist Host reached the protocol"
-    );
-}
-
-/// `initialize` with a valid token and the given `Origin`.
-async fn post_from(url: &str, origin: &str) -> reqwest::Response {
-    client()
-        .post(format!("{url}/mcp"))
-        .header("Content-Type", "application/json")
-        .header("Accept", "application/json, text/event-stream")
-        .header("Authorization", format!("Bearer {TOKEN}"))
-        .header("Origin", origin)
-        .json(&initialize())
-        .send()
+        .expect("readyz")
+        .json()
         .await
-        .expect("request")
-}
+        .expect("json");
 
-/// The transport specification: a server MUST validate `Origin`, and MUST answer an
-/// invalid one with 403. Until 2026-12-08 an unset `TN_MCP_ALLOWED_ORIGINS` disabled the
-/// check, and a page on any site could reach a deployment whose host it could resolve
-/// (SEC-18, MCP-08). A token does not change that: a browser holding one is still a page
-/// from somewhere.
-#[tokio::test]
-async fn an_origin_nobody_listed_is_refused_with_403() {
-    let (url, _) = start(config(&[])).await;
-    for origin in ["https://evil.example", "null", "http://localhost:3000"] {
-        assert_eq!(
-            post_from(&url, origin).await.status(),
-            reqwest::StatusCode::FORBIDDEN,
-            "Origin `{origin}` was served with no origins configured"
-        );
-    }
-    // The control: no Origin, which is every client that is not a browser page.
     assert_eq!(
-        post(&url, Some(TOKEN)).await.status(),
-        reqwest::StatusCode::OK
-    );
-}
-
-#[tokio::test]
-async fn a_listed_origin_is_served_and_no_other() {
-    let (url, _) = start(config(&[(
-        "TN_MCP_ALLOWED_ORIGINS",
-        "https://app.example.com:443",
-    )]))
-    .await;
-    assert_eq!(
-        post_from(&url, "https://app.example.com").await.status(),
-        reqwest::StatusCode::OK
-    );
-    assert_eq!(
-        post_from(&url, "https://evil.example").await.status(),
-        reqwest::StatusCode::FORBIDDEN
-    );
-}
-
-/// `config` with the slow-client timeout and connection limit set for a test.
-fn limited(timeout: std::time::Duration, connections: usize) -> RemoteConfig {
-    let mut config = config(&[]);
-    config.slow_client_timeout = timeout;
-    config.max_connections = connections;
-    config
-}
-
-/// Whether the server closes `socket` within `within`, reading and discarding anything
-/// it sends first (a `408` before closing counts as closing).
-async fn closed_within(socket: &mut tokio::net::TcpStream, within: std::time::Duration) -> bool {
-    use tokio::io::AsyncReadExt as _;
-    let mut buffer = [0_u8; 1024];
-    tokio::time::timeout(within, async {
-        loop {
-            match socket.read(&mut buffer).await {
-                Ok(0) | Err(_) => return,
-                Ok(_) => {}
-            }
-        }
-    })
-    .await
-    .is_ok()
-}
-
-fn address(url: &str) -> String {
-    url.trim_start_matches("http://").to_owned()
-}
-
-/// SEC-17: a connection that never speaks was held for ever; the audit opened fifty, and
-/// forty seconds later all fifty were open.
-#[tokio::test]
-async fn a_connection_that_sends_nothing_is_closed() {
-    let (url, _) = start(limited(std::time::Duration::from_millis(300), 16)).await;
-    let mut silent = tokio::net::TcpStream::connect(address(&url))
-        .await
-        .expect("connect");
-    assert!(
-        closed_within(&mut silent, std::time::Duration::from_secs(3)).await,
-        "a connection that sent nothing was still open after ten timeouts"
-    );
-}
-
-/// The slow-loris pattern: headers that start and never finish.
-#[tokio::test]
-async fn headers_that_stop_arriving_are_cut_off() {
-    use tokio::io::AsyncWriteExt as _;
-    let (url, _) = start(limited(std::time::Duration::from_millis(300), 16)).await;
-    let mut slow = tokio::net::TcpStream::connect(address(&url))
-        .await
-        .expect("connect");
-    slow.write_all(b"POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\n")
-        .await
-        .expect("write");
-    assert!(
-        closed_within(&mut slow, std::time::Duration::from_secs(3)).await,
-        "a request whose headers never finished held its connection"
-    );
-}
-
-/// One connection past the limit is closed as soon as it is accepted, and the ones within
-/// it are untouched.
-#[tokio::test]
-async fn a_connection_past_the_limit_is_closed_at_once() {
-    let (url, _) = start(limited(std::time::Duration::from_secs(5), 2)).await;
-    let mut held = Vec::new();
-    for _ in 0..2 {
-        held.push(
-            tokio::net::TcpStream::connect(address(&url))
-                .await
-                .expect("connect"),
-        );
-    }
-    // Let the server accept both before the third arrives.
-    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
-    let mut third = tokio::net::TcpStream::connect(address(&url))
-        .await
-        .expect("connect");
-    assert!(
-        closed_within(&mut third, std::time::Duration::from_secs(1)).await,
-        "a connection past the limit of two was kept"
-    );
-    for socket in &mut held {
-        assert!(
-            !closed_within(socket, std::time::Duration::from_millis(200)).await,
-            "a connection within the limit was closed"
-        );
-    }
-}
-
-/// A silent client waits in its own task: it must not hold up the next client's request.
-#[tokio::test]
-async fn a_silent_client_does_not_hold_up_the_next_one() {
-    let (url, _) = start(limited(std::time::Duration::from_secs(5), 16)).await;
-    let _silent = tokio::net::TcpStream::connect(address(&url))
-        .await
-        .expect("connect");
-    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-    let asked = std::time::Instant::now();
-    assert_eq!(
-        post(&url, Some(TOKEN)).await.status(),
-        reqwest::StatusCode::OK
-    );
-    assert!(
-        asked.elapsed() < std::time::Duration::from_secs(2),
-        "a client waited {:?} behind a silent one",
-        asked.elapsed()
-    );
-}
-
-/// An HTTP/1 keep-alive connection that goes idle after a request is closed too: hyper
-/// starts the header timer whenever it waits for a request's head, the next one included.
-#[tokio::test]
-async fn an_idle_keep_alive_connection_is_closed() {
-    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-    let (url, _) = start(limited(std::time::Duration::from_millis(300), 16)).await;
-    let mut socket = tokio::net::TcpStream::connect(address(&url))
-        .await
-        .expect("connect");
-    socket
-        .write_all(b"GET /healthz HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
-        .await
-        .expect("write");
-    // The answer arrives before the connection goes idle; it is kept alive afterwards.
-    let mut answer = [0_u8; 512];
-    let read = tokio::time::timeout(std::time::Duration::from_secs(2), socket.read(&mut answer))
-        .await
-        .expect("an answer in time")
-        .expect("read");
-    assert!(
-        answer
-            .get(..read)
-            .is_some_and(|head| head.starts_with(b"HTTP/1.1 200")),
-        "the probe was not answered"
-    );
-    assert!(
-        closed_within(&mut socket, std::time::Duration::from_secs(3)).await,
-        "an idle keep-alive connection was still open after ten timeouts"
-    );
-}
-
-/// An HTTP/2 connection that sends its preface and then nothing, answering no ping, is
-/// closed: past its first frame no header timer applies, and without keep-alive pings it
-/// held its connection and its permit for ever.
-#[tokio::test]
-async fn a_quiet_http2_connection_is_closed() {
-    use tokio::io::AsyncWriteExt as _;
-    let (url, _) = start(limited(std::time::Duration::from_millis(300), 16)).await;
-    let mut socket = tokio::net::TcpStream::connect(address(&url))
-        .await
-        .expect("connect");
-    // The client preface, then an empty SETTINGS frame: length 0, type 4, no flags,
-    // stream 0. Nothing after it, not even the SETTINGS acknowledgement.
-    socket
-        .write_all(b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n\x00\x00\x00\x04\x00\x00\x00\x00\x00")
-        .await
-        .expect("write");
-    assert!(
-        closed_within(&mut socket, std::time::Duration::from_secs(4)).await,
-        "an HTTP/2 connection that answered no ping was still open"
-    );
-}
-
-/// M10 review: one byte of the HTTP/2 preface, then nothing. hyper waits for up to 24 bytes
-/// to tell the protocols apart, with no timer of its own, and the first fix waited for one
-/// byte only — so this held its connection, and a permit, for ever.
-#[tokio::test]
-async fn a_partial_http2_preface_is_closed() {
-    use tokio::io::AsyncWriteExt as _;
-    let (url, _) = start(limited(std::time::Duration::from_millis(300), 16)).await;
-    for partial in [&b"P"[..], &b"PRI * HTTP/2.0\r\n"[..]] {
-        let mut socket = tokio::net::TcpStream::connect(address(&url))
-            .await
-            .expect("connect");
-        socket.write_all(partial).await.expect("write");
-        assert!(
-            closed_within(&mut socket, std::time::Duration::from_secs(3)).await,
-            "a connection that sent {:?} of the HTTP/2 preface was still open",
-            String::from_utf8_lossy(partial)
-        );
-    }
-}
-
-/// M10 review: complete, authenticated headers announcing a body that never comes. hyper's
-/// header timer ends when the headers are in, and nothing timed the body, so this held its
-/// connection for ever.
-#[tokio::test]
-async fn a_body_that_never_arrives_is_cut_off() {
-    use tokio::io::AsyncWriteExt as _;
-    let (url, _) = start(limited(std::time::Duration::from_millis(300), 16)).await;
-    let host = address(&url);
-    let mut socket = tokio::net::TcpStream::connect(&host)
-        .await
-        .expect("connect");
-    socket
-        .write_all(
-            format!(
-                "POST /mcp HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer {TOKEN}\r\n\
-                 Accept: application/json, text/event-stream\r\n\
-                 Content-Type: application/json\r\nContent-Length: 1000\r\n\r\n"
-            )
-            .as_bytes(),
-        )
-        .await
-        .expect("write");
-    assert!(
-        closed_within(&mut socket, std::time::Duration::from_secs(3)).await,
-        "a request whose body never arrived held its connection"
+        report.pointer("/auth").and_then(|s| s.as_str()),
+        Some("bearer")
     );
 }

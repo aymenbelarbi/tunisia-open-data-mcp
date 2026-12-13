@@ -74,7 +74,7 @@ envelope, where a caller can act on it. It is not a deployment signal.
 |---|---|
 | **TLS termination** | A deployment of this shape sits behind a reverse proxy or ingress that already terminates TLS, renews certificates and knows the real client address. Terminating here would mean a second certificate story for no gain, and this project already has one pinned certificate to keep track of. |
 | **Per-client rate limiting** | Behind a proxy every request appears to come from the proxy, and trusting `X-Forwarded-For` without knowing the hop count is a spoofing vector. The global limit is what protects the portals; per-client limits belong at the layer that knows who the client is. |
-| **OAuth 2.1** | Not implemented. A client that requires it cannot connect — public mode exists for exactly that case. |
+| **OAuth 2.1** | Not implemented. A client that requires it cannot connect, and there is no mode without a bearer token. |
 | **Multi-tenant isolation** | Not attempted, and the cache design currently forbids it: [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) requires one cache volume per server with a single owner, so two tenants cannot share a process. Shared hosting needs a design pass first. |
 
 ## Principles that survived contact

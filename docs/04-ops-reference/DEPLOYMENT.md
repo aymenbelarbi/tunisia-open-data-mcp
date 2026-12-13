@@ -103,8 +103,9 @@ websites, and left open it is a convenient amplifier pointed at them. Tokens
 shorter than 32 characters are refused too — a guessable token is worse than an
 obvious hole, because the deployment looks solved and nobody audits it again.
 
-There is exactly one way to serve without one, it is not a flag, and it is
-described under [Public mode](#public-mode) below.
+There is no way to serve without one. An earlier design had a public mode; it was
+removed before the first release (ADR-0001, ADR-0007), and a start with
+`TN_MCP_AUTH=public` or `TN_MCP_PUBLIC_ACK` set fails with a message that says so.
 
 ### Settings
 
@@ -113,8 +114,8 @@ described under [Public mode](#public-mode) below.
 | `TN_MCP_TOKEN` | *required* unless the next is set | Comma-separated; every listed token is accepted. At least 32 characters and 8 different ones each: `openssl rand -hex 32` |
 | `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated, read once at startup. Keeps them out of the environment, where `docker inspect` and `/proc/<pid>/environ` show them. Setting this and `TN_MCP_TOKEN` is refused |
 | `TN_MCP_READYZ_DETAIL` | unset | `1` shows the full `/readyz` report to callers without a token; see [Endpoints](#endpoints) |
-| `TN_MCP_AUTH` | `bearer` | `public` serves every request; needs the next variable too |
-| `TN_MCP_PUBLIC_ACK` | unset | Must be `yes-serve-unauthenticated`; refused alone |
+| `TN_MCP_AUTH` | `bearer` | The only value. `public` (removed) and anything else refuse to start |
+| `TN_MCP_PUBLIC_ACK` | unset | Removed with public mode. Setting it refuses to start, with a message that says why |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Loopback until you say otherwise |
 | `TN_MCP_ALLOWED_HOSTS` | loopback only | `Host` allowlist; DNS-rebinding protection |
 | `TN_MCP_ALLOWED_ORIGINS` | none | Browser origins accepted. A request to `/mcp` carrying any other `Origin` is refused with `403` (after the token check: without a valid token it is `401` first), so with none set every browser page is refused; a request without an `Origin` (every client that is not a browser page) is not affected, and the probes do not check it. Each entry must be `null` or a scheme, host and port, or `:*` for any port — `https://app.example.org:443` — and the server refuses to start on any other, which the edge would otherwise drop without a word. **Listing an origin is necessary, not sufficient**: the edge answers no CORS preflight, so a page on another origin also needs a proxy in front that does. Until 2026-12-08 an unset list switched the check off |
@@ -143,7 +144,7 @@ most deployments do not have:
 **What the limits do not stop.** A client that does make progress — a request every few
 seconds on each of its connections, or HTTP/2 connections whose streams it keeps open —
 can still hold all 512, and the probes share them: an orchestrator's health check is
-refused while they are full. Without a token that takes public mode, or the probes, which
+refused while they are full. Without a token that takes the probes, which
 are open by design. A deployment reachable from the internet needs a proxy in front that
 limits connections per client; this server cannot tell clients apart behind one.
 
@@ -160,9 +161,9 @@ Two defaults are worth explaining:
 
 | Path | Auth | Purpose |
 |---|---|---|
-| `POST/GET/DELETE /mcp` | required, unless [public mode](#public-mode) | The MCP endpoint |
+| `POST/GET/DELETE /mcp` | required | The MCP endpoint |
 | `GET /healthz` | none | Liveness |
-| `GET /readyz` | none for the status | Readiness. The full report — version, auth mode, portal, call, upstream-request and cache detail — only to a caller that may use `/mcp` (a valid token, or anyone in public mode), or to anyone with `TN_MCP_READYZ_DETAIL=1`; everyone else gets `{"status": …}` alone, because the version says which advisories apply |
+| `GET /readyz` | none for the status | Readiness. The full report — version, auth mode, portal, call, upstream-request and cache detail — only to a caller that may use `/mcp` (a valid token), or to anyone with `TN_MCP_READYZ_DETAIL=1`; everyone else gets `{"status": …}` alone, because the version says which advisories apply |
 
 Probes are unauthenticated and unthrottled on purpose: an orchestrator does not
 carry a bearer token, and a rate-limited liveness probe will eventually restart
@@ -208,43 +209,6 @@ short interruption:
 3. `TN_MCP_TOKEN=<new>` and restart.
 
 Reloading tokens without a restart is not implemented.
-
-### Public mode
-
-```sh
-export TN_MCP_TRANSPORT=http
-export TN_MCP_AUTH=public
-export TN_MCP_PUBLIC_ACK=yes-serve-unauthenticated
-# and no TN_MCP_TOKEN — setting both is refused, not resolved
-```
-
-**Every request is answered, from anyone who can route to the port.** This exists
-for one reason: some hosted clients cannot carry a bearer token at all. Their
-documented choices are OAuth 2.1 or nothing, this family has no OAuth, and
-without this mode those clients cannot reach these servers by any route.
-
-Read the trade before using it. Authentication was never what protected the
-data — every byte is already public — it is what stopped a stranger spending the
-portals' capacity through this server's retries and caching. **In public mode the
-rate limit is the only thing left doing that**, so `TN_MCP_RPS` and
-`TN_MCP_BURST` stop being tuning and start being the control. Put the port behind
-something that can drop packets.
-
-Four things make it hard to end up here by accident:
-
-- **Two variables that must agree.** Either alone refuses to start, in both
-  directions — `TN_MCP_AUTH=public` without the acknowledgement, and the
-  acknowledgement without the mode. One stray line in a compose file cannot do
-  it.
-- **The acknowledgement is a phrase, not a boolean.** `1`, `true` and `yes` are
-  all rejected. `yes-serve-unauthenticated` is not a value anything sets for
-  another purpose.
-- **A token alongside it is refused**, not ignored and not preferred. Either
-  choice would leave a deployment believing the other one.
-- **It announces itself at every startup**, not just the first, and `/readyz`
-  reports `"auth":"public"` so a monitor can alert on it without reading logs.
-
-To close it again: unset both variables and set `TN_MCP_TOKEN`.
 
 ### Behind a proxy
 
@@ -295,8 +259,8 @@ quiet. It reads exactly like a routing problem.
 Two more that are not forgettable, only unwelcome:
 
 - **A client that requires OAuth cannot connect.** There is no OAuth here. If
-  the client's only other option is no authentication at all, that is what
-  [public mode](#public-mode) is for.
+  the client's only other option is no authentication at all, it cannot reach
+  this server: public mode was removed before the first release.
 - **A client that speaks only HTTP+SSE cannot connect.** That transport is
   deprecated in the current specification and excluded on purpose. See
   [`COMPATIBILITY.md` § Clients](../01-program/COMPATIBILITY.md#clients).
