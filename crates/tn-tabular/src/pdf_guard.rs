@@ -255,6 +255,9 @@ impl Meter {
     }
 }
 
+/// What looking at one candidate entry of an object costs the scan's work allowance.
+const CANDIDATE_COST: usize = 8;
+
 /// Spend `bytes` of the scan's work allowance, or refuse once it is gone.
 fn spend(work: &mut u64, bytes: usize) -> Result<(), Refusal> {
     let cost = u64::try_from(bytes).unwrap_or(u64::MAX);
@@ -1548,27 +1551,40 @@ fn charge_loaded_objects(
             .map(|&(_, offset)| offset)
     };
     // What a `/Length` reference resolves to: the largest integer any candidate holds.
-    let resolve = |target: u32| {
-        candidates(target)
-            .filter_map(|offset| loaded_at(offset).and_then(|l| l.integer))
-            .chain(packed_integers.get(&target).copied())
-            .max()
+    //
+    // Each target is resolved once and remembered, and every candidate looked at is charged
+    // to the work allowance. Resolved per stream, a table that lists one object n times and
+    // n streams that name it was n squared: 20,000 of each took 85 s in a debug build (#208).
+    let mut resolved: HashMap<u32, Option<i64>> = HashMap::new();
+    let mut resolve = |target: u32, work: &mut u64| -> Result<Option<i64>, Refusal> {
+        if let Some(&known) = resolved.get(&target) {
+            return Ok(known);
+        }
+        let mut largest = packed_integers.get(&target).copied();
+        for offset in candidates(target) {
+            spend(work, CANDIDATE_COST)?;
+            largest = largest.max(loaded_at(offset).and_then(|l| l.integer));
+        }
+        resolved.insert(target, largest);
+        Ok(largest)
     };
-    let content = |(data_start, rule): (usize, LengthRule)| {
+    let mut content = |(data_start, rule): (usize, LengthRule), work: &mut u64| {
         let length = match rule {
             LengthRule::Direct(n) => Some(n),
-            LengthRule::Reference(target) => resolve(target),
+            LengthRule::Reference(target) => resolve(target, work)?,
             LengthRule::Missing => None,
         };
         // lopdf copies exactly the length, and fails the object when the file is shorter.
-        length
-            .and_then(|n| usize::try_from(n).ok())
-            .filter(|n| {
-                data_start
-                    .checked_add(*n)
-                    .is_some_and(|end| end <= bytes.len())
-            })
-            .map_or(0, |n| n as u64)
+        Ok::<u64, Refusal>(
+            length
+                .and_then(|n| usize::try_from(n).ok())
+                .filter(|n| {
+                    data_start
+                        .checked_add(*n)
+                        .is_some_and(|end| end <= bytes.len())
+                })
+                .map_or(0, |n| n as u64),
+        )
     };
 
     let mut edges: HashMap<u32, Vec<u32>> = HashMap::new();
@@ -1582,7 +1598,7 @@ fn charge_loaded_objects(
             };
             let mut cost = loaded.cost.saturating_add(OBJECT_SLOT_COST);
             if let Some(stream) = loaded.stream {
-                cost = cost.saturating_add(content(stream));
+                cost = cost.saturating_add(content(stream, work)?);
                 if let LengthRule::Reference(target) = stream.1 {
                     edges.entry(number).or_default().push(target);
                 }

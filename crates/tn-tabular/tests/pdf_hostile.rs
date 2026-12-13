@@ -933,3 +933,42 @@ fn a_font_with_an_ordinary_character_map_still_reads() {
     let read = extract_pdf_text(&pdf.bytes(), &small_object_budget()).expect("it reads");
     assert!(read.pages[0].contains("الفلاحة"), "{:?}", read.pages);
 }
+
+// --- bounds on cost: time and output (#208) ---------------------------------------------
+//
+// The tests above bound what a hostile file may hold. These bound what it may cost to read:
+// the guard's own work, the pages extracted, and the text a font map writes.
+
+/// Run `read` and return its result with how long it took.
+fn timed<T>(read: impl FnOnce() -> T) -> (T, std::time::Duration) {
+    let start = std::time::Instant::now();
+    let result = read();
+    (result, start.elapsed())
+}
+
+/// CR U06-F06: every stream's `/Length` names object 900000, and the cross-reference table
+/// lists that object once per copy. Resolving the length walked every copy for every stream:
+/// 20,000 of each took 6.7 s before the file was refused, and the cost grew with the square.
+#[test]
+fn stream_lengths_naming_one_object_listed_many_times_cost_a_linear_pass() {
+    const COPIES: u32 = 20_000;
+    const TARGET: u32 = 900_000;
+    let mut by_hand = ByHand::new();
+    let root = by_hand.object(1, b"<< /Type /Catalog >>");
+    let mut entries = vec![(1, root)];
+    for number in 2..2 + COPIES {
+        let body = format!("<< /Length {TARGET} 0 R >>\nstream\nx\nendstream");
+        entries.push((number, by_hand.object(number, body.as_bytes())));
+    }
+    for _ in 0..COPIES {
+        entries.push((TARGET, by_hand.object(TARGET, b"1")));
+    }
+    let bytes = by_hand.table(&entries, 1);
+
+    let (result, took) = timed(|| extract_pdf_text(&bytes, &IngestLimits::default()));
+    assert!(result.is_err(), "no page, so nothing to read");
+    assert!(
+        took < std::time::Duration::from_secs(3),
+        "the check took {took:?}; it must be a single pass over the table"
+    );
+}
