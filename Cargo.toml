@@ -102,7 +102,7 @@ pdf-extract = { version = "0.12", default-features = false }
 # is handed to it.
 lopdf = { version = "0.42", default-features = false }
 flate2 = "1"
-weezl = "0.1"
+weezl = "0.2"
 csv = "1"
 encoding_rs = "0.8"
 
