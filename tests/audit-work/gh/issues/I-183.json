@@ -1,0 +1,29 @@
+{
+ "key": "I-183",
+ "outcome": "A test fails whenever the `lopdf` or `pdf-extract` version the repository builds against changes without the PDF guard's memory constants being re-measured, and the re-measurement procedure is written down. The guard can no longer be silently invalidated by a dependency update.",
+ "priority_rationale": "P3: the guard is the only barrier between a hostile small PDF and an aborted process unless the parser-isolation decision changes that, but it is stable today because the versions are fixed. The test is cheap insurance and does not remove the underlying design risk.",
+ "current_state": "`crates/tn-tabular/src/pdf_guard.rs` is a hand-written model of how much memory the PDF libraries use. Its constants are rounded up from measurements of a release build on a stated date (`crates/tn-tabular/src/pdf_guard.rs:653-677`, for example `SCALAR_COST` of 128 bytes and `ARRAY_COST` of 640). The workspace manifest declares `pdf-extract` 0.12 and `lopdf` 0.42 and says lopdf must stay on the version pdf-extract uses (`Cargo.toml:97-103`). A semver-compatible update or a lockfile refresh could change either library's internals without any source change in this repository.\n\nNo test pins the versions against the model: a search of `tests/conformance/tests` finds no check tying the lopdf or pdf-extract version to the guard. A technical-debt review records that the guard already missed pdf-extract's output size and time. Whether to run PDF parsing in a resource-limited child process instead is an open owner decision (#68, #70); if it is adopted, the guard shrinks to a pre-filter and the constants matter less but still need a version link.",
+ "evidence": [
+  "`crates/tn-tabular/src/pdf_guard.rs:653-677` — memory cost constants stated as measured on one date with one lopdf version",
+  "`Cargo.toml:97-103` — version requirements for `pdf-extract` and `lopdf`, with the note that they must match",
+  "`crates/tn-tabular/Cargo.toml:31-32` — the crate uses both through the workspace",
+  "grep for `pdf_guard` and `lopdf` in `tests/conformance/tests` found no version-pinning test",
+  "`docs/07-reference/AUDIT-2026-11-27.md` — prior audit entries SEC-02 and CODE-02 on the PDF guard (cited by the manifest comment)"
+ ],
+ "gap_and_impact": "A routine dependency update could make the guard under-estimate memory use and let a hostile PDF abort the shared server process, with every test still green. Users would see this as an outage of every tool on the process.",
+ "tasks": [
+  "Decide, with the owner, where the measured versions are recorded (a constant next to the cost table is the simplest) and read the resolved versions from `Cargo.lock` in the test.",
+  "Add a test that fails when the resolved `lopdf` or `pdf-extract` version differs from the recorded measured version, with a message naming the re-measurement procedure.",
+  "Write the re-measurement procedure in the module documentation or `docs/01-program/SECURITY-MODEL.md`: which fixtures to run, what to record, and how to update the constants and the recorded date and versions.",
+  "Re-run the procedure once against the current versions to confirm the recorded versions and constants are still correct, and record the result.",
+  "Revisit the test's scope after the parser-isolation decision: keep it if the guard remains, narrow it if the guard becomes a pre-filter."
+ ],
+ "acceptance": [
+  "Changing the recorded version in the test, or the version in `Cargo.lock`, makes the named test fail with a message that points to the procedure.",
+  "The procedure exists in the stated document and lists the fixtures and the values to update.",
+  "The test passes on the current lockfile with `cargo test -p tn-tabular --locked`.",
+  "The outcome of the one-time re-measurement is recorded in the stated document."
+ ],
+ "dependencies_note": "Sequenced after the decision on parser isolation, because that decision may reduce the guard to a pre-filter and so change what the test must protect. The test itself holds whichever way the decision goes.",
+ "risks_tradeoffs": "A version-pin test makes every routine update of these two crates fail CI until someone re-measures; that is the intent but adds maintenance. It does not detect behaviour changes within the same version and does not remove the cost of maintaining a hand-written model."
+}

@@ -1,0 +1,28 @@
+{
+ "key": "I-043",
+ "outcome": "The Data Steward decides whether an operator must be able to stop the servers relaying a specific dataset or resource (for example after a takedown request or a finding of personal data) without shipping a release. If yes, the decision names the control, who may use it and the audit it leaves. The result is recorded in the security model or compatibility document.",
+ "priority_rationale": "P3: no incident or finding of unsuitable content exists today and all content is already public on the portals, so the exposure is hypothetical; the decision is cheap to take and unblocks a later control if the Data Steward wants one.",
+ "current_state": "The generic tools reach whatever a configured portal publishes.\n\n- `get_dataset_metadata`, `get_resource_schema`, `query_tabular_dataset`, `read_tabular_resource`, `read_pdf_resource` and `fetch` accept any dataset name or resource identifier on the chosen portal (`crates/tn-ckan-server/src/server.rs`). Filter columns, sort and fields are free strings (`crates/tn-ckan-server/src/rows.rs:215-252`).\n- Connectors are constrained: portals are a closed enum (`crates/tn-ckan-server/src/profile.rs:17-79`) and each client carries a host allowlist on default ports (`crates/tn-http/src/allowlist.rs:60-100`). The tool surface is pinned by a golden file.\n- Only the climate, agriculture, transport and culture tools read pinned resource identifiers from resource maps (`docs/01-program/COMPATIBILITY.md:391-397`).\n- No allowlist or deny list of datasets or columns exists and no document decides whether the family serves everything a portal publishes. Today, excluding an item needs a code change and a release.\n- Fact: the repository records no personal-data classification (see the separate personal-data decision issues). Assumption: all relayed content is public upstream, which is why the question was never forced.",
+ "evidence": [
+  "`crates/tn-ckan-server/src/profile.rs:17-79` — the portal set is a compiled-in enum with no run-time registration",
+  "`crates/tn-http/src/allowlist.rs:60-100` — API and resource host allowlists; connector control exists, dataset control does not",
+  "`crates/tn-ckan-server/src/rows.rs:215-252` — filter columns, fields and sort are caller-supplied strings",
+  "`docs/01-program/SECURITY-MODEL.md:11-16` — principles of least privilege and explicit allowlists, silent on dataset-level exclusion",
+  "`docs/01-program/COMPATIBILITY.md:391-397` — pinned resource maps cover only the dedicated tools"
+ ],
+ "gap_and_impact": "Nobody has decided whether the family must be able to withdraw an item on request. If a dataset is later found to hold personal or sensitive content, or a publisher asks for removal, the only remedy is a code change and a release, which may be slow. The impact is on operator response time and on the project's ability to honour a legitimate request; it matters only if such a request arises.",
+ "tasks": [
+  "Describe the situations in which withdrawal could be needed (publisher request, finding of personal data, wrong or dead host) and who would raise them.",
+  "Prepare the options with consequences: no dataset-level control because the portal is the system of record; an operator-supplied deny list of dataset or resource identifiers read at startup; or a committed list changed through a normal review. For each, state response time, audit trail and test cost.",
+  "Note which entry points would need to enforce a list (the tools above plus search results) and that refusal must happen before any upstream request.",
+  "The Data Steward decides. Legal questions about obligations to withdraw go to qualified legal review with Legal Counsel as owner.",
+  "Record the decision and its revisit trigger in the security model or compatibility document, and update the proposed decision record on caching and history by its owner."
+ ],
+ "acceptance": [
+  "`docs/01-program/SECURITY-MODEL.md` or `docs/01-program/COMPATIBILITY.md` states the Data Steward's decision on dataset withdrawal and its revisit trigger.",
+  "If an exclusion mechanism is chosen, a follow-up engineering issue exists that requires a test showing an excluded identifier is refused before any upstream request.",
+  "If no mechanism is chosen, the document says why upstream is treated as the system of record."
+ ],
+ "dependencies_note": "The personal-data posture decision and the survey of person-level columns inform this choice but need not finish first; the tasks hold whichever way those go.",
+ "risks_tradeoffs": "Assumption: an operator-editable list adds an input that must itself be validated and could be used to hide data; a code-reviewed list is slower but auditable. Not deciding leaves the release-only remedy. Any mechanism must stay read-only towards portals and must not add hosting or deployment design."
+}

@@ -1,0 +1,27 @@
+{
+ "key": "I-252",
+ "outcome": "The tool schema simplifier tracks which `$ref` definitions it is expanding and leaves a repeated reference in place instead of recursing without bound. A unit test with a recursive type passes, and the schema guard test names any reference left in place. No change to current tool schemas results.",
+ "priority_rationale": "P3: latent only. No tool type is shown to be recursive, so nothing fails today; the failure mode if one is added is a stack overflow that aborts the process at server start.",
+ "current_state": "`portable::simplify` resolves `{\"$ref\": \"#/$defs/Name\"}` to the definition and recurses into its body, then collapses nullable and constant unions (`crates/tn-mcp-common/src/portable.rs:261-284`). `resolve_ref` looks the name up in the definitions map (`portable.rs:287-296`). There is no visited set, so a definition that refers to itself, for example a node type with a `children` list of the same type, would be expanded forever. Stack exhaustion aborts the process rather than failing a test. The review confirmed this by reading the code; it was not executed. No current tool argument or output type was shown to be recursive (the review states this), so the defect is latent. Assumption: the schema generator emits a self-reference as a `$ref` to `#/$defs/Node`, as it does for any named type. A conformance test already checks that no `$ref` remains in advertised input schemas (`tests/conformance/tests/client_portability.rs::every_input_schema_is_in_the_subset_every_client_reads`).",
+ "evidence": [
+  "`crates/tn-mcp-common/src/portable.rs:261-284` — `simplify` resolves and recurses with no cycle guard.",
+  "`crates/tn-mcp-common/src/portable.rs:287-296` — `resolve_ref` resolves `#/$defs/Name` only.",
+  "Review finding [[CR:U09-F09]] — confirmed by reading; not executed; no current recursive type.",
+  "`tests/conformance/tests/client_portability.rs::every_input_schema_is_in_the_subset_every_client_reads` — passes; the guard that would name a remaining `$ref`."
+ ],
+ "gap_and_impact": "If a recursive argument or output type is added, building the tool list overflows the stack and the server cannot start, with no test failure beforehand. The risk is low and only reached by a future change, but the failure is abrupt and hard to attribute.",
+ "tasks": [
+  "Write a failing unit test that feeds `simplify` a schema whose `$defs` entry refers to itself; confirm the current behaviour (stack overflow) in the pull request.",
+  "Track the set of definition names being expanded; when a name is met again, keep the `$ref` unresolved.",
+  "Make the schema guard test report any reference left in place, naming the tool and path.",
+  "Add a regression test for the recursive case and one showing non-recursive schemas are unchanged (existing golden schema tests still pass)."
+ ],
+ "acceptance": [
+  "A unit test with a self-referencing definition passes and does not overflow the stack.",
+  "The output for that test keeps the repeated `$ref` and the surrounding definition is expanded once.",
+  "The schema guard test fails with a message naming a remaining `$ref` when one is present.",
+  "All existing golden schema tests pass without change."
+ ],
+ "dependencies_note": "None.",
+ "risks_tradeoffs": "Leaving a `$ref` in an advertised schema can break clients that cannot resolve references; that is why the guard test names it so the author can restructure the type. Keeping the current behaviour trades a one-line guard against a possible start-up abort."
+}

@@ -1,0 +1,29 @@
+{
+ "key": "I-073",
+ "outcome": "A file read that fails in a way that will repeat (response over the size limit, parse over its budget, unsupported resource) is remembered for a short, stated window, so the next call returns the same classified failure without downloading or parsing again. The window length and which failure kinds qualify are agreed with the owner and recorded in the cache policy.",
+ "priority_rationale": "P2: each repeat of a failing file costs a full download (up to the size cap) and can launch another parse that holds one of two process-wide parse slots, so a model that retries a bad file can starve parsing for every portal in the process. It is confirmed in code; magnitudes were not measured.",
+ "current_state": "When a cache refresh fails, the error is shared only with callers already queued behind that refresh (`crates/tn-cache/src/cache.rs:566-581`, `:683-691`). The next caller after the refresh ends starts a new one. There is no negative-cache entry in `tn-cache` (a search for negative or failed entries in the crate found none) ([[CR:X2-F05]]).\n\nFor file reads this means a resource that fails with a response-too-large error, a parse budget error or an unsupported-resource error is fetched and processed again on each call. When a response has no declared length, the downloader streams up to the cap before refusing (`crates/tn-http/src/client.rs:596-643`, per the code review). A parse that passes its deadline cannot be stopped and keeps its slot until it ends, and the two slots are shared by every portal in a bundled process (`crates/tn-mcp-common/src/blocking.rs:23-26`, `:126-146`). The tests `an_abandoned_parse_keeps_its_slot_until_it_stops` and `a_slow_parse_is_abandoned_at_the_deadline` in `crates/tn-mcp-common/src/blocking.rs` pass and document this behaviour.\n\nThe review's hostile-file runtimes were taken from other review units and not re-run for this issue. Whether parsing in a separate process should replace this is an open owner decision recorded in #68 (item 13).",
+ "evidence": [
+  "`crates/tn-cache/src/cache.rs:566-581` and `:683-691` — a failure is shared only within one flight ([[CR:X2-F05]]).",
+  "`crates/tn-mcp-common/src/blocking.rs:126-146` — an overrunning parse keeps its permit until it ends.",
+  "`crates/tn-mcp-common/src/blocking.rs::an_abandoned_parse_keeps_its_slot_until_it_stops` — test documenting the slot holding.",
+  "`crates/tn-cache/tests/cache.rs::a_waiter_behind_an_abandoned_refresh_is_answered_by_it` — shows failure and success sharing only within a flight; no test covers a second call after a terminal failure.",
+  "Existing issue #68, item 13 — parser isolation is an open owner decision."
+ ],
+ "gap_and_impact": "A pathological or oversized file is retried in full on every call, so a model or client that retries wastes up to the size cap in download per attempt and can keep both parse slots busy, making parse calls for any portal fail with a retryable slot error. It affects latency, upstream load and availability of the parsing path; it is not a data-correctness issue.",
+ "tasks": [
+  "Define with the owner which failure kinds are terminal and cacheable (for example response too large, parse over budget, unsupported resource) and which are transient and must not be remembered; agree the window length without choosing a number here.",
+  "Add a bounded negative entry to the shared cache, keyed like the positive entry, holding the classified error and expiring after the window; make sure the entry cannot grow without bound.",
+  "Make `get_or_refresh` (or its callers for file reads) check the negative entry before taking the refresh lock, and return the same classified failure.",
+  "Write tests with a counting fake portal: a second call within the window makes no download and no parse; after the window a new attempt is made; a transient failure is not remembered.",
+  "Document the behaviour and window in the cache policy; note that uncancellable parses remain until the parser-isolation decision."
+ ],
+ "acceptance": [
+  "A test shows a second call for a file that failed with the response-too-large error within the window issues no download and returns the same classified failure; the same for unsupported-resource and parse-over-budget.",
+  "A test shows that after the window passes the next call attempts the download again.",
+  "A test shows a transient failure (for example a portal timeout) is not remembered.",
+  "The cache policy document states which failure kinds are remembered and for how long, and the negative entries are counted in the cache bound."
+ ],
+ "dependencies_note": "None blocking. The window length relates to the staleness decision, and the underlying uncancellable parse problem is tracked by owner decision #68 item 13.",
+ "risks_tradeoffs": "Remembering a failure briefly can hide a file the portal has just fixed until the window ends; a short window limits that. A wrongly classified transient error would be remembered, so only terminal kinds qualify. Not doing this leaves repeated full downloads and parse-slot occupancy for any persistently bad file."
+}

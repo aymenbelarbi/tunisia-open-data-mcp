@@ -1,0 +1,20 @@
+{
+ "outcome": "The duplicated handler and dispatch code, portal knowledge in low-level crates, ad hoc configuration reads and heuristic dispatch policy are consolidated so that adding a source or tool touches one documented place, with no change to tool behaviour or limits.",
+ "priority_rationale": "P3: duplication raises maintenance cost and divergence risk but no user-visible defect is attributed to it by this epic.",
+ "current_state": "Accent folding had been implemented three times with different results before a guard test required one implementation (`tests/conformance/tests/one_implementation.rs:1-20`). The bundled CKAN server file is large (`crates/tn-ckan-server/src/server.rs`, 2797 lines by `wc -l`) and the HTTP client file is 1203 lines (`crates/tn-http/src/client.rs`). Nine portal-bound tools are registered in a hand-maintained table (`crates/tn-ckan-server/src/server.rs:236-246`). Inference: such sizes and tables suggest splitting and single-registration opportunities; the child issues set the exact scope. Assumption: behaviour must be unchanged, with golden and conformance tests as the safety net.",
+ "evidence": [
+  "`tests/conformance/tests/one_implementation.rs:1-20` — documents that accent folding was implemented three times and diverged (`Òasis` folded differently on different portals).",
+  "`crates/tn-ckan-server/src/server.rs:236-246` — portal-bound tools registered in one hand-written table.",
+  "command run: `wc -l crates/tn-ckan-server/src/server.rs crates/tn-http/src/client.rs` — 2797 and 1203 lines."
+ ],
+ "gap_and_impact": "Copies of handler, dispatch and sanitisation code can diverge, and a new source needs edits in several places. The impact is on maintainability and consistency, not on current behaviour.",
+ "tasks": [],
+ "acceptance": [
+  "Each child issue of this epic is closed or withdrawn with a recorded reason.",
+  "The golden tool surface and the full offline conformance suite pass unchanged after the refactors.",
+  "A document names the single place a new portal or tool is registered."
+ ],
+ "dependencies_note": "Refactors should follow the product-scope and extension-model decisions where they affect where portal knowledge lives.",
+ "risks_tradeoffs": "Refactoring without behaviour change risks accidental change; the golden tests mitigate it. Not doing it leaves divergence risk. Hosting or deployment design is not part of this work.",
+ "key": "I-243"
+}

@@ -1,0 +1,30 @@
+{
+ "key": "I-083",
+ "outcome": "CI fails when the fixture response of any golden tool exceeds a committed per-tool byte ceiling taken from the decided response-size budget. Pull requests also receive an informational comparison of benchmark results against the committed baseline. Both guards are shown to fail on a deliberately worsened change and to pass on the main branch.",
+ "priority_rationale": "P2: there is no performance or response-size regression check today, so growth in a tool's response or a slower parser is noticed late. The size guard is deterministic and cheap. It is P2 rather than P1 because it depends on the response-size budget decision and the benchmark baseline and protects against gradual regressions, not an active failure.",
+ "current_state": "There is no performance regression testing: no benchmark target, no baseline file and no CI step comparing time or size at the audit commit (a search of crates, servers, conformance tests, fuzz, `.github` and the root manifest found none). The related guards that exist are functional. Golden tool-surface files under `tests/conformance/golden` catch changes to tool names and schemas. The conformance test `a_result_over_the_response_budget_is_refused_at_dispatch` (`tests/conformance/tests/instrumentation.rs`, around lines 283-322) shows a result larger than the 1 MiB response budget is refused at dispatch; it is the only size-related guard and does not compare tools to their own expected sizes. A separate test caps the size of the tool list of `tn-opendata-mcp` at 61,000 bytes (`tests/conformance/tests/protocol.rs:582`). The workflow directory contains a portal-drift workflow that detects portal changes, not performance (`.github/workflows/portal-drift.yml`). `docs/01-program/TESTING-STRATEGY.md:17-21` records load testing as deliberately absent.\n\nInference: a response-size ceiling on recorded fixtures is deterministic and needs no special infrastructure, while CPU-time comparison on shared CI runners is noisy. Assumption: the per-tool ceilings will come from the response-size budget decision and from measured sizes on the fixtures.",
+ "evidence": [
+  "`tests/conformance/tests/instrumentation.rs:283-322` — the over-budget test, the only size-related regression guard.",
+  "`tests/conformance/tests/protocol.rs:582` — a byte cap on one server's tool list, not on tool responses.",
+  "`.github/workflows/portal-drift.yml:1-30` — the drift workflow targets portal changes and live suites, not performance baselines.",
+  "`docs/01-program/TESTING-STRATEGY.md:17-21` — load testing is recorded as deliberately absent.",
+  "Command run: `ls benches crates/*/benches` found no benchmark directory, and no baseline file exists."
+ ],
+ "gap_and_impact": "Nothing detects a tool whose response grows beyond what a model can use sensibly, or a change that makes parsing, sanitising or serialising slower. Such regressions appear only as complaints or as deadline errors on real portal files. The impact is gradual loss of response quality and performance that no review catches.",
+ "tasks": [
+  "Take the per-tool response-size budget from the decision on result-delivery patterns and measure the response size of each golden tool's fixture response; record the ceiling per tool in a committed file.",
+  "Add a test in the normal test run that builds each golden tool's fixture response and fails with a message naming the tool, its size and its ceiling when the ceiling is exceeded.",
+  "Add a CI job for pull requests that runs the benchmark suite and compares it with the committed baseline, reporting differences as an informational comment or job summary; keep it non-blocking until run-to-run variance is understood, and record the variance observed.",
+  "Document how to update a ceiling or a baseline (a reviewed change that states the reason) and who approves it.",
+  "Prove both guards: on a branch, inflate one tool's response and slow one parser step, show that the size guard fails and the benchmark report shows the change; show both pass on main."
+ ],
+ "acceptance": [
+  "A named test fails when a golden tool's fixture response exceeds its committed ceiling and passes on the main branch.",
+  "The committed ceiling file lists every golden tool with its ceiling and the budget decision it comes from.",
+  "A pull-request CI job publishes a benchmark comparison against the committed baseline and does not block merging.",
+  "The testing documentation describes how to change a ceiling or baseline.",
+  "A recorded demonstration (the pull request or log) shows the size guard failing on an inflated response."
+ ],
+ "dependencies_note": "Blocked by the decision on result-delivery patterns and the per-tool response-size budget (which supplies the ceilings), by the offline performance harness (which supplies sizes and a baseline) and by the benchmark suite with committed baselines (which the pull-request comparison reads).",
+ "risks_tradeoffs": "Ceilings set too tight make unrelated pull requests fail, and too loose miss regressions; the owner sets them from measured sizes plus a stated margin. Timing comparisons on shared runners are noisy, which is why the benchmark comparison stays informational. Not doing this leaves size and speed regressions to chance."
+}

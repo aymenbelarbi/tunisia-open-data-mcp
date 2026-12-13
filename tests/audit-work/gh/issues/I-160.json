@@ -1,0 +1,29 @@
+{
+ "key": "I-160",
+ "outcome": "The remote edge's rate limit is applied per caller (per credential or peer, as the abuse-prevention decision directs) and is charged only for work that can reach a portal, so one caller cannot exhaust the bucket by sending requests such as `initialize` or `tools/list`. The edge test suite proves one caller's flood does not consume another caller's budget.",
+ "priority_rationale": "P2: in public mode anyone, and in token mode any token holder, can deny service to all other callers. Data is public and tools are read-only, so the harm is availability only. The portal-protection role is already served by the per-host limiter in the HTTP client.",
+ "current_state": "The `/mcp` route authenticates, then consults one process-wide `RateLimiter::direct` for every request, before any inspection of the JSON-RPC method (`crates/tn-mcp-remote/src/serve.rs:467-474`; built at `serve.rs:222-226` from `TN_MCP_RPS` and `TN_MCP_BURST`, defaults 10 and 20, `crates/tn-mcp-remote/src/config.rs:245-254`). So `initialize`, `tools/list`, notifications and answers served from cache each consume the shared bucket although none reaches a portal. Upstream load is separately bounded by per-host buckets in `crates/tn-http/src/client.rs:150-163`. A refusal returns 429 with Retry-After; tests `edge.rs::the_rate_limit_returns_429_with_retry_after` and `edge.rs::public_mode_is_still_rate_limited` pass.\n\n`docs/01-program/SECURITY-MODEL.md:31` says the caps are global rather than per client, while `docs/01-program/TESTING-STRATEGY.md:17-21` says per-client; the correction of that wording is tracked in a separate documentation issue. Assumption: a fronting proxy, if any, owns client-address handling. A request-count limit also does not bound long-running calls.",
+ "evidence": [
+  "`crates/tn-mcp-remote/src/serve.rs:222-226` — one direct limiter for the process",
+  "`crates/tn-mcp-remote/src/serve.rs:467-474` — limiter checked for every authenticated request before the method is read",
+  "`crates/tn-http/src/client.rs:150-163` — per-host buckets already protect portals",
+  "`crates/tn-mcp-remote/tests/edge.rs::the_rate_limit_returns_429_with_retry_after` — the global behaviour as tested",
+  "[[CR:X1-F02]] — confirmed finding: one caller can starve all others without touching a portal"
+ ],
+ "gap_and_impact": "A single caller can keep the shared bucket empty and every legitimate client receives 429. The edge bucket adds no upstream safety beyond the per-host limiters, so its main observable effect today is a shared denial-of-service lever.",
+ "tasks": [
+  "After the abuse-prevention decision, implement the keying it selects (per credential label, per peer address, or both) with a bounded keyed limiter, keeping a separate global ceiling.",
+  "Decide with the owner, and record, which methods are charged: initialize, tools/list and notifications are not charged against the portal-protection budget; tool calls are.",
+  "Edge test: one caller exceeds its budget and gets 429 while a second caller's request still succeeds.",
+  "Edge test: repeated `tools/list` from one caller does not consume the tool-call budget.",
+  "Update the operator documentation to describe the keyed limits; the wording correction between the two documents is handled by its own issue."
+ ],
+ "acceptance": [
+  "An edge test shows a flood from caller A leaves caller B's requests succeeding.",
+  "An edge test shows `initialize` and `tools/list` requests do not reduce the budget available to tool calls.",
+  "The keyed limiter has a stated bound on the number of tracked callers, shown by a test that exceeds it without unbounded growth.",
+  "Operator documentation names the key used for limiting."
+ ],
+ "dependencies_note": "Blocked by the decision on the abuse-prevention model for remote deployments (per-credential or per-client limits, and whether public mode is acceptable). If the decision keeps a single global limit with a fronting proxy, this issue is closed with the decision recorded, and only the not-charged-for-non-portal-methods task remains.",
+ "risks_tradeoffs": "Per-peer keys depend on a trustworthy peer address behind a proxy (external assumption); per-credential keys need token labels from the credential lifecycle work. Not charging cheap methods lets those requests run unlimited, so a separate global ceiling is needed. Hosting design is out of scope."
+}

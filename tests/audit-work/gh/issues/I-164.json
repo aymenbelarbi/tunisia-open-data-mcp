@@ -1,0 +1,35 @@
+{
+ "key": "I-164",
+ "outcome": "The INS documentation matches what `tn-ins-mcp` does: the `filters` argument of `get_ins_observations` is documented with its validation, the crate docs state the real tool count and where attribution is enforced, and every document says that only the INS catalogue (not the indicator dictionary) is persisted under `TN_INS_CACHE_DIR`. Alternatively, the owner may choose to persist the dictionary, in which case the code changes and the documents stay.",
+ "priority_rationale": "P2 because one statement is wrong about a caller-controlled input (the limits document says dimension ids are never taken from a tool argument) and another leads an operator to set `TN_INS_CACHE_DIR` expecting to avoid a slow dictionary download that still happens. The rest is low-severity drift in the same area.",
+ "current_state": "`get_ins_observations` accepts `filters`, a map of dimension id to element key (`crates/tn-ins-client/src/server.rs:228-242`), and the golden schema for `tn-ins-mcp` lists it. Documentation disagrees in four ways.\n\n1. `docs/04-ops-reference/KNOWN-LIMITATIONS.md:155-169` says dimension ids are resolved from the cube and 'never taken from a tool argument' and that callers supply element keys, not dimension ids; `docs/04-ops-reference/DATA-MODEL-REFERENCE.md:89-92` and the limitation log row at `docs/07-reference/limitation-log.md:24` repeat it. Ids supplied in `filters` are caller controlled; the review found they are checked against the cube's declared dimensions (`validate_against`, `crates/tn-ins-client/src/observations.rs:477`). The README argument list for the tool (`README.md:915`) omits `filters`. A test already refuses an unknown dimension id before the request is sent: `crates/tn-ins-client/src/observations.rs::an_unknown_dimension_id_is_refused_before_the_request_is_sent` (line 834).\n2. `crates/tn-ins-client/src/server.rs:3` says 'Four tools', and six are registered; `lib.rs:68-69` says the observation type is unconstructable without attribution, while `Observation` and `Point` have public fields and enforcement sits in `AttributedSeries::build` and a schema test.\n3. Four documents, in six places (`README.md:459-461`, `:1059`, `:1141`, `ARCHITECTURE.md:66`, `repo-architecture.md:176`, `docs/06-runbooks/startup.md:90`) say `TN_INS_CACHE_DIR` persists the indicator dictionary. The dimension cache is built with `Cache::in_memory_within` (`server.rs:472-486`); only the catalogue goes through `Cache::open` (`server.rs:407`). The specification MCP-03 and DEPLOYMENT.md state this correctly.",
+ "evidence": [
+  "`crates/tn-ins-client/src/server.rs:226-242` — `filters` documented as 'dimension id to element key'",
+  "`docs/04-ops-reference/KNOWN-LIMITATIONS.md:162-166` — 'never taken from a tool argument'",
+  "`docs/04-ops-reference/DATA-MODEL-REFERENCE.md:87-92` — same claim",
+  "`crates/tn-ins-client/src/observations.rs:477` — `validate_against` checks supplied ids against the cube",
+  "`README.md:915` region of section 7 — arguments listed without `filters`",
+  "`crates/tn-ins-client/src/server.rs:1-5` and `lib.rs:66-69` — 'Four tools' and 'unconstructable without an attribution'",
+  "`crates/tn-ins-client/src/server.rs:405-408` and `:472-486` — catalogue persisted with `Cache::open`, dimension cache in memory only",
+  "`README.md:459-461`, `README.md:1059` — claim that the dictionary is saved to disk",
+  "`docs/07-reference/limitation-log.md:24` — same 'never taken from a tool argument' wording"
+ ],
+ "gap_and_impact": "A security reviewer reading the limits document may conclude caller-supplied dimension ids cannot reach the request builder and skip testing that path. A model or integrator cannot discover dimension filtering from the README and may request an unfiltered cube, which the same documents warn costs about 29 MB. An operator who sets `TN_INS_CACHE_DIR` to avoid the slow dictionary download still waits for it on every start. A contributor trusting the crate docs could add a tool returning observations without attribution.",
+ "tasks": [
+  "Rewrite the KNOWN-LIMITATIONS, DATA-MODEL-REFERENCE and limitation-log passages: dimension ids are accepted through `filters` only as keys validated against the cube's declared dimensions, naming the validating function and what happens to an unknown id.",
+  "Add `filters` to the README argument row for `get_ins_observations` (coordinate with the work that checks README arguments against the golden schemas).",
+  "Correct `server.rs:3` to the real tool count (or remove the number) and reword `lib.rs:68-69` to say attribution is enforced at `AttributedSeries::build` and by the schema test `no_tool_can_emit_an_observation_without_attribution`.",
+  "Decision for the Technical Lead, recorded in the pull request: correct the documents to say only the catalogue is persisted, or persist the dimension cache (with its byte budget). Write the tasks for the documents so they are correct under the first option, and re-do them if the second is chosen.",
+  "Correct README (three places), ARCHITECTURE.md, repo-architecture.md and startup.md accordingly.",
+  "Confirm that `an_unknown_dimension_id_is_refused_before_the_request_is_sent` (`crates/tn-ins-client/src/observations.rs:834`) covers an unknown id passed through the tool's `filters` argument; if it only covers the selection type, add a test at the tool level that fails when such a call is accepted."
+ ],
+ "acceptance": [
+  "`grep -rn 'never taken from a tool argument' docs` prints nothing (the `docs/07-reference/AUDIT-2026-11-27.md` quotation excepted) and the replacement text names the validation.",
+  "The README row for `get_ins_observations` lists `filters`.",
+  "`crates/tn-ins-client/src/server.rs` and `lib.rs` module docs state the correct tool count and attribution enforcement point.",
+  "Every document that mentions `TN_INS_CACHE_DIR` agrees with the code on what is persisted, or the dimension cache is persisted and a test shows it survives a restart.",
+  "`scripts/check-docs.sh` and `cargo test -p tn-ins-client` pass."
+ ],
+ "dependencies_note": "The README argument rows are also covered by the issue that binds README argument tables to the golden schemas; either order works, since this change only adds one argument now.",
+ "risks_tradeoffs": "Documenting `filters` as validated is only as strong as the validation, so the test task matters. Persisting the dictionary would help start-up but adds disk state and a byte budget decision; correcting the documents is cheaper and is the default if the owner does not choose otherwise. The tool remains read-only and no portal behaviour changes."
+}

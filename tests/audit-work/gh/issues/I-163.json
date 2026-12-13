@@ -1,0 +1,36 @@
+{
+ "key": "I-163",
+ "outcome": "The reference documents stop contradicting each other and the code on five points: binary line counts and image base, the number of environment variables, the claim that every tool is exercised against live portals, a stale UNKNOWN in the reconnaissance record, and the fix-scope advice in the operations document. Counts that can be derived are derived or replaced with links.",
+ "priority_rationale": "P3: each item is low severity and documentation only, but together they erode trust in documents that are meant to be evidence (part of a medium-rated documentation drift risk). One item, the live-testing claim, is a user-facing statement of assurance.",
+ "current_state": "Observed in the tree:\n\n- `docs/05-architecture/repo-architecture.md:116` says five binaries are 26–29 lines and three are 59–63. `wc -l servers/*/src/main.rs` gives 19, 19, 19, 20 and 22 for five and 39, 40 and 44 for three. `dependency-matrix.md:33` already says 19–44 (correct) and `docs/03-build-playbook/RUST-SHARED-CRATES.md:41` repeats 26–29. `repo-architecture.md:31` calls the image distroless while `Dockerfile:9` is `FROM scratch`.\n- `docs/02-server-specs/MCP-01-data-gov-tn.md:255` (and the specs MCP-02, MCP-04, MCP-05) say 'the fourteen in README § 10'; the README table has 18 `TN_` rows. MCP-03 still lists `TN_INS_BASE_URL`, which the review found no Rust file reads.\n- `README.md:86-89` says every tool is exercised against the live portals it reads, while the README itself records (around `README.md:967-991`) that the transport portal has not been answering.\n- `docs/07-reference/RECON-2026-08.md:571` still says UNKNOWN for the dataset detail-page URL pattern, which `docs/04-ops-reference/KNOWN-LIMITATIONS.md:418` records as settled. The header of the same file (lines 5-6) says nine portals plus one more, so the portal count there is not a contradiction.\n- `docs/04-ops-reference/OPERATIONS.md:28` says 'Prefer small, reviewable fixes', while `CONTRIBUTING.md:149-168` says size is bounded by the unit of work, not by a preference for small diffs. Already tracked as prior-audit item DOC-29.",
+ "evidence": [
+  "`docs/05-architecture/repo-architecture.md:114-120` — '26–29 lines' and '59–63' claim",
+  "`docs/05-architecture/repo-architecture.md:31` — 'distroless image'",
+  "`Dockerfile:9` — `FROM scratch`",
+  "command: `wc -l servers/*/src/main.rs` prints 19, 20, 39, 40, 44, 19, 22, 19 lines for the eight binaries",
+  "`docs/02-server-specs/MCP-01-data-gov-tn.md:255` — 'the fourteen in README § 10'",
+  "command: `grep -c '^| `TN_' README.md` prints 18",
+  "`README.md:86-89` — 'every tool here is exercised against the live portals it reads'",
+  "`docs/07-reference/RECON-2026-08.md:571-573` — stale UNKNOWN",
+  "`docs/04-ops-reference/OPERATIONS.md:26-29` and `CONTRIBUTING.md:149-168` — fix-scope advice that differs",
+  "command: `grep -rn 'the fourteen' docs` prints four server-spec lines (MCP-01, MCP-02, MCP-04, MCP-05) and one line in COMPATIBILITY.md:312"
+ ],
+ "gap_and_impact": "A reader sizing the thin-binary claim or the image contents gets the wrong picture, an operator looking for the full configuration list in a spec misses four variables, a user may trust live coverage that has not been verified for months on the transport portal, a contributor following the declared first source for portal facts trusts a stale UNKNOWN, and operators may follow advice contributors reject. No runtime behaviour is affected.",
+ "tasks": [
+  "Move binary line counts into a derived region maintained by `scripts/regenerate-inventories.sh` (or replace them with the property 'a few dozen lines'); correct 'distroless' to the scratch base the Dockerfile uses; fix RUST-SHARED-CRATES.md consistently.",
+  "Replace 'the fourteen in README § 10' in the four server specs with a link to the README section; remove `TN_INS_BASE_URL` from MCP-03 or mark it as not implemented.",
+  "Qualify the README live-testing sentence: say that live checks are opt-in and name where the date of the last live pass per portal is recorded, then keep that record current.",
+  "Append resolution notes to RECON-2026-08.md for the URL-pattern UNKNOWN (pointing to KNOWN-LIMITATIONS), or demote the document to the archive tree.",
+  "Delete the fix-scope line in OPERATIONS.md or replace it with a link to CONTRIBUTING.md.",
+  "Run `scripts/check-docs.sh` and the documented-counts tests."
+ ],
+ "acceptance": [
+  "No document under `docs/` states 26–29 or 59–63 lines for the binaries, and the Dockerfile base is described as it is.",
+  "`grep -rn 'the fourteen' docs` prints nothing, and MCP-03 no longer lists `TN_INS_BASE_URL` as a supported variable.",
+  "README no longer states without qualification that every tool is exercised against live portals, and names where the last live pass per portal is recorded.",
+  "RECON-2026-08.md has no unresolved UNKNOWN that another document records as settled, or is moved to the archive tree.",
+  "OPERATIONS.md contains no fix-scope rule that differs from CONTRIBUTING.md; `scripts/check-docs.sh` passes."
+ ],
+ "dependencies_note": "None. Qualifying the live-testing claim needs a record of the last live pass per portal, which depends on live checks run by someone with network access to the portals; the task records what exists rather than running new ones.",
+ "risks_tradeoffs": "Low risk. Derived regions add a small maintenance step but prevent recurrence. Verify each statement again before editing. Live checks stay opt-in and read-only."
+}

@@ -1,0 +1,32 @@
+{
+ "key": "I-057",
+ "outcome": "`get_ins_observations` names, in its result, every requested indicator that produced no series, and the tools that combine several sources expose a per-source status in their output schema. Offline tests cover a multi-indicator answer in which one indicator is empty.",
+ "priority_rationale": "P1: a partly empty answer is currently reported as complete, so a model can present figures for two indicators when only one was returned. The tool description promises that an empty result is never ambiguous; this case breaks that promise.",
+ "current_state": "In `get_ins_observations` (`crates/tn-ins-client/src/server.rs:896-934`), the extra 'borders' request that explains an empty result runs only when the whole series is empty (`server.rs:901-911`); otherwise the outcome is plain data. The attribution loop afterwards only checks that each requested key exists in the dictionary and returns not-found otherwise; it does not check that the key produced observations (`server.rs:918-934`). So with several indicators, one that is a grouping node, has no data in the window or has none for the chosen region contributes nothing and leaves no trace. Caveats of the partial-coverage kind exist in this file (for example at `server.rs:675`, `:1005`, `:1042`, `:1065`, `:1077`, `:1311`) but none compares requested with returned indicators; the reviewer read all of them.\n\nAcross the family, four tools combine sources and each reports omissions differently: the portal listing and the administrative-divisions tool name missing sources; the climate-station listing names a failed station but drops the cause; the deep search names nothing. No shared per-source status structure exists.\n\nNot run live: the INS portal is unreachable from the audit environment, so the portal's behaviour for grouping nodes (zero sets) is taken from the code comment at `crates/tn-ins-client/src/observations.rs:32-38`. See [[CR:U08-F03]].",
+ "evidence": [
+  "`crates/tn-ins-client/src/server.rs:896-911` \u2014 the borders diagnosis runs only when the series is empty.",
+  "`crates/tn-ins-client/src/server.rs:918-934` \u2014 attributions are checked for dictionary membership, not for data.",
+  "`crates/tn-ins-client/src/observations.rs:32-38` \u2014 documents that a grouping node returns success with zero sets.",
+  "`crates/tn-ckan-server/src/climate.rs:532-552` \u2014 a failed station is listed with empty measurements and a caveat that drops the cause.",
+  "`crates/tn-html-crawl/src/divisions.rs:130-139` \u2014 the divisions tool keeps each source's figure with its source name; the model to follow for conflicts.",
+  "`grep -n PartialCoverage crates/tn-ins-client/src/server.rs` \u2014 six sites, none comparing requested and returned indicators."
+ ],
+ "gap_and_impact": "Missing: a comparison of requested and returned indicators, and a shared way to state per-source status. Impact: a model asked to compare two statistics can report one as if it answered both, and the user cannot tell an absent figure from one that was never requested. The four multi-source tools drift further apart each time one is added.",
+ "tasks": [
+  "Wait for or contribute to the decision on the completeness vocabulary (the decision issue on result completeness); the per-source status shape and reason codes come from it.",
+  "Reproduce first: a loopback test with two requested indicators where one returns observations and the other returns an empty set; it fails because the result has no caveat.",
+  "After the series is built, compare indicator keys present with `args.indicators` and add a partial-coverage caveat or per-source entry naming each missing key.",
+  "Decide with the owner whether to spend one extra borders request per missing key to say whether the indicator is outside the window or has no data; record the choice.",
+  "Add the per-source status block to the output schema of each multi-source tool (INS observations, deep search, climate stations, divisions, portal listing), using the approved vocabulary, and update the schema golden files.",
+  "Add a test that fails if a tool that combines sources has no per-source status in its schema."
+ ],
+ "acceptance": [
+  "A named offline test with two indicators, one empty, shows the result naming the empty indicator.",
+  "The schema of every multi-source tool contains a per-source status field, checked by a conformance test.",
+  "The schema golden test passes with the new fields.",
+  "The `get_ins_observations` description is updated so that its claim about empty results matches the tested behaviour.",
+  "No test contacts the live INS portal."
+ ],
+ "dependencies_note": "Blocked by the decision on the completeness vocabulary, failure semantics and error kinds. The multi-indicator test and the naming of missing indicators hold under any vocabulary. The generic-search issue shares the same status shape.",
+ "risks_tradeoffs": "Adding a field to several output schemas is a contract change for clients that validate strictly, so it should be optional or versioned according to the contract-versioning decision. An extra borders request per missing key adds latency and portal load; the owner should weigh that. Not doing this leaves partial answers presented as complete in the statistics server. Assumption: the grouping-node behaviour described in the code comment still matches the portal."
+}

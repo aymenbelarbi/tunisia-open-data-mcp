@@ -1,0 +1,20 @@
+{
+ "outcome": "The tool contract is versioned beyond schemas, deprecation is mechanised, goldens cover every binary, the capability-surface and optional-MCP-feature principles are recorded, and client and protocol claims are evidenced. The epic closes when its decisions are recorded and its contract, documentation and validation children are done.",
+ "priority_rationale": "P2: the tool surface is the public API and its stability promise is only partly enforced; no breakage has been observed.",
+ "current_state": "The tool surface is declared the public API with a change-to-bump table (`docs/01-program/COMPATIBILITY.md:149-160`). Golden files pin tool names for the bundled server and for the single-portal binaries (`tests/conformance/golden/tool-surface.txt:1-47`, `tests/conformance/golden/single-portal-surface.txt:1-63`). Inference: names alone do not pin schemas, descriptions or server instructions of every binary; the golden-contract child establishes the exact gap. The server advertises the tools capability only (`crates/tn-mcp-common/src/identity.rs:92-98`). Assumption: no owner decision yet records a capability-surface principle or the v1 boundary of optional MCP features.",
+ "evidence": [
+  "`docs/01-program/COMPATIBILITY.md:149-160` — the tool surface is versioned as the public API with a change-to-bump table.",
+  "`tests/conformance/golden/tool-surface.txt:1-47` and `tests/conformance/golden/single-portal-surface.txt:1-63` — the golden lists pin tool names for the bundled server and the single-portal binaries; this is a name list, not the full tool objects.",
+  "`crates/tn-mcp-common/src/identity.rs:92-98` — the server is built with only the tools capability enabled."
+ ],
+ "gap_and_impact": "Versioning rules cover tool names and schemas but not identifiers and query semantics, and there is no mechanical check that a contract change carries a migration note. Integrators and clients depend on these contracts; undetected change could break them.",
+ "tasks": [],
+ "acceptance": [
+  "Each child issue of this epic is closed or withdrawn with a recorded reason.",
+  "The capability-surface, MCP-feature-boundary, protocol-floor and new-capability security decisions are recorded in the repository's decision-record location.",
+  "The versioning section of `docs/01-program/COMPATIBILITY.md` names the scope beyond schemas, and a CI check fails when a contract change lacks a migration note."
+ ],
+ "dependencies_note": "Engineering children that extend goldens should follow the versioning-scope decision so they pin the right objects.",
+ "risks_tradeoffs": "Stricter contract pinning adds friction to intentional changes; the migration-note rule makes that explicit. Not acting leaves silent contract drift possible.",
+ "key": "I-013"
+}

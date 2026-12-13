@@ -1,0 +1,34 @@
+{
+ "key": "I-251",
+ "outcome": "The clamping of count arguments, the recognition of rmcp deserialisation errors and the recognition of an answer envelope in the common crate are driven by explicit declarations or pinned tests, the 1,180-line instrumentation file is split by concern, and the portable-schema rewriting has an in-crate snapshot test. Small dead items in the crate are removed.",
+ "priority_rationale": "P3: each heuristic works today and conformance tests would catch most drift, but a silent change in an upgrade would affect all eight servers, so the review scored impact and risk 3.",
+ "current_state": "Observed: `crates/tn-mcp-common/src/instrument.rs` (1,180 lines) holds dispatch, argument checks, numeric clamping, budget measuring, log formatting and tests. Three behaviours are inferred rather than declared. An argument counts as a clamped count when it is an integer with both a `maximum` and a `default` (`instrument.rs:514`). An rmcp deserialisation error is recognised by the message prefix 'failed to deserialize parameters:' (`:604-606`). An answer counts as an envelope when its structured content has both `data` and `source` keys (`:566-572`). None of these changes would fail compilation.\n\nObserved: `crates/tn-mcp-common/src/portable.rs` (692 lines) rewrites JSON Schema as untyped values (flattening, nullable collapse, const-union and caveat-union collapse) and assumes the shape schemars 1.x emits. The conformance suite compares advertised schemas with golden files, so drift is caught outside the crate. The review also notes that recursive references are unguarded; that guard is tracked with a separate investigation and is not part of this issue.\n\nObserved: a doc comment for the deadline answer sits on `accepted_arguments` (`instrument.rs:378-382`); `failure_content` in `crates/tn-mcp-common/src/error.rs:315-319` is public and the review found no caller; the review also reports that `governorate()` and `catalogue_spellings` fold every entry on each call (not re-measured here).",
+ "evidence": [
+  "`crates/tn-mcp-common/src/instrument.rs:514` — clamp inferred from schema shape.",
+  "`crates/tn-mcp-common/src/instrument.rs:604-606` — rmcp error text prefix constant.",
+  "`crates/tn-mcp-common/src/instrument.rs:566-572` — envelope detection by keys.",
+  "`crates/tn-mcp-common/src/instrument.rs:378-382` — doc comment on the wrong function.",
+  "`crates/tn-mcp-common/src/error.rs:315-319` — `failure_content`.",
+  "`crates/tn-mcp-common/src/portable.rs:72-449` — the schema rewriting.",
+  "`wc -l` on `instrument.rs` and `portable.rs` — 1180 and 692 lines.",
+  "[[TD:U09-D02]], [[TD:U09-D03]], [[TD:U09-D04]], [[TD:U09-D05]] — the debt items."
+ ],
+ "gap_and_impact": "If an upgrade changes the rmcp message or the schema shape, clamping could turn into refusal, or errors could lose the family shape, for every tool of every server at once. Tests outside the crate may catch it late. The large file slows review of the function every call passes through.",
+ "tasks": [
+  "Declare which arguments are clamped by an explicit schema extension key (or equivalent typed declaration) and migrate the existing count arguments; keep the advertised schema for clients unchanged unless the owner accepts a change under the semver table.",
+  "Add a test that builds a real rmcp call with bad arguments and asserts the text the code matches; change the match so a different text fails a test rather than silently changing behaviour.",
+  "Mark envelope answers explicitly instead of by key names, or pin the key names with a test.",
+  "Split `instrument.rs` into focused modules (for example dispatch, arguments, budget) with no behaviour change; move the misplaced doc comment.",
+  "Add a snapshot test in `tn-mcp-common` of the portable output for a sample type set that covers each rewrite.",
+  "Delete `failure_content` if still unused; precompute the folded tables once; move tests to the end of `text.rs`."
+ ],
+ "acceptance": [
+  "A named test fails when the rmcp deserialisation prefix is changed and passes with the current one.",
+  "A test shows an integer argument with maximum and default but no clamp declaration is refused or reported, per the chosen design.",
+  "A snapshot test in `tn-mcp-common` covers each portable-schema rewrite and fails on a changed schemars output.",
+  "No source file in `crates/tn-mcp-common/src` that results from the split exceeds the size the owner sets, and the conformance golden files are unchanged.",
+  "`cargo test -p tn-mcp-common --locked` and `cargo test -p conformance --locked` (without live features) pass."
+ ],
+ "dependencies_note": "Recursive-reference handling in the portable rewriting is tracked by the document-id investigation; this issue adds only the snapshot test.",
+ "risks_tradeoffs": "An explicit clamp key changes schemas if it is advertised; it should be stripped before advertising, like the other portable rewrites. Splitting a file in a hot path is low risk with the existing tests but costs review effort. Not doing it keeps silent-drift risk for every server."
+}

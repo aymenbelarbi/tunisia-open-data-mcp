@@ -1,0 +1,30 @@
+{
+ "key": "I-131",
+ "outcome": "A test suite over a real socket sends malformed and unexpected HTTP and JSON-RPC input to the Streamable HTTP edge and proves each gets a 4xx or JSON-RPC error with no internal detail, and that the server keeps answering valid calls. Results are recorded so each rmcp upgrade re-runs them.",
+ "priority_rationale": "P2: structural validation of protocol messages is delegated to the rmcp SDK and has never been exercised by a repository test. It is an unverified assumption, with a possible information-leak or stability impact.",
+ "current_state": "Protocol parsing, JSON-RPC structure and method dispatch are done by the rmcp 3.12 SDK. This repository adds policy on top: tools capability only, version negotiation across five revisions (`crates/tn-mcp-common/src/identity.rs:90-104`; test `tests/conformance/tests/client_simulation.rs::every_server_negotiates_down_to_the_first_revision`), argument validation in dispatch (`crates/tn-mcp-common/src/instrument.rs:205-217`), and unadvertised methods answering method-not-found (`client_simulation.rs::an_unadvertised_method_is_not_found`). Remote mode runs with sessions off, a Host allowlist, Origin validation and a 4 MiB body cap (`crates/tn-mcp-remote/src/serve.rs:186-210`). Existing edge tests cover authentication, Host and Origin, rate and slow-client limits and valid handshakes (`crates/tn-mcp-remote/tests/edge.rs`).\n\nA grep for protocol-version header, malformed or `-32700` text across the remote crate and the lifecycle and portability conformance tests finds no test that sends invalid JSON-RPC, a batch, a mismatched `MCP-Protocol-Version` header or an unsupported HTTP method. Not established: how rmcp answers each of these over HTTP.",
+ "evidence": [
+  "`crates/tn-mcp-common/src/identity.rs:90-104` — fixed capability set and preferred protocol revision",
+  "`crates/tn-mcp-remote/src/serve.rs:186-210` — sessions off, Host and Origin enforced, body cap",
+  "`tests/conformance/tests/client_simulation.rs::an_unadvertised_method_is_not_found` — valid-protocol negative case that exists",
+  "`crates/tn-mcp-remote/tests/edge.rs` — existing edge tests; none sends malformed protocol input",
+  "grep for malformed, -32700, invalid json and Mcp-Protocol-Version across the remote crate and two conformance files — only authentication wording matched"
+ ],
+ "gap_and_impact": "If rmcp echoed a path, type name or panic text for malformed input, or a malformed request destabilised the server, nothing in the suite would show it. Application-level validation is strong; this closes the one layer that is assumed.",
+ "tasks": [
+  "Add a test file under `crates/tn-mcp-remote/tests` that starts the edge on a real socket with a valid token.",
+  "Send, one case each: invalid JSON; a JSON array batch; an unknown method; an `MCP-Protocol-Version` header that disagrees with the body; an unsupported HTTP method on `/mcp`; an oversize header block.",
+  "Assert each gets a 4xx or a JSON-RPC error and that the body contains no source path, Rust type name or stack text (use a stated deny-pattern list).",
+  "After each case, send a valid call and assert it still succeeds.",
+  "If any case reveals internal detail or instability, record it and open a fix issue; do not wrap rmcp with a second parser.",
+  "Record in the transport documentation that these tests are re-run after each rmcp upgrade."
+ ],
+ "acceptance": [
+  "The new test file passes with `cargo test -p tn-mcp-remote --locked` and contains a test for each of the six inputs.",
+  "Each test asserts no source path, type name or stack text in the response body.",
+  "Each test ends with a successful valid call on the same server.",
+  "The transport documentation states the tests must be re-run on rmcp upgrades."
+ ],
+ "dependencies_note": "None.",
+ "risks_tradeoffs": "The tests pin observable behaviour of rmcp, so an upgrade may legitimately change a status code; assertions should check class (4xx or JSON-RPC error) and absence of detail, not exact codes. Not doing this leaves the delegation to the SDK unverified. No portal is contacted."
+}

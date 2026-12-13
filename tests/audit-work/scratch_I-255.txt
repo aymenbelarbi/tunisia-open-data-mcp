@@ -1,0 +1,47 @@
+PLAN ENTRY: {
+ "key": "I-255",
+ "title": "HTTP client and TLS modules are split by concern with one shared sanitisation and limiter path",
+ "type": "Engineering",
+ "priority": "P3",
+ "owner_role": "Technical Lead",
+ "milestone": "M7",
+ "summary": "Split the oversized HTTP client and TLS modules of the shared HTTP crate into focused modules and remove the duplicated sanitisation and limiter logic between them, with no behaviour change and existing redirect, allowlist and TLS tests kept green.",
+ "labels": [
+  "area:foundation",
+  "area:security"
+ ],
+ "parent": "I-243",
+ "debt_ids": [
+  "U05-D01"
+ ],
+ "qids": [],
+ "gap_ids": [],
+ "finding_ids": [],
+ "risk_ids": [],
+ "adr_ids": [],
+ "blocked_by": []
+}
+MILESTONE: Stable contracts, client compatibility and developer readiness — The tool contract is versioned beyond schemas, the capability surface follows a written principle, client support claims are evidenced, and documentation matches the code.
+PARENT: I-243 Code structure follows the intended layers: shared handler, thin adapters, one portal registration
+
+--- U05-D01: {
+ "id": "U05-D01",
+ "type": "code",
+ "title": "client.rs and tls.rs oversized with duplicated sanitisation/limiter logic",
+ "locations": [
+  "crates/tn-http/src/client.rs:1",
+  "crates/tn-http/src/tls.rs:468"
+ ],
+ "description": "client.rs is 1203 lines mixing client, retry loop, Retry-After date parsing, ISO date helper and excerpt sanitiser; comments narrate past bugs at length (client.rs:402-415, tls.rs:417-467), which makes the live rules harder to find.",
+ "impact": 2,
+ "risk": 2,
+ "effort": 3,
+ "business_justification": "Eases review of the one security-critical crate.",
+ "remediation": "Split date/Retry-After helpers and excerpt redaction into modules; move history into the changelog.",
+ "already_tracked": null,
+ "unit": "U05",
+ "verdict": "CONFIRMED",
+ "priority_score": 12,
+ "verifier_reasoning": "client.rs is 1203 lines and tls.rs 957, with long narrative comments (e.g. tls.rs:473-492). Description accurate; impact 2/risk 2/effort 3 defensible.",
+ "n": 103
+}

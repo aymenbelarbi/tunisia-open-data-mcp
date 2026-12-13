@@ -1,0 +1,33 @@
+{
+ "key": "I-103",
+ "outcome": "CSV and TSV reading no longer returns altered tables as confident results. Legacy Arabic and DOS-codepage encodings are detected or flagged instead of decoded as Windows-1252 text, semicolon-delimited files with decimal commas are read correctly or flagged, and cells cut at the 32 KiB limit (including the rows lost after an unbalanced quote) are marked as truncated. Header confidence is lowered or a caveat is added whenever the reader is unsure, with one fixture test per case.",
+ "priority_rationale": "P1 because each case produces a plausible table with header confidence High and no caveat, so a model cites wrong numbers or unreadable governorate names without any signal. It is not P0 because nothing here crosses a security boundary. Whether real portal CSVs use these encodings or the semicolon delimiter was not established (the portals were unreachable from the audit container), which keeps it below a higher priority.",
+ "current_state": "Observed in code and by reproduction programs written for the audit (not in the repository):\n\n- Delimiter: CSV is always split on a comma; the format type returns `,` for CSV and a tab for TSV (`crates/tn-tabular/src/format.rs:72-83`, used at `crates/tn-tabular/src/parse.rs:660-672`). No delimiter detection exists. A French-locale export `Gouvernorat;Population;Taux de chômage` with values like `12,5` came back as a two-column table split at the decimal commas, header confidence High, no caveat ([[CR:U06-F03]]).\n- Encoding: the decoder has two outcomes, UTF-8 or Windows-1252 (`parse.rs:713-775`). Windows-1256 Arabic bytes came back as Latin mojibake with header confidence High and no caveat ([[CR:U06-F05]]). A CP850 export decodes to punctuation characters, so the accent repair in the text-folding function, which expects other characters, never applies ([[CR:X3-F05]]).\n- Size limit: any cell is cut to the cell byte cap by `truncate` (`parse.rs:646-657`) and the table type has no field recording it, so no caveat can be raised. A CSV with one stray opening quote absorbed the rest of the file into one cut cell: a 5,000-row file parsed to 50 rows with `truncated` false ([[CR:U06-F04]]).\n\nThe PDF path already marks its equivalent cut inside the text. Assumption: the reviewers' statement that Tunisian portals publish CSVs in these forms; only the behaviour of the reader, not the existence of such files, is verified.",
+ "evidence": [
+  "`crates/tn-tabular/src/format.rs:72-83` — the delimiter is fixed per format: comma for CSV, tab for TSV.",
+  "`crates/tn-tabular/src/parse.rs:660-672` — `parse_delimited` decodes the text then reads with the fixed delimiter and flexible rows.",
+  "`crates/tn-tabular/src/parse.rs:713-775` — `decode_text` falls back to Windows-1252 (`encoding_rs::WINDOWS_1252.decode` at line 771) with no record of the guess.",
+  "`crates/tn-tabular/src/parse.rs:646-657` — `truncate` shortens a cell silently.",
+  "Reproduction: semicolon CSV with decimal commas -> 2 columns, header High, needs_caveat false; Windows-1256 CSV -> Latin mojibake header, header High; 5,000-row CSV with one unbalanced quote -> 50 rows, truncated false.",
+  "`grep -rn 1256 crates/` — no hits, so no Windows-1256 handling exists.",
+  "`docs/07-reference/RECON-2026-08.md:519-521` — recon notes DOS-codepage bytes seen in portal headers."
+ ],
+ "gap_and_impact": "A model answering from these tables can read 25 or 8 instead of 8,25, match on unreadable governorate names, or report 50 rows for a 5,000-row file, and nothing in the result says the reader guessed. The reader's own contract elsewhere is to caveat uncertainty (`uncertain_header`, `partial_coverage`), so these paths are inconsistent with it. The impact is silently wrong figures and lost rows in a data product whose value is trust in what it returns.",
+ "tasks": [
+  "Write failing fixture tests first: semicolon export with decimal commas, a Windows-1256 Arabic CSV, a DOS-codepage CSV with accents, a CSV with a stray opening quote, and a normal file with a cell over the cap.",
+  "Delimiter: sniff comma, semicolon, tab and pipe on the first lines outside quotes, choose the one that gives a consistent field count above one, record the delimiter used and add a caveat when it was inferred. Decide in a short note whether decimal-comma values are returned as read or normalised; either way the raw text must remain recoverable.",
+  "Encoding: record the encoding chosen and whether it was guessed; when the file is not valid UTF-8 score Windows-1256 against Windows-1252 and add a caveat naming the guess, lowering header confidence when unsure. Correct the text-folding comment so it states which inputs reach the CP850 repair.",
+  "Truncation: record that a cell was cut in the table type and report it as a partial-coverage caveat; treat a quoted field that reaches end of input or exceeds the cap as malformed (or re-read with quoting off and say so).",
+  "Add a TSV test with quoted tabs and Arabic text and a fuzz target that exercises the delimiter and encoding paths.",
+  "Update the tool descriptions and the changelog for the new caveats."
+ ],
+ "acceptance": [
+  "A fixture test shows the semicolon decimal-comma file is returned with the right column count, or with a caveat and header confidence below High.",
+  "A fixture test shows a Windows-1256 Arabic CSV is decoded to Arabic text, or returned with a caveat naming the encoding guess and lowered header confidence.",
+  "A fixture test shows a cell over the cap and a CSV with an unbalanced quote produce a truncation caveat or a malformed-file error, never `truncated` false with lost rows.",
+  "A DOS-codepage fixture shows either correct accents or an encoding caveat, and the folding-function comment names the inputs that reach it.",
+  "`cargo test -p tn-tabular --locked` passes with the new tests."
+ ],
+ "dependencies_note": "None. It shares caveat wording and the table type with the workbook-reading fix (hidden sheets, merged cells); agree the wording once to avoid two variants.",
+ "risks_tradeoffs": "Delimiter and encoding sniffing are heuristics and can be wrong; the safe design is to report the guess in a caveat rather than assert it. Decimal-comma normalisation could change values a caller expects verbatim, so returning the raw text alongside is safer. More caveats lengthen responses. Not doing this leaves confident wrong tables for the file types most likely to come from French-locale and older Arabic systems."
+}

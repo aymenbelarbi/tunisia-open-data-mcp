@@ -1,0 +1,29 @@
+{
+ "key": "I-178",
+ "outcome": "The advice that tells a model which tool reads a CSV, XLSX, PDF or other resource comes from one shared function with a single table of formats, and a test fails when any of the three current call sites gives different advice. The wording, including what is said for PDF and GeoJSON, is the same wherever it appears.",
+ "priority_rationale": "P3: these sentences steer the model's next call, so divergence can send it to a dead end, but the effect is an extra call, not wrong data.",
+ "current_state": "The next-step sentence for a resource is written in three places, and they disagree about PDF. `access_hint` in `crates/tn-ckan-server/src/catalog.rs:862-905` says rows are queryable when the DataStore is active, then checks for an unreachable host, then names `read_tabular_resource` for CSV/TSV/XLSX/XLS and names `read_pdf_resource` for PDF. The not-queryable advice in `crates/tn-ckan-server/src/rows.rs:336-350` also names `read_tabular_resource` for those four formats, but for PDF says that nothing in this server can extract rows from it and to check the dataset for another resource. The tabular library's error suggestion at `crates/tn-tabular/src/mcp.rs:63-67` says only XLSX, XLS, CSV and TSV can be read and that PDF and GeoJSON resources cannot be parsed by this server. So on the current code the PDF advice differs between the first copy and the other two, and only the first has the host-availability check. The review recorded the divergence as technical debt item [[TD:U02-D01]]; the prior audit lists the PDF part as TOOL-03, and the first copy has since been changed (its code comment records this) while the other two have not. No test currently compares the three.",
+ "evidence": [
+  "`crates/tn-ckan-server/src/catalog.rs:862-905` — `access_hint`: DataStore-active branch, unreachable-host branch, then format-based advice naming `read_tabular_resource` or `read_pdf_resource`.",
+  "`crates/tn-ckan-server/src/rows.rs:336-350` — second copy of the format-to-tool advice; its PDF arm says nothing in the server can extract rows.",
+  "`crates/tn-tabular/src/mcp.rs:58-70` — third copy: unsupported-format suggestion listing readable formats and saying PDF and GeoJSON cannot be parsed.",
+  "Technical debt item [[TD:U02-D01]] — three places, already diverged; verified by review.",
+  "`docs/07-reference/AUDIT-2026-11-27.md` item TOOL-03 — prior audit finding on the same advice; the PDF arm of the first copy has since been corrected, the other two copies still differ."
+ ],
+ "gap_and_impact": "Three independent copies of advice that decides the model's next tool call. When a format is added or a rule changes (for example, a resource whose file is unavailable), one copy can be updated and the others not, so the model is told to call a tool that will refuse the resource. The impact is wasted calls and confusing answers for users of the CKAN servers.",
+ "tasks": [
+  "Compare the three sentences for every format (CSV, TSV, XLSX, XLS, PDF, GeoJSON, unknown, missing) and for the unreachable-host case, and record the differences in the pull request.",
+  "Introduce one function in the shared layer that takes the resource, its format and its host state and returns the next-step sentence; define the format table once.",
+  "Replace the three call sites with it, keeping the library crate free of server-specific tool names by passing the tool name or a formatter.",
+  "Add a test that, for each format in the table, checks all three call sites produce consistent advice, and one that fails when a format is added to the table without advice.",
+  "Regenerate any golden text that changes and review the wording change."
+ ],
+ "acceptance": [
+  "A single function and format table produce the advice; no other source file contains a hand-written format-to-tool sentence (checked by a test or a grep recorded in the pull request).",
+  "A test enumerates the supported and unsupported formats and passes for all three call sites.",
+  "Adding a format to the table without advice makes a test fail.",
+  "The pull request lists any wording that changed."
+ ],
+ "dependencies_note": "None.",
+ "risks_tradeoffs": "The tabular library is also used outside the CKAN servers, so the shared function must not import server concepts; a thin formatter parameter avoids a dependency inversion. A wording change can alter golden or snapshot tests, which is expected. Leaving it as is keeps three places to update on every format change."
+}

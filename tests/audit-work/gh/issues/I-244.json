@@ -1,0 +1,29 @@
+{
+ "outcome": "The conformance suite has one shared implementation of its leak check, hostile-input corpus, loopback upstream loop, argument builder and source walker, and the four oversized test files are split so each file and each test name maps to one property.",
+ "priority_rationale": "P3: the duplication and file size slow review and fixes but cause no incorrect behaviour. Impact and risk are moderate in the technical-debt scoring.",
+ "current_state": "The helpers `leaks` and `HOSTILE` are defined separately in `tests/conformance/tests/sanitisation_behaviour.rs` (lines 43 and 47) and `sanitisation_behaviour_others.rs` (lines 48 and 52). `arguments_for` appears in both (lines 329 and 265). `repo_path` and `walk` are defined in `cache_freshness.rs` (lines 173, 180) and `sanitisation.rs` (lines 808, 815) although `tn_conformance::rust_sources` and a shared `walk` already exist in `tests/conformance/src/lib.rs:63-91`. The debt record lists further copies in `documented_counts.rs`, `read_only.rs` and `derived_docs.rs`; those were not each re-checked here.\n\nFour files are large: `documented_counts.rs` 1885 lines, `instrumentation.rs` 1206, `read_only.rs` 1193 and `sanitisation_behaviour_others.rs` 1072. The debt record states that `read_only.rs` also runs workflow shell blocks, checks document paths and install pins in addition to its source scan; not re-read here. See [[TD:U11-D02]] and [[TD:U11-D03]].",
+ "evidence": [
+  "`tests/conformance/tests/sanitisation_behaviour.rs:43-47` — HOSTILE and leaks",
+  "`tests/conformance/tests/sanitisation_behaviour_others.rs:48-52` — the same two items again",
+  "`tests/conformance/tests/cache_freshness.rs:173-180` and `tests/conformance/tests/sanitisation.rs:808-815` — copies of repo_path and walk",
+  "`tests/conformance/src/lib.rs:63-91` — shared rust_sources and walk",
+  "Command: wc -l on the four named files gives 1885, 1206, 1193 and 1072"
+ ],
+ "gap_and_impact": "A fix to a helper must be applied in several places and one copy can be missed. Large files hold unrelated guards, so a failure in one concern is hard to attribute and, with cargo's per-binary behaviour, an unrelated failure in the same binary hides the rest from that binary's report.",
+ "tasks": [
+  "Inventory every copy of the five helpers across the test files and confirm they are equivalent (differences recorded).",
+  "Move the shared helpers into the conformance library (or a `common` module for tests) and replace the copies, running the suite after each helper.",
+  "Split each of the four oversized files by property, keeping one file per guard family and renaming tests so the name states the property.",
+  "Keep the number of tests and their assertions unchanged; record before and after test counts.",
+  "Update any documentation that names the moved files or tests."
+ ],
+ "acceptance": [
+  "A search for `fn leaks`, `const HOSTILE`, `fn arguments_for`, `fn walk` and `fn repo_path` in the test directory finds each defined once, in the shared location.",
+  "No file among the four listed exceeds a size agreed by the owner after the split (the owner sets the number).",
+  "The number of tests reported by `cargo test -p tn-conformance --locked` is unchanged, or each difference is explained in the pull request.",
+  "Documentation references to moved files are valid (the existing documentation checks pass)."
+ ],
+ "dependencies_note": "Best done together with, or after, the separation of documentation and release policing into its own target, to avoid splitting the same files twice.",
+ "risks_tradeoffs": "Mechanical moves risk silently weakening a guard; compare assertions before and after. Renaming tests may break references in documentation that cite them. Not doing this keeps a growing maintenance cost for every helper change.",
+ "key": "I-244"
+}

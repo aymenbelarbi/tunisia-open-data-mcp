@@ -1,0 +1,23 @@
+{
+ "outcome": "Each source adapter publishes its capabilities and limitations under one written contract, a machine-checked source register records ownership, access method, format, cadence, limits and last verification date, and schema or markup drift is signalled the same way by every adapter. A maintainer can see from one place which sources are healthy, which are parked and when each was last verified.",
+ "priority_rationale": "P2: the servers work today, but drift on a portal currently surfaces differently per family and a drift report can be absorbed silently; the work reduces the chance of undetected breakage without being a user-facing defect by itself.",
+ "current_state": "Observed: drift handling is spread across several crates: `crates/tn-cache/src/cache.rs` and `policy.rs`, `crates/tn-ckan-client/src/capabilities.rs`, and the server crates `crates/tn-ckan-server/src/{climate,runtime,resource_map,profile,agri,places,server}.rs` all mention drift. The pinned resource maps carry a validation date and a helper computes days since validation (`crates/tn-ckan-server/src/resource_map.rs:205`).\n\nObserved from the open-items issue #93: the transport portal had not answered since 2026-10-12, so its pinned map is stale and answers carry a stale-map caveat; a drift workflow exists (`.github/workflows/portal-drift.yml`) but cannot produce a verdict while Actions runs no jobs.\n\nObserved from audit records: the interior HTML crawl emits no drift signal, some signal kinds have no emitter, drift baseline writes are not safe across processes and a reported drift can be absorbed into the baseline.\n\nInference: without one contract, each adapter decides what it reports and which limits it states, so a new adapter copies the nearest sibling.\n\nNot established: the real behaviour of the portals today; several `.tn` government hosts were unreachable from the audit environment, which is a limitation of the audit and not evidence about the portals.",
+ "evidence": [
+  "`crates/tn-ckan-server/src/resource_map.rs:205` — the helper that computes days since a pinned map was validated.",
+  "`crates/tn-ckan-client/src/capabilities.rs` — detected portal capabilities (drift-related).",
+  "`.github/workflows/portal-drift.yml` — scheduled drift workflow, currently without a verdict while Actions runs no jobs.",
+  "Existing issue #93 — transport portal unreachable since 2026-10-12; stale-map caveat.",
+  "`docs/04-ops-reference/PORTAL-MATRIX.md` — the existing per-portal matrix the register would make machine-checked."
+ ],
+ "gap_and_impact": "A change in a portal's schema or markup can alter or break results before anyone is told, and the project cannot show which sources it has verified recently. The impact is moderate and falls on maintainers first, then users when a silent parse change alters results.",
+ "tasks": [],
+ "acceptance": [
+  "A written source-adapter contract exists with per-family capability descriptors and a per-source lifecycle table.",
+  "A test fails when a served source has no register entry or a register entry has no verification date.",
+  "A test shows every drift signal kind has an emitter and that the interior server emits drift signals.",
+  "All child issues of this epic are closed."
+ ],
+ "dependencies_note": "The register and the contract should be written before the uniform drift detection so that drift signals refer to register entries. The drift workflow needs a running CI to produce its verdict.",
+ "risks_tradeoffs": "A machine-checked register adds maintenance for each source; allowing it to go stale would be worse than not having one, so a freshness check on verification dates is part of the design. Live verification of portals is opt-in only and read-only.",
+ "key": "I-006"
+}

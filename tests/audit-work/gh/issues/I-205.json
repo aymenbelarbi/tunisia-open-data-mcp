@@ -1,0 +1,31 @@
+{
+ "key": "I-205",
+ "outcome": "The header of the vendored TunTrust certificate and the rate-profile comments for the environment ministry host cite only tests, files and measurements that exist in the repository, and state the true scope of the anchor. Where a claim cannot be backed by committed evidence it is reworded as unrecorded.",
+ "priority_rationale": "P3: comment and asset-header drift with no runtime effect. It matters a little more than usual because the certificate header describes a security guard and the rate comments are the stated justification for a limit, so a reader may rely on evidence that is not there.",
+ "current_state": "The header of `crates/tn-http/assets/tuntrust-services-ca.pem` (lines 55-68) says the anchor is used for catalog.agridata.tn and catalogue-data.transport.tn 'and nothing else'; that the guard is `tuntrust_live.rs`; and that `tests/tuntrust_chain.rs` checks the file against `fixtures/tls/agridata-chain-2026-08-15.pem`. Observed: `grep -rn tuntrust_live crates` matches only that header; the live tests are `crates/tn-http/tests/live_tls.rs` and `live_resource_host_tls.rs`. `crates/tn-http/src/tls.rs:197-222` also routes `marchespublics.gov.tn` and `www.marchespublics.gov.tn` to the TunTrust profile, so the scope statement is incomplete. `crates/tn-http/tests/tuntrust_chain.rs:50-56` reads the fixture chain and not the asset; the asset is loaded by `include_bytes!` at `tls.rs:40`. Inference: the unit test `the_tuntrust_anchor_carries_our_constraints_and_the_certificates_key` (`crates/tn-http/src/tls.rs:827`) checks the anchor against the asset itself, and no committed test compares the asset bytes with the fixture intermediate.\n\n`crates/tn-http/src/rate.rs:253-260` justifies the conservative environment-ministry limit with 'Run 1 halted on a latency knee at concurrency 16 — p95 2,603ms against a 656ms baseline'; `crates/tn-http/tests/portal_characterisation.rs:343-349` repeats it. The committed fixtures are `fixtures/portals/characterisation-2026-08-06.json` and `characterisation-2026-08-15.json`; the review found the 2,603 figure in neither and the earlier of the two fixtures lists that host with a highest good concurrency of 24 and no knee. The comment itself says that run was discarded by the harness.",
+ "evidence": [
+  "`crates/tn-http/assets/tuntrust-services-ca.pem:55-68` — header claims scope, guard name and chain check",
+  "command: `grep -rn tuntrust_live crates` prints only the asset header line",
+  "`crates/tn-http/src/tls.rs:197-222` — marchespublics hosts also use the TunTrust profile",
+  "`crates/tn-http/src/tls.rs:40` — the asset is embedded with `include_bytes!`",
+  "`crates/tn-http/tests/live_tls.rs` and `crates/tn-http/tests/live_resource_host_tls.rs` — the live tests that actually exist",
+  "`crates/tn-http/src/rate.rs:253-260` — comment citing run 1 and the 2,603 ms knee",
+  "`crates/tn-http/tests/portal_characterisation.rs:343-349` — same figure in a comment",
+  "command: `grep -rn '2,603\\|2603' crates` hits only those two comments; `fixtures/portals/` holds two files"
+ ],
+ "gap_and_impact": "A maintainer replacing or rotating the TunTrust certificate would believe a named test protects the file when none compares it, and a reader would think only two hosts are affected. Someone considering a higher rate for the environment host finds no committed evidence for the stated knee, while the committed fixture shows none, so the argument for the current limit cannot be checked. Neither changes behaviour today.",
+ "tasks": [
+  "Correct the asset header: list all hosts that use the anchor (read them from `tls.rs`), name the live tests that exist, and describe what `tests/tuntrust_chain.rs` actually checks.",
+  "Add a test that the embedded asset's certificate equals the intermediate in the recorded fixture chain (or document why that equality is not expected), and update the header to name it.",
+  "Reword the rate comments in `rate.rs` and `portal_characterisation.rs` to say the first run is not stored in the repository, or commit that run as a fixture if the owner holds it; keep the conclusion that the limit is conservative only as far as committed evidence supports.",
+  "Run `cargo test -p tn-http --locked` (offline tests only; live tests stay opt-in)."
+ ],
+ "acceptance": [
+  "`grep -rn tuntrust_live crates` prints nothing.",
+  "The asset header lists every host the TunTrust profile applies to in `tls.rs` and names only tests that exist.",
+  "A named test in `crates/tn-http/tests/` fails when the embedded asset differs from the recorded fixture intermediate, or the header states why none is needed.",
+  "Every figure quoted in the rate comments for the environment host appears in a committed fixture or is labelled as unrecorded."
+ ],
+ "dependencies_note": "None. Live checks stay opt-in; this change must not require network access.",
+ "risks_tradeoffs": "Editing the header of a vendored certificate file must not alter the PEM body; verify the bytes after the edit. Rewording the rate comment may weaken the stated rationale for the limit, which is the honest outcome if the evidence is not stored."
+}

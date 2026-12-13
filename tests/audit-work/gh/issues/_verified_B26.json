@@ -1,0 +1,15 @@
+{
+ "batch": "B26",
+ "items": [
+  {
+   "key": "I-234",
+   "verdict": "CORRECTED",
+   "changes": "Clarified index lines 53/57 claim, tightened handbook applicability task and status-index acceptance, noted prior ids DOC-20/DOC-23."
+  },
+  {
+   "key": "I-235",
+   "verdict": "CORRECTED",
+   "changes": "Fixed README section line numbers and range (16 sections, tools section at 757), removed dates from heading quotes, corrected conformance crate name and test command, rewrote untestable acceptance criteria, added DOC-07 evidence."
+  }
+ ]
+}

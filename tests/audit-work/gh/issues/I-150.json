@@ -1,0 +1,32 @@
+{
+ "key": "I-150",
+ "outcome": "The argument names, bounds and defaults in the README tool reference (section 7) are either generated from, or checked by a conformance test against, the golden tool-schema files under `tests/conformance/golden/tool-schemas/`. A rename, removal or changed bound of a tool argument can no longer reach main with the README still describing the old one.",
+ "priority_rationale": "P2: the README is the human reference for every tool argument and the earlier audit found it wrong for 10 of 18 tools (item DOC-12, tracked in epic #81). Tool names and counts are now guarded, but arguments are not, so the same drift can recur. The fix is local and uses mechanisms the repository already has.",
+ "current_state": "README section 7 (`README.md:757-960`) contains hand-written tables per server with a 'Tool / What it does / Arguments' layout; the Arguments cell uses bold for required arguments, backticks for names and prose such as `limit` (1–50, default 10). Section 7 spans `tn-opendata-mcp` (20 tools), `tn-ins-mcp` (6), `tn-environnement-mcp` (4) and `tn-interieur-mcp` (5).\n\nThe tree already holds the authoritative record: `tests/conformance/golden/tool-schemas/` has one JSON file per server (`tn-opendata-mcp.json`, `tn-ins-mcp.json`, `tn-environnement-mcp.json`, `tn-interieur-mcp.json`), each a list of tools with `inputSchema`, and `tests/conformance/tests/protocol.rs::the_tool_schemas_match_the_golden_record` compares the live surface to it. `tests/conformance/tests/documented_counts.rs::every_tool_the_family_serves_appears_in_the_readme` only requires each tool name to appear backticked in the README. `scripts/regenerate-inventories.sh` already rewrites regions marked `derived-*:start` in architecture documents and `tests/conformance/tests/derived_docs.rs` fails when they are stale. Assumption: the README carries no such region today (a grep for `derived-` in README.md printed nothing).\n\nInference: because only names and counts are checked, a changed argument name or bound in a tool schema would pass every test while the README table stays stale.",
+ "evidence": [
+  "`README.md:757-960` — section 7 tool reference with hand-written Arguments columns",
+  "`README.md:908-921` — example table (`tn-ins-mcp`) showing names, bounds and defaults written by hand",
+  "`tests/conformance/golden/tool-schemas/tn-ins-mcp.json` — golden record: each tool has name, title, description, inputSchema, outputSchema, annotations",
+  "`tests/conformance/tests/protocol.rs::the_tool_schemas_match_the_golden_record` — passed in the central run; the schema side is guarded",
+  "`tests/conformance/tests/documented_counts.rs::every_tool_the_family_serves_appears_in_the_readme` — passed; checks tool names only",
+  "`scripts/regenerate-inventories.sh:518-520` — existing mechanism for derived regions in documents",
+  "command: `grep -n 'derived-' README.md` printed nothing"
+ ],
+ "gap_and_impact": "Users and client developers read argument names, ranges and defaults from the README; a stale table makes them send arguments a tool refuses (schemas are closed) or rely on a default that changed. The prior audit already found this reference wrong for most tools, so the risk is demonstrated, not hypothetical.",
+ "tasks": [
+  "Decide the mechanism (design note in the pull request): a generated region in README.md refreshed by `scripts/regenerate-inventories.sh` and checked by `derived_docs.rs`, or a conformance test that parses the Arguments column and compares it with the golden schemas. Both satisfy the acceptance criteria.",
+  "Define what is compared: argument names, which are required, `minimum`/`maximum`/`default` where the schema states them. Free-text explanations stay hand-written.",
+  "Implement the chosen mechanism, covering all four servers and the `search`/`fetch` pair.",
+  "Fix any existing mismatch the check reveals in the README.",
+  "Prove the guard: in a scratch copy rename one argument in a golden schema (or in the README) and record that the check fails.",
+  "Add a short note in `CONTRIBUTING.md` or the testing strategy telling contributors to regenerate or update the README tables when a schema changes."
+ ],
+ "acceptance": [
+  "A named conformance test (or the extended `derived_docs.rs`) passes on main and compares README argument names and bounds with `tests/conformance/golden/tool-schemas/*.json`.",
+  "Renaming one argument in a scratch copy of the README or the golden schema makes that test fail with a message naming the tool and argument.",
+  "Every tool listed in README section 7 has an Arguments cell that the check covers, and `cargo test -p tn-conformance` passes.",
+  "The contributor documentation names the regeneration command or the test to run."
+ ],
+ "dependencies_note": "None blocking. It covers the same work as prior-audit item DOC-12 in epic #81; close or link that item when this lands.",
+ "risks_tradeoffs": "Parsing prose tables is brittle; a generated region is sturdier but makes the README less hand-editable. Keeping the descriptive text hand-written while generating only the argument facts balances both. Not doing this leaves a documented, recurring source of wrong client calls."
+}

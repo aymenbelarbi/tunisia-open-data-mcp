@@ -1,0 +1,35 @@
+{
+ "key": "I-101",
+ "outcome": "A written, rehearsed procedure exists for adding a CKAN portal and for adding a non-CKAN source, and the lists that today are retyped in several places (portal tokens, the table of tools tied to one portal, the single-portal binaries, the counts in tests) are derived from, or checked against, one list. A dry run that adds a fake portal touches only the places the procedure names.",
+ "priority_rationale": "P2: adding a source is cheap in logic but costly in bookkeeping, and an incomplete wiring fails silently in places; the family is small today (four CKAN portals and three other families), so this is about keeping growth safe rather than fixing a present fault.",
+ "current_state": "A CKAN portal is a variant of `PortalId` with a fixed `ALL` list of four (`crates/tn-ckan-server/src/profile.rs:15-45`) and a `PortalProfile` built by a `match` (`crates/tn-ckan-server/src/profile.rs:200-203`). The profile's `host()` is a second set of host literals beside the base URL, and `tls()` looks the host up in the HTTP crate (`crates/tn-ckan-server/src/profile.rs:270-297`).\n\nNine tools that belong to one portal are pinned in a hand-written `PORTAL_TOOLS` table (`crates/tn-ckan-server/src/server.rs:236-246`). A conformance test asserts that the documented id grammar lists exactly seven portal tokens (`tests/conformance/tests/client_simulation.rs:480-495`). The four single-portal binaries are listed by hand in `tests/conformance/tests/single_portal.rs:32-37`, and the cross-server conformance suite builds its list of four servers by hand in `tests/conformance/src/lib.rs:155-188`.\n\nA search of the Markdown outside the archive found no 'how to add a portal or source' guide; the earlier audit recommended one as DOC-17 and CONTRIBUTING.md still has none. The technical-debt review ([[TD:X4-D01]]) counted one existing host name in 22 source, config and workflow files and found no source-adapter trait. Per the reviewer ([[TD:U01-D06]]) there are two host literal sets rather than three, and tests pin them.\n\nPortal base URLs are deliberately not configurable at runtime (`docs/01-program/COMPATIBILITY.md:330`); a new source is a reviewed code change. Inference: that stance should stay, so the fix is fewer places to edit, not runtime configuration.",
+ "evidence": [
+  "`crates/tn-ckan-server/src/profile.rs:15-45` — the `PortalId` enum and its `ALL` array of four.",
+  "`crates/tn-ckan-server/src/profile.rs:270-297` — `host()` as a separate literal match, and `tls()` derived from it.",
+  "`crates/tn-ckan-server/src/server.rs:236-246` — the nine-entry `PORTAL_TOOLS` table written by hand.",
+  "`tests/conformance/tests/client_simulation.rs:480-495` — a test that hard-codes the count of seven documented portal tokens.",
+  "`tests/conformance/tests/single_portal.rs:32-37` — the four single-portal binaries listed by hand.",
+  "`tests/conformance/src/lib.rs:155-188` — `surfaces()` lists four servers by hand.",
+  "`docs/01-program/COMPATIBILITY.md:330` — portal base URL is deliberately not configurable; changes need code review.",
+  "[[TD:X4-D01]] and [[TD:U01-D06]] — the debt items on missing source registration and duplicated host literals.",
+  "`grep -rniE \"how to add|adding a (new )?(portal|source)\" --include=*.md docs CONTRIBUTING.md Claude.md README.md` — the only hit is the earlier audit's recommendation."
+ ],
+ "gap_and_impact": "A maintainer adding a source must find and edit many places by hand with no written list, so an addition can be incomplete: a host allowed but not rate-profiled, or a server missing from the conformance suite so cross-server checks never see it. This raises the cost and risk of growing the family and makes source changes slower to review. It does not affect users of the current four portals.",
+ "tasks": [
+  "Rehearse first: add a fake CKAN portal on a scratch branch, record every file and test that has to change, and use that list as the procedure's checklist.",
+  "Write the procedure as a section of CONTRIBUTING.md or a document under `docs/05-architecture/` for a new CKAN portal, and a second part for a non-CKAN source, naming for each step the file and the test that fails when it is missed.",
+  "Derive the pinned-tool table, the portal-token count in the grammar test and the single-portal binary list from `PortalId::ALL` or one declaration, or add a test that fails when they disagree with it.",
+  "Derive `host()` from one place with the base URL or add a test covering every variant, so a host edit cannot diverge from the TLS and allowlist tables.",
+  "Add a guard that every binary under `servers/` appears in the conformance suite's server list.",
+  "Repeat the fake-portal rehearsal after the changes and record in the procedure which places a portal addition now touches.",
+  "Keep the decision on how non-CKAN sources are admitted and structured with the product-definition decision; write the non-CKAN part of the procedure to follow whatever it records."
+ ],
+ "acceptance": [
+  "A procedure for adding a CKAN portal and a non-CKAN source exists in the repository, linked from CONTRIBUTING.md, and lists each file and the test guarding it.",
+  "The tests no longer contain a bare hard-coded portal count or hand-written copies of the portal list; each is derived from the single list or fails when it drifts from it.",
+  "A test fails when a binary under `servers/` is missing from the conformance suite's server list (shown once by removing an entry).",
+  "A rehearsal PR that adds a fake portal changes only the files listed in the procedure and passes `cargo test --locked`; the rehearsal is described in the change that closes this issue."
+ ],
+ "dependencies_note": "Blocked by the decision on product definition, source scope and extension model, because the non-CKAN part of the procedure depends on how new sources are admitted. The CKAN part and the derivation of the lists can proceed without it. A planned issue on deriving per-portal hosts, rates and retries from one registration builds on this one.",
+ "risks_tradeoffs": "Deriving lists from one declaration adds a little indirection; the benefit is that a missed edit fails a test instead of passing silently. Do not make portal hosts configurable at runtime: that would weaken the allowlist control. A procedure written once drifts unless a test or docs check keeps it true. Not doing this leaves growth dependent on maintainers' memory. The work is offline and read-only; the rehearsal uses a fake portal, not a live one."
+}

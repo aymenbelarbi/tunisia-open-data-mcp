@@ -1,0 +1,33 @@
+{
+ "key": "I-091",
+ "outcome": "The shared result envelope can declare, per returned field path, whether a value is source-verbatim, normalised, calculated or inferred, and every tool that returns a derived field (place distance, merged administrative hierarchy, INS stratified series, inferred column type) populates it. A conformance test fails when a documented derived field is missing from the annotation.",
+ "priority_rationale": "P2: every tool already passes through one envelope, so a single additive field covers all tools, and a consumer today cannot tell source values from computed ones except by reading prose. It is not P1 because no wrong value is returned; the values are correct but unlabelled.",
+ "current_state": "`ResultEnvelope` carries `data`, `source`, `caveats` and `warnings` (`crates/tn-mcp-common/src/envelope.rs:302-317`). `Provenance` holds portal, URL and retrieval time only (`crates/tn-mcp-common/src/envelope.rs:262-275`). The six typed caveats mark truncation, stale cache, uncertain header, partial coverage, plaintext transport and portal-sourced text; none denotes a calculated or inferred value (`crates/tn-mcp-common/src/envelope.rs:16-79`).\n\nDerived values exist without a marker: places return `distance_km` next to `source_dataset` (`crates/tn-ckan-server/src/places.rs:176-190`) and tabular columns carry `inferred_type` (`crates/tn-ckan-server/src/rows.rs:190-200`). INS observations require an attribution structurally (`crates/tn-ins-client/src/lib.rs:60-72`), but grouped series and the Interior merged hierarchy have no marker.\n\nThe server makes no model calls (a search for sampling, create_message or elicit finds none), so AI-generated text is not produced server-side. A search of the shared crate for 'derived', 'calculated' or 'inferred' finds only two comments about schemars-derived schemas.\n\nInference: a consumer today distinguishes source from derived values only from tool descriptions and README prose. Adding an optional field is a contract change under the tools-as-API policy in `docs/01-program/COMPATIBILITY.md`, which the owner must classify.",
+ "evidence": [
+  "`crates/tn-mcp-common/src/envelope.rs:262-275` — Provenance has portal, url, retrieved_at; no source-versus-derived marker.",
+  "`crates/tn-mcp-common/src/envelope.rs:302-317` — envelope fields are data, source, caveats, warnings.",
+  "`crates/tn-mcp-common/src/envelope.rs:16-79` — the Caveat variants; none for calculated or inferred values.",
+  "`crates/tn-ckan-server/src/places.rs:176-190` — `distance_km` returned without a derived marker.",
+  "`crates/tn-ckan-server/src/rows.rs:190-200` — `inferred_type` on tabular columns.",
+  "`crates/tn-ins-client/src/lib.rs:60-72` — attribution is structurally mandatory for INS observations, the only mandatory provenance marker below envelope level.",
+  "grep -rnE 'create_message|CreateMessage|sampling|elicit' crates servers --include=*.rs — nothing relevant to model calls.",
+  "grep -rniE 'derived|calculated|inferred' crates/tn-mcp-common/src --include=*.rs — two hits, both comments about schemars-derived schemas."
+ ],
+ "gap_and_impact": "Nothing in the contract tells a client model or a downstream program which returned numbers or labels were computed by this server rather than published by the source. A distance, a merged hierarchy or a grouped INS series can be quoted as if the portal had stated it. Because the consumer is usually a language model reading JSON, an explicit label is cheaper and more reliable than prose in tool descriptions.",
+ "tasks": [
+  "Take the vocabulary and the source-versus-derived boundary rule from the product-definition decision and the quality-signals decision; do not fix the class names before those are approved.",
+  "Obtain the owner's compatibility ruling on adding an optional envelope field (additive minor change or other) under docs/01-program/COMPATIBILITY.md.",
+  "Design the annotation: optional list of field paths with a class from the approved vocabulary, serialised only when non-empty; update the envelope schema golden.",
+  "List every derived field per tool (places distance, merged division hierarchy, INS stratified series, inferred column types, climate decimal-comma parsing) and populate the annotation in each producing tool.",
+  "Add a conformance test that fails when a field named as derived in the field inventory is absent from the annotation, plus unit tests of the serialisation.",
+  "Document the vocabulary and the rule that the server emits no AI-generated text in docs/01-program."
+ ],
+ "acceptance": [
+  "The envelope schema golden includes the annotation and the golden test passes.",
+  "For place lookups with a point, the annotation lists `distance_km` as calculated; for tabular reads it lists `inferred_type` as inferred; for division and INS series tools every derived field is listed. A named conformance test asserts each.",
+  "A conformance test fails when a field in the committed derived-field inventory is removed from a tool's annotation.",
+  "The vocabulary and compatibility classification are recorded in docs/01-program/COMPATIBILITY.md or the decision record."
+ ],
+ "dependencies_note": "Blocked by the product-definition decision (derived-value boundary rule) and by the quality-signals decision (envelope contents). The tasks hold whichever vocabulary is chosen; only the class names change.",
+ "risks_tradeoffs": "Adds response size and one more field models must read. Naming by convention is cheaper but weaker and is the alternative the owner may prefer; doing nothing leaves labelling to prose. The annotation can drift from the code unless the conformance test is kept in step, which is the purpose of the inventory."
+}

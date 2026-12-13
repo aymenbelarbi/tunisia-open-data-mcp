@@ -1,0 +1,31 @@
+{
+ "key": "I-045",
+ "outcome": "The Product Owner decides which optional MCP features (resources, prompts, completions, tasks) the family offers in v1 and for which servers, marking each planned, deferred or declined with a revisit trigger, and records written criteria for choosing a tool, a resource or a prompt. The decision is recorded in the compatibility document and in #82 is re-scoped accordingly.",
+ "priority_rationale": "P2: the servers work as tools-only, but client-facing documents and tests cannot state what is supported until a boundary is recorded, and any adopted feature widens the versioned and sanitised surface.",
+ "current_state": "Every server declares only the tools capability.\n\n- `crates/tn-mcp-common/src/identity.rs:83-101` builds the capabilities with tools enabled and nothing else; the test `identity::tests::only_the_tools_capability_is_declared` passes.\n- `resources/list`, `resources/templates/list` and `prompts/list` answer method-not-found at every protocol revision on every server (`tests/conformance/tests/client_simulation.rs::an_unadvertised_method_is_not_found`).\n- A grep for resource, prompt, completion, logging, task, sampling, elicitation and roots enablement across crates, servers and tests returned nothing server-side.\n- The flagship prompt exists only as markdown (`examples/prompts/flagship-path.md`).\n- Even static reference information is a tool (`list_portals`, `list_themes`, `list_ins_cubes`); documents are fetched through `fetch` by opaque identifier. No document states when to use a tool, resource or prompt; the engineering handbook gives generic guidance only (`docs/MCP-Server-Engineering-Handbook.md:190-198`).\n- Open epic #82 lists resources, prompts and completions and tasks as unticked work with no recorded scope decision.\n- Assumption: client support for resources and prompts is uneven; not measured here.",
+ "evidence": [
+  "`crates/tn-mcp-common/src/identity.rs:83-101` — tools-only capability declaration",
+  "`tests/conformance/tests/client_simulation.rs::an_unadvertised_method_is_not_found` — unadvertised list methods answer method-not-found at every revision on every server",
+  "`examples/prompts/flagship-path.md` — the only curated prompt, a markdown file",
+  "`docs/MCP-Server-Engineering-Handbook.md:190-198` — external guidance on resource design, not a repository rule",
+  "`grep -rnE 'enable_resources|enable_prompts|enable_completions|enable_tasks' crates servers tests --include=*.rs` — no server-side match",
+  "Open epic #82 — resources, prompts, completions and tasks as unticked items without a scope decision",
+  "MCP specification, server resources <https://modelcontextprotocol.io/specification/2025-11-25/server/resources> — resources are application-controlled context, prompts user-controlled, tools model-controlled"
+ ],
+ "gap_and_impact": "Tools-only is a valid baseline, but nothing authoritative says it is the intended v1 boundary, so documentation cannot list unsupported features and epic #82 cannot be scoped. Clients that favour resources or prompts for discovery get nothing to browse (inference). The impact is unclear planning and client expectations; no defect exists.",
+ "tasks": [
+  "Write the three candidate primitive-choice criteria (tool for parameterised or fallible upstream work, resource for stable citeable documents, prompt for repeated multi-step workflows) as options, and classify each existing list and get tool against them in a table.",
+  "For each optional feature (resources and templates, prompts, completions, tasks) prepare the consequences: added surface to keep stable, sanitisation of portal text in resource content, golden-test updates, and client support.",
+  "Note that any adopted feature needs the pre-release security review rule decided in the related security decision issue.",
+  "The Product Owner marks each feature planned, deferred or declined with a revisit trigger, per server where it differs, or confirms tools-only.",
+  "Record the decision and criteria in the compatibility document, add a protocol-feature support table, and re-scope #82 items to match."
+ ],
+ "acceptance": [
+  "`docs/01-program/COMPATIBILITY.md` lists each optional MCP feature as planned, deferred or declined with a revisit trigger, and the primitive-choice criteria.",
+  "The classification table of existing list and get tools is checked in.",
+  "#82 work items are re-scoped to match the recorded decision.",
+  "If any feature is adopted, a follow-up issue requires a conformance test that lists the declared capability with a non-empty list."
+ ],
+ "dependencies_note": "Blocked by the product definition decision and by the decision on the security rule for new capabilities. Schema and reference-list work that would expose resources waits for this decision.",
+ "risks_tradeoffs": "Assumption: adding capabilities changes server discovery output and the golden tests. Resources carry portal-authored text and must pass the same sanitiser. Staying tools-only is lowest risk but forgoes discoverability; declaring features that clients ignore adds cost without benefit."
+}

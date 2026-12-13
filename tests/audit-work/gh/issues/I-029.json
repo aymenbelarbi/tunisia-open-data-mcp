@@ -1,0 +1,31 @@
+{
+ "key": "I-029",
+ "outcome": "The Technical Lead chooses, and records in a short design record, how relationships between records and entities from independent datasets are represented: as codes carried on existing result fields, or as a persisted link index. The record lists the relations in scope, how each is validated and how each is queried, and names the first relation to implement.",
+ "priority_rationale": "P3: no cross-dataset query exists today and nothing is failing. The choice only becomes pressing once the model strategy and the geography authority are decided, and it affects whether the server stays stateless.",
+ "current_state": "There is no relationship model and no cross-dataset query. Queries are forwarded to each portal; SQL pass-through is refused by a documented rule (`docs/01-program/COMPATIBILITY.md:385-390`, kept out of code by the read-only conformance test), and a search of the workspace for query-engine, record-linkage and fuzzy-matching terms finds nothing.\n\nThe one relationship the code builds is the governorate, delegation and imada hierarchy in `get_administrative_divisions`, assembled in memory from four Interior datasets joined by folded governorate name, with an explicit 'spine' dataset that decides which governorates exist and in what order, and with source disagreements reported rather than resolved (`crates/tn-html-crawl/src/divisions.rs:288-330`). One source misspells Tataouine as 'Tatouine' and the join works around it by name (`crates/tn-html-crawl/src/divisions.rs:296-310`). Tests `the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates` and `a_source_that_joins_to_nothing_is_absent_rather_than_zero` pin this behaviour.\n\nThe deep `search` runs one job per portal and merges the results without linking datasets (`crates/tn-ckan-server/src/server.rs:1155-1175`). Provenance on each answer supports citing a relation but is not a relation.\n\nInference: users cannot ask 'which datasets cover governorate X across all sources' except through per-source tools and name matching; name-keyed joins are brittle, so relations should hang off codes.\nAssumption: whether a persisted store is acceptable is an architecture question covered by the caching and persistence decision, not decided here.",
+ "evidence": [
+  "`crates/tn-html-crawl/src/divisions.rs:288-330` — the only cross-dataset join: four datasets joined by governorate name with a spine dataset.",
+  "`crates/tn-html-crawl/src/divisions.rs::the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates` — disagreement is reported, not resolved.",
+  "`crates/tn-html-crawl/src/divisions.rs::a_source_that_joins_to_nothing_is_absent_rather_than_zero` — a source that joins to no governorate is reported absent.",
+  "`crates/tn-ckan-server/src/server.rs:1155-1175` — deep search builds one job per portal and merges results; no linking.",
+  "`docs/01-program/COMPATIBILITY.md:385-390` — `datastore_search_sql` is never called, as an injection surface.",
+  "Command: `grep -rniE 'record linkage|entity resolution|levenshtein|jaro|strsim|edit distance' --include=*.rs --include=Cargo.toml crates servers` — no matches.",
+  "Existing issue #82 (shared gazetteer item) — the geography reference this decision depends on."
+ ],
+ "gap_and_impact": "There is no representation for relations between datasets and no decision on whether to add fields on results or a persisted index. Until it is chosen, any geographic joining is done by the model on names, which is error-prone, and engineers risk building an ad hoc store. The choice also determines whether the server remains stateless, with consequences for refresh, cost and the read-only scope.",
+ "tasks": [
+  "List the candidate relations and the evidence for each: place code on every geographic row; publisher and original-record link on harvested catalogue copies; the existing hierarchy; any others the owner names. Do not assume which are in scope.",
+  "Write the two options with consequences: (a) fields on existing results, validated by tests against fixtures and queryable through existing filters such as a place-code filter; (b) a persisted link index with its refresh, storage and staleness costs, which adds new state.",
+  "For each relation in scope state how it is validated (fixture tests, drift check) and how it is queried.",
+  "The Technical Lead chooses and records the choice, after the canonical-model strategy and the geography authority are decided, in the decision record on the canonical data model, which its owner updates.",
+  "Name the first relation to implement and open a follow-up engineering issue for it, with tests, whichever option is chosen."
+ ],
+ "acceptance": [
+  "A short design record exists in the repository's decision record location, choosing the approach, listing the relations in scope, and stating how each is validated and queried.",
+  "The record states whether the server stays stateless under the chosen option and references the persistence decision.",
+  "A follow-up engineering issue exists for the first relation, with acceptance naming a test that a geographic result carries the shared code and that a code filter returns consistent rows across fixtures from at least two source families.",
+  "The shared gazetteer item in existing issue #82 is updated to reflect the choice."
+ ],
+ "dependencies_note": "Cannot be decided before the canonical-model strategy and the authoritative geography source are decided; the tasks may be prepared in parallel but the choice waits. The shared gazetteer work in existing issue #82 feeds the code scheme.",
+ "risks_tradeoffs": "Fields on results keep the server stateless and simple but give only the relations that are baked into each result. A persisted index is more powerful but brings new state, refresh costs and the risk of confident wrong links. Building neither leaves joins to the model. Name-keyed joins should be avoided for any new relation. The decision should not be taken before the geography authority is known, or the codes may change."
+}

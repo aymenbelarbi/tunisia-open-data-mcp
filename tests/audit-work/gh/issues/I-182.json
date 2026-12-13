@@ -1,0 +1,29 @@
+{
+ "key": "I-182",
+ "outcome": "The XLS, XLSX and CSV readers share one definition of the column, row and text caps, so the same workbook content yields the same truncation and caveats whatever its extension, and a sheet whose data lies past the column cap is reported as truncated rather than read as empty. A shared hostile-shape fixture set proves the equivalence.",
+ "priority_rationale": "P2: each divergence is a place where the rule 'never present a partial table as complete' can leak, and a sheet read as empty with the next sheet returned is a silent wrong answer. No data is invented, which keeps it below P1.",
+ "current_state": "Two parallel code paths read sheets. The XLS path reads a dense range and keeps `.take(limits.max_columns)` from the range's first column, setting `dropped_columns` when a row is longer (`crates/tn-tabular/src/parse.rs:363-370`). The XLSX path streams sparse cells and drops any cell whose absolute column index is `>= max_columns` counted from column A (`crates/tn-tabular/src/parse.rs:464-469`). So the column cap is absolute in XLSX but relative to the range's first column in XLS and CSV.\n\nThe code review confirmed further differences: text budgets exist only for XLSX; the row budget counts row positions, including blank interior rows, in XLSX but rows kept in XLS and CSV; and a sheet whose data lies only past column 512 reads as empty in XLSX, after which the next sheet is returned (confirmed in the review by a probe on a far-column workbook).\n\nThe six fuzz targets cover CSV, XLS and XLSX separately (`fuzz/fuzz_targets/tabular_csv.rs`, `tabular_xls.rs`, `tabular_xlsx.rs`), but no test compares the readers on equivalent content. Whether XLS stays supported is an open owner question in #68, which relates to this work. The memory use of the XLS reader on hostile files is a separate finding and is not part of this issue.",
+ "evidence": [
+  "`crates/tn-tabular/src/parse.rs:363-370` — XLS reader: `.take(max_columns)` on each range row, relative to the range start.",
+  "`crates/tn-tabular/src/parse.rs:464-469` — XLSX reader: absolute `column >= max_columns` check sets `dropped_columns`.",
+  "`crates/tn-tabular/src/parse.rs:337-383` and `crates/tn-tabular/src/parse.rs:421-553` — the two reader bodies compared in the review.",
+  "`fuzz/fuzz_targets/tabular_xls.rs` and `fuzz/fuzz_targets/tabular_xlsx.rs` — separate fuzz targets, no differential comparison.",
+  "Review record: far-column probe — a sheet with data only past column 512 reads as empty in XLSX and the next sheet is returned [[TD:U06-D03]]."
+ ],
+ "gap_and_impact": "The same data can be truncated differently, or silently skipped, depending on the file extension. A consumer cannot know from the caveat which rule applied, and a user citing the result may be told a sheet is empty or that columns are complete when they are not.",
+ "tasks": [
+  "Write down one definition of the column cap (counted from column A or from the first used column), the row cap (rows kept or row positions) and the text budget, and have the owner confirm it; record it in the tabular documentation.",
+  "Add a shared hostile-shape fixture set: data only past the column cap, blank interior rows, very long cells, wide rows, equivalent in XLS, XLSX and CSV where the format allows.",
+  "Write failing tests first that assert identical rows, `truncated`, `dropped_columns` and caveats across readers for equivalent content.",
+  "Implement the one semantics in all readers, converging on a common sparse intermediate if practical, and raise a caveat instead of reading an all-dropped sheet as empty.",
+  "Add a property or differential test comparing the readers, and extend the fuzz seeds with the new files.",
+  "If the owner removes XLS support under #68, drop the XLS tasks and keep the XLSX and CSV equivalence."
+ ],
+ "acceptance": [
+  "A named differential test passes: for each fixture, XLSX and XLS (and CSV where applicable) return the same cells, the same `truncated` and `dropped_columns` values and the same caveat kinds.",
+  "A workbook whose data lies only beyond the column cap returns a partial-coverage caveat and is not reported as an empty sheet followed by the next sheet; a named test asserts it.",
+  "The cap semantics are stated in the tn-tabular documentation, and a test or doc check ties the stated constants to the code."
+ ],
+ "dependencies_note": "Independent of the other tabular fixes, but it can reuse the shared fixture corpus from the recorded real-portal fixtures issue. The XLS-retention decision in #68 may remove part of the work.",
+ "risks_tradeoffs": "Changing cap semantics alters which cells existing callers receive for some wide or sparse files, so the change should be noted in the changelog. Unifying the readers costs more than patching each, and the effort rating is the highest of the tabular items; patching each path separately is cheaper but keeps the divergence risk."
+}

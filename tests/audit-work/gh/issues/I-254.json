@@ -1,0 +1,30 @@
+{
+ "key": "I-254",
+ "outcome": "Large JSON bodies from portals are deserialised off the async workers, and each XLSX/XLS workbook is decompressed and copied no more than necessary, with unchanged behaviour shown by tests and a before/after peak-memory figure from the performance harness.",
+ "priority_rationale": "P3: both items are low severity and bounded by existing caps. Typical JSON bodies are small, and the workbook copies are limited by the input cap. No incident is attributed to them.",
+ "current_state": "`PortalClient::get_json` (`crates/tn-http/src/client.rs:304-311`) calls `serde_json::from_slice` inline on whatever task awaits it, for bodies up to the 32 MiB response cap, while the parsers for files run through the off-the-workers helper in `crates/tn-mcp-common/src/blocking.rs`. The review found no other caller of that helper in the CKAN client. Inference: a very large JSON page would hold one async worker for a fraction of a second; this was not measured. The largest recorded fixture is 246 KB, so the exposure needs a portal to return a very large page.\n\nFor workbooks, `check_archive_safety` (`crates/tn-tabular/src/parse.rs:96-108`) inflates an XLSX and calamine inflates it again; the code acknowledges this and calls the cost worth paying. The input is copied with `data.to_vec()` (`crates/tn-tabular/src/parse.rs:261`) and column type inference clones every cell (`crates/tn-tabular/src/parse.rs:845-846`). The audit noted the cost is bounded by the caps but did not measure the memory multiple ([[TD:U06-D07]]).",
+ "evidence": [
+  "`crates/tn-http/src/client.rs:304-311` \u2014 `get_json` deserialises inline with `serde_json::from_slice(&body)`.",
+  "`crates/tn-http/src/client.rs:32` \u2014 the body cap is 32 MiB.",
+  "`crates/tn-tabular/src/parse.rs:96-108` \u2014 documentation of the intentional double decompression of XLSX.",
+  "`crates/tn-tabular/src/parse.rs:261` \u2014 `Cursor::new(data.to_vec())` copies the input.",
+  "`crates/tn-tabular/src/parse.rs:843-847` \u2014 type inference clones cells of each column.",
+  "Code-review finding [[CR:X2-F07]] and debt item [[TD:U06-D07]]."
+ ],
+ "gap_and_impact": "A large JSON page can briefly stall an async worker, delaying other sessions; and a workbook near the input cap costs several times its size in transient memory and CPU, which uses up the scarce parse slots and 30 s deadline faster than needed. Both are bounded; the real size of the effect is unmeasured, so the first step is to measure.",
+ "tasks": [
+  "Using the offline performance harness, measure parse time and peak memory for a JSON body near the size cap and for the largest accepted workbook, before any change; record the figures.",
+  "Write tests that pin current behaviour: `get_json` returns the same value and the same `MalformedJson` error (host and content type preserved) for small, large and malformed bodies; workbook parsing returns the same table for existing fixtures.",
+  "Route `get_json` deserialisation through the off-worker helper above a size threshold; choose the threshold from the measurement (not guessed), keep small bodies inline, and make sure the helper's slot and deadline rules suit this use or use a separate blocking path so JSON work does not consume the two file-parse slots.",
+  "Remove the extra copy of the input in the workbook path (borrow instead of `to_vec`) and infer column types by borrowing cells; evaluate whether the archive check and calamine can share one decompression, and record the result if they cannot.",
+  "Re-run the measurement and record the before and after figures in the repository."
+ ],
+ "acceptance": [
+  "Tests listed above pass unchanged for existing fixtures, including the malformed-JSON error content.",
+  "A test shows a JSON body above the threshold is parsed off the async worker (for example, the runtime stays responsive to a concurrent timer while it is parsed).",
+  "A recorded before/after peak-memory and parse-time figure for the largest accepted workbook exists in the repository, produced by the harness.",
+  "`crates/tn-tabular/src/parse.rs` no longer calls `data.to_vec()` on the input buffer for the workbook path, or the document states why it must."
+ ],
+ "dependencies_note": "Uses the offline performance harness for measurement; implement the change only after the baseline is recorded. Parser process isolation (#70) is decided separately and does not block this.",
+ "risks_tradeoffs": "Moving JSON parsing off the worker adds a thread hop for each large body and must not let JSON work starve file parses of slots. Removing copies must not weaken the archive safety check, which the code argues is worth the double decompression; if sharing one pass is not possible, keep the check. Doing nothing leaves a low, bounded cost; the measurement may show it is not worth fixing, in which case close the issue with the figures."
+}

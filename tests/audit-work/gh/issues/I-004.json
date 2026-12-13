@@ -1,0 +1,23 @@
+{
+ "outcome": "Every data-bearing result states where and when its data came from, its true cache age, the quality signals the project commits to and, once Legal Counsel has reviewed them, the reuse terms of the source. A caller can cite the source, judge freshness and see what conditions apply before reusing a figure.",
+ "priority_rationale": "P1: results currently relay public-sector data with a producer and retrieval time but without a recorded licence per source, and the reuse terms of several publishers are missing or ambiguous in the audit records. A wrong stamp on a cached answer (the call time instead of the original retrieval time) is a correctness issue, and reuse terms are a legal-review dependency with an owner outside engineering.",
+ "current_state": "Observed: results carry a `source` block with a portal and `retrieved_at` (`crates/tn-mcp-common/src/envelope.rs:274-283`). The doc comment at `crates/tn-mcp-common/src/envelope.rs:370-385` records that some call sites stamped the current time on cached data. Search hits carry portal, retrieval time and caveats (`crates/tn-mcp-common/src/discovery.rs:100-132`).\n\nObserved: the outbound allowlist holds API hosts plus a list of resource-download hosts (`crates/tn-http/src/allowlist.rs:76-90`), including municipal and third-party sites. No file in the audited tree was identified as a register of reuse terms per host; the children include the creation of one.\n\nObserved: the README licence section is cited by a child as naming a single licence label for all sources.\n\nInference: the date vocabulary conflates the source's declared period, the source's own update time and the retrieval time, because the envelope has one `retrieved_at` and per-tool ad hoc period text.\n\nAssumption: licence terms differ per publisher and per resource host; this has not been verified here, and legal conclusions are not drawn. Legal review is a task for Legal Counsel.\n\nThe epic coordinates four decision children (quality signals, date vocabulary, legal review, source combination and paid capability rule) and engineering and documentation children that depend on them.",
+ "evidence": [
+  "`crates/tn-mcp-common/src/envelope.rs:274-283` — the provenance record with `retrieved_at`.",
+  "`crates/tn-mcp-common/src/envelope.rs:370-385` — comment describing call-time stamping of cached data.",
+  "`crates/tn-mcp-common/src/discovery.rs:100-132` — search-hit provenance and caveats.",
+  "`crates/tn-http/src/allowlist.rs:76-90` — resource-download hosts, each of which has publisher-specific terms to be reviewed.",
+  "`README.md` — licence section referred to by the documentation child."
+ ],
+ "gap_and_impact": "Users cannot see the licence, the producer's last update or whether a result came from cache without reading documentation, and a downstream user may reuse data without knowing the conditions. The risk is to users and to the project's standing as a faithful relay; any legal consequence is for Legal Counsel to assess.",
+ "tasks": [],
+ "acceptance": [
+  "The date vocabulary and quality-signal decisions are recorded, and a documented result envelope names source period, source update time and retrieval time separately.",
+  "A reuse-conditions register exists that covers every served source and every allowlisted resource host, reviewed by Legal Counsel, and a test fails when an allowlisted host has no register entry.",
+  "A test shows a cache hit reporting the original retrieval time or a cache-age caveat.",
+  "All child issues of this epic are closed."
+ ],
+ "dependencies_note": "The legal review child gates the content of the register and the README licence text; the date vocabulary decision gates the engineering children that add period and update fields. Both decisions precede their engineering children.",
+ "risks_tradeoffs": "More metadata lengthens results and uses the caller's context budget; the response-size decision interacts. No legal conclusion is drawn in this issue. Not doing this leaves attribution and freshness to the reader's guess.",
+ "key": "I-004"
+}

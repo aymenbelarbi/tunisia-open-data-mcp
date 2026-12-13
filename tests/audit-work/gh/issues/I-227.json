@@ -1,0 +1,26 @@
+{
+ "outcome": "The shared crate's own tests cover the dispatch arms that decide whether a model can read an answer: the heartbeat, the deadline, panic handling and cancellation. A change to that loop fails `cargo test -p tn-mcp-common` and not only the conformance suite.",
+ "priority_rationale": "P3: the behaviour is already covered in the conformance crate, so this is a locality gap, not a missing guard.",
+ "current_state": "`crates/tn-mcp-common/src/instrument.rs` contains `dispatch`, `dispatch_within` and `dispatch_paced` (lines 126, 146 and 188). `dispatch_paced` races the tool call against a deadline, a progress heartbeat and the client's cancellation token in a `tokio::select!` at about line 250, and turns a cancelled or overdue call into a tool error rather than a protocol error. The module has a `tests` module (from line 810) whose tests cover helper functions. The review found no in-crate test of the select loop; the references to `dispatch_paced` and `dispatch_within` outside the file are the library root and `tests/conformance/tests/instrumentation.rs`.\n\nAssumption: the conformance test file drives these paths through a full server; its timing assertions are the subject of a separate investigation of flake risk. This is the finding [[CR:U09-F10]].",
+ "evidence": [
+  "`crates/tn-mcp-common/src/instrument.rs:126-325` — dispatch entry points and the select loop",
+  "`crates/tn-mcp-common/src/instrument.rs:810` — start of the in-crate tests module (helpers only)",
+  "`tests/conformance/tests/instrumentation.rs:355-364` — deadline behaviour tested only in the conformance crate",
+  "Command: grep for dispatch_paced and dispatch_within finds them only in instrument.rs, lib.rs and the conformance instrumentation test"
+ ],
+ "gap_and_impact": "A refactor of the loop that drops the cancellation arm passes every `tn-mcp-common` test and fails only when the separate conformance crate is run. Contributors working in the shared crate get late feedback on the code that decides whether an answer reaches the model.",
+ "tasks": [
+  "Design a minimal in-crate harness: an in-memory tool router and a duplex transport, or a direct call with a constructed request context if the SDK allows it; record the choice in the test module comment.",
+  "Add tests for a call that completes, a call that outlasts its deadline, a heartbeat that stops when the call ends, a panicking tool, and a cancelled token.",
+  "Run the tests on a paused clock if issue 'Tests use a paused clock and no host-specific shims' lands first; otherwise use generous margins and note it.",
+  "If an in-crate harness proves impractical, document the dependency on the conformance suite in the crate README and record why."
+ ],
+ "acceptance": [
+  "`cargo test -p tn-mcp-common --locked` contains named tests for deadline, heartbeat, panic and cancellation arms and passes.",
+  "Temporarily removing the cancellation arm makes one of those tests fail (shown once in the pull request).",
+  "The conformance instrumentation tests still pass unchanged."
+ ],
+ "dependencies_note": "Easier once the paused-clock work in 'Tests use a paused clock and no host-specific shims so results do not depend on timing or platform' is done, but not blocked by it.",
+ "risks_tradeoffs": "Duplicating conformance coverage costs maintenance; keep the in-crate tests small and focused on the arms. Building a transport inside the crate may add dev-dependencies. Not doing this leaves a slow feedback loop for changes to the dispatch path.",
+ "key": "I-227"
+}

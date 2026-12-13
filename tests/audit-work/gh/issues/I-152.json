@@ -1,0 +1,33 @@
+{
+ "key": "I-152",
+ "outcome": "A committed, reproducible measurement of CPU time and peak memory for the most expensive legal call of each tool, at the edge limits, plus a recorded cost budget per tool and a test that fails when a budget is exceeded. The budgets are set by the owner from the measured numbers, consistent with the per-call deadline decision.",
+ "priority_rationale": "P2: the repository bounds inputs by caps but no measurement shows what a within-limit worst case costs, and the audit rates resource exhaustion by portal files as a high risk. No incident is attributed to this.",
+ "current_state": "The server runs no database; its heavy work is parsing downloaded files and forwarding CKAN queries. Controls observed: a 32 MiB portal body cap (`crates/tn-http/src/client.rs:32`); parser ingestion limits and a PDF cost model before parsing, described in `docs/01-program/SECURITY-MODEL.md:30`; two parse slots with a 30 s wait and a 30 s run limit (`crates/tn-mcp-common/src/blocking.rs:38-54`); a 600 s tool deadline (`crates/tn-mcp-common/src/instrument.rs:139`); a response ceiling enforced at dispatch (test `tests/conformance/tests/instrumentation.rs::a_result_over_the_response_budget_is_refused_at_dispatch`); and oversized input refused before parsing (`crates/tn-tabular/tests/ingest.rs::oversized_input_is_refused_before_parsing`).\n\nThe security model itself states that CPU time is only partly bounded, and a test shows an abandoned parse keeps its slot until it ends (`crates/tn-mcp-common/src/blocking.rs::an_abandoned_parse_keeps_its_slot_until_it_stops`). A search for benchmark, criterion or load-test material in crates, servers, conformance tests, fuzz and workflows found no measurement of this system. Inference: with two slots, two slow files can occupy both and other parses wait up to 30 s, then are refused.\n\nParser isolation in a separate process is a separate open owner decision (#70, and item 13 of #68); the per-call response budget is item 15 of #68.",
+ "evidence": [
+  "`crates/tn-http/src/client.rs:32` \u2014 `DEFAULT_MAX_RESPONSE_BYTES` is 32 MiB.",
+  "`docs/01-program/SECURITY-MODEL.md:30` \u2014 file-parser abuse row: caps, PDF cost model, parse slots, and the stated residual that CPU time is only partly bounded.",
+  "`crates/tn-mcp-common/src/blocking.rs:38-54` \u2014 `PARSE_SLOTS = 2` and `PARSE_DEADLINE = 30 s`; the comment cites a 3.49 s worst parse measured once on a hostile PDF.",
+  "`crates/tn-mcp-common/src/instrument.rs:139` \u2014 600 s tool deadline.",
+  "`tests/conformance/tests/instrumentation.rs::a_result_over_the_response_budget_is_refused_at_dispatch` \u2014 oversize results are refused.",
+  "`crates/tn-mcp-common/src/blocking.rs::an_abandoned_parse_keeps_its_slot_until_it_stops` \u2014 an abandoned parse holds its slot.",
+  "Search for `benchmark|criterion|load test` over crates, servers, conformance tests, fuzz and workflows found no latency or cost measurement of this system.",
+  "Code-review findings [[CR:X2-F03]] and [[CR:U06-F02]] and risks on unmeasured worst-case cost."
+ ],
+ "gap_and_impact": "The byte budget bounds what is held at once, not repeated CPU work, and no figure exists for what a legal worst-case call costs per tool. Safety claims therefore rest on caps rather than measured budgets, and a regression that makes a within-limit input much more expensive would not be noticed. In public remote mode, repeated heavy calls could degrade every caller. The impact is bounded: parse limits and the deadline exist, and the audit has not measured the real size of the gap.",
+ "tasks": [
+  "Using the offline performance harness (planned separately, which provides the fake portal and fixtures), identify for each tool the heaviest legal call at the edge limits: largest accepted file per format, widest fan-out, longest legal query arguments.",
+  "Add a reproducible measurement (committed script or benchmark target) that records CPU time and peak resident memory for each of those calls, run without any live portal.",
+  "Record the measured numbers and the method in a document in the repository, with the build profile and fixture versions used.",
+  "The Technical Lead and Security Owner set a budget per tool from the numbers and the per-call deadline decision; record it next to the measurements. Do not invent budgets before measuring.",
+  "Add a test that runs the heaviest-call set and fails when a recorded budget is exceeded; document where it runs and whether it is part of the default test run or an opt-in job.",
+  "For any input that exceeds its budget, add a regression or fuzz case and open a separate bug issue; do not widen scope into parser isolation."
+ ],
+ "acceptance": [
+  "A committed command or benchmark target reproduces the CPU-time and peak-memory measurement for the heaviest legal call of every tool without network access, and its usage is documented.",
+  "A document in the repository lists, per tool, the measured worst-case CPU time and peak memory and the budget set by the owner.",
+  "A named test fails when a measured value exceeds its recorded budget, demonstrated once by lowering a budget temporarily.",
+  "The document states how the budgets relate to the decided per-call deadline."
+ ],
+ "dependencies_note": "Blocked by the decision on the per-call deadline and retry/fan-out budgets and by the offline performance harness. Parser isolation (#70) is decided elsewhere; the tasks hold whichever way it goes, though budgets may need re-measuring if isolation is adopted.",
+ "risks_tradeoffs": "CPU and memory numbers depend on the machine and build profile, so a hard test threshold can be flaky; the budget should carry margin chosen by the owner after repeated runs, or use a relative regression check. Measuring on fixtures may miss real portal files that behave worse. Not doing this keeps safety claims unmeasured; doing it adds a maintained benchmark job."
+}

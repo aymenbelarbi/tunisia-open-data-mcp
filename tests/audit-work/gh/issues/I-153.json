@@ -1,0 +1,29 @@
+{
+ "key": "I-153",
+ "outcome": "The sbom job in `release.yml` checks out the same resolved ref as the verify, build, publish and image jobs, so the attested SBOM always describes the source the archives were built from. A conformance test fails if any checkout in `release.yml` lacks the resolved ref.",
+ "priority_rationale": "P1: it affects the integrity of the supply-chain attestation of the first release, and the fix is a one-line change that must land before the release is rehearsed. The audit rated the underlying release-process risk Medium, the finding itself high.",
+ "current_state": "`release.yml` resolves the version and the git ref in its first job and exposes it as an output. The verify job (`release.yml:54-70`) and the build, publish and image jobs check out `needs.verify.outputs.ref` (`release.yml:170`, `:271`, `:375`). On a publishing dispatch (`workflow_dispatch` with `publish` true) the ref is the tag `v<version>`; on a dry run it is empty, which makes `actions/checkout` use the default branch.\n\nThe sbom job (`release.yml:214-221`) runs `actions/checkout@v5` with only `persist-credentials: false` and no `ref:`. Observed by reading and by `grep -n 'ref:' release.yml`: refs appear only at lines 54, 70, 170, 271 and 375.\n\nInference: on the recovery path (dispatch with `publish=true` after the default branch has moved on) the SBOM is generated from the branch head while the archives come from the tag, and the attestation step then binds that SBOM to the archives. Assumption: the sbom job's output is the document attested at `release.yml:294-310`; this was read, not run, because the release workflow has never executed. No test currently reads `release.yml` checkouts; `ci_builds_from_the_lockfile` reads only `ci.yml`. The prior audit listed this as CI-08 / SEC-12 and it is still present. See [[CR:U12-F04]].",
+ "evidence": [
+  "`.github/workflows/release.yml:214-221` \u2014 the sbom job's checkout has `persist-credentials: false` and no `ref:`.",
+  "`.github/workflows/release.yml:166-170` \u2014 the build job checkout passes `ref: ${{ needs.verify.outputs.ref }}`; the same at `:268-271` and `:372-375`.",
+  "`grep -n 'ref:' .github/workflows/release.yml` \u2014 returns lines 54, 70, 170, 271 and 375 only, none inside the sbom job.",
+  "`.github/workflows/release.yml:97-107` \u2014 an empty ref on a dry run means the default branch, which is the intended dry-run behaviour.",
+  "`tests/conformance/tests/workflow_hygiene.rs::ci_builds_from_the_lockfile` \u2014 a workflow test that reads `ci.yml` only; no test covers release checkouts."
+ ],
+ "gap_and_impact": "Missing: the resolved ref on one checkout and any test that would notice. Impact: a release published through the dispatch path after the default branch moved would carry a signed statement that its component list is the tag's, when it is the branch head's. A consumer scanning that SBOM for vulnerable components would read a false list. The normal tag-push path is unaffected because the default-branch head and the tag usually coincide at that moment; the harm is limited to the recovery path and to attestation trust.",
+ "tasks": [
+  "Reproduce first: add a conformance test that parses `release.yml` and fails when any `actions/checkout` step in a job other than the ref-resolving job lacks `ref: ${{ needs.verify.outputs.ref }}`; confirm it fails on the sbom job.",
+  "Add `ref: ${{ needs.verify.outputs.ref }}` to the sbom job's checkout.",
+  "Make the test also name the job in its failure message so a future checkout without a ref is easy to find.",
+  "Note in the release runbook that every job builds or describes the same resolved ref, if the runbook does not already say so.",
+  "During the first release rehearsal, compare the SBOM's component list with the tag's `Cargo.lock` and record the result in the rehearsal notes."
+ ],
+ "acceptance": [
+  "`release.yml` sbom job checkout contains `ref: ${{ needs.verify.outputs.ref }}`.",
+  "A named conformance test fails against the current `release.yml` and passes after the fix.",
+  "The test fails when a checkout without a ref is added to any release job other than the resolution job.",
+  "The release rehearsal record states that the SBOM component list matches the tag's lockfile."
+ ],
+ "dependencies_note": "The test belongs with the workflow tests tracked in the issue on workflow tests guarding locked builds and release checkout refs; the fix itself has no prerequisite. Real execution of the workflow depends on hosted CI being available.",
+ "risks_tradeoffs": "Very low risk for the change. On a dry run the ref is empty and the checkout still uses the default branch, so dry-run behaviour is unchanged. Not doing it leaves a latent attestation error that surfaces only on the recovery path, where it is hardest to notice. Assumption: the workflow structure stays as read; if the resolution job is restructured the test must be updated."
+}

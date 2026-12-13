@@ -1,0 +1,33 @@
+{
+ "key": "I-071",
+ "outcome": "Row-returning results from file-backed and CKAN-backed tools state the period covered, the declared update frequency and the portal's own update indicator (Last-Modified, ETag, `metadata_modified` or an explicit null with the reason), using the date vocabulary decided in the related decision issue; a caveat flags a dataset whose own last update is overdue against its declared cadence, with the tolerance set by the data steward. Fixture tests cover each source family.",
+ "priority_rationale": "P2: a caller using rows cannot today tell what period the rows cover, how often the source says it updates, or when the source last changed, and a cached answer inside its freshness window looks freshly fetched. This affects how a model dates its answers, but the fix depends on a decision about vocabulary, so it is not P1.",
+ "current_state": "Every structured result has `retrieved_at` in its `source` block (`crates/tn-mcp-common/src/envelope.rs:264-277`). A stale cache value served after a failed refresh is back-dated and given a caveat, but a hit inside the freshness window maps to no age (`crates/tn-cache/src/entry.rs:40-56`) and is built as a fresh fetch, so `retrieved_at` is the call time (`envelope.rs:385-406`; test `a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer`). The windows are 24 hours for parsed files and the INS catalogue and 12 hours for crawl indexes (`crates/tn-cache/src/policy.rs:141-198`). The cache-age correction is a separate confirmed finding ([[CR:X3-F01]]).\n\nCKAN search results carry `temporal_frequency` and `last_modified`, metadata output carries start, end and frequency as portal strings (`crates/tn-ckan-server/src/catalog.rs:196-209`, `server.rs:1666-1676`), but row-returning tools echo neither period nor cadence. The client documents `metadata_modified` as a metadata edit date, not a freshness signal (`crates/tn-ckan-client/src/models.rs:123-132`). A search of the Rust sources for overdue, expected-update or cadence logic found nothing, and no ETag, Last-Modified, checksum or revision is captured anywhere in non-test code. The interior source offers free-text coverage and the environment source states nothing.\n\nAssumption: the portals expose usable update indicators in HTTP headers or metadata for at least some resources; this was not tested live.",
+ "evidence": [
+  "`crates/tn-mcp-common/src/envelope.rs:264-277` and `:385-406` — provenance fields and the handling of cache hits.",
+  "`crates/tn-cache/src/entry.rs:40-56` — a fresh hit has no age.",
+  "`crates/tn-cache/src/policy.rs:141-198` — freshness windows per kind of value.",
+  "`crates/tn-ckan-server/src/catalog.rs:196-209` and `crates/tn-ckan-server/src/server.rs:1666-1676` — frequency, start and end exist on search and metadata output only.",
+  "`crates/tn-ckan-client/src/models.rs:123-132` — metadata_modified is documented as not a freshness signal.",
+  "`grep -rniE 'overdue|expected_update|next_update|update_due|cadence' --include=*.rs crates servers` — no output (audit run).",
+  "`grep -rniE 'source_version|etag|content_hash|if-none-match' --include=*.rs crates servers` — no lines (audit run).",
+  "#68 — owner-decision item 27 covers dates on the product's own recorded figures only, not source dates.",
+  "[[CR:X3-F01]] — confirmed finding on fresh cache hits."
+ ],
+ "gap_and_impact": "Users of row tools cannot tell what period a table covers or whether a source that promises monthly updates has gone quiet, and a cached answer can look up to a day old as fresh. Models cite the figures with a date the server cannot support. The work makes results usable for time-sensitive questions, but it needs a fixed vocabulary first and relies on what each portal actually states.",
+ "tasks": [
+  "Wait for the date vocabulary decision (see dependencies); then write a short design note listing, per source family, which of period, declared frequency and source update indicator the portal supplies and where.",
+  "Report real cache age on fresh cache hits (the original fetch time or an age field), following the vocabulary, and add the matching conformance test that fetches twice through a cache.",
+  "Add period, update frequency and a source update indicator to the output of row-returning file-backed and CKAN-backed tools, with an explicit 'not stated' marker and reason where nothing is available; capture Last-Modified or ETag headers where the HTTP client already sees them.",
+  "Implement the overdue-cadence caveat with a tolerance supplied as a setting by the data steward; map frequency strings the portals use to intervals and treat unknown strings as 'not evaluated'.",
+  "Add fixture tests per source family, update the tool output schemas, the compatibility document and the server specifications."
+ ],
+ "acceptance": [
+  "A conformance test shows a second call served from the cache reports the original fetch time or an age, not the call time.",
+  "Fixture tests show each row-returning tool family returns period, update frequency and update indicator, or an explicit not-stated marker with a reason.",
+  "A unit test shows the overdue caveat appears when the source's own last update plus the configured tolerance is exceeded and does not appear when the cadence is unknown.",
+  "The compatibility document describes each new field and states that they are additive."
+ ],
+ "dependencies_note": "Blocked by the decision on a date vocabulary that separates source period, source update time and retrieval time; the tasks above hold under whichever vocabulary is chosen but field names and caveat wording follow it. The overdue rule also needs the data steward's tolerance setting and a definition of a source's own last update.",
+ "risks_tradeoffs": "More fields lengthen every row result. Portal metadata may be missing or wrong, so the output must say 'not stated' rather than infer. The overdue rule may produce false alarms where cadence strings are loose; it should be off for sources whose cadence cannot be read. Capturing HTTP headers touches the shared client and every family. Not doing this keeps the overstated currency of cached answers and leaves period and cadence invisible."
+}

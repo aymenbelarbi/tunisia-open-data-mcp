@@ -1,0 +1,31 @@
+{
+ "key": "I-167",
+ "outcome": "Three CKAN tool results state the true cause of a failure: a search job that only waited in this process's own rate limiter is not counted as a silent portal, `get_resource_schema` distinguishes a failed DataStore call from a resource that has no schema, and a portal refused by the plaintext setting is reported as refused rather than as awaiting a re-check. Each case has an offline test.",
+ "priority_rationale": "P1: the first two defects turn load or a transient DataStore failure into a wrong statement about the portal or the resource, and the first can take a healthy portal out of service for every session for several minutes. The third is lower severity (doc drift) but belongs to the same truthfulness theme.",
+ "current_state": "Three behaviours, each read in code and, for the first two, reproduced offline by the reviewer with a fake portal.\n\n1. Deep `search` gives each portal job a 20 s budget (`crates/tn-ckan-server/src/server.rs:1475-1477`) and reports jobs still running at the budget to the registry's `went_unanswered` (`server.rs:1167-1175`, `crates/tn-ckan-server/src/registry.rs:812-827`), which counts them as silence from the portal. The budget also covers time spent in the process-wide per-host rate limiter. Reproduction: 200 concurrent searches against a fake portal that answered every request it received gave 110 hit lists and 90 empty successes, and the portal was then marked unavailable ('stopped answering') for the re-check interval.\n2. `get_resource_schema` replaces any DataStore error with an empty field list (`server.rs:1013-1018`) and then adds the caveat 'this resource exposes no column schema' (`server.rs:1040-1047`) while still saying the resource is queryable.\n3. A portal refused by the plaintext setting is mapped to the same 'unavailable' reachability as a down portal (`server.rs:122-127`), whose documentation says it is re-checked every five minutes (`server.rs:55-59`), although a refused portal is never checked.\n\nInference: the severity of item 1 depends on concurrency; the reviewer judged the realistic trigger narrower than the test. See [[CR:U01-F03]], [[CR:U01-F04]] and [[CR:U01-F06]].",
+ "evidence": [
+  "`crates/tn-ckan-server/src/server.rs:1161-1175` and `:1475-1477` \u2014 search jobs under a 20 s budget; misses reported as unanswered.",
+  "`crates/tn-ckan-server/src/registry.rs:812-827` \u2014 `went_unanswered` counts a job as portal silence.",
+  "Reviewer reproduction with a loopback fake portal \u2014 200 concurrent searches: 110 hit lists, 90 empty successes, portal then marked 'stopped answering' and the next call refused as unavailable.",
+  "`crates/tn-ckan-server/src/server.rs:1013-1019` and `:1040-1047` \u2014 DataStore error becomes an empty field list and the 'exposes no column schema' caveat.",
+  "Reviewer reproduction with a fake DataStore answering 500 \u2014 returned a success with no fields, `has_schema` false and the caveat; the control run returned the fields.",
+  "`crates/tn-ckan-server/src/server.rs:55-62` and `:122-127` \u2014 refused maps to unavailable; documentation says re-check and 'absent while the first check is running'."
+ ],
+ "gap_and_impact": "Missing: separation of time spent waiting locally from time the portal was silent; separation of 'DataStore failed' from 'no schema'; a refused state. Impact: a healthy portal can be blocked for every session for a few minutes under burst load and a user told it is down; a model told that a table has no schema may abandon a queryable resource; dashboards polling `/readyz` or `list_portals` can wait for a refused portal that will never be checked.",
+ "tasks": [
+  "Wait for or contribute to the decision on the completeness vocabulary, failure semantics and error kinds; use the approved error kinds and caveat names.",
+  "Reproduce each case first with an offline test: (1) many concurrent searches with a fake portal that answers every request, asserting the portal stays available; (2) a fake DataStore that fails, asserting the result does not claim the resource has no schema; (3) a refused portal, asserting its reachability and field documentation say so.",
+  "Search: count a job as unanswered only when its request was on the wire for the budget (for example by starting the budget after the rate-limiter permit, or by having the HTTP client report when a request is sent); a job never sent should produce a retryable rate-limited or unavailable outcome, not an empty success. Record the chosen mechanism.",
+  "Resource schema: on a DataStore error either return a retryable tool error or keep the answer with a distinct caveat naming the DataStore failure; never use the 'exposes no column schema' sentence for it.",
+  "Refused portals: add a refused state (or amend both field descriptions and the readiness output) and make the start-up message count refused portals separately.",
+  "Update schema golden files and the tool descriptions."
+ ],
+ "acceptance": [
+  "A named offline test shows that a burst of concurrent searches against an always-answering fake portal leaves the portal available.",
+  "A named offline test shows `get_resource_schema` with a failing DataStore returns a retryable error or a caveat that names the DataStore failure and not the no-schema sentence.",
+  "A named offline test shows a plaintext-refused portal reported as refused (or with corrected field documentation) and not as awaiting a re-check.",
+  "The schema golden test passes and no test contacts a live portal."
+ ],
+ "dependencies_note": "Blocked by the decision on completeness vocabulary, failure semantics and error kinds. Naming failed portals in deep-search results is tracked in the separate generic-search issue; this issue covers only the causes listed.",
+ "risks_tradeoffs": "Starting the budget after the limiter permit lengthens worst-case search time under load; the owner may prefer a cap on queued jobs. A new refused state is an additive schema change that clients with closed enums may reject. Not doing this leaves a way for ordinary burst traffic to disable a portal for all sessions. Assumption: the registry's silence counting is otherwise correct for genuinely silent portals."
+}

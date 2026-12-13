@@ -1,0 +1,21 @@
+{
+ "outcome": "No tool hides a failed portal, an absent indicator, a truncated list or a missing next page. One vocabulary for completeness, failure and continuation applies to every server family, and paging signals behave the same way across tools. A caller can tell 'nothing found' from 'could not look' from 'more exists'.",
+ "priority_rationale": "P1: a wrong or silently partial answer is the worst outcome for a data product, and the audit found several tools where a failure or a truncation is visible only in logs or not at all. Several children are themselves P1 bugs.",
+ "current_state": "Observed: shared result types live in `crates/tn-mcp-common/src/envelope.rs` (source, retrieved_at, caveats). A doc comment at `crates/tn-mcp-common/src/envelope.rs:370-385` describes an earlier defect in which five of seven call sites dropped the cache freshness, so the caveat was missing and the fetch time was stamped with the call time.\n\nObserved: the shared discovery module at `crates/tn-mcp-common/src/discovery.rs:100-132` carries portal, retrieval time and caveats for search hits. Each server family builds its own paging and truncation text, so the rules are held by convention rather than by one helper.\n\nObserved from audit records: the children of this epic list concrete cases: generic search that does not name a failed or timed-out portal, a multi-indicator INS answer that does not name an indicator with no series, inconsistent handling of an offset past the end, validation drops counted only in logs, climate windows older than the latest rows, and an interior generic search that does not match Arabic titles.\n\nInference: the cases share one cause, which is the absence of a written completeness vocabulary and failure-semantics policy; the decision issues for these are children of this epic.\n\nAssumption: the response contract tolerates added fields under `metadata`, as the discovery module comment states it does; the decision child confirms this.",
+ "evidence": [
+  "`crates/tn-mcp-common/src/envelope.rs:370-385` — doc comment describing five of seven call sites dropping freshness and stamping the call time.",
+  "`crates/tn-mcp-common/src/discovery.rs:100-132` — search-hit carrier with portal, `retrieved_at` and caveats.",
+  "`docs/01-program/COMPATIBILITY.md` — the compatibility policy that holds the response contract (the failure-semantics policy child extends it).",
+  "Child issues of this epic — each cites its own test or code location."
+ ],
+ "gap_and_impact": "Callers (AI clients and the people behind them) receive answers that look complete when they are not. For a statistics and open-data product that is a correctness failure, not a cosmetic one: an analyst can publish a figure based on a partial answer. The impact grows with the number of server families because each repeats the pattern.",
+ "tasks": [],
+ "acceptance": [
+  "The completeness and failure-semantics decision is recorded and documented in the compatibility document, and every child bug is closed with a regression test.",
+  "A test or documented table shows each server family using the same completeness fields and the same paging signals.",
+  "All child issues of this epic are closed."
+ ],
+ "dependencies_note": "The decision child on the completeness vocabulary, failure semantics, continuation model and error kinds should be taken before the engineering children that add fields, so that the fields are named once. The bug children that only correct a false statement can proceed in parallel.",
+ "risks_tradeoffs": "New fields change the tool output contract; the compatibility policy governs how. Adding caveats lengthens results and interacts with the response-size budget decision. Not doing this leaves silent partial answers in production use.",
+ "key": "I-003"
+}

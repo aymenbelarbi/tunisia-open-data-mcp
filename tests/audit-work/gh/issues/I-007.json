@@ -1,0 +1,20 @@
+{
+ "outcome": "Tunisian reference data and shared semantics are decided and then delivered as one coherent theme: a recorded model strategy, a versioned administrative-geography reference, one shared number, date, unit and missing-value treatment, and Arabic and French matching that never merges distinct places or entities. The epic is done when its child decisions are recorded by their owners and its engineering, validation and documentation children are closed.",
+ "priority_rationale": "P2: results from different sources currently use different conventions, and a fold function already diverged across three crates. No data is lost, and there is no observed user harm, so this is not P1.",
+ "current_state": "Each source keeps values verbatim by documented per-case choice (see `docs/04-ops-reference/KNOWN-LIMITATIONS.md` for climate units and `docs/01-program/COMPATIBILITY.md:528-536` for the Interior ministry datasets). Accent folding was written three times in three crates and the copies produced different results for the same input; a conformance test now guards one implementation (`tests/conformance/tests/one_implementation.rs:1-20`). Every structured result uses one envelope (`crates/tn-mcp-common/src/envelope.rs:300-318`). Inference: because there is no shared administrative-geography reference, place filters are matched on names, so distinct places with similar names are at risk of being merged; the child issues establish whether that happens. Assumption: no authoritative machine-readable gazetteer has yet been chosen; the decision issue for the geography source settles this. The child issues contain the detail; this epic only tracks the theme.",
+ "evidence": [
+  "`crates/tn-mcp-common/src/envelope.rs:300-318` — every structured result is a `ResultEnvelope` with `data`, `source`, `caveats` and `warnings`; nothing marks a field as source, normalised or calculated.",
+  "`tests/conformance/tests/one_implementation.rs:1-20` — documents that accent folding was implemented three times and diverged (`Òasis` folded differently on different portals).",
+  "`docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-126` — verbatim climate units kept by documented choice."
+ ],
+ "gap_and_impact": "There is no recorded model strategy, no versioned geography reference and no single number and date handling path across tabular, climate, INS and place code. Users asking cross-source or Arabic and French place questions can receive inconsistent matches. The impact is correctness and trust in answers, not availability.",
+ "tasks": [],
+ "acceptance": [
+  "Every child issue of this epic is closed or explicitly withdrawn with a recorded reason.",
+  "The decision records for canonical model, terminology and geography source are accepted by their owners in the repository's decision-record location.",
+  "A Tunisian geography reference exists with a recorded version, and a test shows a place filter returning typed matched, ambiguous or none results."
+ ],
+ "dependencies_note": "The engineering children of this epic wait on the decisions about the canonical model, the geography source and the language policy; sequencing is carried by each child's blocked-by links.",
+ "risks_tradeoffs": "Standardising representations can change tool outputs; additive companions beside verbatim values keep the contract compatible. Not doing this leaves divergent matching behaviour and unresolved place ambiguity. Assumption: the owner keeps source-verbatim values authoritative.",
+ "key": "I-007"
+}

@@ -1,0 +1,28 @@
+{
+ "key": "I-094",
+ "outcome": "The cache policy and the cache-refresh runbook describe what the code does: refresh happens on expiry, with a stale fallback when a refresh fails, and either the operator-command and drift-triggered refresh are implemented and tested or the documents say they are not. The policy also gains a section that makes per-key single-flight a rule for every new cache site and fan-out tool. The documentation check passes.",
+ "priority_rationale": "P2: the documents promise refresh triggers that do not exist, so an operator following the runbook cannot do what it says, and the audit counts this among the confirmed documentation-versus-code drifts. It has no runtime effect, which keeps it from P1.",
+ "current_state": "Section 9 of the cache policy lists the refresh triggers as TTL expiry, an operator command, or a drift signal (`docs/05-architecture/state-and-cache-policy.md:219-227`). The runbook repeats them: scheduled TTL expiry, operator command, and drift signal (`docs/06-runbooks/cache-refresh.md:75-82`).\n\nIn the code, `Cache::invalidate` exists (`crates/tn-cache/src/cache.rs:272-279`), but a search of `crates` and `servers` outside `tn-cache` for calls to `invalidate(` finds none, so there is no operator command. Drift signals (capability drift in the CKAN runtime, selector mismatch in the Environment crawler) are emitted but do not touch any cache (`crates/tn-html-crawl/src/environnement_server.rs:618-639`). The only refresh path is expiry plus fallback on a failed refresh (`crates/tn-cache/src/cache.rs:540-650`). Forcing a refresh needs a process restart for memory caches (Inference) or deleting the INS cache directory files.\n\nSingle-flight, meaning one refresh per key with a failure shared by waiters, is implemented and tested (`crates/tn-cache/tests/cache.rs::concurrent_misses_collapse_into_one_upstream_refresh`, `concurrent_failures_collapse_into_one_upstream_attempt`) but a search of the documents for the rule found no statement of it, so new upstream reads or fan-out tools can bypass it unnoticed.",
+ "evidence": [
+  "`docs/05-architecture/state-and-cache-policy.md:219-227` — section 9 lists an operator command and drift signals as refresh triggers.",
+  "`docs/06-runbooks/cache-refresh.md:75-82` — the runbook lists the same triggers.",
+  "`crates/tn-cache/src/cache.rs:272-279` — `invalidate` exists; a search for callers outside `tn-cache` (`grep -rn 'invalidate(' crates servers --include=*.rs`) found none.",
+  "`crates/tn-html-crawl/src/environnement_server.rs:618-639` — selector mismatch emits a drift signal only.",
+  "`crates/tn-cache/tests/cache.rs::concurrent_misses_collapse_into_one_upstream_refresh` — single-flight behaviour exists and is tested but is not stated as a rule in any document."
+ ],
+ "gap_and_impact": "An operator or maintainer reading the policy or runbook expects a command and an automatic response to drift that are not there, and learns this only when the stale data persists until expiry (up to the freshness window and then the grace period on failure). Without a written rule, a new cache site or fan-out tool can ignore single-flight. This is documentation drift, one instance of a wider pattern the audit recorded.",
+ "tasks": [
+  "Ask the Technical Lead to choose between (a) implementing an authenticated operator action and a drift-to-invalidate link, with a test, and (b) rewording the policy and runbook to TTL plus failed-refresh fallback plus restart; record the choice in the repository's decision record or the issue.",
+  "Rewrite section 9 and the runbook trigger list to match the choice; if (b), state how an operator forces a refresh today and what drift signals do (report only).",
+  "Add a section to `docs/05-architecture/state-and-cache-policy.md` stating the single-flight rule, its scope (every upstream read that concurrent identical calls can reach, including fan-out tools) and how a failure is shared, linking to the tests that demonstrate it.",
+  "Add or extend a documentation guard so the trigger list and the single-flight section cannot disappear unnoticed, and run `scripts/check-docs.sh`."
+ ],
+ "acceptance": [
+  "`docs/05-architecture/state-and-cache-policy.md` section 9 and `docs/06-runbooks/cache-refresh.md` list only triggers that exist in code, or a test shows a drift signal or operator action removes a named entry and the next call refetches.",
+  "The cache policy contains a section stating the single-flight rule and its scope.",
+  "`scripts/check-docs.sh` exits successfully with the changes.",
+  "The owner's choice between implementing and rewording is recorded in a stated place."
+ ],
+ "dependencies_note": "None. If the owner chooses to implement triggers, the work becomes engineering and should be split from this documentation change.",
+ "risks_tradeoffs": "Rewording removes a promised capability from the documents, which is honest but may disappoint an operator expectation; implementing it adds an authenticated control path that needs its own security review. Leaving the documents as they are keeps an instruction that cannot be followed."
+}

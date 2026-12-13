@@ -1,0 +1,34 @@
+{
+ "key": "I-144",
+ "outcome": "For periods, units, currency and language, tool results gain normalised companion fields in the representation chosen by the canonical-model and terminology decisions, and every normalised field always travels beside the verbatim source value. Fixture tests cover the real formats seen in the sources (INS day/month/year timestamps, space-separated thousands, comma decimals, `Dt`, `DT` and millime), the climate tool's 'unknown' unit default is replaced by an explicit absent value, and spreadsheet years no longer come out as floats.",
+ "priority_rationale": "P2: callers cannot compare values across sources reliably today, and some outputs are misleading (a placeholder unit, a year as a float). It waits for two decisions that fix the representation, so the priority is about value rather than urgency.",
+ "current_state": "The code passes most of these concepts through as the portal's text. Climate rows keep the date as text and the unit verbatim; a missing unit becomes the string `unknown` (`crates/tn-ckan-server/src/climate.rs:343-360`), and the value is parsed after replacing a comma with a point (`climate.rs:350-351`). The tabular cell conversion does the same, `s.trim().replace(',', \".\").parse()` (`crates/tn-tabular/src/table.rs:43-50`), so a value written with space thousands such as the audit's example '4 069 681' would not parse, and a value written '1,234' reads as 1.234 (observed by the audit's probe; the audit's fixture reading, not a live portal check).\n\nINS observations preserve the period prefix verbatim and only `YEARS` has been observed (`crates/tn-ins-client/src/observations.rs:78-84`). Spreadsheet cells keep integers and floats as numbers and render date cells to text (`crates/tn-tabular/src/parse.rs:565-578`); a year can therefore appear as `2011.0`. A search for currency terms (TND, dinar, millime, ISO 4217) in Rust sources finds nothing, and a search for unit conversion or normalisation finds nothing. Arabic text lives in flat sibling fields such as `title_ar` with no language tag (`crates/tn-ckan-client/src/models.rs:108-123`).\n\nThe project documents the stance that climate units are returned verbatim because choosing one 'would hide an upstream data error behind a tidy answer' (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-135`). Assumption: fixture data reflects current portals; no live data was reachable during the audit.",
+ "evidence": [
+  "`crates/tn-ckan-server/src/climate.rs:343-360` - unit defaults to the text 'unknown'; value parsed after comma replacement",
+  "`crates/tn-tabular/src/table.rs:43-50` - cell to number conversion replaces a comma with a point and has no thousands handling",
+  "`crates/tn-ins-client/src/observations.rs:78-84` - INS period frequency; only YEARS observed, others preserved verbatim",
+  "`crates/tn-tabular/src/parse.rs:565-578` - spreadsheet floats stay floats, date cells rendered to text",
+  "`docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-135` - units are deliberately returned verbatim",
+  "`fixtures/ins/dimension_indicators_sample.xml:1` - recorded INS dimension with day/month/year timestamps and mixed `Dt` and `DT` units",
+  "`crates/tn-ckan-client/src/models.rs:108-123` - Arabic held in sibling fields without a language tag",
+  "command run: search for TND, dinar, millime, currency and ISO 4217 in Rust sources matched nothing; search for unit conversion matched nothing"
+ ],
+ "gap_and_impact": "A client combining INS series, CKAN tables and spreadsheet rows must interpret periods, decimal and thousands conventions, currency labels and units itself, and a wrong guess is silent. The placeholder unit and float years are outright misleading. The cost falls on every user who tries to compare values across sources; the benefit is bounded because the verbatim values are kept and nothing is lost today.",
+ "tasks": [
+  "Take the representation per concept from the canonical-model and terminology decisions; if either is still open, draft a contract per concept (period, unit, currency, language) and list the options for the owner rather than implementing one.",
+  "Implement each companion as an additional field computed from, and returned beside, the verbatim source value; no tool may return a normalised field without its source string.",
+  "Parse numbers with a documented grammar covering comma decimals and space or non-breaking-space thousands, and return no number when the format is ambiguous instead of guessing; keep the verbatim string in every case.",
+  "Replace the climate 'unknown' unit default with an explicit absent value that cannot be read as a unit, and fix spreadsheet year cells so integral years serialise as integers.",
+  "Add fixture tests using the real formats: INS day/month/year timestamps, '4 069 681', '47,5', `Dt`, `DT`, millime; mark any synthetic case as synthetic.",
+  "Document each representation and its limits in the reference documentation and have the Data Steward review the contract."
+ ],
+ "acceptance": [
+  "Named fixture tests assert, for each of period, number, unit and currency, both the normalised value and the unchanged verbatim value on the recorded formats.",
+  "A climate observation with no unit in the source carries an explicit absent value, shown by a test, and the string 'unknown' is not emitted as a unit.",
+  "A spreadsheet year cell serialises without a decimal part, shown by a test on the recorded spreadsheet fixture.",
+  "A reference document states the representation of each concept and the Data Steward's review is recorded in it.",
+  "The output schemas and the golden tool surface are updated, and the conformance suite passes."
+ ],
+ "dependencies_note": "Blocked by the decision on canonical-model strategy and the decision on terminology crosswalk, cross-dataset semantics and missing-value vocabulary; the missing-value representation in particular must come from the latter. Output schema changes are API changes and need a migration note.",
+ "risks_tradeoffs": "Normalisation can hide upstream errors, which is why the verbatim value always stays beside it; for units the project has chosen not to pick between conflicting source units, and a normalised code must respect that. Ambiguous numbers such as '1,234' cannot be resolved without column context, so returning none is safer than guessing. Adding fields grows result size and changes the published tool schemas. Not doing the work leaves interpretation to clients and leaves two misleading outputs."
+}

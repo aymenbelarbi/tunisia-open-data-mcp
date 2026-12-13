@@ -1,0 +1,32 @@
+{
+ "key": "I-079",
+ "outcome": "A scripted run with a non-rmcp MCP client completes discover or initialize, `tools/list` and one `tools/call` against the stdio binary and the HTTP edge, and its output is recorded. The protocol, portability and annotation suites also iterate the four single-portal binaries, so a filtered tool without annotations or over its list budget fails a test.",
+ "priority_rationale": "P2: every conformance client is the same SDK as the servers with empty capabilities, so a bug shared by both halves is invisible, and the single-portal binaries are shipped but tested for names and wording only.",
+ "current_state": "All conformance clients are `rmcp`: the simulated client is `Implementation::new(\"conformance-client\")` with `ClientCapabilities::default()` over an in-memory pipe (`tests/conformance/tests/common/mod.rs:34-52`), `remote_lifecycle.rs` uses an rmcp HTTP client, and `servers/tn-opendata-mcp/tests/first_response.rs` pipes raw JSON-RPC into the real binary. No client from another implementation has been run (the client matrix at `docs/01-program/COMPATIBILITY.md:214-223` names products but records no run). `surfaces()` builds only the four servers `tn-opendata-mcp`, `tn-ins-mcp`, `tn-environnement-mcp` and `tn-interieur-mcp` (`tests/conformance/src/lib.rs:140-188`). The four single-portal binaries (agridata, datagovtn, transport, openculture; 11 to 16 tools each) are covered by `tests/conformance/tests/single_portal.rs` for the 'not served here' text, `list_portals` identity, instruction wording and the golden name list, but not by schema, annotation, paging, budget or sanitisation checks (review finding [[CR:U11-F11]], confirmed; the reviewer did not re-read `single_portal.rs` in full). Assumption: a second client implementation (for example the TypeScript SDK or the MCP Inspector command-line tool) can run in a development or CI step without portal access, since the tools can be listed and a call can target a local fixture; this is not yet checked.",
+ "evidence": [
+  "`tests/conformance/tests/common/mod.rs:34-52` — the suite client is rmcp with default, empty capabilities.",
+  "`tests/conformance/src/lib.rs:140-188` — `surfaces()` builds four servers only.",
+  "`tests/conformance/tests/single_portal.rs:30-167` — single-portal checks limited to names, wording and routing.",
+  "`tests/conformance/tests/remote_lifecycle.rs::a_modern_client_discovers_and_calls_over_http` — passes; rmcp client against the real edge.",
+  "`servers/tn-opendata-mcp/tests/first_response.rs::the_initialize_handshake_an_older_client_sends_still_answers` — passes; raw JSON-RPC against the real binary lists 20 tools.",
+  "`docs/01-program/COMPATIBILITY.md:197-223` — client matrix; states no suite can check a specific product.",
+  "Review finding [[CR:U11-F11]] — single-portal binaries outside the protocol suites.",
+  "Command `grep -rniE 'client-verification|client-tests' docs examples README.md --include=*.md -l` (archive excluded) — only the prior audit document; no verification log exists."
+ ],
+ "gap_and_impact": "A protocol bug shared by the Rust client and server, or behaviour that depends on client capabilities, cannot show up, and a filtering mistake in a single-portal binary's tool list would change only a golden name list that reviewers may pass. Users of the single-portal binaries and of non-Rust clients are the ones exposed; the effect is incompatibility, not wrong data.",
+ "tasks": [
+  "Choose the second client (TypeScript SDK or MCP Inspector command line) and write a script that runs it against the stdio binary and against the HTTP edge started locally with a test token.",
+  "Make the script perform discover or initialize, `tools/list` and one `tools/call` of a tool that needs no portal (for example `list_portals`), and save its output as the recorded run; document how to re-run it and what it needs installed.",
+  "Decide with the owner whether the run is part of CI or a pre-release step, and record that; do not make it depend on portal access.",
+  "Extend the protocol, portability and annotation suites to iterate the four single-portal binaries' advertised tools (using the same filtering the binaries use) in addition to the four servers.",
+  "Assert for each: annotations present, input schema subset respected, list size within the existing budget."
+ ],
+ "acceptance": [
+  "A script and its recorded output show a non-rmcp client completing discover or initialize, `tools/list` and one `tools/call` over stdio and over HTTP.",
+  "The protocol, portability and annotation suites run over the four single-portal binaries and pass in CI.",
+  "A scratch run with an annotation removed from one tool filtered into a single-portal binary makes a suite fail (shown in the pull request).",
+  "The run's instructions are in the repository and name the client version used."
+ ],
+ "dependencies_note": "None. It supports, but does not replace, the dated product-client log tracked separately.",
+ "risks_tradeoffs": "Adding a Node-based tool to a Rust project adds a toolchain to the test path; it can stay an opt-in script if the owner prefers. Iterating more binaries lengthens the conformance run slightly. Not doing it leaves SDK-shared defects and single-portal filter errors undetected."
+}

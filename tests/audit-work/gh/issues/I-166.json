@@ -1,0 +1,34 @@
+{
+ "key": "I-166",
+ "outcome": "The hints and argument descriptions that models read are accurate: errors no longer say PDFs cannot be read when `read_pdf_resource` reads them, files on dead hosts are not sent to `read_tabular_resource`, an unsupported-feature error suggests an alternative that fits the feature, the garbled `distinct` message is readable, and single-portal binaries stop advertising a `data-gov-tn` default and four portals. A test asserts that every hint names a tool that accepts the input.",
+ "priority_rationale": "P2: these texts steer the model's next call, and at least one (a PDF routed away from `read_pdf_resource`) leads a model to abandon content the server can read. The defects are individually low to medium and cheap to correct.",
+ "current_state": "Several model-facing texts are stale after earlier fixes. `not_queryable` in `crates/tn-ckan-server/src/rows.rs` answers a PDF with 'Nothing in this server can extract rows from it; check the dataset for another resource' (`rows.rs:341-343`), and a unit test pins that sentence, although the catalog's access hint was already changed to route PDFs to `read_pdf_resource`. The tabular error suggestion says 'PDF and GeoJSON resources cannot be parsed by this server' (`crates/tn-tabular/src/mcp.rs:63-66`), and the crate documentation repeats 'notably not PDF' (`crates/tn-tabular/src/lib.rs:16`).\n\n`not_queryable` builds its next step from the format only (`rows.rs:336-344`), so for a file on a host the catalog hint already marks as dead (`crates/tn-ckan-server/src/catalog.rs:872-878`) it still says to call `read_tabular_resource`.\n\nEvery `CkanError::Unsupported` receives the same suggestion to fall back to `package_search` (`crates/tn-ckan-client/src/mcp.rs:83-88`), which is wrong for `datastore_search` and nonsensical for the `distinct` refusal; that refusal's text in `crates/tn-ckan-client/src/client.rs:426` contains a run of about thirty literal spaces.\n\nThe argument text `Portal to query. Defaults to \\`data-gov-tn\\`` (`crates/tn-ckan-server/src/server.rs:1545`, and similar lines) is wrong on single-portal binaries, whose default is the portal they serve (`server.rs:343-350`).",
+ "evidence": [
+  "`crates/tn-ckan-server/src/rows.rs:336-344` \u2014 PDF and format-only next-step text, with no host check.",
+  "`crates/tn-tabular/src/mcp.rs:60-68` \u2014 suggestion saying PDF resources cannot be parsed by this server.",
+  "`crates/tn-tabular/src/lib.rs:14-17` \u2014 crate docs: 'Nothing else - notably not PDF'.",
+  "`crates/tn-ckan-server/src/catalog.rs:870-878` \u2014 the catalog hint that does check for dead hosts.",
+  "`crates/tn-ckan-client/src/mcp.rs:83-88` \u2014 fixed `package_search` suggestion for every unsupported capability.",
+  "`crates/tn-ckan-client/src/client.rs:424-428` \u2014 the capability sentence with the run of literal spaces (seen with `cat -A`).",
+  "`crates/tn-ckan-server/src/server.rs:343-350` and `:1543-1546` \u2014 real default portal versus advertised text.",
+  "`README.md:238-239` \u2014 states the correct default."
+ ],
+ "gap_and_impact": "A model that follows a wrong hint abandons readable PDFs, attempts a download from a dead host, loops on metadata searches after an unsupported-feature error, or omits or supplies a `portal` argument based on a schema that is untrue for its binary. The effect is wasted calls and wrong 'content unreachable' reports to users, mostly for the PDF case.",
+ "tasks": [
+  "Reproduce each case with a failing offline test first: `query_tabular_dataset` on a PDF resource, on a CSV resource whose host is on the dead-host list, an unsupported `datastore_search` and a `distinct` over a comma column, and the advertised `portal` text of a single-portal binary.",
+  "Share one routing function between the catalog access hint and `not_queryable` so a PDF names `read_pdf_resource` and a dead-host file gets the not-retrievable hint; flip the test that pins the old sentence.",
+  "Correct the suggestion in `crates/tn-tabular/src/mcp.rs` and the three crate or module comments that say PDF is unsupported, noting that the tabular allowlist excludes PDF but PDF has its own tool.",
+  "Give `Unsupported` per-capability suggestions (for example read the file with the tabular tool for `datastore_search`, drop `distinct` or project columns without commas) and rewrite the garbled string on one line.",
+  "Reword the `portal` argument text neutrally, or specialise the advertised schema per binary to state the real default and restrict the enum; pin the single-portal schemas in golden files if the schema is specialised.",
+  "Add a conformance test that every tool name appearing in a hint belongs to the same server and accepts the input type named, extending `tests/conformance/tests/routing.rs`."
+ ],
+ "acceptance": [
+  "A test shows `query_tabular_dataset` on a PDF resource returns a next step naming `read_pdf_resource`.",
+  "A test shows a resource on a dead host gets the not-retrievable hint from both `get_dataset_metadata` and `query_tabular_dataset`.",
+  "A test shows the `distinct` refusal message contains no run of five or more consecutive spaces and its suggestion does not mention `package_search`.",
+  "A test shows the `portal` argument description on a single-portal binary does not claim a `data-gov-tn` default.",
+  "The extended routing test passes and fails when a hint names a tool that does not accept the input."
+ ],
+ "dependencies_note": "None.",
+ "risks_tradeoffs": "Specialising schemas per binary changes the advertised tool schema, which is a documented contract; update the golden files and note it in the changelog. Rewording only is lower risk but leaves a four-portal enum on binaries that refuse three of them. Leaving the texts as is keeps misleading guidance."
+}

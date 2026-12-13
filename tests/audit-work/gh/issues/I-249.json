@@ -1,0 +1,30 @@
+{
+ "key": "I-249",
+ "outcome": "Portal hostnames, rates and retry budgets that are compiled into the shared HTTP crate become data supplied by each portal family's registration, and runtime configuration that nothing uses is removed. Each parked portal gets a stated lifecycle that follows the source-scope decision.",
+ "priority_rationale": "P3: host lists are a security boundary, so small and owned lists are easier to review, but the review found only one host (registre) whose configuration is truly unused and nothing here is exploitable today.",
+ "current_state": "Observed: `crates/tn-http/src/retry.rs:58-76` holds a per-host retry policy for `registre.data.gov.tn` whose own comment says it is 'Unvalidated against the live host' and that nothing in the workspace fetches it. `crates/tn-http/src/allowlist.rs:78-90` lists resource hosts including `openbaladiati.tn` and `app.openbaladiati.tn`. `crates/tn-ckan-server/src/catalog.rs:818-824` has a refusal-reason table with `catalog.industrie.gov.tn`.\n\nThe review corrects part of the original claim. The openbaladiati hosts are listed because harvested records on data.gov.tn point at them, and the industrie entry is an active explanation for refused downloads, so neither is dead. Only the registre retry policy is configuration for a host no code contacts. The parked-portal decisions are also guarded: `tests/conformance/tests/revisit_triggers.rs` fails when a revisit trigger lapses, and `tests/conformance/tests/parked_live.rs` holds opt-in live probes.\n\nObserved: adding a portal touches a hand-written pin table and several token lists (from the add-a-portal analysis, Q100: `crates/tn-ckan-server/src/server.rs:236-246`, `tests/conformance/tests/client_simulation.rs:480-495`). The source scope for parked portals is undecided (Q100 decision status: undecided).",
+ "evidence": [
+  "`crates/tn-http/src/retry.rs:58-76` — registre retry policy and its 'nothing fetches' comment.",
+  "`crates/tn-http/src/allowlist.rs:78-90` — resource hosts including the openbaladiati ones.",
+  "`crates/tn-ckan-server/src/catalog.rs:818-824` — refusal-reason table, active.",
+  "`tests/conformance/tests/revisit_triggers.rs` and `tests/conformance/tests/parked_live.rs` — revisit guard and opt-in live probes for parked portals.",
+  "`crates/tn-ckan-server/src/server.rs:236-246` — hand-written portal tool pins (Q100).",
+  "[[TD:X4-D03]] and [[TD:X4-D10]] — the debt items; both verdicts are plausible, with the over-statements noted above."
+ ],
+ "gap_and_impact": "The lowest shared crate knows the hostnames and measured behaviour of every family, so a host change is a change to the security-critical crate, and an unused policy can be mistaken for tested behaviour. The impact is on reviewability and on how cheap it is to add or retire a portal; it is not a live security hole.",
+ "tasks": [
+  "Inventory every portal-specific table in `tn-http`, `tn-mcp-common` and `tn-ckan-client` (allowlist, rate, retry, TLS, refusal reasons) and mark each entry as contacted by code, harvested download target, or unused.",
+  "After the source-scope decision, remove entries marked unused, starting with the registre retry policy and the tests that use registre as an example failing host (switch them to a documented test host).",
+  "Design how each family registers its hosts, rates and retry budgets, using the single portal list from the add-a-portal work; keep exact-host matching and the default of refusing unknown hosts.",
+  "Move the tables behind that registration with no change to what is allowed; keep the harvested download hosts and the refusal-reason table.",
+  "Keep the revisit-trigger guard and update the parked-portal documentation to state, for each parked portal, what is kept and what would revive it."
+ ],
+ "acceptance": [
+  "No retry, rate or allowlist entry in `tn-http` names a host that nothing in the workspace contacts, shown by a test that fails if a configured host has no registered owner.",
+  "The existing redirect, allowlist and TLS tests in `tn-http` pass unchanged in meaning; a test shows an unregistered host is still refused.",
+  "`tests/conformance/tests/revisit_triggers.rs` still passes.",
+  "The parked-portal document records the owner's source-scope decision and the lifecycle of each parked portal."
+ ],
+ "dependencies_note": "Waits for the source-scope decision and for the single portal list from the add-a-portal work. Until then, only the inventory task can proceed.",
+ "risks_tradeoffs": "Removing an allowlist entry too early could block harvested downloads; the inventory guards against that. Moving tables makes `tn-http` depend on registration order, so the default must stay deny. Not doing it leaves a small review burden and a misleading 'unvalidated' policy in a security crate."
+}

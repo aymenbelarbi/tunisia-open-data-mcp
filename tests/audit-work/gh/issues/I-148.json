@@ -1,0 +1,32 @@
+{
+ "key": "I-148",
+ "outcome": "Every `uses:` entry in the workflow files that refers to a third-party or GitHub-owned action is pinned to a full 40-hex commit with a trailing version comment, the cargo-deny action's tool version is pinned explicitly, and a conformance test fails the build when any entry is not pinned. Dependabot keeps proposing bumps of the pins. This closes the open items CI-21 and SEC-15 listed in #93.",
+ "priority_rationale": "P2: a retagged or compromised action would run with write, attestation and package permissions in the release workflow. The risk is plausible rather than observed, and no exploit is claimed, but the control is cheap and is a stated part of the supply-chain model.",
+ "current_state": "A count of `uses:` entries at the audit commit shows no entry pinned to a 40-hex commit (`grep -rnE \"uses: [^@]+@[0-9a-f]{40}\" .github/workflows` prints zero lines). Entries are tags such as `actions/checkout@v5` (22 uses), `Swatinem/rust-cache@v2`, `actions/upload-artifact@v4`, `actions/download-artifact@v4`, `actions/github-script@v7`, `docker/*@v3` or `@v6`, `actions/attest-build-provenance@v2` and `actions/attest-sbom@v2`, and several branch references: `dtolnay/rust-toolchain@stable` (12 uses), `dtolnay/rust-toolchain@1.89` and `dtolnay/rust-toolchain@master` in `.github/workflows/fuzz.yml:42`.\n\n`EmbarkStudios/cargo-deny-action@v2` at `.github/workflows/security-scan.yml:70` lets the cargo-deny version float, so a new check can turn the scheduled scan red without a repository change. The attestation actions run in the release workflow, which holds identity-token and attestation write permissions.\n\nThe conformance file `tests/conformance/tests/workflow_hygiene.rs` has tests for timeouts, declared permissions, script injection, the lockfile and checkout tokens, but no pinning test; `tests/conformance/tests/read_only.rs::no_workflow_installs_an_unpinned_tool` covers installed tools, not actions. Dependabot already covers the github-actions ecosystem weekly (`.github/dependabot.yml:30-37`). Inference: because the `dtolnay/rust-toolchain` ref names the Rust version, a commit pin must set the toolchain through the action's input instead.",
+ "evidence": [
+  "`grep -rnE \"uses: [^@]+@[0-9a-f]{40}\" .github/workflows | wc -l` at the audit commit — prints 0",
+  "`.github/workflows/fuzz.yml:42` — `dtolnay/rust-toolchain@master`, a moving branch",
+  "`.github/workflows/security-scan.yml:70` — `EmbarkStudios/cargo-deny-action@v2`, tool version not pinned",
+  "`.github/dependabot.yml:30-37` — weekly github-actions updates already configured",
+  "`tests/conformance/tests/workflow_hygiene.rs:104-229` — existing hygiene tests; none checks action pins",
+  "`tests/conformance/tests/read_only.rs::no_workflow_installs_an_unpinned_tool` — the existing pin check covers tools installed by workflows only",
+  "[[CR:U12-F07]] — the review finding for this issue; also tracked as CI-21 and SEC-15 in #93"
+ ],
+ "gap_and_impact": "Mutable references let an upstream change alter what the release and image jobs execute, including jobs that write attestations and packages, without any change in this repository. The documented supply-chain controls do not cover the build tooling itself. Nothing in the test suite would notice a new unpinned entry.",
+ "tasks": [
+  "Write a failing conformance test in the workflow hygiene file that scans every `uses:` in `.github/workflows`, allows local `./` actions, and requires a 40-hex ref plus a version comment on the same line.",
+  "Resolve each current tag to its commit from the action's repository, pin it, and add the version comment; for the toolchain action, move the Rust version to its `toolchain` input.",
+  "Pin the cargo-deny action and its `cargo-deny` version input explicitly, so a bump is a reviewed change.",
+  "Confirm Dependabot proposes SHA bumps with the comment updated, and that its commits satisfy the commit-reference check (see the Dependabot reference issue if one exists).",
+  "Update the supply-chain statement in `docs/01-program/SECURITY-MODEL.md` and record the closure of CI-21 and SEC-15 in #93."
+ ],
+ "acceptance": [
+  "`grep -rnE 'uses: [^@]+@[^0-9a-f]' .github/workflows` prints only local actions, or nothing.",
+  "The new workflow-hygiene test fails on a fixture containing `uses: actions/checkout@v5` and passes on the repository.",
+  "Every pin line carries a version comment, asserted by the same test.",
+  "The cargo-deny step names an explicit cargo-deny version.",
+  "The next Dependabot actions pull request, or a documented dry run, bumps a SHA and its comment."
+ ],
+ "dependencies_note": "None blocking. The hosted runners must be usable to see the workflows run green after the change; until then the test and local checks give the verdict.",
+ "risks_tradeoffs": "Pins freeze actions until a bump is reviewed, so security fixes arrive via Dependabot rather than automatically; that is the intended trade. Pinning cargo-deny means new advisory-database checks need a deliberate version bump. A wrong SHA breaks CI loudly, which is preferable to silent drift. Not doing this leaves release and attestation jobs exposed to retagging."
+}

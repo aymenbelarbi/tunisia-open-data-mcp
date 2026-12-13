@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 06:43 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 06:49 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -193,7 +193,7 @@ _Derived from the files on 2026-12-13 06:43 UTC by `tools/status.py`._
 | C12d.json | valid: OK: 13 records, 19 gaps; verified |
 | C12e.json | valid: OK: 15 records, 20 gaps; verified |
 
-Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, category, current-state-architecture.md, current-state-architecture.verification.json, gaps.json, prior-audit-crosswalk.md, quality.json, readme-narrative.md, review_all.json, review_dedupe.json, review_digest.md, review_narrative.json, risks.json, target-architecture.md, verification
+Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, category, current-state-architecture.md, current-state-architecture.verification.json, gaps.json, prior-audit-crosswalk.md, quality.json, readme-narrative.md, review_all.json, review_dedupe.json, review_digest.md, review_narrative.json, risks.json, roadmap-narrative.md, target-architecture.md, verification
 <!-- progress:end -->
 
 ## Session log
@@ -368,3 +368,9 @@ Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, c
 - The method document must say this split of verification tiers for issue text.
 - Economy note: the main session's own turns are the expensive part of a window. Batch commands, avoid polling, wait for completion notices.
 - If cut off: `python3 tools/validate_plan.py --batches 10 --missing` for unwritten keys; batches without `gh/issues/_verified_Bnn.json` need verification (`skipWrite: true`).
+
+### 2026-12-13T06:46:11Z — narrative done, method doc updated
+- `synth/roadmap-narrative.md` written (671 words, 5 sections, ROADMAP-COMPLETE marker, 0 hand-written links). Narrate run wf_6c920c76-02d complete.
+- `synth/00-audit-method-and-scope.md`: added the issue-text verification tier split sentence (pending task 3 done).
+- Issue text: 7 w4b-details runs still running (see previous entry for task ids). gh/issues has 112 issue files, 1 verified-batch markers at this time.
+- NEXT: on the 7 completion notices -> `validate_plan.py --batches 10 --missing`, check every _verified_Bnn.json exists, relaunch failures, then END-GAME ORDER step 1.

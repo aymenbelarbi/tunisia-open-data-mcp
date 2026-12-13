@@ -1,0 +1,29 @@
+{
+ "key": "I-186",
+ "outcome": "One small shared helper accounts for rows read, dropped and unreadable in the climate, places, agri and taxi modules, and the standard partial-coverage caveats are produced from it. After this, dropped-row counting and unsteady-listing handling behave the same in every module.",
+ "priority_rationale": "P3: caveat consistency is a core promise of the project, but the divergences found are small and no wrong answer has been shown from them.",
+ "current_state": "Observed: four modules of `tn-ckan-server` each implement the same idioms. Climate sanitises text before the emptiness check (`crates/tn-ckan-server/src/climate.rs:325-333`), places does the same (`crates/tn-ckan-server/src/places.rs:338-347`), taxi builds its partial-coverage text from several resource reads (`crates/tn-ckan-server/src/taxi.rs:289-322`) and agri has its own accounting (`crates/tn-ckan-server/src/agri.rs:452-486`). Each also folds text with `fold(x).contains(fold(needle))`, runs reads concurrently and swallows errors, and pages with offset and limit.\n\nObserved in the review: the modules differ in small ways. Climate counts rows it dropped; places does not. Only some paths use the `unsteady_listing` handling. Assumption: these differences are unintended, since no document says places should behave differently from climate. Inference: because the code is repeated rather than shared, further differences will appear as modules change.\n\nNot established: the review verdict for this item is plausible rather than confirmed, and the four locations were not each checked line by line, so the full list of divergent behaviours has not been enumerated. The first task is to enumerate them.",
+ "evidence": [
+  "`crates/tn-ckan-server/src/climate.rs:325-333` — sanitise then emptiness check.",
+  "`crates/tn-ckan-server/src/places.rs:338-347` — the same idiom, without dropped-row counting.",
+  "`crates/tn-ckan-server/src/taxi.rs:289-322` — partial-coverage text assembled in the module.",
+  "`crates/tn-ckan-server/src/agri.rs:452-486` — a fourth copy of the accounting.",
+  "[[TD:U03-D03]] — the debt item; its verdict is plausible, not confirmed."
+ ],
+ "gap_and_impact": "Caveats are how the servers tell a model that an answer is partial. When four modules each assemble them, a change or fix made in one is easy to miss in the others, and a model can be told 'complete' where rows were dropped. The impact is bounded: it affects accuracy signalling in specific tools, not availability or security.",
+ "tasks": [
+  "Enumerate, for each of the four modules, how rows read, rows dropped and resources unreadable are counted and what caveat text results; record the table in the pull request.",
+  "Design the smallest shared type that every module feeds with those three counts and that produces the standard partial-coverage caveat; place it where the shared caveat code already lives.",
+  "Move each module onto it one at a time, keeping tool output identical except where the table shows an unintended difference; list those differences and decide for each whether the new behaviour is the intended one.",
+  "Add a test per module that drops a row and an unreadable resource and checks the caveat.",
+  "Apply `unsteady_listing` handling through the shared path where the listing is paged."
+ ],
+ "acceptance": [
+  "A test in each of climate, places, agri and taxi feeds a dropped row and asserts the same caveat tag and wording from the shared helper.",
+  "Each module's caveat assembly calls the shared helper; a grep for hand-built partial-coverage strings in the four modules returns nothing.",
+  "Golden tool schemas and answers are unchanged, or the intended changes are listed in the changelog entry.",
+  "`cargo test -p tn-ckan-server --locked` and the conformance suite pass without live features."
+ ],
+ "dependencies_note": "None.",
+ "risks_tradeoffs": "A shared helper can hide real per-portal differences; the helper should carry counts, not portal wording. Unifying behaviour changes answers for places (it will start reporting dropped rows), which is intended but visible to clients. Not doing it leaves the drift risk in place."
+}

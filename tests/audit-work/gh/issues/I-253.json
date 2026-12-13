@@ -1,0 +1,33 @@
+{
+ "key": "I-253",
+ "outcome": "Every successful tool result passes through one dispatch-level pass that scrubs hidden-format and control characters from all strings in the result (keys included) and records when it changed anything. A test shows that a tool which skips its own sanitiser still returns scrubbed output. The pass is idempotent where a tool has already sanitised.",
+ "priority_rationale": "P2: prompt injection through relayed portal text is the main threat to a model-facing data server, the control is today a convention each tool must honour, and two bypasses have already been confirmed in review. The mitigation is bounded and the dispatch point already exists.",
+ "current_state": "Containment of hostile portal text is by sanitising, bounding and labelling, not by detecting instructions. Tools build output through a shared `Sanitiser`; tool errors are cleaned once centrally; every result with portal text carries a caveat that it is untrusted content. Successful results, however, are scrubbed only where each tool chooses to use the sanitiser. Dispatch (`dispatch_paced`) already runs `within_budget` on every completed result, but that function only measures size. A reviewer confirmed two bypasses: caveats rendered into search and fetch metadata use `Caveat::describe` without a scrub ([[CR:U09-F01]]), and the environment ministry's workbook URL is returned unsanitised under a comment saying it was validated ([[CR:U07-F07]]). The behavioural tests serve a hostile portal and check that bidi, tag and zero-width characters are absent, but cover only hidden characters ([[CR:U11-F02]]). Visible instruction text such as a dataset title saying to ignore instructions passes through by decision; the security model says detection is deliberately not attempted. Assumption: the label depends on client models honouring it; no test measures that.",
+ "evidence": [
+  "`crates/tn-mcp-common/src/instrument.rs:276-281` — `within_budget` runs on every completed result at dispatch",
+  "`crates/tn-mcp-common/src/instrument.rs:690-700` — `within_budget` only enforces size",
+  "`crates/tn-mcp-common/src/discovery.rs:125-131` — metadata caveats rendered with `describe` and no scrub ([[CR:U09-F01]])",
+  "`crates/tn-html-crawl/src/environnement_server.rs:262-278` — workbook URL returned as `w.url.to_string()` without cleaning ([[CR:U07-F07]])",
+  "`crates/tn-mcp-security/src/sanitise.rs:46-83` — the `Sanitiser` that removes control and hidden characters and caps length",
+  "`tests/conformance/tests/sanitisation_behaviour.rs::no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal` — hostile-portal sweep over every CKAN tool; hidden characters only ([[CR:U11-F02]])",
+  "`docs/01-program/SECURITY-MODEL.md:25` — states cleaning, capping and labelling, and that detection is not attempted",
+  "[[TD:X1-D01]]"
+ ],
+ "gap_and_impact": "Safety of the success path depends on every present and future tool remembering to sanitise, and on tests that check hidden characters only. A new tool or an edge path can send unscrubbed portal text to the model. Because the server is read-only, direct harm is bounded, but a connected agent's other tools are outside this repository's control. The backstop would not stop visible adversarial text; that remains the accepted position.",
+ "tasks": [
+  "Design note: where the pass lives (in or beside `within_budget`), which fields it walks (structured content and text content, keys included), how it treats ZWJ and ZWNJ and the other characters kept for Arabic, and how it counts a change.",
+  "Implement the pass using the single hidden-character definition in the security crate; make it idempotent over already-sanitised output.",
+  "Record a counter (and a log line without content) when the pass changes anything, so a tool that relies on it is visible.",
+  "Fix the two known bypasses at the source as well: scrub caveats rendered into search and fetch metadata, and clean or validate the workbook URL.",
+  "Extend the behavioural suite to check all string fields, not only hidden characters, and add a test with a purpose-built tool that skips its own sanitiser and still returns scrubbed output.",
+  "Update the security model to describe the backstop and its limits (no detection of visible instructions)."
+ ],
+ "acceptance": [
+  "A test with a stub tool returning hostile text without using the sanitiser shows the dispatched result contains none of the hidden or control characters, in values and keys.",
+  "Running the pass twice on the same result gives the same output (test).",
+  "The hostile-portal sweeps for CKAN, INS, interior and environment servers still pass and cover the caveat and URL fields.",
+  "The security model document describes the dispatch-level backstop and states that visible adversarial text is not detected."
+ ],
+ "dependencies_note": "None. The decisions on content integrity and untrusted-text delimiting are separate and not required for this pass.",
+ "risks_tradeoffs": "A blanket scrub can alter legitimate content such as Arabic joiners if the character list is wrong; reuse the existing named list. The walk adds work per call; measure it rather than assume. A second layer may hide a tool's own omission, hence the counter. Not doing it leaves a risk rated medium for likelihood and impact."
+}

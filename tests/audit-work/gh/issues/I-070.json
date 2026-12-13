@@ -1,0 +1,23 @@
+{
+ "outcome": "The repository holds a signed-off threat model per MCP capability, a data-handling statement that says what the servers keep, log and cache, and an incident-response runbook for credential compromise, public-mode abuse and vulnerable releases. A maintainer or operator can find what is protected, from whom and what to do when it fails.",
+ "priority_rationale": "P2: security controls exist in code and are described in `docs/01-program/SECURITY-MODEL.md`, but no signed-off threat model, data-handling statement or incident runbook was found; the related risk R-08 is rated Medium.",
+ "current_state": "Observed: `SECURITY.md` and `docs/01-program/SECURITY-MODEL.md` exist; the model states controls as table rows, including the remote edge limits and parse bounds (`docs/01-program/SECURITY-MODEL.md:31`). `docs/04-ops-reference/` holds `OPERATIONS.md`, `OBSERVABILITY.md`, `DEPLOYMENT.md` and `RELEASE.md`.\n\nObserved: no document in the audited tree was identified as a data-handling statement of what the servers keep, log and cache, or as an incident runbook. A grep of the security model for personal-data terms returned nothing.\n\nObserved: the remote edge has the weaknesses listed in the remote-edge epic: a shared token, a single limiter and no audit trail (`crates/tn-mcp-remote/src/serve.rs:460-470`).\n\nInference: operators of the remote mode cannot tell what is retained (disk cache, logs, token file) without reading code, and a leaked token has no documented response.\n\nAssumption: operators are responsible for infrastructure; this issue states application-level requirements only.\n\nNot established: sign-off by the Security Owner; no sign-off record was found.",
+ "evidence": [
+  "`docs/01-program/SECURITY-MODEL.md:31` — the existing controls table row.",
+  "`SECURITY.md` — the reporting policy; a child extends it to pinned-certificate profiles and trust anchors.",
+  "`crates/tn-mcp-remote/src/serve.rs:460-470` — remote auth and limiter path that a threat model and runbook must cover.",
+  "`docs/04-ops-reference/OPERATIONS.md` — existing operations reference to which a runbook links.",
+  "Risk R-08 in the audit risk register — remote edge with shared bearer, one bucket, no audit or revocation."
+ ],
+ "gap_and_impact": "Without these documents, security work is judged against an implicit model, operators cannot assess what the servers retain, and a credential compromise or a vulnerable release has no agreed response. The impact is on operators and on the maintainers' ability to respond consistently.",
+ "tasks": [],
+ "acceptance": [
+  "A threat model document exists listing assets, threat actors, trust boundaries and abuse cases for each MCP capability and records the Security Owner's sign-off.",
+  "A data-handling statement exists naming what the servers keep, log and cache and which controls operators must provide.",
+  "An incident runbook exists covering credential compromise, public-mode abuse and a vulnerable release.",
+  "All child issues of this epic are closed."
+ ],
+ "dependencies_note": "The threat model should follow the remote-edge identity and abuse decisions where they change trust boundaries; the data-handling statement should align with the personal-data posture decided under the personal-data epic.",
+ "risks_tradeoffs": "Documents that are not kept true are worse than none, so each needs an owner and a review trigger; a signed-off model may bind the project to controls it later cannot afford. Not doing this keeps security knowledge in code and memory. Hosting and infrastructure design are not covered.",
+ "key": "I-070"
+}

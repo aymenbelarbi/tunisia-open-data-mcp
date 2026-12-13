@@ -1,0 +1,31 @@
+{
+ "key": "I-063",
+ "outcome": "Every tool path that drops a row during validation tells the caller how many rows were dropped and why, in the result, following the pattern the climate tools already use. The place tools and the taxi tool are fixed first; the harvest and crawl paths are surveyed and brought to the same rule. Tool descriptions say that dropped rows are counted, and fixture tests cover each path.",
+ "priority_rationale": "P2: a caller counting places gets a number that is silently short. The review measured about 240 of 1,452 pinned culture rows disappearing this way, and a portal format change could drop many more with the same silence. The product's own rule is that failures are reported rather than absorbed.",
+ "current_state": "`place_from_row` in `crates/tn-ckan-server/src/places.rs` returns `None` for a row with no usable name, an unparseable coordinate, or a point outside latitude 29 to 38.5 and longitude 6 to 12.5 (`places.rs:338-363`); the out-of-box case logs at debug level only. The search loop does `let Some(mut place) = ... else { continue; }` (`places.rs:543-547`), so the dropped rows are not counted and no caveat is attached. The opt-in live test records that about 1,210 of 1,452 pinned culture rows map (`crates/tn-ckan-server/tests/culture_live.rs:108-115`).\n\nThe climate tools do the opposite: unparseable readings are counted and reported (`crates/tn-ckan-server/src/climate.rs:778-790`).\n\nIn the taxi tool, `resources_read` is set to the number of resources attempted (`crates/tn-ckan-server/src/taxi.rs:327`) and a resource with no non-`_id` column is skipped with `continue` and no caveat (`taxi.rs:278-285`), so the field name overstates what was read.\n\nInference: the places and taxi tools are the confirmed cases; the harvest and crawl paths named by the audit questions were not individually verified for dropped rows and must be surveyed as part of this work.",
+ "evidence": [
+  "`crates/tn-ckan-server/src/places.rs:338-363` \u2014 three `return None` paths, the out-of-box one logged at debug level only.",
+  "`crates/tn-ckan-server/src/places.rs:543-547` \u2014 dropped rows are skipped with `continue`, with no count.",
+  "`crates/tn-ckan-server/tests/culture_live.rs:108-115` \u2014 records that 1,210 of 1,452 pinned rows map (opt-in live test, not run by the audit).",
+  "`crates/tn-ckan-server/src/climate.rs:778-790` \u2014 the pattern to follow: unparseable rows counted and reported.",
+  "`crates/tn-ckan-server/src/taxi.rs:278-285` and `:327` \u2014 column-less resources skipped silently; `resources_read` counts attempts."
+ ],
+ "gap_and_impact": "A caller or model that counts or sums places receives a figure that is silently incomplete, with nothing naming the number or reason of dropped rows. The tool descriptions and README advertise the full pinned row counts. For a research use the error is invisible unless the caller also knows the portal data.",
+ "tasks": [
+  "Add per-resource counters in the places search for rows dropped for no name, unusable coordinates and coordinates outside the box, and attach one partial-coverage caveat with the counts and reasons, reusing the caveat type the climate tools use.",
+  "Make the taxi tool count resources that produced rows or a header line, report skipped column-less resources and failed requests in a caveat, and correct or document the `resources_read` field.",
+  "Survey the other paths that skip rows (harvest link extraction, crawl table parsing and any others found by searching for `continue` and `filter_map` on validation) and list each with its handling; fix those that drop silently and record those that are justified.",
+  "Update the tool descriptions and README statements of row counts to say dropped rows are counted in the result.",
+  "Add fixture tests: a places fixture with a missing-name row, an unparseable coordinate and an out-of-box coordinate returns counts and reasons; a taxi fixture with a column-less resource reports it; each fixed crawl or harvest path has an equivalent test.",
+  "Add or extend a conformance check that lists tools that can drop rows and asserts the caller-visible outcome, if the owner approves the row-level rule in the planned decision on data validation."
+ ],
+ "acceptance": [
+  "A places fixture test with an out-of-box coordinate row shows the response carries the count of dropped rows and the reason.",
+  "A taxi fixture test shows a column-less resource appears in a caveat and `resources_read` no longer counts it as read.",
+  "The survey of harvest and crawl paths is recorded in the pull request with each path marked fixed or justified.",
+  "Tool descriptions of the changed tools state that dropped rows are counted; the golden description snapshot test passes after the update.",
+  "`cargo test --workspace --locked` offline passes."
+ ],
+ "dependencies_note": "None. The wider rule for which validation failures reject the call and which are accepted with a count is an owner decision on data validation; this issue implements the count-and-report rule the proposal favours for row-level failures, and the tasks hold if only counting is approved.",
+ "risks_tradeoffs": "More caveats lengthen responses. Reporting counts does not recover the dropped rows; whether the bounding box itself is right is a data question for the Data Steward. Leaving it silent keeps results that look complete and are not."
+}

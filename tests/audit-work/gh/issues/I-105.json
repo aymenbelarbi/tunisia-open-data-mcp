@@ -1,0 +1,33 @@
+{
+ "key": "I-105",
+ "outcome": "A committed, machine-readable source register has one row per built or parked source with owner, access method, format, update cadence (or 'not established'), limitations and a dated last verification, together with an onboarding checklist for adding a source. A conformance test fails when an allowlisted host or built server has no complete row.",
+ "priority_rationale": "P2: a source can be added today, with its host allowlisted and an adapter written, without any record of owner, cadence, format or limits, and reachability facts age quickly and live in several places that can disagree. The consequence is documentary and operational rather than a runtime defect.",
+ "current_state": "There is no source register as data. Source facts are spread across: the reconnaissance record (`docs/07-reference/RECON-2026-08.md:19-35`) and dated re-verifications; one spec per portal under `docs/02-server-specs/` with a status block (`docs/02-server-specs/MCP-06-opendata-interieur-gov-tn-6.md:1-12`); the CKAN-only `PortalProfile`, which holds title, base URL, dataset count with a measurement date, DataStore coverage and notes but no owner, cadence or licence (`crates/tn-ckan-server/src/profile.rs:205-270`); the host allowlist, two constant lists of API and resource hosts (`crates/tn-http/src/allowlist.rs:65-89`); per-host rate profiles with a recorded evidence level (`crates/tn-http/src/rate.rs:159-275`); and the weekly reporting-only live check of pinned resource ids (`.github/workflows/portal-drift.yml:1-37`).\n\nA search of crates and servers for update-frequency, periodicity, accrual or cadence attributes finds nothing at source level. The project already machine-checks documented counts in the conformance suite (`tests/conformance/tests/documented_counts.rs`), so a checked document is an accepted pattern here. The owner decision on admitting new sources is item 26 of #68 and is not ticked; #82 TOOL-28 proposes a reconnaissance record per candidate source and covers new candidates only, not the sources already built.\n\nInference: the four sources outside CKAN (INS, Interior, Environment, and parked portals) have the least structured metadata. The audit container could not reach the portals, so any cadence or owner values must come from the Data Steward's own verification.",
+ "evidence": [
+  "`docs/07-reference/RECON-2026-08.md:19-35` — per-portal reconnaissance summary, the de facto source record.",
+  "`docs/02-server-specs/MCP-06-opendata-interieur-gov-tn-6.md:1-12` — per-source spec with a status block.",
+  "`crates/tn-ckan-server/src/profile.rs:205-270` — the only structured per-source record in code; CKAN portals only.",
+  "`crates/tn-http/src/allowlist.rs:65-89` — API and resource hosts registered by adding to two constant lists.",
+  "`crates/tn-http/src/rate.rs:159-275` — per-host rate profiles with named evidence.",
+  ".github/workflows/portal-drift.yml:1-37 — weekly live run; the only scheduled source check.",
+  "grep -rniE 'update_frequency|accrual|periodicity|update_freq|cadence' crates servers --include=*.rs — no lines: no source-level cadence attribute.",
+  "`tests/conformance/tests/documented_counts.rs` — precedent for a machine-checked document."
+ ],
+ "gap_and_impact": "Nothing fails when a source's ownership, cadence, format or limits are unrecorded or stale, and the facts that exist can drift apart. Maintainers adding a source have no checklist, and users cannot see which facts about a source are established. The audit does not claim any current record is wrong, only that none is checkable.",
+ "tasks": [
+  "Define the register schema with the Data Steward: id, publisher or owner, access method, formats, transport security status, update cadence or 'not established', known limitations, licence reference, last-verified date and an evidence link.",
+  "Create the register as one committed data file with a row for every built server and every parked portal, filling each field from existing records and marking 'not established' where nothing is documented; do not invent cadence or owner values.",
+  "Write the onboarding checklist for a new source, aligned with the reconnaissance procedure proposed for new candidates in #82, and link it from CONTRIBUTING.md.",
+  "Add a conformance test that loads the register and fails when a host in the API or resource host lists, or a built server, has no row, or when a row lacks a required field or a dated verification.",
+  "Decide where the register is surfaced (documentation only, or also in tool output) and record it; do not change tool output within this issue.",
+  "Document how and when a row's verification date is refreshed."
+ ],
+ "acceptance": [
+  "A register file exists with one row per built or parked source, each with all required fields, using 'not established' where applicable.",
+  "A named conformance test fails when a host is added to the allowlist without a register row, when a row lacks a required field, and when the verification date is absent; it passes on the committed state.",
+  "CONTRIBUTING.md links the onboarding checklist, and scripts/check-docs.sh passes.",
+  "The Data Steward has reviewed the first populated register and recorded approval in the issue."
+ ],
+ "dependencies_note": "The product-scope and source-admission decision (#68 item 26 and the product definition record) determines which sources count as in scope; the register covers every source already built or parked either way.",
+ "risks_tradeoffs": "A register can be filled with unverified values to satisfy the test, so 'not established' must be accepted and a verification date must mean a real check. Verification dates age, and the test checks presence, not recency, unless the owner sets a maximum age after measuring how often facts change. Prose-only documentation is cheaper but nothing fails when it drifts."
+}

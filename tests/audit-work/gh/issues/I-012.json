@@ -1,0 +1,20 @@
+{
+ "outcome": "Performance work is anchored on decided workload classes, provisional objectives and a per-call deadline, with an offline measurement base (harness, benchmarks, evaluation corpus) and mechanisms that keep each call within its budget. The epic closes when objectives are recorded and the measurement and bounding children are delivered.",
+ "priority_rationale": "P2: without decided objectives or measurements, performance regressions and worst-case latency cannot be detected; no outage is attributed to this by the audit.",
+ "current_state": "The HTTP client retries failed requests with exponential backoff and jitter (`crates/tn-http/src/retry.rs:1-25`), and the cache crate bounds some reads (`crates/tn-cache/src/lib.rs:1-15`). Observed: the repository contains no `benches` directory at the root or under `crates/`. Inference: with no benchmark base, size and latency ceilings are not enforced by CI beyond what existing tests assert. Assumption: no owner-approved latency objective or per-call deadline is recorded; the decision children exist to settle this. The conformance suite contains instrumentation tests (`tests/conformance/tests/instrumentation.rs`) but those are not a benchmark base.",
+ "evidence": [
+  "`crates/tn-http/src/retry.rs:1-25` — retries exist with exponential backoff and jitter, justified by measured portal flakiness.",
+  "`crates/tn-cache/src/lib.rs:1-15` — the cache crate states that metadata outlives rows and that INS observations are never cached beyond a short deduplication window.",
+  "command run: `ls /home/user/tn-gov-data-mcp/benches /home/user/tn-gov-data-mcp/crates/*/benches` — result: no such directories."
+ ],
+ "gap_and_impact": "Callers cannot rely on a deadline, retries are not budgeted against one, and there is no repeatable measurement of latency, bytes or memory. Impact is on user-visible slowness and on the ability to detect regressions; it does not show a current correctness failure.",
+ "tasks": [],
+ "acceptance": [
+  "Each child issue of this epic is closed or withdrawn with a recorded reason.",
+  "The workload-class, objective and deadline decisions are recorded by their owner in the repository's decision-record location.",
+  "A documented command runs the offline measurement base and its result is recorded in the repository."
+ ],
+ "dependencies_note": "Numeric targets must come from the owner's decisions and from measurement; no child should invent them.",
+ "risks_tradeoffs": "Benchmarks on fixtures do not equal live portal behaviour (live checks stay opt-in). Not doing this leaves latency undefined. Adding admission control may reject calls under load; the decision children fix the overload priority.",
+ "key": "I-012"
+}

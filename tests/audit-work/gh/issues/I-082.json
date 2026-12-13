@@ -1,0 +1,32 @@
+{
+ "key": "I-082",
+ "outcome": "An opt-in evaluation harness runs a configured model or client against the servers' tools and measures whether it picks the right tool, copies identifiers correctly, reads caveats, and how many calls, tool-result tokens and seconds each task takes. It covers the representative workflows and the French, Arabic and English benchmark questions and writes a dated results file per model, client and commit. The Product Owner chooses the models and the budget.",
+ "priority_rationale": "P2: no evaluation of the tools from a model's point of view exists, so tool descriptions, names and response sizes are tuned by reading, and a change cannot be judged better or worse. A prior audit item (TOOL-27, P2) already asked for this. It is not P1 because it needs owner decisions on models and budget and must stay outside required CI.",
+ "current_state": "No evaluation runs a model against the tools. The conformance suite under `tests/conformance` tests the protocol, client portability and a simulated client; none of it asks a model a question. The prior audit item TOOL-27 (`docs/07-reference/AUDIT-2026-11-27.md:2004-2012`) records this, notes that the question-to-tool pairs in README section 2 are never exercised, and recommends an opt-in `evals` feature outside required CI. At the audit commit the conformance crate has a `live-tests` feature only (`tests/conformance/Cargo.toml:29`); no `evals` feature exists. The work is tracked by the open epic for evaluation (#83) and has not started. A prompt set for one worked path exists in `examples/prompts/flagship-path.md`.\n\nWhat the evaluation would measure is unmeasured today: whether models choose correctly among tools whose names or purposes overlap, whether the search and fetch tools behave sensibly when several family servers are installed, how many calls and how many tokens a task needs, and how clients differ. The review also noted that the fetch tool advertises PDF identifiers it then refuses ([[CR:U01-F05]]), a defect an evaluation would reveal. Assumption: the harness will call a paid model API, which is why it must be opt-in and budgeted; no API key or credential is part of this issue.",
+ "evidence": [
+  "`docs/07-reference/AUDIT-2026-11-27.md:2004-2012` — prior audit item TOOL-27: no evaluation of tool selection or answer quality; recommends an opt-in `evals` feature and a dated results table.",
+  "`tests/conformance/Cargo.toml:29` — the conformance crate declares only a `live-tests` feature; no `evals` feature exists.",
+  "`examples/prompts/flagship-path.md` — the only prompt set in the repository, for one worked path.",
+  "Command run: search for `relevance`, `ndcg`, `recall@`, `precision@` and `judgements` in crates and conformance tests found one incidental match; no judged query set exists.",
+  "Existing issue #83 — evaluation epic, exit criteria include an opt-in harness over the README questions plus French, Arabic and English variants.",
+  "Risk statement R-21 in the audit risk register: client compatibility claims are asserted without a dated verification log."
+ ],
+ "gap_and_impact": "Nothing shows that models choose the right tool among overlapping ones, copy identifiers without error or read the caveats that tell them a result is stale or partial, and nothing shows what a typical task costs in calls and tokens across clients. Defects in descriptions and surfaces are found only by reading, and description rewrites cannot be compared. The impact is on answer quality for end users of the servers and on the evidence for client-compatibility claims.",
+ "tasks": [
+  "Write a short design note: how a task is defined (prompt, expected tool and arguments, expected answer or caveat), how the model or client is driven, how tokens and time are measured, and how the run is kept opt-in and outside required CI.",
+  "Create the `evals` entry point so that a documented command runs only when explicitly requested and a configured model is available; it must make no portal requests (tools run against recorded fixtures) and need no credentials in the repository.",
+  "Load the corpus of questions, the representative workflows and the expected answers from the benchmark corpus; every question in README section 2 has a fixture in French, Arabic and English.",
+  "Record per task: tool-selection correctness, identifier copying, caveat reading, number of tool calls, tool-result tokens and wall-clock time.",
+  "Write a dated results file per model, client and commit (pass-rate table plus the per-task metrics) in a documented location.",
+  "Ask the Product Owner to choose the models, clients and budget, and record that choice and the first run in the results file; run the harness before and after any tool description rewrite it is used to judge."
+ ],
+ "acceptance": [
+  "A documented command runs the evaluation against a configured model and exits with a clear message and no network call when no model is configured.",
+  "Every question in README section 2 has a fixture in French, Arabic and English with an expected tool and arguments.",
+  "A first run writes a dated results file naming model, client and commit with per-task tool-selection, call count, tool-result tokens and time.",
+  "The default `cargo test` run does not execute the evaluation and no live portal is contacted by it.",
+  "The owner's choice of models and budget is recorded in the repository."
+ ],
+ "dependencies_note": "Blocked by the decision on workload classes and representative workflows (which defines the workflows to run), by the curated benchmark corpus (its questions and expected answers) and by the decision on v1 client and transport targets (which clients to run against). Search and fetch behaviour across several installed servers is part of that decision and is measured here once decided.",
+ "risks_tradeoffs": "Model output varies run to run, so results should be reported as rates over repeated runs, not single passes. Runs cost money and depend on third-party model services, so the harness stays opt-in with a budget set by the owner. Model-specific tuning of descriptions can overfit the evaluated models. Not doing this leaves tool design unmeasured from the client's side."
+}

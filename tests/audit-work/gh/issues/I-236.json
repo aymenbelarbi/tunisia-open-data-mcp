@@ -1,0 +1,33 @@
+{
+ "key": "I-236",
+ "outcome": "Provenance URLs and search-hit URLs can only be built from a value that has already passed through the redaction function, and the public (no-credential) authenticator variant can only be created through its acknowledged constructor. The maintainers also record, in the documentation of the row-limit budget method, whether it stays as published API or is removed.",
+ "priority_rationale": "P3: the risks are latent. No call site was shown to leak a URL carrying a credential, and the public variant is reachable only inside the workspace today. The change is cheap and prevents the rule being broken as binaries are added.",
+ "current_state": "`Provenance.url` and `SearchHit.url` are plain `Option<String>`. `Provenance::from_url` and `Envelope::for_portal` accept `impl Into<String>`, and the only protection is a doc comment asking callers to pass the value through `tn_mcp_security::redact_url`, which takes a parsed `Url` and returns a `String`. Nothing in the type system shows that a given string was redacted. A prior review of this area counted 14 redaction call sites against 19 constructor callers, but a second reviewer could not reproduce those counts (9 and 17 with a rougher search), so Inference: the convention is followed in most places, and no leaking call site has been demonstrated.\n\n`Authenticator` in the remote crate is a public enum with a `Public` variant (every request served, no credential). Its documentation says it is only constructible through `Authenticator::public()`, but the variant itself is `pub`, so any dependent crate can write it directly. Separately, `Budget::limit_rows` is a public method that no tool in the workspace calls; its documentation records an argued decision to keep it as published API, and only a unit test uses it.",
+ "evidence": [
+  "`crates/tn-mcp-common/src/envelope.rs:262-270` — `Provenance.url` is `Option<String>`; the doc asks the caller to redact",
+  "`crates/tn-mcp-common/src/envelope.rs:352-362` — `SearchHit.url` is `Option<String>`, described as redacted but not typed so",
+  "`crates/tn-mcp-common/src/discovery.rs:62-70` — `for_portal` takes `impl Into<String>` for the URL",
+  "`crates/tn-mcp-security/src/redact.rs:98` — `redact_url(&Url) -> String` is the redaction entry point",
+  "`crates/tn-mcp-remote/src/auth.rs:42-54` — `Authenticator::Public` is a `pub` variant whose doc says it is only reachable through `public()`",
+  "`crates/tn-mcp-security/src/budget.rs:55-76` — `limit_rows` documents that it is unused by tools and kept as offered API",
+  "[[TD:U09-D07]]",
+  "[[TD:U10-D07]]"
+ ],
+ "gap_and_impact": "Two invariants (URLs echoed to the model are redacted; the open authenticator is chosen deliberately) rest on documentation alone. As more server binaries are added, one careless call could echo a URL with a key or token in its query to the model, or build an open authenticator without the acknowledgement step. Impact is low today because nothing is known to be broken. The row-limit budget method is a smaller question: removing it is a breaking change for a published crate, so the decision should be explicit.",
+ "tasks": [
+  "Design note in the pull request: a `RedactedUrl` newtype (or equivalent) that can only be created from `redact_url`, and the migration of `Provenance::from_url`, `Envelope::for_portal`, the cache-backed constructors and `SearchHit.url`.",
+  "Change the signatures so a raw string no longer compiles; update every caller in the workspace.",
+  "Add a compile-fail or API test showing a raw `&str` is rejected, and a test that the serialised JSON of the field is unchanged.",
+  "Make `Authenticator` opaque (private representation behind `public()` and the bearer constructor) while keeping behaviour and the `Debug` output; add a test that the open case is still distinguishable from an empty bearer list.",
+  "Decide with the crate owner whether `Budget::limit_rows` stays as published API or is removed; record the decision in the method's documentation and, if removed, in the changelog.",
+  "Note the signature changes in the changelog as breaking for the published crates."
+ ],
+ "acceptance": [
+  "Passing a plain `String` or `&str` as a provenance or search-hit URL fails to compile, shown by a compile-fail test or documented doctest.",
+  "`cargo test --workspace --locked` passes and the serialised provenance and search-hit JSON in the golden tests is unchanged.",
+  "`Authenticator::Public` cannot be written outside its defining crate; a test shows `Authenticator::public()` still yields the open case and an empty bearer list still rejects every request.",
+  "The documentation of `Budget::limit_rows` states whether it is kept or removed, and the changelog reflects the outcome."
+ ],
+ "dependencies_note": "None. Coordinate with the sanitiser work in the same crate group so the signature changes land together.",
+ "risks_tradeoffs": "A newtype is a breaking change for any external user of the published crates; the workspace version policy decides how to release it. A newtype proves only that the redaction function ran, not that the result is safe for every portal. Leaving the work undone keeps the convention, which has no known failure today."
+}

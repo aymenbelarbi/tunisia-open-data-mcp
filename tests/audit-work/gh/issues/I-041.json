@@ -1,0 +1,29 @@
+{
+ "key": "I-041",
+ "outcome": "The Product Owner records, for each information type the servers relay (catalogue metadata, parsed file contents, statistics series, pinned resource maps), the oldest an answer may be before it must be refreshed or caveated. The Technical Lead can then check every cache window and grace period against that table. The decision is recorded in the repository's cache policy document and in the proposed decision record on caching.",
+ "priority_rationale": "P2: the current windows work and stale values are labelled, so nothing is failing; but without a stated requirement the caching work in the same milestone (refresh deadlines, skipping uncached metadata calls, paging reuse) has no target to be judged against, and the risk of cached answers being read as fresh is rated Medium.",
+ "current_state": "Cache windows exist and are documented per surface, but none is derived from a stated freshness requirement.\n\n- Parsed tabular files: 24 h fresh plus 24 h stale grace. INS catalogue: 24 h plus 12 h. Crawl indices: 12 h plus 12 h (`crates/tn-cache/src/policy.rs:146-199`).\n- INS observations and CKAN metadata and rows are never cached. The INS exclusion follows the specification rule that portal downtime must fail clearly (`docs/02-server-specs/MCP-03-ins-dataportal-3.md:138-143`).\n- The policy table gives one-line reasons per surface (`docs/05-architecture/state-and-cache-policy.md:89-117`).\n- The strategy is uniform: a fixed time-to-live plus stale-on-failure. A grep for etag, if-none-match and if-modified-since over crates and servers returned nothing, so no conditional revalidation exists.\n- No benchmark harness or measured change rate exists in the repository, so the windows are not evidence-derived. Inference: they are reasonable defaults.\n- Fact from the prior caching analysis: a cached statistic can be up to 48 h old (24 h plus grace) and the caller sees an age only when the value is stale, not on a fresh hit.\n- The owner has settled only that catalogue metadata and INS observations are live.\n- Assumption: portal files may change faster than 24 h for some datasets; this is not measured.",
+ "evidence": [
+  "`crates/tn-cache/src/policy.rs:146-199` — presets with the TTL and grace values for parsed files, INS catalogue and crawl indices",
+  "`docs/05-architecture/state-and-cache-policy.md:89-117` — per-surface TTL table with a one-line reason each",
+  "`docs/02-server-specs/MCP-03-ins-dataportal-3.md:138-143` — spec rule that INS downtime must fail clearly and not serve stale observations silently",
+  "`grep -rniE 'etag|if-none-match|if-modified-since' crates servers --include=*.rs` — no output: no conditional revalidation anywhere",
+  "`grep -rniE 'benchmark|criterion|load test' --include=*.rs --include=Cargo.toml crates servers fuzz` — only unrelated comment matches: no measured cost or change rate exists to derive windows from"
+ ],
+ "gap_and_impact": "There is no recorded requirement saying how old a statistic, a file parse or a catalogue entry may be before a user should be warned. The windows therefore cannot be tested or tuned, and a long window cannot be justified or shortened on evidence. The impact is on users who cite a retrieved answer as current and on maintainers who must choose windows by guesswork; it is a decision gap, not a defect in the code.",
+ "tasks": [
+  "Prepare a table of information types (catalogue metadata, parsed file contents, statistics series, pinned resource maps, crawl indices) with today's TTL and grace taken from the policy presets.",
+  "For each type, list the options the owner can choose between: a maximum acceptable age, a visible-age caveat only, or revalidation against the portal's last-modified value, with the consequence of each for portal load and staleness.",
+  "List what evidence the owner needs and who gathers it (portal update cadence per dataset class is measured by the cadence investigation, not assumed here).",
+  "The Product Owner chooses a maximum acceptable age per information type, or states that none is required and why.",
+  "Record the decision in the cache policy document as a table of type, maximum age, evidence and resulting window, and update the proposed decision record on caching.",
+  "State that any later change of a window must cite the table."
+ ],
+ "acceptance": [
+  "`docs/05-architecture/state-and-cache-policy.md` contains a section listing, for each information type, the maximum acceptable age, the evidence for it and the resulting TTL and grace, signed off by the Product Owner.",
+  "The proposed decision record on caching is updated by its owner to reflect the chosen option.",
+  "Each preset in `crates/tn-cache/src/policy.rs` is either shown to match the table or a follow-up issue for the mismatch is linked from the section."
+ ],
+ "dependencies_note": "This decision feeds the refresh-deadline, uncached-metadata and paging-reuse engineering issues in the same milestone. It does not depend on them. Cadence measurements, if the owner wants evidence-based ages, come from the separate source-cadence investigation.",
+ "risks_tradeoffs": "Assumption: shorter windows increase portal load, and the per-host rate limiters already protect portals. A strict age requirement may force conditional requests or live reads, which raises latency; a loose one keeps cost low but relies on the age caveat being visible. Not deciding keeps today's windows but leaves them unjustified."
+}

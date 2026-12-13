@@ -1,0 +1,20 @@
+{
+ "outcome": "A user or contributor can find, install, configure and extend the servers from written, tested material: machine-readable install descriptors, ready-made configurations for the decided v1 clients, French and Arabic guides, and a documented, tested path for adding a tool or a source.",
+ "priority_rationale": "P2: onboarding and extension material is incomplete, which limits adoption and contribution; nothing is broken for existing users. The risk record rates the related client-claim risk Low.",
+ "current_state": "Ready-made configurations exist only for a few clients (Claude Desktop, Cursor, a command-line client and a hosted setup, under `examples/`), and the compatibility matrix lists further clients without configurations (`docs/01-program/COMPATIBILITY.md:197-223`). Observed: the tool-surface golden has 47 lines and the single-portal golden 63 (`tests/conformance/golden/tool-surface.txt:1-47`). Assumption: no release has been published (as stated in the product decision record's constraints), so no registry descriptor or bundle exists yet. Adding a portal currently needs hand edits in several places (portal list, host table, tool bindings such as `crates/tn-ckan-server/src/server.rs:236-246`) and no step-by-step guide is established.",
+ "evidence": [
+  "`docs/01-program/COMPATIBILITY.md:197-223` — client matrix marks Claude Desktop and Cursor as `Tested` and others as `Expected to work` or `Not supported`; states that no suite can check a specific product.",
+  "`crates/tn-ckan-server/src/server.rs:236-246` — nine portal-bound tools are listed in a hand-maintained table, showing one place a new portal tool must be registered.",
+  "`tests/conformance/tests/documented_tree.rs` — a documentation-policing test exists, showing documents are already checked by tests."
+ ],
+ "gap_and_impact": "Users guess configuration for clients without examples, French and Arabic speakers lack guides, and contributors lack a tested procedure. This limits reach and raises the chance of inconsistent additions.",
+ "tasks": [],
+ "acceptance": [
+  "Each child issue of this epic is closed or withdrawn with a recorded reason.",
+  "A configuration file exists and is parsed by a test for every client the owner names as a v1 target.",
+  "CONTRIBUTING.md contains an 'Adding or renaming a tool' section and a documented add-a-source path whose dry run touched only the listed places."
+ ],
+ "dependencies_note": "The client list comes from the client-and-transport decision, and the extension-model decision shapes the add-a-source path.",
+ "risks_tradeoffs": "Guides in several languages must be kept in step with the English text; a scripted gallery with dates makes staleness visible. Not doing this keeps onboarding guesswork.",
+ "key": "I-069"
+}

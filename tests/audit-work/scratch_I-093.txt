@@ -1,0 +1,245 @@
+PLAN ENTRY: {
+ "key": "I-093",
+ "title": "TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps",
+ "type": "Documentation",
+ "priority": "P3",
+ "owner_role": "Technical Lead",
+ "milestone": "M7",
+ "summary": "docs/01-program/TESTING-STRATEGY.md lists per-client RPS and burst caps in remote mode as an enforced bound, but the edge builds one global limiter for the whole listener that counts HTTP requests. Correct the sentence (or point to a keyed limiter with a test, if one lands) and confirm no other document claims per-client caps. Per-client limits themselves are discussed in #57.",
+ "labels": [
+  "area:docs",
+  "area:security"
+ ],
+ "parent": "X-76",
+ "gap_ids": [
+  "G-Q181-3",
+  "G-Q224-3",
+  "G-Q111-2",
+  "G-Q126-1"
+ ],
+ "qids": [
+  "Q181",
+  "Q224",
+  "Q111",
+  "Q126"
+ ],
+ "finding_ids": [
+  "X2-F08"
+ ],
+ "risk_ids": [
+  "R-08",
+  "R-16"
+ ],
+ "debt_ids": [],
+ "adr_ids": [],
+ "blocked_by": []
+}
+MILESTONE: Stable contracts, client compatibility and developer readiness — The tool contract is versioned beyond schemas, the capability surface follows a written principle, client support claims are evidenced, and documentation matches the code.
+PARENT: X-76 M14 — Documentation that is true on first run
+
+--- gap G-Q181-3 [Documentation, P3, Technical Lead] (from Q181) Correct TESTING-STRATEGY: remote mode has one global rate bucket, not per-client caps
+    summary: docs/01-program/TESTING-STRATEGY.md:10-22 cites per-client RPS and burst caps; the edge uses a single global limiter counted per HTTP request (review finding [[CR:X2-F08]], CONFIRMED). Per-client limits are tracked with the OAuth/multi-tenant discussion (#57).
+    acceptance: The document describes the global limiter accurately and a docs check or review confirms no other file claims per-client caps.
+
+--- gap G-Q224-3 [Documentation, P3, Technical Lead] (from Q224) Correct TESTING-STRATEGY: the remote edge limiter is one global bucket, not per-client caps
+    summary: docs/01-program/TESTING-STRATEGY.md lists 'per-client RPS and burst caps in remote mode' as an enforced bound; serve.rs builds one direct governor limiter for the whole listener and counts HTTP requests. Per-client limiting is part of #57.
+    acceptance: The sentence names a global request-count limiter, or a keyed limiter exists with a test; scripts/check-docs.sh passes.
+
+--- gap G-Q111-2 [Documentation, P3, Technical Lead] (from Q111) TESTING-STRATEGY.md claims per-client RPS and burst caps in remote mode but the limiter is global
+    summary: docs/01-program/TESTING-STRATEGY.md:19-21 lists per-client RPS and burst caps as enforced bounds. The remote edge has one global limiter (crates/tn-mcp-remote/src/serve.rs:222-225), and TRANSPORTS.md and DEPLOYMENT.md state per-client limiting is deliberately absent. The statement misleads readers about protection against a single noisy caller.
+    acceptance: TESTING-STRATEGY.md describes the remote limit as global and refers to TRANSPORTS.md; grep for 'per-client' in docs/01-program shows no claim that such a cap exists in the server.
+
+--- gap G-Q126-1 [Documentation, P3, Technical Lead] (from Q126) Correct TESTING-STRATEGY.md claim of per-client rate limits in remote mode
+    summary: docs/01-program/TESTING-STRATEGY.md says per-client RPS and burst caps are enforced in remote mode; the code has one global limiter and the library docs say per-client limiting is deliberately absent (prior review item [[CR:X2-F08]]).
+    acceptance: TESTING-STRATEGY.md describes the limit as global, consistent with crates/tn-mcp-remote/src/lib.rs and serve.rs, and check-docs passes.
+
+=== Q181 [12. Performance architecture / 12.2 Protocol and request-processing efficiency] What latency, throughput, connection-reuse, and resource-overhead differences are observed across the MCP transports and connection patterns selected for support, using representative client workloads?
+statuses: decision DECIDED; implementation NOT_IMPLEMENTED; evidence CODE_VERIFIED; class CODE_VERIFIABLE; owner Technical Lead
+current state: Two transports are supported: standard input and output, and Streamable HTTP in stateless mode with plain JSON responses; the older HTTP+SSE transport is a closed decision not to implement (`crates/tn-mcp-remote/src/serve.rs:185-210`, `docs/01-program/TRANSPORTS.md:33-37`). No document or test reports latency, throughput, connection reuse or resource overhead for either. `docs/01-program/TESTING-STRATEGY.md:10-22` states load is not tested on purpose. Tests prove function over HTTP (`tests/conformance/tests/remote_lifecycle.rs::a_modern_client_discovers_and_calls_over_http`, `::an_initializing_client_still_calls_over_http`, both passed in the baseline run) and the edge's limits (`crates/tn-mcp-remote/tests/edge.rs`), not speed. Remote edge limits: one global token bucket (default 10 rps, burst 20), 512 connections, 4 MiB body (`crates/tn-mcp-remote/src/serve.rs:215-226`, `crates/tn-mcp-remote/src/config.rs:210`). Outbound connection reuse is whatever reqwest does by default; no pool or HTTP/2 setting is made (grep in `crates/tn-http/src` finds only the client builders at `client.rs:948` and `tls.rs:540`). Observed differences: none.
+assessment: The only transport measurements in the repository are of upstream portals. Review finding [[CR:X2-F08]] (CONFIRMED): TESTING-STRATEGY justifies not load-testing by citing 'per-client RPS and burst caps in remote mode', but the edge limiter is one global bucket per listener, so that sentence is wrong (`crates/tn-mcp-remote/src/serve.rs:222-225`, `:467`). Inference: stdio avoids HTTP overhead and the edge; HTTP adds auth, rate limit and JSON framing, but the size of that is unknown. Infrastructure sizing is out of scope; only the application-level overhead is in question here.
+proposed target: PROPOSAL: build the harness described in the gap (stdio and HTTP, same fixtures, representative call sequences) and report latency, throughput, memory and connection counts; correct the TESTING-STRATEGY wording. Keep the 'no load test without a deployment target' decision for throughput claims, but allow relative comparisons.
+validation: Harness output for both transports on one commit; TESTING-STRATEGY text matches the code.
+evidence:
+  - [doc] docs/01-program/TRANSPORTS.md:33-37 — Closed decision: Streamable HTTP is the only remote transport; HTTP+SSE will not be implemented.
+  - [test] tests/conformance/tests/remote_lifecycle.rs::a_modern_client_discovers_and_calls_over_http — Function over HTTP for a 2026-07-28 client.
+  - [test] tests/conformance/tests/remote_lifecycle.rs::an_initializing_client_still_calls_over_http — Function over HTTP for an initializing client.
+  - [code] crates/tn-mcp-remote/src/serve.rs:185-210 — Stateless Streamable HTTP configuration.
+  - [code] crates/tn-mcp-remote/src/config.rs:210 — 512-connection cap.
+  - [absence] grep -n "pool_\|http2\|tcp_keepalive" crates/tn-http/src/*.rs — No pool or keepalive tuning; defaults only.
+  - [doc] docs/01-program/TESTING-STRATEGY.md:10-22 — States that load is not tested 'on purpose' because there is no deployment to size against; bounds are enforced rather than measured.
+  - [absence] grep -rniE "benchmark|criterion|load test" --include=*.rs --include=Cargo.toml --include=*.yml crates servers tests/conformance fuzz .github; ls -d benches crates/*/benches — 5 hits, none a benchmark (IP-range comments and the phrase 'exit criterion'); no benches directory exists. No benchmark, load test or latency budget is present.
+  - [code] crates/tn-mcp-remote/src/serve.rs:215-226 — One RateLimiter::direct per listener (global bucket), not per client.
+
+=== Q224 [12. Performance architecture / 12.8 Concurrent execution and workload scheduling] What backpressure and graceful-degradation behavior should apply when request arrival rates exceed processing capacity?
+statuses: decision UNDECIDED; implementation PARTIAL; evidence CODE_VERIFIED; class HUMAN_DECISION_REQUIRED; owner Product Owner
+current state: At the remote edge, requests over the global limiter get HTTP 429 with a retry hint and connections over 512 are closed at accept (crates/tn-mcp-remote/src/serve.rs:305-330, :467, :512-520; test in serve.rs asserts 429). Parse slot exhaustion returns a retryable budget_exceeded with a suggestion after 30 s (blocking.rs:116-130). Upstream failure degrades to the last complete cached value labelled stale, only after the refresh fails (cache.rs:626-650), and search answers from portals that responded within 20 s while naming those that did not (server.rs:1161, test one_hanging_portal_costs_search_its_budget_not_more passed). Missing: a cap on in-flight calls, shedding of heavy work first, load-aware refusal, and stale-while-revalidate so degraded portals do not delay cached answers. The edge limiter counts requests, not tool calls, and is global rather than per client, although docs/01-program/TESTING-STRATEGY.md:20 claims per-client caps (code at serve.rs:222-225 builds one direct limiter, and docs/01-program/SECURITY-MODEL.md:31 itself says the edge caps are 'global rather than per client', so the two documents disagree). A request count limit does not bound ten-minute calls.
+assessment: The system degrades honestly (retryable errors, labelled stale data, partial search with caveats) but cannot shed load by cost and lets one client drain the shared bucket. Documentation overstates per-client protection. Stale-serving after an immediate refresh failure is slow when the portal times out (five attempts, up to minutes).
+proposed target: PROPOSAL: add an in-flight call cap with fast 'busy, retry later' errors, bounded stale-while-revalidate, a keyed limiter once identity exists (#57), and correct the docs now. Trade-off: serving stale earlier versus freshness policy (Q213).
+validation: Overload test at the edge: excess in-flight calls get fast retryable refusals; per-client fairness test once keyed; doc-check passes.
+evidence:
+  - [code] crates/tn-mcp-remote/src/serve.rs:512-520 — 429 response with retry timing.
+  - [code] crates/tn-mcp-remote/src/serve.rs:305-330 — Connection limit closes new connections.
+  - [test] crates/tn-ckan-server/src/server.rs::one_hanging_portal_costs_search_its_budget_not_more — A silent portal costs search its budget; the others' answers are kept; passed.
+  - [code] crates/tn-cache/src/cache.rs:626-650 — Stale fallback only after refresh failure.
+  - [doc] docs/01-program/TESTING-STRATEGY.md:17-21 — Claims per-client RPS and burst caps; the code has one global limiter.
+  - [code] crates/tn-mcp-remote/src/serve.rs:467 — limiter.check() once per HTTP request.
+  - [doc] docs/01-program/SECURITY-MODEL.md:31 — States the remote edge caps are global rather than per client, and that remote mode's limits bound the rate, not the total cost (accepted residual risk); contradicts TESTING-STRATEGY's 'per-client' wording.
+
+=== Q111 [10. Commercial access, entitlements, and usage accounting / 10.2 Metering and billing semantics] How will quotas, rate allowances, query budgets, feature entitlements, and overage behavior be represented and enforced consistently?
+statuses: decision UNDECIDED; implementation PARTIAL; evidence CODE_VERIFIED; class HUMAN_DECISION_REQUIRED; owner Commercial Owner
+current state: What exists: one global inbound token-bucket limiter for the whole remote edge, checked after authentication, returning 429 with Retry-After (`crates/tn-mcp-remote/src/serve.rs:222-225`, `:455-482`; tests passed in the audit run: `the_rate_limit_returns_429_with_retry_after`, `an_unauthenticated_flood_does_not_consume_the_quota` in `crates/tn-mcp-remote/tests/edge.rs`); per-host outbound limiters shared by all callers (`crates/tn-http/src/client.rs:128-165`); a response byte budget and per-tool row caps in the dispatch layer (`crates/tn-mcp-common/src/instrument.rs:12-40`); fixed limits of at most 512 open connections and a ten-second progress timeout (`README.md:1078-1083`). What does not exist: per-caller quotas, daily or monthly budgets, feature entitlements, overage behaviour or any shared representation of them. Documents decide that per-client limits belong to the proxy layer that knows the client (`docs/01-program/TRANSPORTS.md:70-79`, `docs/04-ops-reference/DEPLOYMENT.md:250-262`). Contradiction: `docs/01-program/TESTING-STRATEGY.md:19-21` lists 'per-client RPS and burst caps in remote mode' as an enforced bound, but the code limiter is global and none is per client (verified at `crates/tn-mcp-remote/src/serve.rs:222-225`).
+assessment: Fact: limits exist only as technical protections, uniform for everyone; one heavy caller can consume the shared allowance (the scenario #57 names). Overage today means a 429, not a charge or degradation. Inference: since the global limiter, per-host limiters and byte budgets are separate mechanisms with separate configuration, a future allowance model would have to relate them deliberately or they will drift. The TESTING-STRATEGY wording overstates the protection and should be corrected regardless of the commercial decision.
+proposed target: PROPOSAL: (1) correct TESTING-STRATEGY.md now to say the remote limiter is global (small documentation fix, independent of any commercial decision). (2) Conditional on the shared decision, define one policy representation covering rate, volume budget and feature access, evaluated at the edge/dispatch layer; overage behaviours (reject, throttle, bill) are the owner's choice. Alternatives: leave per-client limits to a fronting proxy as documented.
+validation: Documentation: grep shows no remaining claim of per-client caps. Policy: tests for each overage behaviour chosen, demonstrating one shared policy source.
+evidence:
+  - [code] crates/tn-mcp-remote/src/serve.rs:455-482 — Auth then one global limiter check then the MCP service; denial returns 429 with Retry-After.
+  - [code] crates/tn-mcp-remote/src/serve.rs:222-225 — The limiter is built once from config requests_per_second and burst; one shared bucket.
+  - [test] crates/tn-mcp-remote/tests/edge.rs::the_rate_limit_returns_429_with_retry_after — Passed in test_all.log: at RPS 1 and burst 1 a 429 with Retry-After appears within 8 requests.
+  - [test] crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_flood_does_not_consume_the_quota — Passed in test_all.log: unauthenticated requests are refused with 401 before the limiter, so they do not spend the bucket.
+  - [doc] docs/01-program/TRANSPORTS.md:70-79 — Per-client limiting is deliberately left to the layer that knows the client; global limit protects portals.
+  - [doc] docs/01-program/TESTING-STRATEGY.md:19-21 — Claims per-client RPS and burst caps in remote mode; contradicts the code, which has a single global limiter.
+  - [absence] grep -rniE "tenant|entitlement|quota|metering|billing|subscription|customer|pricing|overage|monetiz|monetis" crates servers --include=*.rs — Hits are only governor rate-limit Quota values in tn-http (crates/tn-http/src/client.rs:128-162), a doc comment on MCP list-changed subscriptions (crates/tn-mcp-common/src/identity.rs:86), the word 'quota' in two edge-test/serve comments about the inbound rate bucket, unrelated words (quotable, pricing table column name) and the single out-of-scope comment in crates/tn-mcp-remote/src/lib.rs:58. No commercial concept exists in code.
+  - [code] crates/tn-http/src/client.rs:128-165 — Outbound per-host token buckets shared across all callers.
+  - [doc] README.md:1078-1083 — Two fixed limits: at most 512 open connections and ten seconds to make progress; recommends a proxy with per-client limits in front.
+
+=== Q126 [11. Security architecture / 11.3 Authorization and privilege control] How will least privilege, default-deny behavior, separation of duties, and restrictions on elevated operations be enforced?
+statuses: decision UNDECIDED; implementation PARTIAL; evidence TEST_VERIFIED; class HUMAN_DECISION_REQUIRED; owner Security Owner
+current state: Default-deny holds at the edge: an empty token list matches nothing, public mode needs two agreeing variables with an exact acknowledgement phrase, and tokens must be at least 32 bytes with 8 distinct characters (`crates/tn-mcp-remote/src/auth.rs:176-214`; `crates/tn-mcp-remote/src/config.rs:138-144` for the phrase, `:338-359` for the token rules). Tests that passed: `crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface`, `::a_wrong_token_is_refused_exactly_like_a_missing_one`. Least privilege is partly structural: every tool is read-only and outbound access is confined to an allowlist of hosts (`crates/tn-http/src/allowlist.rs:65-95`). Every authenticated caller holds the same privilege (everything). There is no separation of duties and no elevated operation to restrict: the process exposes no admin tool. Operators who hold a token and operators who configure the server are separate only by deployment practice, outside the code. A documentation contradiction exists: `docs/01-program/TESTING-STRATEGY.md` says per-client RPS and burst caps exist in remote mode, but the limiter is one global governor (`crates/tn-mcp-remote/src/serve.rs:222-225`; `crates/tn-mcp-remote/src/lib.rs:56-65`).
+assessment: Authentication fail-closed behaviour is sound and tested. Because every token is equal, one leaked token grants full access and revoking it needs a restart (see Q128); no per-token identity exists to attribute or limit abuse. The TESTING-STRATEGY claim is a documentation defect that overstates least-privilege controls.
+proposed target: PROPOSAL: (1) correct the TESTING-STRATEGY.md sentence to say the limit is global; (2) in the Q123 decision, state that least privilege is delivered by read-only construction and the host allowlist, and that no per-caller least-privilege tier exists; (3) if distinct tokens are given distinct limits or scopes later, add default-deny scope checks.
+validation: Doc corrected and checked by scripts/check-docs.sh review; tests for default-deny scope handling only if scopes are introduced.
+evidence:
+  - [test] crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface — Passed: no token gives 401 with WWW-Authenticate and no tool information.
+  - [test] crates/tn-mcp-remote/tests/edge.rs::a_wrong_token_is_refused_exactly_like_a_missing_one — Passed: a wrong token is indistinguishable from a missing one.
+  - [code] crates/tn-mcp-remote/src/config.rs:138-144 — Public mode requires an exact acknowledgement phrase.
+  - [code] crates/tn-mcp-remote/src/serve.rs:222-225 — One global limiter for all callers, contradicting the per-client claim in docs/01-program/TESTING-STRATEGY.md.
+  - [code] crates/tn-http/src/allowlist.rs:65-95 — Outbound privilege confined to a fixed host allowlist.
+  - [doc] docs/01-program/TESTING-STRATEGY.md:17-21 — Claims per-client RPS and burst caps in remote mode; the code has a single global limit.
+  - [code] crates/tn-mcp-remote/src/config.rs:338-359 — Bearer mode refuses to start with no token, a token under 32 characters, or one with fewer than 8 distinct characters.
+
+--- X2-F08: {
+ "id": "X2-F08",
+ "kind": "doc-drift",
+ "title": "TESTING-STRATEGY says remote mode has per-client rate caps; the edge limiter is a single global bucket that counts HTTP requests",
+ "file": "docs/01-program/TESTING-STRATEGY.md",
+ "line_start": 17,
+ "line_end": 21,
+ "severity": "low",
+ "description": "The load-testing paragraph justifies having no load tests because the bounds are 'enforced instead of measured: ... per-client RPS and burst caps in remote mode'. serve.rs builds one direct governor limiter for the whole listener (serve.rs:222-225) and calls edge.limiter.check() once per HTTP request (serve.rs:467), not per token, session or tool call. Any holder of a valid bearer token (or any caller in public mode) can drain the bucket for everyone, and a tool call that lasts 10 minutes counts as one request. The earlier audit already records that per-client limits are not implemented (#57 is the OAuth/per-client item).",
+ "failure_scenario": "One misbehaving client sends 20 requests then 10 per second; every other client receives 429 rate_limited from the shared bucket while the portals themselves (separately bucketed) are idle. Conversely the bucket does not bound in-flight tool calls: 10 rps for 60 s opens 600 calls that each may live 10 minutes, limited only by the 512 connection cap.",
+ "evidence": "serve.rs:222-225 `limiter: Arc::new(RateLimiter::direct(...))`; serve.rs:467 `edge.limiter.check()`; TESTING-STRATEGY.md:20 'per-client RPS and burst caps in remote mode'.",
+ "suggested_fix": "Either key the limiter by token or peer address (governor keyed limiter), or reword the doc to say the cap is global and request-counted; add an in-flight tool-call cap.",
+ "already_tracked": "#57 (per-client limits deferred); the doc claim itself not previously recorded",
+ "unit": "X2",
+ "verdict": "CONFIRMED",
+ "reviewer_severity": "low",
+ "verifier_reasoning": "TESTING-STRATEGY.md:20 claims per-client RPS and burst caps in remote mode; serve.rs:222-225 builds one direct governor limiter and :467 checks it per HTTP request; tn-mcp-remote/src/lib.rs:58-64 says per-client limiting is deliberately absent and the limit is global. Doc contradicts code.",
+ "how_checked": "Read TESTING-STRATEGY.md:15-22, serve.rs:215-225, 460-470, remote lib.rs:55-66.",
+ "n": 154
+}
+
+--- risk R-08: {
+ "title": "Remote edge offers only a shared anonymous bearer, one global rate bucket and no audit trail or revocation",
+ "rating": "Medium",
+ "likelihood": "Medium",
+ "likelihood_rationale": "Whether the remote mode is exposed to untrusted callers depends on a deployment decision not made in the repository, and the product owner has not decided the identity model. If exposed, the weaknesses are active by construction.",
+ "impact": "Medium",
+ "impact_rationale": "Data is public and tools are read-only, so confidentiality impact is limited. One caller can starve all others, a leaked token cannot be revoked individually without a restart, and no attributable record exists to investigate abuse.",
+ "confidence": "Medium",
+ "confidence_rationale": "Code facts are confirmed. Not established: any real deployment's exposure, which is out of scope. The documented per-client limits are contradicted by the code.",
+ "owner_role": "Security Owner",
+ "affected_qids": [
+  "Q117",
+  "Q121",
+  "Q123",
+  "Q128",
+  "Q163",
+  "Q168",
+  "Q171"
+ ],
+ "gap_ids": [
+  "G-Q117-1",
+  "G-Q121-1",
+  "G-Q123-1",
+  "G-Q128-1",
+  "G-Q163-1",
+  "G-Q163-2",
+  "G-Q168-1",
+  "G-Q171-2",
+  "G-Q134-1",
+  "G-Q126-1",
+  "G-Q181-3"
+ ],
+ "finding_ids": [
+  "X1-F02",
+  "U10-F01",
+  "U11-F06",
+  "U12-F11"
+ ],
+ "debt_ids": [
+  "X1-D05",
+  "U10-D04"
+ ],
+ "cause": "Authentication is a shared opaque token (or none in public mode); the limiter is one global bucket; failures are not throttled or counted as security events; the token cannot be reloaded; a placeholder token from an example file is accepted as strong; request-body timeouts bound idle gaps, not total time.",
+ "consequence": "A single anonymous caller can deny service to others, abuse cannot be attributed, a leaked token needs a restart to remove, and documentation tells operators that per-client caps exist when they do not.",
+ "evidence": [
+  "`crates/tn-mcp-remote/src/serve.rs:467` - a single limiter is charged for every authenticated request ([[CR:X1-F02]]).",
+  "`crates/tn-mcp-remote/src/slow.rs:60` - body timeout limits idle gaps only ([[CR:U10-F01]]).",
+  "`examples/hosted/env.example:43` - placeholder `TN_MCP_TOKEN` accepted as strong ([[CR:U12-F11]]).",
+  "[[Q117]] record: shared bearer only; OAuth 2.1 validation tracked in [[#57]]."
+ ],
+ "existing_controls": "A token check that logs the failure reason without returning it, a global rate limit, Origin and Host checks, request-size limits and body timeouts exist; remote-mode abuse tests are absent ([[CR:U11-F06]]).",
+ "treatment": "PROPOSED: the Product Owner and Security Owner decide the identity and authorisation model ([[G-Q117-1]], [[G-Q123-1]]) with [[#57]]; then add credential lifecycle ([[G-Q121-1]], [[G-Q128-1]]), authentication throttling ([[G-Q163-2]]), audit events ([[G-Q168-1]]) and protocol-abuse tests ([[G-Q134-1]]). Correct the per-client claim under [[G-Q126-1]].",
+ "risk_id": "R-08"
+}
+
+--- risk R-16: {
+ "title": "Documentation and decision drift: documents state behaviour, guarantees or test status the code does not support",
+ "rating": "Medium",
+ "likelihood": "High",
+ "likelihood_rationale": "Numerous confirmed instances: per-client rate limits, portal fallback, 'Tested' client matrix without evidence, SQL endpoint status, drift signals, hand-maintained statistics.",
+ "impact": "Medium",
+ "impact_rationale": "Operators and clients make decisions on false statements; maintainers cannot trust docs as evidence.",
+ "confidence": "High",
+ "confidence_rationale": "Each instance is verified against code.",
+ "owner_role": "Technical Lead",
+ "affected_qids": [
+  "Q012",
+  "Q071",
+  "Q090",
+  "Q111",
+  "Q215"
+ ],
+ "gap_ids": [
+  "G-Q012-1",
+  "G-Q031-2",
+  "G-Q071-2",
+  "G-Q090-1",
+  "G-Q111-2",
+  "G-Q215-1",
+  "G-Q224-3",
+  "G-Q094-3"
+ ],
+ "finding_ids": [
+  "U13-F02",
+  "U13-F13",
+  "U01-F09",
+  "U09-F12",
+  "U13-F15"
+ ],
+ "debt_ids": [
+  "U13-D04",
+  "U13-D10",
+  "U13-D09",
+  "U01-D02"
+ ],
+ "cause": "Hand-maintained counts and claims, and no ADR or documentation drift guards beyond a partial documentation check.",
+ "consequence": "Operators and clients form wrong expectations from documents, such as per-client rate limits or portal fallback, and maintainers lose a trustworthy reference.",
+ "evidence": [
+  "`README.md:88` - claims every tool is exercised against live portals while transport is down ([[CR:U13-F13]]).",
+  "`docs/04-ops-reference/KNOWN-LIMITATIONS.md:163-166` - says INS dimension ids are never taken from a tool argument, although `get_ins_observations` takes a filters map ([[CR:U13-F02]])."
+ ],
+ "existing_controls": "`scripts/check-docs.sh` passes; it checks structure, not these claims.",
+ "treatment": "PROPOSED: correct the instances through the listed gaps, add guards ([[G-Q093-2]]) and keep decisions in ADRs.",
+ "risk_id": "R-16"
+}

@@ -1,0 +1,31 @@
+{
+ "key": "I-086",
+ "outcome": "A client that requests progress and then stops reading cannot hold a tool call past its deadline or ignore cancellation. The heartbeat write in tool dispatch is bounded by a timeout or moved off the loop that polls the call, and a conformance test with a blocked notification sink proves it. The offline harness, once it exists, also reports time to first progress notification and peak memory for a slow-file fixture.",
+ "priority_rationale": "P3: code-read only and not reproduced; it needs a client that sends a progress token and then stops draining, and the deadline is a backstop. The failure would be a stuck call, not wrong data.",
+ "current_state": "Dispatch races the call, the deadline, cancellation and a heartbeat in one `select` loop (`crates/tn-mcp-common/src/instrument.rs:224-275`). When the heartbeat is due it runs `beat.send().await` inside that arm (`instrument.rs:269-273`); while that write is pending, the loop polls nothing else, so the call, the 600 s deadline (`TOOL_DEADLINE`, `instrument.rs:139`) and the cancellation token are not polled. The review states the SDK's notification send waits for the transport to accept the message, so a client that stops reading could block it (review finding [[CR:U09-F05]], code read, not executed; not verified against the SDK). Heartbeats exist only when the request carries a progress token, every five seconds (`crates/tn-mcp-common/src/progress.rs:46`). Existing tests cover function only: `tests/conformance/tests/instrumentation.rs::a_long_call_reports_progress_before_its_result`, `a_call_the_client_cancels_is_dropped` and `a_call_past_its_deadline_is_answered_and_stopped` pass. Nothing measures time to first progress notification, memory during a long read, or behaviour with a timeout-resetting client (`COMPATIBILITY.md:238-243` documents the design only). The suite client declares no capabilities (`tests/conformance/tests/common/mod.rs:34-41`).",
+ "evidence": [
+  "`crates/tn-mcp-common/src/instrument.rs:262-275` — heartbeat send awaited inside the select arm.",
+  "`crates/tn-mcp-common/src/instrument.rs:139` — `TOOL_DEADLINE`, 600 seconds.",
+  "`crates/tn-mcp-common/src/progress.rs:42-46` — five-second heartbeat.",
+  "`tests/conformance/tests/instrumentation.rs::a_long_call_reports_progress_before_its_result` — passes; progress delivered for a call with a token.",
+  "`tests/conformance/tests/instrumentation.rs::a_call_past_its_deadline_is_answered_and_stopped` — passes; deadline works with a draining client.",
+  "`docs/01-program/COMPATIBILITY.md:225-243` — progress and deadline design; no measurement.",
+  "Review finding [[CR:U09-F05]] — unbounded write in the select arm; code read only."
+ ],
+ "gap_and_impact": "With a client that sends a progress token and then stops reading, a heartbeat write could block the dispatch loop, so a call that should have ended at its deadline or on cancellation keeps its resources until the write returns. Whether this happens depends on SDK transport behaviour not established here. The deadline and cancellation guarantees documented for clients are untested under that condition, and no measurement describes client-perceived responsiveness for long calls.",
+ "tasks": [
+  "Write a conformance test with a notification sink that never completes a write, and a fixture call that exceeds a shortened deadline; reproduce whether the deadline answer is delayed (record the result either way).",
+  "If it reproduces, bound the heartbeat send with a timeout or move it off the select loop (for example a separate task with a bounded channel that drops a beat when full) so the loop keeps polling the call, deadline and cancellation.",
+  "Add a test for cancellation while the sink is blocked.",
+  "When the offline performance harness exists, add a slow-file fixture scenario that records time to first progress notification and peak memory, and store the result where the harness stores its outputs.",
+  "Update `docs/01-program/COMPATIBILITY.md:225-243` if behaviour with a stalled client changes."
+ ],
+ "acceptance": [
+  "A test with a blocked notification sink shows the call ending with the deadline answer or cancellation within the deadline plus a bound stated in the test.",
+  "Existing instrumentation tests still pass, including that progress arrives for a draining client and that a quick call sends none.",
+  "If the blocking does not reproduce, the test remains as a regression guard and the pull request records the observation.",
+  "The harness reports time to first notification and peak memory for the slow-file fixture, or an issue comment records that the harness does not exist yet."
+ ],
+ "dependencies_note": "The measurement task needs the offline performance harness; the bounded-write fix and its test do not and can go first.",
+ "risks_tradeoffs": "Dropping a heartbeat when the writer is slow lowers the chance that a client resets its own timeout, which is the purpose of progress; a bounded timeout keeps most behaviour. A detached writer adds a task to manage on cancellation. Leaving it unfixed is low-risk until a stalled client is observed."
+}

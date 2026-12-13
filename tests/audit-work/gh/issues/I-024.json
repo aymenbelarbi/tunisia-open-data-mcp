@@ -1,0 +1,30 @@
+{
+ "key": "I-024",
+ "outcome": "The Commercial Owner records, once the commercial access model and the legal review of source terms are settled, whether any paid or redistributed capability will exist and, if so, the gating rule (which sources may be offered) and the propagation rule (how restrictions carry into combined, transformed or cached results). If no paid capability is planned, the decision says so and the combination rule reduces to attribution and notice propagation.",
+ "priority_rationale": "P2: harmless while the product is free and read-only, but nothing can be enforced or tested until the rule exists, and it must precede any paid or redistributed capability. It cannot start before its two blocking decisions, so it is not P1.",
+ "current_state": "No source-specific usage restriction is represented in code. The Interior divisions tool combines datasets and the statistics institute tools reshape series; no rule checks that combined sources have compatible terms (Inference from the audit's reading of those code paths).\n\nThe only enforced rights-related rule is source attribution for statistics observations: each series carries an attributed line by construction (`crates/tn-ins-client/src/observations.rs:952-972`, guarded by `crates/tn-ins-client/src/server.rs::no_tool_can_emit_an_observation_without_attribution`). It concerns attribution, not licence conditions.\n\nCaching has no licence check: parsed spreadsheets are cached in memory for a fixed policy (`crates/tn-cache/src/policy.rs:141-146`) and the statistics catalogue can be written to disk when a cache directory is configured. No export tool exists and the repository's hard rules are read-only to portals (`CONTRIBUTING.md:28-31`). No paid capability, entitlement or tenant code exists; the audit's search for those terms found only unrelated hits such as the outbound rate-limit type.\n\nThe host allowlists include hosts whose terms are not established. The source terms themselves are the subject of a separate legal review. Item 19 of #68 (hosted public endpoint: who operates and pays) is open, and OAuth identity (#57) is a precondition for any entitlement gating.",
+ "evidence": [
+  "`crates/tn-ins-client/src/observations.rs:952-972` - attribution is required with each series by construction.",
+  "`crates/tn-ins-client/src/server.rs::no_tool_can_emit_an_observation_without_attribution` - test that every statistics output carries attribution.",
+  "`crates/tn-cache/src/policy.rs:141-146` - parsed files are cached 24 hours with no licence input.",
+  "`CONTRIBUTING.md:28-31` - hard rules: no write operations; no rule about licence conditions.",
+  "Audit absence search for licence-aware logic in the envelope, cache, tabular and crawl crates: none found.",
+  "Audit absence search for paid, subscription, billing, tenant, entitlement and quota terms in `crates` and `servers`: only unrelated hits."
+ ],
+ "gap_and_impact": "No document says whether a paid or redistributed offering is intended, nor how restrictions propagate when sources are combined, cached or returned. Without the decision no rule can be specified or tested. While the product is free and read-only the absence is harmless; it becomes a risk as soon as a paid or redistributed offering is considered, because attribution duties, any share-alike or database conditions (to be established per source by counsel) and the all-rights-reserved Environment source would have to be handled first.",
+ "tasks": [
+  "Obtain the two inputs: the recorded commercial access decision and Legal Counsel's opinion on each source's terms. Do not start the options paper before both exist.",
+  "Prepare options for the owner: no paid capability, with attribution and notice propagation only; paid access to the service while data remains as the sources permit; paid capability gated to sources cleared for commercial use. State the propagation choices for combined results (for example union of notices and most restrictive status) as options, not decisions.",
+  "List which current tools combine, transform or cache several sources, so the owner can see where a propagation rule would apply.",
+  "Record the decision and date where the repository records decisions. If a paid capability exists, record the gating rule and the propagation rule; if not, record that no paid tier is offered and what would trigger revisiting.",
+  "File follow-up engineering issues only for the rules the owner accepts: tests that an unreviewed source's notice propagates into a combined result, and that any paid-mode switch refuses sources not marked cleared."
+ ],
+ "acceptance": [
+  "A dated decision record states whether paid capabilities exist.",
+  "If paid capabilities exist, the record states the gating rule and the propagation rule for combined, transformed and cached results.",
+  "The record names the owner role and the conditions for revisiting.",
+  "Follow-up issues exist for each accepted rule, each naming the conformance test that will enforce it, or the record states that none are needed."
+ ],
+ "dependencies_note": "Blocked by the commercial-access decision and by the qualified legal review of source terms; the Commercial Owner should not decide before counsel's opinion exists. Tasks hold whichever way the commercial decision goes; if no commercial model is chosen the issue closes with a short record and the propagation rule for notices only.",
+ "risks_tradeoffs": "Restriction metadata must be maintained and may exclude sources from a paid offering. Offering paid access to the service rather than to data is an alternative the owner may consider, subject to counsel's view. Not deciding is safe only while no paid capability is built; building one first would force the rule to be retrofitted. No legal conclusion is drawn here."
+}

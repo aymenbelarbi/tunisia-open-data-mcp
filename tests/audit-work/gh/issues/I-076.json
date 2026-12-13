@@ -1,0 +1,32 @@
+{
+ "key": "I-076",
+ "outcome": "A tool call emits child spans for its stages (at least validation, upstream fetch, parse, sanitise and serialise) with durations in the structured log. Per-tool response-byte and in-flight-call metrics exist, and the documentation states how P50, P95 and P99 are derived from the recorded data.",
+ "priority_rationale": "P2: without stage timing and size metrics, the measurement work and any later optimisation cannot say where time goes. The change is additive and local to the observability and dispatch code. It is not P1 because current behaviour is correct and the existing per-call span and latency histogram give a first view.",
+ "current_state": "Each tool call is wrapped in one span, `tool_call{server,tool,call_id}` (`crates/tn-observability/src/correlation.rs:62-69`, used at `crates/tn-mcp-common/src/instrument.rs:219-240`). A search for `info_span!`, `debug_span!` and `#[instrument]` found only this span. Upstream request logs appear inside it, but there are no child spans for validation, fetch, parse, sanitise or serialise.\n\nMetrics are in-process counters per tool (ok, tool errors, protocol errors, cancelled, total and maximum microseconds) and a latency histogram with seven fixed bucket bounds of 10, 50, 250, 1,000, 5,000 and 30,000 ms and an unbounded last bucket (`crates/tn-observability/src/metrics.rs:22-31`). Process-wide counters cover upstream retries and failures, cache outcomes and drift signals (`docs/04-ops-reference/OBSERVABILITY.md:76-126`). There are no series for response bytes, estimated tokens, rows, in-flight calls or parse-slot wait; a search of the observability crate for those names found nothing. The per-tool snapshot is logged once at shutdown, and `/readyz` in remote mode sums calls across tools without latency or per-tool data (`crates/tn-mcp-remote/src/health.rs:176-215`). There is no OpenTelemetry integration or trace-context propagation. The test `a_successful_call_is_counted_and_timed` in the conformance suite shows the existing counters work. Inference: with five finite buckets, P95 and P99 can only be bounded to a bucket.",
+ "evidence": [
+  "`crates/tn-observability/src/correlation.rs:62-69` — the only span, `tool_call`, with server, tool and call id.",
+  "`crates/tn-mcp-common/src/instrument.rs:219-240` — dispatch creates the span and instruments the router call with it.",
+  "`crates/tn-observability/src/metrics.rs:22-31` — seven fixed latency buckets; no percentile, size or concurrency series.",
+  "`docs/04-ops-reference/OBSERVABILITY.md:76-126` — documents the counters and the shutdown snapshot.",
+  "`crates/tn-mcp-remote/src/health.rs:176-215` — the health report aggregates across tools and omits latency ([[TD:U10-D03]]).",
+  "`tests/conformance/tests/instrumentation.rs::a_successful_call_is_counted_and_timed` — shows the existing counting and timing.",
+  "Technical-debt item [[TD:U10-D01]] — the histogram is non-cumulative and its keys serialise out of numeric order, which matters if the data is exported later."
+ ],
+ "gap_and_impact": "Time in a tool call cannot be attributed to validation, upstream fetch, parse, sanitise or serialisation, and there is no payload-size or concurrency series, no percentile output and no export path for a long-running remote process. Maintainers cannot find where a slow call spends its time, and operators of a remote deployment see latency only at shutdown. The impact is on the ability to diagnose and to set evidence-based performance objectives.",
+ "tasks": [
+  "Design note: list the indicators per tool (latency, response bytes, rows, error kind), per portal (upstream latency, retry count, cache outcome) and per stage, and keep metric cardinality bounded (dataset ids go in log fields, not metric labels).",
+  "Add child spans for validation, upstream fetch (with the retry attempt), parse, sanitise, serialise and the size check, each recording its duration in the structured log.",
+  "Add per-tool response-byte and in-flight-call metrics next to the existing counters.",
+  "Fix the histogram so buckets are an ordered list of cumulative counts (see the debt item), keeping the existing bucket test meaningful.",
+  "Document how P50, P95 and P99 are derived from the recorded data and the limit of that method given the bucket widths.",
+  "Write a test that runs a call against a recorded fixture and asserts the stage spans appear in the captured log with non-zero durations, and a test that each new metric is fed."
+ ],
+ "acceptance": [
+  "A named test shows a fixture-based tool call emits spans named for at least upstream fetch, parse, sanitise and serialise, each with a duration, in the captured log.",
+  "A named test shows the response-byte metric and the in-flight-call metric change as a call runs and completes.",
+  "`docs/04-ops-reference/OBSERVABILITY.md` contains a section stating how P50, P95 and P99 are derived and their accuracy limit.",
+  "The metrics snapshot lists histogram buckets in numeric order with cumulative counts, covered by a test."
+ ],
+ "dependencies_note": "None blocking. Choosing an exporter (OpenTelemetry or log-based) and a metrics endpoint for remote mode are owner decisions outside this issue; the spans and metrics added here must not depend on that choice. The offline performance harness can consume these spans.",
+ "risks_tradeoffs": "More spans add small per-call overhead and log volume; spans should be at debug or info level chosen so the default log does not grow materially (measure with the benchmark suite). Changing the snapshot format may break readers of the shutdown log line, so the change should be noted in the documentation. Not doing this keeps performance diagnosis dependent on one-off experiments."
+}

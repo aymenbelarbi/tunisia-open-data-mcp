@@ -1,0 +1,33 @@
+{
+ "key": "I-055",
+ "outcome": "The generic `search` tool of the CKAN servers tells the caller which portals failed or timed out, says when more matches exist than the per-portal window returned, and returns a retryable tool error rather than an empty success when every portal failed. Each of the three cases has an offline test.",
+ "priority_rationale": "P1: an empty successful answer after total failure is indistinguishable from 'no dataset matches', so a client can tell a user that Tunisia publishes nothing on a topic. The prior audit asked for the partial-coverage signal (TOOL-09) and it was not delivered.",
+ "current_state": "`search` in `crates/tn-ckan-server/src/server.rs` fans out to every configured portal under a time budget (`each_within`, `server.rs:1161`), logs each portal that failed or timed out with `tracing::info!` and the text 'search went on without a portal' (`server.rs:1167-1175`), and builds hits only from the portals that answered (`server.rs:1177-1202`). There is no branch for the case where nothing answered. The return value is `SearchHits`, whose only field is `results` (`crates/tn-mcp-common/src/discovery.rs:76-80`), so the contract has nowhere to name a skipped portal.\n\nThe search arguments carry only the query, so each portal returns the default window of 10 datasets (`crates/tn-ckan-server/src/catalog.rs:58-60`); portals' hits are concatenated in portal order with no total, offset or truncation marker.\n\nObserved by the reviewer: with every portal behind a blackhole proxy, `search {query: \"eau\"}` returned isError false and `{\"results\": []}` after about ten seconds. Inference: a single failing or late portal is equally invisible. Assumption: the shape of the contract (a single `results` key, chosen so the tool matches the search-and-fetch convention) can be extended with an optional metadata field or caveat; this depends on the result-vocabulary decision. See [[CR:U01-F01]] and [[CR:U01-F12]].",
+ "evidence": [
+  "`crates/tn-ckan-server/src/server.rs:1161-1175` \u2014 fan-out, then misses only logged.",
+  "`crates/tn-ckan-server/src/server.rs:1177-1202` \u2014 hits built from answered portals; returns `SearchHits { results }` with no check that anything answered.",
+  "`crates/tn-mcp-common/src/discovery.rs:76-80` \u2014 `SearchHits` has a single `results` field.",
+  "`crates/tn-ckan-server/src/catalog.rs:58-60` \u2014 the default window is 10 datasets.",
+  "Reviewer reproduction against the audit-commit binary with every portal blackholed \u2014 returned isError false and an empty `results` list after about 10 seconds.",
+  "`CONTRIBUTING.md:52` \u2014 rule that partial results must not be presented as complete."
+ ],
+ "gap_and_impact": "Missing: any client-visible signal for failed portals, for truncation, and for total failure. Impact: models and users read an outage or a truncated window as 'no match' or 'these are all the matches'. On a server whose portal was unreachable for weeks, this was the steady state. This also contradicts the project's own rule on partial results. A related ranking and duplicate question (TOOL-23) is separate.",
+ "tasks": [
+  "Wait for or contribute to the decision on the completeness vocabulary and failure semantics (the decision issue on result completeness); write the tasks below against whichever field and reason names it approves.",
+  "Reproduce first: offline tests with fake portals where (a) all fail, (b) one hangs or fails while others answer, (c) a portal has more matches than the window; they fail on the current code.",
+  "When no portal answered, return a retryable portal-unavailable tool error that names each portal and its reason; if every portal returned the same argument error, return that error instead.",
+  "When some portals were missed, name them (and why) in the result using the field the decision approves; keep the log line.",
+  "When a portal reports more matches than were returned, say so in the result; decide with the owner whether to also raise the per-portal window.",
+  "Update the tool description and the tool-contract documentation to describe the new fields.",
+  "Update the schema golden file for the search tool."
+ ],
+ "acceptance": [
+  "An offline test with every fake portal failing shows `search` returning a tool error flagged retryable that names the portals.",
+  "An offline test with one hanging and one answering fake portal shows the result naming the omitted portal.",
+  "An offline test with more matches than the window shows the result stating that more exist.",
+  "The schema golden test passes with the new field and the tool description mentions the behaviour.",
+  "No test or code path calls a live portal."
+ ],
+ "dependencies_note": "Blocked by the decision on the completeness vocabulary, failure semantics and error kinds: the names of the new field and the error kind come from it. The tests and behaviour (error on total failure, named portals, truncation signal) hold either way. A follow-on issue makes search hits identify their portal and retrieval time.",
+ "risks_tradeoffs": "Returning an error on total failure changes behaviour for clients that expected an empty list; this is intended. Extending `SearchHits` may affect clients that validate the search contract strictly; an optional field limits this. Raising the window increases portal load and result size, and is left to the owner with a measurement. Not doing this keeps silent omission in the family's main discovery tool."
+}

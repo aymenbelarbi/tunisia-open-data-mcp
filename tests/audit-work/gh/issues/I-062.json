@@ -1,0 +1,31 @@
+{
+ "key": "I-062",
+ "outcome": "Paging through a listing, a PDF or an INS answer no longer repeats the whole upstream read and parse on every page. Built place listings and extracted PDF text are held for a short, stated window, keyed without offset and limit, and INS observation paging follows whatever rule the owner sets for the existing requirement that portal downtime must fail clearly. The rule is stated in the cache policy and asserted with a counting fake portal.",
+ "priority_rationale": "P2: every page of a multi-page read costs the full upstream read, which is the most direct source of avoidable portal load and latency in the audit, and the open items of an existing issue already record it. It is not a correctness fault, and the INS part depends on an owner decision.",
+ "current_state": "The place tools loop over every pinned resource and page through `datastore_search` at 1,000 rows per page up to a per-resource ceiling, one awaited request after another, then filter by name and distance in Rust and window the merged list (`crates/tn-ckan-server/src/places.rs:72-76`, `:476-492`). Nothing is cached, so a call that follows `next_offset` repeats the whole read. The code review measured nothing but counted from the pinned row counts: the transport stop collections need at least fifteen requests per call ([[CR:U03-F08]]); that arithmetic is an estimate, not a measurement.\n\nThe PDF reader downloads and parses the file on every call and caches nothing; a comment says so (`crates/tn-ckan-server/src/rows.rs:784-788`) ([[TD:U06-D06]]).\n\nINS observations are never cached, by design and by the INS server's specification, so that portal downtime fails clearly instead of serving old statistics (`crates/tn-cache/src/policy.rs:183-188`). Each page of a long answer therefore re-fetches and re-parses the response (`crates/tn-ins-client/src/server.rs:853-860`) ([[TD:U08-D03]]). Offset paging has no snapshot, so revised data between pages could repeat or skip values (verifier judged this plausible, not demonstrated).\n\nThe open items of existing issue #93 list the listing and PDF part (\"each page re-reads the portal\") with a few-minute listing cache as the next step. The cache policy currently says CKAN metadata and DataStore rows are never cached (`docs/05-architecture/state-and-cache-policy.md:107-111`).",
+ "evidence": [
+  "`crates/tn-ckan-server/src/places.rs:476-492` — sequential awaited `datastore_search` per page per pinned resource, no cache ([[CR:U03-F08]]).",
+  "`crates/tn-ckan-server/src/rows.rs:784-788` — the PDF path downloads on every call and caches nothing ([[TD:U06-D06]]).",
+  "`crates/tn-cache/src/policy.rs:183-188` — INS observations are never cached, by specification.",
+  "`crates/tn-ins-client/src/server.rs:853-860` — each observation page calls the portal client again ([[TD:U08-D03]]).",
+  "`docs/05-architecture/state-and-cache-policy.md:107-111` — policy row stating CKAN metadata and DataStore rows are not cached.",
+  "Existing issue #93, open item \"Each page re-reads the portal\" — the same finding with a proposed short-lived listing cache."
+ ],
+ "gap_and_impact": "A client that pages through a listing or document multiplies upstream requests by the page count, spending the per-host request budget, holding a parse slot each time for PDFs and INS, and making each page slow. This affects portal load and answer latency. The cost is not measured here; a measurement harness is a separate issue. The INS case is constrained by a recorded requirement that must be revisited with the owner rather than silently changed.",
+ "tasks": [
+  "Read the acceptable-staleness decision and, for INS observations, ask the owner whether a short in-process window for pages of one request is compatible with the requirement that downtime must fail clearly; prepare the options (no cache, a seconds-long window with the age reported, or a continuation token) with consequences.",
+  "Hold the merged place listing per portal and collection for a short stated window in the shared cache with single-flight, keyed without offset and limit, and serve pages from it; report its age.",
+  "Hold extracted PDF text per resource within the freshness window, bounded by the existing byte-weighted cache, and serve page windows from it.",
+  "Apply the owner's INS decision to observation paging.",
+  "Write counting-fake-portal tests for each path and amend `docs/05-architecture/state-and-cache-policy.md` and its documentation check; tick the item in #93 when done."
+ ],
+ "acceptance": [
+  "A test against a counting fake portal shows that following `next_offset` through a three-page place listing issues one set of upstream reads in total.",
+  "A test shows that paging a PDF within the freshness window downloads the file once.",
+  "A test or recorded owner decision shows INS observation paging either issues one fetch per request window or is left uncached with the reason recorded in the policy.",
+  "`docs/05-architecture/state-and-cache-policy.md` lists built listings and PDF text with their windows, and the document check passes.",
+  "The corresponding open item in #93 is ticked with a link to the change."
+ ],
+ "dependencies_note": "Blocked by the decision on acceptable staleness per information type. The resource-metadata caching issue shares the policy amendment. The follow-on issue on selectors and prepared names builds on the cached listing.",
+ "risks_tradeoffs": "A listing cache adds a staleness window and holds memory for merged rows, so it must be bounded and its age shown. Caching INS observations would conflict with the stated fail-clearly requirement unless the owner changes it. Not doing this keeps the code simple and fresh but leaves paging cost proportional to page count."
+}

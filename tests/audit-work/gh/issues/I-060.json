@@ -1,0 +1,31 @@
+{
+ "key": "I-060",
+ "outcome": "Tool errors carry optional machine-readable recovery fields next to the existing prose suggestion, and an error message that was cut at the character budget ends with a visible marker. Clients can then retry after a stated delay or switch portal without parsing sentences, and no model reads a silently truncated error as complete.",
+ "priority_rationale": "P3: the prose suggestion already works for model clients, and truncation needs a long upstream error body to occur. The change is an improvement in recoverability, not a correction of wrong data.",
+ "current_state": "An error payload exposes `error` (kind), `message`, `retryable` and an optional `suggestion` (`crates/tn-mcp-common/src/error.rs:240-281`). Message and suggestion are sanitised with `Budget::default().sanitize_text(text).0` (`error.rs:245-247`); the second element, the flag that says the text was cut, is discarded. `sanitize_text` stops at `max_text_chars`, 4,000 by default, and sets `changed = true` (`crates/tn-mcp-security/src/budget.rs:148-153`). Inference: a failure that quotes a long upstream body therefore reaches the model cut mid-sentence with nothing saying so.\n\nRecovery guidance exists only as prose: for a down portal the suggestion names `data-gov-tn` (`crates/tn-ckan-server/src/registry.rs:1023-1027`), and a rate-limited or slow portal is described in the message text. The HTTP client honours `Retry-After` up to 30 seconds internally (`crates/tn-http/src/retry.rs:30-80`), but the delay does not reach the caller as a field. The compatibility document describes the error shape at `docs/01-program/COMPATIBILITY.md:95-135`; a field added to it is a documented contract change.",
+ "evidence": [
+  "`crates/tn-mcp-common/src/error.rs:240-281` \u2014 error payload fields; message and suggestion cleaned once, flag discarded at line 245.",
+  "`crates/tn-mcp-security/src/budget.rs:144-163` \u2014 `sanitize_text` stops at the character limit and reports `changed`.",
+  "`crates/tn-ckan-server/src/registry.rs:1023-1027` \u2014 alternative portal appears only inside a suggestion sentence.",
+  "`docs/01-program/COMPATIBILITY.md:95-135` \u2014 documented error payload shape.",
+  "`tests/conformance/tests/sanitisation_behaviour.rs` \u2014 runs every tool against a hostile upstream; must still pass after the change."
+ ],
+ "gap_and_impact": "Clients cannot act on recovery hints without parsing text, and a cut error message is indistinguishable from a complete one. For model clients the effect is small; for programmatic clients, and for failures that quote long portal error pages, the effect is lost information without a signal.",
+ "tasks": [
+  "Take the error taxonomy and field naming from the planned decision on result vocabulary and error kinds; write the tasks against whichever fields it approves.",
+  "Design optional fields in the error `_meta` for the alternative portal identifiers and for a retry delay in seconds when the portal sent `Retry-After`; omit the field when there is nothing to say rather than invent a value.",
+  "Carry the `Retry-After` value and the alternative portal from the places that know them (the HTTP client error and `registry.rs`) to `ToolFailure` without leaking them into messages.",
+  "Use the `changed` flag in `into_tool_response` to append a visible truncation marker to message and suggestion, keeping the total within the budget.",
+  "Update golden schemas and `COMPATIBILITY.md` for the new optional fields and the marker.",
+  "Add tests: a down-portal error exposes the alternative portal in the field, a `Retry-After` response propagates, a message above the budget ends with the marker, and an ordinary short message is unchanged."
+ ],
+ "acceptance": [
+  "A test shows a `portal_unavailable` error for a down portal with a reachable sibling contains the alternative portal id in `_meta`, and one without a sibling contains no such field.",
+  "A test with a portal reply carrying `Retry-After` shows the delay in the error `_meta`.",
+  "A test with a message longer than the 4,000-character budget shows the delivered message ends with the documented marker.",
+  "The golden schema tests and `tests/conformance/tests/sanitisation_behaviour.rs` pass.",
+  "`docs/01-program/COMPATIBILITY.md` lists the new fields as optional."
+ ],
+ "dependencies_note": "Blocked by the planned decision on the completeness vocabulary, failure semantics and error kinds, which may add or rename error kinds and fields.",
+ "risks_tradeoffs": "New optional fields are a minor contract change and cost a little context per error. Clients that parse the existing fields strictly must tolerate additions; check the golden schemas. Leaving it as is remains adequate for model clients."
+}

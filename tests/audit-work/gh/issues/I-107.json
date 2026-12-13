@@ -1,0 +1,30 @@
+{
+ "key": "I-107",
+ "outcome": "Work that is identical on every call is done once: HTML selectors are compiled once, pinned place maps are parsed once, and parsed coordinates and folded names are stored when a cache entry is created, where the offline measurements show the saving is worth it. A counting test shows a repeat call or the next page performs no re-normalisation, and results and caveats are unchanged.",
+ "priority_rationale": "P3: the repeated work is CPU on bounded inputs and no measurement shows it matters next to network time; it is a clean-up whose value depends on the measurements, so it follows the paging and harness work.",
+ "current_state": "No ingestion step exists; normalisation happens per call or once per cache fill. Parsing of spreadsheets runs inside the cache refresh and is shared afterwards (`crates/tn-ckan-server/src/rows.rs:455-470`).\n\nRepeated per call: the place tools parse each row's coordinates, including degrees-minutes-seconds text, and fold names for up to the per-resource row ceiling, and a following page repeats it (`crates/tn-ckan-server/src/places.rs:248-320`, `:476-585`, see issue #93). The compiled-in place maps are parsed from TOML on every request (`crates/tn-ckan-server/src/resource_map.rs:146-150`) ([[TD:U02-D06]]). INS indicator search folds the name and full name of every element of the dimension tree on every query (`crates/tn-ins-client/src/elements.rs:259-307`). The Interior crawler compiles selectors inside per-row loops, for example `selector(\"td\")` per row (`crates/tn-html-crawl/src/interieur.rs:646-657`), and re-parses cached raw HTML on each detail call (`crates/tn-html-crawl/src/interieur_server.rs:746-750`) ([[TD:U07-D05]]).\n\nInference: network reads dominate these costs given the per-host request rate, so the CPU share may be small. No benchmark or per-call CPU measurement exists in the repository; the audit measured none, and no figure is claimed here.",
+ "evidence": [
+  "`crates/tn-ckan-server/src/places.rs:248-320` — coordinates parsed per row on every call.",
+  "`crates/tn-ckan-server/src/resource_map.rs:146-150` — the pinned map is parsed from TOML per call ([[TD:U02-D06]]).",
+  "`crates/tn-ins-client/src/elements.rs:259-307` — search folds every element name per query, with no index.",
+  "`crates/tn-html-crawl/src/interieur.rs:646-657` — selectors compiled inside per-row loops ([[TD:U07-D05]]).",
+  "`crates/tn-html-crawl/src/interieur_server.rs:746-750` — cached raw HTML re-parsed per call."
+ ],
+ "gap_and_impact": "Each call and page repeats normalisation of up to tens of thousands of rows, a full walk of the INS element tree, and selector compilation, consuming CPU and, for the crawler, the two parse slots. The saving is unmeasured and may be small compared with portal latency; the purpose of this issue is to remove obviously repeated work once measurement shows it is worth the added stored state.",
+ "tasks": [
+  "Use the offline harness baseline to measure per-call CPU of coordinate parsing, name folding, selector compilation and map parsing on recorded fixtures, and the INS search time from the indicator-search investigation; have the owner set the threshold below which a change is not worth making.",
+  "Parse the pinned place maps once (for example a lazily initialised static) and compile Interior selectors once per parse or statically.",
+  "Where the measurements justify it, store parsed place records and folded names when the listing cache entry is created, and reuse the parsed Interior detail structure with the cached HTML.",
+  "Add counting tests asserting that a repeat call and the next page perform no coordinate parsing, no element folding and no selector compilation beyond the first.",
+  "Run the existing tests to confirm results and caveats are unchanged, and record before and after harness results."
+ ],
+ "acceptance": [
+  "A counting test shows a repeat `find_*` call and the next page perform no coordinate parsing or name folding after the first fill.",
+  "A test shows the pinned place maps are parsed once per process.",
+  "A test or measurement shows Interior selectors are compiled once per parse, not per row.",
+  "The harness baseline records before and after times for each changed path, and the existing place, INS and crawler tests pass unchanged.",
+  "Any path the measurements show to be below the owner's threshold is left unchanged and the decision is recorded."
+ ],
+ "dependencies_note": "Needs the cached listing from the paging issue, the offline performance harness, and the INS indicator-search investigation before the changes are justified.",
+ "risks_tradeoffs": "Storing parsed or folded forms adds memory per cache entry and a second representation that must stay in step with the raw rows. If the measurements show a negligible CPU share, the right outcome is to leave most of this unchanged. Not doing this keeps the code simpler at the cost of repeated CPU work."
+}

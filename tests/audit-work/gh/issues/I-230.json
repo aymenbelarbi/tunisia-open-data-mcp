@@ -1,0 +1,28 @@
+{
+ "outcome": "A written measurement of how often the wall-clock instrumentation tests and the prose-policing tests fail without a code change, and a recommendation for each: wider margins or an injected clock for the timing tests, and tighter, scripted or removed guards for the prose rules. The owner records the chosen direction.",
+ "priority_rationale": "P3: no flake has been demonstrated; the risk is inferred from tight margins and from the maintenance cost of heuristic text matching.",
+ "current_state": "The instrumentation tests assert wall-clock limits: a call with a 1 second deadline must return in under 2500 ms (`tests/conformance/tests/instrumentation.rs:361`), at least 3 progress notifications must arrive in 1.5 s with a 200 ms heartbeat (line 440), and a 500 ms wait confirms nothing is heard after a call ends (line 480). One test depends on process-global tracing state (about lines 724-731). Observed: the margins exist; flakes have not been demonstrated. Inference: a loaded macOS or Windows runner could miss them.\n\nSeveral guards police prose. `documented_counts.rs` is 1885 lines and accepts a tool-count sentence if the number equals a subset sum of the servers' counts, so some wrong numbers pass. `dated_figures.rs` (509 lines) requires a date in the same sentence as a served measurement. `revisit_triggers.rs` (253 lines) checks the shape of a date, not its freshness. Together about 2,650 lines match text. Assumption: this cost is borne on every documentation edit; it has not been measured. See [[CR:U11-F09]] and [[CR:U11-F12]].",
+ "evidence": [
+  "`tests/conformance/tests/instrumentation.rs:355-364` — under 2500 ms for a 1 s deadline",
+  "`tests/conformance/tests/instrumentation.rs:436-442` — at least 3 progress notifications in 1.5 s",
+  "`tests/conformance/tests/instrumentation.rs:476-482` — 500 ms real sleep",
+  "`tests/conformance/tests/documented_counts.rs:274-356` — subset-sum acceptance of tool-count prose",
+  "Command: wc -l on the three prose guard files gives 1885, 509 and 253 lines"
+ ],
+ "gap_and_impact": "Time-based assertions that fail without a code change erode trust in the suite and cost investigation time; prose guards that accept wrong numbers or reject correct sentences give false assurance in one direction and friction in the other. Without measurement, neither can be prioritised honestly.",
+ "tasks": [
+  "Define the method: repeat each timing test many times under artificial CPU load on Linux, and on the macOS and Windows legs once continuous integration runs again; record failures per run without choosing a threshold in advance.",
+  "Record the observed failure rate and the margin each assertion needs in a note in the repository's testing documentation.",
+  "For each guard, list sentences it rejected or accepted wrongly in the repository history (for example from the changelog or commits) to estimate the false-positive and false-negative cost.",
+  "Write the recommendation: injected clock or paused time versus wider margins; which prose guards bind code to a fact a user acts on and stay in the core suite, which move to a documentation check or are removed.",
+  "Ask the owner to record the decision where the repository records decisions, and open follow-up issues for the chosen changes."
+ ],
+ "acceptance": [
+  "A note exists in the testing documentation with the method, the number of runs and the observed failures per timing assertion.",
+  "The note lists each prose guard with a keep, tighten, move or remove recommendation and the evidence for it.",
+  "The owner's decision is recorded in the repository's decision log and follow-up issues are linked."
+ ],
+ "dependencies_note": "Cross-platform numbers need the continuous integration runners to execute (see the issue on GitHub Actions starting jobs again). Linux measurements can proceed before.",
+ "risks_tradeoffs": "Flake measurement on a quiet machine understates the risk; load must be simulated. Removing a prose guard can let documentation drift; the alternative is to keep it and accept the edit cost. This issue only measures and recommends.",
+ "key": "I-230"
+}

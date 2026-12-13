@@ -1,0 +1,28 @@
+{
+ "key": "I-195",
+ "outcome": "A catalogue cube whose declared period has only one parsable bound reports the missing bound as null (or omits the declared period), never as year 0. The behaviour is documented and tested with one-bound and unparsed cubes.",
+ "priority_rationale": "P3: the effect is a wrong-looking coverage value in the output of the INS observation tool, limited to cubes where one bound is missing or does not parse; the fix is a small local change.",
+ "current_state": "The catalogue parser reads `StartYear` and `FinishYear` elements and writes each into a `DeclaredPeriod` created with both bounds set to 0 (`crates/tn-ins-client/src/catalogue.rs:245-270`). If only one element parses, the other stays 0. Observed offline in the audit: a cube with only a Finish bound produced `DeclaredPeriod { start_year: 0, finish_year: 2020 }`.\n\nInternally the year-window logic treats 0 as 'none' (`crates/tn-ins-client/src/server.rs:1483-1487`, the filter keeps only periods with both bounds above 0), so the defaulting logic is safe. The observation result, however, returns `cube.declared_period` as it is (`server.rs:1015-1022`, field at `:297`), so a caller sees `start_year: 0` as a claim about coverage. Existing tests in `server.rs` near lines 1568-1608 cover whole, unparsed and similar periods. Inference: a model reading start_year 0 may take it as a real start.\n\nThis also bears on how the product states the period covered by a dataset (the temporal-semantics question on freshness and period): a missing bound should be shown as not stated, not as a number.",
+ "evidence": [
+  "`crates/tn-ins-client/src/catalogue.rs:254-270` — DeclaredPeriod is initialised to 0/0 and each parsed bound overwrites one field.",
+  "`crates/tn-ins-client/src/server.rs:1483-1487` — the window logic filters out periods with a non-positive bound.",
+  "`crates/tn-ins-client/src/server.rs:1015-1022` — the observation result exposes `declared_period` unchanged.",
+  "`crates/tn-ins-client/src/server.rs:1568-1608` — existing window tests with declared periods.",
+  "Offline reproduction in the audit: a catalogue cube with one bound gave `DeclaredPeriod { start_year: 0, finish_year: 2020 }` (the program is not in the repository; the input is a cube element with only a Finish year).",
+  "[[TD:U08-D06]] — the debt item."
+ ],
+ "gap_and_impact": "The tool output states a start year of 0 for a cube whose start is simply unknown or unparsed. This is a small misstatement about temporal coverage in a data product whose value is faithful reporting; it is limited in reach but easy to remove.",
+ "tasks": [
+  "Add a failing test that parses a catalogue fixture with only a Start bound, only a Finish bound and neither, and asserts the unknown bound is not reported as 0.",
+  "Change the bounds to optional values and update the window logic to use a period only when both bounds are present; decide whether the output omits the whole period or shows the known bound with the other as null, and document that choice in the tool output schema and the INS server specification.",
+  "Update the existing window tests and add one-bound and unparsed-cube cases to the server tests; check the output schema snapshot if one exists."
+ ],
+ "acceptance": [
+  "A catalogue test shows a cube with one parsed bound reports the other as null (or omits declared_period) and never returns 0.",
+  "A server test shows the window logic gives the same results as before for cubes with both bounds, and falls back correctly when one is missing.",
+  "The tool description or output schema states how a missing bound is represented.",
+  "`cargo test -p tn-ins-client` passes offline."
+ ],
+ "dependencies_note": "None",
+ "risks_tradeoffs": "Changing the field type alters the output schema of an observation tool, so the compatibility document should note it. Omitting the period when one bound is missing loses the known bound; showing it with a null keeps more information but needs the schema to allow null. Not doing this leaves a misleading 0 in rare cases."
+}

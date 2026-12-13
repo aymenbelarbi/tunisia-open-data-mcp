@@ -1,0 +1,33 @@
+{
+ "key": "I-067",
+ "outcome": "The server limits how much work it accepts at once. A configurable cap on in-flight tool calls (with a share per portal) refuses the excess quickly with a retryable error that explains itself, and the bytes of downloaded files held in memory while waiting for a parse slot are bounded. Each limit is covered by a test.",
+ "priority_rationale": "P2: the review confirmed (medium severity) that downloaded file bytes are resident while callers wait for a parse slot, and that nothing caps concurrent tool calls apart from a request rate and a connection cap. This matters most in remote mode, where several clients share one process. It is not P1 because the magnitudes were derived by arithmetic and not measured, and the two parse slots already bound CPU work.",
+ "current_state": "Parsing is limited to two process-wide slots: a caller waits up to 30 s for a slot and the parse itself is limited to 30 s; a parse that outlives its deadline keeps its slot until it stops (`crates/tn-mcp-common/src/blocking.rs:105-146`). The download happens before the slot is requested: the cache refresh closure calls `downloads.fetch` and only then `off_the_workers` (`crates/tn-ckan-server/src/rows.rs:458-472`), so the whole file (up to the 32 MiB default body limit) is in memory while the caller waits. The parser then copies the bytes again with `data.to_vec()` (`crates/tn-tabular/src/parse.rs:261`). Each distinct resource has its own cache gate, so concurrent calls for different files are not merged. Inference from these facts: ten clients asking for ten different large spreadsheets hold ten buffers while two are parsed; the review estimated about 360 MiB in that case. This arithmetic was not measured.\n\nThe remote edge has one global request rate limiter (default 10 requests per second, burst 20, `crates/tn-mcp-remote/src/config.rs:253-254`) and a connection cap of 512 (`config.rs:210`, applied at `crates/tn-mcp-remote/src/serve.rs:305`). Outbound requests have a per-host rate, but the waiting queue for that rate has no depth or time bound. There is no cap on concurrent tool calls and no per-portal in-flight limit; a call waiting on a slow portal can hold its connection for up to the 600 s tool deadline.",
+ "evidence": [
+  "`crates/tn-ckan-server/src/rows.rs:458-472` — the download completes before `off_the_workers` waits for a parse slot ([[CR:X2-F02]]).",
+  "`crates/tn-mcp-common/src/blocking.rs:105-146` — the 30 s wait for one of two slots, the retryable `BudgetExceeded` refusal and the slot held by an abandoned parse.",
+  "`crates/tn-tabular/src/parse.rs:261` — `Cursor::new(data.to_vec())` copies the downloaded bytes again.",
+  "`crates/tn-mcp-remote/src/config.rs:210` and `:253-254` — connection cap of 512 and default rate of 10 per second with burst 20, both global.",
+  "`crates/tn-mcp-remote/src/serve.rs:305-308` — the connection semaphore created from the configured maximum.",
+  "Technical-debt item [[TD:X2-D02]] — no per-portal concurrency cap or queue-depth bound (verified as plausible, not demonstrated).",
+  "Tests `a_slow_parse_is_abandoned_at_the_deadline` and `an_abandoned_parse_keeps_its_slot_until_it_stops` in `crates/tn-mcp-common/src/blocking.rs` pass in the audit's central test run and show the slot behaviour."
+ ],
+ "gap_and_impact": "Memory and queueing are bounded only indirectly. A burst of calls for distinct large files can hold far more download bytes than the number of parse slots suggests, and slow portals can occupy connection capacity that healthy portals need. Under load clients would see slowness or memory growth rather than a fast, explained refusal. The impact is on the stability of a shared remote deployment; host sizing itself is out of scope here, and the application-level requirement is that the process cannot be driven into unbounded memory by concurrent calls.",
+ "tasks": [
+  "Write a failing test: start more concurrent calls for distinct large resources than there are parse slots, against a local fake portal, and measure the downloaded bytes held at once; assert they stay under a stated ceiling.",
+  "Bound resident download bytes before a parse slot: acquire a byte-weighted or download-plus-parse permit before starting the download, or cap concurrent large downloads, and avoid the extra copy in the parser; choose the mechanism in a short design note.",
+  "Add a configurable cap on in-flight tool calls, with a per-portal share, that refuses excess calls immediately with a retryable error that says the server is busy and when to retry; the default value comes from the owner's decisions and the measurement harness, not from this issue.",
+  "Bound the wait for the per-host rate limiter by a short time budget so waiters fail fast instead of queueing until the tool deadline.",
+  "Document each limit, its default and its configuration name in the operations reference, and expose a counter of refused calls in the existing observability output.",
+  "Add tests for refusal under the in-flight cap, for per-portal fairness (one slow portal does not use the whole cap) and for the byte ceiling."
+ ],
+ "acceptance": [
+  "A named test with more concurrent distinct large downloads than parse slots shows resident download bytes staying under the stated ceiling.",
+  "A named test shows that calls beyond the in-flight cap receive a retryable error whose message states the cap was reached, within a short time and without calling the portal.",
+  "A named test shows that a portal that never answers cannot consume the whole in-flight cap.",
+  "The cap values are configurable and listed with defaults in the operations reference.",
+  "The existing parse-slot tests still pass."
+ ],
+ "dependencies_note": "Blocked by the decision on workload classes and overload priority (which determines what is refused first and whether interactive calls get a reserved share) and by the decision on the per-call deadline (which sets how long a waiter may wait). The tasks hold whichever way those go; only default values and priorities change. Parser isolation in a child process is a separate owner decision and is not assumed here.",
+ "risks_tradeoffs": "Refusing calls early lowers peak memory but turns some slow successes into busy errors, so defaults need measured data. Per-portal shares can leave capacity idle when only one portal is used. Assumption: fixing resident bytes with a permit taken before the download does not make single-file latency worse by more than the queueing it replaces; check with the performance harness. Not doing this leaves memory growth and slow-portal starvation unbounded in remote mode."
+}

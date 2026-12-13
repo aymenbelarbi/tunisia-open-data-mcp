@@ -1,0 +1,32 @@
+{
+ "key": "I-119",
+ "outcome": "The HTTPS resource-download allowlist no longer contains `openbaladiati.tn`, which the code itself records as now serving an unrelated site, or `app.openbaladiati.tn`, which does not resolve. A test asserts that every allowlisted resource host is either backed by a recorded fixture showing government-controlled content or is absent, and the existing orphaned-host hint still tells callers why such resources cannot be read.",
+ "priority_rationale": "P1 because allowlist membership is the only control on a portal-supplied resource URL, and these two entries keep the downloader willing to fetch and parse bytes from a name that a third party holds or can re-point, over verified public-CA HTTPS. It is not higher because exploitation needs a catalogue record with an https URL on such a host (today the recorded URLs on them are plain http, which is refused) and no exploit was attempted.",
+ "current_state": "The resource-host list names eight hosts that portal records may point to for downloads, including `openbaladiati.tn` and `app.openbaladiati.tn` (`crates/tn-http/src/allowlist.rs:81-90`). The transport-security table gives both the ordinary public-CA profile (`crates/tn-http/src/tls.rs:707-720`), with the note that the second host 'no longer resolves' and is kept 'as a record' pending the decision in closed issue #59. The orphaned-host table in the CKAN server records that `openbaladiati.tn` 'now serves an unrelated blog' and that every sampled download returned HTTP 404, and that `app.openbaladiati.tn` is NXDOMAIN (`crates/tn-ckan-server/src/catalog.rs:788-802`); these were measured in 2026-08 and not re-measured by this audit (Assumption: still true). A unit test asserts that the portal-family allowlist permits `openbaladiati.tn` (`crates/tn-http/src/allowlist.rs:326-331`).\n\nThe module documentation states the protection rests on every recorded URL on these hosts being `http://`, which is refused for hosts with the standard profile; that is a property of today's catalogue data, not of the code ([[CR:X1-F01]]). Downloads go to the in-process spreadsheet and PDF parsers, which have separate open resource-exhaustion findings. Redirects, ports and DNS answers are separately checked and tested; those controls are not affected by this issue.",
+ "evidence": [
+  "`crates/tn-http/src/allowlist.rs:81-90` — `RESOURCE_HOSTS` includes both `openbaladiati.tn` and `app.openbaladiati.tn`.",
+  "`crates/tn-http/src/allowlist.rs:326-331` — a test asserts the portal-family allowlist permits `openbaladiati.tn`.",
+  "`crates/tn-http/src/tls.rs:707-720` — both hosts carry the standard public-CA profile; the comment says the second never resolves and that #59 decides whether both come out.",
+  "`crates/tn-ckan-server/src/catalog.rs:788-802` — the orphaned-host table: unrelated blog and HTTP 404 on sampled downloads; NXDOMAIN for the app host (measured 2026-08-17 per the text).",
+  "`crates/tn-http/tests/live_resource_host_tls.rs:52` — an opt-in live probe of `https://openbaladiati.tn/` that must be reviewed when the host is removed.",
+  "Closed issue #59 — chose to keep the entries; the TLS reachability consequence was not recorded."
+ ],
+ "gap_and_impact": "A resource record with an https URL on either name would be fetched with normal certificate verification and the body parsed or returned as portal data. Anyone who can add or edit a catalogue resource, or who controls or re-registers the domain, could use this to feed chosen bytes to the parsers or chosen text to a model. The likelihood is low today and the review rated the severity medium at most; the fix removes a surface that serves no purpose, since the hosts hold nothing readable. This does not change any behaviour for the six remaining resource hosts.",
+ "tasks": [
+  "Re-check the state of both names with the repository's own opt-in live probe or a one-off manual check, and record the result and date in the issue; do not add a live test to the default suite.",
+  "Remove both names from `RESOURCE_HOSTS` and from the transport-security table, keeping them in the orphaned-host table so the 'not retrievable' hint is produced before any request is made.",
+  "Replace the test that asserts `openbaladiati.tn` is permitted with one that asserts it is refused, and add a test that every `RESOURCE_HOSTS` entry is backed by a recorded fixture showing a government-controlled URL, or carries a documented ownership justification.",
+  "Add a test that a resource on a removed host yields the orphaned-host hint and not a network request.",
+  "Review the live probe at `crates/tn-http/tests/live_resource_host_tls.rs` and the documents that list the allowlist (module documentation and the security model) so they match.",
+  "Reference this issue in the commit and update the changelog."
+ ],
+ "acceptance": [
+  "`HostAllowlist::portal_family().permits(\"openbaladiati.tn\")` and the same call for `app.openbaladiati.tn` are false, asserted by a unit test in `crates/tn-http`.",
+  "A test fails if any `RESOURCE_HOSTS` entry lacks a recorded fixture or documented justification.",
+  "A test shows a resource URL on either host returns the orphaned-host explanation without issuing a request.",
+  "The module documentation and security model list the remaining allowlisted resource hosts and no longer list the two removed names.",
+  "`cargo test -p tn-http --locked` and `cargo test -p tn-ckan-server --locked` pass."
+ ],
+ "dependencies_note": "None. The parser memory and time fixes are a separate issue and reduce the consequence of any other fetched file, but this change is independent and should not wait for them.",
+ "risks_tradeoffs": "Removing the hosts loses the allowlist's value as a record of what was once reachable; the orphaned-host table keeps that record. If the municipal portal returns on these names, the entries can be restored after a recorded fixture and review. The only user-visible effect is that a resource on these hosts is refused with the existing hint rather than attempted; today those downloads already fail. The assumption that the 2026-08 measurements still hold should be re-verified in the first task."
+}

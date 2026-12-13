@@ -1,0 +1,55 @@
+{
+ "batch": "B25",
+ "items": [
+  {
+   "key": "I-116",
+   "verdict": "CORRECTED",
+   "changes": "Fixed the ARCHITECTURE.md line reference for the rmcp count claim (89-91, not 84-87); other facts verified."
+  },
+  {
+   "key": "I-128",
+   "verdict": "CORRECTED",
+   "changes": "Removed two calendar dates from current_state (rule: no dates); facts verified against code."
+  },
+  {
+   "key": "I-150",
+   "verdict": "UPHELD",
+   "changes": "none"
+  },
+  {
+   "key": "I-162",
+   "verdict": "CORRECTED",
+   "changes": "Code shows the transport portal also has a measurement record (rate.rs:328-337); rewrote item 2, task and acceptance; removed dates and the unsupported 2.5 factor and the unverifiable transport-unreachable remark."
+  },
+  {
+   "key": "I-163",
+   "verdict": "CORRECTED",
+   "changes": "RECON header says nine portals plus one, so the portal-count contradiction was removed; README date removed; noted dependency-matrix already correct; fixed line refs and listed COMPATIBILITY.md:312 hit."
+  },
+  {
+   "key": "I-164",
+   "verdict": "CORRECTED",
+   "changes": "Added the limitation-log row that repeats the false claim; fixed 'five documents' count; cited existing unknown-dimension test and made the test task conditional; grep acceptance excludes the prior audit quotation."
+  },
+  {
+   "key": "I-205",
+   "verdict": "CORRECTED",
+   "changes": "Removed a date, cited the existing tls.rs unit test for accuracy of the inference, replaced reported-by-review wording with line ranges."
+  },
+  {
+   "key": "I-216",
+   "verdict": "CORRECTED",
+   "changes": "Verified the budget.rs comment drift myself (was 'verify before editing'), added line ranges, task and acceptance for it."
+  },
+  {
+   "key": "I-224",
+   "verdict": "CORRECTED",
+   "changes": "Confirmed Field enum has eight variants and listed them; replaced review-reported wording with checked facts."
+  },
+  {
+   "key": "I-229",
+   "verdict": "CORRECTED",
+   "changes": "Corrected line range of the superseded-figure test and its basename check (1420-1432, 1504)."
+  }
+ ]
+}

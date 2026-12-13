@@ -1,0 +1,32 @@
+{
+ "key": "I-156",
+ "outcome": "A recorded finding, from a rehearsal and not from reading alone, on whether the container image and the `latest` tag can be pushed while the GitHub Release job fails, and a recorded decision on the job ordering or gate that prevents a half-published release. The rehearsal covers the case where build-provenance attestation is unavailable for the repository.",
+ "priority_rationale": "P2: image tags and `latest` cannot be moved back once pushed, and the first public release is the first run of this workflow. The structural gap is observed in the file; whether it bites depends on platform behaviour not yet established, so the work is bounded investigation before the release.",
+ "current_state": "In `.github/workflows/release.yml` the `publish` job needs `[verify, build, sbom]` (line 251) and the `image` job needs only `[verify, build]` (line 362); both run when `needs.verify.outputs.publish == 'true'`. The two jobs are therefore independent: a failure in `publish`, including either attestation step at lines 296 and 306, does not stop `image`.\n\nIn the image job the images are pushed with `push: true` at lines 446-449, tags built in the preceding step include `latest` for a stable version (lines 424-440, and the comment at 424-428 says there is no way to move it back), and the provenance attestation for the image runs afterwards at lines 451-455. A failure at the attestation step therefore leaves pushed tags in place.\n\nThe reviewer's scenario is that a private repository on the current plan may not support attestations, so `publish` fails with no Release while the image ships. That scenario is not established: attestation availability for this repository was not verified, and no tag or release exists, so the workflow has never run end to end on a hosted runner. A dry-run path exists (a manual run with publishing off) but has not been executed on a hosted runner either.",
+ "evidence": [
+  "`.github/workflows/release.yml:249-261` — publish job, needs verify, build and sbom, runs only when publishing",
+  "`.github/workflows/release.yml:360-372` — image job, needs verify and build only; same condition; packages and attestations write permissions",
+  "`.github/workflows/release.yml:424-440` — tag computation including `latest` for stable versions; comment that `latest` cannot be moved back",
+  "`.github/workflows/release.yml:446-455` — images pushed first, attestation afterwards",
+  "`.github/workflows/release.yml:296` and `:306` — attestation steps in the publish job",
+  "[[CR:U12-F06]] — review finding; plausible, conditional on attestation availability",
+  "Prior audit item CI-07, still open (#55, owner item 1 in #68)"
+ ],
+ "gap_and_impact": "If publish fails and image succeeds, users could pull an image tagged as the latest stable release with no matching GitHub Release, no attestation, and no announcement, and the tags cannot be withdrawn cleanly. The first release is the likely moment for this to show. Impact is bounded to a failed release attempt, not to running servers, and its likelihood is unestablished.",
+ "tasks": [
+  "Establish from the hosting platform's documentation whether artefact attestations are available for this repository's visibility and plan; cite the source and date it. Record the owner's answer where the documentation is silent.",
+  "Rehearse with a pre-release version on a manual dry run and, if the owner agrees, on a throw-away pre-release tag, so that `latest` is untouched; record whether the attestation steps succeed and what each job's result is when one is forced to fail.",
+  "Force a failure of the publish job in the rehearsal (for example an attestation failure) and record whether the image job still pushes tags.",
+  "Write the options with consequences: make the image job depend on publish; gate both on one prior attestable check; push the image under a version tag only and move `latest` in a final job after both attestations succeed; or accept and document the risk. The owner decides; record the decision in the repository's decision records.",
+  "Implement the decided ordering and add a workflow test that asserts the dependency or gate, in the existing workflow-hygiene tests."
+ ],
+ "acceptance": [
+  "A rehearsal record exists in the repository docs or in this issue stating, for a publish failure, whether tags were pushed, with the run references.",
+  "The attestation availability for the repository is recorded with its source.",
+  "The owner's decision on ordering or gating is recorded with date and owner role.",
+  "A workflow-hygiene test fails when the image job pushes the `latest` tag without depending on the decided gate, and passes on the implemented workflow.",
+  "Image `latest` is unchanged after a rehearsal that ends in a forced failure."
+ ],
+ "dependencies_note": "Needs working hosted runners. Sequence with the other release-rehearsal work: the first run of this workflow should be a dry run or a pre-release, never a stable tag.",
+ "risks_tradeoffs": "Rehearsing with real tags and registry pushes is itself irreversible for those tags, so use a pre-release version that does not move `latest` and confirm registry package-deletion rights beforehand. Making the image wait for publish lengthens the release and ties the image to the Release job's reliability; the benefit is that nothing ships half-done. Doing nothing leaves an unrecoverable-tag risk on the first stable release."
+}
