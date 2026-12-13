@@ -1131,3 +1131,35 @@ fn a_font_map_with_ordinary_destinations_still_reads() {
     let read = extract_pdf_text(&pdf.bytes(), &IngestLimits::default()).expect("it reads");
     assert!(read.pages[0].starts_with("fié"), "{:?}", read.pages);
 }
+
+/// The other side of reading only a sample: a document whose first pages are images and
+/// whose later pages are text reads where the text is, when the window asks for it.
+#[test]
+fn a_window_with_text_reads_though_the_sample_has_none() {
+    let mut pdf = Builder::new();
+    pdf.helvetica("F1");
+    for _ in 0..20 {
+        pdf.page(Vec::new());
+    }
+    for n in 21..=40 {
+        pdf.page(show(
+            "F1",
+            win_ansi(&format!(
+                "Page {n} du rapport annuel sur la gestion des eaux"
+            )),
+            false,
+        ));
+    }
+    let bytes = pdf.bytes();
+    let limits = IngestLimits::default().with_max_rows(10);
+
+    let read = extract_pdf_pages(&bytes, &limits, 25).expect("the window holds text");
+    assert_eq!(read.total_pages, 40);
+    assert!(read.pages[0].contains("Page 25 "), "{:?}", read.pages[0]);
+
+    // Asked for its first pages, it is judged from them and the sample, which are images.
+    assert!(matches!(
+        extract_pdf_pages(&bytes, &limits, 1),
+        Err(PdfError::NoTextLayer { pages: 40 })
+    ));
+}

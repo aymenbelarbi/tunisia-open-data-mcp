@@ -181,7 +181,10 @@ figure is the catalog's; both are recorded until a larger sample settles it. Sca
 which is not implemented and is a separate decision with a much larger dependency.
 
 A scanned PDF is **refused with its page count and the reason**, never returned as an empty
-success — those are different answers and only one has a next step. Re-measure with
+success — those are different answers and only one has a next step. The verdict is taken from
+the pages read: the window asked for and the first eight pages (`PdfText::pages_parsed`), not
+every page. A document whose first eight pages and the window asked for are all images is
+refused as a scan even if later pages hold text; asked from a page that holds text, it reads. Re-measure with
 `cargo test -p tn-ckan-server --features live-tests --test pdf_survey -- --ignored`.
 
 No layout or table reconstruction is attempted. A PDF table is a visual arrangement, not a
@@ -212,6 +215,10 @@ became 1.2 GB once parsed. What is refused, each as `budget_exceeded`:
 - **A character map whose ranges span more than 262,144 codes.** The font parser writes out
   every code of a range, so `<00000000> <FFFFFFFF>` is four billion map entries. Four full
   two-byte ranges fit.
+- **A character map that writes more than 512 bytes for one code.** The parser writes a
+  code's text out again for every glyph drawn with it; real maps write one to four UTF-16
+  units (a ligature, an accented letter). Below that, a page's text still stops at the cell
+  cap (32 KiB), marked `[… page truncated]`.
 - **A file whose structure costs more to check than the file is long**, eight times over:
   the scan's own reading, the bytes each decoder consumes included, is capped.
 - **An encrypted PDF that has a cross-reference stream or an object stream.** lopdf decrypts

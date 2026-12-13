@@ -649,9 +649,10 @@ fn pdf_window(
         });
     }
     // Pages in this window with no text to speak of. Whether a document is a scan is
-    // decided once, for the whole file, so a report with a scanned annex passed and
-    // `from_page` into the annex came back as pages of nothing, presented as a success —
-    // the empty answer this tool exists to prevent (review CORR-11).
+    // decided from the window and the first pages, not page by page, so a report with a
+    // scanned annex passes and `from_page` into the annex would come back as pages of
+    // nothing, presented as a success — the empty answer this tool exists to prevent
+    // (review CORR-11).
     let textless: Vec<u32> = text
         .pages
         .iter()
