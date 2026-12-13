@@ -1,0 +1,2 @@
+# 2026-12-13T07:35:37Z HEAD=0777647 + working tree (final docs, changelog)
+$ cargo test --workspace --no-fail-fast

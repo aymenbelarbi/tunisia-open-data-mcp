@@ -24,3 +24,9 @@ answers/C11b.json | evidence note COMPATIBILITY.md:258-266 | revisit_triggers | 
 answers/C11c.json | proposal | revisit_triggers | "Revisit if per-user or restricted data ever appears" -> "Reconsider if ..." | no
 answers/C11e.json | 2 records | revisit_triggers | "register of accepted risk with revisit triggers" -> "with conditions for reopening each entry"; "revisit if authenticated or private data" -> "reconsider if ..." | no
 answers/C12d.json | cache-key proposal | revisit_triggers | "a rule to revisit when OAuth (#57)" -> "a rule to reconsider when OAuth (#57)" | no
+
+## Verifier corrections
+
+None. Every changed string field in answers/*.json, synth/*.json and gh/issue_plan.json was compared against scratch/pre-guard-fix/ (39 changed fields) and keeps its meaning, evidence and severity; no [[...]] token was altered. Checked against the tree: all 15 rewritten test paths exist and each basename is unique to the crate cited; COMPATIBILITY.md:387-389 (docs/01-program) says what the added datastore_search_sql note says; documented_counts.rs:49 is the HISTORICAL_COUNT constant; cargo_deny.log lists 12 distinct crates with duplicate entries; AUDIT-2026-11-27.md:1863 says "10 of 18 tools".
+Not part of this fix (made by the main session per STATUS.md 07:14:53Z, not logged here): synth/readme-narrative.md limitations, synth/00-audit-method-and-scope.md changelog sentence, render_docs.py README date sentence. Left unchanged.
+Re-render was byte-identical; cargo test -p tn-conformance --no-fail-fast: 39 result lines, 274 passed, 0 failed.
