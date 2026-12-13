@@ -643,7 +643,7 @@
    "key": "I-022",
    "title": "Decide a date vocabulary that separates source period, source update time and retrieval time",
    "type": "Decision",
-   "priority": "P2",
+   "priority": "P1",
    "owner_role": "Data Steward",
    "milestone": "M3",
    "summary": "Part of decision record ADR-0004: define the date terms results use (period covered, source-stated update time, retrieval or cache time) and record per source which of them are available.",
@@ -676,9 +676,7 @@
    "milestone": "M1",
    "summary": "Part of decision record ADR-0004: Legal Counsel answers the interpretation questions on reuse, redistribution and commercial access for each source and role, and decides the languages and rendering rules for attribution and licence notices; the choice of rights option is counsel's and the Product Owner's. Inputs are the per-source terms inventory, the list of unreachable sources and the product definition.",
    "parent": "I-004",
-   "blocked_by": [
-    "I-014"
-   ],
+   "blocked_by": [],
    "gap_ids": [
     "G-Q057-1",
     "G-Q058-1",
@@ -736,7 +734,7 @@
    "key": "I-025",
    "title": "Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results",
    "type": "Decision",
-   "priority": "P2",
+   "priority": "P1",
    "owner_role": "Technical Lead",
    "milestone": "M3",
    "summary": "Approve or replace the proposal in ADR-0006: one vocabulary for complete, partial, truncated, sampled and approximate results with consistent totals and next-page fields, a written partial-failure and no-automatic-fallback policy, whether large or reusable results need handles, Resources or stable continuation tokens, and whether the error taxonomy gains kinds for stale data, deadline overrun and partial results.",
@@ -1780,7 +1778,7 @@
    "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M6",
-   "summary": "get_or_refresh returns a stale value only after the refresh fails and the detached refresh has no deadline, so after expiry on a degraded portal every caller waits out the whole retry window and abandoned work keeps running. Give the refresh a bounded deadline and a total retry budget below the tool deadline, return the stale value (marked stale) within it while the single refresh continues, end the refresh within a stated bound once all waiters cancel, and move disk persistence off the waiters' path; abandoned parse slots are handled in I-239.",
+   "summary": "get_or_refresh returns a stale value only after the refresh fails and the detached refresh has no deadline, so after expiry on a degraded portal every caller waits out the whole retry window and abandoned work keeps running. Give the refresh a bounded deadline and a total retry budget below the tool deadline, return the stale value (marked stale) within it while the single refresh continues, end the refresh within a stated bound once all waiters cancel, and move disk persistence off the waiters' path; abandoned parse slots are handled in the separate parse-slot issue.",
    "labels": [
     "area:foundation"
    ],
@@ -2052,10 +2050,10 @@
    "key": "I-065",
    "title": "Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time",
    "type": "Bug",
-   "priority": "P2",
+   "priority": "P1",
    "owner_role": "Technical Lead",
    "milestone": "M3",
-   "summary": "Make ResultEnvelope report the time a cached value was actually fetched (or a cache-age caveat) for fresh-window hits on the interior, environment, INS and CKAN file read paths, and replace the lexical cache_freshness ledger with a behavioural conformance test using a controlled clock. Provenance on search hits, also raised by one of these gaps, is delivered by I-072.",
+   "summary": "Make ResultEnvelope report the time a cached value was actually fetched (or a cache-age caveat) for fresh-window hits on the interior, environment, INS and CKAN file read paths, and replace the lexical cache_freshness ledger with a behavioural conformance test using a controlled clock. Provenance on search hits, also raised by one of these gaps, is delivered by the search-hit provenance issue.",
    "labels": [
     "area:foundation"
    ],
@@ -2357,7 +2355,7 @@
    "priority": "P1",
    "owner_role": "Data Steward",
    "milestone": "M3",
-   "summary": "Send and record a request for written reuse terms to the environment ministry, the transport and openculture portal operators, the INS (for dataportal.ins.tn) and the municipal and procurement hosts on the resource allowlist; store each answer or recorded non-answer with its register entry, leaving unanswered sources marked unreviewed. The findings feed the legal review in I-023.",
+   "summary": "Send and record a request for written reuse terms to the environment ministry, the transport and openculture portal operators, the INS (for dataportal.ins.tn) and the municipal and procurement hosts on the resource allowlist; store each answer or recorded non-answer with its register entry, leaving unanswered sources marked unreviewed. The findings feed the Legal Counsel review of reuse terms.",
    "labels": [
     "portal:environnement",
     "portal:transport",
@@ -2507,7 +2505,7 @@
    "priority": "P3",
    "owner_role": "Technical Lead",
    "milestone": "M7",
-   "summary": "Add a table of every MCP server and client feature with its status and what a client observes (including -32601 for unadvertised methods), a section on behaviour for clients with different capabilities, and a conformance test that connects a client declaring every capability and fails if a declared capability is missing from the table. Related: the optional-feature decision I-045.",
+   "summary": "Add a table of every MCP server and client feature with its status and what a client observes (including -32601 for unadvertised methods), a section on behaviour for clients with different capabilities, and a conformance test that connects a client declaring every capability and fails if a declared capability is missing from the table. Related: the optional-feature decision on optional MCP features.",
    "labels": [
     "area:docs",
     "area:testing"
@@ -2537,7 +2535,7 @@
    "priority": "P2",
    "owner_role": "Product Owner",
    "milestone": "M7",
-   "summary": "Downgrade the undated 'Tested' cells now, create docs/07-reference/CLIENT-VERIFICATION.md with dated rows (client, version, OS, transport, server commit, transcript) for the clients decided in I-015, and add a test that fails when a 'Tested' claim has no link into that log. Same work as prior-audit items MCP-13 and DOC-18 in epic #76 and item 29 of #68.",
+   "summary": "Downgrade the undated 'Tested' cells now, create docs/07-reference/CLIENT-VERIFICATION.md with dated rows (client, version, OS, transport, server commit, transcript) for the clients decided in the v1 client-target decision, and add a test that fails when a 'Tested' claim has no link into that log. Same work as prior-audit items MCP-13 and DOC-18 in epic #76 and item 29 of #68.",
    "labels": [
     "area:docs"
    ],
@@ -2563,29 +2561,34 @@
   },
   {
    "key": "I-082",
-   "title": "Opt-in model evaluation records calls, tool-result tokens and wall-clock time per task, model and client",
+   "title": "Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task",
    "type": "Validation",
    "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M6",
-   "summary": "No evaluation runs a model against the tools, so multi-step workflows, repeated calls and client differences are unmeasured. Build the opt-in evaluation harness so that, per model, client and commit, it records tool calls per task, total tool-result tokens per task and wall-clock time per task in a dated results file, over the representative workflows and the benchmark corpus. Related existing issue: #83 (evaluation epic, TOOL-27).",
+   "summary": "No evaluation runs a model against the tools. Build one opt-in evaluation harness that runs the representative workflows and the French, Arabic and English benchmark questions against configured models and clients and writes a dated results file per model, client and commit: tool-selection and identifier-copying pass rates, caveat reading, tool calls, tool-result tokens and wall-clock time per task; the Product Owner chooses the models and budget. Same work as prior-audit item TOOL-27 in epic #83.",
    "labels": [
     "area:testing"
    ],
    "parent": "I-012",
    "blocked_by": [
     "I-048",
-    "I-077"
+    "I-077",
+    "I-015"
    ],
    "gap_ids": [
     "G-Q228-2",
     "G-Q237-1",
-    "G-Q252-2"
+    "G-Q252-2",
+    "G-Q092-2",
+    "G-Q095-2"
    ],
    "qids": [
     "Q228",
     "Q237",
-    "Q252"
+    "Q252",
+    "Q092",
+    "Q095"
    ],
    "risk_ids": [
     "R-13",
@@ -2633,7 +2636,7 @@
    "priority": "P1",
    "owner_role": "Technical Lead",
    "milestone": "M3",
-   "summary": "Every tool that returns portal data (row tools, search and fetch, INS, Interior and Environment servers) includes in structured output the producer, the licence id, title and URL as the source states it (or an explicit no-licence-stated marker), read from the reuse-conditions register, and the source's last-update date in the field defined by the date-vocabulary decision (shared with the row-result period and cadence work in I-071). A conformance test fails if a data-bearing schema lacks these fields. Related prior-audit item DOC-14 proposes only a README citation template.",
+   "summary": "Every tool that returns portal data (row tools, search and fetch, INS, Interior and Environment servers) includes in structured output the producer, the licence id, title and URL as the source states it (or an explicit no-licence-stated marker), read from the reuse-conditions register, and the source's last-update date in the field defined by the date-vocabulary decision (shared with the row-result period and cadence work). A conformance test fails if a data-bearing schema lacks these fields. Related prior-audit item DOC-14 proposes only a README citation template.",
    "labels": [
     "area:foundation",
     "area:ins",
@@ -2749,36 +2752,6 @@
    "debt_ids": [],
    "adr_ids": [],
    "blocked_by": []
-  },
-  {
-   "key": "I-088",
-   "title": "Opt-in evaluation harness measures tool selection, identifier copying and caveat reading by AI models",
-   "type": "Validation",
-   "priority": "P2",
-   "owner_role": "Product Owner",
-   "milestone": "M7",
-   "summary": "Build an opt-in evaluation suite that runs the README example questions in French, Arabic and English against configured models and writes a dated pass-rate table per model and commit; the Product Owner chooses the models and budget. Same work as prior-audit item TOOL-27 in epic #83.",
-   "labels": [
-    "area:testing"
-   ],
-   "parent": "I-068",
-   "blocked_by": [
-    "I-015"
-   ],
-   "gap_ids": [
-    "G-Q092-2",
-    "G-Q095-2"
-   ],
-   "qids": [
-    "Q092",
-    "Q095"
-   ],
-   "risk_ids": [
-    "R-21"
-   ],
-   "finding_ids": [],
-   "debt_ids": [],
-   "adr_ids": []
   },
   {
    "key": "I-089",
@@ -3022,7 +2995,7 @@
    "priority": "P2",
    "owner_role": "Product Owner",
    "milestone": "M7",
-   "summary": "For each client decided in I-015, add examples/<client>/ with a configuration and a one-line install command, parsed by a test, with a dated entry in the client-verification log. Same work as prior-audit item MCP-14 in epic #80.",
+   "summary": "For each client decided in the v1 client-target decision, add examples/<client>/ with a configuration and a one-line install command, parsed by a test, with a dated entry in the client-verification log. Same work as prior-audit item MCP-14 in epic #80.",
    "labels": [
     "area:docs"
    ],
@@ -3318,7 +3291,7 @@
    "key": "I-108",
    "title": "Survey per source the validators, range and modified-since support and observed update cadence",
    "type": "Investigation",
-   "priority": "P3",
+   "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M6",
    "summary": "No conditional-request code exists, cadence is recorded for almost no source, and the one observation (Environment workbooks sharing one Last-Modified) suggests validators may be meaningless. From a network that can reach the .tn hosts (see #68), record per source and file host the validator headers, range support, modified-since parameters, DCAT paging behaviour and observed update cadence, each marked verified or not reachable with the probe commands, as the evidence the retrieval-mode and refresh-window decisions need.",
@@ -3352,7 +3325,7 @@
    "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M7",
-   "summary": "Extend the golden files to the tool objects and schemas of every shipped binary, including the four single-portal ones, pin each server's instructions string, and add at least one recorded-answer golden per tool family, so editing any of them fails a named conformance test. The comparison against the previous release tag is I-110.",
+   "summary": "Extend the golden files to the tool objects and schemas of every shipped binary, including the four single-portal ones, pin each server's instructions string, and add at least one recorded-answer golden per tool family, so editing any of them fails a named conformance test. The comparison against the previous release tag is the separate deprecation and migration-note issue.",
    "labels": [
     "area:testing"
    ],
@@ -3383,14 +3356,15 @@
    "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M7",
-   "summary": "Write the deprecation convention decided in I-044 and add a CI step that compares the golden contract record with the previous release tag and fails without a matching CHANGELOG migration note, demonstrated on a rehearsal release (#55, #77).",
+   "summary": "Write the deprecation convention decided in the capability-surface and versioning decision and add a CI step that compares the golden contract record with the previous release tag and fails without a matching CHANGELOG migration note, demonstrated on a rehearsal release (#55, #77).",
    "labels": [
     "area:release",
     "area:testing"
    ],
    "parent": "I-013",
    "blocked_by": [
-    "I-044"
+    "I-044",
+    "I-109"
    ],
    "gap_ids": [
     "G-Q097-1"
@@ -3557,7 +3531,7 @@
    "priority": "P1",
    "owner_role": "Technical Lead",
    "milestone": "M4",
-   "summary": "Fix the confirmed bound violations independently of the isolation decision: legacy XLS shared strings copied per cell at open, quadratic /Length resolution in the PDF guard and super-quadratic page-count cost in PDF reading; recorded hostile fixtures must complete within the documented limits in a test, and SECURITY-MODEL.md states the measured bound. Related: #70 and the parser-isolation decision I-036.",
+   "summary": "Fix the confirmed bound violations independently of the isolation decision: legacy XLS shared strings copied per cell at open, quadratic /Length resolution in the PDF guard and super-quadratic page-count cost in PDF reading; recorded hostile fixtures must complete within the documented limits in a test, and SECURITY-MODEL.md states the measured bound. Related: #70 and the parser-isolation decision.",
    "labels": [
     "area:tabular",
     "area:security"
@@ -3586,7 +3560,7 @@
    "key": "I-119",
    "title": "Dead and third-party-controlled hosts removed from the HTTPS resource-download allowlist",
    "type": "Bug",
-   "priority": "P2",
+   "priority": "P1",
    "owner_role": "Security Owner",
    "milestone": "M4",
    "summary": "Remove openbaladiati.tn (now an unrelated site) and app.openbaladiati.tn (no longer resolves) from the resource-host allowlist, and add a test that every allowlisted resource host is either backed by a recorded government-controlled fixture or absent, keeping the orphaned-host hint. Closed issue #59 discussed these hosts.",
@@ -3647,7 +3621,7 @@
    "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M4",
-   "summary": "Scrub caveats rendered into search and fetch metadata, check the host of workbook links scraped from the environment portal before returning them, carry an untrusted-source marker in the fetch text clients read, replace the source-text sanitisation ledger (which passes a tool when any module mentions the sanitiser) with a behavioural check, and extend the hostile-portal sweep to optional arguments and URL fields. The dispatch-level backstop is tracked separately in I-253.",
+   "summary": "Scrub caveats rendered into search and fetch metadata, check the host of workbook links scraped from the environment portal before returning them, carry an untrusted-source marker in the fetch text clients read, replace the source-text sanitisation ledger (which passes a tool when any module mentions the sanitiser) with a behavioural check, and extend the hostile-portal sweep to optional arguments and URL fields. The dispatch-level backstop is tracked separately in its own issue.",
    "labels": [
     "area:security",
     "area:testing"
@@ -3712,7 +3686,7 @@
    "priority": "P3",
    "owner_role": "Technical Lead",
    "milestone": "M4",
-   "summary": "Declare and enforce maxLength or maxItems on every string and list tool argument (limits per the outbound-argument decision I-039), and clamp rows, start, limit and offset inside the CKAN client, with schema and unit tests. Identifier validation before the portal lookup is delivered separately in I-259.",
+   "summary": "Declare and enforce maxLength or maxItems on every string and list tool argument (limits per the outbound-argument decision), and clamp rows, start, limit and offset inside the CKAN client, with schema and unit tests. Identifier validation before the portal lookup is delivered separately in its own issue.",
    "labels": [
     "area:security"
    ],
@@ -3835,8 +3809,7 @@
    ],
    "parent": "I-013",
    "blocked_by": [
-    "I-044",
-    "I-100"
+    "I-044"
    ],
    "gap_ids": [
     "G-Q013-1"
@@ -3881,7 +3854,7 @@
    "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M4",
-   "summary": "Add a reload action (signal or file watch) that re-reads the token file so a removed token gets 401 on its next request without a restart, give each token a label used in logs instead of its value, and document the compromise procedure in DEPLOYMENT.md; expiry and the invalidation-time target follow the authorization decision I-033. Same work as the SEC-24 remainder listed in #93.",
+   "summary": "Add a reload action (signal or file watch) that re-reads the token file so a removed token gets 401 on its next request without a restart, give each token a label used in logs instead of its value, and document the compromise procedure in DEPLOYMENT.md; expiry and the invalidation-time target follow the authorization decision. Same work as the SEC-24 remainder listed in #93.",
    "labels": [
     "area:security"
    ],
@@ -4231,10 +4204,10 @@
    "key": "I-141",
    "title": "Dated register of portal datasets and columns that may hold person-level data, with method and coverage",
    "type": "Investigation",
-   "priority": "P2",
+   "priority": "P1",
    "owner_role": "Data Steward",
-   "milestone": "M4",
-   "summary": "Survey the datasets the generic tools can read (the four CKAN portals, the Interior catalogue and the environment workbooks) and record, per portal, datasets, columns and dataset-level contact fields with suspected person-level content, the method used, coverage achieved and what was not examined; an input to the posture decision I-051.",
+   "milestone": "M1",
+   "summary": "Survey the datasets the generic tools can read (the four CKAN portals, the Interior catalogue and the environment workbooks) and record, per portal, datasets, columns and dataset-level contact fields with suspected person-level content, the method used, coverage achieved and what was not examined; an input to the posture decision.",
    "labels": [
     "area:security"
    ],
@@ -4551,7 +4524,7 @@
    "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M6",
-   "summary": "Commit a reproducible measurement of CPU time and peak memory for the most expensive legal call of each tool at the edge limits, record a per-tool budget consistent with the per-call deadline decision I-049, and add a test that fails when a budget is exceeded. Parser isolation itself is the decision I-036 (#70); the off-worker JSON parse and workbook copy fixes are I-254.",
+   "summary": "Commit a reproducible measurement of CPU time and peak memory for the most expensive legal call of each tool at the edge limits, record a per-tool budget consistent with the per-call deadline decision, and add a test that fails when a budget is exceeded. Parser isolation itself is the decision (#70); the off-worker JSON parse and workbook copy fixes are tracked separately.",
    "labels": [
     "area:testing"
    ],
@@ -4893,12 +4866,12 @@
   },
   {
    "key": "I-164",
-   "title": "INS documentation and README describe the filters argument of get_ins_observations",
+   "title": "INS documentation matches behaviour: the filters argument, tool count, observation guarantee and cache scope",
    "type": "Documentation",
    "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M7",
-   "summary": "KNOWN-LIMITATIONS and DATA-MODEL-REFERENCE say dimension ids are never tool arguments and the README table omits filters, but the tool accepts a dimension-id to element-key map validated against the cube. Document the argument and its validation.",
+   "summary": "KNOWN-LIMITATIONS, DATA-MODEL-REFERENCE and the README say dimension ids are never tool arguments, but get_ins_observations accepts a dimension-id to element-key map validated against the cube: document the argument and its validation. Also correct the crate docs that claim four tools and an unconstructable observation type, and the documents that say the cache directory persists the indicator dictionary when only the catalogue is persisted.",
    "labels": [
     "area:docs",
     "area:ins"
@@ -4906,7 +4879,9 @@
    "parent": "X-76",
    "finding_ids": [
     "U13-F02",
-    "U13-F03"
+    "U13-F03",
+    "U08-F12",
+    "U08-F06"
    ],
    "risk_ids": [
     "R-16"
@@ -4980,7 +4955,7 @@
    "key": "I-167",
    "title": "CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal",
    "type": "Bug",
-   "priority": "P2",
+   "priority": "P1",
    "owner_role": "Technical Lead",
    "milestone": "M3",
    "summary": "A search job that only waited in this process's own rate limiter must not count as a portal that stopped answering, get_resource_schema must not report a failed datastore_search as 'no column schema', and a portal refused by the plaintext setting must not be described with re-check fields; each case gets an offline test. Naming failed portals in deep-search results is tracked separately.",
@@ -5163,7 +5138,7 @@
    "key": "I-174",
    "title": "Monthly INS observations verified end to end with a recorded fixture and month-aware borders",
    "type": "Validation",
-   "priority": "P3",
+   "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M3",
    "summary": "Record a monthly series response, test borders parsing and period keys against it, and either support month bounds in the tool or state that only yearly bounds are accepted; if the portal serves no monthly data, remove the unreachable path.",
@@ -5179,31 +5154,6 @@
    "qids": [
     "Q028"
    ],
-   "gap_ids": [],
-   "debt_ids": [],
-   "risk_ids": [],
-   "adr_ids": [],
-   "blocked_by": []
-  },
-  {
-   "key": "I-175",
-   "title": "INS crate and cache docs match behaviour: tool count, observation guarantee, cache scope",
-   "type": "Documentation",
-   "priority": "P3",
-   "owner_role": "Technical Lead",
-   "milestone": "M7",
-   "summary": "Correct the crate docs that claim four tools and an unconstructable observation type, and the five documents that say the cache directory persists the dictionary when only the catalogue is persisted.",
-   "labels": [
-    "area:docs",
-    "area:ins",
-    "portal:ins"
-   ],
-   "parent": "X-76",
-   "finding_ids": [
-    "U08-F12",
-    "U08-F06"
-   ],
-   "qids": [],
    "gap_ids": [],
    "debt_ids": [],
    "risk_ids": [],
@@ -5527,12 +5477,12 @@
   },
   {
    "key": "I-189",
-   "title": "CKAN and INS client crates have offline HTTP-level test harnesses and richer fixtures",
+   "title": "CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes",
    "type": "Validation",
    "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M7",
-   "summary": "Both client crates have only live-only ignored tests. Add offline fake-portal tests for client behaviour, fixtures with row values and a stratified cube, monthly series, calculated node and Arabic text, and stop the recorder from overwriting committed fixtures by default.",
+   "summary": "Both client crates have only live-only ignored tests. Add offline fake-portal tests in each crate: for the CKAN client, envelope handling (success false, missing result), capability gating, locally projected columns including the missing-column refusal, dcat_page clamping and null handling; for INS, fixtures with row values, a stratified cube, monthly series, a calculated node and Arabic text. Replace the stale openculture 2.5.3 fixture with a recorded 2.11.7 one and stop the recorder from overwriting committed fixtures by default.",
    "labels": [
     "area:testing",
     "area:ckan",
@@ -5545,10 +5495,14 @@
     "U02-D04"
    ],
    "qids": [
-    "Q028"
+    "Q028",
+    "Q092"
    ],
    "gap_ids": [],
-   "finding_ids": [],
+   "finding_ids": [
+    "U04-F05",
+    "U04-F06"
+   ],
    "risk_ids": [],
    "adr_ids": [],
    "blocked_by": []
@@ -5587,7 +5541,7 @@
    "priority": "P3",
    "owner_role": "Technical Lead",
    "milestone": "M6",
-   "summary": "PortalClient::for_host silently replaces caller-supplied retry, timeout and rate settings from per-host tables: let explicit values win or reject them and document the rule. In the same change, state that POST retries are limited to read-only queries, seed jitter from a random source, and normalise host keys the same way in the rate, retry and unmeasured-host tables, with a coverage test. Related: I-054 (shared retry budget).",
+   "summary": "PortalClient::for_host silently replaces caller-supplied retry, timeout and rate settings from per-host tables: let explicit values win or reject them and document the rule. In the same change, state that POST retries are limited to read-only queries, seed jitter from a random source, and normalise host keys the same way in the rate, retry and unmeasured-host tables, with a coverage test. Related: the shared retry-budget issue.",
    "labels": [
     "area:foundation"
    ],
@@ -5725,7 +5679,7 @@
    "priority": "P3",
    "owner_role": "Technical Lead",
    "milestone": "M3",
-   "summary": "Reject or convert a trailing Z on from and to instead of discarding it, say when the station index stops at its 100-dataset read limit, and count unparseable values only within the requested window with the right denominator; the plausible UTC-bound finding is first reproduced with a test before the fix. Related: I-095 covers older date windows.",
+   "summary": "Reject or convert a trailing Z on from and to instead of discarding it, say when the station index stops at its 100-dataset read limit, and count unparseable values only within the requested window with the right denominator; the plausible UTC-bound finding is first reproduced with a test before the fix. Older date windows are covered separately.",
    "labels": [
     "area:ckan",
     "portal:agridata"
@@ -5749,7 +5703,7 @@
    "key": "I-197",
    "title": "Place and taxi tools stop silently dropping resources or ignoring location arguments",
    "type": "Bug",
-   "priority": "P3",
+   "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M3",
    "summary": "Keep taxi resources whose title names no governorate (Djerba, Ben Guerdane) under the governorate filter, make parse_dms refuse empty or unparseable degree, minute or second components, and enforce near_latitude, near_longitude and within_km ranges at runtime, refusing within_km without a point; each change has a unit test.",
@@ -5849,32 +5803,6 @@
    "blocked_by": []
   },
   {
-   "key": "I-202",
-   "title": "Offline tests cover the CKAN client call path, local projection, dcat_page and the current openculture shape",
-   "type": "Validation",
-   "priority": "P2",
-   "owner_role": "Technical Lead",
-   "milestone": "M7",
-   "summary": "Add offline tests in the CKAN client crate for envelope handling (success false, missing result), capability gating, locally projected columns including the missing-column refusal, dcat_page clamping and null handling, and replace the stale openculture 2.5.3 fixture with a recorded 2.11.7 one.",
-   "labels": [
-    "area:ckan",
-    "area:testing"
-   ],
-   "parent": "I-242",
-   "finding_ids": [
-    "U04-F05",
-    "U04-F06"
-   ],
-   "qids": [
-    "Q092"
-   ],
-   "gap_ids": [],
-   "debt_ids": [],
-   "risk_ids": [],
-   "adr_ids": [],
-   "blocked_by": []
-  },
-  {
    "key": "I-203",
    "title": "Live test suites fail loudly when a portal is unreachable, probe only allowlisted hosts, sit in their crate",
    "type": "Validation",
@@ -5958,7 +5886,7 @@
    "key": "I-206",
    "title": "Interior generic search matches Arabic titles and a failed Arabic fallback is reported as a failure",
    "type": "Bug",
-   "priority": "P2",
+   "priority": "P1",
    "owner_role": "Technical Lead",
    "milestone": "M3",
    "summary": "Make the generic search on the interior server use the Arabic index it advertises, and stop get_interior_dataset from stating that both language pages were read when the Arabic fetch actually failed; the caveat names the real outcome. Offline tests cover both paths.",
@@ -6339,7 +6267,7 @@
    "key": "I-223",
    "title": "Offline tests cover the partial-failure, caveat and row-reading branches of list, find and row tools",
    "type": "Validation",
-   "priority": "P3",
+   "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M7",
    "summary": "Add behavioural offline tests for the partial-failure and caveat branches of list_stations, find_in_on, find_tables and find_lines and for the row query, file read, PDF read and format-resolution paths; the unverified row-path finding is confirmed or dropped by writing the test.",
@@ -6698,7 +6626,7 @@
    "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M4",
-   "summary": "Count held parse slots as a metric, surface starvation to callers with an explicit error instead of a 30-second wait, and bound how many abandoned parses can accumulate. This interim containment does not wait for the parser-isolation decision I-036, which settles the lasting fix.",
+   "summary": "Count held parse slots as a metric, surface starvation to callers with an explicit error instead of a 30-second wait, and bound how many abandoned parses can accumulate. This interim containment does not wait for the parser-isolation decision, which settles the lasting fix.",
    "labels": [
     "area:tabular",
     "area:security"
@@ -7173,7 +7101,7 @@
    "priority": "P3",
    "owner_role": "Technical Lead",
    "milestone": "M4",
-   "summary": "Validate dataset and resource identifiers (including the Interior catalogue slug) inside the client methods that build portal URLs rather than relying on callers, and check tool arguments before the portal lookup so a malformed id is refused at once with an argument error instead of waiting out the lookup and being reported as a portal outage. Unit tests cover each client. Argument size limits are delivered separately in I-123.",
+   "summary": "Validate dataset and resource identifiers (including the Interior catalogue slug) inside the client methods that build portal URLs rather than relying on callers, and check tool arguments before the portal lookup so a malformed id is refused at once with an argument error instead of waiting out the lookup and being reported as a portal outage. Unit tests cover each client. Argument size limits are delivered separately in the argument size-limit issue.",
    "labels": [
     "area:security",
     "area:ckan",
@@ -7211,7 +7139,7 @@
     "area:ins",
     "portal:ins"
    ],
-   "parent": null,
+   "parent": "I-005",
    "finding_ids": [
     "U08-F02"
    ],

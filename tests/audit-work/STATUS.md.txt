@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 02:52 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 02:54 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -353,3 +353,11 @@ Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, c
 - New `tools/final_checks.py`: runs the brief's sixteen completion checks and writes `synth/final-checks.md` (inserted into the method document). Trial run against the trial render: the checks that need GitHub numbers fail as expected, the others pass.
 - Renderer: the register is now in question-id order; bare gap ids and planned-issue keys are reported as not publishable. `fix_labels.py` turns gap ids in answer prose into reference tokens (4 files changed; all 23 answer files still validate; digests regenerated).
 - END-GAME ORDER (do not reorder): (1) issue text -> `create_issues.py --dry-run` -> `--create` in the background; (2) `render_docs.py --strict` into the repo, `update_index.py`, CHANGELOG entry, `validate_docs.sh`, `./scripts/check-docs.sh`, conformance tests; commit WITHOUT [skip ci], push -> sha1; (3) `create_issues.py --finalise --doc-ref sha1`, then `--verify`; (4) stop the autocheckpoint loop (`touch <scratchpad>/.stop-autocheckpoint`), `git rm -r tests/audit-work`, `final_checks.py`, re-render, re-run the repo checks, commit, push; (5) update #94 and the PR #95 body; final report.
+
+### 2026-12-13T02:54:53Z — plan verified as a whole; issue text being written
+- Whole-plan step done: 3 cross-part duplicates merged, dependencies re-linked (no cycles), 11 priorities raised. FINAL PLAN: 248 new issues + 3 reused (#55, #76, #77), 7 milestones; `validate_plan.py` OK. Verification log: `gh/plan_verification.jsonl` (about 125 lines).
+- Issue text: 31 batches of 8 (saved in `gh/detail_runs.json`), writers on the smaller tier and verifiers on the larger tier, in six parallel runs of `w4b-details.js`:
+  batches 1-6 `wf_56f4cf6e-d1c`, 7-12 `wf_0807dba4-b99`, 13-18 `wf_e1a9e9cf-b06`, 19-24 `wf_00f512d4-77c`, 25-30 `wf_60d1b27e-71e`, 31 `wf_53288443-404`.
+  Output: `gh/issues/<key>.json` and `gh/issues/_verified_Bnn.json`.
+- Roadmap narrative (`synth/roadmap-narrative.md`) being written: `wf_e7e984b6-696`.
+- If cut off: `python3 tools/validate_plan.py --batches 8 --missing` lists what still lacks text; a batch whose files exist but has no `_verified_Bnn.json` needs `{batches:[...], offset:n-1, skipWrite:true, verifyModel:'opus'}`.
