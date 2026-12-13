@@ -5,16 +5,18 @@
 //! 14 bytes in the file whatever the string's length, so a 1.2 MB workbook of one long string
 //! named by every cell was a 2.6 GB table and 7.7 GB resident memory.
 //!
-//! The workbook stream is read once here, out of the compound file, and its records are
-//! walked: the shared string table gives each string's length, each `LabelSst` record names
-//! one, and the sum is what calamine would copy. Past the budget the file is refused as
-//! [`TabularError::TextTooLarge`], unopened.
+//! The workbook stream is read once here, out of the compound file, and walked as calamine
+//! walks it: the globals to their first EOF, then each sheet from the offset its BOUNDSHEET
+//! gives, once per BOUNDSHEET. The shared string table gives each string's length, each
+//! `LabelSst` record names one, and the sum is what calamine would copy. Past the budget the
+//! file is refused as [`TabularError::TextTooLarge`], unopened.
 //!
 //! This duplicates the part of the BIFF layout that matters and nothing else. It is a model
 //! of calamine 0.40, and the tests in `tests/xls_hostile.rs` are what keep it true across
 //! an upgrade. A file this scan cannot follow is left to calamine, which refuses it or reads
 //! it as it would have; the scan only ever adds a refusal.
 
+use std::collections::HashMap;
 use std::io::{Cursor, Read};
 
 use crate::error::TabularError;
@@ -26,9 +28,8 @@ const SST: u16 = 0x00FC;
 const CONTINUE: u16 = 0x003C;
 const LABEL_SST: u16 = 0x00FD;
 const BOF: u16 = 0x0809;
+const EOF: u16 = 0x000A;
 const FILEPASS: u16 = 0x002F;
-/// The substream kind of the workbook globals; every other kind is a sheet.
-const GLOBALS: u16 = 0x0005;
 
 /// What one character of a string becomes at most when calamine decodes it to UTF-8: three
 /// bytes, for a UTF-16 unit in the Basic Multilingual Plane or a euro sign in a 8-bit code
@@ -73,26 +74,28 @@ pub(crate) fn check(data: &[u8], budget: u64) -> Result<(), TabularError> {
     scan(&workbook, budget)
 }
 
-/// Walk the records of a workbook stream.
+/// Walk a workbook stream as calamine 0.40 reads it.
+///
+/// calamine reads the globals from the start of the stream to their first EOF: the shared
+/// string table it keeps is the last one before that EOF, and a FILEPASS stops it only when
+/// it is not XOR obfuscation (type 0). It then reads each sheet from the offset its
+/// BOUNDSHEET gives, once for each BOUNDSHEET, to the sheet's EOF, skipping the cells of
+/// substreams nested in it (embedded charts). A walk of the records in stream order would
+/// see neither a sheet two BOUNDSHEETs share nor one that starts inside another record, so
+/// this follows the offsets too.
 fn scan(stream: &[u8], budget: u64) -> Result<(), TabularError> {
     let mut at = 0_usize;
     let mut strings: Vec<u32> = Vec::new();
-    let mut names: Vec<String> = Vec::new();
-    // Substreams after the globals, in the order the sheets were listed.
-    let mut sheet: Option<usize> = None;
-    let mut next_sheet = 0_usize;
-    let mut total: u64 = 0;
+    let mut sheets: Vec<(usize, String)> = Vec::new();
     while let Some((id, data, end)) = record_at(stream, at) {
         at = end;
         match id {
-            // An encrypted workbook is not read by calamine either.
-            FILEPASS => return Ok(()),
-            BOUNDSHEET => names.push(sheet_name(data)),
-            BOF => {
-                let kind = le16(data.get(2..));
-                if kind.is_some_and(|k| k != GLOBALS) {
-                    sheet = Some(next_sheet);
-                    next_sheet += 1;
+            // Encrypted, which calamine refuses unread; type 0 it reads on.
+            FILEPASS if le16(Some(data)) != Some(0) => return Ok(()),
+            BOUNDSHEET => {
+                if let Some(position) = le32(Some(data)) {
+                    let position = usize::try_from(position).unwrap_or(usize::MAX);
+                    sheets.push((position, sheet_name(data)));
                 }
             }
             SST => {
@@ -103,31 +106,65 @@ fn scan(stream: &[u8], budget: u64) -> Result<(), TabularError> {
                 }
                 strings = string_lengths(&parts);
             }
+            EOF => break,
+            _ => {}
+        }
+    }
+
+    // A sheet named by several BOUNDSHEETs is copied once for each; it is walked once.
+    let mut walked: HashMap<usize, u64> = HashMap::new();
+    let mut total: u64 = 0;
+    for (position, name) in sheets {
+        let text = *walked
+            .entry(position)
+            .or_insert_with(|| sheet_text(stream, position, &strings, budget));
+        total = total.saturating_add(text);
+        if total > budget {
+            return Err(TabularError::TextTooLarge {
+                sheet: name,
+                limit: budget,
+            });
+        }
+    }
+    Ok(())
+}
+
+/// The text calamine copies into the cells of the sheet that starts at `position`, at
+/// [`BYTES_PER_CHAR`] a character; the walk stops once it is past `budget`.
+fn sheet_text(stream: &[u8], position: usize, strings: &[u32], budget: u64) -> u64 {
+    let mut at = position;
+    let mut text: u64 = 0;
+    let mut seen_bof = false;
+    let mut nested = 0_usize;
+    while let Some((id, data, end)) = record_at(stream, at) {
+        at = end;
+        if nested > 0 {
+            match id {
+                BOF => nested += 1,
+                EOF => nested -= 1,
+                _ => {}
+            }
+            continue;
+        }
+        match id {
+            BOF if seen_bof => nested += 1,
+            BOF => seen_bof = true,
+            EOF => break,
             LABEL_SST => {
-                let Some(index) = le32(data.get(6..)) else {
-                    continue;
-                };
-                let chars = usize::try_from(index)
-                    .ok()
-                    .and_then(|i| strings.get(i))
+                let chars = le32(data.get(6..))
+                    .and_then(|index| usize::try_from(index).ok())
+                    .and_then(|index| strings.get(index))
                     .copied()
                     .unwrap_or(0);
-                total = total.saturating_add(u64::from(chars) * BYTES_PER_CHAR);
-                if total > budget {
-                    let name = sheet
-                        .and_then(|i| names.get(i))
-                        .cloned()
-                        .unwrap_or_else(|| "(unnamed sheet)".to_owned());
-                    return Err(TabularError::TextTooLarge {
-                        sheet: name,
-                        limit: budget,
-                    });
+                text = text.saturating_add(u64::from(chars) * BYTES_PER_CHAR);
+                if text > budget {
+                    break;
                 }
             }
             _ => {}
         }
     }
-    Ok(())
+    text
 }
 
 /// The record at `at`: its id, its data and where the next begins; `None` at the end, or at
@@ -180,11 +217,12 @@ fn sheet_name(data: &[u8]) -> String {
 fn string_lengths(parts: &[&[u8]]) -> Vec<u32> {
     let mut reader = Parts::new(parts);
     let mut lengths = Vec::new();
-    // cstTotal, cstUnique
-    let (Some(_), Some(unique)) = (reader.u32(), reader.u32()) else {
+    // cstTotal and cstUnique, which calamine skips: it reads strings until the table ends,
+    // whatever the header says, so the scan does too.
+    if !reader.skip(8) {
         return lengths;
-    };
-    for _ in 0..unique {
+    }
+    while reader.current().is_some() {
         let Some(chars) = reader.u16() else { break };
         let Some(flags) = reader.u8() else { break };
         let runs = if flags & 0x08 == 0 {
