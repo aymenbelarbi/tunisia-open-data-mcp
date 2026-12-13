@@ -131,9 +131,17 @@ pub struct PdfText {
 /// document has text" would return three characters and call it a document.
 const MIN_CHARS_PER_PAGE: usize = 24;
 
-/// Whether a page of extracted text reads as text: at least [`MIN_CHARS_PER_PAGE`]
-/// characters that are not whitespace. A page below it is a scanned image, a drawing or a
-/// blank page, and reads as nothing without OCR.
+/// Whether a page of extracted text reads as text: at least 24 characters that are not
+/// whitespace. A page below that is a scanned image, a drawing or a blank page, and reads
+/// as nothing without OCR.
+///
+/// ```
+/// use tn_tabular::pdf_page_reads_as_text;
+///
+/// // A stamp or a page number over a scanned image is not a page of text.
+/// assert!(!pdf_page_reads_as_text(&"x ".repeat(23)));
+/// assert!(pdf_page_reads_as_text(&"x ".repeat(24)));
+/// ```
 #[must_use]
 pub fn reads_as_text(page: &str) -> bool {
     page.chars().filter(|c| !c.is_whitespace()).count() >= MIN_CHARS_PER_PAGE
