@@ -239,7 +239,7 @@ jobs:
         with:
           # Nothing here pushes; a token left in .git/config is one a step could misuse.
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@1.89
+      - uses: dtolnay/rust-toolchain@1.120
       - uses: Swatinem/rust-cache@v2
       # `+1.89`, because without the selector this job checked with 1.94: rustup gives
       # `rust-toolchain.toml` precedence over the toolchain the action
