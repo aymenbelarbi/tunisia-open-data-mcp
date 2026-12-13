@@ -360,7 +360,9 @@ mod tests {
     const RESOURCE_HOST_BASIS: &[(&str, &str)] = &[
         (
             "data.transport.tn",
-            "fixture:fixtures/ckan/transport/package_search_rows1.json",
+            "no fixture names this exact host (the transport fixture's host is \
+             `catalogue-data.transport.tn`): a sibling name under the transport ministry's \
+             `transport.tn` zone, whose 276 harvested URLs are in RECON-2026-08.md",
         ),
         (
             "s3-data.transport.tn",
@@ -402,7 +404,11 @@ mod tests {
             if let Some(path) = basis.strip_prefix("fixture:") {
                 let text = std::fs::read_to_string(root.join(path))
                     .unwrap_or_else(|e| panic!("{host}: fixture {path} unreadable: {e}"));
-                assert!(text.contains(host), "{host} is not named in fixture {path}");
+                assert!(
+                    text.contains(&format!("://{host}")),
+                    "{host} is not the host of any URL in fixture {path} (a longer name that \
+                     merely ends in it does not count)"
+                );
             } else {
                 assert!(
                     basis.len() >= 40,

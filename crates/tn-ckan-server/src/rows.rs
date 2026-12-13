@@ -1537,6 +1537,35 @@ mod tests {
         );
     }
 
+    /// Spelling variants of a removed name are still refused without a request: the
+    /// explanation is keyed the same way the allowlist is (case, trailing dot), and a
+    /// lookalike subdomain is not mistaken for the orphaned name.
+    #[tokio::test]
+    async fn spelling_variants_of_a_removed_host_are_refused_without_a_request() {
+        for spelled in [
+            "https://OPENBALADIATI.TN/a.csv",
+            "https://openbaladiati.tn./a.csv",
+            "https://app.openbaladiati.tn:443/a.csv",
+        ] {
+            let downloads = Downloads::default();
+            let failure = downloads
+                .fetch(&Url::parse(spelled).unwrap())
+                .await
+                .unwrap_err();
+            assert_eq!(
+                failure.kind(),
+                ToolErrorKind::UnsupportedResource,
+                "{spelled}"
+            );
+            assert!(downloads.clients.lock().unwrap().is_empty(), "{spelled}");
+        }
+        let failure = Downloads::default()
+            .fetch(&Url::parse("https://evil.openbaladiati.tn/a.csv").unwrap())
+            .await
+            .unwrap_err();
+        assert_eq!(failure.kind(), ToolErrorKind::HostNotAllowed);
+    }
+
     #[tokio::test]
     async fn an_off_family_download_url_is_refused_before_any_request() {
         let url = Url::parse("https://example.com/evil.csv").unwrap();
