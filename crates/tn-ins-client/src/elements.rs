@@ -135,7 +135,13 @@ impl Element {
             path.truncate(depth);
             path.push(&element.name);
             out.push((path.clone(), element));
-            pending.extend(element.children.iter().rev().map(|child| (depth + 1, child)));
+            pending.extend(
+                element
+                    .children
+                    .iter()
+                    .rev()
+                    .map(|child| (depth + 1, child)),
+            );
         }
         out
     }
@@ -689,7 +695,10 @@ mod tests {
     fn a_dimension_nested_exactly_to_the_cap_parses_and_walks() {
         let parsed = parse_dimension_elements(&nested_body(MAX_ELEMENT_DEPTH)).unwrap();
         assert_eq!(parsed.len(), MAX_ELEMENT_DEPTH);
-        let deepest = parsed.roots[0]
+        let deepest = parsed
+            .roots
+            .first()
+            .expect("one root")
             .walk()
             .into_iter()
             .map(|(path, _)| path.len())
@@ -725,7 +734,10 @@ mod tests {
         assert!(detail.contains(&MAX_ELEMENTS.to_string()), "{detail}");
 
         let at_cap = body.replacen(r#"<Element KEY="1" NAME="n"/>"#, "", 1);
-        assert_eq!(parse_dimension_elements(&at_cap).unwrap().len(), MAX_ELEMENTS);
+        assert_eq!(
+            parse_dimension_elements(&at_cap).unwrap().len(),
+            MAX_ELEMENTS
+        );
     }
 
     /// #258, the second half: whatever the parser lets through, nothing that reads or

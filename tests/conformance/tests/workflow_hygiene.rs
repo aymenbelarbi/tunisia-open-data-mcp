@@ -267,8 +267,14 @@ fn the_cargo_command_reader_sees_through_continuations_and_quotes() {
                   if cargo audit --version; then :; fi\n";
     let found = resolving_cargo_commands(script);
     assert_eq!(found.len(), 2, "{found:#?}");
-    assert!(found.first().is_some_and(|c| c.contains("--locked")), "{found:#?}");
-    assert!(found.get(1).is_some_and(|c| c.contains("+nightly clippy")), "{found:#?}");
+    assert!(
+        found.first().is_some_and(|c| c.contains("--locked")),
+        "{found:#?}"
+    );
+    assert!(
+        found.get(1).is_some_and(|c| c.contains("+nightly clippy")),
+        "{found:#?}"
+    );
 }
 
 /// No release is published past a red advisory or licence scan (SEC-13, CI-10, #236).
@@ -279,8 +285,8 @@ fn the_cargo_command_reader_sees_through_continuations_and_quotes() {
 /// `needs:` directly, so reordering the other jobs cannot route around it.
 #[test]
 fn the_release_waits_for_the_advisory_and_licence_scan() {
-    let text = std::fs::read_to_string(root().join(".github/workflows/release.yml"))
-        .expect("release.yml");
+    let text =
+        std::fs::read_to_string(root().join(".github/workflows/release.yml")).expect("release.yml");
     let jobs = jobs(&text);
 
     let gates: Vec<&String> = jobs
