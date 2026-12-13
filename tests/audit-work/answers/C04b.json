@@ -268,7 +268,7 @@
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document decides query-language behaviour beyond the prompt text; the instruction to translate is code and tests, not a stated decision, so UNDECIDED. Only instruction-level behaviour exists (the model translates), so PARTIAL; the conformance tests that verify the instruction text passed. Choosing between model-side and server-side translation is a product trade-off.",
-   "current_state": "The servers do not detect language, translate, hold synonyms or translate fields. The strategy is to instruct the calling model: each server's instructions say content is French and Arabic, matching is by words not meanings, and an English query must be translated first (`crates/tn-ckan-server/src/server.rs:37-40`, `crates/tn-html-crawl/src/interieur_server.rs:72`, `crates/tn-ins-client/src/server.rs:53`), and each free-text `query` argument names the language to write it in. Two conformance tests check the wording (`tests/conformance/tests/english_queries.rs::every_server_says_to_translate_an_english_query` and `::every_query_argument_names_the_language_to_write_it_in`, both passed). The test header records the measured motivation on 2026-12-11: `water` found nothing on the national catalogue where `eau` found 128 and `مياه` 43 (`english_queries.rs:1-12`). The one server-side language aid is accent handling: a 100-odd-word list of accented query words is searched under every spelling the catalogue indexes (`crates/tn-ckan-server/src/catalog.rs:239-262` using `catalogue_spellings`, `crates/tn-mcp-common/src/text.rs:366-400`). The Interior server searches French titles and Arabic titles separately and exposes `title_ar` (`interieur_server.rs:450-480`); the test `an_arabic_interior_query_finds_datasets_by_their_arabic_titles` passed. Cross-language: a French query never reaches Arabic-only titles, and an Arabic query never reaches French-only fields, except for governorate names (Q241).",
+   "current_state": "The servers do not translate, hold synonyms or translate fields, and have no language detector; the only detection is a script check in the Interior server (any U+0600-06FF character makes a query Arabic, `crates/tn-html-crawl/src/interieur_server.rs:1366-1369`), which routes the query to the Arabic listing. The strategy is to instruct the calling model: each server's instructions say content is French and Arabic, matching is by words not meanings, and an English query must be translated first (`crates/tn-ckan-server/src/server.rs:37-40`, `crates/tn-html-crawl/src/interieur_server.rs:72`, `crates/tn-ins-client/src/server.rs:53`), and each free-text `query` argument names the language to write it in. Two conformance tests check the wording (`tests/conformance/tests/english_queries.rs::every_server_says_to_translate_an_english_query` and `::every_query_argument_names_the_language_to_write_it_in`, both passed). The test header records the measured motivation on 2026-12-11: `water` found nothing on the national catalogue where `eau` found 128 and `مياه` 43 (`english_queries.rs:1-12`). The one server-side language aid is accent handling: a 100-odd-word list of accented query words is searched under every spelling the catalogue indexes (`crates/tn-ckan-server/src/catalog.rs:239-262` using `catalogue_spellings`, `crates/tn-mcp-common/src/text.rs:366-400`). The Interior `search_datasets` path matches an Arabic-script query against the Arabic listing's titles joined by slug and returns them as `title_ar` (`interieur_server.rs:780-800`, `:220-226`), while its deep-research `search` tool folds and matches only the French title, category and producer (`interieur_server.rs:450-480`); the test `an_arabic_interior_query_finds_datasets_by_their_arabic_titles` passed. Cross-language: a French query never reaches Arabic-only titles, and an Arabic query never reaches French-only fields, except for governorate names (Q241).",
    "evidence": [
     {
      "type": "code",
@@ -303,7 +303,17 @@
     {
      "type": "absence",
      "ref": "grep -rniE 'whatlang|lingua|synonym|thesaurus|translate\\(|translation_table' --include=*.rs crates servers",
-     "note": "No language detector, synonym table or translation function; 'translate' appears only in prompt text."
+     "note": "No language-detection library, synonym table or translation function; 'translate' appears only in prompt text. (Script check is_arabic exists in the Interior server, see code evidence.)"
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/interieur_server.rs:780-800",
+     "note": "An Arabic-script query (is_arabic) is matched against the Arabic listing's titles, joined to French rows by slug."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/interieur_server.rs:450-480",
+     "note": "The deep-research search tool matches the folded query against French title, category and producer only; no Arabic path."
     }
    ],
    "assessment": "Fact: behaviour depends on the calling model following prompt text; the server cannot know that a query is in the wrong language and returns an empty result, which a model may report as 'no data exists' (the test header names exactly this failure). A zero-hit response carries no hint about trying the other language. Inference: Arabic and French results for the same concept are two disjoint result sets; there is no merge or 'also found under' signal. No bilingual synonym list exists beyond accent spellings, so `pluviométrie` vs `précipitations` vs `أمطار` are unrelated. No evaluation measures cross-language recall.",
@@ -341,7 +351,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "EXTERNALLY_VERIFIABLE",
    "status_rationale": "No document decides the geography model or its authority (#68 item 26 asks whether a non-government source is acceptable for the geography spine and is unticked), so UNDECIDED. A hardcoded 24-row table and a runtime join of four Interior datasets exist, but no codes, validity dates or boundaries, so PARTIAL. Resolving it needs the authoritative INS/Interior sources, so EXTERNALLY_VERIFIABLE.",
-   "current_state": "Two mechanisms exist. (1) A compiled 24-entry table of governorate names with no code, validity period or source field (`crates/tn-mcp-common/src/governorates.rs:19-33`, `:64-89`); its doc comment says it is ordered by 'official codes (11 Tunis to 83 Tataouine)' (`governorates.rs:59`) but the table stores no codes and its order matches neither INS nor ISO code order. (2) `get_administrative_divisions`, which at run time joins four Interior-portal datasets (delegations listed and counted, imada counts, capitals) into governorates with delegation names, counts and capital coordinates (`crates/tn-html-crawl/src/divisions.rs:1-60`, struct at `:87-127`, `Divisions` at `:209-240`). The two delegation datasets disagree (264 vs 274, eight governorates) and the tool returns both with their source slugs and a `disagreements` list instead of choosing (`divisions.rs:7-24`; test `the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates` passed). Imada appear only as per-governorate counts; the module notes the delegation-level Arabic page has 274 rows and `get_interior_dataset` can read it. A municipality directory (262 rows on 2026-08-17) is listed as a source but not modelled (`divisions.rs:201-270`). There are no boundaries or geometries, no ISO 3166-2 or INS codes, no date-valid versions, and no history of changes. Governorate table membership of 24 is hardcoded and tested against the Interior data (`divisions::tests::the_hierarchy_has_every_governorate_the_republic_has` passed). The INS region dimension fixture holds INS keys 11..63 and an `ISO` attribute for the 24 governorates, 264 delegations and about 2,078 level-4 nodes (`fixtures/ins/dimension_regions.xml:1`, a one-line file), but the INS client passes keys through untouched and never reads `ISO` (`crates/tn-ins-client/src/observations.rs:1619-1622`).",
+   "current_state": "Two mechanisms exist. (1) A compiled 24-entry table of governorate names with no code, validity period or source field (`crates/tn-mcp-common/src/governorates.rs:19-33`, `:64-89`); its doc comment says it is ordered by 'official codes (11 Tunis to 83 Tataouine)' (`governorates.rs:59`); the table stores no codes, and its order in fact follows the INS keys 11 (Tunis) to 63 (Kébili) as listed in the INS region dimension fixture, while '83 Tataouine' is the ISO 3166-2 number, so the comment mixes the two code systems. (2) `get_administrative_divisions`, which at run time joins four Interior-portal datasets (delegations listed and counted, imada counts, capitals) into governorates with delegation names, counts and capital coordinates (`crates/tn-html-crawl/src/divisions.rs:1-60`, struct at `:87-127`, `Divisions` at `:209-240`). The two delegation datasets disagree (264 vs 274, eight governorates) and the tool returns both with their source slugs and a `disagreements` list instead of choosing (`divisions.rs:7-24`; test `the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates` passed). Imada appear only as per-governorate counts; the module notes the delegation-level Arabic page has 274 rows and `get_interior_dataset` can read it. A municipality directory (262 rows on 2026-08-17) is listed as a source but not modelled (`divisions.rs:201-270`). There are no boundaries or geometries, no ISO 3166-2 or INS codes, no date-valid versions, and no history of changes. Governorate table membership of 24 is hardcoded and tested against the Interior data (`divisions::tests::the_hierarchy_has_every_governorate_the_republic_has` passed). The INS region dimension fixture holds INS keys 11..63 and an `ISO` attribute for the 24 governorates, 264 delegations and about 2,078 level-4 nodes (`fixtures/ins/dimension_regions.xml:1`, a one-line file), and the INS client does parse `ISO` into `Element.iso` (`crates/tn-ins-client/src/elements.rs:82-95`, test `regions_parse_with_their_iso_codes` passed), but the search hits it returns (`Match`, `elements.rs:213-228`) carry no ISO field and observation series carry the region only as the opaque INS key (`crates/tn-ins-client/src/observations.rs:1615-1624`), so no tool output joins on ISO.",
    "evidence": [
     {
      "type": "code",
@@ -351,7 +361,7 @@
     {
      "type": "code",
      "ref": "crates/tn-mcp-common/src/governorates.rs:59",
-     "note": "Comment claims official-code order 11..83, but no code is stored and the order matches neither INS nor ISO."
+     "note": "Comment claims order by official codes '11 Tunis to 83 Tataouine'; no code is stored; the order matches INS keys 11..63 (fixture), and 83 is Tataouine's ISO number, so the comment mixes INS and ISO."
     },
     {
      "type": "code",
@@ -376,17 +386,17 @@
     {
      "type": "code",
      "ref": "fixtures/ins/dimension_regions.xml:1",
-     "note": "INS region dimension (LastUpdated 2024-02-26) with KEY and ISO attributes per governorate, delegation keys and sector-level elements; unused by code."
+     "note": "INS region dimension (LastUpdated 2024-02-26) with KEY (INS 11..63) and ISO (TN-11..TN-83) per governorate; 17 of 24 governorates have different INS and ISO numbers (checked with a Python regex over the file)."
     },
     {
      "type": "code",
-     "ref": "crates/tn-ins-client/src/observations.rs:1619-1622",
-     "note": "INS region coordinate is carried as an opaque string key; ISO attribute not read."
+     "ref": "crates/tn-ins-client/src/observations.rs:1615-1624",
+     "note": "Observation series carry the region coordinate as an opaque INS key string."
     },
     {
      "type": "absence",
-     "ref": "grep -rniE 'valid_from|valid_until|as_of|ISO ?3166|TN-[0-9]{2}|geojson|polygon|boundary' --include=*.rs crates servers",
-     "note": "No code, validity dates, ISO codes or geometry in workspace code (only unrelated words)."
+     "ref": "grep -rniE 'valid_from|valid_until|ISO ?3166|TN-[0-9]{2}|geojson|polygon|boundary' --include=*.rs crates servers",
+     "note": "No validity dates or geometry. Only TN-nn hit is the INS ISO-parsing test (elements.rs:728); 'boundary' hits are unrelated prose. (Counter-example to the original note that ISO is never read.)"
     },
     {
      "type": "external",
@@ -397,9 +407,24 @@
      "type": "issue",
      "ref": "#68",
      "note": "Item 26 asks whether a non-government source (OCHA/HDX COD-AB) is acceptable for the geography spine; unticked."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/elements.rs:82-95",
+     "note": "INS Element has an `iso` field, parsed from the ISO attribute at elements.rs:339."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ins-client/src/elements.rs::regions_parse_with_their_iso_codes",
+     "note": "Passed: Gouvernorat de Tunis parses with ISO TN-11."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/elements.rs:213-228",
+     "note": "Search hit (Match) returned to callers has key, name, path, measurable, attribution; no ISO."
     }
    ],
-   "assessment": "Fact: the project does not hardcode counts; it reads them at run time and surfaces disagreement, which is honest. But there is no stable identifier, so INS series by region, CKAN `spatial_geoName`, taxi governorates and Interior divisions cannot be joined by key (prior audit TOOL-24, still present). Inference from R4-type external evidence: the 264-delegation figure matches the INS 2012 edition and the 274 figure may be a later vintage; no decree text was read, so which is legally current is not established and needs official sources and legal review. Two code systems exist (INS 11..63 and ISO 3166-2:TN with different numbers for 17 of 24 governorates); a model must not mix them. Municipalities (264 in 2012; reported to have been extended after 2015 by secondary sources, unverified) and the 2023 districts are not modelled; boundaries are absent, so the 'boundary concepts' of the question are not served at all.",
+   "assessment": "Fact: the project does not hardcode counts; it reads them at run time and surfaces disagreement, which is honest. But there is no stable identifier, so INS series by region, CKAN `spatial_geoName`, taxi governorates and Interior divisions cannot be joined by key (prior audit TOOL-24, still present). Inference from R4-type external evidence: the 264-delegation figure matches the INS 2012 edition and the 274 figure may be a later vintage; no decree text was read, so which is legally current is not established and needs official sources and legal review. Two code systems exist (INS 11..63 and ISO 3166-2:TN with different numbers for 17 of 24 governorates, both present in the INS fixture); the governorates.rs comment already mixes them, which shows the risk. Municipalities (264 in 2012; reported to have been extended after 2015 by secondary sources, unverified) and the 2023 districts are not modelled; boundaries are absent, so the 'boundary concepts' of the question are not served at all.",
    "target_recommendation": "PROPOSAL: create a versioned gazetteer (data file plus loader) holding governorate, delegation, sector and commune records with INS code, ISO 3166-2 code, French and Arabic names, aliases, parent link, `valid_from`/`valid_to`, source and retrieval date, seeded from INS CNUA 2012 and the INS region dimension and reconciled against the Interior datasets; expose the code on divisions, taxi, places and INS results. Treat imada as sector. Boundaries only if an authorised source is chosen (owner decision, #68 item 26). Alternative: keep deriving from the Interior portal only (no new data, but no codes and unstable). Trade-off: committed reference data needs an update procedure and a freshness check against the sources.",
    "decision_owner": "Data Steward",
    "validation": "A gazetteer test: every governorate resolves from French, Arabic and one Latin variant to one INS code and one ISO code; counts equal the cited INS edition; a drift check compares the gazetteer with the Interior datasets and INS dimension and reports differences with dates.",
@@ -429,13 +454,13 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Build a versioned gazetteer of governorates, delegations and sectors with INS and ISO 3166-2 codes and validity dates",
-     "summary": "Governorates have no code or validity; delegations and imada exist only as runtime counts; the INS region dimension with INS and ISO keys is captured but unread; the governorates.rs comment about code order is wrong. Tracks prior audit TOOL-24 (M20 #82).",
+     "summary": "Governorates have no code or validity; delegations and imada exist only as runtime counts; the INS client parses ISO codes but no tool output carries them; the governorates.rs:59 comment mixes INS and ISO numbering. Tracks prior audit TOOL-24 (M20 #82).",
      "acceptance": "A committed gazetteer with source and valid-from per record; a test resolving all 24 governorates from French, Arabic and a Latin variant to one code; code appears in divisions, taxi, places and INS outputs; the comment at governorates.rs:59 is corrected."
     }
    ],
    "csv_summary": {
     "current_state_summary": "A 24-name table (no codes) plus a runtime join of four Interior datasets returning both 264 and 274 delegations; no ISO/INS codes, validity dates or boundaries.",
-    "assessment": "Honest about disagreement but unjoinable by key; two code systems exist and INS region keys with ISO are captured but unused.",
+    "assessment": "Honest about disagreement but unjoinable by key; two code systems exist; INS parses ISO codes but no tool output exposes them.",
     "target_recommendation": "Build a versioned gazetteer (INS CNUA seed, INS+ISO codes, valid_from, source) after an owner decision on authority and boundaries."
    }
   },
@@ -446,12 +471,12 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "EXTERNALLY_VERIFIABLE",
    "status_rationale": "No document designates authoritative registries or how to verify them, so UNDECIDED. No registry, code list or identifier is held or verified in code (only the 24 governorate names and runtime Interior joins), so NOT_IMPLEMENTED, shown by absence searches. Which registries are authoritative and open is an external fact, so EXTERNALLY_VERIFIABLE.",
-   "current_state": "The repository owns no reference registry. Grep for the identifiers the question names returns nothing: no business register (RNE), tax identifier, public-procurement, official-gazette, budget-code, postal-code or institution-list handling (see absence items). The nearest things are portal-passed fields: the national catalogue's `organization` and 23 sector groups (`fixtures/ckan/data-gov-tn/group_list.json`), which are passed through rather than owned, and the 24-name governorate table and Interior hierarchy (Q243). The parked `registre.data.gov.tn` is a data-inventory portal, not the national business register (`docs/02-server-specs/MCP-09-registre-data-gov-tn-9.md:1-6`), a naming trap. There is no authority record, scope or update-status field for any reference list, and no check that a pinned map is still valid beyond `map_validated_at` stamps on CKAN resource maps (`crates/tn-ckan-server/src/resource_map.rs:100-105`). The INS data portal publishes region and indicator dimensions that the INS client reads at run time (`fixtures/ins/dimension_regions.xml`, `fixtures/ins/dimension_indicators_sample.xml`) but nothing records them as reference authorities.",
+   "current_state": "The repository owns no reference registry. Grep for the identifiers the question names returns nothing: no business register (RNE), tax identifier, public-procurement, official-gazette, budget-code, postal-code or institution-list handling (see absence items). The nearest things are portal-passed fields: the national catalogue's `organization` and 23 sector groups (`fixtures/ckan/data-gov-tn/group_list.json`), which are passed through rather than owned, and the 24-name governorate table and Interior hierarchy (Q243). The parked `registre.data.gov.tn` is a data-inventory portal, not the national business register (`docs/02-server-specs/MCP-09-registre-data-gov-tn-9.md:1-6`), a naming trap. There is no authority record, scope or update-status field for any reference list, and the nearest analogue is the `surveyed`/`validated` dates on pinned CKAN column maps, returned as `map_validated_at` (`crates/tn-ckan-server/src/resource_map.rs:98-106`), which concern column layouts, not reference registries. The INS data portal publishes region and indicator dimensions that the INS client reads at run time (`fixtures/ins/dimension_regions.xml`, `fixtures/ins/dimension_indicators_sample.xml`) but nothing records them as reference authorities.",
    "evidence": [
     {
      "type": "absence",
-     "ref": "grep -rniE 'matricule|tuneps|haicop|onmp|jort|journal officiel|registre national|RNE|code postal|postal.?code' --include=*.rs --include=*.toml crates servers",
-     "note": "No matches: no registry or identifier handling for companies, procurement, gazette or postal codes."
+     "ref": "grep -rniwE 'matricule|matricule fiscal|tuneps|haicop|onmp|jort|journal officiel|registre national|RNE|code postal|postal.?code' --include=*.rs --include=*.toml crates servers",
+     "note": "No matches (word-bounded). The original pattern without -w returned 329 noise lines (e.g. 'RNE' inside other words), so it could not support 'no matches'."
     },
     {
      "type": "absence",
@@ -465,8 +490,8 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-ckan-server/src/resource_map.rs:100-105",
-     "note": "Pinned resource maps carry a 'when measured' stamp (map_validated_at), the only freshness record in the repository."
+     "ref": "crates/tn-ckan-server/src/resource_map.rs:98-106",
+     "note": "Pinned resource maps carry `surveyed` and `validated` dates, returned as map_validated_at: a freshness stamp for column maps, not for any reference registry."
     },
     {
      "type": "doc",
@@ -530,7 +555,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document decides an institutional or administrative vocabulary mapping, so UNDECIDED. No such mapping exists in code (searches find none), so NOT_IMPLEMENTED and CODE_VERIFIED by absence. Choosing which vocabularies to curate and who reviews the Arabic is a stewardship decision.",
-   "current_state": "No mapping of institution names, legal-entity forms, procurement terms or public-finance classifications between Arabic and French exists. Institution names appear only as portal-provided strings: CKAN `organization` is passed through (`crates/tn-ckan-server/src/server.rs:926`), the Environment server matches an agency label by folded substring (`crates/tn-html-crawl/src/environnement_server.rs:488-503`), and the Interior server folds titles. Official spellings are preserved because values are returned as published; the cost is that the same ministry named in French and in Arabic is two unrelated strings. The only bilingual glossary-like data in the repository is the governorate table and the 'accent words' list (`crates/tn-mcp-common/src/text.rs:366-400`), both about search spelling, not official vocabulary. A FR/AR/EN glossary is a planned documentation item (DOC-13 in the M19 epic #81) and not yet written. The grep results below show no code handling terms such as ministère/وزارة, société anonyme, appel d'offres, or budget codes.",
+   "current_state": "No mapping of institution names, legal-entity forms, procurement terms or public-finance classifications between Arabic and French exists. Institution names appear only as portal-provided strings: CKAN `organization` is passed through (`crates/tn-ckan-server/src/server.rs:927`), the Environment server matches an agency label by folded substring (`crates/tn-html-crawl/src/environnement_server.rs:488-503`), and the Interior server folds titles. Official spellings are preserved because values are returned as published; the cost is that the same ministry named in French and in Arabic is two unrelated strings. The only bilingual glossary-like data in the repository is the governorate table and the 'accent words' list (`crates/tn-mcp-common/src/text.rs:366-400`), both about search spelling, not official vocabulary. A FR/AR/EN glossary is a planned documentation item (DOC-13 in the M19 epic #81) and not yet written. The grep results below show no code handling terms such as ministère/وزارة, société anonyme, appel d'offres, or budget codes.",
    "evidence": [
     {
      "type": "absence",
@@ -544,7 +569,7 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-ckan-server/src/server.rs:926",
+     "ref": "crates/tn-ckan-server/src/server.rs:927",
      "note": "Organisation name is returned as the portal supplies it."
     },
     {
@@ -605,7 +630,7 @@
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
    "status_rationale": "No document sets conventions for dates, numbers, currency or units, so UNDECIDED. Decimal-comma parsing, Excel date rendering and DMS coordinates exist; thousands separators, timezone, currency and units are not handled, so PARTIAL. Named tests passed and a probe I ran shows the misread.",
-   "current_state": "Numbers: several places accept a decimal comma by `replace(',', \".\")` then parsing (`crates/tn-tabular/src/table.rs:43-49` and `:252-254`, `crates/tn-ckan-server/src/places.rs:255-261`, `crates/tn-ckan-server/src/climate.rs:351`, `crates/tn-html-crawl/src/divisions.rs:702-703`); the test `text_that_looks_numeric_still_reads_as_a_number` passed. Running `Cell::as_f64` in a scratch program in /tmp/claude-0/s/915362962993/scratchpad/audit/scratch/C04b/probe (cargo run --offline, path dependency on crates/tn-tabular) gave `\"1,234\"` -> 1.234 (a thousands comma read as a decimal, silently), `\"4 069 681\"` -> None, `\"1 234,5\"` -> None, `\"1.234,5\"` -> None. Space thousands are real: `\"4 069 681\"` appears in the agridata schema fixture. Dates: Excel serial dates are rendered as ISO 8601 text (`crates/tn-tabular/src/parse.rs:618-632`; tests `a_date_cell_reads_as_a_date_and_not_as_a_day_count` and `the_1904_date_system_lands_on_a_different_day` passed), but every other date is returned as the portal wrote it, for example the INS `TIMESTAMP` attribute is carried as a string (`crates/tn-ins-client/src/elements.rs:345`) in `DD/MM/YYYY hh:mm:ss` form (`fixtures/ins/dimension_indicators_sample.xml:1`), while `LastUpdated` is ISO without a zone. Timezone, currency and units: no handling. Searches for Africa/Tunis, timezone, TND, dinar, millime or unit conversion in code return nothing; INS units are passed as an attribute string (`UNIT=\"Dt\"` and `\"DT\"` both occur). Tunisia has no daylight saving since 2008 (CET, UTC+1) per the IANA database, but no timezone is stated in any output. Multilingual representations (Arabic month names such as `جانفي`, French month names) are not parsed.",
+   "current_state": "Numbers: several places accept a decimal comma by `replace(',', \".\")` then parsing (`crates/tn-tabular/src/table.rs:43-49` and `:252-254`, `crates/tn-ckan-server/src/places.rs:255-261`, `crates/tn-ckan-server/src/climate.rs:351`, `crates/tn-html-crawl/src/divisions.rs:702-703`); the test `text_that_looks_numeric_still_reads_as_a_number` passed. Running `Cell::as_f64` in a scratch program (cargo run --offline, path dependency on crates/tn-tabular; re-run by the verifier) gave `\"1,234\"` -> 1.234 (a thousands comma read as a decimal, silently), `\"4 069 681\"` -> None, `\"1 234,5\"` -> None, `\"1.234,5\"` -> None. Space thousands are real: `\"4 069 681\"` appears in the agridata schema fixture. Dates: Excel serial dates are rendered as ISO 8601 text (`crates/tn-tabular/src/parse.rs:618-632`; tests `a_date_cell_reads_as_a_date_and_not_as_a_day_count` and `the_1904_date_system_lands_on_a_different_day` passed), but every other date is returned as the portal wrote it, for example the INS `TIMESTAMP` attribute is carried as a string (`crates/tn-ins-client/src/elements.rs:345`) in `DD/MM/YYYY hh:mm:ss` form (`fixtures/ins/dimension_indicators_sample.xml:1`), while `LastUpdated` is ISO without a zone. Timezone, currency and units: no handling. A word-bounded search for Africa/Tunis, timezone, chrono, TND, dinar or millime in code finds only a Cargo.toml comment; INS units are passed as an attribute string (`UNIT=\"Dt\"` and `\"DT\"` both occur). Tunisia has no daylight saving since 2008 (CET, UTC+1) per the IANA database, but no timezone is stated in any output. Multilingual representations (Arabic month names such as `جانفي`, French month names) are not parsed.",
    "evidence": [
     {
      "type": "code",
@@ -619,8 +644,8 @@
     },
     {
      "type": "command",
-     "ref": "scratch probe (cargo run --offline) calling tn_tabular::Cell::as_f64",
-     "note": "Output: '1,234' -> Some(1.234); '4 069 681' -> None; '1 234,5' -> None; '1.234,5' -> None; '12,5' -> Some(12.5)."
+     "ref": "cd scratch/C04b/verify && cargo run --offline -q (probe calling tn_tabular::Cell::as_f64)",
+     "note": "Output (verifier re-run): '1,234' -> Some(1.234); '4 069 681' -> None; '1.234,5' -> None; '1 234,5' -> None; '12,5' -> Some(12.5)."
     },
     {
      "type": "code",
@@ -640,12 +665,12 @@
     {
      "type": "code",
      "ref": "fixtures/ins/dimension_indicators_sample.xml:1",
-     "note": "Recorded INS indicator dimension with DD/MM/YYYY timestamps and units 'Dt'/'DT'."
+     "note": "Recorded INS indicator dimension with DD/MM/YYYY hh:mm:ss TIMESTAMP values (e.g. 21/01/2016 05:54:33) and units 'DT' (53) and 'Dt' (2)."
     },
     {
      "type": "absence",
-     "ref": "grep -rniE 'Africa/Tunis|timezone|chrono|ISO 4217|TND|dinar|millime|thousands' --include=*.rs --include=Cargo.toml crates servers",
-     "note": "Only unrelated 'thousands' comments in tn-tabular PDF guard; no timezone, currency or unit-normalisation code."
+     "ref": "grep -rniwE 'Africa/Tunis|timezone|time_zone|chrono|chrono-tz|ISO 4217|TND|dinars?|millimes?' --include=*.rs --include=Cargo.toml crates servers Cargo.toml",
+     "note": "One hit only: a Cargo.toml comment about chrono being optional in a dependency. No timezone, currency or unit-normalisation code. (The original pattern without -w matched 'ordinary' via 'dinar', so its note was inaccurate.)"
     },
     {
      "type": "external",
@@ -690,7 +715,7 @@
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
    "status_rationale": "No document defines a localized-fixture or semantic-quality policy, so UNDECIDED. Real Arabic and French fixtures and many passing multilingual unit tests exist but important categories are absent, so PARTIAL; the passing tests named below demonstrate the covered behaviour.",
-   "current_state": "Covered by captured fixtures: Arabic and French text in the Interior HTML captures (`crates/tn-html-crawl/fixtures/interieur-arabic-imadas-2026-08-17.html`, `interieur-listing-ar-2026-12-11.html`), bilingual CKAN DataStore schemas (`fixtures/ckan/transport_datastore_schemas.json:937-952`, agridata, openculture), a bilingual CSV (`fixtures/csv/agridata_sample.csv:1`), the INS region dimension and INS indicator dimension with DD/MM/YYYY stamps (`fixtures/ins/`), a bilingual XLSX (`fixtures/xlsx/inventaire_ANGED.xlsx`), and a recorded national-catalogue record whose `title_ar` repeats the French title. Real-data spelling variants include `Béja/Beja`, `Kef/ElKef/Le kef`, `Mednine`, `Tatouine`. Tests that passed: fold on Arabic variants and French accents (`text.rs::arabic_letters_are_kept_and_only_their_variance_unified`), cross-script governorates (`governorates.rs::a_name_matches_across_scripts_spellings_and_articles`), the Interior join under every portal spelling (`divisions.rs::a_governorate_is_found_under_every_spelling_the_portal_uses`, `::every_governorate_is_found_by_its_arabic_name`), the taxi Arabic and Latin filters (`taxi.rs::a_governorate_filter_matches_in_either_script`), catalogue spatial names (`catalog.rs::a_governorate_is_filtered_under_every_name_it_goes_by`, `::arabic_spatial_values_survive_intact`), and Excel dates. Not covered by any fixture or test: decomposed (NFD) text, NBSP in names, Tunisian gaf `ڨ`, Arabic-Indic digits in real data, thousands-separated numbers inside a conformance test, delegation or commune cross-script matching, timezone, currency, and any cross-language entity-resolution check (there is no entity resolution). No semantic-quality metric (recall or precision of cross-language matching) exists.",
+   "current_state": "Covered by captured fixtures: Arabic and French text in the Interior HTML captures (`crates/tn-html-crawl/fixtures/interieur-arabic-imadas-2026-08-17.html`, `interieur-listing-ar-2026-12-11.html`), bilingual CKAN DataStore schemas (`fixtures/ckan/transport_datastore_schemas.json:937-952`, agridata, openculture), a bilingual CSV (`fixtures/csv/agridata_sample.csv:1`), the INS region dimension and INS indicator dimension with DD/MM/YYYY stamps (`fixtures/ins/`), a bilingual XLSX (`fixtures/xlsx/inventaire_ANGED.xlsx`), and a recorded national-catalogue record whose `title_ar` repeats the French title. Real-data spelling variants include `Béja/Beja`, `Kef/ElKef/Le kef`, `Mednine`, `Tatouine`. Tests that passed: fold on Arabic variants and French accents (`text.rs::arabic_letters_are_kept_and_only_their_variance_unified`), cross-script governorates (`governorates.rs::a_name_matches_across_scripts_spellings_and_articles`), the Interior join under every portal spelling (`divisions.rs::a_governorate_is_found_under_every_spelling_the_portal_uses`, `::every_governorate_is_found_by_its_arabic_name`), the taxi Arabic and Latin filters (`taxi.rs::a_governorate_filter_matches_in_either_script`), catalogue spatial names (`catalog.rs::a_governorate_is_filtered_under_every_name_it_goes_by`, `::arabic_spatial_values_survive_intact`), and Excel dates. Not covered by any semantic test: decomposed (NFD) text (present only as no-panic hostile input in `crates/tn-ckan-server/tests/column_properties.rs:371`), NBSP in names, Tunisian gaf `ڨ`, Arabic-Indic digits in real data, thousands-separated numbers inside a conformance test, delegation or commune cross-script matching, timezone, currency, and any cross-language entity-resolution check (there is no entity resolution). No semantic-quality metric (recall or precision of cross-language matching) exists.",
    "evidence": [
     {
      "type": "test",
@@ -729,13 +754,18 @@
     },
     {
      "type": "absence",
-     "ref": "grep -rnE 'u\\{0301\\}|\\\\u\\{06A8\\}|ڨ' --include=*.rs crates servers tests/conformance",
-     "note": "No test or fixture for decomposed accents or the Tunisian gaf."
+     "ref": "grep -rn 'ڨ\\|u{0301}\\|u{06A8}\\|u{301}' --include=*.rs crates servers tests/conformance",
+     "note": "No gaf anywhere. Decomposed accents appear only as hostile input in a no-panic test (crates/tn-ckan-server/tests/column_properties.rs:371) and a cache-key rejection test (crates/tn-mcp-security/src/validate.rs:268); no test asserts that NFD text matches its precomposed form."
     },
     {
      "type": "command",
-     "ref": "scratch probe (cargo run --offline) of tn_mcp_common::fold and tn_tabular::Cell::as_f64",
-     "note": "Shows NFD, NBSP, ڨ and thousands-comma cases that no existing test exercises."
+     "ref": "cd scratch/C04b/verify && cargo run --offline -q (probe of tn_mcp_common::fold, governorate and tn_tabular::Cell::as_f64)",
+     "note": "Verifier re-run: NFD!=NFC, NBSP kept, ڨابس unresolved, '1,234' -> 1.234; none of these cases is asserted by an existing test."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-server/tests/column_properties.rs::no_input_makes_a_resolver_panic",
+     "note": "Passed: includes NFD, BOM, RTL-override and Arabic column names, but checks only that resolvers do not panic, not semantic matching."
     }
    ],
    "assessment": "Fact: coverage of real French/Arabic text is good for governorates and Arabic letter variance; weaker areas are listed above and match the probe results. Some fold rules (Persian yeh and kaf, Arabic-Indic digits) are exercised only by synthetic strings because no captured fixture contains them (inference from searching the fixtures). Fixtures are dated 2026-08 to 2026-12, so they are snapshots; the Interior and INS portals were not reachable from the audit container, so live variants beyond the captures were not checked. There is no gold set for entity resolution and no scoring harness, so 'semantic quality' cannot currently be asserted.",

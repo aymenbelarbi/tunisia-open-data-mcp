@@ -243,7 +243,7 @@
    "Q018",
    "Q020"
   ],
-  "summary": "Input contracts are rigorous but output field meaning (units, null versus omitted, id formats, ordering, meaning of `limit` per tool) is stripped from schemas and written nowhere in one place; README's 'every tool returns the envelope' is also inaccurate for search and fetch (U09-F12).",
+  "summary": "Input contracts are rigorous, but no decision or document fixes output field meaning (units, null versus omitted, id formats, ordering, what `limit` counts per tool), and output schemas are shape-only. README.md:663 states every tool returns the envelope; the search/fetch exception appears only at README.md:825. The Technical Lead must choose the conventions before they can be published.",
   "acceptance": "A generated and checked reference lists, for every tool, input constraints, output fields with units and null rules, and the search/fetch exceptions; the README claim is corrected.",
   "other_titles": []
  },
@@ -268,7 +268,7 @@
    "Q019",
    "Q020"
   ],
-  "summary": "Deep `search` returns an empty successful result when every portal failed and omits missed portals without any client-visible signal; it also returns only the first ten hits per portal with no total or truncation marker (U01-F01, U01-F12; prior audit TOOL-09 asked for a partial-coverage caveat and it was not delivered).",
+  "summary": "Deep `search` returns an empty successful result when every portal failed and omits missed portals without any client-visible signal; it also returns only the default ten hits per portal (catalog.rs:60) with no total or truncation marker. Prior audit TOOL-09 asked for a partial-coverage caveat; concurrency was delivered, the signal was not.",
   "acceptance": "With every portal scripted to fail, `search` returns a tool error; with one failed or late portal, the result carries a visible note; with more than ten matches, the result says more exist; each case has an offline test.",
   "other_titles": []
  },
@@ -291,7 +291,7 @@
   "qids": [
    "Q020"
   ],
-  "summary": "search_interior_datasets and read_environment_inventory return an empty successful page for an offset past the end (U07-F12), the Environment fetch returns 50 rows with no truncation signal (U07-F04), and the single-portal portal-argument text is stale (U01-F10).",
+  "summary": "search_interior_datasets and read_environment_inventory do not use check_offset, so an offset past the end returns an empty successful page (interieur_server.rs:821-827, environnement_server.rs:411-423); the Environment fetch returns the first 50 rows and drops total_rows/next_offset (environnement_server.rs:546-570); the compiled `portal` argument text says it defaults to data-gov-tn on single-portal builds (rows.rs:50, catalog.rs:97).",
   "acceptance": "Each named tool refuses an offset at or past the end via check_offset, fetch reports truncation, and offline tests cover the three cases.",
   "other_titles": []
  },
@@ -506,7 +506,7 @@
    "Q030",
    "Q032"
   ],
-  "summary": "No adapter abstraction exists; each family implements discovery, paging, caching glue, drift signalling and limits differently, and ARCHITECTURE.md overstates layering uniformity (X4-F02). A written contract with conformance checks would make the common/adapter boundary testable. Shared with Q032.",
+  "summary": "No adapter abstraction exists; each family implements discovery, paging, caching glue, drift signalling and limits differently, and ARCHITECTURE.md:43 overstates layering uniformity (per-portal branches at server.rs:236-246 and catalog.rs:1025-1030). A written contract with conformance checks would make the common/adapter boundary testable. Shared with Q032.",
   "acceptance": "A contract document listing adapter responsibilities versus common-layer behaviour, with a conformance test per item across all server families; ARCHITECTURE.md corrected to match.",
   "other_titles": []
  },
@@ -536,9 +536,9 @@
  {
   "group": "GG-023",
   "type": "Documentation",
-  "title": "README and ARCHITECTURE claim the bundle answers from a sibling portal when one is down; the code only suggests another portal",
+  "title": "README and ARCHITECTURE wording implies the bundle answers from a sibling portal when one is down; the code only suggests another portal",
   "priorities": [
-   "P2"
+   "P3"
   ],
   "owner_roles": [
    "Technical Lead"
@@ -552,7 +552,7 @@
   "qids": [
    "Q031"
   ],
-  "summary": "README.md:236-238 and ARCHITECTURE.md:84-85 describe a fallback; registry.rs:1017-1040 only returns a suggestion in the error. Either correct the text or implement a labelled fallback.",
+  "summary": "README.md:236-238 and ARCHITECTURE.md:82-85 say the bundle can answer from a sibling; registry.rs:1017-1040 only adds a suggestion to the portal_unavailable error. The wording is ambiguous rather than false; state that the caller must follow the suggestion, or implement a labelled fallback.",
   "acceptance": "Documents state what the code does; if a fallback is implemented, a test proves the answer is labelled as coming from the harvested copy.",
   "other_titles": []
  },
@@ -675,7 +675,7 @@
   "qids": [
    "Q037"
   ],
-  "summary": "No shared taxonomy, code list or business-term definition exists; portal vocabularies are returned as published and one (national_theme) is polluted. The owner must choose a standards-by-reference approach and a reviewed glossary scope. No existing open issue records this decision.",
+  "summary": "No shared taxonomy, code list or business-term definition exists; portal vocabularies are returned as published and one (national_theme) is polluted. The owner must choose a standards-by-reference approach and a reviewed glossary scope. No existing open issue records this decision. Related but narrower: DOC-13 in open epic #81 tracks a user-facing FR/AR/EN glossary for documentation, not a cross-institution term standard; link the two.",
   "acceptance": "A recorded decision naming adopted external standards, glossary scope and reviewer; first glossary file committed with source institution and retrieval date per term.",
   "other_titles": []
  },
@@ -698,7 +698,7 @@
   "qids": [
    "Q038"
   ],
-  "summary": "get_resource_schema returns only column name and type; DataStore field info is not read; no MCP resources exist for reference lists the server holds (governorates, climate vocabularies). Clients must guess meanings. #82 lists resources as an open item but not field semantics.",
+  "summary": "get_resource_schema returns only column name and type; DataStore field info is not read; no MCP resources exist for reference lists the server holds (governorates, climate vocabularies). Clients must guess meanings. MCP-10 / TOOL-30 in open epic #82 already track adding MCP resources, prompts and completions; this gap's new part is field-level semantics in schema tools and reference lists as resources, and should be linked to MCP-10.",
   "acceptance": "get_resource_schema returns portal-provided field labels/notes verbatim for a fixture that has them; at least the governorate list and climate vocabulary are readable as MCP resources; covered by tests and the golden surface.",
   "other_titles": []
  },
@@ -767,7 +767,7 @@
   "qids": [
    "Q040"
   ],
-  "summary": "Research probe shows governorate() returns None for NFD input, NBSP and the Arabic letter gaf (for example the gaf spelling of Gabes), because fold performs no Unicode normalisation and the alias table lacks those variants. No fixture contains them yet, so the failure is latent for user queries.",
+  "summary": "By code reading, governorate() would return None for NFD input, an internal NBSP and the gaf spelling of Gabès, because fold performs no Unicode normalisation, key() strips only ASCII separators and the alias table lacks those variants (not yet confirmed by an executed test). No fixture contains them yet, so the failure is latent for user queries.",
   "acceptance": "Unit tests assert these variants resolve to the right governorate or an explicit ambiguous result; fold documents its normalisation policy.",
   "other_titles": []
  },
@@ -955,7 +955,7 @@
   "qids": [
    "Q243"
   ],
-  "summary": "Governorates have no code or validity; delegations and imada exist only as runtime counts; the INS region dimension with INS and ISO keys is captured but unread; the governorates.rs comment about code order is wrong. Tracks prior audit TOOL-24 (M20 #82).",
+  "summary": "Governorates have no code or validity; delegations and imada exist only as runtime counts; the INS client parses ISO codes but no tool output carries them; the governorates.rs:59 comment mixes INS and ISO numbering. Tracks prior audit TOOL-24 (M20 #82).",
   "acceptance": "A committed gazetteer with source and valid-from per record; a test resolving all 24 governorates from French, Arabic and a Latin variant to one code; code appears in divisions, taxi, places and INS outputs; the comment at governorates.rs:59 is corrected.",
   "other_titles": []
  },
@@ -1755,7 +1755,7 @@
    "Q075",
    "Q077"
   ],
-  "summary": "The repository never states whether multi-step and cross-dataset work belongs in the server or with the client; three ad hoc in-tool compositions exist (search fan-out, climate stations, division join) with inconsistent partial-failure handling. Not tracked by an existing issue (checked #67, #68, #93).",
+  "summary": "The repository never states whether multi-step and cross-dataset work belongs in the server or with the client; three ad hoc in-tool compositions exist (search fan-out, climate stations, division join) with inconsistent partial-failure handling. No existing issue decides the orchestration boundary (checked #67, #68, #93). Adjacent open owner items: #68 item 18 / #80 MCP-18 (a single aggregated server with a federated search across all sources) and #68 item 21 / #82 (server-compiled structured predicates and aggregates); the ADR should settle them together.",
   "acceptance": "An ADR exists recording the orchestration boundary, the criteria for admitting composite tools and the owner sign-off; ARCHITECTURE.md links to it.",
   "other_titles": []
  },
@@ -1830,7 +1830,7 @@
   "qids": [
    "Q080"
   ],
-  "summary": "Environment fetch renders only the first 50 rows and drops next_offset, and offset-past-the-end is an error in page-based tools but an empty page in query_tabular_dataset, read_tabular_resource and the Interior search. Not tracked by an existing issue; #93 covers only the re-read cost.",
+  "summary": "Environment fetch renders only the first 50 rows, drops next_offset and adds no truncation caveat; offset-past-the-end is a PastTheEnd error in page()/check_offset tools but an empty page in query_tabular_dataset, read_tabular_resource, search_interior_datasets and read_environment_inventory. Not tracked by an existing issue; #93 covers only the re-read cost.",
   "acceptance": "Environment fetch states truncation and how to continue; one rule for offset past the end is applied and tested on every paged tool.",
   "other_titles": []
  },
@@ -1857,7 +1857,7 @@
    "Q085",
    "Q086"
   ],
-  "summary": "Deep-research search omits portals that failed or timed out and returns an empty successful list if all fail (no caveat field exists); get_ins_observations omits an indicator that returned nothing when others returned data; reviews U01-F01 and U08-F03 are confirmed. A model reads these as 'no data' or as complete. Not tracked by an existing issue.",
+  "summary": "Deep-research search omits portals that failed or timed out and returns an empty successful list if all fail, logging the omission only (crates/tn-ckan-server/src/server.rs:1161-1202; SearchHits has no caveat field); get_ins_observations builds series only from returned observations, so an indicator with no data among several requested ones simply has no series and no caveat (crates/tn-ins-client/src/server.rs:901-934 and the Outcome caveats that follow, which fire only when the whole series is empty). A model reads these as no data or as complete. Not tracked by an existing issue.",
   "acceptance": "Tests show that all-portals-failed search returns a tool error (or a visible partial note) and that a multi-indicator INS answer names every requested indicator that produced no series.",
   "other_titles": []
  },
@@ -1880,7 +1880,7 @@
   "qids": [
    "Q082"
   ],
-  "summary": "A fresh cache hit up to 12-24 h old is stamped as retrieved now with no caveat (review X3-F01/U02-F01), and deep-research search hits carry no provenance or caveats (U09). Freshness semantics are owned by category 5 (Q056); this gap is the response-context fix. Not tracked by an existing issue.",
+  "summary": "A fresh cache hit up to 12-24 h old (crates/tn-cache/src/policy.rs:145-200) is stamped as retrieved now with no caveat, because ResultEnvelope::from_cache treats a Fresh entry as fetched at call time (crates/tn-mcp-common/src/envelope.rs:383-406); deep-research search hits carry no retrieval time or caveats (crates/tn-mcp-common/src/discovery.rs:52-80). Freshness semantics are owned by category 5 (Q056); this gap is the response-context fix. Not tracked by an existing issue.",
   "acceptance": "A cached answer exposes its cache age in the envelope or a caveat; search results either carry retrieved_at/caveat metadata or the instructions state the limitation; tests cover both.",
   "other_titles": []
  },
@@ -1926,7 +1926,7 @@
   "qids": [
    "Q084"
   ],
-  "summary": "Recovery hints are prose only, and failure messages longer than 4,000 characters are cut with no marker (review U09-F08). Optional machine-readable fields would let clients retry or switch portal without parsing prose. Not tracked by an existing issue.",
+  "summary": "Recovery hints are prose only, and failure messages longer than 4,000 characters are cut with no marker (crates/tn-mcp-security/src/budget.rs:144-163). Optional machine-readable fields would let clients retry or switch portal without parsing prose. Not tracked by an existing issue.",
   "acceptance": "Errors for portal_unavailable carry optional alternative-portal and retry-after fields in _meta, capped messages end with a marker, and golden schemas and tests are updated.",
   "other_titles": []
  },
@@ -1949,7 +1949,7 @@
   "qids": [
    "Q086"
   ],
-  "summary": "No single policy states when to return partial results, retry, use a documented fallback or fail; README.md:235-238, README.md:811 and ARCHITECTURE.md:83-85 claim sibling-portal answering that the code does not do (review U01-F09). Not tracked by an existing issue.",
+  "summary": "No single policy states when to return partial results, retry, use a documented fallback or fail; README.md:235-238, README.md:809-812 and ARCHITECTURE.md:83-84 describe sibling-portal answering or portal fallback, while the code only names a sibling in an error suggestion (crates/tn-ckan-server/src/registry.rs:1025-1038). Not tracked by an existing issue.",
   "acceptance": "COMPATIBILITY.md contains the failure-semantics policy; README and ARCHITECTURE statements about sibling fallback are corrected or an ADR approves automatic fallback with provenance of the substituted portal.",
   "other_titles": []
  },
@@ -2110,7 +2110,7 @@
   "qids": [
    "Q090"
   ],
-  "summary": "Every conformance client is rmcp, the same SDK as the servers, with empty client capabilities, so a bug shared by both halves or a capability-dependent path is invisible; the single-portal binaries (11-16 tools each) are checked for names only (review finding U11-F11, not otherwise tracked).",
+  "summary": "Every conformance client is rmcp, the same SDK as the servers, with empty client capabilities, so a bug shared by both halves or a capability-dependent path is invisible; the single-portal binaries (11-16 tools each) are checked only for their golden surface and portal routing (review finding U11-F11, not otherwise tracked).",
   "acceptance": "A scripted run with a second MCP client implementation (TypeScript SDK or MCP Inspector CLI) completes discover/initialize, tools/list and one tools/call against the stdio binary and the HTTP edge; the protocol, portability and annotation suites iterate the single-portal binaries too and fail when a filtered tool lacks annotations or exceeds its list budget.",
   "other_titles": []
  },
@@ -2353,7 +2353,7 @@
  {
   "group": "GG-098",
   "type": "Decision",
-  "title": "Define and implement the versioning surface beyond tool names: envelope, resource ids, query semantics, deprecation signal",
+  "title": "Define the versioning rule for resource ids, query semantics and deprecation, beyond the tool schemas",
   "priorities": [
    "P2"
   ],
@@ -2369,8 +2369,8 @@
   "qids": [
    "Q096"
   ],
-  "summary": "COMPATIBILITY.md versions tool names, input/output fields, caveat/error tags and environment variables, and pins them with golden files, but nothing versions the result-envelope shape as a whole, the DocumentId grammar, or the meaning of query arguments, and no deprecation marker exists in code. The first release is not yet cut (#55, #68 item 8), so the policy has never been exercised against a published baseline.",
-  "acceptance": "A short versioning section (or ADR) in COMPATIBILITY.md names every versioned artefact (tool, schema, envelope, id grammar, query semantics, caveat/error tags, env vars) with its bump rule; a conformance test fails when the id grammar or envelope changes without a golden update; a deprecation convention is written down and one test asserts it.",
+  "summary": "COMPATIBILITY.md versions tool names, input/output schemas (the envelope included, via the output-schema goldens), caveat/error tags and environment variables, but has no rule for the DocumentId grammar or the meaning of query arguments (a description reword is a patch), and no deprecation marker exists in code. The first release is not cut (#55, #68 item 8), so the policy has never been exercised against a published baseline.",
+  "acceptance": "COMPATIBILITY.md names every versioned artefact (tool, schema/envelope, id grammar, query semantics, caveat/error tags, env vars) with its bump rule; a conformance test fails when the id grammar changes without a reviewed update; a deprecation convention is written down.",
   "other_titles": []
  },
  {
@@ -2461,7 +2461,7 @@
   "qids": [
    "Q100"
   ],
-  "summary": "Adding a source today means editing several places by hand (PortalId enum and ALL, PortalProfile::of, the PORTAL_TOOLS pin table, the id grammar doc and its tests with a hard-coded count of seven, a new server binary, goldens, README counts) and there is no written procedure or test listing them. Related roadmap items: M20 (#82) and owner decision 26 in #68.",
+  "summary": "Adding a source today means editing several places by hand (PortalId enum and ALL, PortalProfile::of, the PORTAL_TOOLS pin table, the id grammar doc and its tests with a hard-coded count of seven, a new server binary, goldens, README counts) and there is no written procedure or test listing them. Related roadmap items: M20 (#82) and owner decision 26 in #68. The 'how to add a tool or portal' guide is already tracked as prior-audit finding DOC-17 under open epic M14 (#76); this gap extends it with removing the hard-coded fan-out.",
   "acceptance": "A maintained guide lists every step to add a CKAN portal and a non-CKAN source; hard-coded counts (7 portal tokens in client_simulation.rs, 9 pinned tools) are derived or checked from one list; a rehearsal adding a fake portal touches only the documented places.",
   "other_titles": []
  },
@@ -2484,7 +2484,7 @@
   "qids": [
    "Q100"
   ],
-  "summary": "No document decides how new institutions, languages, geographic layers and analytical capabilities enter the architecture; #68 item 26 and 28 and epic #82 are open and unresolved.",
+  "summary": "No document decides how new institutions, languages, geographic layers and analytical capabilities enter the architecture; #68 item 26 and 28 and epic #82 are open and unresolved. Languages are also the subject of epic M19 (#81).",
   "acceptance": "A decision record states the admission criteria for new sources and where languages, geography and derived indicators live; #68 items 26 and 28 are answered.",
   "other_titles": []
  },
@@ -2509,7 +2509,7 @@
    "Q101",
    "Q102"
   ],
-  "summary": "No extension point exists and no document decides whether any should: the hard rules forbid writes and treat all portal data as untrusted, the allowlist makes hostnames code, internal crate APIs are declared not public, and nothing addresses third-party connectors, customer-specific logic or derived indicators. An owner decision is needed before design.",
+  "summary": "No extension point exists and no document decides whether any should: the hard rules forbid writes and treat all portal data as untrusted, the allowlist makes hostnames code, internal crate APIs are declared not public, and nothing addresses third-party connectors, customer-specific logic or derived indicators. An owner decision is needed before design. Related open owner questions: #68 item 18 (aggregated server) and #82 (MCP Apps / Tasks in scope?).",
   "acceptance": "A decision record states, per category (third-party connector, customer logic, derived indicator, domain capability), supported or refused with reasons; if supported, it names the mechanism and its trust boundary.",
   "other_titles": []
  },
@@ -2962,6 +2962,29 @@
  },
  {
   "group": "GG-122",
+  "type": "Decision",
+  "title": "Decide whether operators need a way to withdraw a dataset or resource from the servers without a release",
+  "priorities": [
+   "P3"
+  ],
+  "owner_roles": [
+   "Data Steward"
+  ],
+  "categories": [
+   11
+  ],
+  "gap_ids": [
+   "G-Q142-3"
+  ],
+  "qids": [
+   "Q142"
+  ],
+  "summary": "Any dataset or resource published on a configured portal is readable through the generic tools (get_dataset_metadata, query_tabular_dataset, read_tabular_resource, read_pdf_resource, fetch). No document decides whether the family serves everything the portal publishes or must be able to exclude an item (for example one later found to contain personal data); today exclusion needs a code change and a release.",
+  "acceptance": "The Data Steward's decision is recorded in SECURITY-MODEL.md or COMPATIBILITY.md; if an exclusion mechanism is chosen, a test shows an excluded id is refused before any upstream request.",
+  "other_titles": []
+ },
+ {
+  "group": "GG-123",
   "type": "Bug",
   "title": "Treat a redirect-hop cap or an unfollowed 3xx response as an error instead of a successful body",
   "priorities": [
@@ -2984,7 +3007,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-123",
+  "group": "GG-124",
   "type": "Engineering",
   "title": "Verify read-only behaviour at the connector boundary: method allowlist in tn-http and a recording-portal test over every tool",
   "priorities": [
@@ -3007,7 +3030,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-124",
+  "group": "GG-125",
   "type": "Decision",
   "title": "Decide parser isolation: in-process guards only or a resource-limited child process",
   "priorities": [
@@ -3030,7 +3053,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-125",
+  "group": "GG-126",
   "type": "Bug",
   "title": "Make the drift baseline write race-free: unique staging name, cleanup on failure and a per-binary default path",
   "priorities": [
@@ -3053,7 +3076,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-126",
+  "group": "GG-127",
   "type": "Decision",
   "title": "Decide the personal-data handling posture for portal rows relayed to AI clients (classification, filtering, retention, escalation)",
   "priorities": [
@@ -3084,7 +3107,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-127",
+  "group": "GG-128",
   "type": "Investigation",
   "title": "Survey portal datasets for person-level columns and record a classification register",
   "priorities": [
@@ -3111,7 +3134,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-128",
+  "group": "GG-129",
   "type": "Engineering",
   "title": "Add a central, register-driven column omit/redact hook for row-returning tools",
   "priorities": [
@@ -3134,7 +3157,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-129",
+  "group": "GG-130",
   "type": "Documentation",
   "title": "Document a data-handling statement: what the servers keep, log and cache, and what operators must govern",
   "priorities": [
@@ -3161,7 +3184,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-130",
+  "group": "GG-131",
   "type": "Decision",
   "title": "Decide and document the content-level integrity position for portal data (what is verified beyond transport, and what risk is accepted)",
   "priorities": [
@@ -3186,7 +3209,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-131",
+  "group": "GG-132",
   "type": "Bug",
   "title": "Hostile or corrupted spreadsheet and PDF inputs still exceed the documented memory and time bounds (XLS shared strings, pdf_guard /Length resolution)",
   "priorities": [
@@ -3209,7 +3232,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-132",
+  "group": "GG-133",
   "type": "Engineering",
   "title": "Report silently corrupted spreadsheet and CSV content as caveats (hidden sheets, clamped Excel dates, undetected legacy encodings)",
   "priorities": [
@@ -3232,7 +3255,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-133",
+  "group": "GG-134",
   "type": "Decision",
   "title": "Decide whether content-level anomaly or malware detection on downloaded portal files is in scope",
   "priorities": [
@@ -3255,7 +3278,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-134",
+  "group": "GG-135",
   "type": "Decision",
   "title": "Decide the tamper control for the on-disk cache: document a private cache directory or verify a content hash on read",
   "priorities": [
@@ -3278,7 +3301,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-135",
+  "group": "GG-136",
   "type": "Decision",
   "title": "Decide how changes to security-sensitive files are reviewed (golden tool files, workflows, allowlist and trust anchors)",
   "priorities": [
@@ -3303,7 +3326,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-136",
+  "group": "GG-137",
   "type": "Bug",
   "title": "Restore a green dependency scan and gate releases on it: bump yanked serde 1.0.229, add cargo-audit/cargo-deny and --locked tests to release verification, scan fuzz/Cargo.lock",
   "priorities": [
@@ -3326,7 +3349,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-137",
+  "group": "GG-138",
   "type": "Engineering",
   "title": "Pin every GitHub Action to a full commit SHA and enforce it with a conformance test",
   "priorities": [
@@ -3349,7 +3372,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-138",
+  "group": "GG-139",
   "type": "Engineering",
   "title": "Make Dependabot pull requests pass the commit-reference check and stop it bumping the MSRV toolchain pin",
   "priorities": [
@@ -3372,7 +3395,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-139",
+  "group": "GG-140",
   "type": "Bug",
   "title": "Close the remaining untrusted-content gaps: scrub caveats in search/fetch metadata, validate scraped workbook URLs, and make the sanitisation tests fail on real regressions",
   "priorities": [
@@ -3397,7 +3420,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-140",
+  "group": "GG-141",
   "type": "Engineering",
   "title": "Pin server instructions and single-portal binary tool objects in the golden conformance record",
   "priorities": [
@@ -3420,7 +3443,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-141",
+  "group": "GG-142",
   "type": "Decision",
   "title": "Decide how outbound tool arguments are treated as an exfiltration channel (length limits and plaintext portals)",
   "priorities": [
@@ -3443,7 +3466,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-142",
+  "group": "GG-143",
   "type": "Decision",
   "title": "Decide the abuse-prevention model for remote deployments: per-client limits, extraction signals, and what public mode may expose",
   "priorities": [
@@ -3470,7 +3493,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-143",
+  "group": "GG-144",
   "type": "Engineering",
   "title": "Remote edge: throttle failed authentication and make auth failures, 429s and peer address countable security events",
   "priorities": [
@@ -3497,7 +3520,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-144",
+  "group": "GG-145",
   "type": "Validation",
   "title": "Measure worst-case cost of legal-but-expensive tool calls and set per-call cost budgets",
   "priorities": [
@@ -3520,7 +3543,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-145",
+  "group": "GG-146",
   "type": "Decision",
   "title": "Decide whether commercial entitlements, quotas and plan tiers are in scope for this product",
   "priorities": [
@@ -3543,7 +3566,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-146",
+  "group": "GG-147",
   "type": "Decision",
   "title": "Define the security audit-event model and emit a structured, attributable audit record in remote mode",
   "priorities": [
@@ -3572,7 +3595,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-147",
+  "group": "GG-148",
   "type": "Documentation",
   "title": "Write a security incident response runbook: credential compromise, containment, and user notification",
   "priorities": [
@@ -3597,7 +3620,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-148",
+  "group": "GG-149",
   "type": "Decision",
   "title": "Define the security review and testing required before releasing new capabilities or material changes",
   "priorities": [
@@ -3620,7 +3643,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-149",
+  "group": "GG-150",
   "type": "Decision",
   "title": "Decide the workload classes and per-class performance objectives for the MCP servers",
   "priorities": [
@@ -3653,7 +3676,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-150",
+  "group": "GG-151",
   "type": "Engineering",
   "title": "Add a repeatable in-process performance harness: per-tool latency, response bytes and transport comparison against recorded fixtures",
   "priorities": [
@@ -3684,7 +3707,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-151",
+  "group": "GG-152",
   "type": "Bug",
   "title": "Bound a tool call's worst-case latency with an overall retry budget",
   "priorities": [
@@ -3707,7 +3730,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-152",
+  "group": "GG-153",
   "type": "Engineering",
   "title": "Make a cached file read independent of an uncached resource_show and serve stale-while-refreshing",
   "priorities": [
@@ -3730,7 +3753,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-153",
+  "group": "GG-154",
   "type": "Documentation",
   "title": "Correct TESTING-STRATEGY: remote mode has one global rate bucket, not per-client caps",
   "priorities": [
@@ -3757,7 +3780,7 @@
   ]
  },
  {
-  "group": "GG-154",
+  "group": "GG-155",
   "type": "Decision",
   "title": "Decide the tool-catalogue growth policy (split, paginate, defer or search) before the size cap is hit again",
   "priorities": [
@@ -3780,7 +3803,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-155",
+  "group": "GG-156",
   "type": "Validation",
   "title": "Measure client-perceived responsiveness of long calls and test a stalled progress writer",
   "priorities": [
@@ -3803,7 +3826,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-156",
+  "group": "GG-157",
   "type": "Engineering",
   "title": "Add an offline performance harness: upstream-request counts, tool-call counts and parse cost on recorded fixtures",
   "priorities": [
@@ -3832,7 +3855,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-157",
+  "group": "GG-158",
   "type": "Decision",
   "title": "Define the representative agent workflows used to judge interaction overhead",
   "priorities": [
@@ -3855,7 +3878,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-158",
+  "group": "GG-159",
   "type": "Decision",
   "title": "Decide the multi-entity retrieval and server-side orchestration policy for MCP tools",
   "priorities": [
@@ -3881,7 +3904,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-159",
+  "group": "GG-160",
   "type": "Engineering",
   "title": "Cache resource metadata and built listings so paging and repeated reads do not re-read the portal",
   "priorities": [
@@ -3906,7 +3929,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-160",
+  "group": "GG-161",
   "type": "Investigation",
   "title": "Evaluate richer tool outputs (resource ids in search summaries, sample rows in schema output) against measured call counts",
   "priorities": [
@@ -3929,7 +3952,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-161",
+  "group": "GG-162",
   "type": "Engineering",
   "title": "Make climate date windows reach beyond the latest 2,000 rows without SQL, or state the reachable range in the result",
   "priorities": [
@@ -3952,7 +3975,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-162",
+  "group": "GG-163",
   "type": "Investigation",
   "title": "Measure INS indicator search and key lookup cost on the largest recorded dimension before changing the structure",
   "priorities": [
@@ -3975,7 +3998,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-163",
+  "group": "GG-164",
   "type": "Engineering",
   "title": "Cache normalised values (parsed places, folded names) when a cache entry is created instead of re-normalising per call",
   "priorities": [
@@ -3998,7 +4021,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-164",
+  "group": "GG-165",
   "type": "Decision",
   "title": "Decide whether an ingestion step with a local store is in scope for this product",
   "priorities": [
@@ -4021,7 +4044,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-165",
+  "group": "GG-166",
   "type": "Decision",
   "title": "Decide whether a local query engine or analytical layer is in scope for the product",
   "priorities": [
@@ -4052,7 +4075,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-166",
+  "group": "GG-167",
   "type": "Engineering",
   "title": "Establish a repeatable performance benchmark and budgets for tool-call latency, memory and concurrency",
   "priorities": [
@@ -4079,7 +4102,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-167",
+  "group": "GG-168",
   "type": "Decision",
   "title": "Decide the per-call deadline clients can rely on and derive retry, fan-out and partial-result budgets from it",
   "priorities": [
@@ -4106,7 +4129,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-168",
+  "group": "GG-169",
   "type": "Engineering",
   "title": "Bound the total time one tool call can spend in retries and backoff",
   "priorities": [
@@ -4131,7 +4154,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-169",
+  "group": "GG-170",
   "type": "Engineering",
   "title": "Stop uncached resource_show from sitting in front of every file read",
   "priorities": [
@@ -4156,7 +4179,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-170",
+  "group": "GG-171",
   "type": "Engineering",
   "title": "Hold built listings and PDF text so paging does not re-read the portal on every page",
   "priorities": [
@@ -4181,7 +4204,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-171",
+  "group": "GG-172",
   "type": "Investigation",
   "title": "Survey which portals return usable validators (ETag, Last-Modified, range) and decide on conditional revalidation",
   "priorities": [
@@ -4204,7 +4227,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-172",
+  "group": "GG-173",
   "type": "Decision",
   "title": "Decide whether catalogue-wide operations should use the CKAN DCAT bulk endpoint where available",
   "priorities": [
@@ -4227,7 +4250,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-173",
+  "group": "GG-174",
   "type": "Engineering",
   "title": "Coalesce and bound fan-out requests so identical concurrent calls do not multiply upstream load",
   "priorities": [
@@ -4250,7 +4273,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-174",
+  "group": "GG-175",
   "type": "Engineering",
   "title": "Tell the caller which portals a deep search left out and fail when none answered",
   "priorities": [
@@ -4273,7 +4296,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-175",
+  "group": "GG-176",
   "type": "Decision",
   "title": "Decide whether local snapshots of any dataset are in scope, and at what freshness per dataset",
   "priorities": [
@@ -4296,7 +4319,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-176",
+  "group": "GG-177",
   "type": "Engineering",
   "title": "Cache and single-flight the fan-out tools (climate stations, agri schemas, taxi lines)",
   "priorities": [
@@ -4321,7 +4344,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-177",
+  "group": "GG-178",
   "type": "Decision",
   "title": "Record an acceptable-staleness requirement per information type and align cache TTLs to it",
   "priorities": [
@@ -4344,7 +4367,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-178",
+  "group": "GG-179",
   "type": "Engineering",
   "title": "Make the parsed-file cache answerable without a prior uncached resource_show, and key it on file version",
   "priorities": [
@@ -4367,7 +4390,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-179",
+  "group": "GG-180",
   "type": "Documentation",
   "title": "Reconcile documented cache refresh triggers (operator command, drift signal) with the code, which has only TTL and failed-refresh fallback",
   "priorities": [
@@ -4390,7 +4413,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-180",
+  "group": "GG-181",
   "type": "Engineering",
   "title": "Add a bounded refresh deadline so a stale complete value is served while the refresh continues",
   "priorities": [
@@ -4415,7 +4438,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-181",
+  "group": "GG-182",
   "type": "Documentation",
   "title": "State the per-key single-flight rule in the cache policy",
   "priorities": [
@@ -4438,7 +4461,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-182",
+  "group": "GG-183",
   "type": "Decision",
   "title": "Decide which derived metrics or joins (if any) warrant precomputation or materialisation",
   "priorities": [
@@ -4461,7 +4484,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-183",
+  "group": "GG-184",
   "type": "Investigation",
   "title": "Measure parse, download and fan-out cost on representative portal files to ground cache and precompute thresholds",
   "priorities": [
@@ -4484,7 +4507,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-184",
+  "group": "GG-185",
   "type": "Decision",
   "title": "Decide whether tool calls are classed (interactive, bulk, background) and what each class's latency and capacity target is",
   "priorities": [
@@ -4511,7 +4534,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-185",
+  "group": "GG-186",
   "type": "Engineering",
   "title": "Add admission control: a cap on in-flight tool calls and on download bytes held before a parse slot",
   "priorities": [
@@ -4538,7 +4561,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-186",
+  "group": "GG-187",
   "type": "Engineering",
   "title": "Remember expensive terminal failures (oversize, too-slow, unsupported file) for a short time",
   "priorities": [
@@ -4561,7 +4584,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-187",
+  "group": "GG-188",
   "type": "Engineering",
   "title": "Bound work that survives a cancelled call: overall retry budget, refresh deadline, and abandoned parses",
   "priorities": [
@@ -4584,7 +4607,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-188",
+  "group": "GG-189",
   "type": "Decision",
   "title": "Decide the result-delivery patterns (inline, paged, search/fetch, MCP Resources) and measure them",
   "priorities": [
@@ -4607,7 +4630,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-189",
+  "group": "GG-190",
   "type": "Engineering",
   "title": "Add a benchmark crate with baselines for parse, sanitise, serialise and dispatch",
   "priorities": [
@@ -4636,7 +4659,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-190",
+  "group": "GG-191",
   "type": "Decision",
   "title": "Define and enforce a per-tool token/context budget with measured response sizes",
   "priorities": [
@@ -4661,7 +4684,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-191",
+  "group": "GG-192",
   "type": "Validation",
   "title": "Build the opt-in LLM evaluation harness (tool selection, answer quality, token and latency per task)",
   "priorities": [
@@ -4688,7 +4711,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-192",
+  "group": "GG-193",
   "type": "Bug",
   "title": "Make continuation signals consistent across paged tools and fetch",
   "priorities": [
@@ -4711,7 +4734,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-193",
+  "group": "GG-194",
   "type": "Decision",
   "title": "Decide whether to provide summary/aggregate tools to avoid repeated bulk row retrieval",
   "priorities": [
@@ -4734,7 +4757,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-194",
+  "group": "GG-195",
   "type": "Engineering",
   "title": "Add per-stage spans and a percentile-capable latency/size metric set",
   "priorities": [
@@ -4761,7 +4784,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-195",
+  "group": "GG-196",
   "type": "Engineering",
   "title": "Select and publish a Tunisian benchmark corpus and query suite (Arabic, French, administrative geographies)",
   "priorities": [
@@ -4786,7 +4809,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-196",
+  "group": "GG-197",
   "type": "Engineering",
   "title": "Add performance and response-size regression guards to CI",
   "priorities": [
@@ -4809,7 +4832,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-197",
+  "group": "GG-198",
   "type": "Decision",
   "title": "Decide whether to amend the 'no load testing' decision to allow application-level stress and soak tests",
   "priorities": [
@@ -4832,7 +4855,7 @@
   "other_titles": []
  },
  {
-  "group": "GG-198",
+  "group": "GG-199",
   "type": "Decision",
   "title": "Decide performance objectives, degradation tolerance and operation-class priority",
   "priorities": [

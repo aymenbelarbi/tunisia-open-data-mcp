@@ -310,7 +310,7 @@
 - gap G-Q041-1 [Decision, P2, Product Owner]: Decide which entity types get shared identity and in what order (geography, institutions, then others)
 
 ### Q042 (C04a.json) — How will relationships between records and entities be represented, validated, and queried across independent datasets?
-- statuses: decision UNDECIDED; implementation NOT_IMPLEMENTED; evidence CODE_VERIFIED; class CODE_VERIFIABLE; owner Technical Lead
+- statuses: decision UNDECIDED; implementation NOT_IMPLEMENTED; evidence CODE_VERIFIED; class HUMAN_DECISION_REQUIRED; owner Technical Lead
 - current state: No relationship model or cross-dataset query; the only relationship is a name-keyed governorate-delegation-imada hierarchy built in memory, reporting disagreements; deep search concatenates per portal.
 - assessment: Stateless design is simple and read-only but cannot answer cross-source questions; the name-keyed join is brittle (known misspelling workaround).
 - proposed: Proposal: no general relationship store; add code-bearing fields on results (place code, publisher id, original-record link) validated against fixtures; Technical Lead to decide.
@@ -738,13 +738,13 @@
 
 ### Q096 (C09.json) — How will tool contracts, Resource identifiers, schemas, canonical entities, and query semantics be versioned?
 - statuses: decision DECIDED; implementation PARTIAL; evidence TEST_VERIFIED; class HUMAN_DECISION_REQUIRED; owner Technical Lead
-- current state: Tool names/schemas, caveat and error tags and env vars are versioned by a documented semver table and pinned by golden files; ids, envelope and query semantics have no versioning rule.
-- assessment: Strong gate for the tool surface; id grammar, envelope and query meaning can change without a golden or a bump rule; semantics changes could land as patch.
-- proposed: Add table rows and a golden for id grammar and envelope; classify semantic changes to arguments as major; settle first release number (#68 item 8).
-- gap G-Q096-1 [Decision, P2, Technical Lead]: Define and implement the versioning surface beyond tool names: envelope, resource ids, query semantics, deprecation signal
+- current state: Tool names, input/output schemas (envelope included), caveat and error tags and env vars are versioned by a documented semver table and pinned by golden files; resource-id grammar and query semantics have no versioning rule.
+- assessment: Strong gate for the tool surface; id grammar and query meaning can change without a bump rule; semantic changes could land as patch.
+- proposed: Add table rows for id grammar and query semantics; classify semantic changes to arguments as major; settle first release number (#68 item 8).
+- gap G-Q096-1 [Decision, P2, Technical Lead]: Define the versioning rule for resource ids, query semantics and deprecation, beyond the tool schemas
 
 ### Q097 (C09.json) — What backward-compatibility guarantees will apply, and how will breaking changes be identified, announced, deprecated, and migrated?
-- statuses: decision DECIDED; implementation PARTIAL; evidence CODE_VERIFIED; class HUMAN_DECISION_REQUIRED; owner Technical Lead
+- statuses: decision DECIDED; implementation PARTIAL; evidence CODE_VERIFIED; class CODE_VERIFIABLE; owner Technical Lead
 - current state: A four-step breaking-change procedure (deprecate, overlap one minor, remove in major, CHANGELOG migration note) is documented; golden tests detect surface changes; nothing is published or deprecated yet.
 - assessment: Detection is strong; deprecation marking, announcement and migration checks are manual and unexercised; description rewording is a patch.
 - proposed: Add a release-time check tying golden diffs to CHANGELOG entries and fix a deprecation text convention before the first release.
@@ -1828,7 +1828,7 @@
 ### Q243 (C04b.json) — How will Tunisia's administrative geography be modelled and versioned—including the relevant governorate, delegation, imada, municipality, and boundary concepts—using authoritative, date-valid references rather than hardcoded assumptions?
 - statuses: decision UNDECIDED; implementation PARTIAL; evidence CODE_VERIFIED; class EXTERNALLY_VERIFIABLE; owner Data Steward
 - current state: A 24-name table (no codes) plus a runtime join of four Interior datasets returning both 264 and 274 delegations; no ISO/INS codes, validity dates or boundaries.
-- assessment: Honest about disagreement but unjoinable by key; two code systems exist and INS region keys with ISO are captured but unused.
+- assessment: Honest about disagreement but unjoinable by key; two code systems exist; INS parses ISO codes but no tool output exposes them.
 - proposed: Build a versioned gazetteer (INS CNUA seed, INS+ISO codes, valid_from, source) after an owner decision on authority and boundaries.
 - gap G-Q243-1 [Decision, P2, Data Steward]: Decide the authoritative, versioned source for Tunisian administrative geography and reference registries
 - gap G-Q243-2 [Engineering, P2, Technical Lead]: Build a versioned gazetteer of governorates, delegations and sectors with INS and ISO 3166-2 codes and validity dates

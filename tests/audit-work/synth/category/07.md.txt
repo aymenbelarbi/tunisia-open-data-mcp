@@ -1,0 +1,98 @@
+## Scope, ownership and boundaries
+
+This category covers how a multi-step question is turned into results, and what a caller is told when part of the work does not succeed. It owns where orchestration happens (in the model or in the server), how intermediate results keep their meaning, how large results are returned and paged, the shape of a result and the vocabulary that says whether it is complete, the contents of a failure, and the rules for combining several sources, retrying and falling back. The servers are read-only and stateless, so most of this is decided by how each tool is written and by the shared result and error types in `crates/tn-mcp-common`.
+
+The category answers these question ranges: [[Q074]] to [[Q077]] (orchestration and intermediate results), [[Q078]] to [[Q082]] (result delivery, shape, paging, completeness, context) and [[Q083]] to [[Q086]] (failure kinds, failure content, multi-source handling, retry and fallback).
+
+What it leaves to its neighbours:
+
+- Protocol-level errors (JSON-RPC faults, capability negotiation, method-not-found) belong to category 8. Here only the tool-result error kinds are assessed.
+- Which tools exist, their granularity and capability design belong to category 2.
+- The size and token cost of results, and the duplication between caveats and warnings, belong to category 12. Here only the shape and the completeness signals are assessed.
+- Freshness and cache age as a data-quality property belong to category 5; this category records only the effect on provenance.
+
+## Current-state architecture
+
+Fact only. Orchestration is done by the AI client through successive calls. The tool surface is a fixed list of tools, each answering one question from one source (`tests/conformance/golden/tool-surface.txt`; [[Q074]]). No tool accepts a plan, a list of steps or a cross-source request, and no query planner, join engine, workflow engine or dependency resolver exists; this was checked by searches recorded in [[Q074]] and [[Q075]]. The only server-side envelope around a call is `dispatch`, which applies a 600 s deadline (`crates/tn-mcp-common/src/instrument.rs:139`). Sequence is guided by prose in the server instructions only (`crates/tn-ckan-server/src/server.rs:24-44`). No MCP prompts or resources are offered: only the `tools` capability is declared (`crates/tn-mcp-common/src/identity.rs:92-98`; [[Q077]], [[Q078]]).
+
+Four tools combine sources, each in its own way ([[Q085]]). `list_portals` lists unavailable portals with a `partial_coverage` caveat and never fails (`crates/tn-ckan-server/src/server.rs:650-742`). The deep-research `search` queries all portals at once, drops those that failed, and returns an empty successful list if all fail (`crates/tn-ckan-server/src/server.rs:1139-1202`). `get_administrative_divisions` joins four datasets, keeps both figures where two datasets disagree, and fails entirely if an answering source changes shape (`crates/tn-html-crawl/src/divisions.rs:289-298`). A multi-indicator INS answer omits an indicator with no series without a caveat (`crates/tn-ins-client/src/server.rs:901-934`).
+
+Results are inline and stateless. Every structured result uses `ResultEnvelope` with `data`, `source`, `caveats` and a `warnings` copy (`crates/tn-mcp-common/src/envelope.rs:264-317`); a conformance test enforces it for every tool except `search` and `fetch` (`tests/conformance/tests/protocol.rs::every_result_is_wrapped_in_the_family_envelope`; [[Q079]]). There is no result id, snapshot, continuation token or Resource. Paging is by offset with `next_offset` or `next_page` (`crates/tn-mcp-common/src/window.rs:44-75`; [[Q080]]). An oversize result is refused at 1 MiB, never cut (`crates/tn-mcp-common/src/instrument.rs:692-738`).
+
+Completeness has six caveat tags, among them `truncated` and the free-text `partial_coverage` (`crates/tn-mcp-common/src/envelope.rs:23-78`; [[Q081]]). A complete answer carries no marker.
+
+Failures use nine error kinds; only `portal_unavailable` is retryable by default (`crates/tn-mcp-common/src/error.rs:66-98`; [[Q083]]). A failure carries `error`, `message`, `retryable` and an optional free-text `suggestion` (`crates/tn-mcp-common/src/error.rs:240-281`; [[Q084]]). A deadline overrun is reported as `portal_unavailable` (`crates/tn-mcp-common/src/instrument.rs:639-652`).
+
+Retry and fallback ([[Q086]]): the HTTP client retries transient failures with jittered backoff (`crates/tn-http/src/retry.rs:30-80`). The only fallback is the cache, which serves a complete stale value with a `stale` caveat and never stores a partial value (`crates/tn-cache/src/cache.rs:21-34`). There is no automatic switch between portals: an error only suggests another one (`crates/tn-ckan-server/src/registry.rs:1025-1038`). What does not exist: any server-side partial-result policy document, a per-source status structure, and a machine-readable completeness field.
+
+## Assessment
+
+**Status picture.** Of the 13 questions in this category, 3 have a decided position ([[Q079]], [[Q083]], [[Q084]]) and 10 are undecided. All 13 are partly implemented; none is fully implemented. By evidence, 5 are verified by tests ([[Q078]], [[Q079]], [[Q080]], [[Q083]], [[Q084]]), 7 by reading code, and 1 ([[Q086]]) is marked conflicting because documents and code disagree.
+
+**What is sound.** Client-driven orchestration over bounded, independently explainable calls fits a read-only family over unreliable portals ([[Q074]]). Provenance travels with each answer, and the envelope is enforced by a test ([[Q076]], [[Q079]]). Truncation is claimed only when rows were dropped ([[Q081]]). The error taxonomy is small, documented and conservative about retry ([[Q083]]). The divisions tool shows the right conflict rule: name the hole, keep both figures ([[Q085]]).
+
+**Material gaps and risks.**
+
+- Silent omissions make "no caveat" unsafe to read as "complete". Deep `search` returns an empty success when every portal failed ([[CR:U01-F01]], still present from the earlier audit's finding TOOL-09), and INS drops an indicator without a note ([[CR:U08-F03]]). The Environment `fetch` shows 50 rows with no continuation signal ([[CR:U07-F04]]). See [[Q081]], [[Q085]].
+- Documents contradict the code on fallback. `README.md:235-238` and `docs/01-program/ARCHITECTURE.md:83-85` imply the server answers from a sibling portal; the code only suggests one ([[Q086]]).
+- Paging is inconsistent: an offset past the end is refused in some tools and gives an empty page in others ([[CR:U07-F12]]), and each page re-reads the portal ([[Q080]]).
+- Provenance is lost for search hits and mislabelled for fresh cache hits stamped with call time ([[CR:X3-F01]], [[Q076]], [[Q082]]).
+- A deadline overrun looks like a portal outage, and failure messages are cut at 4,000 characters without a marker ([[CR:U09-F08]], [[Q083]], [[Q084]]).
+- The same dispatch, envelope and search code is copied across four server families ([[TD:X4-D02]]), so any contract change must be made four times.
+- `README.md:663` says every tool returns the envelope while a later line states the exception ([[CR:U09-F12]], [[Q079]]).
+
+## Target direction (proposed)
+
+All of the following is proposed and needs owner approval.
+
+1. **Record the orchestration boundary.** Proposed default: client-driven calls, with small deterministic read-only composite tools admitted only when the sequence is common, per-source failure and provenance fit one envelope, and the result stays inside the size budget. Alternative: a general server-side plan executor, which would add state and new failure modes without evidenced demand. Tracked by [[G-Q074-1]], [[G-Q075-1]], [[G-Q077-1]].
+2. **Close the silent omissions first.** Report failed portals in deep search, make an all-portals-failed search an error, and name an absent INS indicator. This is the smallest change that makes the existing contract honest. Tracked by [[G-Q081-2]], [[G-Q085-1]], [[G-Q086-2]].
+3. **Define one completeness contract.** States for complete, partial with a machine-readable reason, truncated and reserved sampled or approximate; one vocabulary for totals and continuation; a shared per-source status block for combining tools. Adding fields is a minor version change under the compatibility policy; changing tags is breaking. Tracked by [[G-Q079-1]], [[G-Q081-1]].
+4. **Fix the paging signals now and decide on handles separately.** One past-the-end rule and a continuation signal on Environment `fetch`. Whether to add result handles, Resources or a continuation token tied to a snapshot is a trade-off between repeatable paging and server state. Tracked by [[G-Q080-1]], [[G-Q080-2]], [[G-Q076-1]], [[G-Q078-1]].
+5. **Write the failure-semantics policy** in the compatibility document: retry only transient transport failures, serve complete stale cache with a caveat, return partial results only with named per-source status, and no automatic portal fallback unless an approved decision record accepts the provenance cost. Correct the README and architecture wording. Tracked by [[G-Q086-1]].
+6. **Provenance on cached and searched data.** Show cache age on fresh hits and give search hits provenance. Tracked by [[G-Q082-1]].
+7. **Smaller refinements.** Consider a `deadline_exceeded` kind ([[G-Q083-1]]) and machine-readable recovery fields with a truncation marker on error messages ([[G-Q084-1]]).
+
+## Decisions required and their owners
+
+| Decision needed | Owner role | Questions | Tracked by (gap tokens) |
+| --- | --- | --- | --- |
+| Client-driven orchestration versus server-side composite tools, and admission criteria for composites or prompts | Product Owner | [[Q074]], [[Q075]], [[Q077]] | [[G-Q074-1]], [[G-Q075-1]], [[G-Q077-1]] |
+| Whether large or reusable results need Resources or result handles, and whether paging needs a stable continuation token | Technical Lead | [[Q076]], [[Q078]], [[Q080]] | [[G-Q076-1]], [[G-Q078-1]], [[G-Q080-2]] |
+| The completeness vocabulary and the shape of totals and continuation fields | Technical Lead | [[Q081]] | [[G-Q081-1]] |
+| Whether search hits and every answer must show cache age, licence or last-modified (product question) | Product Owner | [[Q082]] | [[G-Q082-1]] |
+| Whether combining tools must carry a per-source status block, and the all-sources-failed rule | Technical Lead | [[Q085]] | [[G-Q085-1]] |
+| The failure-semantics policy, including whether automatic cross-portal fallback is ever approved | Technical Lead | [[Q086]] | [[G-Q086-1]] |
+
+## Validation plan
+
+**Tests that exist today.**
+- `tests/conformance/tests/protocol.rs::every_result_is_wrapped_in_the_family_envelope`
+- `tests/conformance/tests/paging.rs::every_capped_tool_can_read_past_its_cap`
+- `tests/conformance/tests/instrumentation.rs::a_result_over_the_response_budget_is_refused_at_dispatch`
+- `tests/conformance/tests/instrumentation.rs::a_panicking_tool_is_answered_and_counted`
+- `tests/conformance/tests/client_simulation.rs::an_unadvertised_method_is_not_found`
+- `crates/tn-ckan-server/src/server.rs::list_portals_reports_downed_portals_as_partial_coverage`
+- `crates/tn-ckan-server/src/server.rs::search_asks_every_portal_at_once_and_keeps_the_ones_that_answer`
+- `crates/tn-ckan-server/src/server.rs::a_shortcut_over_a_down_portal_says_there_is_no_fallback`
+- `crates/tn-html-crawl/src/divisions.rs::the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates`
+- `crates/tn-mcp-common/src/error.rs::only_transport_flakiness_is_advertised_as_retryable`
+- `crates/tn-cache/tests/cache.rs::a_stale_but_complete_value_is_served_when_a_refresh_fails` and `there_is_no_way_to_publish_a_partial_value`
+- `crates/tn-tabular/src/mcp.rs::the_truncation_caveat_names_the_cap_that_was_applied`
+
+**Tests that do not exist yet.** A test that a deep search with one portal scripted down names it, and errors when all are down; a test that a multi-indicator INS answer names an empty indicator; a conformance check that every tool able to omit data has a path to a machine-readable partial reason; a test that an offset past the end behaves identically on every paged tool and that Environment `fetch` signals more rows; a test that a cache-fresh answer exposes its age ([[TD:X3-D03]]); a per-tool table of partial versus fail behaviour; tests for any new error kind or field. If result handles are adopted, a test that a handle returns the original provenance and expires with a defined error.
+
+**Reviews and sign-offs.** Product Owner approval of the orchestration decision record and the admission criteria; Technical Lead approval of the completeness contract and failure-semantics policy; schema golden diff reviewed under the semantic-versioning table in `docs/01-program/COMPATIBILITY.md`. Answer-size measurement of any new field belongs to category 12.
+
+## Cross-references
+
+- [[Q014]], [[Q015]]: client support for Resources and prompts; category 2 owns the capability choice that the delivery decision depends on.
+- [[Q018]], [[Q020]]: the public contract and its versioning, which governs any new field or error kind here.
+- [[Q045]], [[Q052]]: multi-source provenance and harvested copies; category 4 owns canonical meanings and cross-source conflicts.
+- [[Q049]], [[Q056]]: provenance and freshness communication; category 5 owns cache age and the fresh-hit labelling.
+- [[Q057]]: licence information in results; owned by the sources and licensing category.
+- [[Q140]]: leakage of internal detail in errors; category 11 owns the security view.
+- [[Q225]], [[Q226]], [[Q228]], [[Q229]]: response size and context cost; category 12 owns measurement and any change to the 1 MiB budget.
+- [[#68]], [[#93]]: the open owner decision on the response budget and the open item on repeated page reads.
+
+<!-- CATEGORY-COMPLETE -->

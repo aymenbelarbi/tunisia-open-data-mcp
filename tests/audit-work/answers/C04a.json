@@ -150,7 +150,7 @@
      "note": "XLSX cells: Int and Float kept as numbers, DateTime rendered to text, ISO date strings kept as text; no period type."
     }
    ],
-   "assessment": "Fact: preserving values as sent avoids silent errors but pushes interpretation to the client. Documented risk (research of fixture data): real sources mix DD/MM/YYYY with time, ISO dates, French and Arabic month names, space-separated thousands and comma decimals ('4 069 681', '47,5'), and currency labels 'Dt', 'DT', 'millime'; the number parser would fail or misread thousands separators (inference from code: `replace(',', \".\")` then parse). A spreadsheet year can serialise as `2011.0`. Tunisian time is fixed UTC+1; the code has no time-zone handling, and CKAN timestamps are naive strings. Limitation: no live data was reachable, so behaviour on current portal data is not established.",
+   "assessment": "Fact: preserving values as sent avoids silent errors but pushes interpretation to the client. Risk reported by the research notes from fixture data (not re-verified by the verifier): real sources mix DD/MM/YYYY with time, ISO dates, French and Arabic month names, space-separated thousands and comma decimals ('4 069 681', '47,5'), and currency labels 'Dt', 'DT', 'millime'; the number parser would fail or misread thousands separators (inference from code: `replace(',', \".\")` then parse). A spreadsheet year can serialise as `2011.0`. Tunisian time is fixed UTC+1; the code has no time-zone handling, and CKAN timestamps are naive strings. Limitation: no live data was reachable, so behaviour on current portal data is not established.",
    "target_recommendation": "PROPOSAL: define a minimal representation contract per concept and add it incrementally: administrative unit = code + names in fr/ar + source + validity; coordinates = WGS84 decimal degrees with the source column named; period = ISO 8601 interval plus the source string; currency = ISO 4217 TND with a decimal-scale note (millime); unit = source text plus an optional normalised code, never replacing the source; language = BCP 47 tag on bilingual fields. Alternatives: leave to clients and document only. Trade-off: normalisation can hide upstream errors (the climate unit case), so keep the verbatim value beside the normalised one.",
    "decision_owner": "Technical Lead",
    "validation": "A fixture-driven test per concept using the real formats (INS DD/MM/YYYY timestamps, comma decimals, 'Dt'/'DT') asserting normalised plus verbatim output; a review of the contract by a Data Steward.",
@@ -584,7 +584,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document decides an entity-resolution approach (UNDECIDED); only governorate-name matching, harvested-copy detection and a division join exist, no general resolution (PARTIAL); verified by absence greps and tracing those paths.",
-   "current_state": "No general entity resolution exists (grep for linkage and similarity code returns 0). Three narrow mechanisms do: (1) `governorate(name)` resolves any French, Arabic or listed Latin spelling of a governorate to one of 24 entries and returns None otherwise (`crates/tn-mcp-common/src/governorates.rs:125-140`; test `every_name_finds_its_own_governorate_and_no_other`); (2) the Interior division join links four datasets by folded governorate name and refuses colliding keys (`crates/tn-html-crawl/src/divisions.rs:288-330`); (3) for the national catalogue, a harvested copy is recognised and its original publisher host is named in a caveat (`crates/tn-ckan-server/src/catalog.rs:990-1161`, per the synth reading), but harvested duplicates are not collapsed in the deep search, which merges by portal only. A CKAN slug can exist on two portals; the UUID plus portal prevents cross-resolution. INS region keys, Interior names and CKAN `spatial_geoName` values are not linked by any code. Cities, delegations and communes have no cross-script mapping. Normalisation gaps verified by probe in research: decomposed accents, non-breaking space and the Tunisian gaf letter do not resolve.",
+   "current_state": "No general entity resolution exists (grep for linkage and similarity code returns 0). Three narrow mechanisms do: (1) `governorate(name)` resolves any French, Arabic or listed Latin spelling of a governorate to one of 24 entries and returns None otherwise (`crates/tn-mcp-common/src/governorates.rs:125-140`; test `every_name_finds_its_own_governorate_and_no_other`); (2) the Interior division join links four datasets by folded governorate name and refuses colliding keys (`crates/tn-html-crawl/src/divisions.rs:288-330`); (3) for the national catalogue, a harvested copy is recognised and its original publisher host is named in a caveat (`crates/tn-ckan-server/src/catalog.rs:1070-1080`), but harvested duplicates are not collapsed in the deep search, which merges by portal only. A CKAN slug can exist on two portals; the UUID plus portal prevents cross-resolution. INS region keys, Interior names and CKAN `spatial_geoName` values are not linked by any code. Cities, delegations and communes have no cross-script mapping. Normalisation gaps follow from the code: `fold` applies no Unicode normalisation and maps no gaf letter, and the matching key strips only ASCII space, hyphen, underscore, apostrophes and dots (`crates/tn-mcp-common/src/governorates.rs:108-120`), so a decomposed accent, an internal non-breaking space or a gaf spelling (for example of Gabès, listed only as `قابس`, `governorates.rs:83`) would not resolve (inference from code reading; not executed).",
    "evidence": [
     {
      "type": "absence",
@@ -625,9 +625,29 @@
      "type": "external",
      "ref": "https://assets.publishing.service.gov.uk/media/68b996eb11b4ded2da19fe35/Tunisia_toponymic_factfile.pdf",
      "note": "UK PCGN toponymic factfile (2025): states the French-style Roman-script spellings found on official Tunisian mapping are used, that Arabic romanisation systems give different spellings, and lists ISO 3166-2:TN codes."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/catalog.rs:1070-1080",
+     "note": "harvest_caveat: a harvested dataset carries a caveat naming where the original is; the record is not merged with the original."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/governorates.rs:108-120",
+     "note": "key(): fold, then strip ' ', '-', '_', apostrophes and '.'; no Unicode normalisation or NBSP handling."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/text.rs:138-176",
+     "note": "fold maps precomposed Latin accents and some Arabic letter variants; no NFC/NFD step and no mapping for the gaf letters."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -c 'ڨ' crates/tn-mcp-common/src/governorates.rs",
+     "note": "0: no gaf spelling in the governorate alias table."
     }
    ],
-   "assessment": "Fact: the approach is conservative (exact table, explicit None, refuse collisions), which prevents false merges but leaves most cross-source identity unresolved. Fact (from the research probe, not run in the audit tests): NFD input, NBSP and the Tunisian gaf (ڨ) fail to resolve, and no fixture contains them, so the gap is latent. Transliteration is a real issue: PCGN notes that Arabic romanisation systems yield spellings different from official French-style names, so resolution needs a curated alias table or authoritative codes, not edit distance.",
+   "assessment": "Fact: the approach is conservative (exact table, explicit None, refuse collisions), which prevents false merges but leaves most cross-source identity unresolved. Inference from code reading (not executed in this audit): NFD input, an internal NBSP and the Tunisian gaf (ڨ) would fail to resolve, and no fixture contains them, so the gap is latent. Transliteration is a real issue: PCGN notes that Arabic romanisation systems yield spellings different from official French-style names, so resolution needs a curated alias table or authoritative codes, not edit distance.",
    "target_recommendation": "PROPOSAL: use authoritative codes as the identity key wherever a source provides them (INS code, ISO 3166-2 via the INS ISO attribute) and keep fuzzy matching out of the default path; for names, extend the alias table and add Unicode normalisation and gaf variants with tests; return ambiguous matches as a ranked candidate list, never a silent pick. Alternatives: a probabilistic matcher (more recall, risk of false merges in a government-data context). Merge with the geography reference work (TOOL-24, #82).",
    "decision_owner": "Technical Lead",
    "validation": "Tests that all 24 governorates resolve from French, Arabic and one Latin form to one code; negative tests for ambiguous names; fixture tests for NFD, NBSP and gaf inputs.",
@@ -659,7 +679,7 @@
      "priority": "P3",
      "owner_role": "Technical Lead",
      "title": "Governorate name matching fails on decomposed accents, non-breaking spaces and the Tunisian gaf letter",
-     "summary": "Research probe shows governorate() returns None for NFD input, NBSP and the Arabic letter gaf (for example the gaf spelling of Gabes), because fold performs no Unicode normalisation and the alias table lacks those variants. No fixture contains them yet, so the failure is latent for user queries.",
+     "summary": "By code reading, governorate() would return None for NFD input, an internal NBSP and the gaf spelling of Gabès, because fold performs no Unicode normalisation, key() strips only ASCII separators and the alias table lacks those variants (not yet confirmed by an executed test). No fixture contains them yet, so the failure is latent for user queries.",
      "acceptance": "Unit tests assert these variants resolve to the right governorate or an explicit ambiguous result; fold documents its normalisation policy."
     }
    ],
@@ -677,7 +697,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document selects which entity types need shared identity (UNDECIDED); only governorates have a shared reference, so no model for the listed types exists (NOT_IMPLEMENTED); needs an accountable product and data-steward prioritisation.",
-   "current_state": "Of the entity types named in the question, only administrative units are partly represented: the governorate table (24 entries, names only), the Interior division join (governorates, delegations, imada counts) and the INS region tree. Institutions appear as CKAN organisation text and Interior/ministry names; no identifier. Companies, suppliers, contracts, budgets, projects and administrative decisions are absent: no source in the repository covers them, and a search of the code for company-register, tax-id, procurement or budget identifiers finds nothing. The roadmap lists uncovered sources (budget data, e-procurement-like sources, BCT statistics) as unverified recon candidates awaiting an owner priority (`#82`, `#68` item 26). Research found that identifiers central to public-sector data (tax id, company register number, procurement ids, gazette references, budget codes, postal codes) appear nowhere in the repository.",
+   "current_state": "Of the entity types named in the question, only administrative units are partly represented: the governorate table (24 entries, names only), the Interior division join (governorates, delegations, imada counts) and the INS region tree. Institutions appear as CKAN organisation text and Interior/ministry names; no identifier. Companies, suppliers, contracts, budgets, projects and administrative decisions are absent: no source in the repository covers them, and a search of the code for company-register, tax-id, procurement or budget identifiers finds nothing. Owner-decision item 26 in #68 lists uncovered sources (Mizaniatouna budget data, idaraty/Arkam, BCT statistics, ISIE elections, INM climate, HDX COD-AB boundaries) as unverified recon candidates awaiting an owner priority, and #82 records high-value sources as uncovered. A grep of the code for tax-id, company-register, postal-code, procurement and gazette identifiers finds nothing.",
    "evidence": [
     {
      "type": "absence",
@@ -703,6 +723,16 @@
      "type": "issue",
      "ref": "#82",
      "note": "M20 epic lists TOOL-24 (shared tn-geo gazetteer with codes, resolve_place) and TOOL-23 (cross-portal search collapsing harvested copies) as open, unstarted items; #68 item 26 asks whether a non-government source is acceptable for the geography spine."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE 'matricule|identifiant fiscal|tax.?id|code postal|postal|siren|marchés publics|tuneps|procurement|budget code|JORT' crates servers --include=*.rs",
+     "note": "0 matches: no tax, company-register, postal, procurement or gazette identifier handling."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Owner-decisions issue, item 26: which uncovered sources matter most (Mizaniatouna budget, idaraty/Arkam, BCT, ISIE, INM, HDX COD-AB) and whether a non-government source is acceptable for the geography spine; all recon candidates, unverified."
     }
    ],
    "assessment": "Fact: geography is the only entity class with data in scope today, and it is the class with the clearest authoritative code systems (INS CNUA, ISO 3166-2:TN), so it is the natural first shared identity. Inference: institutions (publishers) are the next candidate because every dataset has one, and harvested copies already need original-publisher resolution; companies, contracts and budgets depend on sources that are not yet integrated and on legal and licensing questions (personal and commercial data) outside this question. The prioritisation is a product decision.",
@@ -742,9 +772,9 @@
    "decision_status": "UNDECIDED",
    "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "CODE_VERIFIED",
-   "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "No document describes a relationship model (UNDECIDED); no cross-dataset relationship representation, validation or query exists beyond one hard-coded join (NOT_IMPLEMENTED); verified by absence greps and reading the join.",
-   "current_state": "There is no relationship model and no cross-dataset query. The server does not store records, joins or query across datasets: queries are forwarded to each portal (`datastore_search`, INS `GetData`), and a SQL or query-planner capability is deliberately absent. The one relationship the code builds is the hierarchy governorate to delegation to imada in `get_administrative_divisions`, assembled in memory from four Interior datasets keyed by governorate name, with an explicit 'spine' dataset and reporting of disagreements (`crates/tn-html-crawl/src/divisions.rs:288-330`; test-verified by `the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates` and `a_source_that_joins_to_nothing_is_absent_rather_than_zero`). The deep `search` fans out to portals and concatenates results without linking datasets (`crates/tn-ckan-server/src/server.rs:1155-1175`). Provenance is attached to each answer, which supports citing relations but is not a relation. A harvested-copy caveat is a one-way note on one record, not a link.",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document describes a relationship model (UNDECIDED); no cross-dataset relationship representation, validation or query exists beyond one hard-coded join (NOT_IMPLEMENTED); verified by absence greps and reading the join. Investigation class changed to HUMAN_DECISION_REQUIRED by the verifier: the record's gap is a Decision on the relationship model (result fields vs a persisted link index), which needs a technical owner.",
+   "current_state": "There is no relationship model and no cross-dataset query. The server does not store records, joins or query across datasets: queries are forwarded to each portal (`datastore_search`, INS `GetData`), SQL pass-through is refused by a documented rule (`docs/01-program/COMPATIBILITY.md:387-390`) and no query engine is present (grep below). The one relationship the code builds is the hierarchy governorate to delegation to imada in `get_administrative_divisions`, assembled in memory from four Interior datasets keyed by governorate name, with an explicit 'spine' dataset and reporting of disagreements (`crates/tn-html-crawl/src/divisions.rs:288-330`; test-verified by `the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates` and `a_source_that_joins_to_nothing_is_absent_rather_than_zero`). The deep `search` fans out to portals and concatenates results without linking datasets (`crates/tn-ckan-server/src/server.rs:1155-1175`). Provenance is attached to each answer, which supports citing relations but is not a relation. A harvested-copy caveat is a one-way note on one record, not a link.",
    "evidence": [
     {
      "type": "code",
@@ -759,7 +789,7 @@
     {
      "type": "test",
      "ref": "crates/tn-html-crawl/src/divisions.rs::a_source_that_joins_to_nothing_is_absent_rather_than_zero",
-     "note": "Passed (listed in the module tests): a source that joins to no governorate is reported absent, not zero."
+     "note": "Passed in test_all.log: a source that joins to no governorate is reported absent, not zero."
     },
     {
      "type": "absence",
@@ -775,6 +805,11 @@
      "type": "code",
      "ref": "crates/tn-ckan-server/src/server.rs:1155-1175",
      "note": "Deep search runs one job per portal and merges results; no relationship between datasets is computed."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:387-390",
+     "note": "datastore_search_sql is never called: arbitrary SQL from a model is an injection surface; read_only.rs keeps it out of the code."
     }
    ],
    "assessment": "Fact: statelessness keeps the server simple and avoids copying portal data (consistent with the read-only scope). Limitation: users cannot ask 'which datasets cover governorate X across all sources' except through per-source tools and name matching. Risk if relationships are added later: a name-keyed join is brittle (the Interior source misspells Tataouine as 'Tatouine' and the code works around it, `divisions.rs:300-310`); relations should hang off codes, not names. Whether a persistent store is acceptable is an architecture decision outside this question (state and storage are covered elsewhere).",
@@ -814,7 +849,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document decides how ambiguity or identity change is represented (UNDECIDED); ambiguity is handled by refusing or reporting in a few places but there is no representation of merged or changing identity (PARTIAL); verified by code and absence of validity fields.",
-   "current_state": "Ambiguity is handled conservatively and locally. `governorate()` returns None rather than guessing (`crates/tn-mcp-common/src/governorates.rs:125-140`); colliding keys in the division join are refused (`two_rows_that_key_alike_are_refused_rather_than_merged`); conflicting counts are reported as `disagreements` with both figures and their source slugs (test `the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates`); INS cube search returns a 'not found' error with up to five suggestions rather than answering about a close match (`crates/tn-ins-client/src/catalogue.rs:143-169`). Conflicting identifiers across portals are not detected. Identity over time is not represented: `Governorate` has no validity period or version (`governorates.rs:19-33`), a grep of the table and division code for validity, supersession or effective-date fields returns 0 matches, and the INS dimension carries a `LastUpdated` timestamp that is not exposed. Merged entities (for example harvested copies) are noted by a caveat naming the original host, not by a merged-id link.",
+   "current_state": "Ambiguity is handled conservatively and locally. `governorate()` returns None rather than guessing (`crates/tn-mcp-common/src/governorates.rs:125-140`); colliding keys in the division join are refused (`two_rows_that_key_alike_are_refused_rather_than_merged`); conflicting counts are reported as `disagreements` with both figures and their source slugs (test `the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates`); INS cube search returns a 'not found' error with up to five suggestions rather than answering about a close match (`crates/tn-ins-client/src/catalogue.rs:143-169`). Conflicting identifiers across portals are not detected. Identity over time is not represented: `Governorate` has no validity period or version (`governorates.rs:19-33`), a grep of the table and division code for validity, supersession or effective-date fields returns 0 matches, and the INS dimension's `LastUpdated` value is exposed verbatim as `last_updated` in the cube summary (`crates/tn-ins-client/src/server.rs:98-110`, `:575-584`), which is an update time, not a validity period. Merged entities (for example harvested copies) are noted by a caveat naming the original host, not by a merged-id link.",
    "evidence": [
     {
      "type": "code",
@@ -850,6 +885,11 @@
      "type": "external",
      "ref": "https://www.ins.tn/publication/classification-nationale-des-unites-administratives",
      "note": "INS publishes the national classification of administrative units (code geographique 2012) with INS governorate codes 11-83; per the research note the PDF lists the 24 governorates, delegations and sectors."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/server.rs:98-110",
+     "note": "DimensionSummary exposes last_updated (when the portal last updated the dimension); no validity or supersession field."
     }
    ],
    "assessment": "Fact: refusing or reporting ambiguity avoids silent false merges, which fits the repository's stated failure mode ('confidently wrong data'). Gap: administrative units change (delegations created or renamed); research found two Interior datasets that differ in exactly 8 governorates and are consistent with different vintages, but the decrees were not located and which count is legally current is unverified, so a legal or official-gazette check is required before asserting either. Without validity periods and versions, time-aware questions cannot be answered or even flagged.",

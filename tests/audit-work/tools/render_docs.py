@@ -195,6 +195,7 @@ def resolve(text, here, adr=False):
             if not ks: problem(f'{here}: no issue in the plan is linked to {ref}'); return '(no issue yet)'
             return ', '.join(issue_link(k, True) for k in ks)
         problem(f'{here}: unresolved token [[{t}]]'); return m.group(0)
+    text = re.sub(r'`(\[\[[^\[\]`]+\]\])`', r'\1', text)   # a token inside a code span would not become a link
     return TOKEN.sub(rep, text)
 def cell(s):
     return str(s).replace('|', '\\|').replace('\n', ' ').strip()

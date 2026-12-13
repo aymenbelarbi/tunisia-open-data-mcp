@@ -18,6 +18,42 @@
    "verdict": "CORRECTED",
    "changes": "Target recommendation claimed INS cube suggestions are edit-distance 'did you mean'; catalogue.rs:145-169 is substring-based, so the parenthetical was corrected. Added the divisions.rs:517-524 comment rejecting fuzzy joins (contrary to the MCP-03 spec line) and the taxi.rs call site showing the substring fallback is reachable; broadened the absence grep and recorded its one comment hit; replaced the overwritten probe reference with the verifier's re-run. Statuses upheld.",
    "checked": "Opened governorates.rs:64-89 and 119-150, divisions.rs:512-570, MCP-03 spec :115-118, catalogue.rs:145-169, taxi.rs same_place call sites; confirmed both governorate tests passed in test_all.log; re-ran same_place probe; ran the broadened fuzzy-matching grep."
+  },
+  {
+   "question_id": "Q242",
+   "verdict": "CORRECTED",
+   "changes": "current_state said the servers do not detect language and cited interieur_server.rs:450-480 as searching French and Arabic titles separately; those lines are the deep-research search over French fields only. Corrected: the Arabic path is at 780-800 behind an is_arabic script check (1366-1369), and the deep-research search has no Arabic path. Added code evidence. Statuses upheld (prompt text is not a decision).",
+   "checked": "Opened ckan server.rs:30-42, interieur_server.rs:70-73/450-480/780-800/1366-1369, ins server.rs:51-54, catalog.rs:239-262, text.rs:366-381, english_queries.rs:1-12; confirmed english_queries (2 tests) and sanitisation_behaviour_others::an_arabic_interior_query_finds_datasets_by_their_arabic_titles passed in test_all.log."
+  },
+  {
+   "question_id": "Q243",
+   "verdict": "CORRECTED",
+   "changes": "Two factual errors fixed: (1) the record said the governorate table order matches neither INS nor ISO; it matches INS keys 11..63 exactly (fixture), and the comment's '83 Tataouine' is ISO, so the comment mixes systems; (2) the record said the INS client never reads ISO; elements.rs parses it into Element.iso (tested, passed), though Match hits and observations do not expose it. Evidence, assessment, gap summary and CSV updated; line range for observations corrected. Statuses upheld.",
+   "checked": "Opened governorates.rs:15-35/55-62, divisions.rs:1-30/85-130/201-264, observations.rs:1615-1624, elements.rs:82-95/213-228/285-300/715-730; parsed dimension_regions.xml KEY/ISO with Python; confirmed both divisions tests and regions_parse_with_their_iso_codes passed in test_all.log; re-ran the absence grep, which hit elements.rs:728."
+  },
+  {
+   "question_id": "Q244",
+   "verdict": "CORRECTED",
+   "changes": "The first absence grep was not sound: without word boundaries it returns 329 noise lines, so 'No matches' was false; replaced with a word-bounded grep that returns 0. Softened the resource_map claim ('the only freshness record in the repository' was unsupported) and corrected its line range. Statuses upheld; NOT_IMPLEMENTED is supported by the corrected absence search. External items retained from research notes as stated.",
+   "checked": "Ran both absence greps as written and word-bounded variants; opened resource_map.rs:98-106, MCP-09 spec:1-7, governorates.rs:19-33; counted 23 groups in group_list.json; confirmed INS fixtures exist."
+  },
+  {
+   "question_id": "Q246",
+   "verdict": "CORRECTED",
+   "changes": "Absence grep was noisy ('dinar' matches 'ordinary', 20+ unrelated hits) and its note misdescribed the result; replaced with a word-bounded grep (one Cargo.toml comment hit). Probe reference updated to the verifier's re-run, which reproduced every number claimed. Fixture note made precise (DT 53, Dt 2). All code locations and three named tests confirmed. Statuses upheld.",
+   "checked": "Opened table.rs:40-50/250-255, places.rs:253-262, climate.rs:349-352, divisions.rs:700-704, parse.rs:616-633, elements.rs:338-349; extracted TIMESTAMP and UNIT values from dimension_indicators_sample.xml; found '4 069 681' in agridata_datastore_schemas.json; confirmed three tests passed in test_all.log; re-ran the as_f64 probe and both greps."
+  },
+  {
+   "question_id": "Q251",
+   "verdict": "CORRECTED",
+   "changes": "Absence claim 'no test or fixture for decomposed accents' was contradicted by a broader search: NFD appears as hostile input in column_properties.rs:371 (no-panic test) and validate.rs:268; note and current_state qualified, and the no-panic test added as evidence. Probe reference updated to the verifier's re-run. All named tests confirmed passed; fixtures exist. Statuses upheld.",
+   "checked": "Checked each named test exists at its path and passed in test_all.log (text.rs, divisions.rs x2, taxi.rs, catalog.rs x2, sanitisation_behaviour_others.rs, column_properties.rs); listed crates/tn-html-crawl/fixtures and fixtures/xlsx; ran gaf/NFD grep; re-ran probe."
+  },
+  {
+   "question_id": "Q245",
+   "verdict": "CORRECTED",
+   "changes": "Line citation for the organization pass-through was off by one (926 is notes_ar; organization is 927); corrected in evidence and current_state. Content and statuses upheld.",
+   "checked": "Opened ckan server.rs:924-928, environnement_server.rs:486-504, text.rs:366-381; ran the absence grep (32 hits, all prompts/comments/test strings/accent list, no mapping table); confirmed DOC-13 in #81 and item 28 in #68 in existing_issues_open.md."
   }
  ]
 }

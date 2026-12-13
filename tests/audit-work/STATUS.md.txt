@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 01:54 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 01:56 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -172,14 +172,14 @@ _Derived from the files on 2026-12-13 01:54 UTC by `tools/status.py`._
 | C01.json | valid: OK: 8 records, 9 gaps; verified |
 | C02.json | valid: OK: 12 records, 13 gaps; verified |
 | C03.json | valid: OK: 12 records, 15 gaps; verified |
-| C04a.json | valid: OK: 11 records, 16 gaps; verification partial (6 of 11) |
-| C04b.json | valid: OK: 9 records, 11 gaps; verification partial (3 of 9) |
+| C04a.json | valid: OK: 11 records, 16 gaps; verified |
+| C04b.json | valid: OK: 9 records, 11 gaps; verified |
 | C05a.json | valid: OK: 9 records, 15 gaps; verified |
 | C05b.json | valid: OK: 10 records, 25 gaps; verified |
 | C06.json | valid: OK: 14 records, 17 gaps; verified |
 | C07.json | valid: OK: 13 records, 16 gaps; verified |
 | C08.json | valid: OK: 9 records, 20 gaps; verified |
-| C09.json | valid: OK: 7 records, 8 gaps; not verified |
+| C09.json | valid: OK: 7 records, 8 gaps; verified |
 | C10.json | valid: OK: 9 records, 10 gaps; verified |
 | C11a.json | valid: OK: 11 records, 10 gaps; verified |
 | C11b.json | valid: OK: 11 records, 13 gaps; verified |
@@ -271,7 +271,16 @@ Synthesis files: 00-audit-method-and-scope.md, adr, answers_digest.md, category,
 - 2026-12-12 21:36 UTC — **Third interruption: the 5-hour usage limit was reached** ("resets 1:30am (UTC)"). By then all 23 answer files were written and pass the script validator (252 records). Stronger-tier verification had finished for C05b, C11b, C12a, C12b, C12c and was part-way through C01 (4 of 8), C02 (1 of 12), C11a (10 of 11), C12d (11 of 13); it had not started for the other 14 chunks. The finished verifiers corrected more than half of the records they read (wrong citations, misuse of NOT_APPLICABLE, missing gaps, duplicate gap ids), so stronger-tier verification of every chunk stays mandatory. Budget observed: one window held roughly 14 million tokens of cheaper-tier agents plus about 2 million stronger-tier tokens plus the main loop.
 - 2026-12-13 01:46 UTC — Resumed after the reset (worker restarted; scratchpad intact; checkpoint loop restarted). Relaunching verification only, for the 18 unfinished chunks: `w2-answers.js` with `{"only":[…],"skipAnswer":[…same…],"verifyModel":"opus"}` in four runs: {C01,C02,C03,C04a,C04b}, {C05a,C06,C07,C08,C09}, {C10,C11a,C11c,C11d}, {C11e,C11f,C12d,C12e}.
 
-- 2026-12-13 01:55 UTC — While answer verification runs: wrote `tools/update_index.py` (adds the audit and decision-record
+- 2026-12-13 01:49 UTC — While answer verification runs: wrote `tools/update_index.py` (adds the audit and decision-record
   sections to `docs/00-index/DOCS-INDEX.md` from the files on disk; idempotent; tested on a copy). Started the category
   narratives whose answer batches are already verified (CAT01, CAT10) with `w3-synth.js` `{only:[...], model:'sonnet'}`;
   the other categories start as their batches finish verification. Category verifiers (VCAT1-4) run after all twelve exist.
+
+- 2026-12-13 01:55 UTC — Answer verification: 22 of 23 batches verified (C04b in progress, run `w0ei1761t`). Category
+  narratives written: 01, 02, 03, 05, 06, 07, 08, 10, 11, 12 (`synth/category/NN.md`); 09 is being written; 04 waits for
+  C04b. Category verifiers VCAT1 (categories 1-3) and VCAT4 (11-12) launched on the stronger tier. Fixed by hand in
+  category 11: tokens were inside code spans (the renderer now unwraps these for every input), one stale "disagreement"
+  note removed (no current record makes that claim), and the new gap G-Q142-3 referenced.
+  NEXT, in order: CAT04 → VCAT2, VCAT3 → regenerate digests (`extract_digest.py`, `group_gaps.py`) → RISKS → ADR →
+  TARGET, QUALITY, README → VRISK, VADR, VMISC → `w4a-plan.js` → `w4b-details.js` → `create_issues.py` → render → validate
+  → commit docs → `--finalise` → `--verify` → report.

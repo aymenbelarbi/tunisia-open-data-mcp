@@ -1,0 +1,86 @@
+## Scope, ownership and boundaries
+
+This category covers how the family of servers is meant to change over time without breaking the clients that use it: what is versioned and by what rule, how a breaking change is announced and detected, how the interface is kept steady while the government portals underneath it change, and how new portals, sources, languages, geographic layers or third-party code could be added. It answers the question range [[Q096]] to [[Q102]]. It deliberately stays at the level of rules, checks and proposals. The tools themselves belong to category 2, the individual source adapters to category 3.
+
+- Owned here: the compatibility policy (`docs/01-program/COMPATIBILITY.md`), the deprecation procedure, the golden-file contract tests, the "add a portal or source" path, and the (absent) extension model.
+- Left to the tool-surface category: what each tool does, its arguments, its output schema design and the result envelope's content.
+- Left to the source-adapter category: how each portal is reached, parsed and kept honest.
+- Left to the data-model and quality categories: whether a canonical cross-source model, indicators, languages or geography layers should exist (see [[Q103]] to [[Q106]]).
+- Left to the security category: the trust boundary that any extension mechanism would have to respect.
+
+## Current-state architecture
+
+Fact only. Every claim below was read at the audit commit.
+
+The tool surface is declared the public API and is versioned with semantic-versioning rules. A renamed or removed tool, a new required input, a removed or retyped output field and a removed enum variant are major changes. A new tool, optional field or enum variant is minor (`docs/01-program/COMPATIBILITY.md:149-185`). Caveat and error tags and environment variables sit on the same table ([[Q096]]). The workspace version is 0.6.0 but no release has been published, so the policy has never run against a published baseline ([[Q096]], [[Q097]]; issue [[#55]]).
+
+The breaking-change procedure has four steps: land the new beside the old, mark the old deprecated in its description, ship at least one minor release with both, then remove in the next major with a changelog migration note (`docs/01-program/COMPATIBILITY.md:342-352`). No deprecation marker exists in code and no tool has ever been deprecated ([[Q097]]). No server declares `listChanged`; clients learn of surface changes only through a five-minute cache hint (`docs/01-program/COMPATIBILITY.md:60-67`).
+
+Change detection is done by golden files in `tests/conformance/golden/`: `tool-surface.txt` pins tool names, `single-portal-surface.txt` pins the single-portal binaries by name, and `tool-schemas/` holds the full advertised shape for four servers (`tn-opendata-mcp`, `tn-ins-mcp`, `tn-interieur-mcp`, `tn-environnement-mcp`), listed with `ls` at the audit commit. The comparison tests are `tests/conformance/tests/protocol.rs::the_tool_surface_matches_the_golden_record` and `tests/conformance/tests/protocol.rs::the_tool_schemas_match_the_golden_record`; both passed in the central baseline run ([[Q099]]). Goldens are updated by copying a file, and are compared to the current tree, not to a release.
+
+Result contents are explicitly not promised: portals changing what they publish is treated as drift, not a version change (`docs/01-program/COMPATIBILITY.md:274-285`). Tools return tables with the portal's own column names; there is no canonical model, schema-version field or mapping layer ([[Q098]]). Resource identifiers follow a three-segment grammar documented in `crates/tn-mcp-common/src/id.rs:20-30`, checked by `tests/conformance/tests/client_simulation.rs::every_portal_token_a_server_emits_is_one_the_grammar_documents`, but the grammar has no row in the versioning table ([[Q096]]).
+
+Adding a CKAN portal is a code change touching several hand-maintained places: the portal enum and profile (`crates/tn-ckan-server/src/profile.rs:15-45`), a pin table of nine entries (`crates/tn-ckan-server/src/server.rs:236-246`), the id grammar and its test, a new binary, goldens and README counts ([[Q100]]). No written "how to add a portal" guide exists; a repository search for it found nothing ([[Q100]]).
+
+What does not exist, verified by searching the Rust sources and documents (search commands are recorded in the answer records): any plugin, connector trait, sandbox, tenant or entitlement concept ([[Q101]], [[Q102]]); any extension point; any MCP resources, prompts or completions; any language-translation or shared geography layer ([[Q100]]). Portal base URLs are deliberately not configurable (`docs/01-program/COMPATIBILITY.md:330-334`).
+
+## Assessment
+
+Status picture, counted from the seven records: four questions are decided ([[Q096]], [[Q097]], [[Q098]], [[Q099]]) and three are undecided ([[Q100]], [[Q101]], [[Q102]]). None is fully implemented: five are partially implemented and two are not implemented. Two are test-verified ([[Q096]], [[Q099]]) and five are code-verified only.
+
+Strengths: the versioning policy is written, specific and enforced by a detection gate that shows the differing JSON path. Duplication among first-party crates is guarded by `tests/conformance/tests/one_implementation.rs::accent_folding_has_one_implementation` and `::no_binary_starts_its_own_transport` ([[Q102]]).
+
+Material weaknesses:
+- The rule is applied by human judgement. No test checks that a golden change carried the right bump or a changelog note, and no check compares against a previous release, which cannot exist until one is cut ([[Q097]], [[Q099]], [[CR:U11-F11]]).
+- Identifier grammar and query meaning are not classified in the table, and a description reword is a patch, so a semantic change can ship as a patch ([[Q096]]).
+- Schema goldens cover four of eight binaries; the single-portal binaries are pinned by name only although their descriptions differ, for example the portal argument default text ([[Q099]], [[TD:X4-D07]], [[CR:U11-F11]]).
+- The deprecation step "mark it in the description" is untested and has no machine-readable form ([[Q097]]).
+- For pinned culture and transport tools it is not stated which output fields are interface and which are source columns, so a portal rename can change answers without any version signal ([[Q098]]).
+- Adding a source is expensive in bookkeeping, with hard-coded counts spread over tests ([[Q100]], [[CR:U11-F07]]).
+- Extension is neither offered nor refused in any decision record; the absence is consistent with the security rules, but customer logic and connector requests have no answer ([[Q101]], [[Q102]]).
+- Documentation claims "Tested" client compatibility without recorded evidence ([[TD:U13-D10]]).
+
+## Target direction (proposed)
+
+Everything here is a proposal until the named owner approves it.
+
+1. Complete the compatibility table. Add rows for the id grammar (adding a portal or kind is minor; changing segment shape is major) and for query semantics (a changed meaning of an existing argument is major even when the schema is unchanged), and state that the envelope is covered by the output-field row. Keep package-level semantic versioning as the single version number rather than adding a per-tool version field; a `contractVersion` field would be cheaper to check but duplicates it. Addresses [[G-Q096-1]]. The first release number ([[#68]] item 8) is a prerequisite baseline.
+2. Mechanise the deprecation and release check. A fixed deprecation text convention asserted by a conformance test, and a release-time check that any golden difference against the previous tag has a matching changelog entry. The alternative, relying on the manual procedure, is cheaper but depends on discipline. Addresses [[G-Q097-1]].
+3. Widen the contract goldens: schema goldens for all binaries, a previous-tag comparison, and a few recorded request and answer pairs per tool family as behavioural goldens. Trade-off: more goldens raise review cost on each accepted change. Addresses [[G-Q099-1]].
+4. Record, per tool, which output fields are interface-owned and which are source-owned, keeping the no-normalisation default. A thin mapping layer for pinned tools is an alternative but invents field names, which conflicts with the repository's rule against inventing schema fields. Addresses [[G-Q098-1]].
+5. Keep "new source means reviewed code change", and make it cheaper: a written guide, one declaration from which the portal token list and pin table are derived, and a small source-adapter contract for non-CKAN sources. Runtime-loaded portal configuration is the rejected alternative because hostnames are a security control. Addresses [[G-Q100-1]].
+6. Put the extension model to the owner as a decision. The records suggest composition at the MCP layer (third parties publish their own server following the envelope, caveat and id conventions) in preference to in-process plugins, which would share an address space with the sanitisers. A published external conformance profile would become a new compatibility surface to maintain. Addresses [[G-Q101-1]] and [[G-Q102-1]]; admission criteria for sources, languages and geography are in [[G-Q100-2]].
+
+## Decisions required and their owners
+
+| Decision needed | Owner role | Questions | Tracked by |
+|---|---|---|---|
+| Source-addition and capability-expansion policy: admission criteria for new institutions, and where languages, geography layers and analytics live | Product Owner | [[Q100]] | [[G-Q100-2]] |
+| Extension model: third-party connectors, customer logic and derived indicators supported or refused, and the trust boundary if supported | Product Owner | [[Q101]] | [[G-Q101-1]] |
+| Extension governance and isolation: in-process versus out-of-process, who approves a connector, who owns data contracts (depends on the previous row) | Technical Lead (Security Owner review for any in-process option) | [[Q102]] | [[G-Q102-1]] |
+
+Related open owner questions already exist in [[#68]] (items 18, 26, 28) and [[#82]].
+
+## Validation plan
+
+Tests that exist today:
+- `tests/conformance/tests/protocol.rs::the_tool_surface_matches_the_golden_record` and `tests/conformance/tests/protocol.rs::the_tool_schemas_match_the_golden_record` (surface and schema drift).
+- `tests/conformance/tests/single_portal.rs::the_single_portal_surfaces_match_the_golden_record` (names only for single-portal binaries).
+- `tests/conformance/tests/client_simulation.rs::every_revision_the_sdk_knows_is_simulated` and `::an_argument_the_tool_does_not_take_is_refused_by_name`.
+- `tests/conformance/tests/protocol.rs::the_envelope_schema_documents_the_caveat_vocabulary`.
+- `crates/tn-mcp-common/src/id.rs::a_fourth_segment_is_refused_rather_than_folded_into_the_key`.
+- `tests/conformance/tests/one_implementation.rs::accent_folding_has_one_implementation`.
+
+Not yet existing, proposed: a conformance test failing when the id grammar changes without a reviewed update; a deprecation-text test; a previous-tag surface comparison with changelog check, which can only be demonstrated on a rehearsal release; schema goldens for the four single-portal binaries; a fixture test showing a renamed upstream column does not change interface fields; a rehearsal that adds a fake portal and touches only the documented places.
+
+Reviews and sign-offs: Technical Lead approval of the table rows and release check; Data Steward approval of the interface versus source field statement; Product Owner decision records for the three open decisions; Security Owner review before any in-process extension is considered.
+
+## Cross-references
+
+- Tool-surface questions (category 2): own tool design, naming and envelope content; this category only versions them.
+- [[Q103]] to [[Q106]]: canonical entities, indicators, languages and geography; they decide whether the interface-versus-source split can ever be replaced by a model.
+- Source-adapter questions in category 3: own portal-specific behaviour and resource-map revalidation, including the live tests gated off the default suite.
+- Release and CI questions (release engineering category): own the first tag ([[#55]]) that the proposed baseline checks depend on.
+- Security questions: own the allowlist and sanitisation boundary that constrain any extension model.
+
+<!-- CATEGORY-COMPLETE -->

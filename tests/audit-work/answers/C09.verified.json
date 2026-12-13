@@ -1,0 +1,47 @@
+{
+ "chunk": "C09",
+ "verdicts": [
+  {
+   "question_id": "Q096",
+   "verdict": "CORRECTED",
+   "changes": "Removed the false claim that the envelope shape is unversioned/ungated: the envelope is in every tool's outputSchema and pinned by the schema goldens. Added that id-grammar tokens are test-checked, serverInfo carries the package version. Narrowed gap title/summary accordingly; added command and code evidence.",
+   "checked": "Opened COMPATIBILITY.md:55-200, 274-297, 342-359; id.rs:18-32; envelope.rs:298-318; protocol.rs:405-500; client_simulation.rs:476-497; confirmed both golden tests 'ok' in test_all.log; ran the absence grep (no hits) and a CARGO_PKG_VERSION grep; parsed golden tool-schemas JSON for output properties; checked #68 item 8 and #55 in existing_issues_open.md."
+  },
+  {
+   "question_id": "Q097",
+   "verdict": "CORRECTED",
+   "changes": "investigation_class HUMAN_DECISION_REQUIRED -> CODE_VERIFIABLE: the guarantees and procedure are already an authoritative decision and the remaining gap is an Engineering one; absence note made precise. Statuses otherwise upheld.",
+   "checked": "Opened COMPATIBILITY.md:60-67, 122-139, 187-195, 342-359 and protocol.rs:405-500; re-ran the deprecat grep (7 raw hits, 0 after filter); checked #55/#77 in the issue index."
+  },
+  {
+   "question_id": "Q098",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened COMPATIBILITY.md:274-285, 384-404, 443-444, 528-534; CONTRIBUTING.md:28-42; server.rs:232-248; confirmed map_validated_at is emitted (places.rs:203, :630) and maps carry surveyed/validated dates; re-ran both absence greps (no hits)."
+  },
+  {
+   "question_id": "Q099",
+   "verdict": "CORRECTED",
+   "changes": "Removed an unverified coverage claim sourced from the audit survey (read_tabular/read_pdf/fetch offline coverage: references exist in sanitisation.rs, paging.rs, client_simulation.rs, so the claim could not be upheld); replaced a survey reference with the code lines it rests on. Statuses upheld.",
+   "checked": "Confirmed all five cited tests pass in test_all.log and exist in the named files (single_portal.rs:147, client_simulation.rs:74, :763, id.rs:342); opened protocol.rs:405-500; ls golden/tool-schemas (4 files); counted 36 .rs files in tests/conformance/tests; grepped tests for read_*_resource and fetch calls."
+  },
+  {
+   "question_id": "Q100",
+   "verdict": "CORRECTED",
+   "changes": "Replaced an unverified 'Arabic fallback for five interior datasets' claim with what the code shows; corrected the absence note (the grep does hit the prior audit's DOC-17 recommendation); linked the guide gap to existing DOC-17/#76 and languages to #81; added two evidence items.",
+   "checked": "Opened profile.rs:13-46, 198-205; server.rs:232-248; client_simulation.rs:476-497; single_portal.rs:28-40; CONTRIBUTING.md:28-42; COMPATIBILITY.md:330; main.rs line counts; divisions.rs:190-206; governorates.rs:1-20; re-ran the absence grep plus a broader one; read #68 items 26/28 and #82 in existing_issues_open.md."
+  },
+  {
+   "question_id": "Q101",
+   "verdict": "CORRECTED",
+   "changes": "Wrong issue citation fixed: MCP-18 and MCP-24 are in #80 and #82, not #93; replaced a reference to the review files with the grep evidence; added registry.rs pub(crate) Connector evidence; linked gap to related open owner questions.",
+   "checked": "Opened COMPATIBILITY.md:283-285, 330-334; CONTRIBUTING.md:28-37; registry.rs:175-185 and lib.rs re-exports; re-ran plugin/dlopen and tenant/quota greps (hits only internal Connector and governor Quota); searched existing_issues.json for MCP-18/MCP-24 (found in #80, #82, not #93)."
+  },
+  {
+   "question_id": "Q102",
+   "verdict": "CORRECTED",
+   "changes": "Removed an unverified claim sourced from the audit survey; corrected the absence-grep note (it has more hits than stated, none an isolation mechanism); gap summary kept identical to Q101's for merging. Statuses upheld.",
+   "checked": "Confirmed accent_folding_has_one_implementation, no_binary_starts_its_own_transport (one_implementation.rs:52, :241) and the_envelope_schema_documents_the_caveat_vocabulary (protocol.rs:286) pass in test_all.log; opened CONTRIBUTING.md:38-40 and COMPATIBILITY.md:283-285; re-ran the sandbox/seccomp/namespace/isolate grep."
+  }
+ ]
+}

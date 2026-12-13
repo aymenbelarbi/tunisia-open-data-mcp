@@ -6,8 +6,8 @@
    "implementation_status": "PARTIAL",
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "DECIDED for tool names, schemas, caveat/error tags and env vars (COMPATIBILITY.md states the rule); PARTIAL because resource identifiers, the envelope as a whole, canonical entities (none exist) and query semantics have no stated versioning scheme; TEST_VERIFIED for the golden-file mechanism that passed; resolving the gap needs an owner choice of scheme.",
-   "current_state": "The tool surface is declared the public API and versioned with semantic-versioning rules: rename/removal, new required input, narrowed type, removed or retyped output field and removed enum variant are major; new tool, optional field, new output field, new enum variant are minor ([COMPATIBILITY.md:149-185](docs/01-program/COMPATIBILITY.md)). Caveat and error tags are part of the contract; a new one is a minor bump (COMPATIBILITY.md:95-101). Environment variables are versioned on the same table (COMPATIBILITY.md:287-297). Tool names are pinned by `tests/conformance/golden/tool-surface.txt` and the full advertised shape (title, description, input/output schema, annotations) of four servers by `golden/tool-schemas/*.json`; both comparison tests passed in the baseline run. The Cargo workspace version is 0.6.0 but no release has been published (COMPATIBILITY.md:354-355; issue #55). Resource identifiers use the grammar `portal:kind:key` with three segments, documented only in a doc comment in `crates/tn-mcp-common/src/id.rs:20-30`; there is no version marker in an id, the envelope (`data`, `source`, `caveats`, `warnings`; `crates/tn-mcp-common/src/envelope.rs:302-317`) or any tool output. There is no canonical cross-source entity schema, so none can be versioned; no MCP Resources are served. Query semantics (what `q`, `filters`, `limit` mean) are covered only indirectly by the schema goldens' description text; description rewording is a patch change (COMPATIBILITY.md:164).",
+   "status_rationale": "DECIDED for tool names, input/output schemas (which include the result envelope), caveat/error tags and env vars: COMPATIBILITY.md states the rule; PARTIAL because resource identifiers, canonical entities (none exist) and query semantics have no stated versioning rule; TEST_VERIFIED for the golden-file mechanism that passed; resolving the remaining scope needs an owner choice.",
+   "current_state": "The tool surface is declared the public API and versioned with semantic-versioning rules: rename/removal, new required input, narrowed type, removed or retyped output field and removed enum variant are major; new tool, optional field, new output field, new enum variant are minor ([COMPATIBILITY.md:149-185](docs/01-program/COMPATIBILITY.md)). Caveat and error tags are part of the contract; a new one is a minor bump (COMPATIBILITY.md:95-101). Environment variables are versioned on the same table (COMPATIBILITY.md:287-297). Tool names are pinned by `tests/conformance/golden/tool-surface.txt` and the full advertised shape (title, description, input/output schema, annotations) of four servers by `golden/tool-schemas/*.json`; both comparison tests passed in the baseline run. The Cargo workspace version is 0.6.0 but no release has been published (COMPATIBILITY.md:354-355; issue #55). The result envelope (`data`, `source`, `caveats`, `warnings`; `crates/tn-mcp-common/src/envelope.rs:302-317`) is part of every envelope-returning tool's advertised outputSchema, so its shape is pinned by the schema goldens for the four servers that have one (checked: every non-search/fetch tool in `golden/tool-schemas/tn-ins-mcp.json` and `tn-opendata-mcp.json` has exactly these four output properties) and falls under the table's 'output field removed or retyped' row. Resource identifiers use the grammar `portal:kind:key` with three segments, documented in a doc comment in `crates/tn-mcp-common/src/id.rs:20-30`; a conformance test checks that every portal token a server emits is one the grammar lists (`client_simulation.rs:480-495`), but the grammar has no row in the versioning table. There is no version marker in an id, the envelope or any tool output; the only version a client sees is the package version in serverInfo (`ServerIdentity::new(..., env!(\"CARGO_PKG_VERSION\"))`, e.g. `crates/tn-ckan-server/src/server.rs:1736`). There is no canonical cross-source entity schema, so none can be versioned; no MCP Resources are served. Query semantics (what `q`, `filters`, `limit` mean) are covered only indirectly by the schema goldens' description text; description rewording is a patch change (COMPATIBILITY.md:164).",
    "evidence": [
     {
      "type": "doc",
@@ -48,12 +48,22 @@
      "type": "issue",
      "ref": "#68",
      "note": "Owner decision 8 (first version number) is open; #55 tracks the unexecuted publish jobs."
+    },
+    {
+     "type": "command",
+     "ref": "python3 -c \"import json;[print(t['name'],sorted((t.get('outputSchema') or {}).get('properties',{}))) for t in json.load(open('tests/conformance/golden/tool-schemas/tn-opendata-mcp.json'))]\"",
+     "note": "Every tool except search/fetch advertises output properties exactly [caveats, data, source, warnings]: the envelope shape is in the schema golden."
+    },
+    {
+     "type": "code",
+     "ref": "tests/conformance/tests/client_simulation.rs:480-495",
+     "note": "Test parses the id grammar from id.rs and asserts it lists seven portal tokens and that emitted tokens are documented; no version classification."
     }
    ],
-   "assessment": "Strong for the surface a model binds to (names and schemas), with a compiler-like diff gate. Gaps (inference): the id grammar is a contract clients copy back to `fetch`, yet a change to it, to the envelope or to query meaning is not gated by a golden or classified in the table; query semantics sit in description text, which the policy lets change as a patch, so a semantic change can ship as patch. The semver rule is applied by human judgement ('this table's call, not the test's', COMPATIBILITY.md:184-185); no test checks that a golden change was accompanied by the right bump. Canonical entities are not applicable until a cross-source model exists.",
-   "target_recommendation": "PROPOSAL: extend the compatibility table with rows for the envelope, id grammar (adding a portal/kind = minor; changing segment shape = major) and query semantics (changed meaning of an existing argument = major, even if the schema is unchanged), and add one golden for the id grammar and envelope shape. Keep package-level semver as the single version number rather than adding a per-tool version field; alternative of a `contractVersion` in server metadata is cheaper to check but duplicates semver. Decide the first release number (#68 item 8) so the policy has a baseline.",
+   "assessment": "Strong for the surface a model binds to (names, input and output schemas including the envelope), with a compiler-like diff gate. Gaps (inference): the id grammar is a contract clients copy back to `fetch`, yet a change to it or to query meaning is not classified in the semver table; query semantics sit in description text, which the policy lets change as a patch, so a semantic change can ship as patch. The semver rule is applied by human judgement ('this table's call, not the test's', COMPATIBILITY.md:184-185); no test checks that a golden change was accompanied by the right bump. Schema goldens exist for four of eight binaries (see Q099). Canonical entities are not applicable until a cross-source model exists.",
+   "target_recommendation": "PROPOSAL: extend the compatibility table with rows for the id grammar (adding a portal/kind = minor; changing segment shape = major) and query semantics (changed meaning of an existing argument = major, even if the schema is unchanged), and make the envelope's coverage by the 'output field' row explicit. Keep package-level semver as the single version number rather than adding a per-tool version field; alternative of a `contractVersion` in server metadata is cheaper to check but duplicates semver. Decide the first release number (#68 item 8) so the policy has a baseline.",
    "decision_owner": "Technical Lead",
-   "validation": "Review of the amended COMPATIBILITY.md; a conformance test that fails on an unreviewed id-grammar or envelope change; a dry-run comparison of a release candidate against the published baseline (see Q099).",
+   "validation": "Review of the amended COMPATIBILITY.md; a conformance test that fails on an unreviewed id-grammar change; a dry-run comparison of a release candidate against the published baseline (see Q099).",
    "related_questions": [
     "Q097",
     "Q098",
@@ -67,16 +77,16 @@
      "type": "Decision",
      "priority": "P2",
      "owner_role": "Technical Lead",
-     "title": "Define and implement the versioning surface beyond tool names: envelope, resource ids, query semantics, deprecation signal",
-     "summary": "COMPATIBILITY.md versions tool names, input/output fields, caveat/error tags and environment variables, and pins them with golden files, but nothing versions the result-envelope shape as a whole, the DocumentId grammar, or the meaning of query arguments, and no deprecation marker exists in code. The first release is not yet cut (#55, #68 item 8), so the policy has never been exercised against a published baseline.",
-     "acceptance": "A short versioning section (or ADR) in COMPATIBILITY.md names every versioned artefact (tool, schema, envelope, id grammar, query semantics, caveat/error tags, env vars) with its bump rule; a conformance test fails when the id grammar or envelope changes without a golden update; a deprecation convention is written down and one test asserts it."
+     "title": "Define the versioning rule for resource ids, query semantics and deprecation, beyond the tool schemas",
+     "summary": "COMPATIBILITY.md versions tool names, input/output schemas (the envelope included, via the output-schema goldens), caveat/error tags and environment variables, but has no rule for the DocumentId grammar or the meaning of query arguments (a description reword is a patch), and no deprecation marker exists in code. The first release is not cut (#55, #68 item 8), so the policy has never been exercised against a published baseline.",
+     "acceptance": "COMPATIBILITY.md names every versioned artefact (tool, schema/envelope, id grammar, query semantics, caveat/error tags, env vars) with its bump rule; a conformance test fails when the id grammar changes without a reviewed update; a deprecation convention is written down."
     }
    ],
    "no_issue_reason": "",
    "csv_summary": {
-    "current_state_summary": "Tool names/schemas, caveat and error tags and env vars are versioned by a documented semver table and pinned by golden files; ids, envelope and query semantics have no versioning rule.",
-    "assessment": "Strong gate for the tool surface; id grammar, envelope and query meaning can change without a golden or a bump rule; semantics changes could land as patch.",
-    "target_recommendation": "Add table rows and a golden for id grammar and envelope; classify semantic changes to arguments as major; settle first release number (#68 item 8)."
+    "current_state_summary": "Tool names, input/output schemas (envelope included), caveat and error tags and env vars are versioned by a documented semver table and pinned by golden files; resource-id grammar and query semantics have no versioning rule.",
+    "assessment": "Strong gate for the tool surface; id grammar and query meaning can change without a bump rule; semantic changes could land as patch.",
+    "target_recommendation": "Add table rows for id grammar and query semantics; classify semantic changes to arguments as major; settle first release number (#68 item 8)."
    }
   },
   {
@@ -84,8 +94,8 @@
    "decision_status": "DECIDED",
    "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
-   "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "DECIDED: COMPATIBILITY.md states the breaking-change procedure as policy; PARTIAL: identification is mechanised by golden tests but deprecation marking, announcement and migration have no in-code mechanism and have never been exercised (nothing published); CODE_VERIFIED by tracing the tests and searching for a deprecation mechanism.",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "DECIDED: COMPATIBILITY.md states the guarantees and the breaking-change procedure as policy; PARTIAL: identification is mechanised by golden tests but deprecation marking, announcement and migration have no in-code mechanism and have never been exercised (nothing published); CODE_VERIFIED by tracing the tests and searching for a deprecation mechanism. CODE_VERIFIABLE: the policy is already decided; what remains is engineering that can be checked in code and CI.",
    "current_state": "Policy: breaking changes follow a four-step procedure: land new beside old, mark the old deprecated in its description, ship at least one minor release with both, remove in the next major with a CHANGELOG migration note naming old name, new name and argument mapping ([COMPATIBILITY.md:342-352](docs/01-program/COMPATIBILITY.md)). Before first release a breaking change lands in one step but the migration note is still written (COMPATIBILITY.md:354-359); the first case was TOOL-15 in `get_ins_observations`. Two documented changes were accepted without a major bump because no release carried the old behaviour (undeclared arguments refused, tightened schemas; COMPATIBILITY.md:122-139). Identification: any change to tool names or advertised shape fails the two golden tests and prints the differing JSON path and the `cp` to accept (`protocol.rs:408-499`). The README tool count is asserted against the golden (COMPATIBILITY.md:172-176). A new caveat/error tag is a minor bump listed under Added; clients are told to treat unknown caveats as qualified results (COMPATIBILITY.md:187-195). Clients are told of surface changes only by a five-minute cache hint; no server declares `listChanged` (COMPATIBILITY.md:60-67). No deprecation field or marker exists in code, no tool has ever been deprecated, and 0.6.0 is unpublished (#55).",
    "evidence": [
     {
@@ -111,7 +121,7 @@
     {
      "type": "absence",
      "ref": "grep -rniE \"deprecat\" crates servers --include=*.rs | grep -viE \"sse|ring|compatible|site-local|format controls\"",
-     "note": "No output after filtering out SSE, TLS-provider and Unicode hits: no tool or schema deprecation marker in code."
+     "note": "After filtering, no output (7 unfiltered hits, all about SSE, TLS providers or Unicode): no tool or schema deprecation marker in code."
     },
     {
      "type": "doc",
@@ -228,7 +238,7 @@
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
    "status_rationale": "DECIDED: COMPATIBILITY.md and CONTRIBUTING.md make the golden/conformance suite the gate; PARTIAL: tests pin the current surface but compare nothing against a previous release, schema goldens cover four of eight binaries and no behavioural regression of answers against a baseline exists; TEST_VERIFIED by named tests that passed.",
-   "current_state": "The conformance crate (`tests/conformance`, 36 test files) runs on every build. Contract-related checks that passed in the baseline run: tool names and whole advertised shapes match goldens (`the_tool_surface_matches_the_golden_record`, `the_tool_schemas_match_the_golden_record`); single-portal binary surfaces match `golden/single-portal-surface.txt` (`the_single_portal_surfaces_match_the_golden_record`); tool lists are sorted and stable; every tool is annotated read-only and titled; every revision the SDK knows is simulated and a real client handshake and `tools/call` run at each (`client_simulation.rs`), including older clients not receiving cache hints; undeclared arguments are refused by name; ids parse and refuse a fourth segment; doc counts are asserted against the tree (`documented_counts.rs`). Limits observed: `golden/tool-schemas/` has JSON for four servers only (opendata, ins, interieur, environnement); the four single-portal binaries are pinned by tool name only. Goldens are regenerated by `cp`, so they detect change, not wrongness, and they are compared to the current tree, not to a published release. Offline fixtures replay recorded portal bytes; live tests are gated behind `live-tests` and not run in the audit. Not covered offline (as found in the audit survey): `read_tabular`/`read_pdf` end to end and `fetch` of a resource id.",
+   "current_state": "The conformance crate (`tests/conformance`, 36 test files) runs on every build. Contract-related checks that passed in the baseline run: tool names and whole advertised shapes match goldens (`the_tool_surface_matches_the_golden_record`, `the_tool_schemas_match_the_golden_record`); single-portal binary surfaces match `golden/single-portal-surface.txt` (`the_single_portal_surfaces_match_the_golden_record`); tool lists are sorted and stable; every tool is annotated read-only and titled; every revision the SDK knows is simulated and a real client handshake and `tools/call` run at each (`client_simulation.rs`), including older clients not receiving cache hints; undeclared arguments are refused by name; ids parse and refuse a fourth segment; doc counts are asserted against the tree (`documented_counts.rs`). Limits observed: `golden/tool-schemas/` has JSON for four servers only (opendata, ins, interieur, environnement); the four single-portal binaries are pinned by tool name only. Goldens are regenerated by `cp`, so they detect change, not wrongness, and they are compared to the current tree, not to a published release. Offline fixtures replay recorded portal bytes; live tests are gated behind `live-tests` and not run in the audit.",
    "evidence": [
     {
      "type": "test",
@@ -266,7 +276,7 @@
      "note": "Four files only: tn-environnement-mcp, tn-ins-mcp, tn-interieur-mcp, tn-opendata-mcp."
     }
    ],
-   "assessment": "Good protection against unintended surface drift and protocol regressions. Weaknesses: no baseline-release comparison (cannot be done until a release exists); no 'old client scripts still work' replay of recorded calls and answers; single-portal binaries lack schema goldens although they serve the same tools with portal-conditional descriptions (the audit's survey notes a doc-versus-code mismatch about `Defaults to data-gov-tn` there); semver classification is not tested. Passing means the surface equals what was last accepted, not that behaviour is preserved.",
+   "assessment": "Good protection against unintended surface drift and protocol regressions. Weaknesses: no baseline-release comparison (cannot be done until a release exists); no 'old client scripts still work' replay of recorded calls and answers; single-portal binaries lack schema goldens although they serve the same tools with portal-conditional descriptions (for example the `portal` argument doc says `Defaults to data-gov-tn` at crates/tn-ckan-server/src/server.rs:1545, whereas a single-portal server defaults to the portal it has, server.rs:232-234); semver classification is not tested. Passing means the surface equals what was last accepted, not that behaviour is preserved.",
    "target_recommendation": "PROPOSAL: (1) extend schema goldens to the four single-portal binaries; (2) after the first tag, add a CI job that diffs the surface against the previous release tag and requires a CHANGELOG entry; (3) keep a small set of recorded request/answer pairs per tool (offline fixtures already exist) as behavioural goldens for existing tools. Trade-off: more goldens raise review cost on each accepted change.",
    "decision_owner": "Technical Lead",
    "validation": "CI shows the new goldens and the baseline-diff job failing on a deliberate break and passing on a compatible change.",
@@ -301,7 +311,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "UNDECIDED: no document states an extensibility architecture or a rule for adding institutions, languages, geography layers or analytics (new sources are open owner decision 26 in #68); PARTIAL: CKAN portals are a data value not a crate and shared crates exist, but other source types and cross-cutting additions are code changes; CODE_VERIFIED by tracing the additions path.",
-   "current_state": "CKAN portals are configuration of one codebase: four portals are variants of `PortalId` with a `PortalProfile` (`crates/tn-ckan-server/src/profile.rs:15-45`, `:200-203`), and four single-portal binaries are 19-20-line mains over the same server (`servers/tn-agridata-mcp/src/main.rs`). Shared behaviour is in crates (`tn-http`, `tn-ckan-client`, `tn-cache`, `tn-mcp-security`) with a hard rule to prefer shared crates and keep portal quirks out of them ([CONTRIBUTING.md:38-40](CONTRIBUTING.md)); `one_implementation.rs` guards single implementations. Non-CKAN sources have their own crates and servers (INS, interior crawl, environment workbooks). Adding a portal still touches: the enum and `ALL`, the profile, a hand-written `PORTAL_TOOLS` table of nine pins (`server.rs:236-246`) checked by a test that reads source text, the id grammar's closed portal list and a client-simulation test that asserts seven tokens (`client_simulation.rs:480-495`), goldens and README counts. Portal base URLs are deliberately not configurable (COMPATIBILITY.md:330). Languages: French and Arabic are not first-class; Arabic page fallback exists for five interior datasets and nothing translates. Geographic layers: a governorate table and the interior join exist but are not unified; no geography spine. Analytics: tools only; no resources, prompts or completions are served (M20, #82). No written 'how to add a portal' guide was found.",
+   "current_state": "CKAN portals are configuration of one codebase: four portals are variants of `PortalId` with a `PortalProfile` (`crates/tn-ckan-server/src/profile.rs:15-45`, `:200-203`), and four single-portal binaries are 19-20-line mains over the same server (`servers/tn-agridata-mcp/src/main.rs`). Shared behaviour is in crates (`tn-http`, `tn-ckan-client`, `tn-cache`, `tn-mcp-security`) with a hard rule to prefer shared crates and keep portal quirks out of them ([CONTRIBUTING.md:38-40](CONTRIBUTING.md)); `one_implementation.rs` guards single implementations. Non-CKAN sources have their own crates and servers (INS, interior crawl, environment workbooks). Adding a portal still touches: the enum and `ALL`, the profile, a hand-written `PORTAL_TOOLS` table of nine pins (`server.rs:236-246`) checked by a test that reads source text, the id grammar's closed portal list and a client-simulation test that asserts seven tokens (`client_simulation.rs:480-495`), goldens and README counts. Portal base URLs are deliberately not configurable (COMPATIBILITY.md:330). Languages: no language layer exists; the interior server reads some Arabic-only portal pages and labels their Arabic column names (`crates/tn-html-crawl/src/divisions.rs:190-206`), and a governorate table matches French, Arabic and Latin names (`crates/tn-mcp-common/src/governorates.rs:1-15`); nothing translates. Geographic layers: beyond that governorate name table and the interior divisions join, there is no shared geographic identifier or geography spine. Analytics: tools only; no resources, prompts or completions are served (M20, #82). No written 'how to add a portal' guide was found; the prior audit raised this as DOC-17 (AUDIT-2026-11-27.md:1310-1317, milestone M14, open epic #76) and CONTRIBUTING.md still has no such section.",
    "evidence": [
     {
      "type": "code",
@@ -341,12 +351,22 @@
     {
      "type": "absence",
      "ref": "grep -rniE \"how to add|adding a (new )?(portal|source)\" --include=*.md docs CONTRIBUTING.md Claude.md README.md",
-     "note": "No guide for adding a portal or source."
+     "note": "Only hit is the prior audit's DOC-17 recommendation (docs/07-reference/AUDIT-2026-11-27.md:1316) to add such a guide; no guide exists. A broader grep for 'new portal|adding a portal|new source|adding a server/tool' over the same files outside the archive also finds only that audit text."
     },
     {
      "type": "issue",
      "ref": "#68",
      "note": "Owner decision 26 (new sources) and 28 (audience and languages) are open; #82 (M20) not started."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/07-reference/AUDIT-2026-11-27.md:1310-1317",
+     "note": "Prior audit finding DOC-17: adding a tool or portal is not written down; recommends CONTRIBUTING sections. Still unfixed at the audit commit."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/governorates.rs:1-15",
+     "note": "Governorate name table matching French, Arabic and Latin spellings (TOOL-17); the only cross-language geography helper."
     }
    ],
    "assessment": "Coupling is moderate (inference): a new CKAN portal is cheap in logic but expensive in bookkeeping, and the closed id grammar and per-binary mains mean every addition is a release. That is consistent with the security stance (hostnames are code) but leaves languages, geography layers and analytics without an architectural slot. Whether institutions with non-CKAN, non-HTML sources should get their own crate each, or share an adapter trait, is not decided.",
@@ -367,7 +387,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Document and test the 'add a portal, tool or source' path and remove its hard-coded fan-out",
-     "summary": "Adding a source today means editing several places by hand (PortalId enum and ALL, PortalProfile::of, the PORTAL_TOOLS pin table, the id grammar doc and its tests with a hard-coded count of seven, a new server binary, goldens, README counts) and there is no written procedure or test listing them. Related roadmap items: M20 (#82) and owner decision 26 in #68.",
+     "summary": "Adding a source today means editing several places by hand (PortalId enum and ALL, PortalProfile::of, the PORTAL_TOOLS pin table, the id grammar doc and its tests with a hard-coded count of seven, a new server binary, goldens, README counts) and there is no written procedure or test listing them. Related roadmap items: M20 (#82) and owner decision 26 in #68. The 'how to add a tool or portal' guide is already tracked as prior-audit finding DOC-17 under open epic M14 (#76); this gap extends it with removing the hard-coded fan-out.",
      "acceptance": "A maintained guide lists every step to add a CKAN portal and a non-CKAN source; hard-coded counts (7 portal tokens in client_simulation.rs, 9 pinned tools) are derived or checked from one list; a rehearsal adding a fake portal touches only the documented places."
     },
     {
@@ -376,7 +396,7 @@
      "priority": "P2",
      "owner_role": "Product Owner",
      "title": "Decide the source-addition and capability-expansion policy (institutions, languages, geography layers, analytics)",
-     "summary": "No document decides how new institutions, languages, geographic layers and analytical capabilities enter the architecture; #68 item 26 and 28 and epic #82 are open and unresolved.",
+     "summary": "No document decides how new institutions, languages, geographic layers and analytical capabilities enter the architecture; #68 item 26 and 28 and epic #82 are open and unresolved. Languages are also the subject of epic M19 (#81).",
      "acceptance": "A decision record states the admission criteria for new sources and where languages, geography and derived indicators live; #68 items 26 and 28 are answered."
     }
    ],
@@ -394,7 +414,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "UNDECIDED: no authoritative document accepts or refuses extension points; NOT_IMPLEMENTED: no plugin, registry, scripting or configuration hook exists (searched); CODE_VERIFIED by absence search; resolving requires an accountable product and security choice.",
-   "current_state": "The family has no extension mechanism. Tools are compiled into binaries through `#[tool]` routers; the tool list is fixed at build and pinned by goldens. COMPATIBILITY.md states internal crate APIs are not public and only the MCP surface and environment variables are ([COMPATIBILITY.md:283-285](docs/01-program/COMPATIBILITY.md)). Portal base URLs are not configurable because hostnames are a security control (COMPATIBILITY.md:330), and no env var can repoint a portal or load a resource map (:334). Hard rules: no write operations ever, every portal response untrusted ([CONTRIBUTING.md:30-37](CONTRIBUTING.md)). The only configuration seams are env vars (transport, auth, cache dir, log format) and, for hosted use, a bearer token; there is no tenant, entitlement or customer concept (the current-state review recorded this as a verified absence). Derived indicators: none; tools return source data, with no computed or cross-source indicators (see Q103-Q105 neighbours). Roadmap items that would add extension-like capability (aggregated server with `TN_TOOLSETS`, MCP-18; Apps/Tasks, MCP-24) are open and need owner decisions in #93/#68.",
+   "current_state": "The family has no extension mechanism. Tools are compiled into binaries through `#[tool]` routers; the tool list is fixed at build and pinned by goldens. COMPATIBILITY.md states internal crate APIs are not public and only the MCP surface and environment variables are ([COMPATIBILITY.md:283-285](docs/01-program/COMPATIBILITY.md)). Portal base URLs are not configurable because hostnames are a security control (COMPATIBILITY.md:330), and no env var can repoint a portal or load a resource map (:334). Hard rules: no write operations ever, every portal response untrusted ([CONTRIBUTING.md:30-37](CONTRIBUTING.md)). The only configuration seams are env vars (transport, auth, cache dir, log format) and, for hosted use, a bearer token; there is no tenant, entitlement or customer concept (absence grep below). Derived indicators: none; tools return source data, with no computed or cross-source indicators (see Q103-Q105 neighbours). Roadmap items that would add extension-like capability are open and owner-gated: an aggregated server with `TN_TOOLSETS` (MCP-18 in epic M18, #80; #68 item 18) and MCP Apps/Tasks extensions (MCP-24 in epic M20, #82, whose owner actions ask 'MCP Apps / Tasks extensions: in scope?').",
    "evidence": [
     {
      "type": "doc",
@@ -423,8 +443,18 @@
     },
     {
      "type": "issue",
-     "ref": "#93",
-     "note": "Open items: MCP-18 aggregated server with TN_TOOLSETS and MCP-24 extensions are owner-gated."
+     "ref": "#80",
+     "note": "Epic M18 (open) carries MCP-18, an aggregated tn-gov-data-mcp with TN_TOOLSETS, marked needs owner."
+    },
+    {
+     "type": "issue",
+     "ref": "#82",
+     "note": "Epic M20 (open, not started) carries MCP-24 (MCP Apps / Tasks extensions, needs owner) and owner action 'MCP Apps / Tasks extensions: in scope?'."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/registry.rs:179-184",
+     "note": "The only Connector trait is pub(crate), a test seam, not an extension point."
     }
    ],
    "assessment": "The absence is consistent with the project's security and no-write rules and is cheaper than a plugin system; but because it is nowhere stated as a decision, requests for customer logic or third-party connectors have no answer. Any extension that runs code in-process would cross the trust boundary the sanitisation and TLS rules protect (inference). Out-of-process composition (a separate MCP server, which already works with MCP clients) is a de facto extension path that needs no code here.",
@@ -445,7 +475,7 @@
      "priority": "P2",
      "owner_role": "Product Owner",
      "title": "Decide the extension model: third-party connectors, customer logic and derived indicators",
-     "summary": "No extension point exists and no document decides whether any should: the hard rules forbid writes and treat all portal data as untrusted, the allowlist makes hostnames code, internal crate APIs are declared not public, and nothing addresses third-party connectors, customer-specific logic or derived indicators. An owner decision is needed before design.",
+     "summary": "No extension point exists and no document decides whether any should: the hard rules forbid writes and treat all portal data as untrusted, the allowlist makes hostnames code, internal crate APIs are declared not public, and nothing addresses third-party connectors, customer-specific logic or derived indicators. An owner decision is needed before design. Related open owner questions: #68 item 18 (aggregated server) and #82 (MCP Apps / Tasks in scope?).",
      "acceptance": "A decision record states, per category (third-party connector, customer logic, derived indicator, domain capability), supported or refused with reasons; if supported, it names the mechanism and its trust boundary."
     }
    ],
@@ -463,7 +493,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "UNDECIDED: no governance rule for extensions exists because no extensions exist; NOT_IMPLEMENTED for third-party extension isolation, versioning and governance; internal duplication control exists and is cited as context; CODE_VERIFIED.",
-   "current_state": "There are no extensions to isolate or govern, so the question is about future design. Relevant existing controls apply to first-party code: the `one_implementation.rs` suite fails when accent folding or hidden-character definitions are duplicated and when binaries start their own transport (`one_implementation.rs::accent_folding_has_one_implementation`, `no_binary_starts_its_own_transport`), with a CONTRIBUTING rule to prefer shared crates ([CONTRIBUTING.md:38-39](CONTRIBUTING.md)); lexical and behavioural sanitisation suites force all portal text through shared sanitisers; the envelope and caveat vocabulary are shared and pinned (`protocol.rs::the_envelope_schema_documents_the_caveat_vocabulary`); the id grammar is one definition. A conformance test records known duplicated helpers inside the test crate itself and hard-coded counts (audit survey of tests/conformance). Crate versions are workspace-uniform (0.6.0) and internal APIs carry no stability promise, so a third-party crate depending on them would break silently. No isolation (process, sandbox, permissions) mechanism exists for extension code.",
+   "current_state": "There are no extensions to isolate or govern, so the question is about future design. Relevant existing controls apply to first-party code: the `one_implementation.rs` suite fails when accent folding or hidden-character definitions are duplicated and when binaries start their own transport (`one_implementation.rs::accent_folding_has_one_implementation`, `no_binary_starts_its_own_transport`), with a CONTRIBUTING rule to prefer shared crates ([CONTRIBUTING.md:38-39](CONTRIBUTING.md)); lexical and behavioural sanitisation suites force all portal text through shared sanitisers; the envelope and caveat vocabulary are shared and pinned (`protocol.rs::the_envelope_schema_documents_the_caveat_vocabulary`); the id grammar is one definition. Crate versions are workspace-uniform (0.6.0) and internal APIs carry no stability promise, so a third-party crate depending on them would break silently. No isolation (process, sandbox, permissions) mechanism exists for extension code.",
    "evidence": [
     {
      "type": "test",
@@ -493,7 +523,7 @@
     {
      "type": "absence",
      "ref": "grep -rniE \"sandbox|seccomp|namespace|isolate\" crates servers --include=*.rs",
-     "note": "Hits are only comments in crates/tn-http/src/rate.rs about a sandboxed test container; no extension isolation mechanism exists."
+     "note": "Hits are comments about a sandboxed test environment in crates/tn-http/src/rate.rs and crates/tn-http/tests/portal_characterisation.rs, and the word 'namespace' in a doc comment in crates/tn-mcp-common/src/id.rs:211; no extension isolation mechanism exists."
     }
    ],
    "assessment": "Duplication and contract divergence among first-party crates are well guarded by tests; the same guards would not reach third-party code. Whether extensions run in-process (version-coupled to unstable internal APIs, same address space as sanitisers) or out-of-process (isolated by construction, governed by an external contract test) is the central choice and is blocked on the Q101 decision. Governance roles (who approves a new connector, who owns data contracts) are not defined.",
@@ -514,7 +544,7 @@
      "priority": "P2",
      "owner_role": "Product Owner",
      "title": "Decide the extension model: third-party connectors, customer logic and derived indicators",
-     "summary": "No extension point exists and no document decides whether any should: the hard rules forbid writes and treat all portal data as untrusted, the allowlist makes hostnames code, internal crate APIs are declared not public, and nothing addresses third-party connectors, customer-specific logic or derived indicators. An owner decision is needed before design.",
+     "summary": "No extension point exists and no document decides whether any should: the hard rules forbid writes and treat all portal data as untrusted, the allowlist makes hostnames code, internal crate APIs are declared not public, and nothing addresses third-party connectors, customer-specific logic or derived indicators. An owner decision is needed before design. Related open owner questions: #68 item 18 (aggregated server) and #82 (MCP Apps / Tasks in scope?).",
      "acceptance": "A decision record states, per category (third-party connector, customer logic, derived indicator, domain capability), supported or refused with reasons; if supported, it names the mechanism and its trust boundary."
     }
    ],
