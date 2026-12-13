@@ -453,7 +453,9 @@
    ],
    "labels": [],
    "finding_ids": [],
-   "debt_ids": []
+   "debt_ids": [
+    "X4-D06"
+   ]
   },
   {
    "key": "I-017",
@@ -830,7 +832,9 @@
    ],
    "labels": [],
    "finding_ids": [],
-   "debt_ids": []
+   "debt_ids": [
+    "X4-D05"
+   ]
   },
   {
    "key": "I-028",
@@ -1022,7 +1026,9 @@
    ],
    "labels": [],
    "finding_ids": [],
-   "debt_ids": [],
+   "debt_ids": [
+    "X1-D05"
+   ],
    "blocked_by": [
     "I-032"
    ]
@@ -1115,7 +1121,9 @@
    ],
    "labels": [],
    "finding_ids": [],
-   "debt_ids": [],
+   "debt_ids": [
+    "X1-D02"
+   ],
    "blocked_by": []
   },
   {
@@ -1176,7 +1184,9 @@
    ],
    "labels": [],
    "finding_ids": [],
-   "debt_ids": [],
+   "debt_ids": [
+    "U12-D04"
+   ],
    "adr_ids": [],
    "blocked_by": []
   },
@@ -1504,7 +1514,9 @@
    ],
    "labels": [],
    "finding_ids": [],
-   "debt_ids": []
+   "debt_ids": [
+    "U13-D03"
+   ]
   },
   {
    "key": "I-049",
@@ -1793,7 +1805,8 @@
     "R-06"
    ],
    "debt_ids": [
-    "U02-D07"
+    "U02-D07",
+    "X2-D03"
    ],
    "adr_ids": []
   },
@@ -1819,7 +1832,9 @@
    "qids": [
     "Q085"
    ],
-   "finding_ids": [],
+   "finding_ids": [
+    "U08-F03"
+   ],
    "debt_ids": [],
    "risk_ids": [],
    "adr_ids": []
@@ -1895,7 +1910,10 @@
     "Q229"
    ],
    "finding_ids": [
-    "U07-F04"
+    "U07-F04",
+    "U02-F07",
+    "U01-F10",
+    "U07-F12"
    ],
    "debt_ids": [],
    "risk_ids": [],
@@ -1920,7 +1938,9 @@
     "Q084"
    ],
    "labels": [],
-   "finding_ids": [],
+   "finding_ids": [
+    "U09-F08"
+   ],
    "debt_ids": [],
    "risk_ids": [],
    "adr_ids": []
@@ -1948,7 +1968,9 @@
     "Q086",
     "Q031"
    ],
-   "finding_ids": [],
+   "finding_ids": [
+    "U01-F09"
+   ],
    "debt_ids": [],
    "risk_ids": [],
    "adr_ids": []
@@ -2014,7 +2036,10 @@
     "Q045",
     "Q048"
    ],
-   "finding_ids": [],
+   "finding_ids": [
+    "U03-F02",
+    "U03-F12"
+   ],
    "debt_ids": [],
    "risk_ids": [],
    "adr_ids": [],
@@ -2073,7 +2098,9 @@
    "finding_ids": [
     "X3-F01"
    ],
-   "debt_ids": [],
+   "debt_ids": [
+    "X3-D03"
+   ],
    "risk_ids": [],
    "adr_ids": [],
    "blocked_by": []
@@ -2106,7 +2133,8 @@
     "Q216"
    ],
    "finding_ids": [
-    "X2-F06"
+    "X2-F06",
+    "U03-F09"
    ],
    "debt_ids": [
     "U03-D05"
@@ -2273,7 +2301,10 @@
     "Q049",
     "Q052"
    ],
-   "finding_ids": [],
+   "finding_ids": [
+    "U01-F07",
+    "U02-F08"
+   ],
    "debt_ids": [],
    "risk_ids": [],
    "adr_ids": []
@@ -2393,7 +2424,10 @@
     "R-13"
    ],
    "finding_ids": [],
-   "debt_ids": [],
+   "debt_ids": [
+    "U10-D01",
+    "U10-D03"
+   ],
    "adr_ids": [],
    "blocked_by": []
   },
@@ -2641,7 +2675,9 @@
     "Q249",
     "Q250"
    ],
-   "finding_ids": [],
+   "finding_ids": [
+    "U08-F09"
+   ],
    "debt_ids": [],
    "risk_ids": [],
    "adr_ids": []
@@ -2781,8 +2817,12 @@
     "Q057",
     "Q247"
    ],
-   "finding_ids": [],
-   "debt_ids": [],
+   "finding_ids": [
+    "U13-F14"
+   ],
+   "debt_ids": [
+    "U13-D01"
+   ],
    "risk_ids": [],
    "adr_ids": [],
    "blocked_by": []
@@ -3103,7 +3143,8 @@
    ],
    "finding_ids": [],
    "debt_ids": [
-    "U01-D06"
+    "U01-D06",
+    "X4-D01"
    ],
    "adr_ids": []
   },
@@ -3248,7 +3289,9 @@
    "risk_ids": [
     "R-13"
    ],
-   "finding_ids": [],
+   "finding_ids": [
+    "U08-F05"
+   ],
    "debt_ids": [],
    "adr_ids": []
   },
@@ -3481,7 +3524,9 @@
    ],
    "finding_ids": [
     "U07-F06",
-    "U04-F01"
+    "U04-F01",
+    "U13-F01",
+    "X4-F01"
    ],
    "debt_ids": [],
    "risk_ids": [],
@@ -3534,9 +3579,12 @@
     "Q012"
    ],
    "finding_ids": [
-    "X4-F02"
+    "X4-F02",
+    "U09-F11"
    ],
-   "debt_ids": [],
+   "debt_ids": [
+    "U13-D09"
+   ],
    "risk_ids": [],
    "adr_ids": [],
    "blocked_by": []
@@ -3563,7 +3611,8 @@
    "finding_ids": [
     "U06-F02",
     "U06-F06",
-    "U06-F07"
+    "U06-F07",
+    "U06-F01"
    ],
    "risk_ids": [
     "R-05"
@@ -3660,7 +3709,10 @@
    "risk_ids": [
     "R-07"
    ],
-   "debt_ids": [],
+   "debt_ids": [
+    "X1-D01",
+    "U11-D01"
+   ],
    "adr_ids": [],
    "blocked_by": []
   },
@@ -3686,7 +3738,9 @@
    "risk_ids": [
     "R-07"
    ],
-   "finding_ids": [],
+   "finding_ids": [
+    "U11-F03"
+   ],
    "debt_ids": [],
    "adr_ids": [],
    "blocked_by": []
@@ -3925,8 +3979,12 @@
    "risk_ids": [
     "R-08"
    ],
-   "finding_ids": [],
-   "debt_ids": [],
+   "finding_ids": [
+    "U10-F07"
+   ],
+   "debt_ids": [
+    "U10-D06"
+   ],
    "adr_ids": []
   },
   {
@@ -4039,7 +4097,10 @@
     "Q043",
     "Q243"
    ],
-   "finding_ids": [],
+   "finding_ids": [
+    "U09-F03",
+    "U09-F13"
+   ],
    "debt_ids": [
     "U07-D03"
    ],
@@ -4105,7 +4166,9 @@
     "Q152",
     "Q153"
    ],
-   "debt_ids": [],
+   "debt_ids": [
+    "U13-D02"
+   ],
    "risk_ids": [
     "R-22",
     "R-08"
@@ -4196,7 +4259,9 @@
     "Q039"
    ],
    "finding_ids": [],
-   "debt_ids": [],
+   "debt_ids": [
+    "X3-D02"
+   ],
    "risk_ids": [],
    "adr_ids": []
   },
@@ -4220,7 +4285,9 @@
     "Q240",
     "Q040"
    ],
-   "finding_ids": [],
+   "finding_ids": [
+    "U09-F02"
+   ],
    "debt_ids": [
     "U02-D08"
    ],
@@ -4362,7 +4429,8 @@
    ],
    "finding_ids": [],
    "debt_ids": [
-    "U08-D04"
+    "U08-D04",
+    "U13-D05"
    ],
    "risk_ids": [],
    "adr_ids": [],
@@ -4422,7 +4490,9 @@
    "risk_ids": [
     "R-04"
    ],
-   "debt_ids": [],
+   "debt_ids": [
+    "U11-D05"
+   ],
    "adr_ids": [],
    "blocked_by": []
   },
@@ -4570,11 +4640,2527 @@
     "R-13",
     "R-05"
    ],
-   "finding_ids": [],
+   "finding_ids": [
+    "X2-F07"
+   ],
    "debt_ids": [
     "U06-D07"
    ],
    "adr_ids": []
+  },
+  {
+   "key": "I-153",
+   "title": "Release SBOM is generated from the tag being released, not the default branch",
+   "type": "Bug",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "The sbom job in the release workflow checks out the default branch while every other job uses the resolved tag, so on the publish-by-dispatch path the attested SBOM can describe different source from the archives. Make the sbom job use the resolved ref and add a test that every release checkout does.",
+   "labels": [
+    "area:release",
+    "area:ci"
+   ],
+   "parent": "X-77",
+   "finding_ids": [
+    "U12-F04"
+   ],
+   "risk_ids": [
+    "R-14"
+   ],
+   "qids": [
+    "Q157"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-154",
+   "title": "Creating a release tag starts the release workflow, or the runbook states the manual step",
+   "type": "Bug",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "tag.yml pushes the tag with the job token, which does not start the release workflow, yet RELEASE.md says the release workflow takes over. Add a verified hand-off (explicit dispatch or a different trigger) and rehearse it, or correct the runbook; relates to #55 and #77.",
+   "labels": [
+    "area:release",
+    "area:ci",
+    "area:docs"
+   ],
+   "parent": "X-77",
+   "finding_ids": [
+    "U12-F05"
+   ],
+   "risk_ids": [
+    "R-14"
+   ],
+   "qids": [
+    "Q157"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-155",
+   "title": "Release container image contains a CA trust store so TLS clients can be built in it",
+   "type": "Bug",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "The image is built FROM scratch with only binaries and the licence, while the HTTP client reads the operating-system trust store, so TLS clients cannot be built inside it. Add the trust anchors the client needs (or select a base that has them) and add a smoke test that the image reaches an HTTPS endpoint; relates to #55 and #77.",
+   "labels": [
+    "area:release"
+   ],
+   "parent": "X-77",
+   "finding_ids": [
+    "U12-F02"
+   ],
+   "risk_ids": [
+    "R-14"
+   ],
+   "qids": [
+    "Q157"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-156",
+   "title": "Investigate whether image and latest tags can ship while the GitHub Release fails",
+   "type": "Investigation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "The image job depends on verify and build but not publish, and pushes tags including latest before attestation; if publish or attestation fails (attestations may be unavailable on a private repository) half a release exists and tags are not recoverable. Establish by rehearsal whether this occurs and decide the job ordering or a gate; relates to #55 and #68.",
+   "labels": [
+    "area:release",
+    "area:ci"
+   ],
+   "parent": "X-77",
+   "finding_ids": [
+    "U12-F06"
+   ],
+   "risk_ids": [
+    "R-14"
+   ],
+   "qids": [
+    "Q157"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-157",
+   "title": "Release and CI workflows keep tag names and step outputs out of shell text; curl guard covers combined flags",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "Pass tag-derived values and step outputs to scripts through environment variables, validate the version before use, extend the workflow-hygiene test beyond inputs, and make the insecure-curl check cover combined short flags and inline workflow commands.",
+   "labels": [
+    "area:release",
+    "area:ci",
+    "area:security"
+   ],
+   "parent": "X-77",
+   "finding_ids": [
+    "U12-F12",
+    "U12-F16"
+   ],
+   "risk_ids": [
+    "R-14"
+   ],
+   "qids": [
+    "Q157"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-158",
+   "title": "Workflow tests guard SHA pinning, locked builds, release checkout refs and the image TLS capability",
+   "type": "Validation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "Add conformance tests, each with a break-it check, for the release-engineering contracts nothing guards today: pinned actions, locked builds outside the main CI workflow, release checkouts using the resolved ref, Dependabot commit messages and the image's ability to build a TLS client. Complements the defect fixes in the linked issues.",
+   "labels": [
+    "area:ci",
+    "area:testing",
+    "area:release"
+   ],
+   "parent": "X-77",
+   "finding_ids": [
+    "U12-F17"
+   ],
+   "risk_ids": [
+    "R-14"
+   ],
+   "qids": [
+    "Q157"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-159",
+   "title": "Hosted example configuration ships no token value the server would accept as strong",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "examples/hosted/env.example contains a placeholder bearer token that passes the server's length and distinct-character checks, so a deployer who copies the file unchanged runs a public server with a token written in the repository. Replace it with an empty or deliberately invalid value, make the weak-token check reject known placeholders, and test both.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-008",
+   "finding_ids": [
+    "U12-F11"
+   ],
+   "risk_ids": [
+    "R-08"
+   ],
+   "qids": [
+    "Q121"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-160",
+   "title": "Remote edge rate limit is kept per caller and is not charged for requests that never reach a portal",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "The edge uses one global bucket charged for every authenticated request, including initialize, tools/list and cached answers, so one caller can starve all others without touching a portal. Key the limit per caller and charge only portal-reaching work, once the abuse-prevention decision is made; the document correction is tracked separately.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-008",
+   "blocked_by": [
+    "I-034"
+   ],
+   "finding_ids": [
+    "X1-F02"
+   ],
+   "risk_ids": [
+    "R-08"
+   ],
+   "qids": [
+    "Q181",
+    "Q224"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-161",
+   "title": "Shipped examples, survey script and licence policy comments state nothing false",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "Fix the examples README that release archives ship saying no release exists, make the portal survey script write the actual survey date, and align the deny.toml comment with the file-level copyleft licence it allows.",
+   "labels": [
+    "area:release",
+    "area:docs",
+    "area:ci"
+   ],
+   "parent": "X-77",
+   "finding_ids": [
+    "U12-F14",
+    "U12-F13",
+    "U12-F15"
+   ],
+   "qids": [
+    "Q157"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-162",
+   "title": "Operations and spec documents state the rate limits, caches and measurements the code implements",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Correct the per-portal request rates in DEPLOYMENT, the claim that agridata and transport limits are unmeasured, the claims that only one server caches, and the server-spec caches and SQL guards that do not exist.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "X-76",
+   "finding_ids": [
+    "U13-F04",
+    "U13-F05",
+    "U13-F07",
+    "U13-F09"
+   ],
+   "risk_ids": [
+    "R-16"
+   ],
+   "qids": [
+    "Q012"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-163",
+   "title": "Reference documents agree on counts, verification commands, fix scope and README live-testing claims",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Correct binary line counts and image base in the architecture docs, the 'fourteen' environment-variable count in the server specs, the README claim that every tool is exercised live, stale UNKNOWN and portal counts in RECON, the weaker verification commands in the release runbook, and the contradictory fix-scope advice in OPERATIONS; relates to #76.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "X-76",
+   "finding_ids": [
+    "U13-F06",
+    "U13-F16",
+    "U13-F13",
+    "U13-F11",
+    "U13-F12",
+    "U13-F17"
+   ],
+   "risk_ids": [
+    "R-16"
+   ],
+   "qids": [
+    "Q012",
+    "Q093"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-164",
+   "title": "INS documentation and README describe the filters argument of get_ins_observations",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "KNOWN-LIMITATIONS and DATA-MODEL-REFERENCE say dimension ids are never tool arguments and the README table omits filters, but the tool accepts a dimension-id to element-key map validated against the cube. Document the argument and its validation.",
+   "labels": [
+    "area:docs",
+    "area:ins"
+   ],
+   "parent": "X-76",
+   "finding_ids": [
+    "U13-F02",
+    "U13-F03"
+   ],
+   "risk_ids": [
+    "R-16"
+   ],
+   "qids": [
+    "Q093"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-165",
+   "title": "Security policy and runbooks cover every pinned-certificate profile and fetch trust anchors safely",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "SECURITY.md covers only one pin profile and promises fixes for a release that does not exist; the smoke-test and troubleshooting runbooks fetch a CA intermediate over plain HTTP into a predictable path without a hash check. Describe the other profile and shared pin, and point runbooks at the vendored certificate.",
+   "labels": [
+    "area:docs",
+    "area:security"
+   ],
+   "parent": "I-070",
+   "finding_ids": [
+    "U13-F15",
+    "U13-F10"
+   ],
+   "risk_ids": [
+    "R-16"
+   ],
+   "qids": [
+    "Q151",
+    "Q172"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-166",
+   "title": "Model-facing hints name a tool that can read the file: PDF support, dead hosts, unsupported features",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Correct the error and guidance text that tells models PDFs cannot be read (read_pdf_resource does), that sends dead-host files to read_tabular_resource, and that always suggests package_search for unsupported features; fix the garbled distinct message and crate docs, with a test asserting each hint names a tool that accepts the input.",
+   "labels": [
+    "area:tabular",
+    "area:ckan"
+   ],
+   "parent": "I-003",
+   "finding_ids": [
+    "U06-F11",
+    "U02-F02",
+    "U02-F06",
+    "U04-F04"
+   ],
+   "qids": [
+    "Q092"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-167",
+   "title": "CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "A search job that only waited in this process's own rate limiter must not count as a portal that stopped answering, get_resource_schema must not report a failed datastore_search as 'no column schema', and a portal refused by the plaintext setting must not be described with re-check fields; each case gets an offline test. Related: I-055 covers naming failed portals in search results.",
+   "labels": [
+    "area:ckan"
+   ],
+   "parent": "I-003",
+   "finding_ids": [
+    "U01-F03",
+    "U01-F04",
+    "U01-F06"
+   ],
+   "qids": [
+    "Q081",
+    "Q086",
+    "Q209"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-168",
+   "title": "title_ar and notes_ar are no longer presented as Arabic when portals fill them with French",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M5",
+   "summary": "Label or detect the language of the portal title and notes fields instead of surfacing title_ar and notes_ar as Arabic, per the language-labelling decision, and correct the tool descriptions and docs that call them the Arabic title; tested with fixtures of real French-in-Arabic-field records.",
+   "labels": [
+    "area:ckan"
+   ],
+   "parent": "I-007",
+   "blocked_by": [
+    "I-031"
+   ],
+   "finding_ids": [
+    "U02-F09",
+    "U01-F13"
+   ],
+   "qids": [
+    "Q031"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-169",
+   "title": "INS dimension-element trees of any nesting depth are walked and dropped without aborting the process",
+   "type": "Bug",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Cap the element depth and node count accepted from GetDimensionElements and make the tree walk and drop iterative or bounded, so a hostile or corrupted response is refused with a typed error instead of a stack-overflow abort. A recorded deep-nesting fixture proves it in an offline test.",
+   "labels": [
+    "area:ins",
+    "area:security",
+    "portal:ins"
+   ],
+   "parent": "I-009",
+   "finding_ids": [
+    "U08-F01"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-170",
+   "title": "INS catalogue descriptions keep their entity references and DTD refusal covers the whole document prolog",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Handle the reference events the current XML reader emits so characters such as less-than, ampersand and numeric references survive in catalogue text, and make the DOCTYPE refusal scan the whole prolog rather than the first 256 bytes. Fixture tests cover entity text and a DOCTYPE placed after a long comment.",
+   "labels": [
+    "area:ins",
+    "area:security",
+    "portal:ins"
+   ],
+   "parent": "I-009",
+   "finding_ids": [
+    "U08-F02",
+    "U08-F08"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-171",
+   "title": "Fuzz targets cover every INS parser including series and borders, with a depth-aware corpus",
+   "type": "Validation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Add fuzz targets for the series and borders parsers that read the largest and least trusted response, and seed the corpus with deeply nested and oversized documents so depth defects are found by the fuzzer.",
+   "labels": [
+    "area:ins",
+    "area:testing",
+    "area:security",
+    "portal:ins"
+   ],
+   "parent": "I-009",
+   "finding_ids": [
+    "U08-F13"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-172",
+   "title": "INS requests are checked against what was asked: dimension ids, returned coordinates and cached empty answers",
+   "type": "Investigation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Establish whether the portal drops unknown constraints and returns data outside the requested region, indicator or window, and whether an unknown dimension id caches an empty answer; conclude with checks on the response against the request and on dimension ids, or a written decision not to.",
+   "labels": [
+    "area:ins",
+    "portal:ins"
+   ],
+   "parent": "I-003",
+   "finding_ids": [
+    "U08-F04",
+    "U08-F11"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-173",
+   "title": "INS region search hits are not labelled as unmeasurable indicators with an unstated source",
+   "type": "Bug",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "search_ins_indicators returns region and governorate nodes using indicator-only fields, so regions appear not measurable and carry a 'source not stated' note although they return data. Give non-indicator dimensions their own hit shape or suppress those fields, with a test.",
+   "labels": [
+    "area:ins",
+    "portal:ins"
+   ],
+   "parent": "I-003",
+   "finding_ids": [
+    "U08-F10"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-174",
+   "title": "Monthly INS observations verified end to end with a recorded fixture and month-aware borders",
+   "type": "Validation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Record a monthly series response, test borders parsing and period keys against it, and either support month bounds in the tool or state that only yearly bounds are accepted; if the portal serves no monthly data, remove the unreachable path.",
+   "labels": [
+    "area:ins",
+    "area:testing",
+    "portal:ins"
+   ],
+   "parent": "I-006",
+   "finding_ids": [
+    "U08-F07"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-175",
+   "title": "INS crate and cache docs match behaviour: tool count, observation guarantee, cache scope",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Correct the crate docs that claim four tools and an unconstructable observation type, and the five documents that say the cache directory persists the dictionary when only the catalogue is persisted.",
+   "labels": [
+    "area:docs",
+    "area:ins",
+    "portal:ins"
+   ],
+   "parent": "X-76",
+   "finding_ids": [
+    "U08-F12",
+    "U08-F06"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-176",
+   "title": "Hand-typed statistics in tool text and caveats are bound to dated measurements or removed",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Row counts, stop counts, percentages, schema counts and survey dates are typed into strings a model reads as facts. Bind each to the dated measurement held in the portal profile (or remove it) and add a test that fails when a quoted figure no longer matches its source constant. Related prior issue: #62.",
+   "labels": [
+    "area:docs",
+    "area:ckan"
+   ],
+   "parent": "I-006",
+   "debt_ids": [
+    "U01-D02",
+    "U03-D02",
+    "U07-D08",
+    "U02-D03"
+   ],
+   "qids": [
+    "Q057",
+    "Q059",
+    "Q249"
+   ],
+   "gap_ids": [],
+   "finding_ids": [
+    "U03-F14"
+   ],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-177",
+   "title": "Failure paths of the search and fetch door and schema tool are tested by behaviour, not by reading source text",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Add behavioural tests for the failure paths of search, fetch and get_resource_schema, and replace the source-text grep test that hard-codes a portal count with a test that exercises pinned-portal behaviour.",
+   "labels": [
+    "area:testing",
+    "area:ckan"
+   ],
+   "parent": "I-068",
+   "debt_ids": [
+    "U01-D03"
+   ],
+   "qids": [
+    "Q092"
+   ],
+   "gap_ids": [],
+   "finding_ids": [
+    "U01-F11"
+   ],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-178",
+   "title": "Format-to-tool routing guidance comes from one place instead of three diverging copies",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "The advice on which tool reads CSV, XLSX, PDF or other formats is duplicated in three places and has already diverged. Derive it from one table and test that every copy agrees. Related prior audit item TOOL-03.",
+   "labels": [
+    "area:ckan"
+   ],
+   "parent": "I-013",
+   "debt_ids": [
+    "U02-D01"
+   ],
+   "qids": [
+    "Q013"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-179",
+   "title": "Decide whether plaintext access to the two HTTP-only portals stays the default or is refused unless opted in",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Two portals serve no HTTPS, so their data integrity depends on the network path unless TN_REFUSE_PLAINTEXT is set. The Security Owner decides the default, the user-facing warning and the residual risk accepted. Related prior audit item DOC-21 and the content-integrity decision I-037.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-009",
+   "debt_ids": [
+    "U05-D04"
+   ],
+   "qids": [
+    "Q154",
+    "Q156",
+    "Q155"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-180",
+   "title": "tn-tabular crate docs name the PDF guard and point to the caveat check covering dropped columns",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Make needs_caveat account for dropped columns or stop presenting it as the check callers must use, and update the crate description, module list and error docs that still say spreadsheets only, not PDF.",
+   "labels": [
+    "area:tabular",
+    "area:docs"
+   ],
+   "parent": "I-005",
+   "debt_ids": [
+    "U06-D04",
+    "U06-D09"
+   ],
+   "qids": [
+    "Q045",
+    "Q048",
+    "Q155"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-181",
+   "title": "Real-world Arabic and multi-encoding PDF, CSV and workbook fixtures exercise the tabular readers end to end",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "All PDF fixtures are synthesised and the CSV fixture holds no Arabic. Add anonymised real portal samples (visual-order Arabic PDF, Windows-1256 and semicolon CSV, TSV, multi-sheet workbook) and assert extracted text order and decoded content.",
+   "labels": [
+    "area:tabular",
+    "area:testing"
+   ],
+   "parent": "I-005",
+   "debt_ids": [
+    "U06-D08"
+   ],
+   "qids": [
+    "Q251"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-182",
+   "title": "XLS, XLSX and CSV readers apply the same column, row and text caps",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Column caps are absolute in XLSX but relative in XLS and CSV, text budgets exist only for XLSX, and row budgets count different things; a sheet whose data lies past column 512 reads as empty. Define one cap semantics, apply it in all readers and test with a shared hostile-shape fixture set. Related: #68 (keeping XLS).",
+   "labels": [
+    "area:tabular"
+   ],
+   "parent": "I-005",
+   "debt_ids": [
+    "U06-D03"
+   ],
+   "qids": [
+    "Q045",
+    "Q048",
+    "Q155"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-183",
+   "title": "Version-pin test ties the PDF guard's memory model to the lopdf and pdf-extract versions it was measured on",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Add a test that fails when lopdf or pdf-extract change version without the guard's constants being re-measured, and record the re-measurement procedure. Sequenced after the parser-isolation decision. Related: #68 and #70.",
+   "labels": [
+    "area:tabular",
+    "area:security"
+   ],
+   "parent": "I-009",
+   "blocked_by": [
+    "I-036"
+   ],
+   "debt_ids": [
+    "U06-D01"
+   ],
+   "qids": [
+    "Q155"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-184",
+   "title": "Large server modules and the PDF guard split along their concerns without behaviour change",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Split the CKAN server module (tool handlers, search/fetch adapter, report types, tests), the INS observations handler, the CKAN client catalog and rows modules, the HTTP client and TLS modules, and the 2,866-line PDF guard into focused modules, keeping tests green and moving narrated bug history into the docs.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-069",
+   "debt_ids": [
+    "U01-D01",
+    "U08-D02",
+    "U02-D02",
+    "U05-D01",
+    "U06-D02"
+   ],
+   "qids": [
+    "Q100"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-185",
+   "title": "Dead public API, misplaced rustdoc and stale doc comments removed or corrected",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Remove or wire up the test-only INS helpers that risk reintroducing name guessing, fix doc blocks attached to the wrong item, drop duplicated 'can fall back' prose, the dead field and misnamed flags in the domain modules, and the stale or doubled doc comments in the CKAN client and INS XML helper.",
+   "labels": [
+    "area:docs",
+    "area:foundation"
+   ],
+   "parent": "I-069",
+   "debt_ids": [
+    "U08-D01",
+    "U01-D05",
+    "U04-D07",
+    "U08-D07",
+    "U03-D04"
+   ],
+   "qids": [
+    "Q094",
+    "Q095"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-186",
+   "title": "Domain modules share one sanitise, fold-match and caveat-assembly path",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Consolidate the repeated sanitise-then-check, folded-contains, partial-coverage text and paging idioms across the climate, places, agri and taxi modules so that dropped-row counting and unsteady-listing handling are uniform.",
+   "labels": [
+    "area:ckan"
+   ],
+   "parent": "I-069",
+   "debt_ids": [
+    "U03-D03"
+   ],
+   "qids": [
+    "Q100"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-187",
+   "title": "Coordinate column heuristics and the Tunisia bounding box are checked against real data and sourced",
+   "type": "Investigation",
+   "priority": "P3",
+   "owner_role": "Data Steward",
+   "milestone": "M3",
+   "summary": "Verify the units of the X/Y coordinate columns, the name-prefix rule and the missing governorate spelling in the column resolver, and replace the hand-picked latitude/longitude box with a sourced one consistent with the live test; record the outcome and fix what is wrong.",
+   "labels": [
+    "area:ckan"
+   ],
+   "parent": "I-006",
+   "debt_ids": [
+    "U02-D05",
+    "U03-D07"
+   ],
+   "qids": [
+    "Q241",
+    "Q039"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-188",
+   "title": "Live suites sit in the crate they test, survey scripts stop writing fixtures, and slug slicing is safe",
+   "type": "Validation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Move live suites that exercise other crates to their owners, separate fixture-recording scripts from tests, and fix the byte-slice of dataset slugs that can panic on non-ASCII input.",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-068",
+   "debt_ids": [
+    "U03-D06"
+   ],
+   "qids": [
+    "Q090"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-189",
+   "title": "CKAN and INS client crates have offline HTTP-level test harnesses and richer fixtures",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Both client crates have only live-only ignored tests. Add offline fake-portal tests for client behaviour, fixtures with row values and a stratified cube, monthly series, calculated node and Arabic text, and stop the recorder from overwriting committed fixtures by default.",
+   "labels": [
+    "area:testing",
+    "area:ckan",
+    "area:ins"
+   ],
+   "parent": "I-068",
+   "debt_ids": [
+    "U04-D03",
+    "U08-D05",
+    "U02-D04"
+   ],
+   "qids": [
+    "Q090"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-190",
+   "title": "Live and rate-limit evidence is refreshed on a schedule and soft-404 fixtures match current portal behaviour",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Add a scheduled, opt-in evidence run for TLS chains, rate tolerance and plaintext reachability, renew the chain fixture before it expires, and record the current redirect-to-home soft-404 response as a fixture used by the defence test.",
+   "labels": [
+    "area:testing",
+    "area:ci",
+    "area:crawl"
+   ],
+   "parent": "I-068",
+   "debt_ids": [
+    "U05-D05",
+    "U07-D09"
+   ],
+   "qids": [
+    "Q090"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-191",
+   "title": "HTTP client retry contract, jitter and per-host table normalisation are explicit and tested",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "State that POST retries are limited to read-only queries, seed jitter from a random source, and normalise host keys the same way in the rate, retry and unmeasured-host tables with a coverage test.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-012",
+   "debt_ids": [
+    "U05-D02",
+    "U05-D06",
+    "U05-D03"
+   ],
+   "qids": [
+    "Q178",
+    "Q206",
+    "Q210"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-192",
+   "title": "Interior tools handle hyphenated delegation names, offer a row window and describe partial failure",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Stop splitting delegation names on hyphens and check names against the stated count at runtime, give get_interior_dataset the limit it tells callers to use or change the refusal text, and make the division tool's partial-failure rule (fetch failure versus changed shape) uniform and described.",
+   "labels": [
+    "area:crawl",
+    "portal:interieur"
+   ],
+   "parent": "I-003",
+   "debt_ids": [
+    "U07-D07",
+    "U07-D04",
+    "U07-D10"
+   ],
+   "qids": [
+    "Q092"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-193",
+   "title": "Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Add a format version and read-size cap to persisted entries (integrity approach per the cache tamper-control decision), reject or encode keys differing only by case, and order insert and evict so disk never keeps an older value than memory.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-011",
+   "blocked_by": [
+    "I-037"
+   ],
+   "debt_ids": [
+    "U04-D04",
+    "U04-D06",
+    "U04-D05"
+   ],
+   "qids": [
+    "Q180",
+    "Q206",
+    "Q208"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-194",
+   "title": "Long-running CKAN clients refresh detected portal capabilities instead of keeping the connect-time list",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Re-probe the capability list on a bounded interval or on a capability-related error so a portal that changes its extensions or major version is not gated on stale information, with a test using a fake portal that changes between calls.",
+   "labels": [
+    "area:ckan"
+   ],
+   "parent": "I-006",
+   "debt_ids": [
+    "U04-D02"
+   ],
+   "qids": [
+    "Q028"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-195",
+   "title": "Catalogue declared period reports an unknown bound as absent, not as year 0",
+   "type": "Bug",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "When only one of the catalogue's Start or Finish bounds parses, expose the missing bound as null and document it; test with one-bound and unparsed cubes.",
+   "labels": [
+    "area:ins",
+    "portal:ins"
+   ],
+   "parent": "I-003",
+   "debt_ids": [
+    "U08-D06"
+   ],
+   "qids": [
+    "Q056",
+    "Q049"
+   ],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-196",
+   "title": "Climate tools state the true UTC bound, the stations left unread and the correct unparseable-value counts",
+   "type": "Bug",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Reject or convert a trailing Z on from and to instead of discarding it, say when the station index stops at its 100-dataset read limit, and count unparseable values only within the requested window with the right denominator; the plausible UTC-bound finding is first reproduced with a test before the fix. Related: I-095 covers older date windows.",
+   "labels": [
+    "area:ckan",
+    "portal:agridata"
+   ],
+   "parent": "I-003",
+   "finding_ids": [
+    "U03-F05",
+    "U03-F06",
+    "U03-F07"
+   ],
+   "qids": [
+    "Q056"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-197",
+   "title": "Place and taxi tools stop silently excluding resources and misparsing or ignoring location arguments",
+   "type": "Bug",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Keep taxi resources whose title names no governorate (Djerba, Ben Guerdane) under the governorate filter, make parse_dms refuse empty or unparseable components instead of shifting them, and enforce near_latitude, near_longitude and within_km ranges at runtime (refusing within_km without a point); each with a unit test.",
+   "labels": [
+    "area:ckan",
+    "portal:transport"
+   ],
+   "parent": "I-003",
+   "finding_ids": [
+    "U03-F01",
+    "U03-F03",
+    "U03-F04"
+   ],
+   "qids": [
+    "Q045"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-198",
+   "title": "Tabular row tools resolve column names and formats correctly: control characters, count columns",
+   "type": "Bug",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Make columns whose names contain C1 control characters addressable, stop the name resolver choosing a misspelled count column or a file-name column, and let a usable mimetype win over an empty-string format; each case gets a fixture test.",
+   "labels": [
+    "area:ckan",
+    "area:tabular"
+   ],
+   "parent": "I-005",
+   "finding_ids": [
+    "U02-F03",
+    "U02-F05",
+    "U02-F04"
+   ],
+   "qids": [
+    "Q045"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-199",
+   "title": "Disk cache removes expired entry files and treats a clock at or before the epoch as an error",
+   "type": "Bug",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Delete expired entry files when the cache is opened instead of only skipping them, and make a clock reading at or before the epoch fail or fall back safely so entries cannot become permanently fresh; covered by tests with a controlled clock.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-011",
+   "finding_ids": [
+    "U04-F03",
+    "U04-F02"
+   ],
+   "qids": [
+    "Q026"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-200",
+   "title": "Callers' retry and request-timeout settings are honoured or rejected by the HTTP client constructor",
+   "type": "Bug",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "PortalClient::for_host silently replaces caller-supplied retry, timeout and rate settings from per-host tables; let explicit values win or reject them, document the rule, and move live tests that rely on 'no retries' to an explicit profile. Related: I-054 (shared retry budget).",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-012",
+   "finding_ids": [
+    "U05-F02"
+   ],
+   "qids": [
+    "Q086"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-201",
+   "title": "Determine whether HTTP proxy environment variables bypass the public-address DNS guard",
+   "type": "Investigation",
+   "priority": "P3",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Establish with a test whether setting HTTP proxy variables lets requests skip the DNS public-address guard, and either close the bypass or document the accepted behaviour in the security model.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-009",
+   "finding_ids": [
+    "U05-F08"
+   ],
+   "qids": [
+    "Q116"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-202",
+   "title": "Offline tests cover the CKAN client call path, local projection, dcat_page and the current openculture shape",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Add offline tests in the CKAN client crate for envelope handling (success false, missing result), capability gating, locally projected columns including the missing-column refusal, dcat_page clamping and null handling, and replace the stale openculture 2.5.3 fixture with a recorded 2.11.7 one.",
+   "labels": [
+    "area:ckan",
+    "area:testing"
+   ],
+   "parent": "I-068",
+   "finding_ids": [
+    "U04-F05",
+    "U04-F06"
+   ],
+   "qids": [
+    "Q092"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-203",
+   "title": "Live test suites fail loudly when a portal is unreachable and probe only allowlisted hosts",
+   "type": "Validation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Make the cfg-gated live suites report skipped or failed rather than green when the portal cannot be reached, and make the resource-liveness probe use the allowlisted, redirect-restricted client instead of a default reqwest client; the plausible probe finding is confirmed first.",
+   "labels": [
+    "area:ckan",
+    "area:testing",
+    "area:security"
+   ],
+   "parent": "I-068",
+   "finding_ids": [
+    "U03-F11",
+    "U03-F13"
+   ],
+   "qids": [
+    "Q092"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-204",
+   "title": "HTTP client tests assert what their names claim: concurrency rung, rate evidence and trust-anchor contents",
+   "type": "Validation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Make the 'concurrency 24' characterisation rung actually reach 24 in flight, compare like with like in the rate-evidence guard, and extend the TunTrust chain test beyond two strings so it proves the vendored chain holds no middlebox certificate.",
+   "labels": [
+    "area:foundation",
+    "area:testing"
+   ],
+   "parent": "I-068",
+   "finding_ids": [
+    "U05-F04",
+    "U05-F03",
+    "U05-F06"
+   ],
+   "qids": [
+    "Q092"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-205",
+   "title": "Source comments and vendored asset headers cite tests and measurements that exist in the repository",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Fix the TunTrust asset header that cites a nonexistent test and misstates scope, and the rate-profile comments that cite a measurement not in the repository, by pointing to committed evidence or removing the claim.",
+   "labels": [
+    "area:docs",
+    "area:foundation"
+   ],
+   "parent": "X-76",
+   "finding_ids": [
+    "U05-F05",
+    "U05-F07"
+   ],
+   "qids": [
+    "Q092"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-206",
+   "title": "Interior generic search matches Arabic titles and a failed Arabic fallback is reported as a failure",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Make the generic search on the interior server use the Arabic index it advertises, and stop get_interior_dataset from stating that both language pages were read when the Arabic fetch actually failed; the caveat names the real outcome. Offline tests cover both paths.",
+   "labels": [
+    "area:crawl",
+    "portal:interieur"
+   ],
+   "parent": "I-003",
+   "finding_ids": [
+    "U07-F03",
+    "U07-F01"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-207",
+   "title": "Interior delegation tables keep their governorate column when the portal uses row-spanned cells",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Expand rowspan and colspan when parsing interior detail tables so rows after the first of each governorate keep their governorate instead of shifting left, with a recorded-HTML fixture test and a caveat when spans cannot be resolved.",
+   "labels": [
+    "area:crawl",
+    "portal:interieur"
+   ],
+   "parent": "I-006",
+   "finding_ids": [
+    "U07-F02"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-208",
+   "title": "Interior soft-404 check no longer misfires on pages mentioning /pages/ and refused pages are not cached",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Replace the bare substring test for the portal home page with a structural check, and run it before the page is cached so a wrong slug does not store the home page for the cache window; tests cover a listing containing the string and a missing slug.",
+   "labels": [
+    "area:crawl",
+    "portal:interieur"
+   ],
+   "parent": "I-006",
+   "finding_ids": [
+    "U07-F09",
+    "U07-F08"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-209",
+   "title": "Interior catalogue index is de-duplicated, reconciled with the stated total and reports page-cap truncation",
+   "type": "Bug",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "De-duplicate crawled rows by slug, compare the row count with the stated total, and add a caveat when the page cap stops the crawl early; correct the total_in_catalogue documentation to say what is counted.",
+   "labels": [
+    "area:crawl",
+    "portal:interieur"
+   ],
+   "parent": "I-003",
+   "finding_ids": [
+    "U07-F10"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-210",
+   "title": "Environment workbook discovery lists only parseable formats and the header-uncertainty doc matches behaviour",
+   "type": "Bug",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Either sniff the workbook format or stop offering .xls links that are parsed as XLSX, and correct the header_is_uncertain documentation, or extend the check to multi-row tables with no header, with a test.",
+   "labels": [
+    "area:crawl",
+    "portal:interieur",
+    "portal:environnement"
+   ],
+   "parent": "I-006",
+   "finding_ids": [
+    "U07-F11",
+    "U07-F13"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-211",
+   "title": "Division join refuses an extra row such as a totals line instead of adding a 25th governorate",
+   "type": "Investigation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Establish whether the ministry tables can contain a totals row inside the main table and, if so, add an upper bound or totals-row exclusion with a typed drift error; record the observed markup and add a fixture test for the chosen rule.",
+   "labels": [
+    "area:crawl",
+    "portal:interieur"
+   ],
+   "parent": "I-006",
+   "finding_ids": [
+    "U07-F05"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-212",
+   "title": "Offline tests cover the interior crawler's Arabic fallback failure, rowspan tables and Arabic generic search",
+   "type": "Validation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Add offline recorded-HTML tests in the default suite for the interior server's riskiest branches, since every test file in the crate is live-gated; the gated live files stay as a weekly check.",
+   "labels": [
+    "area:crawl",
+    "area:testing",
+    "portal:interieur"
+   ],
+   "parent": "I-006",
+   "finding_ids": [
+    "U07-F14"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-213",
+   "title": "Remote edge limits total request-body time so a trickling client cannot hold a connection slot",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Add a total per-request deadline for body arrival in addition to the idle-gap timeout, so a client sending one frame per interval is released; a trickle test over a real socket proves it. Residual of the half-open connection work from the earlier audit.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-008",
+   "finding_ids": [
+    "U10-F01"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-214",
+   "title": "Remote edge refuses zero or stray-space settings and backs off after accept failures",
+   "type": "Bug",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Reject zero for rate, burst and body-size settings instead of silently coercing them, trim the transport setting like its siblings, and add a back-off after accept errors so descriptor exhaustion does not spin; config and accept-failure tests.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-008",
+   "finding_ids": [
+    "U10-F05",
+    "U10-F06",
+    "U10-F04"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-215",
+   "title": "Remote edge tests cover wrong tokens, Origin and Host, rate limits, concurrency, drain and trickling bodies",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Add edge and conformance tests for a wrong token, a malformed Authorization header, DNS-rebinding Origin and Host values, concurrent sessions, rate-limit refusals, drain with an in-flight request, accept failure and a trickling body, plus configuration edge values. Related audit-era item SEC-24 in #93.",
+   "labels": [
+    "area:security",
+    "area:testing"
+   ],
+   "parent": "I-008",
+   "finding_ids": [
+    "U11-F06",
+    "U10-F09"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-216",
+   "title": "Docs about the result envelope, remote authentication messages and metrics scope match the code",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "State in the README that search and fetch use their own result shapes, correct the remote-mode messages and comments that deny a public mode, the stdio-only metrics claim and the log-format default.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "X-76",
+   "finding_ids": [
+    "U09-F12",
+    "U10-F08"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-217",
+   "title": "GitHub Actions starts jobs again so every guard, scan and drift check yields a verdict",
+   "type": "Bug",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "Restore runner execution for the repository (the account's billing or spending-limit refusal tracked in #93) so continuous integration, the scheduled security scan, drift checks and Dependabot validation run, and verify the macOS and Windows legs once runs resume. Related existing issues: #93, #68.",
+   "labels": [
+    "area:ci"
+   ],
+   "parent": "I-002",
+   "blocked_by": [
+    "X-55"
+   ],
+   "debt_ids": [
+    "U12-D01"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-218",
+   "title": "Release and tag documentation matches the workflows and carries no stale status text",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "Correct RELEASE.md so it describes which workflow takes over on a tag push, remove examples that say no release exists and the instruction to run with an environment file no code reads, and move workflow history out of prose into the changelog.",
+   "labels": [
+    "area:docs",
+    "area:release"
+   ],
+   "parent": "X-77",
+   "debt_ids": [
+    "U12-D07"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-219",
+   "title": "CI installs the Rust toolchain and fuzz tooling once per run, with caches",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "Stop installing the stable toolchain eleven times when the pinned toolchain file governs, build the fuzz tool once or fetch a prebuilt one instead of compiling it in each of six matrix jobs, and cache the audit and SBOM tools without relying on cache-on-failure tricks.",
+   "labels": [
+    "area:ci"
+   ],
+   "parent": "I-002",
+   "debt_ids": [
+    "U12-D06"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-220",
+   "title": "Evaluate replacing the awk and bash CI parsers of YAML and Markdown with typed tooling",
+   "type": "Investigation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "Measure the maintenance cost and macOS-specific failure history of the generator and awk YAML parser scripts, and recommend whether to keep, simplify or port them to a typed tool, with the guard tests that hold them today as the acceptance baseline.",
+   "labels": [
+    "area:ci"
+   ],
+   "parent": "I-002",
+   "debt_ids": [
+    "U12-D05"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-221",
+   "title": "Parser dependencies lopdf, quick-xml, scraper and weezl are current, with the stale pull requests resolved",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "Move the pre-1.0 parser crates to their current lines (lopdf is held by pdf-extract, so decide pin, patch or replace), remove the duplicate major of one parser, and add a version floor or advisory check for each. Related Dependabot pull requests #84-#91.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-002",
+   "debt_ids": [
+    "X5-D02"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-222",
+   "title": "Unused per-crate dependencies removed and file-parser crates compiled only into servers that read files",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "Delete the dependencies a member crate declares but never uses, extend the unused-dependency guard to per-crate tables, and gate calamine, zip and PDF parsing behind a feature so the interior and INS binaries stop compiling file parsers they never call.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-002",
+   "debt_ids": [
+    "X5-D01",
+    "X5-D03"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-223",
+   "title": "Offline tests cover the partial-failure, caveat and row-reading branches of list, find and row tools",
+   "type": "Validation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Add behavioural offline tests for the partial-failure and caveat branches of list_stations, find_in_on, find_tables and find_lines and for the row query, file read, PDF read and format-resolution paths; the unverified row-path finding is confirmed or dropped by writing the test.",
+   "labels": [
+    "area:ckan",
+    "area:testing"
+   ],
+   "parent": "I-068",
+   "finding_ids": [
+    "U03-F10",
+    "U02-F13"
+   ],
+   "qids": [
+    "Q092"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-224",
+   "title": "Operations runbook and endpoint reference state only the checks and request counts the code performs",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Correct the startup runbook checks that the CKAN servers do not perform (resource maps validated, local smoke query) and the endpoint reference claim that search is one request when a format filter makes two; related prior item DOC-11.",
+   "labels": [
+    "area:docs",
+    "area:ckan"
+   ],
+   "parent": "X-76",
+   "finding_ids": [
+    "U01-F08",
+    "U02-F12"
+   ],
+   "qids": [
+    "Q249"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-225",
+   "title": "Shared paging and size-budget helpers report truthfully: zero limit, true size, clamp notes",
+   "type": "Bug",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Make page() refuse or advance on a zero limit, report the real result size rather than the counting stop point in budget-exceeded errors, and deliver clamped-limit notes for results that are not envelopes; unit tests for each.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-003",
+   "finding_ids": [
+    "U09-F07",
+    "U09-F04",
+    "U09-F14"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-226",
+   "title": "Document ids and schema simplification survive unusual inputs: round-trip ids and recursive references",
+   "type": "Investigation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Establish whether any portal key or slug produces an id that fetch cannot read or a hit that silently disappears, and add a visited-set guard to the schema simplifier so a recursive reference fails a test rather than aborting the process; conclude with validation at construction and a caveat for dropped hits.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-013",
+   "finding_ids": [
+    "U09-F06",
+    "U09-F09"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-227",
+   "title": "In-crate tests cover dispatch heartbeat, deadline, panic and cancellation behaviour",
+   "type": "Validation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Add tests inside the shared crate for the dispatch arms that decide whether a model can read an answer, so a change there fails the crate's own tests and not only the conformance suite.",
+   "labels": [
+    "area:foundation",
+    "area:testing"
+   ],
+   "parent": "I-068",
+   "finding_ids": [
+    "U09-F10"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-228",
+   "title": "Conformance test hygiene: cleanup guard for the temporary server directory and complete live-gate check",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Create the phantom-binary directory in a temporary location or behind a drop guard so a panic cannot leave it in the source tree, and make the live-gating check recognise every test attribute form including arguments.",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-068",
+   "finding_ids": [
+    "U11-F04",
+    "U11-F05"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-229",
+   "title": "Documentation guard tests derive counts from code, scope figure bans and expire revisit triggers",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Replace literal tool, crate and portal counts in tests with values derived from the registry, scope the superseded-figure bans to named paths rather than file basenames, and require a revisit-trigger check date to be recent.",
+   "labels": [
+    "area:testing",
+    "area:docs"
+   ],
+   "parent": "X-76",
+   "finding_ids": [
+    "U11-F07",
+    "U11-F08",
+    "U11-F13"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-230",
+   "title": "Assess flake risk of time-based instrumentation tests and the maintenance cost of prose-policing tests",
+   "type": "Investigation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Measure failure rates of the wall-clock assertions on the slow CI legs and the subset-sum count acceptance and date rules in the prose guards; conclude with wider margins or injected clocks, and tighter or removed guards.",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-068",
+   "finding_ids": [
+    "U11-F09",
+    "U11-F12"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-231",
+   "title": "Numbers and dates parse through one shared function across tabular, climate, INS and place code",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M5",
+   "summary": "Replace the five ad hoc comma-to-point float parsers with one shared parser that rejects non-finite values, handles non-breaking-space grouping, Arabic-Indic digits and percent cells, and compares dates as dates instead of text; per-crate semantics are covered by table-driven tests.",
+   "labels": [
+    "area:foundation",
+    "area:tabular"
+   ],
+   "parent": "I-007",
+   "blocked_by": [
+    "I-028"
+   ],
+   "debt_ids": [
+    "X3-D01"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-232",
+   "title": "tn-tabular fixtures cover the layouts Tunisian workbooks actually use",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Add recorded fixtures for merged cells, multi-row headers, year-labelled columns, grouped thousands, percent cells, text-typed numbers and CP850 CSV, so each known misreading fails a named test; the fixtures are shared by the workbook, CSV and number-handling fixes.",
+   "labels": [
+    "area:tabular",
+    "area:testing"
+   ],
+   "parent": "I-005",
+   "debt_ids": [
+    "X3-D04"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-233",
+   "title": "Accepted decisions are recorded in one decision-record directory with status, date and owner",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Product Owner",
+   "milestone": "M1",
+   "summary": "Create a decision-record directory, move the scattered approved decisions (no OAuth, no SSE, no environment knobs, accepted advisory, MSRV bump) into it with status, date and owner, and state document precedence once instead of the three current ways.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "X-76",
+   "debt_ids": [
+    "U13-D04"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-234",
+   "title": "Pointer stubs, duplicate limitation logs and overstated index claims removed from reference docs",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Remove the moved-pointer stubs, merge the limitation log into the known-limitations document, correct the documentation index claim that every endpoint was probed, strip or resolve the unresolved citation markers and generic sections in the handbook, and add an index mapping the large dated evidence documents to current status.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "X-76",
+   "debt_ids": [
+    "U13-D06",
+    "U13-D08",
+    "U13-D11"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-235",
+   "title": "README and the Unreleased changelog section are split into readable, release-labelled documents",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Move reference material out of the README into linked documents, condense the Unreleased changelog section, and label versions that were never published as unreleased so headings agree with the release documentation.",
+   "labels": [
+    "area:docs",
+    "area:release"
+   ],
+   "parent": "X-76",
+   "debt_ids": [
+    "U13-D07"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-236",
+   "title": "Provenance and hit URLs and authentication modes are enforced by types, not caller convention",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Make provenance and search-hit URLs accept only a redacted-URL type so no caller can pass a raw string, make the public authenticator variant constructible only through its acknowledged constructor, and remove or seal the unused row-limit budget API.",
+   "labels": [
+    "area:security",
+    "area:foundation"
+   ],
+   "parent": "I-009",
+   "debt_ids": [
+    "U09-D07",
+    "U10-D07"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-237",
+   "title": "Sanitiser truncation respects grapheme boundaries, marks the cut and removes line and paragraph separators",
+   "type": "Bug",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Cut text at user-perceived character boundaries so an Arabic base letter keeps its combining marks, append a visible truncation marker inside the string, and strip U+2028 and U+2029; each case gets a unit test.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-009",
+   "debt_ids": [
+    "U10-D05"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-238",
+   "title": "Disk cache directory and token file are checked for ownership, permissions and size before use",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Create the disk cache directory private, refuse entries from other owners or oversized entry files, stop trusting a stored freshness timestamp, and warn or refuse when the bearer-token file is group or world readable, in line with the decided cache tamper control.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-009",
+   "blocked_by": [
+    "I-037"
+   ],
+   "debt_ids": [
+    "X1-D04"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-239",
+   "title": "A parse that outlives its caller no longer silently holds a parse slot",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Count held parse slots as a metric, surface starvation to callers with an explicit error instead of a 30-second wait, and bound how many abandoned parses can accumulate; the lasting fix depends on the parser isolation decision.",
+   "labels": [
+    "area:tabular",
+    "area:security"
+   ],
+   "parent": "I-009",
+   "blocked_by": [
+    "I-036"
+   ],
+   "debt_ids": [
+    "U09-D01"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-240",
+   "title": "Catalogue spelling snapshot has a scripted, documented refresh procedure",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Data Steward",
+   "milestone": "M5",
+   "summary": "Document and script how the dated list of portal catalogue spellings is regenerated from the live catalogue, record the date and dataset count, and stop re-folding every entry on each lookup.",
+   "labels": [
+    "area:ckan",
+    "area:docs"
+   ],
+   "parent": "I-007",
+   "debt_ids": [
+    "U09-D08"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-241",
+   "title": "Offline concurrency, soak and multi-token tests exercise the servers under parallel callers",
+   "type": "Validation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Add an offline test suite with concurrent clients, a soak run and a remote edge with several bearer tokens, reporting latency and memory trends, within whatever scope the stress-testing decision allows.",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-012",
+   "blocked_by": [
+    "I-050"
+   ],
+   "debt_ids": [
+    "U11-D04"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-242",
+   "title": "The test suite is maintainable, host-independent and decoupled from prose",
+   "type": "Epic",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Shared test helpers, focused test files, deterministic timing and property tests replace duplicated harness code and host-sensitive guards, and documentation checks stop dominating the conformance suite. Related existing epic #79 (test and engineering foundation).",
+   "labels": [
+    "area:testing"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-243",
+   "title": "Code structure follows the intended layers: shared handler, thin adapters, one portal registration",
+   "type": "Epic",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "The duplicated handler and dispatch code, portal knowledge in low-level crates, ad hoc configuration reads and heuristic dispatch policy are consolidated so a new source or tool touches one documented place. Related existing epic #82 (capability expansion).",
+   "labels": [
+    "area:foundation"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-244",
+   "title": "Shared test helpers replace copies and oversized multi-purpose test files are split by property",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Move the copied leak checks, hostile-input corpus, loopback upstream loops, argument builders and source walkers into the shared conformance library, and split the four oversized files so each test file and test name maps to one property.",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-242",
+   "debt_ids": [
+    "U11-D02",
+    "U11-D03"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-245",
+   "title": "Tests use a paused clock and no host-specific shims so results do not depend on timing or platform",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Replace real sleeps with a paused clock, isolate global tracing state, and remove shell shims and writes to the build output directory so macOS and Windows legs behave like Linux; confirm on a cross-platform run once CI executes.",
+   "labels": [
+    "area:testing",
+    "area:ci"
+   ],
+   "parent": "I-242",
+   "blocked_by": [
+    "I-217"
+   ],
+   "debt_ids": [
+    "U11-D06"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-246",
+   "title": "Documentation, workflow and release policing is separated from the core conformance tests",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Move the fourteen guards that read prose, changelog, workflows and scripts into a separate target or job so a wording change does not fail the core protocol suite, and keep a short list of the documentation claims that must stay test-enforced.",
+   "labels": [
+    "area:testing",
+    "area:docs"
+   ],
+   "parent": "I-242",
+   "debt_ids": [
+    "X4-D09"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-247",
+   "title": "Property tests cover fold, next_offset and the result window",
+   "type": "Validation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Add property-based tests for text folding (idempotence including decomposed forms), offset continuation and window arithmetic including a limit of zero, replacing the eight-string example checks; related prior-audit item CODE-31.",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-242",
+   "debt_ids": [
+    "U09-D06"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-248",
+   "title": "Server handler, dispatch, deep search and fetch arguments and error mapping are implemented once",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Move the identical handler, tool-router, deep search and fetch argument types and failure mapping copied across the four server families into one shared implementation, and move rmcp tool wiring out of the client and crawl crates into protocol adapter crates so layers match the repository contract.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-243",
+   "debt_ids": [
+    "X4-D02",
+    "X4-D04"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-249",
+   "title": "Per-portal hosts, rates and retries come from one registration; parked portals get a stated lifecycle",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Replace portal hostnames and measured limits hard-coded in the shared HTTP crate with per-portal registration, and decide per parked portal whether its allowlist hosts, retry budgets, probes and tests are kept, archived or removed, with the revisit-trigger guard kept.",
+   "labels": [
+    "area:foundation",
+    "area:ckan"
+   ],
+   "parent": "I-243",
+   "blocked_by": [
+    "I-014"
+   ],
+   "debt_ids": [
+    "X4-D03",
+    "X4-D10"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-250",
+   "title": "All TN_* settings are read through one validated configuration registry and an invalid log filter is reported",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Read the twenty-one environment variables from one registry with typed parsing, documented defaults and a startup report, and make an invalid RUST_LOG value produce a warning instead of silently falling back to info.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-243",
+   "debt_ids": [
+    "X4-D08",
+    "U10-D02"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-251",
+   "title": "Dispatch policy and portable-schema rewriting are typed and split into focused modules",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Replace the heuristics that infer clamped arguments, rmcp error messages and envelope shape with explicit typed declarations, split the 1,180-line instrumentation file by concern, guard the JSON Schema rewriting against recursive references and schemars output changes, and remove the unused public failure helper.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-243",
+   "debt_ids": [
+    "U09-D02",
+    "U09-D03",
+    "U09-D04",
+    "U09-D05"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "X-55",
+   "reuse": 55,
+   "title": "First release: the publish and image jobs have never executed (prerequisites: tag route, visibility for attestations, green CI and security scan)",
+   "type": "Engineering",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "reuse_note": "Same root cause and scope: the publish and image jobs and the Windows leg have never executed. The audit confirms no release or tag exists and adds the oversized changelog release body as a further rehearsal risk.",
+   "parent": "X-77",
+   "debt_ids": [
+    "U12-D02"
+   ],
+   "labels": [],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
   },
   {
    "key": "X-76",

@@ -139,9 +139,9 @@ def validate_detail(d, key, epic=False):
             if a:
                 n = sum(1 for _ in open(fp, encoding='utf-8', errors='replace'))
                 if int(b or a) > n: errs.append(f'evidence cites {path}:{a}{"-" + b if b else ""} but the file has {n} lines')
-    blob = json.dumps(d, ensure_ascii=False)
+    blob = json.dumps({k: v for k, v in d.items() if k != 'key'}, ensure_ascii=False)
     if SECRET.search(blob): errs.append('looks like it contains a credential; remove it')
     if re.search(r'\]\(', blob): errs.append('contains a hand-written link; write plain issue numbers (#57), question ids (Q012) and backticked paths, the script adds links')
-    if re.search(r'tests/audit-work|/tmp/claude|scratchpad', blob): errs.append('refers to the audit working files; cite the repository or the published documents instead')
-    if re.search(r'\[\[(?:G-Q|I-\d|ISSUES-FOR)|\bGG-\d{3}\b|\bG-Q\d{3}-\d+\b|research note R[1-4]', blob): errs.append('contains an internal working label (a gap id, a group id, a planned-issue key or a research-note name); say it in plain words')
+    if re.search(r'tests/audit-work|/tmp/claude|scratchpad|(?<![\w/.-])(?:audit/)?scratch/[A-Za-z0-9_.-]+', blob): errs.append('refers to the audit working files; cite the repository or the published documents instead')
+    if re.search(r'\[\[(?:G-Q|I-\d|ISSUES-FOR)|\bGG-\d{3}\b|\bG-Q\d{3}-\d+\b|(?<![\w-])I-\d{3}(?![\w-])|(?<![\w-])X-\d{2,3}(?![\w-])|research note R[1-4]', blob): errs.append('contains an internal working label (a gap id, a group id, a planned-issue key or a research-note name); say it in plain words')
     return errs
