@@ -292,6 +292,76 @@ impl Provenance {
     }
 }
 
+/// How old a cached value is when it is served, and whether that is past its freshness
+/// window.
+///
+/// The one fact [`ResultEnvelope::from_cache`] needs from a cache: the age dates the
+/// answer, the flag decides about [`Caveat::Stale`]. An answer made of several cached
+/// parts is as old as its oldest part and stale if any part is ([`older`](Self::older)).
+///
+/// A clock that moved backwards makes an entry look newer than it is, so the cache reports
+/// age zero for it and the answer is dated at the call; a persisted entry reloaded after
+/// a restart keeps the time it was written and is dated from that.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CacheAge {
+    age: std::time::Duration,
+    stale: bool,
+}
+
+impl CacheAge {
+    /// A value fetched for this call.
+    pub const NOW: Self = Self {
+        age: std::time::Duration::ZERO,
+        stale: false,
+    };
+
+    /// A value served from inside its freshness window, fetched `age` ago.
+    #[must_use]
+    pub const fn fresh(age: std::time::Duration) -> Self {
+        Self { age, stale: false }
+    }
+
+    /// A value past its window, served because a refresh failed, fetched `age` ago.
+    #[must_use]
+    pub const fn stale(age: std::time::Duration) -> Self {
+        Self { age, stale: true }
+    }
+
+    /// From the two facts a `tn_cache::Freshness` gives.
+    #[must_use]
+    pub const fn new(age: std::time::Duration, stale: bool) -> Self {
+        Self { age, stale }
+    }
+
+    /// How long ago the value was fetched.
+    #[must_use]
+    pub const fn age(self) -> std::time::Duration {
+        self.age
+    }
+
+    /// Whether it is past its freshness window.
+    #[must_use]
+    pub const fn is_stale(self) -> bool {
+        self.stale
+    }
+
+    /// The unix time it was fetched, given the time of this call. Saturating, so a clock
+    /// that moved backwards cannot date a fetch in the future.
+    #[must_use]
+    pub const fn fetched_at(self, now_unix: u64) -> u64 {
+        now_unix.saturating_sub(self.age.as_secs())
+    }
+
+    /// The age of an answer built from both: the older age, stale if either is.
+    #[must_use]
+    pub fn older(self, other: Self) -> Self {
+        Self {
+            age: self.age.max(other.age),
+            stale: self.stale || other.stale,
+        }
+    }
+}
+
 /// A tool result, its provenance and its caveats.
 ///
 /// Returned as `rmcp::handler::server::wrapper::Json<ResultEnvelope<T>>`, which
@@ -380,10 +450,14 @@ impl<T> ResultEnvelope<T> {
     /// names a moment nothing happened is an assertion, and a caller checking freshness
     /// by reading `retrieved_at` — which is what it is for — is told the data is current.
     ///
-    /// `stale_age` comes from `tn_cache::Freshness::stale_age`. `None` means fetched now,
-    /// and this is then exactly [`for_portal`](Self::for_portal).
+    /// `age` comes from `tn_cache::Freshness`: how long ago the value was fetched, and
+    /// whether it is past its freshness window ([`CacheAge`]). The retrieval time is
+    /// always `unix_seconds` minus that age, so a value served from inside its window is
+    /// dated when it was fetched, not when it was read (#159); a value fetched for this
+    /// call has age zero, and this is then exactly [`for_portal`](Self::for_portal). Only
+    /// a stale one also carries [`Caveat::Stale`].
     ///
-    /// Takes a `Duration` rather than a `Freshness` because `tn-mcp-common` does not
+    /// Takes a [`CacheAge`] rather than a `Freshness` because `tn-mcp-common` does not
     /// depend on `tn-cache` and should not start: the envelope is the MCP vocabulary and
     /// the cache is one of several things that can produce a value for it.
     pub fn from_cache(
@@ -391,18 +465,16 @@ impl<T> ResultEnvelope<T> {
         portal: impl Into<String>,
         url: impl Into<String>,
         unix_seconds: u64,
-        stale_age: Option<std::time::Duration>,
+        age: CacheAge,
     ) -> Self {
-        let Some(age) = stale_age else {
-            return Self::for_portal(data, portal, url, unix_seconds);
-        };
-        // Saturating: a clock that moved backwards must not underflow into a
-        // retrieval date in the far future, which is a worse lie than the one
-        // being fixed.
-        let fetched_at = unix_seconds.saturating_sub(age.as_secs());
-        Self::for_portal(data, portal, url, fetched_at).with_caveat(Caveat::Stale {
-            age_seconds: age.as_secs(),
-        })
+        let envelope = Self::for_portal(data, portal, url, age.fetched_at(unix_seconds));
+        if age.is_stale() {
+            envelope.with_caveat(Caveat::Stale {
+                age_seconds: age.age().as_secs(),
+            })
+        } else {
+            envelope
+        }
     }
 
     /// An answer about this server rather than from a portal.
@@ -646,8 +718,13 @@ mod tests {
         const NOW: u64 = 1_700_000_000;
         let age = std::time::Duration::from_secs(3_600);
 
-        let stale =
-            ResultEnvelope::from_cache((), "agridata", "https://example.tn/", NOW, Some(age));
+        let stale = ResultEnvelope::from_cache(
+            (),
+            "agridata",
+            "https://example.tn/",
+            NOW,
+            CacheAge::stale(age),
+        );
         assert_eq!(
             stale.source.retrieved_at,
             rfc3339_utc(NOW - 3_600),
@@ -664,7 +741,8 @@ mod tests {
 
         // And a fresh value is exactly what it always was — this must not become a second
         // way of building an ordinary envelope that drifts from the first.
-        let fresh = ResultEnvelope::from_cache((), "agridata", "https://example.tn/", NOW, None);
+        let fresh =
+            ResultEnvelope::from_cache((), "agridata", "https://example.tn/", NOW, CacheAge::NOW);
         let direct = ResultEnvelope::for_portal((), "agridata", "https://example.tn/", NOW);
         assert_eq!(fresh.source.retrieved_at, direct.source.retrieved_at);
         assert!(fresh.caveats.is_empty());
@@ -678,7 +756,7 @@ mod tests {
             "agridata",
             "https://example.tn/",
             10,
-            Some(std::time::Duration::from_secs(9_999)),
+            CacheAge::stale(std::time::Duration::from_secs(9_999)),
         );
         assert_eq!(envelope.source.retrieved_at, rfc3339_utc(0));
     }

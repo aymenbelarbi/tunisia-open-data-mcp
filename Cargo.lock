@@ -2597,6 +2597,7 @@ dependencies = [
  "tn-mcp-common",
  "tn-mcp-remote",
  "tn-observability",
+ "tn-tabular",
  "tokio",
  "tracing",
  "tracing-subscriber",

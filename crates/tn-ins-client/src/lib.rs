@@ -93,6 +93,8 @@ pub use observations::{
     IndicatorAttribution, Observation, Outcome, Period, Point, Selection, Series, parse_borders,
     parse_series,
 };
+/// `fetch`'s argument, named apart from the other servers' own.
+pub use server::DeepFetchArgs as InsFetchArgs;
 pub use server::{
     CubeDetail, CubeList, CubeSummary, IndicatorMatch, IndicatorSearch, InsMcpServer,
     ObservationArgs, ObservationResult, StratifyingDimension,

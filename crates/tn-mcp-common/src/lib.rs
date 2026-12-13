@@ -76,7 +76,9 @@ mod window;
 
 pub use blocking::{off_the_workers, off_the_workers_keeping};
 pub use discovery::{DocumentMetadata, FetchedDocument, SearchHit, SearchHits};
-pub use envelope::{Caveat, Provenance, ResultEnvelope, page, truncate, unsteady_listing};
+pub use envelope::{
+    CacheAge, Caveat, Provenance, ResultEnvelope, page, truncate, unsteady_listing,
+};
 pub use error::{
     ERROR_META_KEY, ToolErrorKind, ToolFailure, cache_key, describe_with_causes, failure_payload,
 };

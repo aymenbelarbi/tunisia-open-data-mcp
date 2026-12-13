@@ -142,27 +142,23 @@ impl DocumentMetadata {
     /// *"When it was fetched"*, and the code that builds it has only *now* to hand. A
     /// stale hit therefore stated a fetch time at which nothing was fetched.
     ///
-    /// `stale_age` is `None` for a value fetched now, which makes this exactly
-    /// [`new`](Self::new).
+    /// `age` is [`CacheAge::NOW`](crate::CacheAge::NOW) for a value fetched now, which
+    /// makes this exactly [`new`](Self::new). A value served from inside its window is
+    /// dated when it was fetched; a stale one also carries a stale caveat.
     #[must_use]
     pub fn from_cache(
         portal: &str,
         unix_seconds: u64,
         caveats: &[crate::Caveat],
-        stale_age: Option<std::time::Duration>,
+        age: crate::CacheAge,
     ) -> Self {
-        let Some(age) = stale_age else {
-            return Self::new(portal, unix_seconds, caveats);
-        };
         let mut with_stale = caveats.to_vec();
-        with_stale.push(crate::Caveat::Stale {
-            age_seconds: age.as_secs(),
-        });
-        Self::new(
-            portal,
-            unix_seconds.saturating_sub(age.as_secs()),
-            &with_stale,
-        )
+        if age.is_stale() {
+            with_stale.push(crate::Caveat::Stale {
+                age_seconds: age.age().as_secs(),
+            });
+        }
+        Self::new(portal, age.fetched_at(unix_seconds), &with_stale)
     }
 }
 

@@ -675,7 +675,7 @@ dropped:
 | `data` | The actual result |
 | `source.portal` | Which portal it came from |
 | `source.url` | Where the answer came from, credentials stripped: the file that was read, or the API call that returned the record, with the parameter naming it kept (`…/package_show?id=…`, `…/datastore_search?resource_id=…`). A listing cites the call that listed. Two kinds of answer cite the portal itself: a tool that merges several resources or searches a whole subject (`list_climate_stations`, `find_taxi_lines`, `find_crop_production_data`, `find_water_resource_data`, `find_agricultural_cooperatives`, `find_cultural_sites`, `find_cultural_events`, `find_transport_stops`), and INS, which publishes no page per cube. |
-| `source.retrieved_at` | When, as RFC 3339 in UTC |
+| `source.retrieved_at` | When the data was fetched from the portal, as RFC 3339 in UTC. An answer read from a cache, inside its freshness window or after a failed refresh, carries the time the cached value was fetched, not the time of the call. The INS observation tools fetch their series for every call, so only a stale catalogue or dimension read moves their time back. |
 | `caveats` | Zero or more machine-readable warnings, each tagged with a `caveat` field. Absent when empty. |
 | `page_url` | On a dataset or a resource in `data`: its page on the portal, for a person to open and for a citation. |
 | `portal` | On a dataset or a resource in `data`: the portal holding it. Pass it back with the dataset's UUID: a slug can name a different dataset on another portal. |

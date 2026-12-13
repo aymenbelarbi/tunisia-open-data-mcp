@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Fixed — a cached answer reports when its value was fetched, not when it was read (#159)
+
+- **The defect.** A value served from inside its freshness window (24 hours for the INS
+  catalogue and parsed files, 12 hours for the crawl indexes) carried no age. The envelope
+  stamped it with the time of the call and no caveat, so a day-old cube list, interior
+  catalogue, environment inventory or CKAN spreadsheet read was reported as retrieved now,
+  and a correction published inside the window could not be told apart from the old value.
+  Only a value past the window, served after a failed refresh, was dated correctly.
+- **The change.** `Freshness::Fresh` now holds the age, and `source.retrieved_at` on the
+  interior, environment, INS and CKAN file read paths is the time the cached value was
+  fetched. `fetch` documents on the INS, interior and environment servers inherit it
+  (the environment and INS `fetch` read the clock again before). No new field and no new
+  caveat: the stale caveat stays for values past the window, and an answer from inside the
+  window is simply dated truthfully.
+- **Edge cases.** A clock that moved backwards dates the answer at the call. An entry
+  reloaded from the persistent INS cache keeps the time it was written. The INS observation
+  tools fetch their series on every call, so only a stale catalogue or dimension read moves
+  their time back.
+- **The guard.** `tests/conformance/tests/cache_freshness.rs` now ages a cache entry with a
+  controlled clock on all four read paths and checks the reported time; it fails when a call
+  site drops the age. The source-text ledger stays as the cheap half.
+
 ### Fixed — the workbook reader no longer hides merged labels, hidden sheets, unopenable sheets or year headers (#194)
 
 - **Merged label cells are flagged.** A label merged over three rows came back on one row

@@ -72,6 +72,8 @@ tracing-subscriber.workspace = true
 # `sanitisation_behaviour_others.rs` rebuilds the recorded workbook with poisoned strings.
 # Already in the tree through `tn-tabular`; no new crate enters `Cargo.lock`.
 zip.workspace = true
+# `cache_freshness.rs` seeds the CKAN server's parsed-file cache with a table of its own.
+tn-tabular.workspace = true
 
 [lints]
 workspace = true
