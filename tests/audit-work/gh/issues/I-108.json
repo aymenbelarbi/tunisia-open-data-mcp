@@ -1,0 +1,32 @@
+{
+ "key": "I-108",
+ "outcome": "A dated, read-only survey, run from a network that can reach the Tunisian hosts, that records for every source and file-serving host which validators (ETag, Last-Modified, Content-Length), range requests, modified-since parameters and DCAT paging behaviour it supports, and what update cadence was observed. Each entry is marked verified or not reachable and carries the probe command. The result is the evidence the decision on retrieval mode and refresh windows needs.",
+ "priority_rationale": "P2: nothing is broken today, but two later decisions (retrieval mode per source, and whether conditional refresh is worth building) cannot be made on evidence until the survey exists. The only recorded observation suggests validators may be meaningless on at least one host, so building revalidation first would be a guess.",
+ "current_state": "No conditional-request code exists. A search of the Rust sources and Cargo manifests for `If-None-Match`, `ETag` and `If-Modified-Since` finds nothing (Q024, Q207). Cache refresh therefore re-downloads whole files after the 24 h window.\n\nThe only recorded measurement of validator behaviour is an ignored live test: on 2026-08-17 all seven Environment ministry workbooks reported one identical `Last-Modified`, which the test comments read as a deploy stamp rather than a per-file revision date. That test was not run in this audit.\n\nCKAN search and DataStore calls push filters, paging, sort and field selection to the portal. A bulk `/dcat.json` method (`dcat_page`, 100 datasets per page) exists in the client and is gated on detected capability, but no tool calls it. The CKAN `modified_since`-style filter is not exposed.\n\nSource cadence is recorded almost nowhere: the agridata profile notes that climate stations update hourly, and no cadence field exists in code. Refresh windows are fixed by cache kind, not by source.\n\nInference: whether the other portals send usable validators or accept range requests is unknown. The audit container could not reach the `.tn` hosts, so none of this was probed; the need to probe from inside Tunisia is already noted in #68.",
+ "evidence": [
+  "`crates/tn-html-crawl/tests/environnement_live.rs:44-64` — ignored live test documenting that all seven workbooks shared one `Last-Modified` on 2026-08-17 and that it is a deploy stamp; the only recorded validator observation.",
+  "`crates/tn-ckan-client/src/client.rs:497-520` — `dcat_page` bulk export, capability gated, 100 per page, `/dcat.json` used because `/catalog.json` returns HTTP 500.",
+  "`crates/tn-http/src/client.rs:29-32` — per-response ceiling of 32 MiB, the size a needless re-download can reach.",
+  "`docs/07-reference/REVERIFY-2026-12-11.md` — latest re-verification; records that transport and INS did not answer from the audit network and that the national catalogue sits behind a web firewall.",
+  "Command run during the audit: a case-insensitive search of `crates` and `servers` Rust sources and manifests for `if-none-match|etag|if-modified-since|conditional request` returned 0 lines.",
+  "Command run during the audit: a search for `dcat_page` outside the client crate and tests returned 0 lines (no consumer)."
+ ],
+ "gap_and_impact": "Cadence and validator support are unmeasured for every source except one. Without them the project cannot say whether a 24 h refresh is too long, too short or wasteful, nor whether conditional revalidation would save anything. The decision on each source's retrieval mode (including use of the DCAT bulk export) is blocked on this evidence. Impact is on efficiency and freshness accuracy for operators and users, not on correctness today.",
+ "tasks": [
+  "Agree the probe list with the Technical Lead: each CKAN portal, the INS portal, the Interior listing and file host, and the Environment file host, with the largest representative resource per file host.",
+  "Write the probe procedure using read-only requests only (GET and HEAD, with a small `Range` request) through the project's normal HTTP client, with TLS verification on and the documented per-host rate limits; no new live test is enabled by default.",
+  "Run the probes from a network that can reach the `.tn` hosts and record per host: `ETag`, `Last-Modified`, `Content-Length`, `Accept-Ranges` and the response to a conditional request.",
+  "For CKAN portals record whether a `metadata_modified` filter works through `fq` and how `/dcat.json` paging behaves (page size, last page, failure mode).",
+  "Sample update cadence per source by repeating a cheap probe over a period the owner chooses, and record the observed cadence or mark it unmeasured.",
+  "Record the result as a dated section in the reference documents, one row per source and host, each marked verified or not reachable, with the exact probe commands; for hosts that stay unreachable say so explicitly.",
+  "Add a short summary of what the evidence implies for the retrieval-mode decision and for conditional refresh, without making either decision."
+ ],
+ "acceptance": [
+  "A dated section in `docs/07-reference/` lists every source and file-serving host with validator headers, range support, modified-since parameters, DCAT paging behaviour and observed cadence.",
+  "Each row is marked verified or not reachable and includes the command that produced it.",
+  "The Environment host row states whether the seven workbooks still share one `Last-Modified`.",
+  "The probe procedure issues no write requests and does not disable TLS verification, and is not run by default test commands."
+ ],
+ "dependencies_note": "Needs a network that can reach the `.tn` hosts (see #68). The decision issue on the retrieval mode of every source consumes this result.",
+ "risks_tradeoffs": "Probing government portals adds load; keep it to a handful of read-only requests and respect the per-host rate profiles. A single probe day may misrepresent cadence, so the record should state its sampling window. Assumption: the portals' behaviour from Tunisia matches what any client sees; a web firewall may treat probes differently. Not doing the survey keeps the project choosing refresh policy without evidence."
+}
