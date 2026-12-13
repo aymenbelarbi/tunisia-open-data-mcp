@@ -1,6 +1,5 @@
 # 9. Evolution, versioning, and extensibility
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Audit of 2026-12-11 at commit `ce34489`. This document is the single authoritative home of questions Q096 to Q102: 7 questions. Facts, inferences, recommendations and decisions are kept apart: every recommendation here is a proposal until an accountable owner approves it. Index: [README](README.md).
@@ -52,20 +51,20 @@ Material weaknesses:
 
 Everything here is a proposal until the named owner approves it.
 
-1. Complete the compatibility table. Add rows for the id grammar (adding a portal or kind is minor; changing segment shape is major) and for query semantics (a changed meaning of an existing argument is major even when the schema is unchanged), and state that the envelope is covered by the output-field row. Keep package-level semantic versioning as the single version number rather than adding a per-tool version field; a `contractVersion` field would be cheaper to check but duplicates it. Addresses (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas). The first release number ([#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) item 8) is a prerequisite baseline.
-2. Mechanise the deprecation and release check. A fixed deprecation text convention asserted by a conformance test, and a release-time check that any golden difference against the previous tag has a matching changelog entry. The alternative, relying on the manual procedure, is cheaper but depends on discipline. Addresses (issue pending: Deprecation convention written; CI fails when contract changes since the last release lack a migration note).
-3. Widen the contract goldens: schema goldens for all binaries, a previous-tag comparison, and a few recorded request and answer pairs per tool family as behavioural goldens. Trade-off: more goldens raise review cost on each accepted change. Addresses (issue pending: Golden contract record pins tool objects, schemas and server instructions of all eight binaries).
-4. Record, per tool, which output fields are interface-owned and which are source-owned, keeping the no-normalisation default. A thin mapping layer for pinned tools is an alternative but invents field names, which conflicts with the repository's rule against inventing schema fields. Addresses (issue pending: Each tool's documentation separates interface-owned output fields from pass-through source fields).
-5. Keep "new source means reviewed code change", and make it cheaper: a written guide, one declaration from which the portal token list and pin table are derived, and a small source-adapter contract for non-CKAN sources. Runtime-loaded portal configuration is the rejected alternative because hostnames are a security control. Addresses (issue pending: Adding a portal, tool or source follows one documented path, with portal lists derived from one place).
-6. Put the extension model to the owner as a decision. The answers to [Q101](#q101) and [Q102](#q102) propose composition at the MCP layer (third parties publish their own server following the envelope, caveat and id conventions) in preference to in-process plugins, which would share an address space with the sanitisers. A published external conformance profile would become a new compatibility surface to maintain. Addresses (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) and (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model); admission criteria for sources, languages and geography are in (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model).
+1. Complete the compatibility table. Add rows for the id grammar (adding a portal or kind is minor; changing segment shape is major) and for query semantics (a changed meaning of an existing argument is major even when the schema is unchanged), and state that the envelope is covered by the output-field row. Keep package-level semantic versioning as the single version number rather than adding a per-tool version field; a `contractVersion` field would be cheaper to check but duplicates it. Addresses [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139). The first release number ([#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) item 8) is a prerequisite baseline.
+2. Mechanise the deprecation and release check. A fixed deprecation text convention asserted by a conformance test, and a release-time check that any golden difference against the previous tag has a matching changelog entry. The alternative, relying on the manual procedure, is cheaper but depends on discipline. Addresses [#202](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/202).
+3. Widen the contract goldens: schema goldens for all binaries, a previous-tag comparison, and a few recorded request and answer pairs per tool family as behavioural goldens. Trade-off: more goldens raise review cost on each accepted change. Addresses [#201](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/201).
+4. Record, per tool, which output fields are interface-owned and which are source-owned, keeping the no-normalisation default. A thin mapping layer for pinned tools is an alternative but invents field names, which conflicts with the repository's rule against inventing schema fields. Addresses [#203](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/203).
+5. Keep "new source means reviewed code change", and make it cheaper: a written guide, one declaration from which the portal token list and pin table are derived, and a small source-adapter contract for non-CKAN sources. Runtime-loaded portal configuration is the rejected alternative because hostnames are a security control. Addresses [#193](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/193).
+6. Put the extension model to the owner as a decision. The answers to [Q101](#q101) and [Q102](#q102) propose composition at the MCP layer (third parties publish their own server following the envelope, caveat and id conventions) in preference to in-process plugins, which would share an address space with the sanitisers. A published external conformance profile would become a new compatibility surface to maintain. Addresses [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) and [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109); admission criteria for sources, languages and geography are in [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109).
 
 ## Decisions required and their owners
 
 | Decision needed | Owner role | Questions | Tracked by |
 |---|---|---|---|
-| Source-addition and capability-expansion policy: admission criteria for new institutions, and where languages, geography layers and analytics live | Product Owner | [Q100](#q100) | (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) |
-| Extension model: third-party connectors, customer logic and derived indicators supported or refused, and the trust boundary if supported | Product Owner | [Q101](#q101) | (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) |
-| Extension governance and isolation: in-process versus out-of-process, who approves a connector, who owns data contracts (depends on the previous row) | Technical Lead (Security Owner review for any in-process option) | [Q102](#q102) | (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) |
+| Source-addition and capability-expansion policy: admission criteria for new institutions, and where languages, geography layers and analytics live | Product Owner | [Q100](#q100) | [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) |
+| Extension model: third-party connectors, customer logic and derived indicators supported or refused, and the trust boundary if supported | Product Owner | [Q101](#q101) | [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) |
+| Extension governance and isolation: in-process versus out-of-process, who approves a connector, who owns data contracts (depends on the previous row) | Technical Lead (Security Owner review for any in-process option) | [Q102](#q102) | [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) |
 
 Related open owner questions already exist in [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) (items 18, 26, 28) and [#82](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/82).
 
@@ -176,7 +175,7 @@ PROPOSAL: extend the compatibility table with rows for the id grammar (adding a 
 
 **GitHub work.**
 
-- (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139) Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -223,7 +222,7 @@ PROPOSAL: before first release, add a release-time check (script or test) that, 
 
 **GitHub work.**
 
-- (issue pending: Deprecation convention written; CI fails when contract changes since the last release lack a migration note) — Engineering P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#202](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/202) Deprecation convention written; CI fails when contract changes since the last release lack a migration note — Engineering P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -269,7 +268,7 @@ PROPOSAL: record, per tool, whether output fields are interface-owned (stable, v
 
 **GitHub work.**
 
-- (issue pending: Each tool's documentation separates interface-owned output fields from pass-through source fields) — Documentation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#203](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/203) Each tool's documentation separates interface-owned output fields from pass-through source fields — Documentation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -316,10 +315,10 @@ PROPOSAL: (1) extend schema goldens to the four single-portal binaries; (2) afte
 
 **GitHub work.**
 
-- (issue pending: Golden contract record pins tool objects, schemas and server instructions of all eight binaries) — Engineering P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: GitHub Actions starts jobs again so every guard, scan and drift check yields a verdict) — Validation P1 — milestone Verified build, supply chain and first release (milestone pending)
-- (issue pending: CI installs the Rust toolchain and fuzz tooling once per run, with caches) — Engineering P3 — milestone Verified build, supply chain and first release (milestone pending)
-- (issue pending: Evaluate replacing the awk and bash CI parsers of YAML and Markdown with typed tooling) — Investigation P3 — milestone Verified build, supply chain and first release (milestone pending)
+- [#201](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/201) Golden contract record pins tool objects, schemas and server instructions of all eight binaries — Engineering P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#301](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/301) GitHub Actions starts jobs again so every guard, scan and drift check yields a verdict — Validation P1 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
+- [#302](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/302) CI installs the Rust toolchain and fuzz tooling once per run, with caches — Engineering P3 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
+- [#303](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/303) Evaluate replacing the awk and bash CI parsers of YAML and Markdown with typed tooling — Investigation P3 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
 
 ---
 
@@ -372,9 +371,9 @@ PROPOSAL: keep 'new source = reviewed code change' (consistent with the allowlis
 
 **GitHub work.**
 
-- (issue pending: Adding a portal, tool or source follows one documented path, with portal lists derived from one place) — Engineering P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: Per-portal hosts, rates and retries come from one registration; parked portals get a stated lifecycle) — Engineering P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#193](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/193) Adding a portal, tool or source follows one documented path, with portal lists derived from one place — Engineering P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#331](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/331) Per-portal hosts, rates and retries come from one registration; parked portals get a stated lifecycle — Engineering P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -422,7 +421,7 @@ PROPOSAL: decide, and record, that the supported extension model is composition 
 
 **GitHub work.**
 
-- (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -468,7 +467,7 @@ PROPOSAL: conditional on Q101 choosing MCP-level composition: define an external
 
 **GitHub work.**
 
-- (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -476,13 +475,13 @@ PROPOSAL: conditional on Q101 choosing MCP-level composition: define an external
 
 | Issue | Type | Priority | Milestone | Questions in this category |
 |---|---|---|---|---|
-| (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q096](#q096) |
-| (issue pending: Deprecation convention written; CI fails when contract changes since the last release lack a migration note) | Engineering | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q097](#q097) |
-| (issue pending: Each tool's documentation separates interface-owned output fields from pass-through source fields) | Documentation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q098](#q098) |
-| (issue pending: Golden contract record pins tool objects, schemas and server instructions of all eight binaries) | Engineering | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q099](#q099) |
-| (issue pending: GitHub Actions starts jobs again so every guard, scan and drift check yields a verdict) | Validation | P1 | Verified build, supply chain and first release (milestone pending) | [Q099](#q099) |
-| (issue pending: CI installs the Rust toolchain and fuzz tooling once per run, with caches) | Engineering | P3 | Verified build, supply chain and first release (milestone pending) | [Q099](#q099) |
-| (issue pending: Evaluate replacing the awk and bash CI parsers of YAML and Markdown with typed tooling) | Investigation | P3 | Verified build, supply chain and first release (milestone pending) | [Q099](#q099) |
-| (issue pending: Adding a portal, tool or source follows one documented path, with portal lists derived from one place) | Engineering | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q100](#q100) |
-| (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q100](#q100), [Q101](#q101), [Q102](#q102) |
-| (issue pending: Per-portal hosts, rates and retries come from one registration; parked portals get a stated lifecycle) | Engineering | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q100](#q100) |
+| [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139) Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q096](#q096) |
+| [#202](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/202) Deprecation convention written; CI fails when contract changes since the last release lack a migration note | Engineering | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q097](#q097) |
+| [#203](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/203) Each tool's documentation separates interface-owned output fields from pass-through source fields | Documentation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q098](#q098) |
+| [#201](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/201) Golden contract record pins tool objects, schemas and server instructions of all eight binaries | Engineering | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q099](#q099) |
+| [#301](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/301) GitHub Actions starts jobs again so every guard, scan and drift check yields a verdict | Validation | P1 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q099](#q099) |
+| [#302](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/302) CI installs the Rust toolchain and fuzz tooling once per run, with caches | Engineering | P3 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q099](#q099) |
+| [#303](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/303) Evaluate replacing the awk and bash CI parsers of YAML and Markdown with typed tooling | Investigation | P3 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q099](#q099) |
+| [#193](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/193) Adding a portal, tool or source follows one documented path, with portal lists derived from one place | Engineering | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q100](#q100) |
+| [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q100](#q100), [Q101](#q101), [Q102](#q102) |
+| [#331](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/331) Per-portal hosts, rates and retries come from one registration; parked portals get a stated lifecycle | Engineering | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q100](#q100) |

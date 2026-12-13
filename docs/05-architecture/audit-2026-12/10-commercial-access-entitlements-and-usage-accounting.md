@@ -1,6 +1,5 @@
 # 10. Commercial access, entitlements, and usage accounting
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Audit of 2026-12-11 at commit `ce34489`. This document is the single authoritative home of questions Q103 to Q111: 9 questions. Facts, inferences, recommendations and decisions are kept apart: every recommendation here is a proposal until an accountable owner approves it. Index: [README](README.md).
@@ -48,15 +47,15 @@ Findings:
 - Lifecycle events (trial, suspension, cancellation) have no object to act on, and credential changes need a restart ([Q106](#q106), [TD-072](tech-debt-register.md#td-072)).
 - Usage figures cannot be produced. Candidate units differ in stability: counting internal retries or cache hits would make equal requests cost different amounts (inference, [Q109](#q109)). Metrics are lost on restart, and stdio mode cannot be metered server-side at all ([Q110](#q110)). A metrics export path for long-running remote mode is also missing ([TD-083](tech-debt-register.md#td-083)).
 - One caller can consume every caller's allowance, because the inbound limiter is one global bucket, including in public mode ([CR-042](code-review.md#cr-042), [Q111](#q111)).
-- Contradiction: `docs/01-program/TESTING-STRATEGY.md:19-21` lists per-client rate and burst caps in remote mode as enforced, but the code has only the global limiter ([Q111](#q111), (issue pending: TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps)).
+- Contradiction: `docs/01-program/TESTING-STRATEGY.md:19-21` lists per-client rate and burst caps in remote mode as enforced, but the code has only the global limiter ([Q111](#q111), [#186](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/186)).
 - Any charge for access to public portal data needs qualified legal review. The licence evidence is in the legal research for the data-rights category, not here ([Q104](#q104)).
 
 ## Target direction (proposed)
 
 All of this is proposed. Nothing is approved.
 
-1. **Decide first, design second (proposed).** The Commercial Owner records whether any commercial access model is intended, in an ADR or in [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68). The options are: no commercial model, so this category closes as not applicable; anonymous shared-token access only; or an identified-caller model. The trade-off is that deciding early costs little, while designing identity or metering without a decision risks building the wrong target. This is tracked by (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering), the same gap that the records for [Q104](#q104) to [Q111](#q111) raise ((issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering), (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering), (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering), (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering), (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering), (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering), (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering), (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering)).
-2. **Fix the false documentation now (proposed).** Correct `docs/01-program/TESTING-STRATEGY.md` so it describes the limiter as global and points to `docs/01-program/TRANSPORTS.md`. This needs no commercial decision ((issue pending: TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps)).
+1. **Decide first, design second (proposed).** The Commercial Owner records whether any commercial access model is intended, in an ADR or in [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68). The options are: no commercial model, so this category closes as not applicable; anonymous shared-token access only; or an identified-caller model. The trade-off is that deciding early costs little, while designing identity or metering without a decision risks building the wrong target. This is tracked by [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), the same gap that the records for [Q104](#q104) to [Q111](#q111) raise ([#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114)).
+2. **Fix the false documentation now (proposed).** Correct `docs/01-program/TESTING-STRATEGY.md` so it describes the limiter as global and points to `docs/01-program/TRANSPORTS.md`. This needs no commercial decision ([#186](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/186)).
 3. **If a model is chosen, keep the shape simple (proposed).** Evaluate entitlements as data at the edge or at the dispatch layer, never inside individual tools ([Q105](#q105)). Measure usage at the customer-visible call, treating retries and cache status as attributes rather than units ([Q109](#q109)). Record append-only events with unique call identifiers, stored outside the process ([Q110](#q110)). Derive identity at the edge and operation at dispatch, collecting no more personal data than needed ([Q108](#q108)). Sequence this with the identity work in [#57](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/57). These are options for the owner, tied to the same decision gap above.
 4. **Alternative considered.** Leave per-client limits and any metering to a layer in front of the server, as the documents already say. This keeps the server stateless and simple but gives it no attribution of its own. It is the default if the owner decides there is no commercial model.
 
@@ -64,13 +63,13 @@ All of this is proposed. Nothing is approved.
 
 | Decision needed | Owner role | Questions | Tracked by (gap tokens) |
 |---|---|---|---|
-| Whether the product has any commercial access model (customers, tiers, metering, quotas), and if so which entities | Commercial Owner | [Q103](#q103), [Q104](#q104) | (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering), (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) |
-| How entitlements and subscription lifecycle events would be expressed and applied, conditional on the first decision | Commercial Owner | [Q105](#q105), [Q106](#q106) | (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering), (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) |
-| Which event is the billable unit, and at what attribution granularity | Commercial Owner | [Q107](#q107), [Q108](#q108) | (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering), (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) |
-| How multi-step calls are counted, and what auditability and reconciliation standard usage records must meet | Commercial Owner | [Q109](#q109), [Q110](#q110) | (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering), (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) |
-| Whether per-caller quotas, budgets and overage behaviour are wanted, or limits stay technical and global | Commercial Owner | [Q111](#q111) | (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) |
+| Whether the product has any commercial access model (customers, tiers, metering, quotas), and if so which entities | Commercial Owner | [Q103](#q103), [Q104](#q104) | [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) |
+| How entitlements and subscription lifecycle events would be expressed and applied, conditional on the first decision | Commercial Owner | [Q105](#q105), [Q106](#q106) | [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) |
+| Which event is the billable unit, and at what attribution granularity | Commercial Owner | [Q107](#q107), [Q108](#q108) | [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) |
+| How multi-step calls are counted, and what auditability and reconciliation standard usage records must meet | Commercial Owner | [Q109](#q109), [Q110](#q110) | [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) |
+| Whether per-caller quotas, budgets and overage behaviour are wanted, or limits stay technical and global | Commercial Owner | [Q111](#q111) | [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) |
 
-The documentation correction (issue pending: TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps) is not a decision; it belongs to the Technical Lead. Legal Counsel would need to review any charge for access to public portal data.
+The documentation correction [#186](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/186) is not a decision; it belongs to the Technical Lead. Legal Counsel would need to review any charge for access to public portal data.
 
 ## Validation plan
 
@@ -184,7 +183,7 @@ PROPOSAL: the Commercial Owner records whether any commercial access model is in
 
 **GitHub work.**
 
-- (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -230,7 +229,7 @@ PROPOSAL: do not define tiers until the Commercial Owner decides whether a comme
 
 **GitHub work.**
 
-- (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -275,7 +274,7 @@ PROPOSAL (only after the shared decision gap resolves to 'yes'): represent entit
 
 **GitHub work.**
 
-- (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -321,7 +320,7 @@ PROPOSAL (conditional on the shared decision): if accounts exist, decide for eac
 
 **GitHub work.**
 
-- (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -367,7 +366,7 @@ PROPOSAL (conditional): the Commercial Owner selects the unit after deciding whe
 
 **GitHub work.**
 
-- (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -398,7 +397,7 @@ Usage cannot be attributed to a customer, organisation, user or client applicati
 - code — `crates/tn-observability/src/metrics.rs:225-240` — Counters are keyed by tool name only; no customer, dataset or client dimension.
 - code — `crates/tn-observability/src/correlation.rs:40-50` — Correlation id has no subject component.
 - doc — `docs/01-program/TRANSPORTS.md:70-79` — Table of what is not done: per-client rate limiting (belongs to the layer that knows the client), OAuth 2.1, multi-tenant isolation ('shared hosting needs a design pass first').
-- absence — `grep -rniE "client_info|clientinfo|user.agent" crates/tn-mcp-remote crates/tn-observability crates/tn-mcp-common --include=*.rs` — One hit only: a test fixture sending clientInfo in tests/edge.rs:126. The connecting client's name is not read or recorded by the edge, observability or common crates.
+- absence — `grep -rniE "client_info|clientinfo|user.agent" crates/tn-mcp-remote crates/tn-observability crates/tn-mcp-common --include=*.rs` — One hit only: a test fixture sending clientInfo in crates/tn-mcp-remote/tests/edge.rs:126. The connecting client's name is not read or recorded by the edge, observability or common crates.
 
 **Assessment.**
 
@@ -414,7 +413,7 @@ PROPOSAL (conditional): decide the minimum attribution dimensions with the unit 
 
 **GitHub work.**
 
-- (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -459,7 +458,7 @@ PROPOSAL (conditional): bill or count on the customer-visible event (the dispatc
 
 **GitHub work.**
 
-- (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -504,7 +503,7 @@ PROPOSAL (conditional): if billing is needed, emit append-only events with a glo
 
 **GitHub work.**
 
-- (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -553,8 +552,8 @@ PROPOSAL: (1) correct TESTING-STRATEGY.md now to say the remote limiter is globa
 
 **GitHub work.**
 
-- (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps) — Documentation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#186](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/186) TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps — Documentation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -562,5 +561,5 @@ PROPOSAL: (1) correct TESTING-STRATEGY.md now to say the remote limiter is globa
 
 | Issue | Type | Priority | Milestone | Questions in this category |
 |---|---|---|---|---|
-| (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q103](#q103), [Q104](#q104), [Q105](#q105), [Q106](#q106), [Q107](#q107), [Q108](#q108), [Q109](#q109), [Q110](#q110), [Q111](#q111) |
-| (issue pending: TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps) | Documentation | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q111](#q111) |
+| [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q103](#q103), [Q104](#q104), [Q105](#q105), [Q106](#q106), [Q107](#q107), [Q108](#q108), [Q109](#q109), [Q110](#q110), [Q111](#q111) |
+| [#186](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/186) TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps | Documentation | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q111](#q111) |

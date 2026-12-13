@@ -1,6 +1,5 @@
 # ADR-0013: Personal data in relayed portal rows
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 | Field | Value |
@@ -9,7 +8,7 @@
 | Date | 2026-12-12 |
 | Decision owner | Legal Counsel |
 | Questions | [Q147](../audit-2026-12/11-security-architecture.md#q147), [Q148](../audit-2026-12/11-security-architecture.md#q148), [Q149](../audit-2026-12/11-security-architecture.md#q149), [Q150](../audit-2026-12/11-security-architecture.md#q150), [Q151](../audit-2026-12/11-security-architecture.md#q151), [Q152](../audit-2026-12/11-security-architecture.md#q152), [Q153](../audit-2026-12/11-security-architecture.md#q153), [Q248](../audit-2026-12/11-security-architecture.md#q248) |
-| Decision issue | (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients) |
+| Decision issue | [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146) Decide the personal-data handling posture for portal rows relayed to AI clients |
 
 ## Context and problem
 
@@ -67,10 +66,10 @@ On inference attacks ([Q150](../audit-2026-12/11-security-architecture.md#q150))
 
 Recommended for Legal Counsel and the Data Steward to decide:
 
-1. Legal Counsel answers those interpretation questions, as they apply to each role (software author, hosted operator, user), and decides the personal-data handling posture: classification, filtering, retention and escalation ((issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients), (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients), (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients), (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients), (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients)). Information counsel needs: the list of exposed sources and generic readers, the fixture evidence of person-level columns, and whether a hosted endpoint is planned (item 19 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)).
-2. In parallel, the Data Steward surveys portal datasets for person-level columns and records a classification register, because every option above needs that evidence ((issue pending: Dated register of portal datasets and columns that may hold person-level data, with method and coverage), (issue pending: Dated register of portal datasets and columns that may hold person-level data, with method and coverage), (issue pending: Dated register of portal datasets and columns that may hold person-level data, with method and coverage)).
-3. The Security Owner writes a data-handling statement of what the servers keep, log and cache, and what operators must decide ((issue pending: Data-handling statement says what the servers keep, log and cache, and which controls operators must provide)).
-4. Only after the posture is decided, and only if it calls for one, the Technical Lead builds the central register-driven omit or redact hook ((issue pending: One register-driven hook omits or masks designated person-level columns in every row-returning tool)).
+1. Legal Counsel answers those interpretation questions, as they apply to each role (software author, hosted operator, user), and decides the personal-data handling posture: classification, filtering, retention and escalation ([#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146)). Information counsel needs: the list of exposed sources and generic readers, the fixture evidence of person-level columns, and whether a hosted endpoint is planned (item 19 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)).
+2. In parallel, the Data Steward surveys portal datasets for person-level columns and records a classification register, because every option above needs that evidence ([#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230), [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230), [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230)).
+3. The Security Owner writes a data-handling statement of what the servers keep, log and cache, and what operators must decide ([#226](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/226)).
+4. Only after the posture is decided, and only if it calls for one, the Technical Lead builds the central register-driven omit or redact hook ([#231](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/231)).
 
 Rationale: the survey and the data-handling statement are useful under every legal answer and can proceed at once; any filtering code waits for counsel, so that a wrong rule is not built in.
 
@@ -108,7 +107,7 @@ Rationale: the survey and the data-handling statement are useful under every leg
 
 ## Related work
 
-- Gaps: (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients), (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients), (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients), (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients), (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients), (issue pending: Dated register of portal datasets and columns that may hold person-level data, with method and coverage), (issue pending: Dated register of portal datasets and columns that may hold person-level data, with method and coverage), (issue pending: Dated register of portal datasets and columns that may hold person-level data, with method and coverage), (issue pending: Data-handling statement says what the servers keep, log and cache, and which controls operators must provide), (issue pending: One register-driven hook omits or masks designated person-level columns in every row-returning tool).
+- Gaps: [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230), [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230), [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230), [#226](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/226), [#231](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/231).
 - Risks: [R-22](../audit-2026-12/architecture-risk-register.md#r-22), [R-03](../audit-2026-12/architecture-risk-register.md#r-03).
 - Code review and debt: [TD-003](../audit-2026-12/tech-debt-register.md#td-003).
 - Existing issues: [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68).

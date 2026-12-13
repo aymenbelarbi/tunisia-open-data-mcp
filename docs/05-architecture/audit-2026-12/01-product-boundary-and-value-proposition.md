@@ -1,6 +1,5 @@
 # 1. Product boundary and value proposition
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Audit of 2026-12-11 at commit `ce34489`. This document is the single authoritative home of questions Q001 to Q008: 8 questions. Facts, inferences, recommendations and decisions are kept apart: every recommendation here is a proposal until an accountable owner approves it. Index: [README](README.md).
@@ -47,11 +46,11 @@ Adequacy. The behaviour is coherent and conservative: a thin, provenance-bearing
 
 All of the following is proposed and needs approval by the named owner.
 
-1. Record a one-paragraph product definition: unit of value, intended users, in-scope and out-of-scope workflows, and a short non-goal list. The records suggest the current behaviour fits "a provenance-first access and lookup layer, with domain lookups only where a source shape justifies them" ((issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model), (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model), (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model)). Alternatives: grow towards a normalised cross-portal service (higher value, large cost, depends on categories 4 and 5), or drop domain lookups and stay a pure access layer (simplest, loses the distinctive tools).
-2. Write the boundary rule: raw-reading tools expose source values verbatim; any transformation, calculation or merge is named and labelled; interpretation stays with the client model ((issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model), (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model), (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model)). Alternative: an opt-in normalised view per tool, defaults verbatim.
-3. Add an optional machine-readable value-class annotation to the shared envelope as an additive change ((issue pending: Results declare which returned fields are source, normalised, calculated or inferred values)). Trade-off: one change covers every tool, but it alters the tools-as-API contract, which the compatibility policy classifies. Cheaper alternatives (naming convention, descriptions only) are weaker.
-4. Classify each tool as platform or domain in a table kept beside the golden tool list, and let the Product Owner nominate strategic domain tools ((issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model)).
-5. Record that the open-source servers expose all capabilities to all callers, and require a separate decision, after licence review, before any restriction or entitlement mechanism is built ((issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering)).
+1. Record a one-paragraph product definition: unit of value, intended users, in-scope and out-of-scope workflows, and a short non-goal list. The records suggest the current behaviour fits "a provenance-first access and lookup layer, with domain lookups only where a source shape justifies them" ([#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109)). Alternatives: grow towards a normalised cross-portal service (higher value, large cost, depends on categories 4 and 5), or drop domain lookups and stay a pure access layer (simplest, loses the distinctive tools).
+2. Write the boundary rule: raw-reading tools expose source values verbatim; any transformation, calculation or merge is named and labelled; interpretation stays with the client model ([#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109)). Alternative: an opt-in normalised view per tool, defaults verbatim.
+3. Add an optional machine-readable value-class annotation to the shared envelope as an additive change ([#184](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/184)). Trade-off: one change covers every tool, but it alters the tools-as-API contract, which the compatibility policy classifies. Cheaper alternatives (naming convention, descriptions only) are weaker.
+4. Classify each tool as platform or domain in a table kept beside the golden tool list, and let the Product Owner nominate strategic domain tools ([#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109)).
+5. Record that the open-source servers expose all capabilities to all callers, and require a separate decision, after licence review, before any restriction or entitlement mechanism is built ([#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114)).
 
 Items 2 to 4 depend on item 1. Note that three gaps carry the same title and describe one decision; they should be consolidated when the issues are triaged.
 
@@ -59,12 +58,12 @@ Items 2 to 4 depend on item 1. Note that three gaps carry the same title and des
 
 | Decision needed | Owner role | Questions | Tracked by (gap tokens) |
 |---|---|---|---|
-| Product definition: value unit, intended users, in-scope and out-of-scope workflows | Product Owner | [Q001](#q001), [Q003](#q003), [Q005](#q005) | (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model), (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model), (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) |
-| Source-faithful versus derived boundary as a written rule, with labelling of derived fields | Product Owner | [Q002](#q002), [Q006](#q006), [Q007](#q007) | (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model), (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model), (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) |
-| Platform versus domain classification and the strategic domain tools | Product Owner | [Q004](#q004) | (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) |
-| Whether any data or capability will be restricted by segment, subscription or use case | Commercial Owner, with Legal Counsel on reuse terms | [Q008](#q008) | (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) |
+| Product definition: value unit, intended users, in-scope and out-of-scope workflows | Product Owner | [Q001](#q001), [Q003](#q003), [Q005](#q005) | [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) |
+| Source-faithful versus derived boundary as a written rule, with labelling of derived fields | Product Owner | [Q002](#q002), [Q006](#q006), [Q007](#q007) | [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) |
+| Platform versus domain classification and the strategic domain tools | Product Owner | [Q004](#q004) | [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) |
+| Whether any data or capability will be restricted by segment, subscription or use case | Commercial Owner, with Legal Counsel on reuse terms | [Q008](#q008) | [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) |
 
-The engineering change in (issue pending: Results declare which returned fields are source, normalised, calculated or inferred values) (Technical Lead) follows the labelling decision and is not itself a decision. Related open owner items already exist on [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68), and the roadmap is [#67](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/67).
+The engineering change in [#184](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/184) (Technical Lead) follows the labelling decision and is not itself a decision. Related open owner items already exist on [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68), and the roadmap is [#67](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/67).
 
 ## Validation plan
 
@@ -171,7 +170,7 @@ PROPOSAL (not an approved decision): record a one-paragraph product definition s
 
 **GitHub work.**
 
-- (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -220,7 +219,7 @@ PROPOSAL: adopt a five-level vocabulary (source, normalised, enriched, calculate
 
 **GitHub work.**
 
-- (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -268,7 +267,7 @@ PROPOSAL: the Product Owner names a small set of primary workflows (for example 
 
 **GitHub work.**
 
-- (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -314,7 +313,7 @@ PROPOSAL: classify each tool as platform (works on any CKAN portal, no dataset k
 
 **GitHub work.**
 
-- (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -359,7 +358,7 @@ PROPOSAL: state the primary unit as 'a cited, bounded fragment of source data (r
 
 **GitHub work.**
 
-- (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -409,7 +408,7 @@ PROPOSAL: write the rule as 'raw-reading tools expose source values verbatim; tr
 
 **GitHub work.**
 
-- (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -456,8 +455,8 @@ PROPOSAL: add an optional `derivation` annotation to the envelope (list of field
 
 **GitHub work.**
 
-- (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: Results declare which returned fields are source, normalised, calculated or inferred values) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#184](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/184) Results declare which returned fields are source, normalised, calculated or inferred values — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -507,7 +506,7 @@ PROPOSAL: record that the open-source servers expose all capabilities to all cal
 
 **GitHub work.**
 
-- (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -515,6 +514,6 @@ PROPOSAL: record that the open-source servers expose all capabilities to all cal
 
 | Issue | Type | Priority | Milestone | Questions in this category |
 |---|---|---|---|---|
-| (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q001](#q001), [Q002](#q002), [Q003](#q003), [Q004](#q004), [Q005](#q005), [Q006](#q006), [Q007](#q007) |
-| (issue pending: Results declare which returned fields are source, normalised, calculated or inferred values) | Engineering | P2 | Truthful, complete and faithful results (milestone pending) | [Q007](#q007) |
-| (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q008](#q008) |
+| [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q001](#q001), [Q002](#q002), [Q003](#q003), [Q004](#q004), [Q005](#q005), [Q006](#q006), [Q007](#q007) |
+| [#184](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/184) Results declare which returned fields are source, normalised, calculated or inferred values | Engineering | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q007](#q007) |
+| [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q008](#q008) |

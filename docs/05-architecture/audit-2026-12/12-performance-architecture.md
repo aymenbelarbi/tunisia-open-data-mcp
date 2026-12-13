@@ -1,6 +1,5 @@
 # 12. Performance architecture
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Audit of 2026-12-11 at commit `ce34489`. This document is the single authoritative home of questions Q175 to … (Q175, Q176, Q177, Q178, Q179, Q180, Q181, Q182, Q183, Q184, Q185, Q186, Q187, Q188, Q189, Q190, Q191, Q192, Q193, Q194, Q195, Q196, Q197, Q198, Q199, Q200, Q201, Q202, Q203, Q204, Q205, Q206, Q207, Q208, Q209, Q210, Q211, Q212, Q213, Q214, Q215, Q216, Q217, Q218, Q219, Q220, Q221, Q222, Q223, Q224, Q225, Q226, Q227, Q228, Q229, Q230, Q231, Q232, Q233, Q234, Q235, Q236, Q237, Q238, Q252): 65 questions. Facts, inferences, recommendations and decisions are kept apart: every recommendation here is a proposal until an accountable owner approves it. Index: [README](README.md).
@@ -62,40 +61,40 @@ Fact only. Every figure below is a limit or a constant in code, not a measured r
 
 All of the following is proposed and awaits owner approval.
 
-**1. Decide before measuring.** The Product Owner would decide the workload classes, per-class objectives and a per-call deadline that clients can rely on ((issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows), (issue pending: Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies), (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows)). Alternative: measure first and derive objectives afterwards. Trade-off: measuring first avoids invented numbers but leaves nothing to judge results against. The answer records propose recording the classes first, which the owner may accept or reverse.
+**1. Decide before measuring.** The Product Owner would decide the workload classes, per-class objectives and a per-call deadline that clients can rely on ([#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143), [#144](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/144), [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143)). Alternative: measure first and derive objectives afterwards. Trade-off: measuring first avoids invented numbers but leaves nothing to judge results against. The answer records propose recording the classes first, which the owner may accept or reverse.
 
-**2. Build the measurement base.** A repeatable in-process harness on recorded fixtures (latency, response bytes, upstream request counts) ((issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures), (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures)), a benchmark crate for parse, sanitise, serialise and dispatch ((issue pending: Benchmark crate with committed baselines for parsing, sanitising, serialising and size checks)), size and time regression guards in CI ((issue pending: CI fails when a golden tool response exceeds its byte ceiling and reports benchmark changes on pull requests)), and per-stage spans with a percentile-capable metric set ((issue pending: Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles)). Alternative: live-portal profiling; not proposed here because the project's rules forbid loading the portals and the audit environment cannot reach them.
+**2. Build the measurement base.** A repeatable in-process harness on recorded fixtures (latency, response bytes, upstream request counts) ([#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147), [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147)), a benchmark crate for parse, sanitise, serialise and dispatch ([#148](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/148)), size and time regression guards in CI ([#177](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/177)), and per-stage spans with a percentile-capable metric set ([#170](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/170)). Alternative: live-portal profiling; not proposed here because the project's rules forbid loading the portals and the audit environment cannot reach them.
 
-**3. Bound worst-case time.** An overall retry budget derived from the deadline decision, and a bounded refresh deadline so a stale complete value is served while the refresh continues ((issue pending: Retries of one upstream request share an overall time budget shorter than the tool deadline), (issue pending: Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel)).
+**3. Bound worst-case time.** An overall retry budget derived from the deadline decision, and a bounded refresh deadline so a stale complete value is served while the refresh continues ([#149](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/149), [#151](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/151)).
 
-**4. Remove repeated upstream reads.** Cache resource metadata and built listings, key the parsed-file cache on file version, coalesce fan-out calls, and remember expensive terminal failures ((issue pending: Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window), (issue pending: Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version), (issue pending: Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped), (issue pending: Oversize, too-slow and unsupported file failures are remembered briefly instead of retried per call)). Trade-off: more cached state against the project's freshness-first rules, which the freshness decision ((issue pending: Decide the acceptable staleness of each information type so cache windows can be aligned to it)) must settle.
+**4. Remove repeated upstream reads.** Cache resource metadata and built listings, key the parsed-file cache on file version, coalesce fan-out calls, and remember expensive terminal failures ([#157](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/157), [#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153), [#160](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/160), [#167](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/167)). Trade-off: more cached state against the project's freshness-first rules, which the freshness decision ([#136](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/136)) must settle.
 
-**5. Admission control.** A cap on in-flight calls and on bytes held before a parse slot ((issue pending: Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot)).
+**5. Admission control.** A cap on in-flight calls and on bytes held before a parse slot ([#161](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/161)).
 
-**6. Honest results.** Report omitted portals and fail when none answered ((issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails)); make continuation signals consistent ((issue pending: Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation)); decide the token budget per tool ((issue pending: Decide the supported result-delivery patterns and a per-tool response-size budget)).
+**6. Honest results.** Report omitted portals and fail when none answered ([#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150)); make continuation signals consistent ([#154](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/154)); decide the token budget per tool ([#121](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/121)).
 
-**7. Scope decisions kept separate.** Local snapshots, a local query engine and aggregate tools change product scope and raise licence questions; they are decisions for people ((issue pending: Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine)).
+**7. Scope decisions kept separate.** Local snapshots, a local query engine and aggregate tools change product scope and raise licence questions; they are decisions for people ([#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111)).
 
-**8. Documentation.** Correct the rate-limit claim and the cache refresh promises ((issue pending: TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps), (issue pending: state-and-cache-policy.md matches the code: TTL-only refresh triggers and a stated per-key single-flight rule)).
+**8. Documentation.** Correct the rate-limit claim and the cache refresh promises ([#186](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/186), [#187](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/187)).
 
 ## Decisions required and their owners
 
 | Decision needed | Owner role | Questions | Tracked by (gap tokens) |
 |---|---|---|---|
-| Workload classes and per-class performance objectives | Product Owner | [Q175](#q175), [Q177](#q177), [Q178](#q178), [Q238](#q238) | (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows), (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) |
-| Per-call deadline clients can rely on; retry, fan-out and partial-result budgets | Technical Lead | [Q206](#q206), [Q209](#q209), [Q210](#q210) | (issue pending: Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies) |
-| Whether calls are classed (interactive, bulk, background) and what each class is guaranteed | Product Owner | [Q219](#q219), [Q220](#q220), [Q222](#q222) | (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) |
-| Acceptable staleness per information type (a per-source cache table is decided in the documents; no per-need staleness requirement is) | Product Owner | [Q213](#q213) | (issue pending: Decide the acceptable staleness of each information type so cache windows can be aligned to it) |
-| Cache refresh triggers: wire the documented ones or correct the documents (decided in the documents; the code conflicts with them) | Technical Lead | [Q215](#q215) | (issue pending: state-and-cache-policy.md matches the code: TTL-only refresh triggers and a stated per-key single-flight rule) |
-| Whether local snapshots or an ingestion store are in scope | Product Owner | [Q198](#q198), [Q211](#q211) | (issue pending: Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope), (issue pending: Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope) |
-| Whether a local query engine or analytical layer is in scope | Product Owner | [Q199](#q199), [Q201](#q201), [Q205](#q205) | (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) |
-| Whether summary or aggregate tools are offered | Product Owner | [Q230](#q230) | (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) |
-| Result-delivery patterns and per-tool token budget | Product Owner | [Q225](#q225), [Q226](#q226), [Q228](#q228) | (issue pending: Decide the supported result-delivery patterns and a per-tool response-size budget), (issue pending: Decide the supported result-delivery patterns and a per-tool response-size budget) |
-| Multi-entity retrieval and server-side orchestration policy | Product Owner, Technical Lead | [Q188](#q188), [Q189](#q189) | (issue pending: Decide the orchestration boundary between client-driven tool calls and server-side composite tools) |
-| Tool-catalogue growth policy | Technical Lead | [Q184](#q184) | (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas) |
-| Whether to amend the existing "no load testing" decision for application-level stress tests | Technical Lead | [Q236](#q236) | (issue pending: Decide whether to amend the no-load-testing decision to allow offline application-level stress and soak tests) |
-| Representative agent workflows for judging interaction cost | Product Owner | [Q187](#q187), [Q237](#q237) | (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) |
-| Benchmark corpus selection and its licence status | Data Steward | [Q234](#q234), [Q252](#q252) | (issue pending: Curated Tunisian benchmark corpus and Arabic, French and English query suite with expected answers) |
+| Workload classes and per-class performance objectives | Product Owner | [Q175](#q175), [Q177](#q177), [Q178](#q178), [Q238](#q238) | [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) |
+| Per-call deadline clients can rely on; retry, fan-out and partial-result budgets | Technical Lead | [Q206](#q206), [Q209](#q209), [Q210](#q210) | [#144](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/144) |
+| Whether calls are classed (interactive, bulk, background) and what each class is guaranteed | Product Owner | [Q219](#q219), [Q220](#q220), [Q222](#q222) | [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) |
+| Acceptable staleness per information type (a per-source cache table is decided in the documents; no per-need staleness requirement is) | Product Owner | [Q213](#q213) | [#136](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/136) |
+| Cache refresh triggers: wire the documented ones or correct the documents (decided in the documents; the code conflicts with them) | Technical Lead | [Q215](#q215) | [#187](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/187) |
+| Whether local snapshots or an ingestion store are in scope | Product Owner | [Q198](#q198), [Q211](#q211) | [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137) |
+| Whether a local query engine or analytical layer is in scope | Product Owner | [Q199](#q199), [Q201](#q201), [Q205](#q205) | [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) |
+| Whether summary or aggregate tools are offered | Product Owner | [Q230](#q230) | [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) |
+| Result-delivery patterns and per-tool token budget | Product Owner | [Q225](#q225), [Q226](#q226), [Q228](#q228) | [#121](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/121), [#121](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/121) |
+| Multi-entity retrieval and server-side orchestration policy | Product Owner, Technical Lead | [Q188](#q188), [Q189](#q189) | [#112](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/112) |
+| Tool-catalogue growth policy | Technical Lead | [Q184](#q184) | [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139) |
+| Whether to amend the existing "no load testing" decision for application-level stress tests | Technical Lead | [Q236](#q236) | [#145](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/145) |
+| Representative agent workflows for judging interaction cost | Product Owner | [Q187](#q187), [Q237](#q237) | [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) |
+| Benchmark corpus selection and its licence status | Data Steward | [Q234](#q234), [Q252](#q252) | [#171](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/171) |
 
 ## Validation plan
 
@@ -240,7 +239,7 @@ PROPOSAL: the Product Owner records a short list of supported workload classes (
 
 **GitHub work.**
 
-- (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) Decide workload classes, provisional performance objectives, overload priority and representative workflows — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -288,8 +287,8 @@ PROPOSAL: after the classes of Q175 are agreed, add a table per class with input
 
 **GitHub work.**
 
-- (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) Decide workload classes, provisional performance objectives, overload priority and representative workflows — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -333,7 +332,7 @@ PROPOSAL: state a usage hypothesis as an explicit assumption (for example a typi
 
 **GitHub work.**
 
-- (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) Decide workload classes, provisional performance objectives, overload priority and representative workflows — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -380,9 +379,9 @@ PROPOSAL (unapproved): set separate targets for cache-hit or small lookups, cold
 
 **GitHub work.**
 
-- (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Retries of one upstream request share an overall time budget shorter than the tool deadline) — Bug P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested) — Engineering P3 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) Decide workload classes, provisional performance objectives, overload priority and representative workflows — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#149](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/149) Retries of one upstream request share an overall time budget shorter than the tool deadline — Bug P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#278](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/278) HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested — Engineering P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -429,8 +428,8 @@ PROPOSAL: add per-stage timing to the existing tracing spans (edge, argument che
 
 **GitHub work.**
 
-- (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) Decide workload classes, provisional performance objectives, overload priority and representative workflows — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -477,9 +476,9 @@ PROPOSAL: define cold and warm objectives per class (see Q178); fix the metadata
 
 **GitHub work.**
 
-- (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered) — Engineering P3 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) Decide workload classes, provisional performance objectives, overload priority and representative workflows — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153) Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#280](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/280) Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered — Engineering P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -530,8 +529,8 @@ PROPOSAL: build the harness described in the gap (stdio and HTTP, same fixtures,
 
 **GitHub work.**
 
-- (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps) — Documentation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#186](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/186) TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps — Documentation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -623,7 +622,7 @@ PROPOSAL: measure handshake time and bytes per revision in the harness (Q181); d
 
 **GitHub work.**
 
-- (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -668,7 +667,7 @@ PROPOSAL: record a growth policy: keep static lists per focused server, split be
 
 **GitHub work.**
 
-- (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139) Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -715,7 +714,7 @@ PROPOSAL: benchmark the five stages on fixture sizes (small, 100 KB, near 1 MiB)
 
 **GitHub work.**
 
-- (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -763,7 +762,7 @@ PROPOSAL: keep progress heartbeats; measure client-perceived time on a slow-file
 
 **GitHub work.**
 
-- (issue pending: A client that stops reading progress notifications cannot hold a tool call past its deadline) — Engineering P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#180](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/180) A client that stops reading progress notifications cannot hold a tool call past its deadline — Engineering P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -820,8 +819,8 @@ PROPOSAL: define 5 to 8 representative agent workflows with the Product Owner (f
 
 **GitHub work.**
 
-- (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) Decide workload classes, provisional performance objectives, overload priority and representative workflows — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -869,7 +868,7 @@ PROPOSAL: after the baseline from Q187 exists, shortlist batch candidates by mea
 
 **GitHub work.**
 
-- (issue pending: Decide the orchestration boundary between client-driven tool calls and server-side composite tools) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#112](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/112) Decide the orchestration boundary between client-driven tool calls and server-side composite tools — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -917,7 +916,7 @@ PROPOSAL: write a short rule: orchestrate server-side only when (1) the number o
 
 **GitHub work.**
 
-- (issue pending: Decide which operations accept several identifiers per call and the per-call caps that apply) — Decision P3 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#113](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/113) Decide which operations accept several identifiers per call and the per-call caps that apply — Decision P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -974,7 +973,7 @@ PROPOSAL: (1) cache built listings and station indexes briefly in `tn_cache` wit
 
 **GitHub work.**
 
-- (issue pending: Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#157](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/157) Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -1022,7 +1021,7 @@ PROPOSAL: keep statelessness; extend the policy table with an explicit row for b
 
 **GitHub work.**
 
-- (issue pending: Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#157](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/157) Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -1070,7 +1069,7 @@ PROPOSAL: write an output-content standard (each tool names its likely next tool
 
 **GitHub work.**
 
-- (issue pending: Evaluate resource ids in search summaries and sample rows in schema output against call counts) — Investigation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#204](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/204) Evaluate resource ids in search summaries and sample rows in schema output against call counts — Investigation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -1120,7 +1119,7 @@ PROPOSAL: do not change the layout now. Add the offline harness (gap) with memor
 
 **GitHub work.**
 
-- (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -1165,7 +1164,7 @@ PROPOSAL: make no index change now, because no measurement justifies one. Once t
 
 **GitHub work.**
 
-- (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -1213,7 +1212,7 @@ PROPOSAL: keep the SQL refusal. For time filters, evaluate (with the Data Stewar
 
 **GitHub work.**
 
-- (issue pending: Climate date windows older than the latest 2,000 rows return rows or state the oldest date read) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#188](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/188) Climate date windows older than the latest 2,000 rows return rows or state the oldest date read — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -1259,7 +1258,7 @@ PROPOSAL: include the existing lookups (INS by_key per requested indicator, the 
 
 **GitHub work.**
 
-- (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -1314,7 +1313,7 @@ PROPOSAL: measure first (Q193 harness: INS search over the largest recorded dime
 
 **GitHub work.**
 
-- (issue pending: Measure INS indicator search and key lookup time on the largest dimension and decide on an index) — Investigation P3 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#198](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/198) Measure INS indicator search and key lookup time on the largest dimension and decide on an index — Investigation P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -1363,8 +1362,8 @@ PROPOSAL: first measure per-call CPU on recorded fixtures (parse, sanitise, coor
 
 **GitHub work.**
 
-- (issue pending: Selectors, parsed coordinates and folded names are prepared once, not on every call and page) — Engineering P3 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#199](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/199) Selectors, parsed coordinates and folded names are prepared once, not on every call and page — Engineering P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137) Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -1411,8 +1410,8 @@ PROPOSAL: record an owner decision on whether cross-dataset computation is in sc
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -1456,7 +1455,7 @@ No change proposed to plan accuracy until Q199 decides whether a local planner e
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -1500,7 +1499,7 @@ No change proposed now. If cross-dataset queries are put in scope (Q199 decision
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -1545,7 +1544,7 @@ PROPOSAL: keep the filter-API boundary. Add a benchmark (offline against a fake 
 
 **GitHub work.**
 
-- (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -1590,7 +1589,7 @@ PROPOSAL: measure first. Profile representative tool calls (large XLSX parse, IN
 
 **GitHub work.**
 
-- (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -1634,7 +1633,7 @@ No change proposed because no planner exists; revisit only if the engine-scope d
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -1681,7 +1680,7 @@ PROPOSAL: do not add local analytics until the product decision (Q199 scope) is 
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -1733,12 +1732,12 @@ PROPOSAL, in order: (1) decide the client-visible deadline (#68 item 15) and der
 
 **GitHub work.**
 
-- (issue pending: Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Retries of one upstream request share an overall time budget shorter than the tool deadline) — Bug P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested) — Engineering P3 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered) — Engineering P3 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#144](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/144) Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#149](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/149) Retries of one upstream request share an overall time budget shorter than the tool deadline — Bug P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153) Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#157](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/157) Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#278](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/278) HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested — Engineering P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#280](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/280) Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered — Engineering P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -1784,8 +1783,8 @@ PROPOSAL: (a) run a one-off live survey of validators (ETag, Last-Modified, Cont
 
 **GitHub work.**
 
-- (issue pending: Survey per source the validators, range and modified-since support and observed update cadence) — Investigation P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200) Survey per source the validators, range and modified-since support and observed update cadence — Investigation P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135) Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -1834,10 +1833,10 @@ PROPOSAL: keep per-key single-flight; add a short cache for resource records and
 
 **GitHub work.**
 
-- (issue pending: Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered) — Engineering P3 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153) Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#157](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/157) Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#160](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/160) Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#280](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/280) Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered — Engineering P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -1884,9 +1883,9 @@ PROPOSAL: define one rule for multi-source operations: every fan-out has a per-s
 
 **GitHub work.**
 
-- (issue pending: Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#144](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/144) Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150) Generic search names failed or timed-out portals, signals truncation and errors when every portal fails — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#256](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/256) CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -1934,9 +1933,9 @@ PROPOSAL: decide a client-visible budget per operation class (for example lookup
 
 **GitHub work.**
 
-- (issue pending: Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Retries of one upstream request share an overall time budget shorter than the tool deadline) — Bug P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested) — Engineering P3 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#144](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/144) Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#149](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/149) Retries of one upstream request share an overall time budget shorter than the tool deadline — Bug P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#278](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/278) HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested — Engineering P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -1983,7 +1982,7 @@ PROPOSAL: per dataset class, record required freshness (for example INS indicato
 
 **GitHub work.**
 
-- (issue pending: Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137) Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -2032,7 +2031,7 @@ PROPOSAL: keep the layer set, add a short layer-by-layer rationale to the cache 
 
 **GitHub work.**
 
-- (issue pending: Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#160](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/160) Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2077,7 +2076,7 @@ PROPOSAL: have the owner record a freshness requirement per information class (f
 
 **GitHub work.**
 
-- (issue pending: Decide the acceptable staleness of each information type so cache windows can be aligned to it) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#136](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/136) Decide the acceptable staleness of each information type so cache windows can be aligned to it — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2113,7 +2112,7 @@ Risk (code-verified, impact inferred): a resource re-pointed to a new file keeps
 
 **Target recommendation (proposal, not an approved decision).**
 
-PROPOSAL: include a version component (resource last_modified or URL hash) in the parsed-file key, and state in the policy that keys never include principal because data is public, with a rule to revisit when OAuth (#57) introduces permission-scoped sources. Trade-off: more cache churn when metadata_modified changes spuriously.
+PROPOSAL: include a version component (resource last_modified or URL hash) in the parsed-file key, and state in the policy that keys never include principal because data is public, with a rule to reconsider when OAuth (#57) introduces permission-scoped sources. Trade-off: more cache churn when metadata_modified changes spuriously.
 
 **Validation.** Test that changing the resource URL or last_modified yields a miss; policy doc review.
 
@@ -2121,7 +2120,7 @@ PROPOSAL: include a version component (resource last_modified or URL hash) in th
 
 **GitHub work.**
 
-- (issue pending: Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153) Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2167,9 +2166,9 @@ PROPOSAL: either wire drift signals and an authenticated operator action to inva
 
 **GitHub work.**
 
-- (issue pending: state-and-cache-policy.md matches the code: TTL-only refresh triggers and a stated per-key single-flight rule) — Documentation P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Disk cache removes expired entry files and treats a clock at or before the epoch as an error) — Bug P3 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#187](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/187) state-and-cache-policy.md matches the code: TTL-only refresh triggers and a stated per-key single-flight rule — Documentation P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#151](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/151) Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#286](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/286) Disk cache removes expired entry files and treats a clock at or before the epoch as an error — Bug P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2216,8 +2215,8 @@ PROPOSAL: record in docs/05-architecture/state-and-cache-policy.md that every up
 
 **GitHub work.**
 
-- (issue pending: Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: state-and-cache-policy.md matches the code: TTL-only refresh triggers and a stated per-key single-flight rule) — Documentation P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#160](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/160) Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#187](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/187) state-and-cache-policy.md matches the code: TTL-only refresh triggers and a stated per-key single-flight rule — Documentation P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2261,7 +2260,7 @@ PROPOSAL: do not precompute until usage evidence exists. Record candidates (INS 
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -2306,7 +2305,7 @@ PROPOSAL: before any precompute, run the measurement gap below and set the rule 
 
 **GitHub work.**
 
-- (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2353,7 +2352,7 @@ PROPOSAL: after the owner states per-class latency targets (Q220), give cheap lo
 
 **GitHub work.**
 
-- (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) Decide workload classes, provisional performance objectives, overload priority and representative workflows — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2396,7 +2395,7 @@ PROPOSAL: decide explicitly 'single class' for now (record why), and define clas
 
 **GitHub work.**
 
-- (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) Decide workload classes, provisional performance objectives, overload priority and representative workflows — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2443,9 +2442,9 @@ PROPOSAL: add a cap on in-flight tool calls with a fast retryable refusal, negat
 
 **GitHub work.**
 
-- (issue pending: Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Oversize, too-slow and unsupported file failures are remembered briefly instead of retried per call) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Offline concurrency, soak and multi-token tests exercise the servers under parallel callers) — Validation P3 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#161](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/161) Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#167](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/167) Oversize, too-slow and unsupported file failures are remembered briefly instead of retried per call — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#323](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/323) Offline concurrency, soak and multi-token tests exercise the servers under parallel callers — Validation P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2490,8 +2489,8 @@ PROPOSAL: once classes are decided, reserve a share of the host bucket for inter
 
 **GitHub work.**
 
-- (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) Decide workload classes, provisional performance objectives, overload priority and representative workflows — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#161](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/161) Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2540,7 +2539,7 @@ PROPOSAL: let the refresh task stop when its last waiter leaves and no value is 
 
 **GitHub work.**
 
-- (issue pending: Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#151](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/151) Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2587,11 +2586,11 @@ PROPOSAL: add an in-flight call cap with fast 'busy, retry later' errors, bounde
 
 **GitHub work.**
 
-- (issue pending: Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps) — Documentation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Remote edge rate limit is kept per caller and is not charged for requests that never reach a portal) — Bug P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Offline concurrency, soak and multi-token tests exercise the servers under parallel callers) — Validation P3 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#161](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/161) Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#151](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/151) Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#186](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/186) TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps — Documentation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#249](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/249) Remote edge rate limit is kept per caller and is not charged for requests that never reach a portal — Bug P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#323](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/323) Offline concurrency, soak and multi-token tests exercise the servers under parallel callers — Validation P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2640,8 +2639,8 @@ PROPOSAL: (1) decide which delivery patterns the product supports (inline, paged
 
 **GitHub work.**
 
-- (issue pending: Decide the supported result-delivery patterns and a per-tool response-size budget) — Decision P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Benchmark crate with committed baselines for parsing, sanitising, serialising and size checks) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#121](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/121) Decide the supported result-delivery patterns and a per-tool response-size budget — Decision P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#148](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/148) Benchmark crate with committed baselines for parsing, sanitising, serialising and size checks — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2688,7 +2687,7 @@ PROPOSAL: measure per-tool serialised size split into data, source, caveats, war
 
 **GitHub work.**
 
-- (issue pending: Decide the supported result-delivery patterns and a per-tool response-size budget) — Decision P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#121](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/121) Decide the supported result-delivery patterns and a per-tool response-size budget — Decision P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -2734,7 +2733,7 @@ PROPOSAL: keep JSON as the interoperable format; add a benchmark of serialise/de
 
 **GitHub work.**
 
-- (issue pending: Benchmark crate with committed baselines for parsing, sanitising, serialising and size checks) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#148](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/148) Benchmark crate with committed baselines for parsing, sanitising, serialising and size checks — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2782,8 +2781,8 @@ PROPOSAL: define 3-5 representative query complexities (lookup, filtered rows, w
 
 **GitHub work.**
 
-- (issue pending: Decide the supported result-delivery patterns and a per-tool response-size budget) — Decision P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task) — Validation P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#121](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/121) Decide the supported result-delivery patterns and a per-tool response-size budget — Decision P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#176](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/176) Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task — Validation P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2833,7 +2832,7 @@ PROPOSAL: record the continuation policy (stateless offset paging, caveat on eve
 
 **GitHub work.**
 
-- (issue pending: Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation) — Bug P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#154](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/154) Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation — Bug P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -2878,7 +2877,7 @@ PROPOSAL: decide whether to offer a bounded, safe summary tool (row count, disti
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -2926,7 +2925,7 @@ PROPOSAL: decide an indicator set per layer: per tool (latency, bytes, rows, err
 
 **GitHub work.**
 
-- (issue pending: Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#170](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/170) Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2971,7 +2970,7 @@ PROPOSAL: add child spans (validate, upstream_fetch with retry attempt, parse, s
 
 **GitHub work.**
 
-- (issue pending: Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#170](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/170) Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -3018,8 +3017,8 @@ PROPOSAL: decide the reporting method (log-derived histograms, an exporter in re
 
 **GitHub work.**
 
-- (issue pending: Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Benchmark crate with committed baselines for parsing, sanitising, serialising and size checks) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#170](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/170) Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#148](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/148) Benchmark crate with committed baselines for parsing, sanitising, serialising and size checks — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -3065,7 +3064,7 @@ PROPOSAL: build a frozen corpus spanning small/medium/large tables (hundreds, te
 
 **GitHub work.**
 
-- (issue pending: Curated Tunisian benchmark corpus and Arabic, French and English query suite with expected answers) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#171](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/171) Curated Tunisian benchmark corpus and Arabic, French and English query suite with expected answers — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -3111,8 +3110,8 @@ PROPOSAL: start with deterministic size-regression tests (bytes per tool on fixt
 
 **GitHub work.**
 
-- (issue pending: CI fails when a golden tool response exceeds its byte ceiling and reports benchmark changes on pull requests) — Validation P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Benchmark crate with committed baselines for parsing, sanitising, serialising and size checks) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#177](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/177) CI fails when a golden tool response exceeds its byte ceiling and reports benchmark changes on pull requests — Validation P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#148](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/148) Benchmark crate with committed baselines for parsing, sanitising, serialising and size checks — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -3159,7 +3158,7 @@ PROPOSAL: revisit the decision at application level: a local, offline-fixture st
 
 **GitHub work.**
 
-- (issue pending: Decide whether to amend the no-load-testing decision to allow offline application-level stress and soak tests) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#145](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/145) Decide whether to amend the no-load-testing decision to allow offline application-level stress and soak tests — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -3205,7 +3204,7 @@ PROPOSAL: build the #83 harness with a small client/model matrix, define 8-12 mu
 
 **GitHub work.**
 
-- (issue pending: Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task) — Validation P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#176](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/176) Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task — Validation P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -3254,7 +3253,7 @@ PROPOSAL: owner to rank operation classes (for example 1 health/discovery, 2 cat
 
 **GitHub work.**
 
-- (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) Decide workload classes, provisional performance objectives, overload priority and representative workflows — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -3310,8 +3309,8 @@ PROPOSAL: Data Steward and Product Owner choose 10-20 datasets across the four C
 
 **GitHub work.**
 
-- (issue pending: Curated Tunisian benchmark corpus and Arabic, French and English query suite with expected answers) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task) — Validation P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#171](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/171) Curated Tunisian benchmark corpus and Arabic, French and English query suite with expected answers — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#176](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/176) Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task — Validation P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -3319,43 +3318,43 @@ PROPOSAL: Data Steward and Product Owner choose 10-20 datasets across the four C
 
 | Issue | Type | Priority | Milestone | Questions in this category |
 |---|---|---|---|---|
-| (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) | Decision | P2 | Measured performance and efficient upstream use (milestone pending) | [Q175](#q175), [Q176](#q176), [Q177](#q177), [Q178](#q178), [Q179](#q179), [Q180](#q180), [Q187](#q187), [Q219](#q219), [Q220](#q220), [Q222](#q222), [Q238](#q238) |
-| (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) | Engineering | P2 | Measured performance and efficient upstream use (milestone pending) | [Q176](#q176), [Q179](#q179), [Q181](#q181), [Q183](#q183), [Q185](#q185), [Q187](#q187), [Q193](#q193), [Q194](#q194), [Q196](#q196), [Q199](#q199), [Q202](#q202), [Q203](#q203), [Q218](#q218) |
-| (issue pending: Retries of one upstream request share an overall time budget shorter than the tool deadline) | Bug | P2 | Measured performance and efficient upstream use (milestone pending) | [Q178](#q178), [Q206](#q206), [Q210](#q210) |
-| (issue pending: HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested) | Engineering | P3 | Measured performance and efficient upstream use (milestone pending) | [Q178](#q178), [Q206](#q206), [Q210](#q210) |
-| (issue pending: Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version) | Engineering | P2 | Measured performance and efficient upstream use (milestone pending) | [Q180](#q180), [Q206](#q206), [Q208](#q208), [Q214](#q214) |
-| (issue pending: Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered) | Engineering | P3 | Measured performance and efficient upstream use (milestone pending) | [Q180](#q180), [Q206](#q206), [Q208](#q208) |
-| (issue pending: TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps) | Documentation | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q181](#q181), [Q224](#q224) |
-| (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q184](#q184) |
-| (issue pending: A client that stops reading progress notifications cannot hold a tool call past its deadline) | Engineering | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q186](#q186) |
-| (issue pending: Decide the orchestration boundary between client-driven tool calls and server-side composite tools) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q188](#q188) |
-| (issue pending: Decide which operations accept several identifiers per call and the per-call caps that apply) | Decision | P3 | Measured performance and efficient upstream use (milestone pending) | [Q189](#q189) |
-| (issue pending: Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window) | Engineering | P2 | Measured performance and efficient upstream use (milestone pending) | [Q190](#q190), [Q191](#q191), [Q206](#q206), [Q208](#q208) |
-| (issue pending: Evaluate resource ids in search summaries and sample rows in schema output against call counts) | Investigation | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q192](#q192) |
-| (issue pending: Climate date windows older than the latest 2,000 rows return rows or state the oldest date read) | Engineering | P2 | Truthful, complete and faithful results (milestone pending) | [Q195](#q195) |
-| (issue pending: Measure INS indicator search and key lookup time on the largest dimension and decide on an index) | Investigation | P3 | Measured performance and efficient upstream use (milestone pending) | [Q197](#q197) |
-| (issue pending: Selectors, parsed coordinates and folded names are prepared once, not on every call and page) | Engineering | P3 | Measured performance and efficient upstream use (milestone pending) | [Q198](#q198) |
-| (issue pending: Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q198](#q198), [Q211](#q211) |
-| (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q199](#q199), [Q200](#q200), [Q201](#q201), [Q204](#q204), [Q205](#q205), [Q217](#q217), [Q230](#q230) |
-| (issue pending: Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies) | Decision | P2 | Measured performance and efficient upstream use (milestone pending) | [Q206](#q206), [Q209](#q209), [Q210](#q210) |
-| (issue pending: Survey per source the validators, range and modified-since support and observed update cadence) | Investigation | P2 | Measured performance and efficient upstream use (milestone pending) | [Q207](#q207) |
-| (issue pending: Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export) | Decision | P2 | Measured performance and efficient upstream use (milestone pending) | [Q207](#q207) |
-| (issue pending: Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped) | Engineering | P2 | Measured performance and efficient upstream use (milestone pending) | [Q208](#q208), [Q212](#q212), [Q216](#q216) |
-| (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails) | Bug | P1 | Truthful, complete and faithful results (milestone pending) | [Q209](#q209) |
-| (issue pending: CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal) | Bug | P1 | Truthful, complete and faithful results (milestone pending) | [Q209](#q209) |
-| (issue pending: Decide the acceptable staleness of each information type so cache windows can be aligned to it) | Decision | P2 | Measured performance and efficient upstream use (milestone pending) | [Q213](#q213) |
-| (issue pending: state-and-cache-policy.md matches the code: TTL-only refresh triggers and a stated per-key single-flight rule) | Documentation | P2 | Measured performance and efficient upstream use (milestone pending) | [Q215](#q215), [Q216](#q216) |
-| (issue pending: Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel) | Engineering | P2 | Measured performance and efficient upstream use (milestone pending) | [Q215](#q215), [Q223](#q223), [Q224](#q224) |
-| (issue pending: Disk cache removes expired entry files and treats a clock at or before the epoch as an error) | Bug | P3 | Measured performance and efficient upstream use (milestone pending) | [Q215](#q215) |
-| (issue pending: Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot) | Engineering | P2 | Measured performance and efficient upstream use (milestone pending) | [Q221](#q221), [Q222](#q222), [Q224](#q224) |
-| (issue pending: Oversize, too-slow and unsupported file failures are remembered briefly instead of retried per call) | Engineering | P2 | Measured performance and efficient upstream use (milestone pending) | [Q221](#q221) |
-| (issue pending: Offline concurrency, soak and multi-token tests exercise the servers under parallel callers) | Validation | P3 | Measured performance and efficient upstream use (milestone pending) | [Q221](#q221), [Q224](#q224) |
-| (issue pending: Remote edge rate limit is kept per caller and is not charged for requests that never reach a portal) | Bug | P2 | Security, privacy and abuse resistance (milestone pending) | [Q224](#q224) |
-| (issue pending: Decide the supported result-delivery patterns and a per-tool response-size budget) | Decision | P2 | Truthful, complete and faithful results (milestone pending) | [Q225](#q225), [Q226](#q226), [Q228](#q228) |
-| (issue pending: Benchmark crate with committed baselines for parsing, sanitising, serialising and size checks) | Engineering | P2 | Measured performance and efficient upstream use (milestone pending) | [Q225](#q225), [Q227](#q227), [Q233](#q233), [Q235](#q235) |
-| (issue pending: Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task) | Validation | P2 | Measured performance and efficient upstream use (milestone pending) | [Q228](#q228), [Q237](#q237), [Q252](#q252) |
-| (issue pending: Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation) | Bug | P2 | Truthful, complete and faithful results (milestone pending) | [Q229](#q229) |
-| (issue pending: Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles) | Engineering | P2 | Measured performance and efficient upstream use (milestone pending) | [Q231](#q231), [Q232](#q232), [Q233](#q233) |
-| (issue pending: Curated Tunisian benchmark corpus and Arabic, French and English query suite with expected answers) | Engineering | P2 | Measured performance and efficient upstream use (milestone pending) | [Q234](#q234), [Q252](#q252) |
-| (issue pending: CI fails when a golden tool response exceeds its byte ceiling and reports benchmark changes on pull requests) | Validation | P2 | Measured performance and efficient upstream use (milestone pending) | [Q235](#q235) |
-| (issue pending: Decide whether to amend the no-load-testing decision to allow offline application-level stress and soak tests) | Decision | P2 | Measured performance and efficient upstream use (milestone pending) | [Q236](#q236) |
+| [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) Decide workload classes, provisional performance objectives, overload priority and representative workflows | Decision | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q175](#q175), [Q176](#q176), [Q177](#q177), [Q178](#q178), [Q179](#q179), [Q180](#q180), [Q187](#q187), [Q219](#q219), [Q220](#q220), [Q222](#q222), [Q238](#q238) |
+| [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures | Engineering | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q176](#q176), [Q179](#q179), [Q181](#q181), [Q183](#q183), [Q185](#q185), [Q187](#q187), [Q193](#q193), [Q194](#q194), [Q196](#q196), [Q199](#q199), [Q202](#q202), [Q203](#q203), [Q218](#q218) |
+| [#149](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/149) Retries of one upstream request share an overall time budget shorter than the tool deadline | Bug | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q178](#q178), [Q206](#q206), [Q210](#q210) |
+| [#278](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/278) HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested | Engineering | P3 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q178](#q178), [Q206](#q206), [Q210](#q210) |
+| [#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153) Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version | Engineering | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q180](#q180), [Q206](#q206), [Q208](#q208), [Q214](#q214) |
+| [#280](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/280) Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered | Engineering | P3 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q180](#q180), [Q206](#q206), [Q208](#q208) |
+| [#186](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/186) TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps | Documentation | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q181](#q181), [Q224](#q224) |
+| [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139) Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q184](#q184) |
+| [#180](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/180) A client that stops reading progress notifications cannot hold a tool call past its deadline | Engineering | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q186](#q186) |
+| [#112](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/112) Decide the orchestration boundary between client-driven tool calls and server-side composite tools | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q188](#q188) |
+| [#113](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/113) Decide which operations accept several identifiers per call and the per-call caps that apply | Decision | P3 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q189](#q189) |
+| [#157](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/157) Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window | Engineering | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q190](#q190), [Q191](#q191), [Q206](#q206), [Q208](#q208) |
+| [#204](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/204) Evaluate resource ids in search summaries and sample rows in schema output against call counts | Investigation | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q192](#q192) |
+| [#188](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/188) Climate date windows older than the latest 2,000 rows return rows or state the oldest date read | Engineering | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q195](#q195) |
+| [#198](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/198) Measure INS indicator search and key lookup time on the largest dimension and decide on an index | Investigation | P3 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q197](#q197) |
+| [#199](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/199) Selectors, parsed coordinates and folded names are prepared once, not on every call and page | Engineering | P3 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q198](#q198) |
+| [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137) Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q198](#q198), [Q211](#q211) |
+| [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q199](#q199), [Q200](#q200), [Q201](#q201), [Q204](#q204), [Q205](#q205), [Q217](#q217), [Q230](#q230) |
+| [#144](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/144) Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies | Decision | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q206](#q206), [Q209](#q209), [Q210](#q210) |
+| [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200) Survey per source the validators, range and modified-since support and observed update cadence | Investigation | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q207](#q207) |
+| [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135) Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export | Decision | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q207](#q207) |
+| [#160](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/160) Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped | Engineering | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q208](#q208), [Q212](#q212), [Q216](#q216) |
+| [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150) Generic search names failed or timed-out portals, signals truncation and errors when every portal fails | Bug | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q209](#q209) |
+| [#256](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/256) CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal | Bug | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q209](#q209) |
+| [#136](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/136) Decide the acceptable staleness of each information type so cache windows can be aligned to it | Decision | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q213](#q213) |
+| [#187](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/187) state-and-cache-policy.md matches the code: TTL-only refresh triggers and a stated per-key single-flight rule | Documentation | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q215](#q215), [Q216](#q216) |
+| [#151](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/151) Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel | Engineering | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q215](#q215), [Q223](#q223), [Q224](#q224) |
+| [#286](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/286) Disk cache removes expired entry files and treats a clock at or before the epoch as an error | Bug | P3 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q215](#q215) |
+| [#161](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/161) Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot | Engineering | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q221](#q221), [Q222](#q222), [Q224](#q224) |
+| [#167](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/167) Oversize, too-slow and unsupported file failures are remembered briefly instead of retried per call | Engineering | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q221](#q221) |
+| [#323](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/323) Offline concurrency, soak and multi-token tests exercise the servers under parallel callers | Validation | P3 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q221](#q221), [Q224](#q224) |
+| [#249](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/249) Remote edge rate limit is kept per caller and is not charged for requests that never reach a portal | Bug | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q224](#q224) |
+| [#121](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/121) Decide the supported result-delivery patterns and a per-tool response-size budget | Decision | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q225](#q225), [Q226](#q226), [Q228](#q228) |
+| [#148](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/148) Benchmark crate with committed baselines for parsing, sanitising, serialising and size checks | Engineering | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q225](#q225), [Q227](#q227), [Q233](#q233), [Q235](#q235) |
+| [#176](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/176) Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task | Validation | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q228](#q228), [Q237](#q237), [Q252](#q252) |
+| [#154](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/154) Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation | Bug | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q229](#q229) |
+| [#170](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/170) Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles | Engineering | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q231](#q231), [Q232](#q232), [Q233](#q233) |
+| [#171](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/171) Curated Tunisian benchmark corpus and Arabic, French and English query suite with expected answers | Engineering | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q234](#q234), [Q252](#q252) |
+| [#177](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/177) CI fails when a golden tool response exceeds its byte ceiling and reports benchmark changes on pull requests | Validation | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q235](#q235) |
+| [#145](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/145) Decide whether to amend the no-load-testing decision to allow offline application-level stress and soak tests | Decision | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q236](#q236) |

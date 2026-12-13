@@ -1,6 +1,5 @@
 # 3. Source integration and data acquisition
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Audit of 2026-12-11 at commit `ce34489`. This document is the single authoritative home of questions Q021 to Q032: 12 questions. Facts, inferences, recommendations and decisions are kept apart: every recommendation here is a proposal until an accountable owner approves it. Index: [README](README.md).
@@ -49,28 +48,28 @@ Material gaps and risks:
 
 All of the following is proposed and needs an accountable owner's approval.
 
-1. Fix provenance first. Make a cache hit report its original retrieval time or an age caveat, and extend the cache-freshness conformance test from a call-site check to behaviour. Addresses (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time) and (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time). Alternative: shorten windows; trade-off is more load on rate-sensitive portals.
-2. Record the retrieval mode per source (on demand, bounded cache, persisted snapshot), correct the matrix claim, and state the visibility window for corrections and deletions. A full local mirror is not proposed: it adds stewardship, licence and freshness obligations. Addresses (issue pending: Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export) and (issue pending: Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export).
-3. Add a machine-checked source register (owner, access method, format, cadence or "not established", limitations, last-verified date) and a lifecycle table per source, checked by a conformance test against the host lists. Addresses (issue pending: Machine-checked source register: owner, access method, format, cadence, limits, last verification) and (issue pending: Written source-adapter contract with per-family capability descriptors and a per-source lifecycle table). Alternative: prose template only; weaker because nothing fails on drift.
-4. Write the adapter contract and a typed capability descriptor as documentation plus conformance checks, not a runtime plugin system (the project rejects dynamic registration). Addresses (issue pending: Written source-adapter contract with per-family capability descriptors and a per-source lifecycle table) and (issue pending: Written source-adapter contract with per-family capability descriptors and a per-source lifecycle table). Alternative: a Rust trait now, at the cost of refactoring several crates for no user-visible gain.
-5. Make drift detection uniform and null-tolerant. Addresses (issue pending: Uniform drift detection: the interior server emits drift signals and every signal kind has an emitter).
-6. Make `search` name skipped portals and fail when all fail; correct the fallback wording. Addresses (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails) and (issue pending: Failure-semantics policy written in COMPATIBILITY.md and sibling-portal fallback claims corrected).
-7. Measure cadence and validator support per source before designing any incremental refresh. Addresses (issue pending: Survey per source the validators, range and modified-since support and observed update cadence) and (issue pending: Survey per source the validators, range and modified-since support and observed update cadence).
-8. Include portal and download URL in the parsed-file cache key. Addresses (issue pending: Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version).
-9. Scope: keep the current built sources as the stated v1 scope and gate new sources behind a recorded reconnaissance step. Addresses (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model), tracked on [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68).
+1. Fix provenance first. Make a cache hit report its original retrieval time or an age caveat, and extend the cache-freshness conformance test from a call-site check to behaviour. Addresses [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159) and [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159). Alternative: shorten windows; trade-off is more load on rate-sensitive portals.
+2. Record the retrieval mode per source (on demand, bounded cache, persisted snapshot), correct the matrix claim, and state the visibility window for corrections and deletions. A full local mirror is not proposed: it adds stewardship, licence and freshness obligations. Addresses [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135) and [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135).
+3. Add a machine-checked source register (owner, access method, format, cadence or "not established", limitations, last-verified date) and a lifecycle table per source, checked by a conformance test against the host lists. Addresses [#197](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/197) and [#206](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/206). Alternative: prose template only; weaker because nothing fails on drift.
+4. Write the adapter contract and a typed capability descriptor as documentation plus conformance checks, not a runtime plugin system (the project rejects dynamic registration). Addresses [#206](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/206) and [#206](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/206). Alternative: a Rust trait now, at the cost of refactoring several crates for no user-visible gain.
+5. Make drift detection uniform and null-tolerant. Addresses [#205](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/205).
+6. Make `search` name skipped portals and fail when all fail; correct the fallback wording. Addresses [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150) and [#156](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/156).
+7. Measure cadence and validator support per source before designing any incremental refresh. Addresses [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200) and [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200).
+8. Include portal and download URL in the parsed-file cache key. Addresses [#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153).
+9. Scope: keep the current built sources as the stated v1 scope and gate new sources behind a recorded reconnaissance step. Addresses [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), tracked on [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68).
 
 ## Decisions required and their owners
 
 | Decision needed | Owner role | Questions | Tracked by |
 |---|---|---|---|
-| Retrieval mode per source, and which document is authoritative where the matrix and the architecture notes conflict | Technical Lead | [Q023](#q023) | (issue pending: Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export), (issue pending: Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export) |
-| Whether to adopt a structured source register and what fields are mandatory | Data Steward | [Q022](#q022) | (issue pending: Machine-checked source register: owner, access method, format, cadence, limits, last verification) |
-| How long a correction or deletion may stay invisible per source, and how cache age is shown to callers | Technical Lead | [Q026](#q026), [Q029](#q029) | (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time), (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time) |
-| Whether to invest in measuring cadence and conditional-request support before any incremental design | Technical Lead | [Q024](#q024), [Q029](#q029) | (issue pending: Survey per source the validators, range and modified-since support and observed update cadence), (issue pending: Survey per source the validators, range and modified-since support and observed update cadence) |
-| Whether the per-source acquisition lifecycle is documented as a checked table | Technical Lead | [Q025](#q025) | (issue pending: Written source-adapter contract with per-family capability descriptors and a per-source lifecycle table) |
-| Adapter contract and capability descriptor shape | Technical Lead | [Q032](#q032) | (issue pending: Written source-adapter contract with per-family capability descriptors and a per-source lifecycle table) |
+| Retrieval mode per source, and which document is authoritative where the matrix and the architecture notes conflict | Technical Lead | [Q023](#q023) | [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135), [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135) |
+| Whether to adopt a structured source register and what fields are mandatory | Data Steward | [Q022](#q022) | [#197](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/197) |
+| How long a correction or deletion may stay invisible per source, and how cache age is shown to callers | Technical Lead | [Q026](#q026), [Q029](#q029) | [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159), [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159) |
+| Whether to invest in measuring cadence and conditional-request support before any incremental design | Technical Lead | [Q024](#q024), [Q029](#q029) | [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200), [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200) |
+| Whether the per-source acquisition lifecycle is documented as a checked table | Technical Lead | [Q025](#q025) | [#206](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/206) |
+| Adapter contract and capability descriptor shape | Technical Lead | [Q032](#q032) | [#206](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/206) |
 
-Separately, [Q021](#q021) is recorded as decided, but the choice of further sources and the rule for non-government sources remains an open Product Owner decision ((issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model), [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) item 26).
+Separately, [Q021](#q021) is recorded as decided, but the choice of further sources and the rule for non-government sources remains an open Product Owner decision ([#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) item 26).
 
 ## Validation plan
 
@@ -181,7 +180,7 @@ PROPOSAL: keep the current seven-source scope for v1 and record it as the explic
 
 **GitHub work.**
 
-- (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -229,7 +228,7 @@ PROPOSAL: add one machine-readable source register (for example a TOML file) wit
 
 **GitHub work.**
 
-- (issue pending: Machine-checked source register: owner, access method, format, cadence, limits, last verification) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#197](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/197) Machine-checked source register: owner, access method, format, cadence, limits, last verification — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -277,7 +276,7 @@ PROPOSAL: decide and record, per source, one of three modes: on demand (CKAN met
 
 **GitHub work.**
 
-- (issue pending: Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135) Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -327,7 +326,7 @@ PROPOSAL: before choosing any incremental design, run and record a probe per sou
 
 **GitHub work.**
 
-- (issue pending: Survey per source the validators, range and modified-since support and observed update cadence) — Investigation P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200) Survey per source the validators, range and modified-since support and observed update cadence — Investigation P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -378,7 +377,7 @@ PROPOSAL: document the per-source lifecycle as a table (stage, code location, fa
 
 **GitHub work.**
 
-- (issue pending: Written source-adapter contract with per-family capability descriptors and a per-source lifecycle table) — Documentation P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#206](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/206) Written source-adapter contract with per-family capability descriptors and a per-source lifecycle table — Documentation P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -425,8 +424,8 @@ PROPOSAL: (a) fix the fresh-hit provenance so the envelope shows the cache age w
 
 **GitHub work.**
 
-- (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export) — Decision P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159) Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135) Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export — Decision P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -474,7 +473,7 @@ PROPOSAL: include the download URL (or a hash of it) and the portal id in the pa
 
 **GitHub work.**
 
-- (issue pending: Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version) — Engineering P2 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153) Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version — Engineering P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -527,18 +526,18 @@ PROPOSAL: make drift detection uniform: emit a signal from the interior server o
 
 **GitHub work.**
 
-- (issue pending: Uniform drift detection: the interior server emits drift signals and every signal kind has an emitter) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Monthly INS observations verified end to end with a recorded fixture and month-aware borders) — Validation P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Hand-typed statistics in tool text and caveats are bound to dated measurements or removed) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes) — Validation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Live and rate-limit evidence is refreshed on a schedule and soft-404 fixtures match current portal behaviour) — Validation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Long-running CKAN clients refresh detected portal capabilities instead of keeping the connect-time list) — Engineering P3 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Live test suites fail loudly when a portal is unreachable, probe only allowlisted hosts, sit in their crate) — Validation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Interior delegation tables keep their governorate column when the portal uses row-spanned cells) — Bug P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Interior soft-404 check no longer misfires on pages mentioning /pages/ and refused pages are not cached) — Bug P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Environment workbook discovery lists only parseable formats and the header-uncertainty doc matches behaviour) — Bug P3 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Division join refuses an extra row such as a totals line instead of adding a 25th governorate) — Investigation P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Offline tests cover the interior crawler's Arabic fallback failure, rowspan tables and Arabic generic search) — Validation P3 — milestone Truthful, complete and faithful results (milestone pending)
+- [#205](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/205) Uniform drift detection: the interior server emits drift signals and every signal kind has an emitter — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#263](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/263) Monthly INS observations verified end to end with a recorded fixture and month-aware borders — Validation P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#264](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/264) Hand-typed statistics in tool text and caveats are bound to dated measurements or removed — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#276](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/276) CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes — Validation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#277](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/277) Live and rate-limit evidence is refreshed on a schedule and soft-404 fixtures match current portal behaviour — Validation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#281](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/281) Long-running CKAN clients refresh detected portal capabilities instead of keeping the connect-time list — Engineering P3 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#288](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/288) Live test suites fail loudly when a portal is unreachable, probe only allowlisted hosts, sit in their crate — Validation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#292](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/292) Interior delegation tables keep their governorate column when the portal uses row-spanned cells — Bug P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#293](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/293) Interior soft-404 check no longer misfires on pages mentioning /pages/ and refused pages are not cached — Bug P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#294](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/294) Environment workbook discovery lists only parseable formats and the header-uncertainty doc matches behaviour — Bug P3 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#295](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/295) Division join refuses an extra row such as a totals line instead of adding a 25th governorate — Investigation P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#296](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/296) Offline tests cover the interior crawler's Arabic fallback failure, rowspan tables and Arabic generic search — Validation P3 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -577,11 +576,11 @@ Nothing is synchronised, so the question reduces to refresh policy and reliabili
 
 **Assessment.**
 
-The fixed TTLs are a reasonable low-risk choice for an on-demand tool and the reliability handling is evidence-based, but they are not tuned to source cadence: files that change hourly (agridata climate rows are DataStore, read live) and files that change yearly share one 24 h window, and unmeasured cadence means nothing shows whether 24 h is right. The project has recorded a decision not to offer per-portal TTL or rate overrides 'for now' (COMPATIBILITY.md:331-332, echoed in retry.rs), but that decision is about configurability, not about tying TTLs to source cadence, and its rationale ('Only `tn-ins-mcp` caches across calls') is inaccurate: the CKAN, interior and environment servers also hold in-process caches across calls (policy.rs presets, rows.rs:1101-1112). Latency risk on degraded portals: a stale value is used only after the whole retry window fails (review [CR-014](code-review.md#cr-014), CONFIRMED), so degraded sources slow every post-TTL read. A fresh hit is not age-labelled ((issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time)). Reachability from outside Tunisia is itself a reliability factor that this audit could not test (transport TLS reset since 2026-10-12, INS 403 on 2026-12-11).
+The fixed TTLs are a reasonable low-risk choice for an on-demand tool and the reliability handling is evidence-based, but they are not tuned to source cadence: files that change hourly (agridata climate rows are DataStore, read live) and files that change yearly share one 24 h window, and unmeasured cadence means nothing shows whether 24 h is right. The project has recorded a decision not to offer per-portal TTL or rate overrides 'for now' (COMPATIBILITY.md:331-332, echoed in retry.rs), but that decision is about configurability, not about tying TTLs to source cadence, and its rationale ('Only `tn-ins-mcp` caches across calls') is inaccurate: the CKAN, interior and environment servers also hold in-process caches across calls (policy.rs presets, rows.rs:1101-1112). Latency risk on degraded portals: a stale value is used only after the whole retry window fails (review [CR-014](code-review.md#cr-014), CONFIRMED), so degraded sources slow every post-TTL read. A fresh hit is not age-labelled ([#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159)). Reachability from outside Tunisia is itself a reliability factor that this audit could not test (transport TLS reset since 2026-10-12, INS 403 on 2026-12-11).
 
 **Target recommendation (proposal, not an approved decision).**
 
-PROPOSAL: measure cadence per source ((issue pending: Survey per source the validators, range and modified-since support and observed update cadence)), then record a per-source freshness class (for example live, hours, days, static) in the register and map each to a TTL; serve stale immediately and refresh in the background for sources known to be slow (trade-off: more complexity in cache refresh and a need to label age). Alternatives: keep the three fixed presets and document why; or add configurable TTLs, which the project has so far rejected. Fix fresh-hit age labelling first.
+PROPOSAL: measure cadence per source ([#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200)), then record a per-source freshness class (for example live, hours, days, static) in the register and map each to a TTL; serve stale immediately and refresh in the background for sources known to be slow (trade-off: more complexity in cache refresh and a need to label age). Alternatives: keep the three fixed presets and document why; or add configurable TTLs, which the project has so far rejected. Fix fresh-hit age labelling first.
 
 **Validation.** Measured cadence table per source; a test that each cache preset used by a source matches its recorded class; a degraded-portal test showing the time to answer with a stale entry and the age caveat.
 
@@ -589,8 +588,8 @@ PROPOSAL: measure cadence per source ((issue pending: Survey per source the vali
 
 **GitHub work.**
 
-- (issue pending: Survey per source the validators, range and modified-since support and observed update cadence) — Investigation P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200) Survey per source the validators, range and modified-since support and observed update cadence — Investigation P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159) Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -643,7 +642,7 @@ PROPOSAL: write the adapter contract as a short document and conformance checks 
 
 **GitHub work.**
 
-- (issue pending: Written source-adapter contract with per-family capability descriptors and a per-source lifecycle table) — Documentation P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#206](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/206) Written source-adapter contract with per-family capability descriptors and a per-source lifecycle table — Documentation P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -664,7 +663,7 @@ PROPOSAL: write the adapter contract as a short document and conformance checks 
 
 **Current state (fact).**
 
-Mechanisms: (1) **Per-portal state**: each CKAN portal has its own client, health status and capabilities; one portal's failure marks only that portal unavailable and the others keep serving (`registry.rs:66-110`); startup does not wait for any portal (`first_response_does_not_wait_for_the_portal_probe`, passed). (2) **Per-host policy**: separate rate, retry and TLS profiles keyed by host (`rate.rs:159-275`, `retry.rs:30-75`). (3) **Process separation**: INS, interior and environment run as separate binaries from the CKAN family; the bundle process serves only the four CKAN portals (`ARCHITECTURE.md:58-77`). (4) **Quirk modules**: climate, places, taxi and agri logic sits in dedicated modules of `tn-ckan-server`, with pinned resource maps validated per call (`resource_map.rs:330-372`). (5) A failing portal's error names alternatives: it points to the national catalogue, which harvests the sector portals, or to the portals still reachable (test `a_down_portal_points_at_the_harvester_that_has_a_copy`) (`registry.rs:1017-1040`). **Leaks and gaps**: README.md and ARCHITECTURE.md say the bundle 'can often answer from a sibling' when a portal is down (`README.md:236-238`, `ARCHITECTURE.md:82-85`); the code only suggests another portal in the error, it does not retry elsewhere itself (the sentence is true only in the sense that a caller can follow the suggestion within the same server). The generic `search` tool queries all portals concurrently and, when one fails or times out, only logs it: the result contract has no field naming the missing portal, and if all fail the answer is an empty list (`server.rs:1148-1175`). Crawl servers' failure behaviour differs (the interior server emits no drift signal). The parsed-file cache key does not include the portal ((issue pending: Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version)).
+Mechanisms: (1) **Per-portal state**: each CKAN portal has its own client, health status and capabilities; one portal's failure marks only that portal unavailable and the others keep serving (`registry.rs:66-110`); startup does not wait for any portal (`first_response_does_not_wait_for_the_portal_probe`, passed). (2) **Per-host policy**: separate rate, retry and TLS profiles keyed by host (`rate.rs:159-275`, `retry.rs:30-75`). (3) **Process separation**: INS, interior and environment run as separate binaries from the CKAN family; the bundle process serves only the four CKAN portals (`ARCHITECTURE.md:58-77`). (4) **Quirk modules**: climate, places, taxi and agri logic sits in dedicated modules of `tn-ckan-server`, with pinned resource maps validated per call (`resource_map.rs:330-372`). (5) A failing portal's error names alternatives: it points to the national catalogue, which harvests the sector portals, or to the portals still reachable (test `a_down_portal_points_at_the_harvester_that_has_a_copy`) (`registry.rs:1017-1040`). **Leaks and gaps**: README.md and ARCHITECTURE.md say the bundle 'can often answer from a sibling' when a portal is down (`README.md:236-238`, `ARCHITECTURE.md:82-85`); the code only suggests another portal in the error, it does not retry elsewhere itself (the sentence is true only in the sense that a caller can follow the suggestion within the same server). The generic `search` tool queries all portals concurrently and, when one fails or times out, only logs it: the result contract has no field naming the missing portal, and if all fail the answer is an empty list (`server.rs:1148-1175`). Crawl servers' failure behaviour differs (the interior server emits no drift signal). The parsed-file cache key does not include the portal ([#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153)).
 
 **Evidence.**
 
@@ -692,9 +691,9 @@ PROPOSAL: (a) correct README.md and ARCHITECTURE.md to say the server suggests r
 
 **GitHub work.**
 
-- (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Failure-semantics policy written in COMPATIBILITY.md and sibling-portal fallback claims corrected) — Documentation P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: title_ar and notes_ar are no longer presented as Arabic when portals fill them with French) — Engineering P3 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150) Generic search names failed or timed-out portals, signals truncation and errors when every portal fails — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#156](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/156) Failure-semantics policy written in COMPATIBILITY.md and sibling-portal fallback claims corrected — Documentation P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#257](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/257) title_ar and notes_ar are no longer presented as Arabic when portals fill them with French — Engineering P3 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -745,7 +744,7 @@ PROPOSAL: define a `SourceDescriptor` value per source family (filters supported
 
 **GitHub work.**
 
-- (issue pending: Written source-adapter contract with per-family capability descriptors and a per-source lifecycle table) — Documentation P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#206](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/206) Written source-adapter contract with per-family capability descriptors and a per-source lifecycle table — Documentation P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -753,25 +752,25 @@ PROPOSAL: define a `SourceDescriptor` value per source family (filters supported
 
 | Issue | Type | Priority | Milestone | Questions in this category |
 |---|---|---|---|---|
-| (issue pending: Decide the product definition, derived-value boundary rule, source scope and extension model) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q021](#q021) |
-| (issue pending: Machine-checked source register: owner, access method, format, cadence, limits, last verification) | Engineering | P2 | Truthful, complete and faithful results (milestone pending) | [Q022](#q022) |
-| (issue pending: Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export) | Decision | P2 | Measured performance and efficient upstream use (milestone pending) | [Q023](#q023), [Q026](#q026) |
-| (issue pending: Survey per source the validators, range and modified-since support and observed update cadence) | Investigation | P2 | Measured performance and efficient upstream use (milestone pending) | [Q024](#q024), [Q029](#q029) |
-| (issue pending: Written source-adapter contract with per-family capability descriptors and a per-source lifecycle table) | Documentation | P2 | Truthful, complete and faithful results (milestone pending) | [Q025](#q025), [Q030](#q030), [Q032](#q032) |
-| (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time) | Bug | P1 | Truthful, complete and faithful results (milestone pending) | [Q026](#q026), [Q029](#q029) |
-| (issue pending: Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version) | Engineering | P2 | Measured performance and efficient upstream use (milestone pending) | [Q027](#q027) |
-| (issue pending: Uniform drift detection: the interior server emits drift signals and every signal kind has an emitter) | Engineering | P2 | Truthful, complete and faithful results (milestone pending) | [Q028](#q028) |
-| (issue pending: Monthly INS observations verified end to end with a recorded fixture and month-aware borders) | Validation | P2 | Truthful, complete and faithful results (milestone pending) | [Q028](#q028) |
-| (issue pending: Hand-typed statistics in tool text and caveats are bound to dated measurements or removed) | Engineering | P2 | Truthful, complete and faithful results (milestone pending) | [Q028](#q028) |
-| (issue pending: CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes) | Validation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q028](#q028) |
-| (issue pending: Live and rate-limit evidence is refreshed on a schedule and soft-404 fixtures match current portal behaviour) | Validation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q028](#q028) |
-| (issue pending: Long-running CKAN clients refresh detected portal capabilities instead of keeping the connect-time list) | Engineering | P3 | Truthful, complete and faithful results (milestone pending) | [Q028](#q028) |
-| (issue pending: Live test suites fail loudly when a portal is unreachable, probe only allowlisted hosts, sit in their crate) | Validation | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q028](#q028) |
-| (issue pending: Interior delegation tables keep their governorate column when the portal uses row-spanned cells) | Bug | P2 | Truthful, complete and faithful results (milestone pending) | [Q028](#q028) |
-| (issue pending: Interior soft-404 check no longer misfires on pages mentioning /pages/ and refused pages are not cached) | Bug | P2 | Truthful, complete and faithful results (milestone pending) | [Q028](#q028) |
-| (issue pending: Environment workbook discovery lists only parseable formats and the header-uncertainty doc matches behaviour) | Bug | P3 | Truthful, complete and faithful results (milestone pending) | [Q028](#q028) |
-| (issue pending: Division join refuses an extra row such as a totals line instead of adding a 25th governorate) | Investigation | P2 | Truthful, complete and faithful results (milestone pending) | [Q028](#q028) |
-| (issue pending: Offline tests cover the interior crawler's Arabic fallback failure, rowspan tables and Arabic generic search) | Validation | P3 | Truthful, complete and faithful results (milestone pending) | [Q028](#q028) |
-| (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails) | Bug | P1 | Truthful, complete and faithful results (milestone pending) | [Q031](#q031) |
-| (issue pending: Failure-semantics policy written in COMPATIBILITY.md and sibling-portal fallback claims corrected) | Documentation | P2 | Truthful, complete and faithful results (milestone pending) | [Q031](#q031) |
-| (issue pending: title_ar and notes_ar are no longer presented as Arabic when portals fill them with French) | Engineering | P3 | Shared semantics and Tunisian reference data (milestone pending) | [Q031](#q031) |
+| [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q021](#q021) |
+| [#197](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/197) Machine-checked source register: owner, access method, format, cadence, limits, last verification | Engineering | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q022](#q022) |
+| [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135) Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export | Decision | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q023](#q023), [Q026](#q026) |
+| [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200) Survey per source the validators, range and modified-since support and observed update cadence | Investigation | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q024](#q024), [Q029](#q029) |
+| [#206](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/206) Written source-adapter contract with per-family capability descriptors and a per-source lifecycle table | Documentation | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q025](#q025), [Q030](#q030), [Q032](#q032) |
+| [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159) Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time | Bug | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q026](#q026), [Q029](#q029) |
+| [#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153) Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version | Engineering | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q027](#q027) |
+| [#205](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/205) Uniform drift detection: the interior server emits drift signals and every signal kind has an emitter | Engineering | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q028](#q028) |
+| [#263](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/263) Monthly INS observations verified end to end with a recorded fixture and month-aware borders | Validation | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q028](#q028) |
+| [#264](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/264) Hand-typed statistics in tool text and caveats are bound to dated measurements or removed | Engineering | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q028](#q028) |
+| [#276](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/276) CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes | Validation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q028](#q028) |
+| [#277](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/277) Live and rate-limit evidence is refreshed on a schedule and soft-404 fixtures match current portal behaviour | Validation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q028](#q028) |
+| [#281](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/281) Long-running CKAN clients refresh detected portal capabilities instead of keeping the connect-time list | Engineering | P3 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q028](#q028) |
+| [#288](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/288) Live test suites fail loudly when a portal is unreachable, probe only allowlisted hosts, sit in their crate | Validation | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q028](#q028) |
+| [#292](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/292) Interior delegation tables keep their governorate column when the portal uses row-spanned cells | Bug | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q028](#q028) |
+| [#293](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/293) Interior soft-404 check no longer misfires on pages mentioning /pages/ and refused pages are not cached | Bug | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q028](#q028) |
+| [#294](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/294) Environment workbook discovery lists only parseable formats and the header-uncertainty doc matches behaviour | Bug | P3 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q028](#q028) |
+| [#295](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/295) Division join refuses an extra row such as a totals line instead of adding a 25th governorate | Investigation | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q028](#q028) |
+| [#296](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/296) Offline tests cover the interior crawler's Arabic fallback failure, rowspan tables and Arabic generic search | Validation | P3 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q028](#q028) |
+| [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150) Generic search names failed or timed-out portals, signals truncation and errors when every portal fails | Bug | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q031](#q031) |
+| [#156](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/156) Failure-semantics policy written in COMPATIBILITY.md and sibling-portal fallback claims corrected | Documentation | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q031](#q031) |
+| [#257](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/257) title_ar and notes_ar are no longer presented as Arabic when portals fill them with French | Engineering | P3 | [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5) | [Q031](#q031) |

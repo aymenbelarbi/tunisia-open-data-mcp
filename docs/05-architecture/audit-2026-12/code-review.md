@@ -1,6 +1,5 @@
 # Code review: whole repository
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Review of 2026-12-11 at commit `ce34489`, covering every crate, binary, test suite, script, workflow and document. Each finding was written by a reviewer who read the code and then re-checked by a second, adversarial reviewer; findings the second reviewer refuted are not listed. Index: [README](README.md).
@@ -271,7 +270,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CI-10 / SEC-13 (AUDIT-2026-11-27); still present |
-| GitHub issue | (issue pending: Dependency scan is green and gates every release: yanked serde replaced, audit and deny run before publish) |
+| GitHub issue | [#236](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/236) |
 
 **What is wrong.** verify runs fmt, clippy, test and doc-test only, on ubuntu, with no security scan and no --locked, no RUSTFLAGS and no --no-fail-fast. Nothing in release.yml consults the advisory databases, so a tag ships whatever the lock holds (today: yanked serde, F01). workflow_hygiene.rs::ci_builds_from_the_lockfile reads only ci.yml, so the missing --locked is not guarded.
 
@@ -297,7 +296,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CI-08 / SEC-12 (AUDIT-2026-11-27); still present |
-| GitHub issue | (issue pending: Release SBOM is generated from the tag being released, not the default branch) |
+| GitHub issue | [#242](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/242) |
 
 **What is wrong.** verify, build, publish and image all check out needs.verify.outputs.ref, but the sbom job's actions/checkout has no ref. On the recovery path (workflow_dispatch with publish=true) the SBOM is generated from the branch head and then attested against archives built from the tag.
 
@@ -323,7 +322,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CI-06 (AUDIT-2026-11-27, #77); still present |
-| GitHub issue | (issue pending: Creating a release tag starts the release workflow, or the runbook states the manual step) |
+| GitHub issue | [#243](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/243) |
 
 **What is wrong.** tag.yml's own header admits a tag pushed with the job token does not start release.yml, but the workflow has no follow-up dispatch and docs/04-ops-reference/RELEASE.md:113 still says release.yml takes over from the push. The documented release path therefore ends after the tag exists.
 
@@ -349,7 +348,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CI-09 / SEC-11 (AUDIT-2026-11-27); still present; also #55/#77 |
-| GitHub issue | (issue pending: Release container image contains a CA trust store so TLS clients can be built in it) |
+| GitHub issue | [#244](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/244) |
 
 **What is wrong.** The image copies only the static binaries and LICENSE onto scratch. tn-http builds its Standard and Pinned clients with the platform verifier (rustls-platform-verifier), which reads the OS trust store, and a scratch image has none. The Dockerfile has not changed in this respect since the prior audit.
 
@@ -375,7 +374,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | TOOL-09 (AUDIT-2026-11-27.md:552-559) asked for a PartialCoverage caveat naming a portal that timed out; concurrency and the budget were delivered, the caveat was not, and the all-portals-failed case is not mentioned there. Still present. |
-| GitHub issue | (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails) |
+| GitHub issue | [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150) |
 
 **What is wrong.** `search` fans out to every configured portal with `each_within`, logs each portal that failed or timed out (`tracing::info!(... "search went on without a portal")`, server.rs:1167-1175) and then builds `SearchHits` from whatever answered (server.rs:1177-1202). There is no branch for the case where nothing answered, and `SearchHits` has no field for a caveat (crates/tn-mcp-common/src/discovery.rs:76-80). So when all portals are down, still connecting, refused, or reject the query, the tool answers `{"results": []}` with `isError: false` - indistinguishable from 'no dataset matches'. Every per-portal error kind is swallowed the same way (`Missed::Failed(e.to_string())`, server.rs:1518), including `invalid_arguments` and a CKAN/Solr query-syntax error for a query that `catalog::split_accented` sends verbatim (crates/tn-ckan-server/src/catalog.rs:242-251). Partial misses (some portals answered) are also invisible to the model, which the prior audit's TOOL-09 'done when' asked to be said in a caveat.
 
@@ -401,7 +400,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: INS dimension-element trees of any nesting depth are walked and dropped without aborting the process) |
+| GitHub issue | [#258](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/258) |
 
 **What is wrong.** parse_dimension_elements builds the tree with an explicit stack (elements.rs:360-441) so parsing survives any depth, but every consumer of the tree is recursive: Element::walk_into (elements.rs:116-123) is used by search, len and by_key, and dropping a deeply nested Vec<Element> recurses too. Nothing limits depth or node count; the only bound is the 32 MiB response cap. A stack overflow is a process abort, not a catchable panic, so spawn_blocking/off_the_workers containment (blocking.rs:130-143) cannot help. The traffic is plaintext HTTP (BASE_URL is http://), so an on-path attacker or a compromised portal can send it. In remote mode this kills every session of the server.
 
@@ -427,7 +426,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | Issue #70 'Still open' (XLS per-cell copying) and #68 item 14; docs/04-ops-reference/KNOWN-LIMITATIONS.md:281-284. Still present at the audit commit; measured here. |
-| GitHub issue | (issue pending: Hostile spreadsheet and PDF files stay within the documented memory and time bounds before and during parsing) |
+| GitHub issue | [#208](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/208) |
 
 **What is wrong.** For XLS only max_cells is passed to calamine (parse.rs:268-269). calamine 0.40 clones the shared string into every LabelSst cell while it reads the sheet (calamine xls.rs:796, 1287-1304) and checks the cell limit only afterwards, on the bounding box (xls.rs:887-897). worksheet_range then deep-clones the range (xls.rs:566) and read_first_sheet copies each cell again, cut to 32 KiB, with no running byte budget (parse.rs:358-376): TextTooLarge exists only on the XLSX path (parse.rs:448-488). The parse succeeds and the multi-gigabyte table is handed to the cache. Known and documented as open (KNOWN-LIMITATIONS.md:281-284, SECURITY-MODEL.md:30, issue #70 'Still open', owner decision #68 item 14), but the two copies this crate adds, and returning the result as a success, are local and fixable.
 
@@ -453,7 +452,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows) |
+| GitHub issue | [#194](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/194) |
 
 **What is wrong.** The workbook readers (calamine data / streaming reader) return a merged range's value only in its top-left cell; all other cells of the range are empty. grep for merge handling in crates/tn-tabular finds none, and header_confidence is still High. Merged row labels (governorate over several years/indicators) are the dominant layout of Tunisian ministry and INS workbooks, and the environment ministry inventories and CKAN XLSX resources all go through this parser. The interior HTML crawl has the identical class of bug ([CR-032](code-review.md#cr-032) rowspan), so this is a family-wide gap rather than one site.
 
@@ -479,7 +478,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: CSV reading detects Arabic encodings and decimal-comma files and flags cells cut at the size limit) |
+| GitHub issue | [#195](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/195) |
 
 **What is wrong.** parse_delimited always splits CSV on ',' (parse.rs:665; format.rs:76-82 returns b',' for Csv). There is no delimiter detection anywhere in the workspace. French-locale spreadsheet exports use ';' as the field separator and ',' as the decimal mark, so each line is split at its decimal commas instead of its separators. detect_header then sees a one-cell textual first row and numeric fragments below it and reports High (parse.rs:915-924), so mcp::caveats emits nothing (mcp.rs:138-150). Whether portal CSVs use ';' was not established (the portals are unreachable from the audit container); the only CSV fixture is comma-delimited.
 
@@ -505,7 +504,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Hostile spreadsheet and PDF files stay within the documented memory and time bounds before and during parsing) |
+| GitHub issue | [#208](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/208) |
 
 **What is wrong.** read_pages collects every page's text into an unbounded String (pdf.rs:286-294) and the 32 KiB per-page cut is applied only afterwards (pdf.rs:228-233). pdf_guard charges a page for its decoded content, the operations lopdf builds and a fixed per-token cost for font programs (pdf_guard.rs:2170-2205, 2602-2605), but nothing for what pdf-extract writes out. pdf-extract 0.12.1 turns each ToUnicode bfchar destination into a String of any length (lib.rs:920-950) and show_text appends that whole String for every character code drawn (lib.rs:1287-1314). Output size is therefore (codes drawn) x (destination length), and both factors are a few bytes in a Flate-compressed file. The module documentation says memory stays within the budget (pdf_guard.rs:83-85) and lists what is not bounded (pdf_guard.rs:81-94); this is not on the list, nor in issue #70's 'Still open' section or KNOWN-LIMITATIONS.md.
 
@@ -531,7 +530,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Dependabot pull requests pass the commit-reference check and never bump the MSRV toolchain pin) |
+| GitHub issue | [#238](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/238) |
 
 **What is wrong.** check-commit-refs.sh requires '#NN' or '[no-issue] reason' in every non-merge commit of the PR range. Dependabot's commit messages carry neither and dependabot.yml configures no commit-message prefix, so the job fails on every Dependabot PR regardless of content. All eight currently open Dependabot PRs (#84-#91) have such messages.
 
@@ -557,7 +556,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CI-21 / SEC-15 (AUDIT-2026-11-27, #93); still present |
-| GitHub issue | (issue pending: Every GitHub Action is pinned to a full commit SHA, enforced by a workflow-hygiene test) |
+| GitHub issue | [#237](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/237) |
 
 **What is wrong.** uses: refs are @v5, @v2, @v3, @stable and even @master (dtolnay/rust-toolchain@master). EmbarkStudios/cargo-deny-action@v2 also lets the cargo-deny version float, which is how a new yanked-crate check can turn the scan red without any commit. No test or lint enforces SHA pinning and no actionlint/zizmor job exists.
 
@@ -583,7 +582,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CI-07 (AUDIT-2026-11-27, #55, #68 item 1); still present |
-| GitHub issue | (issue pending: Investigate whether image and latest tags can ship while the GitHub Release fails) |
+| GitHub issue | [#245](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/245) |
 
 **What is wrong.** image needs [verify, build], not publish, and pushes the image tags (including :latest for a stable version) at :442-449 before attest-build-provenance at :451. If publish or the attest steps fail (attestations are unavailable to a private repository on this plan), one half of the release exists and the other does not; tags and :latest are not recoverable.
 
@@ -609,7 +608,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | [CR-074](code-review.md#cr-074) (extends) |
-| GitHub issue | (issue pending: Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel) |
+| GitHub issue | [#151](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/151) |
 
 **What is wrong.** get_or_refresh returns a hit only when it is Fresh; a Stale entry (inside the grace) falls through to a refresh, and the stale value is returned only from fall_back after the refresh task ends in error (cache.rs:576-624). The refresh has no deadline of its own, so the wait is the HTTP retry window of [CR-036](code-review.md#cr-036), and every other caller for the key queues on the gate lock behind it. Because the detached task keeps the gate after a caller is cancelled, later callers inherit the wait. This extends [CR-074](code-review.md#cr-074) (no deadline on the refresh) with the ordering that makes it hurt: the data to answer immediately is in memory.
 
@@ -635,7 +634,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | extends [CR-007](code-review.md#cr-007)/[CR-051](code-review.md#cr-051) and blocking.rs design note (#68) |
-| GitHub issue | (issue pending: Oversize, too-slow and unsupported file failures are remembered briefly instead of retried per call) |
+| GitHub issue | [#167](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/167) |
 
 **What is wrong.** The failure of a refresh is shared only with callers already queued on that flight (failed_since(seen), cache.rs:683-691); the next caller after it ends starts a fresh refresh. For read_tabular that means a resource that fails with ResponseTooLarge (read_capped streams the whole 32 MiB before refusing when there is no Content-Length, client.rs:620-643) or BudgetExceeded from the parse is fetched again each call. A parse that passes the 30 s deadline cannot be killed; it holds its slot until it ends (blocking.rs:23-26, 128-146). [CR-007](code-review.md#cr-007) and [CR-051](code-review.md#cr-051) show parses of 7.7 GB and 28 s on small hostile files. The two slots are process-wide and shared by every portal in the bundled server.
 
@@ -661,7 +660,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 2 |
 | Already tracked before this review | [CR-016](code-review.md#cr-016) (CKAN rows only) |
-| GitHub issue | (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time) |
+| GitHub issue | [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159) |
 
 **What is wrong.** Freshness::Fresh carries no age (entry.rs:46-51 returns None for Fresh; entry.rs:120-128 returns Fresh for any age <= ttl). Every caller passes hit.freshness.stale_age() to ResultEnvelope::from_cache, which stamps retrieved_at = now whenever stale_age is None (envelope.rs:395-405). So a value cached 23 h ago inside a 24 h TTL is reported with source.retrieved_at = the current second and no Stale caveat. The same pattern is in interieur_server.rs:853-873, environnement_server.rs:560-580 and 640-655 (the fetch DocumentMetadata is built from Clock::now directly, with no age at all), and ins server.rs:1296. With TN_INS_CACHE_DIR the entry is also persisted: cached_at_unix is reloaded after a restart and the entry is again Fresh, so the retrieval time is re-stamped to the restart time. The saturating_sub in freshness() also makes a backwards clock look 'new'. [CR-016](code-review.md#cr-016) recorded this for the CKAN file path only; the defect is in the shared cache/envelope contract and affects every cached source.
 
@@ -687,7 +686,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes) |
+| GitHub issue | [#276](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/276) |
 
 **What is wrong.** The crate's non-live tests cover only query-parameter assembly, model fixtures and the error mapping. Envelope handling (success:false, missing result), capability gating of datastore_search/dcat_page, locally_projected (including the missing-column error and distinct refusal), and dcat_page's page clamp have no offline test in this crate; the only test of local projection is #[ignore]d and live-only. The feature that changes which data reaches the model (dropping columns client-side) is therefore unverified in CI.
 
@@ -713,7 +712,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | extends [CR-088](code-review.md#cr-088) and [CR-027](code-review.md#cr-027) |
-| GitHub issue | (issue pending: Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped) |
+| GitHub issue | [#160](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/160) |
 
 **What is wrong.** list_climate_stations (climate.rs:538: one package_search plus one datastore_search per station, 17 on agridata), the agridata schema inspection (agri.rs:427, up to 25), and the taxi lines tool (taxi.rs:261, up to 20) fan out with futures::join_all, all uncached, and outside the cache's single-flight (only the 7 get_or_refresh sites have it). The 'bounded by policy' comment relies on the per-host bucket, but the bucket only delays: 100 concurrent futures simply queue on until_ready with no queue limit or deadline other than the 600 s tool deadline. All these requests share one bucket with every other tool on that host.
 
@@ -739,13 +738,13 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Rows dropped by validation are counted and explained in the tool result, not only in logs) |
+| GitHub issue | [#158](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/158) |
 
 **What is wrong.** place_from_row returns None for a missing name, an unparseable coordinate, or a point outside lat 29-38.5 / lon 6-12.5, logging only at debug. find_in_on adds nothing to the envelope for these rows, and `matched` counts only mapped rows. The module header says failure is 'reported, never absorbed' and climate.rs counts and reports its unparseable rows, but places does not. The live suite itself records that about 17% of culture rows disappear this way ('1,210 of the 1,452 pinned rows map').
 
 **How it fails.** find_cultural_sites{} returns matched about 1,210 while the tool description (server.rs:367) and README (README.md:850) advertise 1,452 rows. A caller counting monuments in a governorate gets a number that is silently about 240 rows short, with no caveat naming how many rows were dropped or why. A portal change that breaks one coordinate column format would drop thousands of rows with the same silence.
 
-**Evidence.** places.rs:338-363 `return None` paths; places.rs:543-547 `let Some(mut place) = place_from_row(...) else { continue; };`; tests/culture_live.rs:108-111 comment 'Measured: 1,210 of the 1,452 pinned rows map'.
+**Evidence.** places.rs:338-363 `return None` paths; places.rs:543-547 `let Some(mut place) = place_from_row(...) else { continue; };`; crates/tn-ckan-server/tests/culture_live.rs:108-111 comment 'Measured: 1,210 of the 1,452 pinned rows map'.
 
 **Suggested fix.** Count unmapped rows per resource (no name / no coordinates / out of bounds) in find_in_on and attach one PartialCoverage caveat with the counts, as climate.rs does for unparseable_values.
 
@@ -765,7 +764,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CODE-11 (partly addressed: offline paging tests were added for four tools; caveat/failure paths still untested) |
-| GitHub issue | (issue pending: Offline tests cover the partial-failure, caveat and row-reading branches of list, find and row tools) |
+| GitHub issue | [#306](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/306) |
 
 **What is wrong.** The strings for stopped-answering resources, the 20,000-row ceiling, the unusable-schema path, the climate vocabulary-failure caveat and schema-drift error, the agri 1,000-dataset ceiling and unreadable-schema caveats, and the taxi empty/unreadable/500-cap caveats occur only in source. list_climate_stations has no offline test at all. The live suites that would reach them are ignored and skip green when the portal is down.
 
@@ -775,7 +774,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 
 **Suggested fix.** Extend the existing routing_portal helper (server.rs tests) to return an error for page 2, an oversized total, a drifted `fields` list and an erroring station; add one test per caveat, plus a taxi test for the Djerba title.
 
-**Second reviewer.** list_climate_stations is called only from tests/climate_live.rs (grep); caveat strings such as 'stopped answering after', 'did not answer a vocabulary query', 'no longer has the climate schema', 'hold no rows at all' occur only in src (never retrieved is checked only in a live test). Slight overstatement: some caveat paths (agri dropping_tables_for_the_window_produces_a_caveat) have unit tests. Core claim holds.
+**Second reviewer.** list_climate_stations is called only from crates/tn-ckan-server/tests/climate_live.rs (grep); caveat strings such as 'stopped answering after', 'did not answer a vocabulary query', 'no longer has the climate schema', 'hold no rows at all' occur only in src (never retrieved is checked only in a live test). Slight overstatement: some caveat paths (agri dropping_tables_for_the_window_produces_a_caveat) have unit tests. Core claim holds.
 
 ---
 
@@ -791,7 +790,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Tabular row tools resolve column names and formats correctly: control characters, count columns) |
+| GitHub issue | [#285](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/285) |
 
 **What is wrong.** Some real DataStore column names carry CP850 bytes decoded as C1 controls (U+0082, U+008A). The sanitiser drops control characters, so the column name shown to the model no longer equals the DataStore field, and query_rows additionally refuses any filter key containing a control character. The model therefore cannot filter on, or reliably select, such a column by either spelling.
 
@@ -817,7 +816,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | TOOL-03 (AUDIT-2026-11-27.md:946-949): fixed in catalog.rs only; still present in rows.rs |
-| GitHub issue | (issue pending: Model-facing hints and argument text are accurate about PDFs, dead hosts, unsupported features and portals) |
+| GitHub issue | [#255](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/255) |
 
 **What is wrong.** The TOOL-03 fix updated catalog::access_hint to route PDFs to read_pdf_resource, but the sibling text in rows::not_queryable was left saying 'Nothing in this server can extract rows from it; check the dataset for another resource', and a unit test pins that sentence. The same stale claim is repeated in tn-tabular/src/mcp.rs:63-66 ('PDF ... cannot be parsed by this server').
 
@@ -843,7 +842,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version) |
+| GitHub issue | [#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153) |
 
 **What is wrong.** read_tabular calls client.resource_show(resource_id) (rows.rs:398) before it consults the parsed-file cache (rows.rs:462). tn-ckan-client has no cache at all (grep of crates/tn-ckan-client/src for Cache/OnceCell finds nothing), so the cache's hit path still costs one rate-limited upstream request, and a hit is impossible while that metadata call fails. The cache key (rows.rs:424-431) is the resource id only, even though resource_show has just returned the url and last-modified data that say whether the cached bytes are still the right file. read_pdf (rows.rs:720) has the same first step and no cache behind it.
 
@@ -869,7 +868,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CODE-28 (the to_vec copy only; still present at parse.rs:261) |
-| GitHub issue | (issue pending: Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot) |
+| GitHub issue | [#161](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/161) |
 
 **What is wrong.** The refresh closure downloads the whole file (up to DEFAULT_MAX_RESPONSE_BYTES 32 MiB, Vec grown chunk by chunk, client.rs:620-643) and only then calls off_the_workers, which waits up to 30 s for one of 2 permits (blocking.rs:116). The bytes are already resident while it waits. Inside the parse, parse.rs:261 `Cursor::new(data.to_vec())` copies them again. Nothing limits concurrent downloads: the per-host bucket limits requests per second, not bytes in flight, and the remote edge allows 512 connections and 10 rps. Each distinct resource id has its own cache gate, so single-flight does not collapse them.
 
@@ -895,7 +894,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal) |
+| GitHub issue | [#256](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/256) |
 
 **What is wrong.** For a `datastore_active` resource the tool asks `datastore_search(resource_id, 1, 0)` for the field list. Any error from that call - a 5xx that outlasted its retries, a timeout, a rate-limit refusal - is logged with `tracing::warn!` and replaced by an empty field list (server.rs:1013-1018). The result is then a success with `has_schema: false` and the caveat 'this resource exposes no column schema, so its structure is unknown until the file itself is parsed' (server.rs:1041-1047), which states a property of the resource that was never established; the same payload still says `datastore_active: true` and 'Rows are queryable directly'. The answer is not retryable from the model's point of view, and nothing in it says the DataStore call failed.
 
@@ -921,7 +920,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | TOOL-23 (docs/07-reference/AUDIT-2026-11-27.md:1955-1961) covers 'unranked' and duplicates for the deep search; concurrency was fixed (TOOL-09) but ranking, dedup and the missing truncation signal are still present. |
-| GitHub issue | (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails) |
+| GitHub issue | [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150) |
 
 **What is wrong.** `search` builds `SearchArgs` with only `query`, so `catalog::search` uses the default window of 10 (crates/tn-ckan-server/src/catalog.rs:60,564). The hits of each portal are appended in portal order (server.rs:1177-1200), national catalog first. `SearchHits` has a single `results` array documented as 'most relevant first' (crates/tn-mcp-common/src/discovery.rs:77-79) and nothing carries `total_matched`, an offset, or a flag that more exist. The typed tool reports these; the deep door drops them. Ranking across portals is simply portal order, so sector-portal hits can never outrank the first ten national-catalog hits.
 
@@ -947,7 +946,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal) |
+| GitHub issue | [#256](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/256) |
 
 **What is wrong.** `search` gives each portal job `SEARCH_BUDGET` = 20 s (server.rs:1477) and reports every job still running at the budget to `PortalRegistry::went_unanswered` (server.rs:1172-1174), which counts it exactly like a request the portal failed to answer (registry.rs:814-827 -> `Silence::unanswered`, :268-303). But the job's 20 s also covers time spent waiting in tn-http's process-wide per-host token bucket (`until_ready_with_jitter`, crates/tn-http/src/client.rs:432-433; 5 rps / burst 10 for agridata, transport and openculture, 10 rps / burst 20 for data.gov.tn, crates/tn-http/src/rate.rs:147-149 and :189-191). A job that never left this process is therefore blamed on the portal. Three such jobs expiring with no answer between them - which is what happens when a batch started together expires together - flip the portal to `Unavailable("stopped answering ...")`, drop its client (registry.rs:289-293), and every tool of every session is refused for at least `RECHECK_EVERY` = 5 minutes. The starved jobs themselves come back as empty successes (see [CR-005](code-review.md#cr-005)). `STOPPED_AFTER` 'in a row' gives no protection against concurrent expiry.
 
@@ -973,7 +972,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | Related to TOOL-03 (AUDIT-2026-11-27.md:942-949), which fixed the same stale 'PDFs cannot be read' claim in catalog.rs's access hint; this site (fetch routing and the tn-tabular suggestion) was not listed there and is still present. |
-| GitHub issue | (issue pending: fetch resolves or correctly refuses every resource id a fetched dataset advertises, including PDFs) |
+| GitHub issue | [#181](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/181) |
 
 **What is wrong.** `fetch_dataset` renders every resource of a dataset as `- <name> (<FORMAT>) — fetch `<portal>:resource:<uuid>`` regardless of format (server.rs:1321-1343). `fetch_resource` sends every resource id to `rows::read_tabular` (server.rs:1362-1370), which refuses anything that is not XLSX/XLS/CSV/TSV before downloading (crates/tn-ckan-server/src/rows.rs:407 -> crates/tn-tabular/src/format.rs:55-65). The refusal's suggestion (crates/tn-tabular/src/mcp.rs:63-67) says 'PDF and GeoJSON resources cannot be parsed by this server', which is false for PDF - `read_pdf_resource` exists (server.rs:405-431) - and useless to a search-and-fetch-only client, the audience `fetch` exists for. The PDF reader is never reachable through `fetch`, so on that path the 419 PDF resources the profile itself counts on the national catalog (profile.rs:229) are dead ends that the document invited the model to follow.
 
@@ -999,7 +998,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Failure paths of the search and fetch door and schema tool are tested by behaviour, not by reading source text) |
+| GitHub issue | [#265](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/265) |
 
 **What is wrong.** The tests in server.rs exercise the happy paths and the timing of `search` (`search_asks_every_portal_at_once_and_keeps_the_ones_that_answer`, `a_portal_that_never_answers_search_is_marked_unavailable`, both always with one answering portal). Nothing asserts what `search` returns when no portal answers or when a portal is skipped ([CR-005](code-review.md#cr-005)), nothing drives `get_resource_schema` with a failing `datastore_search` ([CR-025](code-review.md#cr-025)), and `fetch` of a resource id - the table rendering, the title fallback, the inherited caveats (server.rs:1356-1411) - is only reached by the conformance sanitisation sweep, which checks for leaked characters, not content (tests/conformance/tests/sanitisation_behaviour.rs:308-317). The `configured_portal` refusal ('this server does not front ...', server.rs:1267-1289), the non-CKAN kind refusal (server.rs:1250-1256) and the `Refused` caveat of `list_portals` (server.rs:706-717) have no assertion anywhere (`grep -rn` for their messages finds only the source). `list_portals_reports_downed_portals_as_partial_coverage` builds a registry with no portal and asserts an empty list, so its name describes behaviour it never checks (the real check is `list_portals_reports_when_each_portal_was_checked`). The only load-bearing test of `runtime::serve` is the binary-level first_response.rs; `capability_drift` and `check_pinned_certificate` (runtime.rs:166-226) have none.
 
@@ -1025,7 +1024,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Division join refuses an extra row such as a totals line instead of adding a 25th governorate) |
+| GitHub issue | [#295](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/295) |
 
 **What is wrong.** `counts`, `listed_delegations` and `capitals_of` keep every row whose count parses and whose name is non-empty; `enough` rejects fewer than 24 rows but never more. The spine is built from all rows of the first answering source, keys are only checked for empty/duplicate, so any additional well-formed row is accepted as a governorate. The portal does print `Total | n | n | n` rows (a separate one-row totals table on about a third of pages, interieur.rs:547-554 doc); if the ministry folds that row into the main table (a markup/content change of the kind this crate is built to notice) nothing here notices. Confidence: PLAUSIBLE, constructed from the code path, not reproduced against a live page.
 
@@ -1051,7 +1050,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation) |
+| GitHub issue | [#154](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/154) |
 
 **What is wrong.** fetch calls read_environment_inventory with limit None, so READ_ROWS' default of 50 applies, then renders only those rows into `text`. FetchedDocument has no next_offset/total, and the metadata caveats are copied from the envelope; the windowing itself adds no caveat (next_offset is a field of the structured result, which fetch drops). A workbook with more than 50 rows is presented as the whole document. Also only the first non-empty sheet is read.
 
@@ -1077,7 +1076,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Interior delegation tables keep their governorate column when the portal uses row-spanned cells) |
+| GitHub issue | [#292](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/292) |
 
 **What is wrong.** parse_detail_in turns each <tr> into the list of its own td/th cells and treats row 0 as the header. rowspan/colspan are not expanded. The Arabic page of secteurs-territoriaux-par-gouvernorat-et-delegation has a header of four columns (الولاية, المعتمدية, عدد المناطق, المنطقة الترابية (العمادة)) but the governorate cell has 24 rowspans, so 250 of its 275 <tr> have only three cells (counted from the fixture). get_interior_dataset returns those rows unchanged. The only signal is a generic UncertainHeader caveat saying 'columns after it may not line up', which understates what happens: the first column of 250 rows is the delegation, not the governorate, and the governorate is present only on the first row of each group.
 
@@ -1103,7 +1102,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | TOOL-18 (fixed for search_interior_datasets only) |
-| GitHub issue | (issue pending: Interior generic search matches Arabic titles and a failed Arabic fallback is reported as a failure) |
+| GitHub issue | [#291](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/291) |
 
 **What is wrong.** DeepSearchArgs.query is documented as 'Words from a dataset's title, in French or Arabic: ... `السلامة المرورية`', and INSTRUCTIONS tell the model to search with an Arabic phrase. The `search` handler folds the query and matches only the French catalogue's title/category/producer (`catalogue()` = French). The Arabic index and the Arabic-title join exist only in search_interior_datasets. An Arabic query therefore matches no French row and returns `{results: []}` with no caveat. The prior audit's TOOL-18 fixed this for search_interior_datasets only.
 
@@ -1129,7 +1128,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Uniform drift detection: the interior server emits drift signals and every signal kind has an emitter) |
+| GitHub issue | [#205](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/205) |
 
 **What is wrong.** lib.rs states the cardinal rule: a page that stops matching 'is a parsing warning and a drift signal'. The environment server emits DriftSignal::SelectorMatchedNothing and record_incomplete on ShapeChanged inside its refresh (environnement_server.rs:618-639). The interior server, whose parsing is far more fragile (listing selectors, icon-keyed strips, soft-404 marker, four division header lookups), emits nothing: not in catalogue_in, not in detail_in, not for division ShapeChanged/SoftNotFound. Operators of the interior server see no drift metric when the ministry redesigns the listing; they only see tool errors.
 
@@ -1155,7 +1154,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Interior generic search matches Arabic titles and a failed Arabic fallback is reported as a failure) |
+| GitHub issue | [#291](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/291) |
 
 **What is wrong.** When a dataset's French page is the placeholder, get_interior_dataset fetches the Arabic page. Any error from that fetch (timeout, 5xx after retries, rate-limit, soft-404, NotParsed deadline) is discarded by `Err(_) => {}`, and the French result stays. The later caveat then asserts, as fact, that the Arabic page 'carries nothing either. Both were read.' The caveat is chosen only from `parsed.french_only_placeholder` and the empty tables/files of the French page, not from whether the Arabic read happened.
 
@@ -1181,7 +1180,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Retries of one upstream request share an overall time budget shorter than the tool deadline) |
+| GitHub issue | [#149](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/149) |
 
 **What is wrong.** send_with_retry loops up to max_attempts (5, retry.rs:42) and every attempt can run to request_timeout: 60 s for the CKAN portals, 180 s for dataportal.ins.tn (rate.rs:241-244). Nothing bounds the sum. One CKAN request can take 5 x 60 s plus backoff and rate-limit waits, about 5 minutes; one INS request 5 x 180 s = 15 minutes, which already exceeds TOOL_DEADLINE (600 s, instrument.rs:139) and so is only ended by the dispatch backstop. Tools that make several sequential requests (get_ins_observations up to 6, a cold interieur crawl 21 GETs, transport stop queries at least 15 pages) multiply this. The registry's own check comment records the same shape: a portal that accepts and never answers takes about five minutes per check (registry.rs:25-30). The deadline's own doc calls itself a backstop, not a promise (instrument.rs:80). Answers U08 open question 4 (wall-clock bound per call): it is 600 s, imposed by dispatch, not by tn-http.
 
@@ -1207,13 +1206,13 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: A redirect-hop limit or an unfollowed 3xx response is returned as an error, never as a resource body) |
+| GitHub issue | [#210](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/210) |
 
 **What is wrong.** The redirect policy calls attempt.stop() after 5 hops, which hands back the last 3xx response instead of an error. attempt() only maps 429 and 4xx/5xx to errors, so the 3xx falls through to read_capped and Ok. The same happens for any 3xx that is not followed (300, 304, 3xx without Location). The caller receives the redirect page as if it were the requested resource.
 
 **How it fails.** A portal that redirects every URL to itself (catalog.industrie.gov.tn is recorded as doing so, docs/04-ops-reference/KNOWN-LIMITATIONS.md:79) is fetched with get_bytes for a resource download: after 5 hops the client returns Ok with the 301/302 body (often a short HTML page) and the downstream tabular/crawl code parses or reports it as the resource content, with no error or truncation flag. get_json would give MalformedJson, but get_bytes callers get wrong data as correct.
 
-**Evidence.** Scratch repro (loopback server answering 302 Location:/next, Content-Length 11, PlaintextHttp client with allowlist of that address): get_bytes printed Ok("redirecting"). tests/redirect_allowlist.rs:154-180 asserts only that /next was requested, never the result at the cap.
+**Evidence.** Scratch repro (loopback server answering 302 Location:/next, Content-Length 11, PlaintextHttp client with allowlist of that address): get_bytes printed Ok("redirecting"). crates/tn-http/tests/redirect_allowlist.rs:154-180 asserts only that /next was requested, never the result at the cap.
 
 **Suggested fix.** In attempt(), treat any 3xx status after send() as an error (new HttpError::TooManyRedirects / UnexpectedRedirect) or use attempt.error(...) at the cap; add a test asserting Err at the hop cap and for a 304/300.
 
@@ -1233,7 +1232,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: INS catalogue descriptions keep characters written as XML entity or numeric references) |
+| GitHub issue | [#342](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/342) |
 
 **What is wrong.** With quick-xml 0.41 (Cargo.lock) character and entity references inside text arrive as separate Event::GeneralRef events, not inside Event::Text. parse_structure only handles Event::Text for Description (catalogue.rs:271-278), so &lt; &gt; &amp; &quot; &apos; and &#NNN; are discarded and their characters vanish. The comment claims xml10_content resolves the five predefined entities; that is not what reaches this code. The text is later shown as the cube description in list_ins_cubes, describe_ins_cube, search and fetch, under a claim that descriptions are 'as published, not repaired'.
 
@@ -1259,7 +1258,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Multi-indicator INS answers name every requested indicator that returned no series) |
+| GitHub issue | [#152](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/152) |
 
 **What is wrong.** The empty-result diagnosis (borders call and Outcome) runs only when the whole series is empty (server.rs:901-911). With two or more keys in indicators, a key that is a grouping node, has no data in the window, or has no data for the chosen region simply contributes no series; the answer is outcome 'data', next_offset absent, no caveat. The attribution loop (server.rs:918-934) only checks that each key exists in the dictionary, not that it produced observations. The tool description promises 'An empty result is never ambiguous', but a partially empty result is.
 
@@ -1285,7 +1284,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Measure INS indicator search and key lookup time on the largest dimension and decide on an index) |
+| GitHub issue | [#198](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/198) |
 
 **What is wrong.** For every observation and every non-indicator dimension, the code calls DimensionElements::by_key (server.rs:957-962), which is flat_map(Element::walk).find (elements.rs:245-251). walk() eagerly materialises a Vec of (path clone, element) for the whole tree before find sees the first item (elements.rs:110-123), so each lookup allocates O(nodes x depth). The loop is synchronous inside the async tool handler, so it blocks a Tokio worker. The same walk is used by len() on every search_ins_indicators call.
 
@@ -1311,7 +1310,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms) |
+| GitHub issue | [#229](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/229) |
 
 **What is wrong.** fold maps precomposed letters only. A base letter followed by U+0300-U+036F stays as two characters, so the 'unaccented query reaches accented data' guarantee fails when either side is in NFD form (common for text pasted from macOS/PDF sources). The CP850 repair also covers only two bytes (0x82, 0x8A).
 
@@ -1337,7 +1336,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Remote edge rate limit is kept per caller and is not charged for requests that never reach a portal) |
+| GitHub issue | [#249](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/249) |
 
 **What is wrong.** serve.rs documents the limiter as the thing protecting the ministry sites, but it is a single governor::RateLimiter::direct (serve.rs:222-226) consulted for every request that passes auth (serve.rs:467), including initialize, tools/list and notifications, none of which reach a portal, and including answers served from cache. The real portal protection is the per-host limiter in tn-http (rate.rs), so the edge bucket adds no upstream safety; its only effect is a shared denial-of-service lever. Defaults are 10 rps and burst 20 (config.rs:253-254).
 
@@ -1363,7 +1362,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | Related to SEC-17 (half-open connections, fixed for idle/header cases); the trickle residual is not tracked |
-| GitHub issue | (issue pending: Remote edge limits total request-body time so a trickling client cannot hold a connection slot) |
+| GitHub issue | [#297](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/297) |
 
 **What is wrong.** TimedBody resets its deadline on every frame (slow.rs:67-68). The module header states a body 'may take as long as it likes to arrive as long as a frame arrives within the limit' (slow.rs:9-10). The only other bounds are the 4 MiB body cap and the 512 connection cap. No total per-request deadline exists, and the rate limiter is charged once at request start (serve.rs:467), not per byte held.
 
@@ -1389,7 +1388,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Drift baseline writes are race-free across processes and a reported drift is not silently absorbed) |
+| GitHub issue | [#240](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/240) |
 
 **What is wrong.** Baseline::default_path is the same for every process (drift.rs:230-253). Each of the CKAN binaries loads the whole file, updates its own portal keys and writes the whole file back via a fixed `drift-baseline.json.tmp` (drift.rs:310-312). The serialising mutex in tn-ckan-server is per process (crates/tn-ckan-server/src/runtime.rs:171-175), so concurrent processes can overwrite each other's fingerprints or race on the temp file. No fsync.
 
@@ -1415,7 +1414,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Drift baseline writes are race-free across processes and a reported drift is not silently absorbed) |
+| GitHub issue | [#240](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/240) |
 
 **What is wrong.** observe() overwrites the stored fingerprint in the same call that reports the change, and the caller saves unconditionally (tn-ckan-server runtime.rs:192-199). The signal exists only as a WARN on stderr and one count in an in-memory counter. Stdio servers launched by a desktop client typically have stderr discarded.
 
@@ -1441,7 +1440,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows) |
+| GitHub issue | [#194](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/194) |
 
 **What is wrong.** With no sheet named, the first sheet in workbook order that has rows is read. Sheet visibility is never consulted, although calamine exposes it (sheets_metadata, calamine lib.rs:498; SheetVisible lib.rs:404). Ministry workbooks routinely keep calculation, draft or lookup sheets hidden. The mcp::other_sheets caveat (mcp.rs:185-203) lists the other sheets but calls the one read 'the first with rows' and does not say it is hidden.
 
@@ -1467,7 +1466,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Numbers and dates in spreadsheets are never silently misread: digit grouping, date serials, integer floats) |
+| GitHub issue | [#196](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/196) |
 
 **What is wrong.** render_excel_datetime defers to calamine's to_ymd_hms_milli, which is documented as valid only up to 9999-12-31 and silently clamps outside. A numeric cell carrying a date number format whose value is not a real serial (a typed 20230315, a 1e15, a negative) becomes a well-formed ISO string indistinguishable from a real date, and the column is typed Text. The original number is lost.
 
@@ -1493,7 +1492,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: CSV reading detects Arabic encodings and decimal-comma files and flags cells cut at the size limit) |
+| GitHub issue | [#195](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/195) |
 
 **What is wrong.** truncate() silently shortens any cell to max_cell_bytes (parse.rs:573-575, 590-593, 690) and TabularTable has no field recording it (table.rs:122-155); mcp::caveats therefore cannot report it (mcp.rs:110-153). The PDF path marks the same cut in-band with '[… page truncated]' (pdf.rs:320-321); the tabular path marks nothing. With the csv crate's default quoting, a field that opens a quote and never closes it absorbs the rest of the file into one field, which is then cut to 32 KiB, so the loss of thousands of rows is invisible too.
 
@@ -1519,7 +1518,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: CSV reading detects Arabic encodings and decimal-comma files and flags cells cut at the size limit) |
+| GitHub issue | [#195](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/195) |
 
 **What is wrong.** decode_text has exactly two outcomes: UTF-8 (possibly with U+FFFD) or Windows-1252 (parse.rs:751-772). Legacy Arabic exports (Windows-1256, ISO-8859-6) and the CP850 bytes the recon found in portal headers (docs/07-reference/RECON-2026-08.md:519-521) are decoded as Windows-1252 too, producing plausible-looking Latin text. The table carries no record of the encoding chosen or that a fallback was used, so no caveat is possible.
 
@@ -1545,7 +1544,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows) |
+| GitHub issue | [#194](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/194) |
 
 **What is wrong.** detect_header returns HeaderConfidence::None as soon as any first-row cell parses with Cell::as_f64 (which accepts '2019', '1,5', 'NaN', 'inf', '1e3'). Wide statistical tables (Gouvernorat,2019,2020,...) therefore lose every column name (column_1..), the header row is returned as data, and the year columns are typed Integer because the header text is part of the sample. Separately, numbers written with a space/NBSP thousands separator do not parse, so body_has_non_text is false and a perfectly good header is downgraded to Low.
 
@@ -1571,7 +1570,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | Partly: CPU time unbounded for the process is listed as open (issue #70 'Still open', #68 item 13; pdf_guard.rs:83-87). The page-count amplification and the ignored window are not mentioned. |
-| GitHub issue | (issue pending: Hostile spreadsheet and PDF files stay within the documented memory and time bounds before and during parsing) |
+| GitHub issue | [#208](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/208) |
 
 **What is wrong.** read_pages calls pdf_extract::output_doc_page for every page from 1 until one fails, whatever window was asked for (the window is applied afterwards, pdf.rs:225-233). pdf-extract's output_doc_page calls doc.get_pages() on every call (pdf-extract 0.12.1 lib.rs:2394), which walks the whole page tree, so the loop costs O(pages^2) (measured worse than quadratic). pdf_guard::check_pages also walks every page. Nothing bounds the number of pages; max_input_bytes (64 MiB) allows hundreds of thousands of tiny pages.
 
@@ -1597,7 +1596,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | Partly: CPU time in general is listed as unbounded (issue #70 'Still open', #68 item 13), but this loop is in the guard itself, which claims its own work is capped. |
-| GitHub issue | (issue pending: Hostile spreadsheet and PDF files stay within the documented memory and time bounds before and during parsing) |
+| GitHub issue | [#208](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/208) |
 
 **What is wrong.** charge_loaded_objects calls resolve(target) for every stream whose /Length is a reference; resolve walks every cross-reference candidate of the target object (pdf_guard.rs:1541-1556). A classic xref table may list one object number any number of times with distinct offsets (read_xref_table, pdf_guard.rs:1222-1256), so K candidates for object 12 and M streams with `/Length 12 0 R` cost K x M hash lookups. None of it is charged to `work`, although the module documentation says the total work of the scan is capped (pdf_guard.rs:31-32). off_the_workers abandons the caller after 30 s but cannot stop the thread, which keeps one of the two parse slots (KNOWN-LIMITATIONS.md:240-246).
 
@@ -1623,7 +1622,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | [CR-149](code-review.md#cr-149) (adjacent, Float for integers) |
-| GitHub issue | (issue pending: Numbers and dates in spreadsheets are never silently misread: digit grouping, date serials, integer floats) |
+| GitHub issue | [#196](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/196) |
 
 **What is wrong.** infer_column_type and as_f64 turn every ',' into '.' and use Rust's f64 grammar. Consequences: (a) a thousands comma ('1,234', '12,500') is typed Float and read as 1.234 / 12.5 by as_f64 (decimal-comma vs thousands-comma is ambiguous and is decided silently); (b) space, NBSP and narrow-NBSP grouping, '%' and dot grouping ('1.234.567') leave the column typed Text, so the declared type changes with the formatting of a single cell; (c) Rust accepts 'NaN', 'inf', 'infinity', '1e3', '+5', so a column of identifier codes like 1E3, 2E5 is declared Float and a column of 'NaN'/'inf' strings is declared Float; (d) zero-padded codes ('01','02', governorate/postal codes) are declared Integer although the leading zero is meaningful. Values stay text, so nothing is destroyed, but the declared type is returned to the model as fact (rows.rs TabularColumn.inferred_type) and invites arithmetic on the wrong number.
 
@@ -1649,7 +1648,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Dependency scan is green and gates every release: yanked serde replaced, audit and deny run before publish) |
+| GitHub issue | [#236](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/236) |
 
 **What is wrong.** serde, serde_core and serde_derive 1.0.229 are yanked on crates.io. deny.toml sets yanked = "deny", and security-scan.yml runs cargo audit --deny warnings, so both scan jobs fail on the audit commit. A fixed 1.0.230 is available. fuzz/Cargo.lock holds the same yanked 1.0.229 and is scanned by nothing.
 
@@ -1675,7 +1674,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: INS documentation matches behaviour: the filters argument, tool count, observation guarantee and cache scope) |
+| GitHub issue | [#253](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/253) |
 
 **What is wrong.** KNOWN-LIMITATIONS and DATA-MODEL-REFERENCE (lines 89-92) state dimension ids are never taken from a tool argument and callers supply element keys only. The tool schema and ObservationArgs accept filters as a dimension-id to element-key map, validated against the cube.
 
@@ -1701,7 +1700,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Uniform drift detection: the interior server emits drift signals and every signal kind has an emitter) |
+| GitHub issue | [#205](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/205) |
 
 **What is wrong.** OBSERVABILITY.md lists six drift_kind values as operator signals. In production code only ckan_capabilities_changed, pinned_certificate_expiring and selector_matched_nothing are constructed; mapped_resource_missing, datastore_deactivated and pinned_certificate_no_longer_needed exist in drift.rs but are built only in tests. Same claim repeats in state-and-cache-policy.md, incident-response.md and startup.md.
 
@@ -1727,7 +1726,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Hosted example configuration ships no token value the server would accept as strong) |
+| GitHub issue | [#248](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/248) |
 
 **What is wrong.** The placeholder 'replace-me-with-openssl-rand-hex-32' is 35 characters with 19 distinct, above the server's minimum length 32 and minimum distinct characters 8, so the weak-token check passes. A deployer who copies the file and edits only the hostname (the error they get first is a refused Host header) ends up with a public server whose token is written in the repository.
 
@@ -1753,7 +1752,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Dependency scan is green and gates every release: yanked serde replaced, audit and deny run before publish) |
+| GitHub issue | [#236](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/236) |
 
 **What is wrong.** fuzz/ has its own [workspace] and committed Cargo.lock. Dependabot (directory '/'), cargo audit and cargo deny read only the root lock. The two locks have already diverged: fuzz resolves zip 9.9.0, root ships zip 9.7.3; both hold yanked serde 1.0.229. fuzz.yml runs cargo fuzz without --locked and without comparing against the root lock.
 
@@ -1779,7 +1778,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Conformance test hygiene: cleanup guard for the temporary server directory and complete live-gate check) |
+| GitHub issue | [#311](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/311) |
 
 **What is wrong.** The test creates servers/tn-a-binary-with-no-tool-count/ inside the working tree, runs a script, and removes it only on the straight-line path. A panic or kill between :52 and :72 leaves it behind; the next run then fails at the `already exists` assert (:47-51) and other tests that enumerate servers/ see a phantom binary. In a parallel or nextest run, those tests can observe it mid-flight.
 
@@ -1805,7 +1804,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Read-only behaviour enforced at the HTTP client and verified by a recording fake portal across every tool) |
+| GitHub issue | [#212](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/212) |
 
 **What is wrong.** The read-only property is enforced by banning nine quoted CKAN write action names and `ajax_rating` in .rs files. It cannot see names built at runtime, other portals' write endpoints, HTTP methods (a POST to a read action), or any file whose path ends `read_only.rs` (exempt at :134,:466,:696). Lines starting `//` or `* ` are exempt (:113-116).
 
@@ -1831,7 +1830,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | Remote-mode finding in AUDIT-2026-11-27 (summary at line 35); gap still present |
-| GitHub issue | (issue pending: Remote edge tests cover wrong tokens, Origin and Host, rate limits, concurrency, drain and trickling bodies) |
+| GitHub issue | [#299](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/299) |
 
 **What is wrong.** The only authentication tests are no-token (refused) and correct token (accepted). Wrong token, malformed Authorization header, Origin/Host validation (DNS rebinding), request-size limits, concurrent sessions and rate limiting are not exercised anywhere in tn-conformance. AUDIT-2026-11-27 reports Origin checks off by default and half-open connections held forever.
 
@@ -1857,7 +1856,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CODE-25 (partly) |
-| GitHub issue | (issue pending: Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict) |
+| GitHub issue | [#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211) |
 
 **What is wrong.** The hostile portal appends one string (invisible/bidi/tag characters + PAYLOAD) to string fields and calls each tool with required arguments plus `portal` only. Text injection that is visible (PAYLOAD passes through by design), prompt-injection phrasing, over-long fields, optional-argument code paths, and URL/resource fields (url is redirected to TEST-NET) are not asserted against. All 7 PortalIds hit one loopback and one fixture.
 
@@ -1883,7 +1882,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | TOOL-06/MCP-07 context; coverage gap not tracked |
-| GitHub issue | (issue pending: A non-rmcp MCP client exercises every server, and protocol suites cover the single-portal binaries) |
+| GitHub issue | [#173](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/173) |
 
 **What is wrong.** surfaces() builds only tn-opendata-mcp, tn-ins-mcp, tn-environnement-mcp and tn-interieur-mcp (src/lib.rs:140-188). The four single-portal binaries (agridata, datagovtn, transport, openculture) are covered by single_portal.rs for 'not served here' text, list_portals identity, instruction wording and the golden name list. They have no schema golden, annotation, paging, budget or sanitisation check, although they ship as separate binaries with 11-16 tools.
 
@@ -1909,7 +1908,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | PR #87 (open, unmerged) |
-| GitHub issue | (issue pending: Dependabot pull requests pass the commit-reference check and never bump the MSRV toolchain pin) |
+| GitHub issue | [#238](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/238) |
 
 **What is wrong.** The MSRV job pins dtolnay/rust-toolchain@1.89 where the ref is a Rust version, not an action release. The github-actions ecosystem entry has no ignore for it, so Dependabot opened PR #87 changing it to 1.120. The job's real selector is the separate 'cargo +1.89' command (ci.yml:250), so a merge would install a different (non-existent or unintended) toolchain while the check still names 1.89; ci_parity.rs only compares the +selector.
 
@@ -1935,7 +1934,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Release and CI workflows keep tag names and step outputs out of shell text; curl guard covers combined flags) |
+| GitHub issue | [#246](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/246) |
 
 **What is wrong.** The shell guard matches --insecure or a standalone ' -k '. 'curl -sk', '-fsSk' and '-ksS' do not match, and the check scans only *.sh outside .github, so inline workflow curl is never examined.
 
@@ -1961,7 +1960,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CI-23 / SEC-16 (AUDIT-2026-11-27); partly fixed (inputs.* now via env), residual present |
-| GitHub issue | (issue pending: Release and CI workflows keep tag names and step outputs out of shell text; curl guard covers combined flags) |
+| GitHub issue | [#246](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/246) |
 
 **What is wrong.** On a tag push, version="${GITHUB_REF_NAME#v}" is written unvalidated to the step output and substituted textually into ./scripts/check-release-tag.sh "${{ steps.resolve.outputs.version }}" before that script can validate it. Git ref names may contain $, (, ), ; and double quotes. The same pattern recurs at lines 133, 204, 319, 336, 351-352, 433. workflow_hygiene.rs::no_input_is_spliced_into_a_script searches only '${{ inputs.' and '${{ github.event.inputs.'.
 
@@ -1987,7 +1986,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Reference documents agree on line and variable counts, portal status, fix scope and live-testing claims) |
+| GitHub issue | [#252](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/252) |
 
 **What is wrong.** README says every tool is exercised against the live portals it reads; README:984 records transport portal unreachable since 2026-10-12 and INS refused requests on 2026-12-11.
 
@@ -2013,7 +2012,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Failure-semantics policy written in COMPATIBILITY.md and sibling-portal fallback claims corrected) |
+| GitHub issue | [#156](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/156) |
 
 **What is wrong.** README.md:235-237 ('When one portal is down, `tn-opendata-mcp` can often answer from a sibling'), README.md:810-811 ('`search_tunisian_open_data` knows DataStore coverage, format filters and portal fallback'), docs/01-program/ARCHITECTURE.md:84-85, servers/tn-opendata-mcp/src/main.rs:4-6 ('a bundled server can answer from a sibling when one portal is down') and the four single-portal mains ('can fall back between them') describe a fallback. No code path retries a call on another portal: `search_tunisian_open_data` queries exactly the portal named or defaulted (crates/tn-ckan-server/src/server.rs:861-872), and the only 'fallback' is the suggestion string `Try portal `data-gov-tn`...` added to a `portal_unavailable` error (crates/tn-ckan-server/src/registry.rs:1018-1040), which the nine pinned tools and `fetch` deliberately replace with 'there is no other portal to try' (registry.rs:964-1002).
 
@@ -2039,7 +2038,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Docs about the result envelope, remote authentication messages and metrics scope match the code) |
+| GitHub issue | [#300](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/300) |
 
 **What is wrong.** README states that every tool returns the same envelope 'so caveats can never be silently dropped'. discovery.rs:19-32 explains that search returns {results} and fetch returns the document with a metadata field, with caveats rendered as strings.
 
@@ -2065,7 +2064,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: INS documentation matches behaviour: the filters argument, tool count, observation guarantee and cache scope) |
+| GitHub issue | [#253](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/253) |
 
 **What is wrong.** The README tool table, the public API reference for users, lists get_ins_observations arguments without filters although the golden schema has it.
 
@@ -2091,7 +2090,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: README licence section names the licences actually observed per source instead of 'Licence Ouverte') |
+| GitHub issue | [#182](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/182) |
 
 **What is wrong.** README says data is under agencies' own licences, most commonly Licence Ouverte. No document records evidence; fixtures show Licence Nationale de Donnees Publiques Ouvertes, other-open, other-at and Autre (Ouvert).
 
@@ -2117,7 +2116,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Security policy and runbooks cover every pinned-certificate profile and fetch trust anchors safely) |
+| GitHub issue | [#254](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/254) |
 
 **What is wrong.** SECURITY.md covers the Sectigo pin for data.gov.tn only. It omits the TunTrust profile where the directoryName name constraint is deliberately dropped (agridata, transport) and that interieur/registre share the Sectigo pin (covered in KNOWN-LIMITATIONS and SECURITY-MODEL). Lines 79-81 say the latest release gets fixes while no release is tagged (RELEASE.md:77-86).
 
@@ -2143,7 +2142,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Disk cache removes expired entry files and treats a clock at or before the epoch as an error) |
+| GitHub issue | [#286](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/286) |
 
 **What is wrong.** open_with_clock counts expired entries and drops them from memory, but only keys returned by evict() (over-bound or newly unservable in memory) have their files removed. An expired file whose key is never written again stays on disk and is read and JSON-decoded on every start.
 
@@ -2169,7 +2168,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel) |
+| GitHub issue | [#151](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/151) |
 
 **What is wrong.** The refresh runs in a detached task holding the per-key lock; callers queue on that lock before checking for a stale fallback. Nothing bounds the refresh itself, and a caller that is abandoned stops waiting but the refresh continues and keeps the lock. A refresh that stalls (a download plus parse with no overall deadline) blocks all later callers of that key until the task ends, even when a stale-but-complete value is available.
 
@@ -2195,7 +2194,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Disk cache removes expired entry files and treats a clock at or before the epoch as an error) |
+| GitHub issue | [#286](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/286) |
 
 **What is wrong.** SystemClock::now_unix returns 0 for a pre-epoch clock and its comment (and docs/05-architecture/state-and-cache-policy.md:161-165) says zero makes every entry look maximally old so the cache refetches. StoredEntry::freshness computes age as now.saturating_sub(cached_at) (entry.rs:121-123), so now=0 gives age 0 = Fresh. An entry written while the clock reads 0 has cached_at 0 and stays Fresh until the clock advances past ttl, and persisted entries from 2026 are all Fresh with no stale caveat. The same applies to a clock stepped back to 1970 on a VM or board with no RTC.
 
@@ -2221,7 +2220,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes) |
+| GitHub issue | [#276](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/276) |
 
 **What is wrong.** openculture was upgraded to CKAN 2.11.7 between 2026-08 and 2026-12-11 per the code's own docs (client.rs:78, lib.rs:5-6), but the only offline openculture fixtures are the 2.5.3 status_show and a package_search from that era, and the tests assert version 2.5.3 and no scheming. A change in extension names or result shapes on the upgraded portal (e.g. gaining scheming_datasets, different Package fields) would not be caught offline, and the fixture-driven claim 'deserialises on all four portals' is no longer true of the current portal.
 
@@ -2247,7 +2246,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Model-facing hints and argument text are accurate about PDFs, dead hosts, unsupported features and portals) |
+| GitHub issue | [#255](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/255) |
 
 **What is wrong.** Every CkanError::Unsupported gets the fixed suggestion 'This portal does not have {capability}. Fall back to paginated `package_search`'. That is right for dcat_json_interface but wrong for datastore_search (package_search returns metadata, not rows) and nonsensical for the distinct-over-comma-column refusal, whose capability string is a sentence. That sentence also contains a run of about thirty literal spaces from a broken line continuation.
 
@@ -2273,7 +2272,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Uniform drift detection: the interior server emits drift signals and every signal kind has an emitter) |
+| GitHub issue | [#205](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/205) |
 
 **What is wrong.** Package.id/name/title (String), Package.num_resources (u32), Resource.id/url (String), Resource.datastore_active (bool) and Tag.name (String) carry #[serde(default)], which covers a missing key but not an explicit JSON null. The module's own rule is 'tolerate variance', and the real portals emit nulls widely (fixtures show last_modified, size, cache_url, version null). A single dataset with a null in one of these fields makes serde reject the entire envelope, so the model gets a MalformedJson transport-style error for the whole page of up to rows datasets, and cannot see the other 99.
 
@@ -2299,7 +2298,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped) |
+| GitHub issue | [#160](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/160) |
 
 **What is wrong.** The window of up to INSPECT_LIMIT=25 candidates is fetched with join_all regardless of `limit` (default 10), and the loop then discards the surplus (`filled` break at agri.rs:443). The catalogue search (up to 5 pages of 200 datasets with all their resources) is repeated on each offset page, and the `query` filter is applied only after the whole subject has been pulled.
 
@@ -2325,7 +2324,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: title_ar and notes_ar are no longer presented as Arabic when portals fill them with French) |
+| GitHub issue | [#257](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/257) |
 
 **What is wrong.** DatasetSummary documents title_ar as the Arabic title, and the search description says the query matches Arabic titles, but the national catalogue's recorded package copies the French title into title_ar (and notes into notes_ar). Nothing checks the script of the value.
 
@@ -2351,7 +2350,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Search hits identify their portal and retrieval time and carry caveat fields like other tool results) |
+| GitHub issue | [#166](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/166) |
 
 **What is wrong.** catalog::search receives both a PortalProfile and SearchArgs, but build_filters decides which portal's coverage figures to quote from args.portal (default data-gov-tn). server.rs writes args.portal back before calling, which is an undocumented requirement of a public function (re-exported as search_datasets). This re-creates the defect the comment at catalog.rs:72-83 describes.
 
@@ -2377,7 +2376,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Climate tools state the true UTC bound, the stations left unread and the correct unparseable-value counts) |
+| GitHub issue | [#283](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/283) |
 
 **What is wrong.** station_index sends one package_search with rows:100 and ignores `found.count`. It is correct for the 17 stations measured in 2026-08, but if the portal lists more than 100 station datasets the extra ones are invisible to both climate tools, and neither tool emits a truncation caveat. agri.rs pages the catalogue and reports considered-vs-matched; climate does not.
 
@@ -2403,7 +2402,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Climate tools state the true UTC bound, the stations left unread and the correct unparseable-value counts) |
+| GitHub issue | [#283](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/283) |
 
 **What is wrong.** as_bound strips a trailing Z and converts T to a space. The schema pattern advertises `Z?`, which a model reads as UTC. Station `Date` values carry no timezone, and nothing in the module establishes what zone they are in. The bound is compared as text with no conversion.
 
@@ -2429,7 +2428,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Climate tools state the true UTC bound, the stations left unread and the correct unparseable-value counts) |
+| GitHub issue | [#283](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/283) |
 
 **What is wrong.** Rows that fail observation_from_row are counted before the from/to window is applied, so a bad reading from a date the caller excluded raises `unparseable_values` and triggers the 'were left out' caveat. The denominator printed is page.records.len() (up to 2,000), not the matched rows.
 
@@ -2455,13 +2454,13 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Tabular row tools resolve column names and formats correctly: control characters, count columns) |
+| GitHub issue | [#285](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/285) |
 
 **What is wrong.** The count guard only recognises the prefixes nombre/nombres/nbr/nb, while the name prefix match also accepts `non*` to absorb the portal's Nom/Non typo. A count column with the same typo (`Nonbre_lacs`) passes both tests; `Nom_fichier` (a file name) is also accepted. The property test only forbids `nombre`/`nbr` prefixes, so it cannot catch this.
 
 **How it fails.** Columns of agridata resource 2358dc86-1ea8-479c-9430-7a86330d6c76 are [Annee, Delegation_fr, Delegation_ar, Nonbre_lacs, ...]; resolve(Field::Name, ..) returns Some("Nonbre_lacs"), a lake count presented as the row name (via the public resolve/resolve_all and as the `likely_now` drift hint). Production tools use pinned names or Year/Place only, so the impact is limited to library callers and drift messages.
 
-**Evidence.** columns.rs:141 `COUNT_PREFIXES = ["nombre","nombres","nbr","nb"]`; columns.rs:252-254 `starts_with("nom") || starts_with("non")`; tests/column_properties.rs:340-341 only checks `nombre`/`nbr`; fixtures/ckan/agridata_domain_schemas.json les-lacs-collinaires-gouvernorat-de-ben-arous.
+**Evidence.** columns.rs:141 `COUNT_PREFIXES = ["nombre","nombres","nbr","nb"]`; columns.rs:252-254 `starts_with("nom") || starts_with("non")`; crates/tn-ckan-server/tests/column_properties.rs:340-341 only checks `nombre`/`nbr`; fixtures/ckan/agridata_domain_schemas.json les-lacs-collinaires-gouvernorat-de-ben-arous.
 
 **Suggested fix.** Add `nonbre` (and `nonb`) to COUNT_PREFIXES, exclude `nom_fichier`, and extend the property test to every count spelling in the corpus.
 
@@ -2481,7 +2480,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Place and taxi tools stop silently dropping resources or ignoring location arguments) |
+| GitHub issue | [#284](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/284) |
 
 **What is wrong.** parse_dms splits on the DMS symbols, drops empty or non-numeric parts with filter_map, and then reads degrees, minutes and seconds by position. A missing or garbled middle component moves the later ones up a slot. The comment (places.rs:275-277) claims an empty field 'parses as zero', which the filter makes false. A hemisphere letter placed before the degrees ('E 10°9'27"') is also dropped, so minutes become degrees. Results land inside the Tunisia box, so the bounds check does not catch them.
 
@@ -2507,7 +2506,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | TOOL-12 (schema ranges added; runtime check still absent) |
-| GitHub issue | (issue pending: Place and taxi tools stop silently dropping resources or ignoring location arguments) |
+| GitHub issue | [#284](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/284) |
 
 **What is wrong.** origin() checks only that both coordinates are present. The schemars range attributes (places.rs:137-146) are advisory and are not re-checked on the server. within_km is read only when a point is given. A model that sends an out-of-range value, or a radius with no point, gets a normal-looking answer.
 
@@ -2533,7 +2532,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window) |
+| GitHub issue | [#157](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/157) |
 
 **What is wrong.** find_in_on loops resources and pages with an awaited datastore_search per page and no cache, and paging via next_offset re-runs the entire read each time. The transport stops collection alone needs at least 15 requests (8,148 + 2,617 rows at 1,000 per page, plus three small resources). The ResourceMap TOML is also reparsed per call. tn-ckan-client has no cache.
 
@@ -2559,13 +2558,13 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Offline tests cover the partial-failure, caveat and row-reading branches of list, find and row tools) |
+| GitHub issue | [#306](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/306) |
 
 **What is wrong.** query_rows (rows path, total/next_offset, UncertainHeader), read_tabular (cache, windowing, sheet selection), read_pdf and catalog::resolve_format are exercised only by feature-gated live tests or by unit tests of their helpers. fixtures/ckan holds no datastore_search, facet or file fixture, so a regression in paging maths, sanitising of rows or format resolution would pass the offline suite.
 
 **How it fails.** A change to the `next_offset` expression at rows.rs:261-264 or the facet matching at catalog.rs:460-463 would pass cargo test offline and fail only when someone runs the live suites against a reachable portal (currently none of the .tn portals is reachable from CI-like environments).
 
-**Evidence.** grep for `query_rows(`, `read_tabular(`, `read_pdf(` outside server.rs finds only tests/transport_caveat_live.rs:42 and tests/transport_live.rs:350,382 (live); resolve_format has no test in catalog.rs:1188-1971 names.
+**Evidence.** grep for `query_rows(`, `read_tabular(`, `read_pdf(` outside server.rs finds only crates/tn-ckan-server/tests/transport_caveat_live.rs:42 and crates/tn-ckan-server/tests/transport_live.rs:350,382 (live); resolve_format has no test in catalog.rs:1188-1971 names.
 
 **Suggested fix.** Add a fake-portal test (as server.rs:2255 does for search) with recorded datastore_search, facet and a small CSV/XLSX/PDF served locally.
 
@@ -2585,7 +2584,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation) |
+| GitHub issue | [#154](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/154) |
 
 **What is wrong.** tn_mcp_common::check_offset exists so that an offset beyond the answer is refused rather than read as 'no data' (window.rs:188-203, used in agri.rs:416 and the INS tools), but query_rows and read_tabular do not call it.
 
@@ -2611,7 +2610,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Model-facing hints and argument text are accurate about PDFs, dead hosts, unsupported features and portals) |
+| GitHub issue | [#255](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/255) |
 
 **What is wrong.** catalog::access_hint checks ORPHANED_HOSTS before recommending read_tabular_resource ('This file is not retrievable'), but rows::not_queryable builds its next_step from the format alone and never consults the host list, so the two entry points give opposite advice for the same resource.
 
@@ -2637,7 +2636,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Tabular row tools resolve column names and formats correctly: control characters, count columns) |
+| GitHub issue | [#285](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/285) |
 
 **What is wrong.** The format hint is `resource.format.as_deref().or(resource.mimetype)`. An empty `format` is Some(""), so the mimetype fallback is never consulted. catalog.rs:879-880 states that empty-string formats occur upstream and trims them for hints, but read_tabular and read_pdf do not. tn-tabular's TabularFormat::parse("") returns UnsupportedFormat.
 
@@ -2663,7 +2662,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Uniform drift detection: the interior server emits drift signals and every signal kind has an emitter) |
+| GitHub issue | [#205](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/205) |
 
 **What is wrong.** check_pinned_certificate (the PinnedCertificateExpiring drift signal) is called from tn_ckan_server::runtime::serve only. TlsProfile::for_host maps *.interieur.gov.tn to Pinned (crates/tn-http/src/tls.rs:193-198), so tn-interieur-mcp depends on the same vendored Sectigo intermediate, but its main.rs (servers/tn-interieur-mcp/src/main.rs) never calls tn_http::pinned_certificate_remaining_life or emits the signal. The shared run path tn_mcp_remote::run does not call it either. The same asymmetry applies to the clean-shutdown fix: run_binary builds a runtime and calls shutdown_timeout(1s) (runtime.rs:116-123) because #[tokio::main] joins the blocking pool, but the INS, interior and environment binaries all use #[tokio::main] (servers/tn-ins-mcp/src/main.rs:16, tn-interieur-mcp/src/main.rs:23, tn-environnement-mcp/src/main.rs:18).
 
@@ -2689,7 +2688,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal) |
+| GitHub issue | [#256](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/256) |
 
 **What is wrong.** `PortalReport::build` maps `PortalStatus::Refused` to `Reachability::Unavailable` (server.rs:124-126) and leaves `checked_at` as `None`, because a refused portal is never checked (registry.rs:716-730). The output schema documents `reachability: unavailable` as 'A portal that is unavailable is checked again every five minutes, and by the first call that needs it after that' (server.rs:57-60) and `checked_at` as 'Absent while the first check is running' (server.rs:61-62). The same closure feeds `/readyz` (runtime.rs:74-87), whose `PortalHealth.checked_at` is documented the same way (crates/tn-mcp-remote/src/health.rs:43-46). So for a refused portal the structured fields say 'still on its first check / will come back', while only the free-text reason and one caveat say it never will. `report_when_settled` likewise logs 'checking again every five minutes' when every configured portal is refused (registry.rs:558-562).
 
@@ -2715,13 +2714,13 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | Related to AUDIT-2026-11-27 undated-figure item (partly fixed: dated in the map, not in descriptions) |
-| GitHub issue | (issue pending: Hand-typed statistics in tool text and caveats are bound to dated measurements or removed) |
+| GitHub issue | [#264](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/264) |
 
 **What is wrong.** find_cultural_sites says it 'Reads five pinned resources — 1,452 rows', and README.md:850/858 repeat 1,452 rows and '1,251 lines across 19 governorates'. The tool returns about 1,210 mapped rows (culture_live.rs:108-111), and the 19 includes governorates with zero rows or no DataStore (Sousse is not DataStore-active; Beja, Medenine, Manouba, Mahdia, Jendouba hold 0 rows per the fixture). Dated figures are partly undated in the descriptions (AUDIT ISS-undated figures, AUDIT-2026-11-27.md:1000).
 
 **How it fails.** A caller or maintainer trusts '1,452 rows' and treats a result of about 1,210 places as a failure, or trusts '19 governorates' and expects lines for all of them.
 
-**Evidence.** server.rs:363-367; README.md:850,858; fixtures/ckan/transport_taxi_schemas.json zero-row resources; tests/culture_live.rs:108-115.
+**Evidence.** server.rs:363-367; README.md:850,858; fixtures/ckan/transport_taxi_schemas.json zero-row resources; crates/tn-ckan-server/tests/culture_live.rs:108-115.
 
 **Suggested fix.** State 'rows surveyed' versus 'rows mapped', date the figure, and say how many governorates have non-empty files.
 
@@ -2741,7 +2740,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Identifiers are validated inside each client, so malformed ids fail before any portal request) |
+| GitHub issue | [#341](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/341) |
 
 **What is wrong.** `get_dataset_metadata` and `get_resource_schema` call `self.portal(id).await?` (which may wait `WAIT_FOR_CHECK` = 10 s, registry.rs:82 and :881-890) before `catalog::checked_dataset_id` / `checked_resource_id` (server.rs:893-896 and 988-991). A call whose identifier can never be valid is therefore answered with a retryable `portal_unavailable` after a wait, and the model is told to try again in a minute with the same bad argument. `get_climate_observations` does it the other way round on purpose (server.rs:631-633: 'Before the portal: a malformed date is the model's to fix, now and offline').
 
@@ -2767,7 +2766,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | Same class as the harvested-copy fix made for get_dataset_metadata (cited in code as TOOL-25, server.rs:956-959) and TOOL-23 (AUDIT-2026-11-27.md:1955-1961, duplicates in deep search, open); the fetch path is not mentioned in either and is still present. |
-| GitHub issue | (issue pending: Search hits identify their portal and retrieval time and carry caveat fields like other tool results) |
+| GitHub issue | [#166](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/166) |
 
 **What is wrong.** `get_dataset_metadata` attaches `catalog::harvest_caveat` when the national catalog's record is a copy of a sector-portal dataset (server.rs:956-964; the caveat says the original 'can differ - other resources, another DataStore status, downloads that answer', crates/tn-ckan-server/src/catalog.rs:1099-1103). `fetch_dataset`, the same lookup for search-and-fetch clients, builds its metadata from `provenance()` only (server.rs:1346-1352 and 1414-1426): portal-sourced-text, the sanitiser note and plaintext transport. `DocumentMetadata.caveats` is the field the contract leaves free for exactly this (crates/tn-mcp-common/src/discovery.rs:115-120), and it is not used for it. The deep `search` also returns the copy and the original as two unrelated hits (prior TOOL-23).
 
@@ -2793,7 +2792,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | TOOL-06 / MCP-07 (AUDIT-2026-11-27.md:969-986) fixed the behaviour (default portal, tool filtering); the schema text was not updated and is still present. |
-| GitHub issue | (issue pending: Model-facing hints and argument text are accurate about PDFs, dead hosts, unsupported features and portals) |
+| GitHub issue | [#255](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/255) |
 
 **What is wrong.** The argument docs that become the JSON-schema descriptions say 'Portal to query. Defaults to `data-gov-tn`' (server.rs:1545, :1553, :1564; the same sentence in catalog.rs:97 and rows.rs:50, :85, :570). Since TOOL-06 the default is `default_portal`: the national catalog when served, otherwise the first portal the binary has (server.rs:342-351), which README.md:238-239 states correctly. The schema is not specialised per binary (`router_for` only removes routes, server.rs:315-325), so `tn-agridata-mcp`, `tn-transport-mcp` and `tn-openculture-mcp` advertise a default they do not have and an enum of four portals of which three are always refused with 'is not served here'. Only the bundle's schemas are pinned in a golden file (tests/conformance/golden/tool-schemas/tn-opendata-mcp.json); the single-portal golden pins names only.
 
@@ -2819,7 +2818,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: title_ar and notes_ar are no longer presented as Arabic when portals fill them with French) |
+| GitHub issue | [#257](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/257) |
 
 **What is wrong.** `DatasetDetail.title_ar` is documented as 'Arabic title' (server.rs:1637-1640) and the instructions say 'Dataset titles exist as both `title` and `title_ar`' (server.rs:40). Both recorded fixtures have `title_ar` identical to the French `title` (fixtures/ckan/data-gov-tn/package_search_rows1.json first result; package_show_harvested_2026-12-11.json). The value is passed through unchanged (server.rs:924), which is source-faithful, but nothing tells the model the field may not be Arabic, and `fetch_dataset` prints it as a second title line (server.rs:1308-1311), duplicating the French title.
 
@@ -2845,7 +2844,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Place and taxi tools stop silently dropping resources or ignoring location arguments) |
+| GitHub issue | [#284](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/284) |
 
 **What is wrong.** With `governorate` set, resources are pre-filtered by `governorate.as_ref().is_some_and(same_place)`. `governorate_of` returns None for titles lacking the word 'gouvernorat'. The recorded survey has two such DataStore-active resources, 'LIGNES DES TAXIS COLLECTIFS - Djerba' (1 row) and '- Ben Guerdane' (0 rows), both in the Medenine governorate. They are excluded from every governorate-filtered call, and nothing in the result says a resource was skipped for lack of attribution. An unmatched governorate also returns an empty answer with no explanation.
 
@@ -2871,7 +2870,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Rows dropped by validation are counted and explained in the tool result, not only in logs) |
+| GitHub issue | [#158](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/158) |
 
 **What is wrong.** `resources_read` is set to wanted.len(), which includes resources whose request failed and resources with no non-_id column (skipped with `continue`, no caveat). The field name and the README description imply the opposite.
 
@@ -2897,17 +2896,17 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CODE-11 / #66 (still present) |
-| GitHub issue | (issue pending: Live test suites fail loudly when a portal is unreachable, probe only allowlisted hosts, sit in their crate) |
+| GitHub issue | [#288](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/288) |
 
 **What is wrong.** Only column_properties.rs runs under ci.yml's `cargo test --workspace --all-targets`. The other twelve need `--features live-tests -- --ignored`, which only portal-drift.yml runs weekly, and connect() prints and returns None so a test is green with no assertion executed. Several assertions are tolerant (e.g. `matched > 1_100`, `>= 95%`).
 
 **How it fails.** The transport portal has been dark since 2026-10-12; every transport_live test returns early and is reported as passed, so a break in find_transport_stops wiring would not be seen by anyone reading a green run.
 
-**Evidence.** tests/common/mod.rs:38-47 `Err(e) => { println!(...); None }`; `#![cfg(feature = "live-tests")]` and `#[ignore = ...]` at the top of each live file; AUDIT-2026-11-27.md:1738-1741.
+**Evidence.** crates/tn-ckan-server/tests/common/mod.rs:38-47 `Err(e) => { println!(...); None }`; `#![cfg(feature = "live-tests")]` and `#[ignore = ...]` at the top of each live file; AUDIT-2026-11-27.md:1738-1741.
 
 **Suggested fix.** Make the drift workflow fail (not skip) when a portal that was answering at the previous run is unreachable, or record a skip count in the summary; keep offline loopback equivalents for each live scenario.
 
-**Second reviewer.** tests/common/mod.rs:14-47 documents and implements skip-as-green; every tests/*.rs except column_properties.rs is live-gated; workflows run them only under portal-drift.yml with --ignored. Matches prior CODE-11.
+**Second reviewer.** crates/tn-ckan-server/tests/common/mod.rs:14-47 documents and implements skip-as-green; every tests/*.rs except column_properties.rs is live-gated; workflows run them only under portal-drift.yml with --ignored. Matches prior CODE-11.
 
 ---
 
@@ -2923,7 +2922,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Live test suites fail loudly when a portal is unreachable, probe only allowlisted hosts, sit in their crate) |
+| GitHub issue | [#288](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/288) |
 
 **What is wrong.** The deliberate bare probe client follows up to 10 redirects and sends a GET to every sampled resource URL from the national catalog, including bare-IP hosts. A hostile or compromised catalog entry could point it at an internal address from a CI runner. It is live-gated and ignored, and it reads no body, but it is the one place in the crate that bypasses the family's allowlist and redirect policy.
 
@@ -2949,7 +2948,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Environment workbook discovery lists only parseable formats and the header-uncertainty doc matches behaviour) |
+| GitHub issue | [#294](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/294) |
 
 **What is wrong.** discover() harvests extensions ["xlsx","xls"], but read_environment_inventory always calls tn_tabular::parse_sheet with TabularFormat::Xlsx. tn-tabular does no sniffing (the format argument selects calamine::Xlsx or Xls). A legacy .xls workbook is listed as readable and then fails as 'malformed'. Latent today: all seven published links are .xlsx.
 
@@ -2975,7 +2974,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict) |
+| GitHub issue | [#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211) |
 
 **What is wrong.** list_environment_inventories returns `url: w.url.to_string()` with the comment 'a parsed Url, already validated against the host allowlist'. Nothing at discovery validates the host: harvest_files resolves any <a href> ending in .xlsx/.xls against the page, so an absolute href to another host is kept as written (harvest.rs:86-87). The allowlist (the whole portal family, not the single host) is applied only when download() runs. The URL field is therefore attacker-influenced portal text that is passed through raw, while the search tool uses redact_url for the same field. read_environment_inventory would refuse a non-family host, but a client can follow the listed URL with any other tool.
 
@@ -3001,7 +3000,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Interior soft-404 check no longer misfires on pages mentioning /pages/ and refused pages are not cached) |
+| GitHub issue | [#293](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/293) |
 
 **What is wrong.** Any real listing or detail page whose text, link or cell contains the string '/pages/' (a description quoting a Facebook /pages/ URL, a link in a data cell) is classified as the portal home page and refused as SoftNotFound ('the dataset does not exist'). On a listing page the refusal aborts the whole 21-page crawl, taking down search_interior_datasets until the page changes. The measurement behind it (0 on every recorded real page) covers 12 fixtures, not the 210 pages' free text.
 
@@ -3027,7 +3026,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Environment workbook discovery lists only parseable formats and the header-uncertainty doc matches behaviour) |
+| GitHub issue | [#294](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/294) |
 
 **What is wrong.** The field doc says it is true 'when row zero looks like data rather than column names'. The code sets it only when the table has a single row (`rows.is_empty()`). The caveat shown to models ('a single row, so what is reported as its column names may be its data') matches the code, not the doc. A multi-row table whose row zero is data (no header row at all) is reported as certain.
 
@@ -3053,13 +3052,13 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Interior catalogue index is de-duplicated, checked against the stated total and flags a capped crawl) |
+| GitHub issue | [#340](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/340) |
 
 **What is wrong.** catalogue_in appends every parsed row of every page. There is no slug de-duplication (the live census test de-duplicates, interieur_live.rs:565-571), no check that the row count equals stated_total, and the only completeness caveat compares against the constant 210 (:878-885). If the stated total exceeds 600 the loop stops at MAX_LISTING_PAGES with no caveat. The sibling doc on DatasetSearch.total_in_catalogue says 'as the portal states it' but the code assigns rows.len() (:780).
 
 **How it fails.** The listing is paged by sort order and the crawl takes 21 requests over about 5 s while readers tick view counters; a row moves between page 7 and 8. The index then holds a dataset twice and misses another, 210 rows total, so no caveat fires; `matched` double counts and the missing dataset is unsearchable until the 12 h TTL ends. Likewise a portal that states 700 datasets is read to 600 and reported as the full catalogue.
 
-**Evidence.** interieur_server.rs:658-693 loop with `all.extend(...)`; :780 `let total_in_catalogue = rows.len();`; :246-247 doc; :878-885 caveat only when `< EXPECTED_DATASETS`; tests/interieur_live.rs:565-571 `if !slugs.contains(&row.slug)`. Whether the portal's sort is stable is not established (map section 13).
+**Evidence.** interieur_server.rs:658-693 loop with `all.extend(...)`; :780 `let total_in_catalogue = rows.len();`; :246-247 doc; :878-885 caveat only when `< EXPECTED_DATASETS`; crates/tn-html-crawl/tests/interieur_live.rs:565-571 `if !slugs.contains(&row.slug)`. Whether the portal's sort is stable is not established (map section 13).
 
 **Suggested fix.** De-duplicate by slug, compare rows with the stated total (caveat PartialCoverage with both figures), and flag when the page cap was hit.
 
@@ -3079,7 +3078,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Interior soft-404 check no longer misfires on pages mentioning /pages/ and refused pages are not cached) |
+| GitHub issue | [#293](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/293) |
 
 **What is wrong.** detail_in caches the raw HTML returned by dataset_page_in under the slug key and only afterwards runs parse_detail_in, whose is_soft_404 check refuses it. So a wrong or not-yet-published slug stores the ministry home page (about 52 KB) for the page-cache TTL (24 h + 24 h grace) and every later call re-parses it into SoftNotFound. CrawlError::SoftNotFound documents 'the response is never cached'. Any caller can fill the 256-entry/256 MiB cache with arbitrary [a-z0-9-] slugs, evicting real pages.
 
@@ -3105,7 +3104,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation) |
+| GitHub issue | [#154](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/154) |
 
 **What is wrong.** tn_mcp_common::check_offset exists so that an offset at/after the end is refused ('an empty page reads as this selection has no data'), and is used by INS and agridata tools. search_interior_datasets and read_environment_inventory do not call it: skip(offset) yields zero rows and the tool answers success with returned: 0.
 
@@ -3131,13 +3130,13 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Offline tests cover the interior crawler's Arabic fallback failure, rowspan tables and Arabic generic search) |
+| GitHub issue | [#296](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/296) |
 
 **What is wrong.** reachability.rs, interieur_live.rs and environnement_live.rs each start with #![cfg(feature = "live-tests")] and #[ignore]; no file in tests/ runs in the default suite. Offline coverage of server behaviour rests on unit tests with recorded HTML and on the conformance suite. Not covered anywhere that was found: the Arabic-fallback failure path ([CR-035](code-review.md#cr-035)), rowspan tables ([CR-032](code-review.md#cr-032)), the generic `search` with Arabic ([CR-033](code-review.md#cr-033)), fetch truncation ([CR-031](code-review.md#cr-031)), an extra row in a division source ([CR-030](code-review.md#cr-030)), soft-404 caching ([CR-109](code-review.md#cr-109)), a page whose text contains '/pages/' ([CR-106](code-review.md#cr-106)), duplicate slugs across pages ([CR-108](code-review.md#cr-108)), a .xls link ([CR-104](code-review.md#cr-104)), offset past the end ([CR-110](code-review.md#cr-110)).
 
 **How it fails.** Each of the defects above can be introduced or fixed without any default test turning red.
 
-**Evidence.** tests/interieur_live.rs:12, tests/environnement_live.rs:32, tests/reachability.rs:35 `#![cfg(feature = "live-tests")]`; grep of tests/conformance for InterieurClient::over shows five tests (sanitisation_behaviour_others.rs:775-1045) covering sanitisation, totals, citation and an Arabic search.
+**Evidence.** crates/tn-html-crawl/tests/interieur_live.rs:12, crates/tn-html-crawl/tests/environnement_live.rs:32, crates/tn-html-crawl/tests/reachability.rs:35 `#![cfg(feature = "live-tests")]`; grep of tests/conformance for InterieurClient::over shows five tests (sanitisation_behaviour_others.rs:775-1045) covering sanitisation, totals, citation and an Arabic search.
 
 **Suggested fix.** Add loopback-server tests (the `over(...)` constructors already exist) for the cases listed.
 
@@ -3157,9 +3156,9 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Source comments and vendored asset headers cite tests and measurements that exist in the repository) |
+| GitHub issue | [#290](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/290) |
 
-**What is wrong.** The header says the anchor serves two hosts 'and nothing else', cites `tuntrust_live.rs` as the guard (file does not exist; the live test is tests/live_tls.rs::agridata_verifies_through_the_vendored_tuntrust_anchor), and says tests/tuntrust_chain.rs checks this file against the fixture, but that test reads the fixture's own intermediate (chain()[1]) and never opens the asset. tls.rs:199-222 also routes marchespublics.gov.tn to this anchor.
+**What is wrong.** The header says the anchor serves two hosts 'and nothing else', cites `tuntrust_live.rs` as the guard (file does not exist; the live test is crates/tn-http/tests/live_tls.rs::agridata_verifies_through_the_vendored_tuntrust_anchor), and says crates/tn-http/tests/tuntrust_chain.rs checks this file against the fixture, but that test reads the fixture's own intermediate (chain()[1]) and never opens the asset. tls.rs:199-222 also routes marchespublics.gov.tn to this anchor.
 
 **How it fails.** A maintainer replacing the asset with a wrong certificate would not be caught by the test the header promises; a reader trusts a guard that does not exist.
 
@@ -3167,7 +3166,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 
 **Suggested fix.** Fix the header and add a test asserting the asset's SHA-256 equals the fixture intermediate's.
 
-**Second reviewer.** Asset header cites tuntrust_live.rs, which exists nowhere (grep only hits the asset). tests/tuntrust_chain.rs reads only the fixtures/tls chain and never the asset (the only include_bytes of the asset are in tls.rs 40 and its unit test 837). tls.rs:199-222 also routes marchespublics.gov.tn to TunTrust, so 'two hosts and nothing else' is wrong. Doc drift, low.
+**Second reviewer.** Asset header cites tuntrust_live.rs, which exists nowhere (grep only hits the asset). crates/tn-http/tests/tuntrust_chain.rs reads only the fixtures/tls chain and never the asset (the only include_bytes of the asset are in tls.rs 40 and its unit test 837). tls.rs:199-222 also routes marchespublics.gov.tn to TunTrust, so 'two hosts and nothing else' is wrong. Doc drift, low.
 
 ---
 
@@ -3183,7 +3182,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | #59 (closed) chose to keep the entries; the TLS reachability consequence was not recorded. Still present at the audit commit. |
-| GitHub issue | (issue pending: Dead and third-party-controlled hosts removed from the HTTPS resource-download allowlist) |
+| GitHub issue | [#209](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/209) |
 
 **What is wrong.** RESOURCE_HOSTS keeps openbaladiati.tn and app.openbaladiati.tn (and other municipal CMS hosts) on the allowlist 'as a record'. catalog.rs:791-797 states the openbaladiati.tn domain 'now serves an unrelated blog' and app.openbaladiati.tn is NXDOMAIN, i.e. the name is held by a third party or free to be re-pointed. tls.rs:707-720 gives both the Standard profile (ordinary public CA trust), so https to them is not refused; only plaintext is, and the existing mitigation is 'every URL on all four is http://'. That is a property of today's catalogue data, not of the code. Allowlist membership is the sole control on what a portal-supplied resource URL may fetch, and these entries make the family trust whoever controls those names. The bytes then go to the in-process XLSX/XLS/PDF parsers (see [TD-094](tech-debt-register.md#td-094)), which have open memory-exhaustion findings ([CR-010](code-review.md#cr-010), [CR-007](code-review.md#cr-007)).
 
@@ -3209,13 +3208,13 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested) |
+| GitHub issue | [#278](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/278) |
 
-**What is wrong.** PortalClient::for_host overwrites config.retry and request_timeout (and rps/burst) from per-host tables, so callers passing RetryPolicy::none() or a custom timeout do not get them. tests/live_resource_host_tls.rs builds its config with RetryPolicy::none() and 30 s and passes it to for_host, so the test's stated 'no retries' does not hold; live_tls.rs sets 45 s that is also replaced.
+**What is wrong.** PortalClient::for_host overwrites config.retry and request_timeout (and rps/burst) from per-host tables, so callers passing RetryPolicy::none() or a custom timeout do not get them. crates/tn-http/tests/live_resource_host_tls.rs builds its config with RetryPolicy::none() and 30 s and passes it to for_host, so the test's stated 'no retries' does not hold; live_tls.rs sets 45 s that is also replaced.
 
 **How it fails.** A caller/test that wants a single attempt with a 30 s ceiling calls for_host(host, ..., config{retry: none, request_timeout: 30s}) and actually gets 5 attempts and 60 s (180 s for INS), so a failing live probe takes minutes and the attempt count in errors differs from expectation.
 
-**Evidence.** tests/live_resource_host_tls.rs:76-92 passes RetryPolicy::none() into PortalClient::for_host; client.rs:224-233 replaces retry and request_timeout.
+**Evidence.** crates/tn-http/tests/live_resource_host_tls.rs:76-92 passes RetryPolicy::none() into PortalClient::for_host; client.rs:224-233 replaces retry and request_timeout.
 
 **Suggested fix.** Document the override on for_host or let explicit non-default config values win; use with_profile in the live tests.
 
@@ -3235,7 +3234,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Large JSON bodies are parsed off the async workers and each workbook is decompressed and copied once) |
+| GitHub issue | [#336](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/336) |
 
 **What is wrong.** blocking.rs documents that every parser this family runs on portal bytes is synchronous and must leave the workers, and wraps calamine, csv, lopdf, scraper and quick-xml. get_json calls serde_json::from_slice(&body) inline on whatever task awaits it, for bodies up to DEFAULT_MAX_RESPONSE_BYTES (32 MiB), and the CKAN models then convert the tree. Typical bodies are small (largest recorded fixture is 246 KB), so the exposure is a portal that returns a very large package_search or datastore page. The stall is inference: serde_json at a few hundred MB/s puts 32 MiB in the order of 100 ms plus the allocation of the value tree; it was not measured here.
 
@@ -3261,7 +3260,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Source comments and vendored asset headers cite tests and measurements that exist in the repository) |
+| GitHub issue | [#290](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/290) |
 
 **What is wrong.** rate.rs and portal_characterisation.rs:343-349 justify environnement's conservative stance by 'Run 1 halted on a latency knee at concurrency 16 - p95 2,603ms against 656ms'. The committed fixtures show environnement with highest_good_concurrency 24 and no knee (characterisation-2026-08-06.json). The evidence ledger test cannot check a run that is not stored.
 
@@ -3287,7 +3286,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Determine whether HTTP proxy environment variables bypass the public-address DNS guard) |
+| GitHub issue | [#287](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/287) |
 
 **What is wrong.** The client builder never calls no_proxy(), so reqwest honours HTTP(S)_PROXY/ALL_PROXY. With a proxy, name resolution is the proxy's and PublicOnly (SEC-22 control) is never consulted. resolve.rs:17-27 and SECURITY-MODEL.md:27 document this for proxies, but nothing checks it or surfaces it at start-up. The allowlist and redirect checks still apply, so exposure is limited to a family name resolving to a private address, set via DNS control.
 
@@ -3313,7 +3312,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: HTTP client tests assert what their names claim: concurrency rung, rate evidence and trust-anchor contents) |
+| GitHub issue | [#289](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/289) |
 
 **What is wrong.** The rung runner issues REQUESTS_PER_RUNG=20 requests in batches of min(concurrency, 20 - issued). For the rung labelled 24 the batch is 20, so the recorded 'tolerated up to 24' (agridata, transport, and 24 for four portals in 2026-08-06) was measured at 20 concurrent requests. The numbers in the fixtures and the rate profiles derived from them overstate what was tested.
 
@@ -3339,7 +3338,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: HTTP client tests assert what their names claim: concurrency rung, rate evidence and trust-anchor contents) |
+| GitHub issue | [#289](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/289) |
 
 **What is wrong.** no_configured_rate_exceeds_what_any_portal_was_observed_to_tolerate asserts rate_is_within_evidence(rps, highest_good_concurrency): different units. The ladder measured concurrent in-flight requests, not sustained rps, so the test cannot show that 10 rps on catalog.data.gov.tn is safe; with highest_good_concurrency 16 or 24 it would pass for almost any rps.
 
@@ -3365,7 +3364,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: HTTP client tests assert what their names claim: concurrency rung, rate evidence and trust-anchor contents) |
+| GitHub issue | [#289](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/289) |
 
 **What is wrong.** the_recorded_chain_is_the_portals_own_and_holds_no_middlebox_certificate asserts the PEM text lacks 'Anthropic' and 'Egress' and that adjacent certs differ. It does not check subjects, issuers or signatures, though its header and comment claim it does. A different intercepting CA with other names would pass.
 
@@ -3391,7 +3390,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Data-bearing results carry the producer, the licence as published and the source's last-update date) |
+| GitHub issue | [#178](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/178) |
 
 **What is wrong.** Attribution::describe appends 'updated {TIMESTAMP}' (elements.rs:74-76). TIMESTAMP is the dictionary entry's 'Dernière mise à jour' in dd/mm/yyyy hh:mm:ss (elements.rs:52, fixture '03/07/2015 12:29:14'), i.e. when the indicator metadata was edited, not the data vintage or the date of the last observation. The line is copied unchanged beside every series (server.rs:930).
 
@@ -3417,7 +3416,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: INS region search hits are not labelled as unmeasurable indicators with an unstated source) |
+| GitHub issue | [#262](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/262) |
 
 **What is wrong.** search_ins_indicators accepts any dimension id (server.rs:621-623) and returns the same IndicatorMatch shape. measurable is children.is_empty() (elements.rs:105-107), which is false for Tunisie, regions, governorates and delegations (levels 0-3, 296 of 2,374 nodes in the fixture), although the recorded series uses region key 0 (a node with children) and gets data. Region hits also carry 'Source: not stated by the portal' because the dimension has no SOURCES attribute.
 
@@ -3443,7 +3442,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: INS documentation matches behaviour: the filters argument, tool count, observation guarantee and cache scope) |
+| GitHub issue | [#253](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/253) |
 
 **What is wrong.** lib.rs:68-69 states 'the observation type is unconstructable without an attribution'. Observation and Point have public fields (observations.rs:144-161, 1040-1049) and can be built by hand; the enforcement is on AttributedSeries and a schema test, as observations.rs:967-971 admits. server.rs:3 says 'Four tools' while six are registered.
 
@@ -3469,7 +3468,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Monthly INS observations verified end to end with a recorded fixture and month-aware borders) |
+| GitHub issue | [#263](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/263) |
 
 **What is wrong.** Monthly frequency is declared in the request mask (Frequency='Y|M', observations.rs:522) and in period_key (observations.rs:1007-1023), but the code itself says MONTHS has 'not yet [been] observed' (observations.rs:78-81). parse_borders reads Start/Finish with parse::<i64>() (observations.rs:400), DataBorders holds i64 (observations.rs:244-249), and the tool only takes yyyy bounds (server.rs:1452-1464). No fixture or test contains a monthly series or monthly borders. Several Tunisian indicators (index series such as prices, 10 'Indice' units in the sample) are plausibly monthly.
 
@@ -3495,7 +3494,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: INS documentation matches behaviour: the filters argument, tool count, observation guarantee and cache scope) |
+| GitHub issue | [#253](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/253) |
 
 **What is wrong.** The dimension cache is built with Cache::in_memory_within (server.rs:474-486); only the 67 KB catalogue goes through Cache::open (server.rs:407). Five documents state otherwise, so an operator who sets TN_INS_CACHE_DIR to avoid the 40-second dictionary download gets it on every start anyway.
 
@@ -3521,7 +3520,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: INS requests are checked against what was asked: dimension ids, returned coordinates and cached empty answers) |
+| GitHub issue | [#261](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/261) |
 
 **What is wrong.** The `dimension` argument is not checked against the cube's declared dimensions (unlike get_ins_observations, which uses the cube's list). Each distinct string becomes a cache key and a GetDimensionElements request; the portal answers Success with an empty Dimension for an unknown id, and the emptiness check runs after get_or_refresh returns (server.rs:1264-1285), so the empty value has already been inserted unless the cache refuses it (not established). The dimension cache holds at most 256 entries.
 
@@ -3547,7 +3546,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: INS requests are checked against what was asked: dimension ids, returned coordinates and cached empty answers) |
+| GitHub issue | [#261](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/261) |
 
 **What is wrong.** The portal is documented to drop constraints it does not understand (an unknown dimension id returns the whole cube). The code guards against the dimension-id case only. The stratification detector explicitly skips dimensions in `constrained` (server.rs:884), and nothing verifies that each observation's region/indicator/filter coordinate equals what was requested, or that its period lies inside the requested window. If the portal ignores or widens a constraint on a known dimension (for example an unrecognised element key, or a filter on a dimension it treats differently per cube, which the region argument docs already admit at server.rs:216-226), extra regions/strata are returned with no caveat.
 
@@ -3573,7 +3572,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: INS XML DOCTYPE refusal scans the whole document prolog, not only its first bytes) |
+| GitHub issue | [#259](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/259) |
 
 **What is wrong.** reject_dtd scans xml[..max(index of first '>' + 1, 256)] for '<!DOCTYPE' (xml.rs:36-37). A document that places more than 256 bytes of comment or whitespace before the DOCTYPE is parsed. The module claims 'refuses any document declaring a DTD at all' and relies on this as the defence if quick-xml ever starts resolving entities. Today quick-xml does not expand the entity (attribute value stays '&e;'), so there is no exposure now, only a false guarantee.
 
@@ -3599,7 +3598,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict) |
+| GitHub issue | [#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211) |
 
 **What is wrong.** ResultEnvelope::with_caveat passes every caveat through Caveat::scrubbed (SEC-10), but DocumentMetadata::new and from_cache call Caveat::describe directly on the raw caveats. The fetch path therefore does not get the cleaning the envelope path got.
 
@@ -3625,7 +3624,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Shared paging and size-budget helpers report truthfully: zero limit, true size, clamp notes) |
+| GitHub issue | [#308](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/308) |
 
 **What is wrong.** page is public and takes a raw usize limit. With limit 0 every item is truncated away and next_offset(offset, 0, total) equals offset, so a caller that follows next_offset loops forever. Unreachable through Window (minimum 1) today.
 
@@ -3651,7 +3650,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Tool errors carry machine-readable recovery fields and truncated error messages end with a marker) |
+| GitHub issue | [#155](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/155) |
 
 **What is wrong.** into_tool_response sanitises message and suggestion with Budget::default() and discards the `changed` flag, so anything longer than max_text_chars (4000) is cut mid-sentence with no ellipsis. Caveats were given an unlimited budget for exactly this reason (envelope.rs:91-99), errors were not.
 
@@ -3677,7 +3676,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results) |
+| GitHub issue | [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224) |
 
 **What is wrong.** The comment says the table is in order of official codes '11 Tunis to 83 Tataouine', but the last entry is Kébili, no code is stored, and the table order (Sousse, Monastir, Mahdia, Sfax, Kairouan ...) is not the ISO 3166-2:TN order.
 
@@ -3703,7 +3702,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results) |
+| GitHub issue | [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224) |
 
 **What is wrong.** tn-html-crawl documents that the interior ministry's capitals dataset spells Tataouine 'Tatouine' and carries a private MISSPELLINGS workaround (divisions.rs:545), but the shared table used by same_place and by the catalogue spatial_geoName filter has no such entry. The same divergence-between-copies pattern the text.rs header describes.
 
@@ -3729,7 +3728,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Establish whether any portal slug yields a document id fetch cannot read or a search hit silently dropped) |
+| GitHub issue | [#309](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/309) |
 
 **What is wrong.** new validates only the key. parse validates only that the portal is non-empty. An empty portal or one containing ':' yields an id that does not round-trip, contradicting the test claim 'anything `new` accepts, `parse` must accept'. Separately, the callers drop a hit when new fails (`.ok()?` / `continue`), so a dataset whose slug is outside [A-Za-z0-9_-] disappears from search results with no caveat.
 
@@ -3755,7 +3754,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: In-crate tests cover dispatch heartbeat, deadline, panic and cancellation behaviour) |
+| GitHub issue | [#310](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/310) |
 
 **What is wrong.** The behaviours that decide whether the model can read an answer live in tests/conformance, outside this crate; a change here is not caught by `cargo test -p tn-mcp-common`. The 104 in-crate tests cover helpers (into_range, budget sink) only.
 
@@ -3781,7 +3780,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: A client that stops reading progress notifications cannot hold a tool call past its deadline) |
+| GitHub issue | [#180](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/180) |
 
 **What is wrong.** While Heartbeat::send awaits the transport write, the select loop does not poll the call, the deadline or the cancellation token. rmcp's send_notification waits for the transport to accept the message, so a client that stops reading can stall the call and delay both deadline and cancellation handling beyond TOOL_DEADLINE.
 
@@ -3807,7 +3806,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Shared paging and size-budget helpers report truthfully: zero limit, true size, clamp notes) |
+| GitHub issue | [#308](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/308) |
 
 **What is wrong.** into_range reports a clamped count only by adding a partial_coverage caveat to an envelope; for any other successful shape (e.g. FetchedDocument) the note is dropped, so the argument was changed and nobody is told. Also the note is labelled 'partial coverage', a different condition.
 
@@ -3833,7 +3832,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Shared paging and size-budget helpers report truthfully: zero limit, true size, clamp notes) |
+| GitHub issue | [#308](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/308) |
 
 **What is wrong.** serialized_len stops the sink as soon as the ceiling is crossed and returns the bytes written so far. within_budget then states `produced {bytes} bytes`, which is a lower bound within one write of the 1 MiB limit, not the real size. The model uses this figure to decide how much to narrow the request.
 
@@ -3859,7 +3858,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Tool schema simplifier leaves a recursive $ref in place instead of overflowing the stack at server start) |
+| GitHub issue | [#334](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/334) |
 
 **What is wrong.** simplify resolves `#/$defs/Name` and recurses into the definition body; if that body refers to itself (a recursive argument or output type) there is no visited set, and the recursion overflows the stack, which aborts the process rather than failing a test.
 
@@ -3885,7 +3884,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | DOC-09 (TN_LOG_FORMAT default) - still present at README.md:1055; others not tracked |
-| GitHub issue | (issue pending: Docs about the result envelope, remote authentication messages and metrics scope match the code) |
+| GitHub issue | [#300](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/300) |
 
 **What is wrong.** (a) ConfigError::NoToken says 'There is no way to disable authentication' (config.rs:15-19) but TN_MCP_AUTH=public disables it (config.rs:67-76). (b) auth.rs:48-53 says Public is 'Only constructible through Authenticator::public', but the enum and variant are pub. (c) crates/tn-observability/src/metrics.rs:3-9 and Cargo.toml:12-14 say every binary speaks stdio and there is no socket, while remote mode serves /readyz with the counters (health.rs:179-215). (d) README.md:1055 says TN_LOG_FORMAT defaults to 'human-readable'; logging.rs:85-93 picks JSON when stderr is not a terminal. (e) README.md:1067 documents only `1` for TN_MCP_READYZ_DETAIL; config.rs:389-390 accepts 1/true/yes. (f) budget.rs:111-117 lists four removed classes though the code removes the full default-ignorable set.
 
@@ -3911,7 +3910,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Remote edge refuses zero or stray-space settings and backs off after accept failures) |
+| GitHub issue | [#298](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/298) |
 
 **What is wrong.** number() accepts 0 for TN_MCP_RPS, TN_MCP_BURST and TN_MCP_MAX_BODY_BYTES; positive() then turns 0 rps/burst into 1 (serve.rs:539-541) while max_body_bytes=0 is passed to rmcp. The error text says 'is not a positive integer' (config.rs:39) and the module's stated policy is to refuse rather than ignore (config.rs:48-51, 59-61).
 
@@ -3937,7 +3936,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Remote edge refuses zero or stray-space settings and backs off after accept failures) |
+| GitHub issue | [#298](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/298) |
 
 **What is wrong.** Transport::decide matches eq_ignore_ascii_case("http") on the raw value, whereas TN_MCP_AUTH, token lists and numbers are trimmed (config.rs:420,451,516). Unrecognised values silently fall back to stdio.
 
@@ -3963,7 +3962,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Remote edge refuses zero or stray-space settings and backs off after accept failures) |
+| GitHub issue | [#298](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/298) |
 
 **What is wrong.** On any accept error the loop logs a WARN and continues at once. For persistent errors such as EMFILE/ENFILE the listener stays readable, so accept returns the same error in a tight loop.
 
@@ -3989,7 +3988,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Remote edge throttles failed authentication and counts auth failures and rate-limit refusals per peer) |
+| GitHub issue | [#220](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/220) |
 
 **What is wrong.** By design auth runs before the limiter (serve.rs:21-32), so token guessing is not rate limited at the edge, and each failure writes a WARN line (`reason` only) with no peer address, because route() is not passed one (serve.rs:405,463).
 
@@ -4015,7 +4014,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Remote edge tests cover wrong tokens, Origin and Host, rate limits, concurrency, drain and trickling bodies) |
+| GitHub issue | [#299](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/299) |
 
 **What is wrong.** edge.rs covers auth, probes, rate limit, public mode, Host/Origin and silent/header/body-stall clients, but nothing exercises SIGTERM/graceful drain with an in-flight request, the drain timeout, accept failure handling, a body that keeps trickling inside the idle limit, TN_MCP_RPS=0, or token-file oddities. A grep for drain/SIGTERM in crates/tn-mcp-remote/tests and tests/conformance/tests finds only a comment (edge.rs:312).
 
@@ -4041,7 +4040,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows) |
+| GitHub issue | [#194](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/194) |
 
 **What is wrong.** grep for Tsv/tsv in crates/tn-tabular/tests finds nothing; the fuzz targets run only Csv, Xls and Xlsx (fuzz/fuzz_targets/*.rs) with a single default sheet and never call parse_sheet with a name or extract_pdf_pages with first_page != 1. TSV is advertised in the allowlist, error text and README. The tests in sheets.rs cover sheet choice but not visibility or open failures.
 
@@ -4067,7 +4066,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Model-facing hints and argument text are accurate about PDFs, dead hosts, unsupported features and portals) |
+| GitHub issue | [#255](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/255) |
 
 **What is wrong.** The suggestion attached to TabularError::UnsupportedFormat tells the model 'PDF and GeoJSON resources cannot be parsed by this server'. The same crate exports PDF extraction (lib.rs:83-87) and README.md:849 documents read_pdf_resource. lib.rs:16 ('Nothing else - notably not PDF'), format.rs:43-45 and error.rs:11-12 repeat the claim. The message is what the model reads when read_tabular_resource is pointed at a PDF.
 
@@ -4093,7 +4092,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows) |
+| GitHub issue | [#194](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/194) |
 
 **What is wrong.** Both workbook readers do `let Ok(..) = workbook.worksheet_range(&name) else { continue }` / `worksheet_cells_reader(&name) else { continue }` (parse.rs:355-357, 438-440). The open error is discarded. Errors raised while reading cells propagate (so the behaviour is inconsistent), but a missing or unreadable worksheet part is treated as 'no rows'.
 
@@ -4119,7 +4118,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Numbers and dates in spreadsheets are never silently misread: digit grouping, date serials, integer floats) |
+| GitHub issue | [#196](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/196) |
 
 **What is wrong.** convert_ref maps DataRef::Float(f) to Cell::Float(f) with no check for whole numbers. Excel stores every number as a double and calamine hands back Float, so a column of years (ANGED: 'Année de la première collecte/production des données') is typed Float and cell_to_json emits 2011.0 (serde_json prints floats with a point). CSV and XLSX therefore disagree for the same data (CSV text '2011' -> integer).
 
@@ -4145,7 +4144,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | [CR-049](code-review.md#cr-049) (extended) |
-| GitHub issue | (issue pending: CSV reading detects Arabic encodings and decimal-comma files and flags cells cut at the size limit) |
+| GitHub issue | [#195](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/195) |
 
 **What is wrong.** fold() repairs CP850 mojibake by mapping U+0082 and U+008A to 'e' (text.rs:150-152). The only non-UTF-8 fallback in decode_text is Windows-1252 (parse.rs:772-775), which decodes byte 0x82 as U+201A (single low quote), 0x8A as U+0160 (S caron), 0x85 as an ellipsis, 0x87 as a dagger. So a CP850/DOS CSV with accents (the exact case the fold comment describes) comes back with 'Pr\u201acipitation', no caveat is raised, and fold() cannot reconcile it with a user's 'precipitation'. The repair only helps strings that already contain C1 controls (e.g. JSON from CKAN), which the sanitiser strips elsewhere ([CR-021](code-review.md#cr-021)).
 
@@ -4171,7 +4170,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Release runbook, shipped examples, survey script and licence comment state nothing false) |
+| GitHub issue | [#250](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/250) |
 
 **What is wrong.** The licence comment says 'Permissive licences only - no copyleft in a distributed static binary' while the allow list includes MPL-2.0 (file-level copyleft). cssparser, cssparser-macros, dtoa-short and selectors are MPL-2.0 and ship in the HTML-crawl binaries.
 
@@ -4197,7 +4196,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: ARCHITECTURE.md lists every place a new portal must be added and its stated counts are reproducible) |
+| GitHub issue | [#207](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/207) |
 
 **What is wrong.** The doc says 'all fifteen' rmcp references in tn-ckan-server are in server.rs and that everything portal-specific is 'a value looked up by host or by PortalId, never a branch copied into a server'. Measured: 19 lines mention rmcp in server.rs and 1 in registry.rs. Portal branches exist in code: PORTAL_TOOLS (server.rs:236-246) removes routes per portal, catalog.rs:338 branches on PortalId::DataGovTn, catalog.rs:1027-1028 maps hostnames to PortalId, and agri.rs/climate.rs hard-code PortalId::Agridata. The 'domain does not depend on rmcp' property itself still holds (0 rmcp references in agri, climate, places, taxi, catalog, rows, columns, resource_map).
 
@@ -4223,7 +4222,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Operations and spec documents state the rate limits, caches and measurements the code implements) |
+| GitHub issue | [#251](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/251) |
 
 **What is wrong.** Line 332 says only tn-ins-mcp caches. state-and-cache-policy.md:103-131 and ARCHITECTURE.md:65-68 document parsed-file caches in tn-ckan-server and tn-html-crawl and crawl indices. Line 565 says three of six portals while other docs list seven or more; ARCHITECTURE.md:18-21 says three CKAN and three no-API against four CKAN portals.
 
@@ -4249,7 +4248,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | #57 (per-client limits deferred); the doc claim itself not previously recorded |
-| GitHub issue | (issue pending: TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps) |
+| GitHub issue | [#186](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/186) |
 
 **What is wrong.** The load-testing paragraph justifies having no load tests because the bounds are 'enforced instead of measured: ... per-client RPS and burst caps in remote mode'. serve.rs builds one direct governor limiter for the whole listener (serve.rs:222-225) and calls edge.limiter.check() once per HTTP request (serve.rs:467), not per token, session or tool call. Any holder of a valid bearer token (or any caller in public mode) can drain the bucket for everyone, and a tool call that lasts 10 minutes counts as one request. The earlier audit already records that per-client limits are not implemented (#57 is the OAuth/per-client item).
 
@@ -4275,7 +4274,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | DOC-30 |
-| GitHub issue | (issue pending: Reference documents agree on line and variable counts, portal status, fix scope and live-testing claims) |
+| GitHub issue | [#252](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/252) |
 
 **What is wrong.** MCP-01:255, MCP-02:279, MCP-04:195, MCP-05:198 and archive setup guide say 'the fourteen in README section 10'. README documents 18 TN_ variables and code reads 18; the guard test checks documented-ness but not the count. MCP-03:155 still lists unimplemented TN_INS_BASE_URL.
 
@@ -4301,7 +4300,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Operations and spec documents state the rate limits, caches and measurements the code implements) |
+| GitHub issue | [#251](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/251) |
 
 **What is wrong.** MCP-02 says cache metadata 1 hour and cache row results briefly; MCP-04:158-159 says cache metadata 1 hour and a stop index; MCP-01:261 lists SQL guard negative tests; the implemented policy is that CKAN metadata and rows are never cached and no SQL guard exists (datastore_search_sql is refused).
 
@@ -4327,7 +4326,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Operations and spec documents state the rate limits, caches and measurements the code implements) |
+| GitHub issue | [#251](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/251) |
 
 **What is wrong.** DEPLOYMENT says tn-http governs each portal at 2-4 requests per second. rate.rs sets default 5 rps burst 10, data.gov.tn 10, dataportal.ins.tn 2.
 
@@ -4353,7 +4352,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Operations runbook and endpoint reference state only the checks and request counts the code performs) |
+| GitHub issue | [#307](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/307) |
 
 **What is wrong.** search_tunisian_open_data with `format` first issues a rows=0 facet query (resolve_format) and then the search, uncached, so it costs 2 requests per call against a portal with a rate budget.
 
@@ -4379,7 +4378,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Operations and spec documents state the rate limits, caches and measurements the code implements) |
+| GitHub issue | [#251](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/251) |
 
 **What is wrong.** The reference says four of six portals are measured and agridata/transport are unmeasured; rate.rs and KNOWN-LIMITATIONS record all six measured on 2026-08-15 and left at 5 rps.
 
@@ -4405,7 +4404,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | DOC-29 |
-| GitHub issue | (issue pending: Reference documents agree on line and variable counts, portal status, fix scope and live-testing claims) |
+| GitHub issue | [#252](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/252) |
 
 **What is wrong.** OPERATIONS.md says prefer small reviewable fixes; CONTRIBUTING.md:149-168 sets the opposite rule on fix scope. OPERATIONS is a 30-line generic stub.
 
@@ -4431,7 +4430,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | DOC-06 |
-| GitHub issue | (issue pending: Release runbook, shipped examples, survey script and licence comment state nothing false) |
+| GitHub issue | [#250](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/250) |
 
 **What is wrong.** RELEASE.md uses cargo test --workspace and clippy without RUSTFLAGS or --all-targets, and a v0.4.0 example tag, while CONTRIBUTING.md:115-122 describes the stricter gauntlet.
 
@@ -4457,7 +4456,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CODE-24 (AUDIT-2026-11-27.md:1413; still present) |
-| GitHub issue | (issue pending: ARCHITECTURE.md lists every place a new portal must be added and its stated counts are reproducible) |
+| GitHub issue | [#207](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/207) |
 
 **What is wrong.** Four crates depend on rmcp directly (tn-ckan-server, tn-html-crawl, tn-ins-client, tn-mcp-remote) because the #[tool] macros expand there.
 
@@ -4483,7 +4482,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Reference documents agree on line and variable counts, portal status, fix scope and live-testing claims) |
+| GitHub issue | [#252](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/252) |
 
 **What is wrong.** repo-architecture says five binaries are 26-29 lines and three are 59-63; wc -l gives 19-22 and 39-44 (dependency-matrix.md:33 says 19-44). Line 31 says distroless but Dockerfile:9 is FROM scratch. RUST-SHARED-CRATES.md:41 repeats 26-29.
 
@@ -4509,7 +4508,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Security policy and runbooks cover every pinned-certificate profile and fetch trust anchors safely) |
+| GitHub issue | [#254](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/254) |
 
 **What is wrong.** smoke-tests.md (and troubleshooting.md:24) instruct fetching the Sectigo intermediate from <http://crt.sectigo.com> and appending to a bundle at a predictable /tmp path, unverified. The repo already vendors the PEM under crates/tn-http/assets, which REVERIFY-2026-12-11 uses.
 
@@ -4535,7 +4534,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 3 |
 | Already tracked before this review | DOC-11 (AUDIT-2026-11-27.md:1292-1298) corrected other statements in startup.md (lines 28-39 then); checks 5 and 6 were not listed and are still present. |
-| GitHub issue | (issue pending: Operations runbook and endpoint reference state only the checks and request counts the code performs) |
+| GitHub issue | [#307](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/307) |
 
 **What is wrong.** startup.md's 'Startup checks (in order)' says every server verifies at start that '**Resource maps validated.** Every `resource_id` in `resources.toml` must still resolve. A missing mapped resource is a loud failure, not a silent skip' and runs a '**Local smoke query.** One `tools/list` and one trivial tool call'. docs/05-architecture/state-and-cache-policy.md:214 repeats 'Committed to git and validated at startup'. The CKAN startup path (`runtime::serve`, crates/tn-ckan-server/src/runtime.rs:57-97) does neither: it runs `preflight`, the pinned-certificate check, starts the registry and serves. The maps (`resources/openculture.toml`, `resources/transport.toml` - there is no `resources.toml`) are parsed lazily and compared with the portal per call (crates/tn-ckan-server/src/places.rs:502 and :527), and the 'still resolves' check is the live test `resource_map_live`, as docs/05-architecture/repo-architecture.md:178 says ('Committed, not cached - revalidated by a live test'), contradicting the two documents above.
 
@@ -4563,7 +4562,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | DOC-23 |
-| GitHub issue | (issue pending: Reference documents agree on line and variable counts, portal status, fix scope and live-testing claims) |
+| GitHub issue | [#252](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/252) |
 
 **What is wrong.** RECON still says UNKNOWN for the dataset detail-page URL pattern though KNOWN-LIMITATIONS says it was settled in M5; line 3 says all nine portals while the table lists ten. RECON is declared the first source for portal facts.
 
@@ -4589,7 +4588,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Release runbook, shipped examples, survey script and licence comment state nothing false) |
+| GitHub issue | [#250](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/250) |
 
 **What is wrong.** package-release.sh copies examples/ verbatim into every archive while readme-for-archive.sh rewrites only README.md for exactly this reason. The shipped examples/README.md still says the Releases page is empty because nothing is published.
 
@@ -4615,7 +4614,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Fuzz targets cover every INS parser including series and borders, with a depth-aware corpus) |
+| GitHub issue | [#260](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/260) |
 
 **What is wrong.** fuzz/fuzz_targets/ins_xml.rs fuzzes parse_structure and parse_dimension_elements only. parse_series and parse_borders, which read the largest, least trusted response (up to 32 MiB of GetData over plaintext HTTP), are not fuzzed. The stack-depth defect in [CR-006](code-review.md#cr-006) would also have been found by a depth-aware corpus.
 
@@ -4641,7 +4640,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Release runbook, shipped examples, survey script and licence comment state nothing false) |
+| GitHub issue | [#250](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/250) |
 
 **What is wrong.** The fixture header is written with "surveyed": "2026-08-03" as a literal. Re-running the script produces a fixture claiming it was surveyed on 2026-08-03 whatever the day, in a repository whose evidence rule is dated provenance.
 
@@ -4667,7 +4666,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | TEST-* items (prose guards) — not individually tracked |
-| GitHub issue | (issue pending: Assess flake risk of time-based instrumentation tests and the maintenance cost of prose-policing tests) |
+| GitHub issue | [#313](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/313) |
 
 **What is wrong.** Tool-count prose is accepted when it equals any subset-sum of the four servers' counts (so wrong numbers can pass), and the same machinery needs a markers/historical exemption system. dated_figures.rs requires a date in the same sentence as any served measurement; revisit_triggers.rs requires a live-test name or a dated manual check in every trigger phrase (date shape only, not freshness). Together they are ~4,000 lines of heuristic text matching that every doc author must satisfy.
 
@@ -4693,11 +4692,11 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Documentation guard tests derive counts from code, cover rate and cache figures, and expire revisit triggers) |
+| GitHub issue | [#312](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/312) |
 
-**What is wrong.** Strings like `92%`, `39 datasets`, and the number 2,898 are banned in all .md/.rs files except files NAMED CHANGELOG.md, REVERIFY-2026-08-17.md, AUDIT-2026-11-27.md or documented_counts.rs (matched by basename). An unrelated '92%' in new docs breaks the build; a file named CHANGELOG.md anywhere escapes. The `<!-- historical-count -->` marker disables whole files (:49,:75-80).
+**What is wrong.** Superseded figures such as the earlier coverage-complement percentage, the earlier road-safety dataset count and the earlier national-catalogue total are banned in all .md/.rs files except files NAMED CHANGELOG.md, REVERIFY-2026-08-17.md, AUDIT-2026-11-27.md or documented_counts.rs (matched by basename). An unrelated use of the same percentage in new docs breaks the build; a file named CHANGELOG.md anywhere escapes. The count-guard opt-out marker (the HISTORICAL_COUNT constant, :49) disables whole files (:75-80).
 
-**How it fails.** A runbook reports '92% of requests under 1 s'; cargo test fails with a message about a superseded dataset figure. Conversely a new docs/x/CHANGELOG.md quoting `2,898` passes.
+**How it fails.** A runbook reports that the same percentage of requests finish under 1 s; cargo test fails with a message about a superseded dataset figure. Conversely a new docs/x/CHANGELOG.md quoting the superseded catalogue total passes.
 
 **Evidence.** exemption by basename list (documented_counts.rs:1424-1544)
 
@@ -4719,7 +4718,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Assess flake risk of time-based instrumentation tests and the maintenance cost of prose-policing tests) |
+| GitHub issue | [#313](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/313) |
 
 **What is wrong.** Tests assert wall-clock limits (elapsed < 2500 ms for a 1 s deadline, >= 3 progress notifications in 1.5 s at 200 ms, a 500 ms wait) and depend on global tracing state (rebuild_interest_cache, :727-729). On a loaded CI runner (macOS/Windows legs) the margins can be missed.
 
@@ -4745,7 +4744,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Conformance test hygiene: cleanup guard for the temporary server directory and complete live-gate check) |
+| GitHub issue | [#311](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/311) |
 
 **What is wrong.** The check that every test in a live-gated file is #[ignore]d only inspects lines that are exactly `#[test]` or `#[tokio::test]`. `#[tokio::test(flavor = "multi_thread")]`, the form used elsewhere in this suite, is skipped. No gated file uses it today (grep), so the hole is latent.
 
@@ -4771,7 +4770,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Documentation guard tests derive counts from code, cover rate and cache figures, and expire revisit triggers) |
+| GitHub issue | [#312](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/312) |
 
 **What is wrong.** Counts are literals scattered across tests: `capped >= 13` while its comment says 16 (paging.rs:89), tool counts 6/4/5 (sanitisation_behaviour_others.rs:665,791,881), 7 portal tokens (client_simulation.rs:488), 11 crates (documented_tree.rs:232-238), `>=15` windows and `>=8` workflows. A floor that is below the real number lets a regression of 3 go unnoticed; an exact count forces edits in unrelated files.
 
@@ -4797,7 +4796,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Documentation guard tests derive counts from code, cover rate and cache figures, and expire revisit triggers) |
+| GitHub issue | [#312](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/312) |
 
 **What is wrong.** The date on a manual revisit check is only shape-checked, so a trigger checked in 2026-01 satisfies the guard forever. The live suites that back the other triggers skip green when a host is unreachable (parked_live.rs module doc), so 'a skipped run is not evidence'.
 
@@ -4823,7 +4822,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | SEC-10 (docs/07-reference/AUDIT-2026-11-27.md:675) / CODE-25; still present |
-| GitHub issue | (issue pending: Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict) |
+| GitHub issue | [#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211) |
 
 **What is wrong.** The per-tool sanitisation guard is a substring search over include_str! source text. A tool passes when ANY of its listed modules contains the word `Sanitiser` or `text_caveats`; `search` and `fetch` list all four modules, so one satisfied module covers both. A comment, `use` line or #[cfg(test)] block satisfies it. The author concedes this (sanitisation_behaviour.rs:5-10).
 
@@ -4849,7 +4848,7 @@ Plausible findings are reported but were not reproduced end to end; a maintainer
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CI-08, CI-10, CI-21 done-when clauses (AUDIT-2026-11-27) |
-| GitHub issue | (issue pending: Workflow tests guard locked builds, release checkout refs, Dependabot messages and the image TLS capability) |
+| GitHub issue | [#247](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/247) |
 
 **What is wrong.** Tests exist for many workflow properties, but not for: SHA pinning, --locked outside ci.yml, every release checkout using the resolved ref, Dependabot commit messages vs the reference check, the image's ability to build a TLS client, fuzz lock drift. These are exactly the open defects F02-F10.
 

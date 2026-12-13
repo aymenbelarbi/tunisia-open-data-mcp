@@ -1,6 +1,5 @@
 # 11. Security architecture
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Audit of 2026-12-11 at commit `ce34489`. This document is the single authoritative home of questions Q112 to … (Q112, Q113, Q114, Q115, Q116, Q117, Q118, Q119, Q120, Q121, Q122, Q123, Q124, Q125, Q126, Q127, Q128, Q129, Q130, Q131, Q132, Q133, Q134, Q135, Q136, Q137, Q138, Q139, Q140, Q141, Q142, Q143, Q144, Q145, Q146, Q147, Q148, Q149, Q150, Q151, Q152, Q153, Q154, Q155, Q156, Q157, Q158, Q159, Q160, Q161, Q162, Q163, Q164, Q165, Q166, Q167, Q168, Q169, Q170, Q171, Q172, Q173, Q174, Q248): 64 questions. Facts, inferences, recommendations and decisions are kept apart: every recommendation here is a proposal until an accountable owner approves it. Index: [README](README.md).
@@ -47,7 +46,7 @@ Strengths: read-only and TLS-verification properties are asserted by tests (`tes
 
 Material gaps and risks:
 
-- Privacy. No personal-data posture exists for portal rows relayed to AI clients, and no Tunisian data-protection analysis was found ([Q147](#q147) to [Q150](#q150), [Q248](#q248)). The decision gaps for it are recorded at priority P1, the highest priority used in the records ((issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients), (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients)); whether any legal duty applies needs qualified legal review.
+- Privacy. No personal-data posture exists for portal rows relayed to AI clients, and no Tunisian data-protection analysis was found ([Q147](#q147) to [Q150](#q150), [Q248](#q248)). The decision gaps for it are recorded at priority P1, the highest priority used in the records ([#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146)); whether any legal duty applies needs qualified legal review.
 - Hostile files. Parser bounds can still be exceeded: a 1.2 MB XLS used 7.7 GB ([CR-007](code-review.md#cr-007)), a small PDF drives gigabytes of text ([CR-010](code-review.md#cr-010)), pdf_guard has a quadratic scan ([CR-052](code-review.md#cr-052)), and deep INS nesting aborts the process ([CR-006](code-review.md#cr-006)) ([Q146](#q146), [Q155](#q155), [Q165](#q165)).
 - Edge. One global limiter lets a single caller starve others ([CR-042](code-review.md#cr-042)); a trickling body can hold a slot ([CR-043](code-review.md#cr-043)); failed authentication is neither throttled nor counted ([Q163](#q163), [Q171](#q171)); removing a token needs a restart ([Q128](#q128)); remote mode lacks over-the-wire abuse tests ([CR-061](code-review.md#cr-061), [Q134](#q134)).
 - Allowlist. The recorded gap says dead or third-party-controlled hosts remain in the download allowlist ([Q142](#q142), [Q143](#q143)); a redirect cap is returned as a success ([CR-037](code-review.md#cr-037)).
@@ -58,39 +57,39 @@ Material gaps and risks:
 
 All items are proposals pending approval by the named owners.
 
-1. Write one consolidated threat model (assets, actors, trust boundaries, per-capability abuse cases) from the existing threat table, so later choices have a reference; addresses (issue pending: Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability). Alternative: keep the per-attack table only, which is cheaper but leaves actors and boundaries implicit.
-2. Decide the remote identity model before adding any per-caller feature: keep the shared bearer token, or validate externally issued OAuth 2.1 tokens ([#57](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/57)); addresses (issue pending: Decide which identity classes the product needs and whether OAuth-only clients are v1 targets) and (issue pending: Decide the remote-mode authorization model and when credential revocation and external token validation apply). Trade-off: the bearer model is simple but cannot express who called or revoke one caller; OAuth adds issuer, audience and scope checks and a dependency on an external issuer.
-3. Make the shared-bearer edge safer regardless of that decision: reload or remove tokens without restart ((issue pending: Remote edge reloads its token file without restart, so a removed or rotated bearer token is refused at once), (issue pending: Remote edge reloads its token file without restart, so a removed or rotated bearer token is refused at once)), throttle and count failed authentication ((issue pending: Remote edge throttles failed authentication and counts auth failures and rate-limit refusals per peer)), and add over-the-wire abuse tests ((issue pending: Protocol-abuse tests prove the HTTP edge answers malformed requests safely and without internal detail)).
-4. Decide the personal-data posture and survey portal datasets for person-level columns before any filtering is built ((issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients), (issue pending: Dated register of portal datasets and columns that may hold person-level data, with method and coverage)); a register-driven omit hook ((issue pending: One register-driven hook omits or masks designated person-level columns in every row-returning tool)) follows only if the decision calls for it. Legal reading needs qualified legal review.
-5. Decide parser isolation: in-process guards only or a resource-limited child process ((issue pending: Decide parser isolation for portal files: in-process guards only or a resource-limited child process)), and fix the confirmed bound violations ((issue pending: Hostile spreadsheet and PDF files stay within the documented memory and time bounds before and during parsing)). Trade-off: isolation costs complexity and latency; guards alone leave known holes.
-6. Define a security audit-event model and a credential-compromise runbook ((issue pending: Decide the security audit-event model for remote mode: events, fields, retention and access), (issue pending: Security incident runbook covers credential compromise, public-mode abuse and vulnerable releases)), and a pre-release security review checklist ((issue pending: Decide the security rule and pre-release review required for new MCP capabilities and material changes)).
-7. Restore a green dependency scan and gate releases on it; pin actions by commit ((issue pending: Dependency scan is green and gates every release: yanked serde replaced, audit and deny run before publish), (issue pending: Every GitHub Action is pinned to a full commit SHA, enforced by a workflow-hygiene test)); remove dead hosts from the allowlist ((issue pending: Dead and third-party-controlled hosts removed from the HTTPS resource-download allowlist)).
-8. Decide whether multi-tenant hosting is in scope ((issue pending: Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model)); until then keep the documented rule of one tenant per process.
-9. Write a data-handling statement of what is kept, logged and cached ((issue pending: Data-handling statement says what the servers keep, log and cache, and which controls operators must provide)), and record the rule for adding new MCP capabilities ((issue pending: Decide the security rule and pre-release review required for new MCP capabilities and material changes)).
+1. Write one consolidated threat model (assets, actors, trust boundaries, per-capability abuse cases) from the existing threat table, so later choices have a reference; addresses [#225](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/225). Alternative: keep the per-attack table only, which is cheaper but leaves actors and boundaries implicit.
+2. Decide the remote identity model before adding any per-caller feature: keep the shared bearer token, or validate externally issued OAuth 2.1 tokens ([#57](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/57)); addresses [#127](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/127) and [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128). Trade-off: the bearer model is simple but cannot express who called or revoke one caller; OAuth adds issuer, audience and scope checks and a dependency on an external issuer.
+3. Make the shared-bearer edge safer regardless of that decision: reload or remove tokens without restart ([#219](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/219), [#219](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/219)), throttle and count failed authentication ([#220](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/220)), and add over-the-wire abuse tests ([#221](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/221)).
+4. Decide the personal-data posture and survey portal datasets for person-level columns before any filtering is built ([#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230)); a register-driven omit hook ([#231](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/231)) follows only if the decision calls for it. Legal reading needs qualified legal review.
+5. Decide parser isolation: in-process guards only or a resource-limited child process ([#131](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/131)), and fix the confirmed bound violations ([#208](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/208)). Trade-off: isolation costs complexity and latency; guards alone leave known holes.
+6. Define a security audit-event model and a credential-compromise runbook ([#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130), [#227](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/227)), and a pre-release security review checklist ([#142](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/142)).
+7. Restore a green dependency scan and gate releases on it; pin actions by commit ([#236](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/236), [#237](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/237)); remove dead hosts from the allowlist ([#209](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/209)).
+8. Decide whether multi-tenant hosting is in scope ([#115](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/115)); until then keep the documented rule of one tenant per process.
+9. Write a data-handling statement of what is kept, logged and cached ([#226](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/226)), and record the rule for adding new MCP capabilities ([#142](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/142)).
 
 ## Decisions required and their owners
 
 | Decision needed | Owner role | Questions | Tracked by (gap tokens) |
 |---|---|---|---|
-| Which assets, actors and boundaries the security model covers | Security Owner | [Q112](#q112), [Q113](#q113), [Q114](#q114), [Q115](#q115), [Q116](#q116) | (issue pending: Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability) |
-| Remote identity and authorization model: shared bearer only, external OAuth tokens, or none needed | Product Owner, Security Owner | [Q119](#q119), [Q123](#q123), [Q124](#q124), [Q125](#q125), [Q126](#q126), [Q127](#q127), [Q128](#q128) | (issue pending: Decide which identity classes the product needs and whether OAuth-only clients are v1 targets), (issue pending: Decide the remote-mode authorization model and when credential revocation and external token validation apply) |
-| Credential lifecycle controls and failed-authentication handling | Security Owner | [Q121](#q121), [Q163](#q163), [Q171](#q171) | (issue pending: Remote edge reloads its token file without restart, so a removed or rotated bearer token is refused at once), (issue pending: Remote edge throttles failed authentication and counts auth failures and rate-limit refusals per peer) |
-| Whether multi-tenant hosting is in scope | Product Owner | [Q131](#q131), [Q132](#q132), [Q133](#q133) | (issue pending: Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model) |
-| Personal-data posture for portal rows relayed to AI clients | Data Steward, Legal Counsel | [Q147](#q147), [Q148](#q148), [Q149](#q149), [Q150](#q150), [Q248](#q248) | (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients), (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients) |
-| Classification register of person-level columns | Data Steward | [Q147](#q147), [Q248](#q248) | (issue pending: Dated register of portal datasets and columns that may hold person-level data, with method and coverage) |
-| Data-handling statement and retention expectations | Security Owner | [Q151](#q151), [Q152](#q152), [Q153](#q153) | (issue pending: Data-handling statement says what the servers keep, log and cache, and which controls operators must provide) |
-| Content-level integrity position and accepted risk | Security Owner | [Q154](#q154), [Q156](#q156) | (issue pending: Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope) |
-| Parser isolation and content anomaly scope | Technical Lead, Security Owner | [Q146](#q146), [Q155](#q155) | (issue pending: Decide parser isolation for portal files: in-process guards only or a resource-limited child process), (issue pending: Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope) |
-| Operator ability to withdraw a dataset without a release | Data Steward | [Q142](#q142) | (issue pending: Decide whether operators need a way to withdraw a dataset or resource without a release) |
-| Review rule for security-sensitive files | Security Owner | [Q156](#q156) | (issue pending: Decide how changes to security-sensitive files are reviewed: goldens, workflows, allowlist and trust anchors) |
-| Cache tamper control | Security Owner | [Q156](#q156) | (issue pending: Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope) |
-| Rule for introducing new MCP capabilities | Security Owner | [Q135](#q135), [Q136](#q136), [Q137](#q137), [Q138](#q138) | (issue pending: Decide the security rule and pre-release review required for new MCP capabilities and material changes) |
-| Abuse-prevention model for remote use, including what public mode exposes | Security Owner, Product Owner | [Q163](#q163), [Q166](#q166) | (issue pending: Decide the abuse-prevention model for remote deployments and whether public mode is acceptable), (issue pending: Decide the abuse-prevention model for remote deployments and whether public mode is acceptable) |
-| Whether commercial entitlements are in scope | Commercial Owner | [Q167](#q167) | (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) |
-| Treatment of tool arguments as an exfiltration channel | Security Owner | [Q162](#q162) | (issue pending: Decide how outbound tool arguments are bounded as a possible exfiltration channel) |
-| Security audit-event model | Security Owner | [Q168](#q168), [Q169](#q169), [Q170](#q170) | (issue pending: Decide the security audit-event model for remote mode: events, fields, retention and access) |
-| Incident response runbook and user notification duties | Security Owner, Legal Counsel | [Q172](#q172), [Q173](#q173) | (issue pending: Security incident runbook covers credential compromise, public-mode abuse and vulnerable releases) |
-| Security review required before releases | Security Owner | [Q174](#q174) | (issue pending: Decide the security rule and pre-release review required for new MCP capabilities and material changes) |
+| Which assets, actors and boundaries the security model covers | Security Owner | [Q112](#q112), [Q113](#q113), [Q114](#q114), [Q115](#q115), [Q116](#q116) | [#225](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/225) |
+| Remote identity and authorization model: shared bearer only, external OAuth tokens, or none needed | Product Owner, Security Owner | [Q119](#q119), [Q123](#q123), [Q124](#q124), [Q125](#q125), [Q126](#q126), [Q127](#q127), [Q128](#q128) | [#127](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/127), [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128) |
+| Credential lifecycle controls and failed-authentication handling | Security Owner | [Q121](#q121), [Q163](#q163), [Q171](#q171) | [#219](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/219), [#220](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/220) |
+| Whether multi-tenant hosting is in scope | Product Owner | [Q131](#q131), [Q132](#q132), [Q133](#q133) | [#115](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/115) |
+| Personal-data posture for portal rows relayed to AI clients | Data Steward, Legal Counsel | [Q147](#q147), [Q148](#q148), [Q149](#q149), [Q150](#q150), [Q248](#q248) | [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146) |
+| Classification register of person-level columns | Data Steward | [Q147](#q147), [Q248](#q248) | [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230) |
+| Data-handling statement and retention expectations | Security Owner | [Q151](#q151), [Q152](#q152), [Q153](#q153) | [#226](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/226) |
+| Content-level integrity position and accepted risk | Security Owner | [Q154](#q154), [Q156](#q156) | [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132) |
+| Parser isolation and content anomaly scope | Technical Lead, Security Owner | [Q146](#q146), [Q155](#q155) | [#131](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/131), [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132) |
+| Operator ability to withdraw a dataset without a release | Data Steward | [Q142](#q142) | [#138](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/138) |
+| Review rule for security-sensitive files | Security Owner | [Q156](#q156) | [#133](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/133) |
+| Cache tamper control | Security Owner | [Q156](#q156) | [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132) |
+| Rule for introducing new MCP capabilities | Security Owner | [Q135](#q135), [Q136](#q136), [Q137](#q137), [Q138](#q138) | [#142](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/142) |
+| Abuse-prevention model for remote use, including what public mode exposes | Security Owner, Product Owner | [Q163](#q163), [Q166](#q166) | [#129](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/129), [#129](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/129) |
+| Whether commercial entitlements are in scope | Commercial Owner | [Q167](#q167) | [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) |
+| Treatment of tool arguments as an exfiltration channel | Security Owner | [Q162](#q162) | [#134](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/134) |
+| Security audit-event model | Security Owner | [Q168](#q168), [Q169](#q169), [Q170](#q170) | [#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130) |
+| Incident response runbook and user notification duties | Security Owner, Legal Counsel | [Q172](#q172), [Q173](#q173) | [#227](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/227) |
+| Security review required before releases | Security Owner | [Q174](#q174) | [#142](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/142) |
 
 ## Validation plan
 
@@ -101,7 +100,7 @@ Tests that exist today (taken from the records, passing at the audit commit):
 - `crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface` and `crates/tn-mcp-remote/tests/edge.rs::every_configured_token_works_so_rotation_needs_no_downtime`.
 - `crates/tn-mcp-common/src/identity.rs::only_the_tools_capability_is_declared`, `crates/tn-observability/src/logging.rs::debug_logging_does_not_write_rmcp_payloads` and `crates/tn-http/src/tls.rs::an_encrypted_chain_never_steps_down_to_plaintext`.
 
-Tests or measurements that do not exist yet (proposed): over-the-wire protocol-abuse tests for the HTTP edge ((issue pending: Protocol-abuse tests prove the HTTP edge answers malformed requests safely and without internal detail)); a test pinning stateless session behaviour ((issue pending: Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions)); a recording-portal test proving every tool is read-only at the connector ((issue pending: Read-only behaviour enforced at the HTTP client and verified by a recording fake portal across every tool)); worst-case cost measurements of legal but expensive calls ((issue pending: Worst-case CPU time and peak memory of the heaviest legal call per tool are measured and budgeted)); regression inputs for the oversized XLS, PDF and INS nesting cases; a fuzz or conformance check that any person-level column register is honoured, if one is adopted; a test that every action is pinned by commit ((issue pending: Every GitHub Action is pinned to a full commit SHA, enforced by a workflow-hygiene test)).
+Tests or measurements that do not exist yet (proposed): over-the-wire protocol-abuse tests for the HTTP edge ([#221](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/221)); a test pinning stateless session behaviour ([#172](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/172)); a recording-portal test proving every tool is read-only at the connector ([#212](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/212)); worst-case cost measurements of legal but expensive calls ([#241](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/241)); regression inputs for the oversized XLS, PDF and INS nesting cases; a fuzz or conformance check that any person-level column register is honoured, if one is adopted; a test that every action is pinned by commit ([#237](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/237)).
 
 Reviews and sign-offs needed: Security Owner approval of the threat model and identity decision; Data Steward and Legal Counsel review of the personal-data posture; Product Owner approval of scope decisions; a repeat run of the dependency scan and release verification before the first release.
 
@@ -235,7 +234,7 @@ PROPOSAL: record an asset register inside the threat model document: bearer toke
 
 **GitHub work.**
 
-- (issue pending: Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability) — Documentation P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#225](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/225) Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability — Documentation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -282,7 +281,7 @@ PROPOSAL: define the actor list in the threat model (anonymous network caller, a
 
 **GitHub work.**
 
-- (issue pending: Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability) — Documentation P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#225](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/225) Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability — Documentation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -331,7 +330,7 @@ PROPOSAL: add a trust-boundary diagram and table to the threat model: for each b
 
 **GitHub work.**
 
-- (issue pending: Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability) — Documentation P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#225](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/225) Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability — Documentation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -380,7 +379,7 @@ PROPOSAL: in the threat model, give each capability (tools by family, plus an ex
 
 **GitHub work.**
 
-- (issue pending: Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability) — Documentation P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#225](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/225) Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability — Documentation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -430,8 +429,8 @@ PROPOSAL: list the client-independent invariants (read-only, egress allowlist, T
 
 **GitHub work.**
 
-- (issue pending: Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability) — Documentation P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Determine whether HTTP proxy environment variables bypass the public-address DNS guard) — Investigation P3 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#225](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/225) Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability — Documentation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#287](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/287) Determine whether HTTP proxy environment variables bypass the public-address DNS guard — Investigation P3 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -450,7 +449,7 @@ PROPOSAL: list the client-independent invariants (read-only, egress allowlist, T
 | Investigation class | `HUMAN_DECISION_REQUIRED` |
 | Decision owner (role) | Product Owner |
 
-**Why these statuses.** Program documents state the current position as a deliberate boundary (COMPATIBILITY.md:256-267, TRANSPORTS.md:71-78: no OAuth, no per-user identity, revisit if per-user data appears), so the current position is DECIDED; distinct identities are not implemented; whether the position should change for hosted/OAuth-only clients is an open owner decision (#57, #68 items 16, 19, 20), which is why a Decision gap remains.
+**Why these statuses.** Program documents state the current position as a deliberate boundary (COMPATIBILITY.md:256-267, TRANSPORTS.md:71-78: no OAuth, no per-user identity, to be reconsidered if per-user data appears), so the current position is DECIDED; distinct identities are not implemented; whether the position should change for hosted/OAuth-only clients is an open owner decision (#57, #68 items 16, 19, 20), which is why a Decision gap remains.
 
 **Current state (fact).**
 
@@ -464,13 +463,13 @@ The position is stated as a decision: `crates/tn-mcp-remote/src/auth.rs:1-35` ('
 - code — `crates/tn-mcp-remote/src/serve.rs:455-482` — Nothing about the caller is attached to the request handed to the MCP service.
 - doc — `docs/01-program/TRANSPORTS.md:71-78` — States OAuth 2.1 and multi-tenant isolation are not implemented, with reasons.
 - doc — `docs/01-program/COMPATIBILITY.md:213-221` — Client table: stdio needs no auth; hosted connector with bearer token; hosted connector with no auth via public mode; a client requiring OAuth 2.1 is Not supported (line 221).
-- doc — `docs/01-program/COMPATIBILITY.md:256-267` — 'Two boundaries, stated rather than discovered': No OAuth 2.1 because there is no delegated user identity or per-user data; revisit if per-user data is ever served; points to #57.
+- doc — `docs/01-program/COMPATIBILITY.md:256-267` — 'Two boundaries, stated rather than discovered': No OAuth 2.1 because there is no delegated user identity or per-user data; to be reconsidered if per-user data is ever served; points to #57.
 - issue — [#57](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/57) — Records the OAuth 2.1 option, its costs and the triggers (named blocked deployment, per-user data, per-client limit).
 - absence — `grep -rniE "\b(rbac|roles?|permissions?|authori[sz]ation policy|allowed_tools|acl)\b" --include=*.rs crates/tn-mcp-remote/src crates/tn-mcp-common/src servers` — Only an unrelated comment about window parameters (crates/tn-mcp-common/src/window.rs:138): no roles or permissions.
 
 **Assessment.**
 
-Adequate for a keyless public-data service whose purpose is protecting portal capacity. Consequences: no per-client rate limit, no attribution in logs, no way to revoke one client (see Q121), and all token holders share the global limit. The decision is conditional: auth.rs names per-user data as the revisit trigger. The knock-on cost is that OAuth-only clients cannot connect and must be served unauthenticated (public mode), which is the weaker posture. The owner has not ticked #68 items 16 and 20 so whether public mode or OAuth is intended for real deployments is open.
+Adequate for a keyless public-data service whose purpose is protecting portal capacity. Consequences: no per-client rate limit, no attribution in logs, no way to revoke one client (see Q121), and all token holders share the global limit. The decision is conditional: auth.rs names per-user data as the condition for reopening it. The knock-on cost is that OAuth-only clients cannot connect and must be served unauthenticated (public mode), which is the weaker posture. The owner has not ticked #68 items 16 and 20 so whether public mode or OAuth is intended for real deployments is open.
 
 **Target recommendation (proposal, not an approved decision).**
 
@@ -482,7 +481,7 @@ PROPOSAL: keep the single-principal model for stdio and shared-team bearer deplo
 
 **GitHub work.**
 
-- (issue pending: Decide which identity classes the product needs and whether OAuth-only clients are v1 targets) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#127](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/127) Decide which identity classes the product needs and whether OAuth-only clients are v1 targets — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -537,7 +536,7 @@ PROPOSAL (options, not a decision): A) stay bearer-only for stdio/team use and d
 
 **GitHub work.**
 
-- (issue pending: Decide which identity classes the product needs and whether OAuth-only clients are v1 targets) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#127](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/127) Decide which identity classes the product needs and whether OAuth-only clients are v1 targets — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -590,7 +589,7 @@ PROPOSAL: until OAuth is chosen, recommend (documentation) distinct tokens per b
 
 **GitHub work.**
 
-- (issue pending: Decide which identity classes the product needs and whether OAuth-only clients are v1 targets) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#127](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/127) Decide which identity classes the product needs and whether OAuth-only clients are v1 targets — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -619,7 +618,7 @@ No identity is propagated because none exists. The edge produces no subject (`cr
 - absence — `grep -rniE "Authorization|bearer" --include=*.rs crates/tn-ckan-client crates/tn-http crates/tn-ins-client crates/tn-html-crawl` — No hits: no credential or identity is sent to portals.
 - code — `crates/tn-http/src/client.rs:487-495` — Every outbound request is built as a GET, or a POST with a content type and body (the INS XML query); no Authorization or identity header is added.
 - doc — `docs/01-program/SECURITY-MODEL.md:279-291` — States authentication protects nobody's secrets ('there are none') and only decides who may spend the portals' capacity.
-- doc — `docs/01-program/COMPATIBILITY.md:256-267` — States there is no delegated user identity: no per-user data and no third party to delegate from; revisit if per-user data is ever served.
+- doc — `docs/01-program/COMPATIBILITY.md:256-267` — States there is no delegated user identity: no per-user data and no third party to delegate from; to be reconsidered if per-user data is ever served.
 - code — `crates/tn-mcp-remote/src/auth.rs:1-35` — Header comment explains why no delegated identity exists and when to revisit.
 
 **Assessment.**
@@ -630,13 +629,13 @@ Not applicable while the product has no per-user data and public upstreams: the 
 
 No change proposed now, because no user identity or authenticated upstream exists. Trigger for revisit: any tool serving per-caller data, an authenticated upstream, or per-client limits (#57). At that point define a request-scoped principal set at the edge, never forwarded as a token, and carried into logs and rate limiting.
 
-**Validation.** A conformance guard that no outbound request carries an Authorization header while the product has no authenticated upstream; revisit when #57 triggers.
+**Validation.** A conformance guard that no outbound request carries an Authorization header while the product has no authenticated upstream; reconsider it when #57 fires.
 
 **Related questions.** [Q117](#q117), [Q118](#q118), [Q119](#q119), [Q114](#q114)
 
 **GitHub work.**
 
-No issue: No user identity or authenticated upstream exists, so there is nothing to propagate; the revisit trigger is already tracked by #57, and the conditional guard idea is folded into the Q117/Q118 decision gap.
+No issue: No user identity or authenticated upstream exists, so there is nothing to propagate; the condition for reopening it is already tracked by #57, and the conditional guard idea is folded into the Q117/Q118 decision gap.
 
 ---
 
@@ -686,8 +685,8 @@ PROPOSAL: (1) re-read the token file on SIGHUP (or on a timer) with atomic swap 
 
 **GitHub work.**
 
-- (issue pending: Remote edge reloads its token file without restart, so a removed or rotated bearer token is refused at once) — Engineering P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Hosted example configuration ships no token value the server would accept as strong) — Bug P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#219](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/219) Remote edge reloads its token file without restart, so a removed or rotated bearer token is refused at once — Engineering P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#248](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/248) Hosted example configuration ships no token value the server would accept as strong — Bug P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -739,7 +738,7 @@ PROPOSAL: add an edge test asserting that no `Mcp-Session-Id` header is returned
 
 **GitHub work.**
 
-- (issue pending: Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions) — Validation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#172](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/172) Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions — Validation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -769,7 +768,7 @@ No authorization model exists. Remote mode checks one yes/no credential: a beare
 - code — `crates/tn-mcp-remote/src/auth.rs:16-22` — Module doc: not OAuth; no per-user data and no third party to delegate from; if the server ever serves per-user data, revisit.
 - code — `crates/tn-mcp-remote/src/auth.rs:176-214` — Authenticator::check returns only Ok or an AuthFailure; no subject, role or scope is produced or attached to the request.
 - code — `crates/tn-mcp-remote/src/serve.rs:455-482` — /mcp path: bearer check, then one global limiter, then the request is handed to rmcp with no caller value attached.
-- doc — `docs/01-program/COMPATIBILITY.md:258-266` — States the decision: no OAuth 2.1, because there is no per-user data; revisit if per-user data is ever served; points to issue #57.
+- doc — `docs/01-program/COMPATIBILITY.md:258-266` — States the decision: no OAuth 2.1, because there is no per-user data; to be reconsidered if per-user data is ever served; points to issue #57.
 - absence — `grep -rniE "tenant|entitlement|quota|rbac|abac|principal|subject|claims|scope" crates servers --include=*.rs` — Run at the audit commit: no authorization, role, scope, claim, tenant or entitlement construct exists in crates or servers. The only hits are the tn-mcp-remote lib.rs comment listing multi-tenancy as out of scope, the governor rate-limit Quota type, and unrelated words such as 'subject' in text.
 - issue — [#57](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/57) — Open issue recording what OAuth 2.1 would take and unlock (per-client identity, revoking one client without restart); not decided.
 - doc — `docs/01-program/SECURITY-MODEL.md:279-285` — Authentication guidance: remote deployments must add authentication at the MCP edge; it protects no secrets and decides who may spend the portals' capacity. It is an authentication rule, not an authorization model.
@@ -788,7 +787,7 @@ PROPOSAL: keep the current 'single shared secret, capacity gate only' position e
 
 **GitHub work.**
 
-- (issue pending: Decide the remote-mode authorization model and when credential revocation and external token validation apply) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128) Decide the remote-mode authorization model and when credential revocation and external token validation apply — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -832,7 +831,7 @@ PROPOSAL: do not build granularities speculatively. Record that the supported gr
 
 **GitHub work.**
 
-- (issue pending: Decide the remote-mode authorization model and when credential revocation and external token validation apply) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128) Decide the remote-mode authorization model and when credential revocation and external token validation apply — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -877,7 +876,7 @@ PROPOSAL: keep 'read-only by construction' as the policy (already a hard rule in
 
 **GitHub work.**
 
-- (issue pending: Decide the remote-mode authorization model and when credential revocation and external token validation apply) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128) Decide the remote-mode authorization model and when credential revocation and external token validation apply — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -924,8 +923,8 @@ PROPOSAL: (1) correct the TESTING-STRATEGY.md sentence to say the limit is globa
 
 **GitHub work.**
 
-- (issue pending: TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps) — Documentation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Decide the remote-mode authorization model and when credential revocation and external token validation apply) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#186](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/186) TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps — Documentation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128) Decide the remote-mode authorization model and when credential revocation and external token validation apply — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -970,7 +969,7 @@ PROPOSAL: record the principle that each call is authorized independently agains
 
 **GitHub work.**
 
-- (issue pending: Decide the remote-mode authorization model and when credential revocation and external token validation apply) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128) Decide the remote-mode authorization model and when credential revocation and external token validation apply — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -1016,8 +1015,8 @@ PROPOSAL: decide a revocation target (for example 'a revoked token stops working
 
 **GitHub work.**
 
-- (issue pending: Remote edge reloads its token file without restart, so a removed or rotated bearer token is refused at once) — Engineering P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Decide the remote-mode authorization model and when credential revocation and external token validation apply) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#219](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/219) Remote edge reloads its token file without restart, so a removed or rotated bearer token is refused at once — Engineering P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128) Decide the remote-mode authorization model and when credential revocation and external token validation apply — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -1064,7 +1063,7 @@ PROPOSAL: if any hosted multi-customer offer is planned, choose process-per-tena
 
 **GitHub work.**
 
-- (issue pending: Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#115](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/115) Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -1111,7 +1110,7 @@ PROPOSAL: keep shared caches for public data and document that cache keys intent
 
 **GitHub work.**
 
-- (issue pending: Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#115](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/115) Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -1155,7 +1154,7 @@ PROPOSAL: do not add customer-specific configuration. If required, start with pr
 
 **GitHub work.**
 
-- (issue pending: Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#115](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/115) Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -1201,7 +1200,7 @@ PROPOSAL: fold into the Q129 decision: under process-per-tenant, each tenant see
 
 **GitHub work.**
 
-- (issue pending: Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#115](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/115) Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -1245,7 +1244,7 @@ PROPOSAL: adopt a rule now that any change introducing caller-, customer- or ten
 
 **GitHub work.**
 
-- (issue pending: Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#115](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/115) Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -1296,8 +1295,8 @@ PROPOSAL: keep rmcp as the structural validator and add a small set of over-the-
 
 **GitHub work.**
 
-- (issue pending: Protocol-abuse tests prove the HTTP edge answers malformed requests safely and without internal detail) — Validation P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Remote edge tests cover wrong tokens, Origin and Host, rate limits, concurrency, drain and trickling bodies) — Validation P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#221](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/221) Protocol-abuse tests prove the HTTP edge answers malformed requests safely and without internal detail — Validation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#299](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/299) Remote edge tests cover wrong tokens, Origin and Host, rate limits, concurrency, drain and trickling bodies — Validation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -1343,7 +1342,7 @@ PROPOSAL: write one rule in SECURITY-MODEL.md: client-supplied `clientInfo`, cap
 
 **GitHub work.**
 
-- (issue pending: Client-supplied tool and argument names cannot forge or corrupt log lines in the human log format) — Investigation P3 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#222](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/222) Client-supplied tool and argument names cannot forge or corrupt log lines in the human log format — Investigation P3 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -1390,7 +1389,7 @@ PROPOSAL: record a rule that any new MCP capability (resources, prompts, subscri
 
 **GitHub work.**
 
-- (issue pending: Decide the security rule and pre-release review required for new MCP capabilities and material changes) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#142](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/142) Decide the security rule and pre-release review required for new MCP capabilities and material changes — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -1429,7 +1428,7 @@ Adequate for public read-only data. Gaps are by design rather than defects: no r
 
 **Target recommendation (proposal, not an approved decision).**
 
-PROPOSAL: no new mechanism for replay or enumeration while content is public and reads idempotent; state that explicitly in SECURITY-MODEL.md. Move slug validation into the client method that builds the URL (parse, do not trust callers). Revisit if per-user or restricted data ever appears. Alternative: add signed or expiring document ids; rejected as protecting nothing confidential.
+PROPOSAL: no new mechanism for replay or enumeration while content is public and reads idempotent; state that explicitly in SECURITY-MODEL.md. Move slug validation into the client method that builds the URL (parse, do not trust callers). Reconsider if per-user or restricted data ever appears. Alternative: add signed or expiring document ids; rejected as protecting nothing confidential.
 
 **Validation.** A unit test that dataset_page_in refuses a slug containing `/` or `..`; review sign-off of the SECURITY-MODEL statement.
 
@@ -1437,8 +1436,8 @@ PROPOSAL: no new mechanism for replay or enumeration while content is public and
 
 **GitHub work.**
 
-- (issue pending: Identifiers are validated inside each client, so malformed ids fail before any portal request) — Engineering P3 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Decide the security rule and pre-release review required for new MCP capabilities and material changes) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#341](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/341) Identifiers are validated inside each client, so malformed ids fail before any portal request — Engineering P3 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#142](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/142) Decide the security rule and pre-release review required for new MCP capabilities and material changes — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -1483,7 +1482,7 @@ PROPOSAL: state in SECURITY-MODEL.md that the server does not use sampling, elic
 
 **GitHub work.**
 
-- (issue pending: Decide the security rule and pre-release review required for new MCP capabilities and material changes) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#142](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/142) Decide the security rule and pre-release review required for new MCP capabilities and material changes — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -1530,8 +1529,8 @@ PROPOSAL: close the evidence gap with the protocol-abuse tests proposed under Q1
 
 **GitHub work.**
 
-- (issue pending: Protocol-abuse tests prove the HTTP edge answers malformed requests safely and without internal detail) — Validation P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Remote edge tests cover wrong tokens, Origin and Host, rate limits, concurrency, drain and trickling bodies) — Validation P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#221](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/221) Protocol-abuse tests prove the HTTP edge answers malformed requests safely and without internal detail — Validation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#299](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/299) Remote edge tests cover wrong tokens, Origin and Host, rate limits, concurrency, drain and trickling bodies — Validation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -1584,8 +1583,8 @@ PROPOSAL: declare maxLength/maxItems in schemas for all free-text and list argum
 
 **GitHub work.**
 
-- (issue pending: Every free-text and list tool argument has an enforced size limit, and clients clamp page arguments) — Engineering P3 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Remote edge refuses zero or stray-space settings and backs off after accept failures) — Bug P3 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#213](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/213) Every free-text and list tool argument has an enforced size limit, and clients clamp page arguments — Engineering P3 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#298](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/298) Remote edge refuses zero or stray-space settings and backs off after accept failures — Bug P3 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -1634,7 +1633,7 @@ PROPOSAL: treat free-text `q` as plain text by default (escape Solr operators un
 
 **GitHub work.**
 
-- (issue pending: DataStore sort and field arguments are checked against a grammar and known columns before reaching CKAN) — Engineering P3 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#214](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/214) DataStore sort and field arguments are checked against a grammar and known columns before reaching CKAN — Engineering P3 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -1682,9 +1681,9 @@ PROPOSAL: keep connector and operation allowlisting as is; remove the dead and t
 
 **GitHub work.**
 
-- (issue pending: Dead and third-party-controlled hosts removed from the HTTPS resource-download allowlist) — Bug P1 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: DataStore sort and field arguments are checked against a grammar and known columns before reaching CKAN) — Engineering P3 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Decide whether operators need a way to withdraw a dataset or resource without a release) — Decision P3 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#209](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/209) Dead and third-party-controlled hosts removed from the HTTPS resource-download allowlist — Bug P1 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#214](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/214) DataStore sort and field arguments are checked against a grammar and known columns before reaching CKAN — Engineering P3 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#138](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/138) Decide whether operators need a way to withdraw a dataset or resource without a release — Decision P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -1733,8 +1732,8 @@ PROPOSAL: remove the dead hosts (shared gap with Q142), return an error when a r
 
 **GitHub work.**
 
-- (issue pending: Dead and third-party-controlled hosts removed from the HTTPS resource-download allowlist) — Bug P1 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: A redirect-hop limit or an unfollowed 3xx response is returned as an error, never as a resource body) — Bug P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#209](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/209) Dead and third-party-controlled hosts removed from the HTTPS resource-download allowlist — Bug P1 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#210](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/210) A redirect-hop limit or an unfollowed 3xx response is returned as an error, never as a resource body — Bug P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -1829,7 +1828,7 @@ PROPOSAL: (1) restrict `post_bytes` to a per-client permitted path set (INS quer
 
 **GitHub work.**
 
-- (issue pending: Read-only behaviour enforced at the HTTP client and verified by a recording fake portal across every tool) — Engineering P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#212](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/212) Read-only behaviour enforced at the HTTP client and verified by a recording fake portal across every tool — Engineering P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -1880,8 +1879,8 @@ PROPOSAL: (1) the owner decides parser isolation (#68 item 13); a re-exec child 
 
 **GitHub work.**
 
-- (issue pending: Decide parser isolation for portal files: in-process guards only or a resource-limited child process) — Decision P1 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Drift baseline writes are race-free across processes and a reported drift is not silently absorbed) — Bug P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#131](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/131) Decide parser isolation for portal files: in-process guards only or a resource-limited child process — Decision P1 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#240](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/240) Drift baseline writes are race-free across processes and a reported drift is not silently absorbed — Bug P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -1932,8 +1931,8 @@ PROPOSAL: (1) the Data Steward owns a dated classification register keyed by por
 
 **GitHub work.**
 
-- (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients) — Decision P1 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: Dated register of portal datasets and columns that may hold person-level data, with method and coverage) — Investigation P1 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146) Decide the personal-data handling posture for portal rows relayed to AI clients — Decision P1 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230) Dated register of portal datasets and columns that may hold person-level data, with method and coverage — Investigation P1 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -1983,8 +1982,8 @@ PROPOSAL: after the posture decision and survey, choose controls in this order: 
 
 **GitHub work.**
 
-- (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients) — Decision P1 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: Dated register of portal datasets and columns that may hold person-level data, with method and coverage) — Investigation P1 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146) Decide the personal-data handling posture for portal rows relayed to AI clients — Decision P1 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230) Dated register of portal datasets and columns that may hold person-level data, with method and coverage — Investigation P1 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -2029,8 +2028,8 @@ PROPOSAL (dependent on the posture decision): a small policy layer keyed on the 
 
 **GitHub work.**
 
-- (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients) — Decision P1 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: One register-driven hook omits or masks designated person-level columns in every row-returning tool) — Engineering P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146) Decide the personal-data handling posture for portal rows relayed to AI clients — Decision P1 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#231](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/231) One register-driven hook omits or masks designated person-level columns in every row-returning tool — Engineering P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -2075,7 +2074,7 @@ PROPOSAL: fold inference into the posture decision as an explicit risk statement
 
 **GitHub work.**
 
-- (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients) — Decision P1 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146) Decide the personal-data handling posture for portal rows relayed to AI clients — Decision P1 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -2124,7 +2123,7 @@ PROPOSAL: state in a data-handling page that the application stores no customer 
 
 **GitHub work.**
 
-- (issue pending: Data-handling statement says what the servers keep, log and cache, and which controls operators must provide) — Documentation P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#226](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/226) Data-handling statement says what the servers keep, log and cache, and which controls operators must provide — Documentation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -2175,7 +2174,7 @@ PROPOSAL: keep current log behaviour; add (a) a statement of the loggable fields
 
 **GitHub work.**
 
-- (issue pending: Data-handling statement says what the servers keep, log and cache, and which controls operators must provide) — Documentation P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#226](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/226) Data-handling statement says what the servers keep, log and cache, and which controls operators must provide — Documentation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -2226,7 +2225,7 @@ PROPOSAL: write the requirement list above into the data-handling statement, mar
 
 **GitHub work.**
 
-- (issue pending: Data-handling statement says what the servers keep, log and cache, and which controls operators must provide) — Documentation P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#226](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/226) Data-handling statement says what the servers keep, log and cache, and which controls operators must provide — Documentation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -2277,8 +2276,8 @@ PROPOSAL: keep the transport controls; record in SECURITY-MODEL.md an explicit s
 
 **GitHub work.**
 
-- (issue pending: Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Decide whether plaintext access to the two HTTP-only portals stays the default or is refused unless opted in) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132) Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#267](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/267) Decide whether plaintext access to the two HTTP-only portals stays the default or is refused unless opted in — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -2295,7 +2294,7 @@ PROPOSAL: keep the transport controls; record in SECURITY-MODEL.md an explicit s
 | Investigation class | `HUMAN_DECISION_REQUIRED` |
 | Decision owner (role) | Technical Lead |
 
-**Why these statuses.** No document decides what detection of malicious or corrupted datasets is required (the only recorded stance, 'detection is deliberately not attempted', is about prompt-injection text), so UNDECIDED; bounding and drift mechanisms exist but detection of manipulated content does not, so PARTIAL; traced in code and by absence search, so CODE_VERIFIED; the parser-bound defects are engineering-fixable, but resolving the question (what detection is required at all) needs an owner decision on scope ((issue pending: Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope)), so HUMAN_DECISION_REQUIRED.
+**Why these statuses.** No document decides what detection of malicious or corrupted datasets is required (the only recorded stance, 'detection is deliberately not attempted', is about prompt-injection text), so UNDECIDED; bounding and drift mechanisms exist but detection of manipulated content does not, so PARTIAL; traced in code and by absence search, so CODE_VERIFIED; the parser-bound defects are engineering-fixable, but resolving the question (what detection is required at all) needs an owner decision on scope ([#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132)), so HUMAN_DECISION_REQUIRED.
 
 **Current state (fact).**
 
@@ -2326,16 +2325,16 @@ PROPOSAL: (1) fix the confirmed parser-bound defects (XLS memory, pdf_guard reso
 
 **GitHub work.**
 
-- (issue pending: Hostile spreadsheet and PDF files stay within the documented memory and time bounds before and during parsing) — Bug P1 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: INS dimension-element trees of any nesting depth are walked and dropped without aborting the process) — Bug P1 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: INS XML DOCTYPE refusal scans the whole document prolog, not only its first bytes) — Bug P3 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Fuzz targets cover every INS parser including series and borders, with a depth-aware corpus) — Validation P3 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Decide whether plaintext access to the two HTTP-only portals stays the default or is refused unless opted in) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader) — Engineering P3 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: XLS, XLSX and CSV readers apply the same column, row and text caps) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Version-pin test ties the PDF guard's memory model to the lopdf and pdf-extract versions it was measured on) — Validation P3 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#208](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/208) Hostile spreadsheet and PDF files stay within the documented memory and time bounds before and during parsing — Bug P1 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#194](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/194) Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132) Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#258](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/258) INS dimension-element trees of any nesting depth are walked and dropped without aborting the process — Bug P1 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#259](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/259) INS XML DOCTYPE refusal scans the whole document prolog, not only its first bytes — Bug P3 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#260](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/260) Fuzz targets cover every INS parser including series and borders, with a depth-aware corpus — Validation P3 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#267](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/267) Decide whether plaintext access to the two HTTP-only portals stays the default or is refused unless opted in — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#268](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/268) TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader — Engineering P3 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#270](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/270) XLS, XLSX and CSV readers apply the same column, row and text caps — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#271](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/271) Version-pin test ties the PDF guard's memory model to the lopdf and pdf-extract versions it was measured on — Validation P3 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -2352,7 +2351,7 @@ PROPOSAL: (1) fix the confirmed parser-bound defects (XLS memory, pdf_guard reso
 | Investigation class | `HUMAN_DECISION_REQUIRED` |
 | Decision owner (role) | Security Owner |
 
-**Why these statuses.** No document decides how modification of normalised data, indicators, mappings or provenance is to be prevented or detected beyond change control of the code (UNDECIDED); the system holds almost no persisted derived data, so only code/mapping change control and in-memory caching exist (PARTIAL); verified by reading the cache, mapping and CI code (CODE_VERIFIED); the acceptable assurance level is an owner decision. The shared content-integrity gap covers modification of source records at the portal; (issue pending: Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope) covers the on-disk cache, and (issue pending: Decide how changes to security-sensitive files are reviewed: goldens, workflows, allowlist and trust anchors) (shared with Q159) covers review of changes to transformation logic, mappings and other sensitive files.
+**Why these statuses.** No document decides how modification of normalised data, indicators, mappings or provenance is to be prevented or detected beyond change control of the code (UNDECIDED); the system holds almost no persisted derived data, so only code/mapping change control and in-memory caching exist (PARTIAL); verified by reading the cache, mapping and CI code (CODE_VERIFIED); the acceptable assurance level is an owner decision. The shared content-integrity gap covers modification of source records at the portal; [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132) covers the on-disk cache, and [#133](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/133) (shared with Q159) covers review of changes to transformation logic, mappings and other sensitive files.
 
 **Current state (fact).**
 
@@ -2383,9 +2382,9 @@ PROPOSAL: accept stateless operation as the primary control and state it; when r
 
 **GitHub work.**
 
-- (issue pending: Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Decide how changes to security-sensitive files are reviewed: goldens, workflows, allowlist and trust anchors) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Decide whether plaintext access to the two HTTP-only portals stays the default or is refused unless opted in) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132) Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#133](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/133) Decide how changes to security-sensitive files are reviewed: goldens, workflows, allowlist and trust anchors — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#267](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/267) Decide whether plaintext access to the two HTTP-only portals stays the default or is refused unless opted in — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -2428,7 +2427,7 @@ Dependencies are assessed and constrained by tooling. `Cargo.lock` is committed 
 
 **Assessment.**
 
-The control set is better than typical (pinned scanner, register of accepted risk with revisit triggers, floor tests, SBOM, attestation, Dependabot). Weaknesses, all verified: (1) on the audit commit the scheduled security scan is red for a yanked serde that a patch release (1.0.230) fixes (review [CR-054](code-review.md#cr-054)); (2) a tag would ship regardless of advisories because the release gate has no scan and its verify tests run unlocked, though the shipped build is locked ([CR-001](code-review.md#cr-001), audit item SEC-13/CI-10, part of #77); (3) mutable action tags in jobs with write tokens ([CR-012](code-review.md#cr-012); open item in #93); (4) the fuzz lockfile diverges from the shipped one (zip 9.9.0 vs 9.7.3) and is unscanned ([CR-058](code-review.md#cr-058)); (5) Dependabot PRs fail the commit-reference check ([CR-011](code-review.md#cr-011)); (6) the accepted `ttf-parser` advisory is reachable through a parser that handles untrusted government PDFs; (7) Dependabot alerts and private vulnerability reporting are owner settings still pending (#68 item 4). 'Assessed' is mostly automated advisory matching; there is no recorded manual review of new dependencies beyond CHANGELOG notes.
+The control set is better than typical (pinned scanner, register of accepted risk with conditions for reopening each entry, floor tests, SBOM, attestation, Dependabot). Weaknesses, all verified: (1) on the audit commit the scheduled security scan is red for a yanked serde that a patch release (1.0.230) fixes (review [CR-054](code-review.md#cr-054)); (2) a tag would ship regardless of advisories because the release gate has no scan and its verify tests run unlocked, though the shipped build is locked ([CR-001](code-review.md#cr-001), audit item SEC-13/CI-10, part of #77); (3) mutable action tags in jobs with write tokens ([CR-012](code-review.md#cr-012); open item in #93); (4) the fuzz lockfile diverges from the shipped one (zip 9.9.0 vs 9.7.3) and is unscanned ([CR-058](code-review.md#cr-058)); (5) Dependabot PRs fail the commit-reference check ([CR-011](code-review.md#cr-011)); (6) the accepted `ttf-parser` advisory is reachable through a parser that handles untrusted government PDFs; (7) Dependabot alerts and private vulnerability reporting are owner settings still pending (#68 item 4). 'Assessed' is mostly automated advisory matching; there is no recorded manual review of new dependencies beyond CHANGELOG notes.
 
 **Target recommendation (proposal, not an approved decision).**
 
@@ -2440,18 +2439,18 @@ PROPOSAL: restore a green scan (bump serde to a non-yanked release), add the sca
 
 **GitHub work.**
 
-- (issue pending: Dependency scan is green and gates every release: yanked serde replaced, audit and deny run before publish) — Bug P1 — milestone Verified build, supply chain and first release (milestone pending)
-- (issue pending: Every GitHub Action is pinned to a full commit SHA, enforced by a workflow-hygiene test) — Engineering P2 — milestone Verified build, supply chain and first release (milestone pending)
-- (issue pending: Dependabot pull requests pass the commit-reference check and never bump the MSRV toolchain pin) — Engineering P2 — milestone Verified build, supply chain and first release (milestone pending)
-- (issue pending: Release SBOM is generated from the tag being released, not the default branch) — Bug P1 — milestone Verified build, supply chain and first release (milestone pending)
-- (issue pending: Creating a release tag starts the release workflow, or the runbook states the manual step) — Bug P1 — milestone Verified build, supply chain and first release (milestone pending)
-- (issue pending: Release container image contains a CA trust store so TLS clients can be built in it) — Bug P1 — milestone Verified build, supply chain and first release (milestone pending)
-- (issue pending: Investigate whether image and latest tags can ship while the GitHub Release fails) — Investigation P2 — milestone Verified build, supply chain and first release (milestone pending)
-- (issue pending: Release and CI workflows keep tag names and step outputs out of shell text; curl guard covers combined flags) — Engineering P2 — milestone Verified build, supply chain and first release (milestone pending)
-- (issue pending: Workflow tests guard locked builds, release checkout refs, Dependabot messages and the image TLS capability) — Validation P3 — milestone Verified build, supply chain and first release (milestone pending)
-- (issue pending: Release runbook, shipped examples, survey script and licence comment state nothing false) — Documentation P2 — milestone Verified build, supply chain and first release (milestone pending)
-- (issue pending: Parser crates lopdf, quick-xml, scraper and weezl are current and covered by the advisory scan) — Engineering P2 — milestone Verified build, supply chain and first release (milestone pending)
-- (issue pending: Unused per-crate dependencies removed and file-parser crates compiled only into servers that read files) — Engineering P3 — milestone Verified build, supply chain and first release (milestone pending)
+- [#236](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/236) Dependency scan is green and gates every release: yanked serde replaced, audit and deny run before publish — Bug P1 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
+- [#237](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/237) Every GitHub Action is pinned to a full commit SHA, enforced by a workflow-hygiene test — Engineering P2 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
+- [#238](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/238) Dependabot pull requests pass the commit-reference check and never bump the MSRV toolchain pin — Engineering P2 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
+- [#242](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/242) Release SBOM is generated from the tag being released, not the default branch — Bug P1 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
+- [#243](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/243) Creating a release tag starts the release workflow, or the runbook states the manual step — Bug P1 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
+- [#244](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/244) Release container image contains a CA trust store so TLS clients can be built in it — Bug P1 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
+- [#245](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/245) Investigate whether image and latest tags can ship while the GitHub Release fails — Investigation P2 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
+- [#246](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/246) Release and CI workflows keep tag names and step outputs out of shell text; curl guard covers combined flags — Engineering P2 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
+- [#247](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/247) Workflow tests guard locked builds, release checkout refs, Dependabot messages and the image TLS capability — Validation P3 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
+- [#250](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/250) Release runbook, shipped examples, survey script and licence comment state nothing false — Documentation P2 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
+- [#304](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/304) Parser crates lopdf, quick-xml, scraper and weezl are current and covered by the advisory scan — Engineering P2 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
+- [#305](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/305) Unused per-crate dependencies removed and file-parser crates compiled only into servers that read files — Engineering P3 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
 
 ---
 
@@ -2506,8 +2505,8 @@ PROPOSAL: keep the no-detection stance; close the four test/scrub gaps; consider
 
 **GitHub work.**
 
-- (issue pending: Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict) — Bug P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Every successful tool result passes through one dispatch-level sanitisation backstop, not per-tool opt-in) — Engineering P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211) Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict — Bug P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#335](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/335) Every successful tool result passes through one dispatch-level sanitisation backstop, not per-tool opt-in — Engineering P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -2557,8 +2556,8 @@ PROPOSAL: pin server instructions and single-portal tool objects in the golden r
 
 **GitHub work.**
 
-- (issue pending: Golden contract record pins tool objects, schemas and server instructions of all eight binaries) — Engineering P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Decide how changes to security-sensitive files are reviewed: goldens, workflows, allowlist and trust anchors) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#201](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/201) Golden contract record pins tool objects, schemas and server instructions of all eight binaries — Engineering P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#133](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/133) Decide how changes to security-sensitive files are reviewed: goldens, workflows, allowlist and trust anchors — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -2600,7 +2599,7 @@ Inference: the design removes the high-value targets by construction (no secrets
 
 **Target recommendation (proposal, not an approved decision).**
 
-No change proposed to the server's structure. PROPOSAL (low): state in SECURITY.md that tools are safe to auto-approve because they are read-only, and that the residual risk is cross-server steering in the client; revisit if authenticated or private data is ever added (#57, #67).
+No change proposed to the server's structure. PROPOSAL (low): state in SECURITY.md that tools are safe to auto-approve because they are read-only, and that the residual risk is cross-server steering in the client; reconsider if authenticated or private data is ever added (#57, #67).
 
 **Validation.** Re-run the two absence greps and the read-only/annotation tests on every release; if auth tiers are introduced, add a per-tool authorization test.
 
@@ -2657,7 +2656,7 @@ PROPOSAL: (1) fix the search/fetch metadata scrub (shared gap); (2) consider pre
 
 **GitHub work.**
 
-- (issue pending: Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict) — Bug P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211) Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict — Bug P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -2706,7 +2705,7 @@ PROPOSAL: (a) record the argument-forwarding channel as an accepted or mitigated
 
 **GitHub work.**
 
-- (issue pending: Decide how outbound tool arguments are bounded as a possible exfiltration channel) — Decision P3 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#134](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/134) Decide how outbound tool arguments are bounded as a possible exfiltration channel — Decision P3 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -2756,10 +2755,10 @@ PROPOSAL: decide the application-level abuse model first (proxy-only per-client 
 
 **GitHub work.**
 
-- (issue pending: Decide the abuse-prevention model for remote deployments and whether public mode is acceptable) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Remote edge throttles failed authentication and counts auth failures and rate-limit refusals per peer) — Engineering P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Remote edge limits total request-body time so a trickling client cannot hold a connection slot) — Bug P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Remote edge tests cover wrong tokens, Origin and Host, rate limits, concurrency, drain and trickling bodies) — Validation P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#129](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/129) Decide the abuse-prevention model for remote deployments and whether public mode is acceptable — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#220](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/220) Remote edge throttles failed authentication and counts auth failures and rate-limit refusals per peer — Engineering P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#297](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/297) Remote edge limits total request-body time so a trickling client cannot hold a connection slot — Bug P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#299](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/299) Remote edge tests cover wrong tokens, Origin and Host, rate limits, concurrency, drain and trickling bodies — Validation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -2809,7 +2808,7 @@ PROPOSAL: keep the global and per-call limits; if remote multi-caller use is int
 
 **GitHub work.**
 
-- (issue pending: Decide the abuse-prevention model for remote deployments and whether public mode is acceptable) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#129](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/129) Decide the abuse-prevention model for remote deployments and whether public mode is acceptable — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -2856,8 +2855,8 @@ PROPOSAL: measure worst-case CPU/memory per tool at the limits and record per-to
 
 **GitHub work.**
 
-- (issue pending: Worst-case CPU time and peak memory of the heaviest legal call per tool are measured and budgeted) — Validation P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Large JSON bodies are parsed off the async workers and each workbook is decompressed and copied once) — Engineering P3 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#241](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/241) Worst-case CPU time and peak memory of the heaviest legal call per tool are measured and budgeted — Validation P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#336](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/336) Large JSON bodies are parsed off the async workers and each workbook is decompressed and copied once — Engineering P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -2904,7 +2903,7 @@ PROPOSAL: as part of the abuse-model decision, add a non-secret token label, per
 
 **GitHub work.**
 
-- (issue pending: Decide the abuse-prevention model for remote deployments and whether public mode is acceptable) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#129](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/129) Decide the abuse-prevention model for remote deployments and whether public mode is acceptable — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -2948,7 +2947,7 @@ PROPOSAL: Commercial Owner records whether any capability will be restricted. If
 
 **GitHub work.**
 
-- (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -2997,7 +2996,7 @@ PROPOSAL: define a minimal security event list for remote mode: auth success/fai
 
 **GitHub work.**
 
-- (issue pending: Decide the security audit-event model for remote mode: events, fields, retention and access) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130) Decide the security audit-event model for remote mode: events, fields, retention and access — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -3042,7 +3041,7 @@ PROPOSAL: add a non-secret token label (e.g. configured name per token) carried 
 
 **GitHub work.**
 
-- (issue pending: Decide the security audit-event model for remote mode: events, fields, retention and access) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130) Decide the security audit-event model for remote mode: events, fields, retention and access — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -3087,7 +3086,7 @@ PROPOSAL: state the application-level requirement (structured JSON events, no se
 
 **GitHub work.**
 
-- (issue pending: Decide the security audit-event model for remote mode: events, fields, retention and access) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130) Decide the security audit-event model for remote mode: events, fields, retention and access — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -3133,8 +3132,8 @@ PROPOSAL: add counters (auth_failures, rate_limited, connection_refusals, per pe
 
 **GitHub work.**
 
-- (issue pending: Remote edge throttles failed authentication and counts auth failures and rate-limit refusals per peer) — Engineering P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Decide the security audit-event model for remote mode: events, fields, retention and access) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#220](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/220) Remote edge throttles failed authentication and counts auth failures and rate-limit refusals per peer — Engineering P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130) Decide the security audit-event model for remote mode: events, fields, retention and access — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -3181,9 +3180,9 @@ PROPOSAL: add a security-incident runbook (token compromise, public-mode abuse, 
 
 **GitHub work.**
 
-- (issue pending: Security incident runbook covers credential compromise, public-mode abuse and vulnerable releases) — Documentation P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Remote edge throttles failed authentication and counts auth failures and rate-limit refusals per peer) — Engineering P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: Security policy and runbooks cover every pinned-certificate profile and fetch trust anchors safely) — Documentation P3 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#227](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/227) Security incident runbook covers credential compromise, public-mode abuse and vulnerable releases — Documentation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#220](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/220) Remote edge throttles failed authentication and counts auth failures and rate-limit refusals per peer — Engineering P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#254](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/254) Security policy and runbooks cover every pinned-certificate profile and fetch trust anchors safely — Documentation P3 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -3227,7 +3226,7 @@ PROPOSAL: Security Owner and Legal Counsel decide the notification policy: GitHu
 
 **GitHub work.**
 
-- (issue pending: Security incident runbook covers credential compromise, public-mode abuse and vulnerable releases) — Documentation P2 — milestone Security, privacy and abuse resistance (milestone pending)
+- [#227](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/227) Security incident runbook covers credential compromise, public-mode abuse and vulnerable releases — Documentation P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
 
 ---
 
@@ -3274,8 +3273,8 @@ PROPOSAL: define required review by change class (new tool, new outbound host, e
 
 **GitHub work.**
 
-- (issue pending: Decide the security rule and pre-release review required for new MCP capabilities and material changes) — Decision P2 — milestone Security, privacy and abuse resistance (milestone pending)
-- (issue pending: GitHub Actions starts jobs again so every guard, scan and drift check yields a verdict) — Validation P1 — milestone Verified build, supply chain and first release (milestone pending)
+- [#142](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/142) Decide the security rule and pre-release review required for new MCP capabilities and material changes — Decision P2 — milestone [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4)
+- [#301](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/301) GitHub Actions starts jobs again so every guard, scan and drift check yields a verdict — Validation P1 — milestone [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2)
 
 ---
 
@@ -3329,8 +3328,8 @@ PROPOSAL (not a legal conclusion): (1) Product Owner and Legal Counsel agree an 
 
 **GitHub work.**
 
-- (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients) — Decision P1 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: Dated register of portal datasets and columns that may hold person-level data, with method and coverage) — Investigation P1 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146) Decide the personal-data handling posture for portal rows relayed to AI clients — Decision P1 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230) Dated register of portal datasets and columns that may hold person-level data, with method and coverage — Investigation P1 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -3338,67 +3337,67 @@ PROPOSAL (not a legal conclusion): (1) Product Owner and Legal Counsel agree an 
 
 | Issue | Type | Priority | Milestone | Questions in this category |
 |---|---|---|---|---|
-| (issue pending: Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability) | Documentation | P2 | Security, privacy and abuse resistance (milestone pending) | [Q112](#q112), [Q113](#q113), [Q114](#q114), [Q115](#q115), [Q116](#q116) |
-| (issue pending: Determine whether HTTP proxy environment variables bypass the public-address DNS guard) | Investigation | P3 | Security, privacy and abuse resistance (milestone pending) | [Q116](#q116) |
-| (issue pending: Decide which identity classes the product needs and whether OAuth-only clients are v1 targets) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q117](#q117), [Q118](#q118), [Q119](#q119) |
-| (issue pending: Remote edge reloads its token file without restart, so a removed or rotated bearer token is refused at once) | Engineering | P2 | Security, privacy and abuse resistance (milestone pending) | [Q121](#q121), [Q128](#q128) |
-| (issue pending: Hosted example configuration ships no token value the server would accept as strong) | Bug | P2 | Security, privacy and abuse resistance (milestone pending) | [Q121](#q121) |
-| (issue pending: Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions) | Validation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q122](#q122) |
-| (issue pending: Decide the remote-mode authorization model and when credential revocation and external token validation apply) | Decision | P2 | Security, privacy and abuse resistance (milestone pending) | [Q123](#q123), [Q124](#q124), [Q125](#q125), [Q126](#q126), [Q127](#q127), [Q128](#q128) |
-| (issue pending: TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps) | Documentation | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q126](#q126) |
-| (issue pending: Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q129](#q129), [Q130](#q130), [Q131](#q131), [Q132](#q132), [Q133](#q133) |
-| (issue pending: Protocol-abuse tests prove the HTTP edge answers malformed requests safely and without internal detail) | Validation | P2 | Security, privacy and abuse resistance (milestone pending) | [Q134](#q134), [Q139](#q139) |
-| (issue pending: Remote edge tests cover wrong tokens, Origin and Host, rate limits, concurrency, drain and trickling bodies) | Validation | P2 | Security, privacy and abuse resistance (milestone pending) | [Q134](#q134), [Q139](#q139), [Q163](#q163) |
-| (issue pending: Client-supplied tool and argument names cannot forge or corrupt log lines in the human log format) | Investigation | P3 | Security, privacy and abuse resistance (milestone pending) | [Q135](#q135) |
-| (issue pending: Decide the security rule and pre-release review required for new MCP capabilities and material changes) | Decision | P2 | Security, privacy and abuse resistance (milestone pending) | [Q136](#q136), [Q137](#q137), [Q138](#q138), [Q174](#q174) |
-| (issue pending: Identifiers are validated inside each client, so malformed ids fail before any portal request) | Engineering | P3 | Security, privacy and abuse resistance (milestone pending) | [Q137](#q137) |
-| (issue pending: Every free-text and list tool argument has an enforced size limit, and clients clamp page arguments) | Engineering | P3 | Security, privacy and abuse resistance (milestone pending) | [Q140](#q140) |
-| (issue pending: Remote edge refuses zero or stray-space settings and backs off after accept failures) | Bug | P3 | Security, privacy and abuse resistance (milestone pending) | [Q140](#q140) |
-| (issue pending: DataStore sort and field arguments are checked against a grammar and known columns before reaching CKAN) | Engineering | P3 | Security, privacy and abuse resistance (milestone pending) | [Q141](#q141), [Q142](#q142) |
-| (issue pending: Dead and third-party-controlled hosts removed from the HTTPS resource-download allowlist) | Bug | P1 | Security, privacy and abuse resistance (milestone pending) | [Q142](#q142), [Q143](#q143) |
-| (issue pending: Decide whether operators need a way to withdraw a dataset or resource without a release) | Decision | P3 | Measured performance and efficient upstream use (milestone pending) | [Q142](#q142) |
-| (issue pending: A redirect-hop limit or an unfollowed 3xx response is returned as an error, never as a resource body) | Bug | P2 | Security, privacy and abuse resistance (milestone pending) | [Q143](#q143) |
-| (issue pending: Read-only behaviour enforced at the HTTP client and verified by a recording fake portal across every tool) | Engineering | P2 | Security, privacy and abuse resistance (milestone pending) | [Q145](#q145) |
-| (issue pending: Decide parser isolation for portal files: in-process guards only or a resource-limited child process) | Decision | P1 | Security, privacy and abuse resistance (milestone pending) | [Q146](#q146) |
-| (issue pending: Drift baseline writes are race-free across processes and a reported drift is not silently absorbed) | Bug | P2 | Truthful, complete and faithful results (milestone pending) | [Q146](#q146) |
-| (issue pending: Decide the personal-data handling posture for portal rows relayed to AI clients) | Decision | P1 | Architecture baseline and owner decisions (milestone pending) | [Q147](#q147), [Q148](#q148), [Q149](#q149), [Q150](#q150), [Q248](#q248) |
-| (issue pending: Dated register of portal datasets and columns that may hold person-level data, with method and coverage) | Investigation | P1 | Architecture baseline and owner decisions (milestone pending) | [Q147](#q147), [Q148](#q148), [Q248](#q248) |
-| (issue pending: One register-driven hook omits or masks designated person-level columns in every row-returning tool) | Engineering | P2 | Security, privacy and abuse resistance (milestone pending) | [Q149](#q149) |
-| (issue pending: Data-handling statement says what the servers keep, log and cache, and which controls operators must provide) | Documentation | P2 | Security, privacy and abuse resistance (milestone pending) | [Q151](#q151), [Q152](#q152), [Q153](#q153) |
-| (issue pending: Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope) | Decision | P2 | Security, privacy and abuse resistance (milestone pending) | [Q154](#q154), [Q155](#q155), [Q156](#q156) |
-| (issue pending: Decide whether plaintext access to the two HTTP-only portals stays the default or is refused unless opted in) | Decision | P2 | Security, privacy and abuse resistance (milestone pending) | [Q154](#q154), [Q155](#q155), [Q156](#q156) |
-| (issue pending: Hostile spreadsheet and PDF files stay within the documented memory and time bounds before and during parsing) | Bug | P1 | Security, privacy and abuse resistance (milestone pending) | [Q155](#q155) |
-| (issue pending: Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows) | Bug | P1 | Truthful, complete and faithful results (milestone pending) | [Q155](#q155) |
-| (issue pending: INS dimension-element trees of any nesting depth are walked and dropped without aborting the process) | Bug | P1 | Security, privacy and abuse resistance (milestone pending) | [Q155](#q155) |
-| (issue pending: INS XML DOCTYPE refusal scans the whole document prolog, not only its first bytes) | Bug | P3 | Security, privacy and abuse resistance (milestone pending) | [Q155](#q155) |
-| (issue pending: Fuzz targets cover every INS parser including series and borders, with a depth-aware corpus) | Validation | P3 | Security, privacy and abuse resistance (milestone pending) | [Q155](#q155) |
-| (issue pending: TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader) | Engineering | P3 | Truthful, complete and faithful results (milestone pending) | [Q155](#q155) |
-| (issue pending: XLS, XLSX and CSV readers apply the same column, row and text caps) | Engineering | P2 | Truthful, complete and faithful results (milestone pending) | [Q155](#q155) |
-| (issue pending: Version-pin test ties the PDF guard's memory model to the lopdf and pdf-extract versions it was measured on) | Validation | P3 | Security, privacy and abuse resistance (milestone pending) | [Q155](#q155) |
-| (issue pending: Decide how changes to security-sensitive files are reviewed: goldens, workflows, allowlist and trust anchors) | Decision | P2 | Security, privacy and abuse resistance (milestone pending) | [Q156](#q156), [Q159](#q159) |
-| (issue pending: Dependency scan is green and gates every release: yanked serde replaced, audit and deny run before publish) | Bug | P1 | Verified build, supply chain and first release (milestone pending) | [Q157](#q157) |
-| (issue pending: Every GitHub Action is pinned to a full commit SHA, enforced by a workflow-hygiene test) | Engineering | P2 | Verified build, supply chain and first release (milestone pending) | [Q157](#q157) |
-| (issue pending: Dependabot pull requests pass the commit-reference check and never bump the MSRV toolchain pin) | Engineering | P2 | Verified build, supply chain and first release (milestone pending) | [Q157](#q157) |
-| (issue pending: Release SBOM is generated from the tag being released, not the default branch) | Bug | P1 | Verified build, supply chain and first release (milestone pending) | [Q157](#q157) |
-| (issue pending: Creating a release tag starts the release workflow, or the runbook states the manual step) | Bug | P1 | Verified build, supply chain and first release (milestone pending) | [Q157](#q157) |
-| (issue pending: Release container image contains a CA trust store so TLS clients can be built in it) | Bug | P1 | Verified build, supply chain and first release (milestone pending) | [Q157](#q157) |
-| (issue pending: Investigate whether image and latest tags can ship while the GitHub Release fails) | Investigation | P2 | Verified build, supply chain and first release (milestone pending) | [Q157](#q157) |
-| (issue pending: Release and CI workflows keep tag names and step outputs out of shell text; curl guard covers combined flags) | Engineering | P2 | Verified build, supply chain and first release (milestone pending) | [Q157](#q157) |
-| (issue pending: Workflow tests guard locked builds, release checkout refs, Dependabot messages and the image TLS capability) | Validation | P3 | Verified build, supply chain and first release (milestone pending) | [Q157](#q157) |
-| (issue pending: Release runbook, shipped examples, survey script and licence comment state nothing false) | Documentation | P2 | Verified build, supply chain and first release (milestone pending) | [Q157](#q157) |
-| (issue pending: Parser crates lopdf, quick-xml, scraper and weezl are current and covered by the advisory scan) | Engineering | P2 | Verified build, supply chain and first release (milestone pending) | [Q157](#q157) |
-| (issue pending: Unused per-crate dependencies removed and file-parser crates compiled only into servers that read files) | Engineering | P3 | Verified build, supply chain and first release (milestone pending) | [Q157](#q157) |
-| (issue pending: Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict) | Bug | P2 | Security, privacy and abuse resistance (milestone pending) | [Q158](#q158), [Q161](#q161) |
-| (issue pending: Every successful tool result passes through one dispatch-level sanitisation backstop, not per-tool opt-in) | Engineering | P2 | Security, privacy and abuse resistance (milestone pending) | [Q158](#q158) |
-| (issue pending: Golden contract record pins tool objects, schemas and server instructions of all eight binaries) | Engineering | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q159](#q159) |
-| (issue pending: Decide how outbound tool arguments are bounded as a possible exfiltration channel) | Decision | P3 | Security, privacy and abuse resistance (milestone pending) | [Q162](#q162) |
-| (issue pending: Decide the abuse-prevention model for remote deployments and whether public mode is acceptable) | Decision | P2 | Security, privacy and abuse resistance (milestone pending) | [Q163](#q163), [Q164](#q164), [Q166](#q166) |
-| (issue pending: Remote edge throttles failed authentication and counts auth failures and rate-limit refusals per peer) | Engineering | P2 | Security, privacy and abuse resistance (milestone pending) | [Q163](#q163), [Q171](#q171), [Q172](#q172) |
-| (issue pending: Remote edge limits total request-body time so a trickling client cannot hold a connection slot) | Bug | P2 | Security, privacy and abuse resistance (milestone pending) | [Q163](#q163) |
-| (issue pending: Worst-case CPU time and peak memory of the heaviest legal call per tool are measured and budgeted) | Validation | P2 | Measured performance and efficient upstream use (milestone pending) | [Q165](#q165) |
-| (issue pending: Large JSON bodies are parsed off the async workers and each workbook is decompressed and copied once) | Engineering | P3 | Measured performance and efficient upstream use (milestone pending) | [Q165](#q165) |
-| (issue pending: Decide whether the product has any commercial access model, and if so its entitlements and metering) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q167](#q167) |
-| (issue pending: Decide the security audit-event model for remote mode: events, fields, retention and access) | Decision | P2 | Security, privacy and abuse resistance (milestone pending) | [Q168](#q168), [Q169](#q169), [Q170](#q170), [Q171](#q171) |
-| (issue pending: Security incident runbook covers credential compromise, public-mode abuse and vulnerable releases) | Documentation | P2 | Security, privacy and abuse resistance (milestone pending) | [Q172](#q172), [Q173](#q173) |
-| (issue pending: Security policy and runbooks cover every pinned-certificate profile and fetch trust anchors safely) | Documentation | P3 | Security, privacy and abuse resistance (milestone pending) | [Q172](#q172) |
-| (issue pending: GitHub Actions starts jobs again so every guard, scan and drift check yields a verdict) | Validation | P1 | Verified build, supply chain and first release (milestone pending) | [Q174](#q174) |
+| [#225](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/225) Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability | Documentation | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q112](#q112), [Q113](#q113), [Q114](#q114), [Q115](#q115), [Q116](#q116) |
+| [#287](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/287) Determine whether HTTP proxy environment variables bypass the public-address DNS guard | Investigation | P3 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q116](#q116) |
+| [#127](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/127) Decide which identity classes the product needs and whether OAuth-only clients are v1 targets | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q117](#q117), [Q118](#q118), [Q119](#q119) |
+| [#219](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/219) Remote edge reloads its token file without restart, so a removed or rotated bearer token is refused at once | Engineering | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q121](#q121), [Q128](#q128) |
+| [#248](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/248) Hosted example configuration ships no token value the server would accept as strong | Bug | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q121](#q121) |
+| [#172](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/172) Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions | Validation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q122](#q122) |
+| [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128) Decide the remote-mode authorization model and when credential revocation and external token validation apply | Decision | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q123](#q123), [Q124](#q124), [Q125](#q125), [Q126](#q126), [Q127](#q127), [Q128](#q128) |
+| [#186](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/186) TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps | Documentation | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q126](#q126) |
+| [#115](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/115) Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q129](#q129), [Q130](#q130), [Q131](#q131), [Q132](#q132), [Q133](#q133) |
+| [#221](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/221) Protocol-abuse tests prove the HTTP edge answers malformed requests safely and without internal detail | Validation | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q134](#q134), [Q139](#q139) |
+| [#299](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/299) Remote edge tests cover wrong tokens, Origin and Host, rate limits, concurrency, drain and trickling bodies | Validation | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q134](#q134), [Q139](#q139), [Q163](#q163) |
+| [#222](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/222) Client-supplied tool and argument names cannot forge or corrupt log lines in the human log format | Investigation | P3 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q135](#q135) |
+| [#142](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/142) Decide the security rule and pre-release review required for new MCP capabilities and material changes | Decision | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q136](#q136), [Q137](#q137), [Q138](#q138), [Q174](#q174) |
+| [#341](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/341) Identifiers are validated inside each client, so malformed ids fail before any portal request | Engineering | P3 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q137](#q137) |
+| [#213](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/213) Every free-text and list tool argument has an enforced size limit, and clients clamp page arguments | Engineering | P3 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q140](#q140) |
+| [#298](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/298) Remote edge refuses zero or stray-space settings and backs off after accept failures | Bug | P3 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q140](#q140) |
+| [#214](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/214) DataStore sort and field arguments are checked against a grammar and known columns before reaching CKAN | Engineering | P3 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q141](#q141), [Q142](#q142) |
+| [#209](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/209) Dead and third-party-controlled hosts removed from the HTTPS resource-download allowlist | Bug | P1 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q142](#q142), [Q143](#q143) |
+| [#138](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/138) Decide whether operators need a way to withdraw a dataset or resource without a release | Decision | P3 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q142](#q142) |
+| [#210](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/210) A redirect-hop limit or an unfollowed 3xx response is returned as an error, never as a resource body | Bug | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q143](#q143) |
+| [#212](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/212) Read-only behaviour enforced at the HTTP client and verified by a recording fake portal across every tool | Engineering | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q145](#q145) |
+| [#131](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/131) Decide parser isolation for portal files: in-process guards only or a resource-limited child process | Decision | P1 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q146](#q146) |
+| [#240](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/240) Drift baseline writes are race-free across processes and a reported drift is not silently absorbed | Bug | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q146](#q146) |
+| [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146) Decide the personal-data handling posture for portal rows relayed to AI clients | Decision | P1 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q147](#q147), [Q148](#q148), [Q149](#q149), [Q150](#q150), [Q248](#q248) |
+| [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230) Dated register of portal datasets and columns that may hold person-level data, with method and coverage | Investigation | P1 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q147](#q147), [Q148](#q148), [Q248](#q248) |
+| [#231](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/231) One register-driven hook omits or masks designated person-level columns in every row-returning tool | Engineering | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q149](#q149) |
+| [#226](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/226) Data-handling statement says what the servers keep, log and cache, and which controls operators must provide | Documentation | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q151](#q151), [Q152](#q152), [Q153](#q153) |
+| [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132) Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope | Decision | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q154](#q154), [Q155](#q155), [Q156](#q156) |
+| [#267](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/267) Decide whether plaintext access to the two HTTP-only portals stays the default or is refused unless opted in | Decision | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q154](#q154), [Q155](#q155), [Q156](#q156) |
+| [#208](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/208) Hostile spreadsheet and PDF files stay within the documented memory and time bounds before and during parsing | Bug | P1 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q155](#q155) |
+| [#194](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/194) Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows | Bug | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q155](#q155) |
+| [#258](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/258) INS dimension-element trees of any nesting depth are walked and dropped without aborting the process | Bug | P1 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q155](#q155) |
+| [#259](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/259) INS XML DOCTYPE refusal scans the whole document prolog, not only its first bytes | Bug | P3 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q155](#q155) |
+| [#260](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/260) Fuzz targets cover every INS parser including series and borders, with a depth-aware corpus | Validation | P3 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q155](#q155) |
+| [#268](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/268) TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader | Engineering | P3 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q155](#q155) |
+| [#270](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/270) XLS, XLSX and CSV readers apply the same column, row and text caps | Engineering | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q155](#q155) |
+| [#271](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/271) Version-pin test ties the PDF guard's memory model to the lopdf and pdf-extract versions it was measured on | Validation | P3 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q155](#q155) |
+| [#133](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/133) Decide how changes to security-sensitive files are reviewed: goldens, workflows, allowlist and trust anchors | Decision | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q156](#q156), [Q159](#q159) |
+| [#236](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/236) Dependency scan is green and gates every release: yanked serde replaced, audit and deny run before publish | Bug | P1 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q157](#q157) |
+| [#237](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/237) Every GitHub Action is pinned to a full commit SHA, enforced by a workflow-hygiene test | Engineering | P2 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q157](#q157) |
+| [#238](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/238) Dependabot pull requests pass the commit-reference check and never bump the MSRV toolchain pin | Engineering | P2 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q157](#q157) |
+| [#242](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/242) Release SBOM is generated from the tag being released, not the default branch | Bug | P1 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q157](#q157) |
+| [#243](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/243) Creating a release tag starts the release workflow, or the runbook states the manual step | Bug | P1 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q157](#q157) |
+| [#244](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/244) Release container image contains a CA trust store so TLS clients can be built in it | Bug | P1 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q157](#q157) |
+| [#245](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/245) Investigate whether image and latest tags can ship while the GitHub Release fails | Investigation | P2 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q157](#q157) |
+| [#246](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/246) Release and CI workflows keep tag names and step outputs out of shell text; curl guard covers combined flags | Engineering | P2 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q157](#q157) |
+| [#247](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/247) Workflow tests guard locked builds, release checkout refs, Dependabot messages and the image TLS capability | Validation | P3 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q157](#q157) |
+| [#250](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/250) Release runbook, shipped examples, survey script and licence comment state nothing false | Documentation | P2 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q157](#q157) |
+| [#304](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/304) Parser crates lopdf, quick-xml, scraper and weezl are current and covered by the advisory scan | Engineering | P2 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q157](#q157) |
+| [#305](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/305) Unused per-crate dependencies removed and file-parser crates compiled only into servers that read files | Engineering | P3 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q157](#q157) |
+| [#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211) Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict | Bug | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q158](#q158), [Q161](#q161) |
+| [#335](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/335) Every successful tool result passes through one dispatch-level sanitisation backstop, not per-tool opt-in | Engineering | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q158](#q158) |
+| [#201](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/201) Golden contract record pins tool objects, schemas and server instructions of all eight binaries | Engineering | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q159](#q159) |
+| [#134](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/134) Decide how outbound tool arguments are bounded as a possible exfiltration channel | Decision | P3 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q162](#q162) |
+| [#129](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/129) Decide the abuse-prevention model for remote deployments and whether public mode is acceptable | Decision | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q163](#q163), [Q164](#q164), [Q166](#q166) |
+| [#220](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/220) Remote edge throttles failed authentication and counts auth failures and rate-limit refusals per peer | Engineering | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q163](#q163), [Q171](#q171), [Q172](#q172) |
+| [#297](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/297) Remote edge limits total request-body time so a trickling client cannot hold a connection slot | Bug | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q163](#q163) |
+| [#241](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/241) Worst-case CPU time and peak memory of the heaviest legal call per tool are measured and budgeted | Validation | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q165](#q165) |
+| [#336](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/336) Large JSON bodies are parsed off the async workers and each workbook is decompressed and copied once | Engineering | P3 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q165](#q165) |
+| [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q167](#q167) |
+| [#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130) Decide the security audit-event model for remote mode: events, fields, retention and access | Decision | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q168](#q168), [Q169](#q169), [Q170](#q170), [Q171](#q171) |
+| [#227](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/227) Security incident runbook covers credential compromise, public-mode abuse and vulnerable releases | Documentation | P2 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q172](#q172), [Q173](#q173) |
+| [#254](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/254) Security policy and runbooks cover every pinned-certificate profile and fetch trust anchors safely | Documentation | P3 | [Security, privacy and abuse resistance](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4) | [Q172](#q172) |
+| [#301](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/301) GitHub Actions starts jobs again so every guard, scan and drift check yields a verdict | Validation | P1 | [Verified build, supply chain and first release](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2) | [Q174](#q174) |

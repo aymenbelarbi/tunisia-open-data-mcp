@@ -1,6 +1,5 @@
 # 8. MCP protocol, client interoperability, and developer experience
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Audit of 2026-12-11 at commit `ce34489`. This document is the single authoritative home of questions Q087 to Q095: 9 questions. Facts, inferences, recommendations and decisions are kept apart: every recommendation here is a proposal until an accountable owner approves it. Index: [README](README.md).
@@ -66,24 +65,24 @@ Contradictions and gaps.
 
 Everything below is proposed and needs owner approval.
 
-1. **Make the claims match the evidence first.** Downgrade the two "Tested" cells until a dated client-verification log exists, and add a guard that fails on an unlinked claim: (issue pending: Client support claims in COMPATIBILITY.md are backed by a dated client-verification log and a guard). Alternative: leave the cells and add a caveat. Trade-off: the downgrade is honest at once but looks weaker to readers.
-2. **Pin SDK-owned behaviour.** Add raw HTTP conformance tests for version errors, required headers, 404 and 405 mapping, and disconnect cancellation: (issue pending: Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions). Add a non-SDK client run and protocol suites for the single-portal binaries: (issue pending: A non-rmcp MCP client exercises every server, and protocol suites cover the single-portal binaries). This costs test time, and a second client stack adds maintenance, but it is the only way to see SDK-shared faults.
-3. **Keep tools-only and write it down.** Record the v1 feature boundary and document the supported and unsupported features and client-capability behaviour: (issue pending: Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions), (issue pending: COMPATIBILITY.md documents protocol-feature support and client-capability behaviour, checked by a test), (issue pending: COMPATIBILITY.md documents protocol-feature support and client-capability behaviour, checked by a test). The alternative, adding resources or prompts, widens the surface and the test burden and is a product choice.
-4. **Fix the two small defects.** Make `fetch` stop advertising PDF ids it refuses ((issue pending: fetch resolves or correctly refuses every resource id a fetched dataset advertises, including PDFs)) and bound the progress write ((issue pending: A client that stops reading progress notifications cannot hold a tool call past its deadline)).
-5. **Developer experience.** Publish registry and bundle descriptors ((issue pending: Release produces validated MCP Registry server.json and MCPB bundles so the servers can be found and installed), (issue pending: Release produces validated MCP Registry server.json and MCPB bundles so the servers can be found and installed)), guard README argument tables ((issue pending: README tool-reference argument tables are generated from or checked against the advertised tool schemas)), add client configurations ((issue pending: Ready-made, test-parsed client configurations exist for every client named as a v1 target)), write the tool-authoring checklist ((issue pending: CONTRIBUTING.md has an 'Adding or renaming a tool' checklist with naming and schema authoring rules), (issue pending: CONTRIBUTING.md has an 'Adding or renaming a tool' checklist with naming and schema authoring rules)), and French and Arabic guides ((issue pending: French and Arabic user guides, a FR/AR/EN glossary and a scripted, dated prompt-to-answer gallery)).
-6. **Measure tool selection** with an opt-in evaluation harness before rewriting descriptions ((issue pending: Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task), (issue pending: Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task)), and decide how `search` and `fetch` behave when servers are combined ((issue pending: Decide the v1 client and transport targets and how search and fetch behave across installed servers)).
+1. **Make the claims match the evidence first.** Downgrade the two "Tested" cells until a dated client-verification log exists, and add a guard that fails on an unlinked claim: [#175](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/175). Alternative: leave the cells and add a caveat. Trade-off: the downgrade is honest at once but looks weaker to readers.
+2. **Pin SDK-owned behaviour.** Add raw HTTP conformance tests for version errors, required headers, 404 and 405 mapping, and disconnect cancellation: [#172](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/172). Add a non-SDK client run and protocol suites for the single-portal binaries: [#173](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/173). This costs test time, and a second client stack adds maintenance, but it is the only way to see SDK-shared faults.
+3. **Keep tools-only and write it down.** Record the v1 feature boundary and document the supported and unsupported features and client-capability behaviour: [#140](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/140), [#174](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/174), [#174](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/174). The alternative, adding resources or prompts, widens the surface and the test burden and is a product choice.
+4. **Fix the two small defects.** Make `fetch` stop advertising PDF ids it refuses ([#181](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/181)) and bound the progress write ([#180](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/180)).
+5. **Developer experience.** Publish registry and bundle descriptors ([#189](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/189), [#189](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/189)), guard README argument tables ([#239](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/239)), add client configurations ([#190](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/190)), write the tool-authoring checklist ([#192](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/192), [#192](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/192)), and French and Arabic guides ([#191](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/191)).
+6. **Measure tool selection** with an opt-in evaluation harness before rewriting descriptions ([#176](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/176), [#176](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/176)), and decide how `search` and `fetch` behave when servers are combined ([#110](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/110)).
 
 ## Decisions required and their owners
 
 | Decision needed | Owner role | Questions | Tracked by |
 |---|---|---|---|
-| Which optional MCP features the family offers in v1 (resources, prompts, completions, Tasks) | Product Owner | [Q089](#q089) | (issue pending: Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions) |
-| Which clients and transports are v1 targets, and who records dated verification | Product Owner | [Q090](#q090) | (issue pending: Decide the v1 client and transport targets and how search and fetch behave across installed servers), (issue pending: Client support claims in COMPATIBILITY.md are backed by a dated client-verification log and a guard) |
-| Response-size target and how client-capability differences are treated | Technical Lead | [Q091](#q091) | (issue pending: COMPATIBILITY.md documents protocol-feature support and client-capability behaviour, checked by a test) |
-| Publishing channels and machine-readable descriptors | Product Owner | [Q093](#q093), [Q094](#q094) | (issue pending: Release produces validated MCP Registry server.json and MCPB bundles so the servers can be found and installed), (issue pending: Release produces validated MCP Registry server.json and MCPB bundles so the servers can be found and installed) |
-| Minimum integration documentation set per client, and audience languages | Product Owner | [Q094](#q094) | (issue pending: Ready-made, test-parsed client configurations exist for every client named as a v1 target), (issue pending: French and Arabic user guides, a FR/AR/EN glossary and a scripted, dated prompt-to-answer gallery) |
+| Which optional MCP features the family offers in v1 (resources, prompts, completions, Tasks) | Product Owner | [Q089](#q089) | [#140](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/140) |
+| Which clients and transports are v1 targets, and who records dated verification | Product Owner | [Q090](#q090) | [#110](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/110), [#175](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/175) |
+| Response-size target and how client-capability differences are treated | Technical Lead | [Q091](#q091) | [#174](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/174) |
+| Publishing channels and machine-readable descriptors | Product Owner | [Q093](#q093), [Q094](#q094) | [#189](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/189), [#189](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/189) |
+| Minimum integration documentation set per client, and audience languages | Product Owner | [Q094](#q094) | [#190](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/190), [#191](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/191) |
 
-Two further owner confirmations are requested on questions whose position is already recorded as decided, so they are not listed as open decisions above. For [Q087](#q087) the Technical Lead is asked to confirm the protocol floor and the rule for retiring a revision, which `docs/01-program/COMPATIBILITY.md` documents as no floor ((issue pending: Decide the MCP protocol-version floor and the rule for retiring old protocol revisions), item 23 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)). For [Q095](#q095) the Product Owner is asked how the generic `search` and `fetch` tools behave when several servers are installed together ((issue pending: Decide the v1 client and transport targets and how search and fetch behave across installed servers)).
+Two further owner confirmations are requested on questions whose position is already recorded as decided, so they are not listed as open decisions above. For [Q087](#q087) the Technical Lead is asked to confirm the protocol floor and the rule for retiring a revision, which `docs/01-program/COMPATIBILITY.md` documents as no floor ([#141](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/141), item 23 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)). For [Q095](#q095) the Product Owner is asked how the generic `search` and `fetch` tools behave when several servers are installed together ([#110](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/110)).
 
 ## Validation plan
 
@@ -98,12 +97,12 @@ Tests that exist and passed in the baseline run:
 
 Tests or measurements that do not exist yet (proposed):
 
-- raw HTTP tests for SDK-owned MUST behaviour and disconnect cancellation ((issue pending: Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions));
-- a run by a client built on a different SDK, and protocol suites for the single-portal binaries ((issue pending: A non-rmcp MCP client exercises every server, and protocol suites cover the single-portal binaries));
-- a test with a capability-declaring client ((issue pending: COMPATIBILITY.md documents protocol-feature support and client-capability behaviour, checked by a test)) and a stalled-reader test for the progress write ((issue pending: A client that stops reading progress notifications cannot hold a tool call past its deadline));
-- a fetch-then-read test for a PDF resource id ((issue pending: fetch resolves or correctly refuses every resource id a fetched dataset advertises, including PDFs));
-- a README-versus-schema argument guard ((issue pending: README tool-reference argument tables are generated from or checked against the advertised tool schemas));
-- a tool-selection evaluation reporting per-model rates before and after description changes ((issue pending: Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task)).
+- raw HTTP tests for SDK-owned MUST behaviour and disconnect cancellation ([#172](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/172));
+- a run by a client built on a different SDK, and protocol suites for the single-portal binaries ([#173](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/173));
+- a test with a capability-declaring client ([#174](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/174)) and a stalled-reader test for the progress write ([#180](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/180));
+- a fetch-then-read test for a PDF resource id ([#181](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/181));
+- a README-versus-schema argument guard ([#239](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/239));
+- a tool-selection evaluation reporting per-model rates before and after description changes ([#176](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/176)).
 
 Reviews and sign-offs: the Product Owner approves the v1 client and feature boundary; the Technical Lead approves test additions and any SDK upgrade; a dated client-verification log is signed by whoever runs each client.
 
@@ -220,7 +219,7 @@ PROPOSAL: keep the preference-not-floor policy and dual-era operation; have the 
 
 **GitHub work.**
 
-- (issue pending: Decide the MCP protocol-version floor and the rule for retiring old protocol revisions) — Decision P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#141](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/141) Decide the MCP protocol-version floor and the rule for retiring old protocol revisions — Decision P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -283,7 +282,7 @@ PROPOSAL: add a small conformance file that talks raw HTTP to the real edge and 
 
 **GitHub work.**
 
-- (issue pending: Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions) — Validation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#172](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/172) Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions — Validation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -342,8 +341,8 @@ PROPOSAL: (a) the Product Owner records in #68/COMPATIBILITY.md that v1 is a too
 
 **GitHub work.**
 
-- (issue pending: Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions) — Decision P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: COMPATIBILITY.md documents protocol-feature support and client-capability behaviour, checked by a test) — Documentation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#140](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/140) Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions — Decision P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#174](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/174) COMPATIBILITY.md documents protocol-feature support and client-capability behaviour, checked by a test — Documentation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -404,9 +403,9 @@ PROPOSAL: (1) Product Owner fixes the v1 client list and, for each, the transpor
 
 **GitHub work.**
 
-- (issue pending: Client support claims in COMPATIBILITY.md are backed by a dated client-verification log and a guard) — Documentation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Decide the v1 client and transport targets and how search and fetch behave across installed servers) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: A non-rmcp MCP client exercises every server, and protocol suites cover the single-portal binaries) — Validation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#175](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/175) Client support claims in COMPATIBILITY.md are backed by a dated client-verification log and a guard — Documentation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#110](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/110) Decide the v1 client and transport targets and how search and fetch behave across installed servers — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#173](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/173) A non-rmcp MCP client exercises every server, and protocol suites cover the single-portal binaries — Validation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -467,8 +466,8 @@ PROPOSAL: write a short 'Client capability behaviour' section in COMPATIBILITY.m
 
 **GitHub work.**
 
-- (issue pending: A client that stops reading progress notifications cannot hold a tool call past its deadline) — Engineering P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: COMPATIBILITY.md documents protocol-feature support and client-capability behaviour, checked by a test) — Documentation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#180](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/180) A client that stops reading progress notifications cannot hold a tool call past its deadline — Engineering P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#174](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/174) COMPATIBILITY.md documents protocol-feature support and client-capability behaviour, checked by a test — Documentation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -531,14 +530,14 @@ PROPOSAL: add to CONTRIBUTING.md/COMPATIBILITY.md a short 'What a client may not
 
 **GitHub work.**
 
-- (issue pending: fetch resolves or correctly refuses every resource id a fetched dataset advertises, including PDFs) — Bug P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task) — Validation P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Model-facing hints and argument text are accurate about PDFs, dead hosts, unsupported features and portals) — Bug P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Failure paths of the search and fetch door and schema tool are tested by behaviour, not by reading source text) — Validation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes) — Validation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Interior dataset and division tools keep hyphenated names, offer a row window and describe partial failure) — Bug P3 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Source comments and vendored asset headers cite tests and measurements that exist in the repository) — Documentation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Offline tests cover the partial-failure, caveat and row-reading branches of list, find and row tools) — Validation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#181](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/181) fetch resolves or correctly refuses every resource id a fetched dataset advertises, including PDFs — Bug P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#176](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/176) Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task — Validation P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#255](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/255) Model-facing hints and argument text are accurate about PDFs, dead hosts, unsupported features and portals — Bug P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#265](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/265) Failure paths of the search and fetch door and schema tool are tested by behaviour, not by reading source text — Validation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#276](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/276) CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes — Validation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#279](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/279) Interior dataset and division tools keep hyphenated names, offer a row window and describe partial failure — Bug P3 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#290](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/290) Source comments and vendored asset headers cite tests and measurements that exist in the repository — Documentation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#306](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/306) Offline tests cover the partial-failure, caveat and row-reading branches of list, find and row tools — Validation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -586,7 +585,7 @@ PROPOSAL: add to CONTRIBUTING.md/COMPATIBILITY.md a short 'What a client may not
 
 **Assessment.**
 
-Discovery through the protocol is solid and unusually well-guarded: surface, schemas, instructions and dated figures are all pinned by tests, and a tool list fits a stated byte budget (`protocol.rs::every_tool_list_fits_its_budget`, 61,000 bytes for the bundled server). Weak points: (1) limits and coverage detail live in Markdown a client cannot reach, and coverage is partly dated prose inside descriptions rather than a structured field (inference); (2) the README argument tables can drift from schemas because only names and counts are checked (prior audit found the tool reference wrong for 10 of 18 tools; names are now guarded, arguments are not); (3) the 20-tool bundle is a large list for a model (budgeted, but no measurement of its selection effect; see Q095); (4) nothing helps a developer find the project outside GitHub, since no registry or bundle exists; (5) the INS, environment and interior servers have no `list_portals` equivalent, so their coverage is learned from instructions and descriptions (inference from the tool lists).
+Discovery through the protocol is solid and unusually well-guarded: surface, schemas, instructions and dated figures are all pinned by tests, and a tool list fits a stated byte budget (`protocol.rs::every_tool_list_fits_its_budget`, 61,000 bytes for the bundled server). Weak points: (1) limits and coverage detail live in Markdown a client cannot reach, and coverage is partly dated prose inside descriptions rather than a structured field (inference); (2) the README argument tables can drift from schemas because only names and counts are checked (prior audit found the tool reference wrong for 10 of 18 tool entries; names are now guarded, arguments are not); (3) the 20-tool bundle is a large list for a model (budgeted, but no measurement of its selection effect; see Q095); (4) nothing helps a developer find the project outside GitHub, since no registry or bundle exists; (5) the INS, environment and interior servers have no `list_portals` equivalent, so their coverage is learned from instructions and descriptions (inference from the tool lists).
 
 **Target recommendation (proposal, not an approved decision).**
 
@@ -602,10 +601,10 @@ PROPOSAL: (a) generate or verify the README argument tables from the advertised 
 
 **GitHub work.**
 
-- (issue pending: Release produces validated MCP Registry server.json and MCPB bundles so the servers can be found and installed) — Engineering P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: README tool-reference argument tables are generated from or checked against the advertised tool schemas) — Engineering P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Reference documents agree on line and variable counts, portal status, fix scope and live-testing claims) — Documentation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: INS documentation matches behaviour: the filters argument, tool count, observation guarantee and cache scope) — Documentation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#189](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/189) Release produces validated MCP Registry server.json and MCPB bundles so the servers can be found and installed — Engineering P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#239](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/239) README tool-reference argument tables are generated from or checked against the advertised tool schemas — Engineering P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#252](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/252) Reference documents agree on line and variable counts, portal status, fix scope and live-testing claims — Documentation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#253](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/253) INS documentation matches behaviour: the filters argument, tool count, observation guarantee and cache scope — Documentation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -663,10 +662,10 @@ PROPOSAL: define the minimum integration set per supported client as an owner de
 
 **GitHub work.**
 
-- (issue pending: Release produces validated MCP Registry server.json and MCPB bundles so the servers can be found and installed) — Engineering P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Ready-made, test-parsed client configurations exist for every client named as a v1 target) — Documentation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: CONTRIBUTING.md has an 'Adding or renaming a tool' checklist with naming and schema authoring rules) — Documentation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: French and Arabic user guides, a FR/AR/EN glossary and a scripted, dated prompt-to-answer gallery) — Documentation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#189](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/189) Release produces validated MCP Registry server.json and MCPB bundles so the servers can be found and installed — Engineering P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#190](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/190) Ready-made, test-parsed client configurations exist for every client named as a v1 target — Documentation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#192](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/192) CONTRIBUTING.md has an 'Adding or renaming a tool' checklist with naming and schema authoring rules — Documentation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#191](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/191) French and Arabic user guides, a FR/AR/EN glossary and a scripted, dated prompt-to-answer gallery — Documentation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -733,10 +732,10 @@ PROPOSAL: (a) write the tool-authoring rules next to the checklist in CONTRIBUTI
 
 **GitHub work.**
 
-- (issue pending: CONTRIBUTING.md has an 'Adding or renaming a tool' checklist with naming and schema authoring rules) — Documentation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task) — Validation P2 — milestone Measured performance and efficient upstream use (milestone pending)
-- (issue pending: Decide the v1 client and transport targets and how search and fetch behave across installed servers) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: Dead public API, misplaced rustdoc and stale doc comments removed or corrected) — Engineering P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#192](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/192) CONTRIBUTING.md has an 'Adding or renaming a tool' checklist with naming and schema authoring rules — Documentation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#176](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/176) Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task — Validation P2 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
+- [#110](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/110) Decide the v1 client and transport targets and how search and fetch behave across installed servers — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#273](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/273) Dead public API, misplaced rustdoc and stale doc comments removed or corrected — Engineering P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -744,27 +743,27 @@ PROPOSAL: (a) write the tool-authoring rules next to the checklist in CONTRIBUTI
 
 | Issue | Type | Priority | Milestone | Questions in this category |
 |---|---|---|---|---|
-| (issue pending: Decide the MCP protocol-version floor and the rule for retiring old protocol revisions) | Decision | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q087](#q087) |
-| (issue pending: Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions) | Validation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q088](#q088) |
-| (issue pending: Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions) | Decision | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q089](#q089) |
-| (issue pending: COMPATIBILITY.md documents protocol-feature support and client-capability behaviour, checked by a test) | Documentation | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q089](#q089), [Q091](#q091) |
-| (issue pending: Client support claims in COMPATIBILITY.md are backed by a dated client-verification log and a guard) | Documentation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q090](#q090) |
-| (issue pending: Decide the v1 client and transport targets and how search and fetch behave across installed servers) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q090](#q090), [Q095](#q095) |
-| (issue pending: A non-rmcp MCP client exercises every server, and protocol suites cover the single-portal binaries) | Validation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q090](#q090) |
-| (issue pending: A client that stops reading progress notifications cannot hold a tool call past its deadline) | Engineering | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q091](#q091) |
-| (issue pending: fetch resolves or correctly refuses every resource id a fetched dataset advertises, including PDFs) | Bug | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q092](#q092) |
-| (issue pending: Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task) | Validation | P2 | Measured performance and efficient upstream use (milestone pending) | [Q092](#q092), [Q095](#q095) |
-| (issue pending: Model-facing hints and argument text are accurate about PDFs, dead hosts, unsupported features and portals) | Bug | P2 | Truthful, complete and faithful results (milestone pending) | [Q092](#q092) |
-| (issue pending: Failure paths of the search and fetch door and schema tool are tested by behaviour, not by reading source text) | Validation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q092](#q092) |
-| (issue pending: CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes) | Validation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q092](#q092) |
-| (issue pending: Interior dataset and division tools keep hyphenated names, offer a row window and describe partial failure) | Bug | P3 | Truthful, complete and faithful results (milestone pending) | [Q092](#q092) |
-| (issue pending: Source comments and vendored asset headers cite tests and measurements that exist in the repository) | Documentation | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q092](#q092) |
-| (issue pending: Offline tests cover the partial-failure, caveat and row-reading branches of list, find and row tools) | Validation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q092](#q092) |
-| (issue pending: Release produces validated MCP Registry server.json and MCPB bundles so the servers can be found and installed) | Engineering | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q093](#q093), [Q094](#q094) |
-| (issue pending: README tool-reference argument tables are generated from or checked against the advertised tool schemas) | Engineering | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q093](#q093) |
-| (issue pending: Reference documents agree on line and variable counts, portal status, fix scope and live-testing claims) | Documentation | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q093](#q093) |
-| (issue pending: INS documentation matches behaviour: the filters argument, tool count, observation guarantee and cache scope) | Documentation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q093](#q093) |
-| (issue pending: Ready-made, test-parsed client configurations exist for every client named as a v1 target) | Documentation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q094](#q094) |
-| (issue pending: CONTRIBUTING.md has an 'Adding or renaming a tool' checklist with naming and schema authoring rules) | Documentation | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q094](#q094), [Q095](#q095) |
-| (issue pending: French and Arabic user guides, a FR/AR/EN glossary and a scripted, dated prompt-to-answer gallery) | Documentation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q094](#q094) |
-| (issue pending: Dead public API, misplaced rustdoc and stale doc comments removed or corrected) | Engineering | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q095](#q095) |
+| [#141](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/141) Decide the MCP protocol-version floor and the rule for retiring old protocol revisions | Decision | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q087](#q087) |
+| [#172](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/172) Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions | Validation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q088](#q088) |
+| [#140](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/140) Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions | Decision | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q089](#q089) |
+| [#174](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/174) COMPATIBILITY.md documents protocol-feature support and client-capability behaviour, checked by a test | Documentation | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q089](#q089), [Q091](#q091) |
+| [#175](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/175) Client support claims in COMPATIBILITY.md are backed by a dated client-verification log and a guard | Documentation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q090](#q090) |
+| [#110](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/110) Decide the v1 client and transport targets and how search and fetch behave across installed servers | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q090](#q090), [Q095](#q095) |
+| [#173](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/173) A non-rmcp MCP client exercises every server, and protocol suites cover the single-portal binaries | Validation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q090](#q090) |
+| [#180](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/180) A client that stops reading progress notifications cannot hold a tool call past its deadline | Engineering | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q091](#q091) |
+| [#181](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/181) fetch resolves or correctly refuses every resource id a fetched dataset advertises, including PDFs | Bug | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q092](#q092) |
+| [#176](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/176) Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task | Validation | P2 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q092](#q092), [Q095](#q095) |
+| [#255](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/255) Model-facing hints and argument text are accurate about PDFs, dead hosts, unsupported features and portals | Bug | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q092](#q092) |
+| [#265](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/265) Failure paths of the search and fetch door and schema tool are tested by behaviour, not by reading source text | Validation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q092](#q092) |
+| [#276](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/276) CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes | Validation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q092](#q092) |
+| [#279](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/279) Interior dataset and division tools keep hyphenated names, offer a row window and describe partial failure | Bug | P3 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q092](#q092) |
+| [#290](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/290) Source comments and vendored asset headers cite tests and measurements that exist in the repository | Documentation | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q092](#q092) |
+| [#306](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/306) Offline tests cover the partial-failure, caveat and row-reading branches of list, find and row tools | Validation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q092](#q092) |
+| [#189](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/189) Release produces validated MCP Registry server.json and MCPB bundles so the servers can be found and installed | Engineering | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q093](#q093), [Q094](#q094) |
+| [#239](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/239) README tool-reference argument tables are generated from or checked against the advertised tool schemas | Engineering | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q093](#q093) |
+| [#252](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/252) Reference documents agree on line and variable counts, portal status, fix scope and live-testing claims | Documentation | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q093](#q093) |
+| [#253](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/253) INS documentation matches behaviour: the filters argument, tool count, observation guarantee and cache scope | Documentation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q093](#q093) |
+| [#190](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/190) Ready-made, test-parsed client configurations exist for every client named as a v1 target | Documentation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q094](#q094) |
+| [#192](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/192) CONTRIBUTING.md has an 'Adding or renaming a tool' checklist with naming and schema authoring rules | Documentation | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q094](#q094), [Q095](#q095) |
+| [#191](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/191) French and Arabic user guides, a FR/AR/EN glossary and a scripted, dated prompt-to-answer gallery | Documentation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q094](#q094) |
+| [#273](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/273) Dead public API, misplaced rustdoc and stale doc comments removed or corrected | Engineering | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q095](#q095) |

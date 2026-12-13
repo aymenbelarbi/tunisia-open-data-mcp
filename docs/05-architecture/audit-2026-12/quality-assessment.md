@@ -1,6 +1,5 @@
 # Architecture quality assessment
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Audit of 2026-12-11 at commit `ce34489`. Each quality is rated on a qualitative scale, with the evidence for the rating. No numerical maturity score is used. Index: [README](README.md).

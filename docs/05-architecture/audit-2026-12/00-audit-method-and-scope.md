@@ -1,18 +1,17 @@
 # Audit method and scope
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 This document records how the December 2026 architecture audit was carried out, what it covered, what it left out, and how far its conclusions can be trusted. Read it before relying on any other document in this folder.
 
 ## What was audited
 
-- Repository `aymenbelarbi/tn-gov-data-mcp`, branch `main`, commit `ce34489844a60e6f81ae974727da98f8d1a5994b`, workspace version 0.6.0.
-- Audit dates: 11 and 12 December 2026.
+- Repository `tn-gov-data-mcp`, branch `main`, commit `ce34489844a60e6f81ae974727da98f8d1a5994b`, workspace version 0.6.0.
+- Audit dates: 11 to 13 December 2026 (UTC), in several sessions separated by interruptions.
 - The assignment was a written brief that fixed 252 canonical questions, `Q001` to `Q252`, in 12 categories, and required an evidence-backed answer to each, a current-state and a target architecture, a risk register, decision records, and a GitHub backlog. The question wording is reproduced with each answer and in `question-register.csv`.
 - The audit's own tracking issue is [#94](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/94). The documents were proposed in pull request [#95](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/95).
 
-No source code, test, configuration or existing document was changed by the audit. The only additions are the documents in this folder, the decision records in `docs/05-architecture/decisions/`, and their entries in the documentation index.
+No source code, test, configuration or existing document was changed by the audit. The only additions are the documents in this folder, the decision records in `docs/05-architecture/decisions/`, their entries in the documentation index, and one entry in the changelog's unreleased section.
 
 ## Scope and exclusions
 
@@ -22,26 +21,26 @@ Out of scope, by the brief: hosting, deployment topology, networks, containers a
 
 Not done, and why:
 
-- **No live portal was called.** The repository's rules make live portal tests opt-in, and the audit environment could not reach the Tunisian government portals. Every statement about portal behaviour rests on the repository's recorded fixtures, its dated evidence documents, and its code. Where current portal behaviour matters, the answer says the claim is documented or fixture-based, not observed live.
+- **No live portal test was run and no portal's data was queried.** The repository's rules make live portal tests opt-in, and the audit environment could not reach most of the Tunisian government portal hosts. During the external-evidence step, public licence and terms pages on some government websites, and the licence list of two CKAN catalogues, were read through a web-fetch tool; the research notes record each such retrieval. Every statement about how the portals' data interfaces behave rests on the repository's recorded fixtures, its dated evidence documents, and its code. Where current portal behaviour matters, the answer says the claim is documented or fixture-based, not observed live.
 - **No legal conclusion is drawn.** Questions about Tunisian law, licences and personal data record what the cited instruments and licence texts say, flag every point that needs interpretation, and assign it to the Legal Counsel role for qualified legal review.
 - **No performance number was measured or estimated.** The repository has no benchmark or load test, so performance questions are answered from the code paths and say plainly that measurements do not exist.
 - **No decision was taken on anyone's behalf.** Product, commercial, legal, data-stewardship and risk-acceptance choices are set out as options for the accountable role. Every decision record is a proposal.
 
 ## Method
 
-The work was done in stages. Each stage wrote structured records, and each record was checked by a second, independent reader whose instruction was to refute it.
+The work was done in stages. Each stage wrote structured records. Except for the baseline logs and the external research notes, the records of each stage were checked by a second, independent reader whose instruction was to refute them.
 
 1. **Baseline.** The repository's own checks were run on the audit commit before anything else, so that later statements about what is tested rest on a known result. Commands and results are in the table below.
-2. **Subsystem reading.** The workspace was divided into thirteen subsystems, each read in full: the CKAN server core and tool registry; CKAN data access; the CKAN domain tools; the CKAN client and the cache; the HTTP client; tabular and PDF parsing; the HTML crawlers and administrative divisions; the INS client and server; the shared MCP layer; security, observability and the remote edge; the conformance suite; continuous integration and release tooling; and the documentation set with its stated decisions. For each, one analyst wrote a description of what the code does and a code review. Each review finding and technical-debt item was then re-examined by a second reader, who reproduced it where possible and recorded a verdict: confirmed, plausible, or refuted. Refuted items were dropped. Where a finding was reproduced, the reproduction used a small program, script or generated input file written for the audit. Those are not part of the repository; the finding quotes the command line and the output observed, which is enough to rebuild the case.
+2. **Subsystem reading.** The workspace was divided into thirteen subsystems, and each analyst was instructed to read every file in its subsystem in full: the CKAN server core and tool registry; CKAN data access; the CKAN domain tools; the CKAN client and the cache; the HTTP client; tabular and PDF parsing; the HTML crawlers and administrative divisions; the INS client and server; the shared MCP layer; security, observability and the remote edge; the conformance suite; continuous integration and release tooling; and the documentation set with its stated decisions. For each, one analyst wrote a description of what the code does and a code review. Each review finding and technical-debt item was then re-examined by a second reader, who reproduced it where possible and recorded a verdict: confirmed, plausible, or refuted. Refuted items were dropped. Where a finding was reproduced, the reproduction used a small program, script or generated input file written for the audit. Those are not part of the repository; the finding records how it was checked and what was observed, not the program itself.
 3. **Cross-cutting sweeps.** Five further reviews looked across subsystems: security, concurrency and performance, data correctness, architecture debt, and dependency debt. Their findings were verified the same way.
-4. **External evidence.** Four research notes were compiled from primary sources, each claim with its address and retrieval date: the Model Context Protocol specification and SDK; the Tunisian legal instruments on access to information, open data and personal data; the licence each data source publishes; and Tunisian reference data such as administrative divisions and identifiers. The sources actually relied on are listed with each answer and collected at the end of this document.
+4. **External evidence.** Four research notes were compiled from primary sources where they could be reached, and otherwise from copies or secondary listings, which the notes name. Each claim is labelled as checked against the repository, checked against a source (with its address and retrieval date), or unverified. The notes were not given an independent second reading. They cover the Model Context Protocol specification and SDK; the Tunisian legal instruments on access to information, open data and personal data; the licence each data source publishes; and Tunisian reference data such as administrative divisions and identifiers. The sources actually relied on are listed with each answer and collected at the end of this document.
 5. **Current-state description.** The subsystem descriptions were combined into `current-state-architecture.md`, including a table of things verified to be absent, and its citations were re-checked against the code.
 6. **Answers.** The 252 questions were answered in 23 batches. Each answer is one record with four independent statuses, the current state as observed fact, the evidence, an assessment, a proposed target, an owner role, a validation method, and the gaps it raises. A script checked that every cited path, line range and test name exists. A second reader then re-opened the evidence of every record, challenged its statuses, and corrected the record where it did not hold.
 7. **Synthesis.** The category narratives, the risk register, the quality assessment, the decision records and the target architecture were written from the verified records, and each was verified again.
-8. **Backlog.** Gaps, review findings, debt items, risks and decision records were grouped into issues and milestones, the grouping was verified, the issue text was written and verified, and the issues, milestones, sub-issue links and dependencies were created through the GitHub API. Every number quoted in these documents was returned by the API, and a final pass re-read each issue from GitHub.
+8. **Backlog.** Gaps, review findings, debt items, risks and decision records were grouped into issues and milestones, the grouping was verified, the issue text was written and verified, and the issues, milestones, sub-issue links and dependencies are created through the GitHub API, with issue numbers taken from the API's responses. When this document was generated, issue creation was still in progress and the planned final pass that re-reads each issue from GitHub had not yet run; any result of that pass is reported under the final checks below.
 9. **Rendering.** The category documents, the register, the traceability matrix, the risk register, the quality assessment, the code review, the technical-debt register and the roadmap are generated by a script from the same records, so their counts agree by construction.
 
-The audit was carried out by an AI coding agent directing a set of sub-agents. First-pass reading, the first draft of each answer and the second reading of review findings ran on a smaller, faster model tier. The second reading of every answer, of the current-state description, of the category narratives, the risk register, the quality assessment and the decision records, and of the backlog grouping ran on a larger tier, as did the writing of the decision records and the target architecture. The text of the planned issues was written on the smaller tier; its second reading ran on the larger tier for decision issues, parent issues and P1 work, and on the smaller tier for the remaining P2 and P3 issues. A second reading by an independent agent reduces, and does not remove, the chance of error. Treat any statement that matters to a decision as a lead to confirm against the cited evidence.
+The audit was carried out by an AI coding agent directing a set of sub-agents. First-pass reading of the subsystems, the research notes and the first draft of each answer ran on a smaller model tier; work on some subsystems and two research notes had been started on the larger tier before an interruption and was finished on the smaller tier. The second reading of review findings ran on the smaller tier for the nine subsystems for which the records name a tier; the records do not name the tier for the other four subsystems or the five sweeps. The second reading of every answer, of the current-state description, of the category narratives, the risk register, the quality assessment and the decision records, and of the backlog grouping ran on a larger tier, as did the writing of the decision records and the target architecture. The text of the planned issues was written on the smaller tier; its second reading ran on the larger tier for decision issues, parent issues and P1 work, and on the smaller tier for the remaining P2 and P3 issues. A second reading by an independent agent reduces, and does not remove, the chance of error. Treat any statement that matters to a decision as a lead to confirm against the cited evidence.
 
 ## Verification results
 
@@ -97,7 +96,7 @@ Questions Q239 to Q252 are the Tunisia-specific supplement; each is assigned to 
 
 ## Commands and results
 
-Run on the audit commit on 11 December 2026, in a clean checkout.
+Run on the audit commit on 11 December 2026, in a checkout of that commit.
 
 | Check | Command | Result |
 |---|---|---|
@@ -158,12 +157,13 @@ External sources are cited with the answers that rely on them. The complete list
 
 ## Limitations
 
-- Portal behaviour was not observed live; see above.
+- Portal behaviour was not observed live; see above. Every answer rests on reading the code, tests, fixtures and documents at the audit commit.
 - Continuous integration did not run during the audit.
 - Legal and licence questions are open until qualified legal review.
 - Performance is unmeasured.
-- The reproduction programs and generated input files behind the code-review findings are not published. Each finding states the input and the observed output; none of the inputs came from a live portal.
-- The analysis was done by AI agents. Each record was independently re-checked, but neither reader is infallible, and a reader can miss what it was not looking for.
+- The reproduction programs and generated input files behind the code-review findings are not published. Each finding records how it was checked and what was observed; the records show no input taken from a live portal. Findings rated plausible were not confirmed by the second reader.
+- The analysis was done by AI agents. Most records had one independent second reading, which reduces but does not remove error; neither reader is infallible, and a reader can miss what it was not looking for. The external research notes had no second reading, and some of their claims are marked unverified. Each issue's text had exactly one second reading, on the smaller tier for most P2 and P3 issues.
+- The audit ran in several sessions. Usage limits ended all running agents four times; interrupted work was resumed from saved partial records.
 - The audit describes one commit. Later changes are not reflected.
 
 ## How to reproduce or extend

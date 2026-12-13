@@ -1,6 +1,5 @@
 # 2. Capability architecture and MCP surface design
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Audit of 2026-12-11 at commit `ce34489`. This document is the single authoritative home of questions Q009 to Q020: 12 questions. Facts, inferences, recommendations and decisions are kept apart: every recommendation here is a proposal until an accountable owner approves it. Index: [README](README.md).
@@ -52,23 +51,23 @@ Material points:
 
 Everything here is proposed and needs approval by the named owner.
 
-1. Write one decision record for the capability surface: the layered principle (source binary, generic operations, evidence-gated task tools, search/fetch adapter), granularity criteria, the verb vocabulary and exemptions, and the reuse boundary ((issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas), (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas), (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas), (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas)). Alternative: a single flat namespace across sources; it would reduce per-source duplication but changes names, which the compatibility policy treats as a major change. The proposal is therefore to defer any namespace rename until evaluation evidence exists; that is for the Technical Lead to approve.
-2. Correct the architecture document's section on what varies by portal to match the portal-bound tool table and per-portal modules ((issue pending: ARCHITECTURE.md lists every place a new portal must be added and its stated counts are reproducible)).
-3. Add a new-tool overlap checklist and a consistency test between `search`/`fetch` and the typed tools, or derive the pair from the typed implementations ((issue pending: New-tool overlap review and a test that search and fetch return the same facts as the typed tools)). Trade-off: derivation removes drift but couples the adapter to the typed code.
-4. Publish a normative tool-contract reference generated from the golden schemas, plus a checked table of units, null rules and determinism ((issue pending: Normative tool-contract reference: paging, limit, units, null rules and every per-tool exception), (issue pending: Normative tool-contract reference: paging, limit, units, null rules and every per-tool exception)).
-5. Make the deep-research door signal total and partial failure and truncation, and follow the family paging conventions ((issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails), (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails)); align Interior and Environment paging ((issue pending: Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation)). Prefer aliases over renames when date arguments are unified.
-6. Decide whether to expose resources, prompts and completions, and for which servers, with written tool/resource/prompt criteria ((issue pending: Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions), (issue pending: Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions)). Alternative: stay tools-only, the lowest-risk baseline, at the cost of stable dataset URIs. Any addition would be additive and pass through the same sanitisation.
+1. Write one decision record for the capability surface: the layered principle (source binary, generic operations, evidence-gated task tools, search/fetch adapter), granularity criteria, the verb vocabulary and exemptions, and the reuse boundary ([#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139), [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139), [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139), [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139)). Alternative: a single flat namespace across sources; it would reduce per-source duplication but changes names, which the compatibility policy treats as a major change. The proposal is therefore to defer any namespace rename until evaluation evidence exists; that is for the Technical Lead to approve.
+2. Correct the architecture document's section on what varies by portal to match the portal-bound tool table and per-portal modules ([#207](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/207)).
+3. Add a new-tool overlap checklist and a consistency test between `search`/`fetch` and the typed tools, or derive the pair from the typed implementations ([#217](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/217)). Trade-off: derivation removes drift but couples the adapter to the typed code.
+4. Publish a normative tool-contract reference generated from the golden schemas, plus a checked table of units, null rules and determinism ([#215](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/215), [#215](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/215)).
+5. Make the deep-research door signal total and partial failure and truncation, and follow the family paging conventions ([#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150), [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150)); align Interior and Environment paging ([#154](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/154)). Prefer aliases over renames when date arguments are unified.
+6. Decide whether to expose resources, prompts and completions, and for which servers, with written tool/resource/prompt criteria ([#140](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/140), [#140](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/140)). Alternative: stay tools-only, the lowest-risk baseline, at the cost of stable dataset URIs. Any addition would be additive and pass through the same sanitisation.
 7. Keep the read-only invariant; any write tool would first need a decision record and an extended guard ([Q016](#q016), no gap raised).
 
 ## Decisions required and their owners
 
 | Decision needed | Owner role | Questions | Tracked by (gap tokens) |
 |---|---|---|---|
-| Organising principle, granularity criteria, naming vocabulary and reuse boundary of the capability surface | Technical Lead | [Q009](#q009), [Q010](#q010), [Q011](#q011), [Q012](#q012) | (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas), (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas), (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas), (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas) |
-| How overlap between tools is identified and whether the search/fetch pair stays an adapter or is generated | Technical Lead | [Q013](#q013) | (issue pending: New-tool overlap review and a test that search and fetch return the same facts as the typed tools) |
-| Whether to expose MCP resources, prompts and completions, and the criteria that choose between tool, resource and prompt | Product Owner | [Q014](#q014), [Q015](#q015) | (issue pending: Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions), (issue pending: Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions) |
-| How determinism and best-effort behaviour are stated to clients, including deep-search failure signalling | Technical Lead | [Q019](#q019) | (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails) |
-| The normative tool contract and common conventions: units, null-versus-omitted semantics, identifier formats, ordering, paging, filtering, sorting, aggregation and date-range naming | Technical Lead | [Q018](#q018), [Q020](#q020) | (issue pending: Normative tool-contract reference: paging, limit, units, null rules and every per-tool exception), (issue pending: Normative tool-contract reference: paging, limit, units, null rules and every per-tool exception) |
+| Organising principle, granularity criteria, naming vocabulary and reuse boundary of the capability surface | Technical Lead | [Q009](#q009), [Q010](#q010), [Q011](#q011), [Q012](#q012) | [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139), [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139), [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139), [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139) |
+| How overlap between tools is identified and whether the search/fetch pair stays an adapter or is generated | Technical Lead | [Q013](#q013) | [#217](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/217) |
+| Whether to expose MCP resources, prompts and completions, and the criteria that choose between tool, resource and prompt | Product Owner | [Q014](#q014), [Q015](#q015) | [#140](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/140), [#140](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/140) |
+| How determinism and best-effort behaviour are stated to clients, including deep-search failure signalling | Technical Lead | [Q019](#q019) | [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150) |
+| The normative tool contract and common conventions: units, null-versus-omitted semantics, identifier formats, ordering, paging, filtering, sorting, aggregation and date-range naming | Technical Lead | [Q018](#q018), [Q020](#q020) | [#215](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/215), [#215](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/215) |
 
 The existing epic [#82](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/82) already lists resources, prompts and completions; no owner decision for it is recorded.
 
@@ -180,7 +179,7 @@ PROPOSAL: write a short decision record stating the layered principle already in
 
 **GitHub work.**
 
-- (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139) Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -221,7 +220,7 @@ The mix suits the corpus (heterogeneous tables, 3.7% DataStore coverage) and kee
 
 **Target recommendation (proposal, not an approved decision).**
 
-PROPOSAL: state granularity criteria in the decision record (see (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas)): a task tool only when (a) a pinned or typed contract exists, (b) measured coverage supports a useful answer, (c) the generic path cannot give the model the same result in two calls; keep generic tools portal-parameterised; keep a byte budget per server and require an evaluation run (epic #83) before exceeding it. Alternatives: collapse the nine task tools into one `find_places` with a `kind` argument (fewer tools, weaker per-tool contracts); keep as is.
+PROPOSAL: state granularity criteria in the decision record (see [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139)): a task tool only when (a) a pinned or typed contract exists, (b) measured coverage supports a useful answer, (c) the generic path cannot give the model the same result in two calls; keep generic tools portal-parameterised; keep a byte budget per server and require an evaluation run (epic #83) before exceeding it. Alternatives: collapse the nine task tools into one `find_places` with a `kind` argument (fewer tools, weaker per-tool contracts); keep as is.
 
 **Validation.** Decision record reviewed; M21 evaluation (#83) reports tool-selection accuracy at 20 versus a consolidated surface before any consolidation is accepted.
 
@@ -229,7 +228,7 @@ PROPOSAL: state granularity criteria in the decision record (see (issue pending:
 
 **GitHub work.**
 
-- (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139) Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -269,7 +268,7 @@ Naming is disciplined and machine-checked; discoverability for a 20-tool bundle 
 
 **Target recommendation (proposal, not an approved decision).**
 
-PROPOSAL: put the verb vocabulary and the 'exactly these names are fixed by an external contract' exemption into the decision record ((issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas)) and have CONTRIBUTING.md require a new tool to name its layer. Do not add namespace prefixes before a client-behaviour evaluation (#83) shows a benefit, because renames are a major bump (`COMPATIBILITY.md:149-165`).
+PROPOSAL: put the verb vocabulary and the 'exactly these names are fixed by an external contract' exemption into the decision record ([#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139)) and have CONTRIBUTING.md require a new tool to name its layer. Do not add namespace prefixes before a client-behaviour evaluation (#83) shows a benefit, because renames are a major bump (`COMPATIBILITY.md:149-165`).
 
 **Validation.** Decision record merged; a conformance test asserts every tool name starts with a listed verb or is on the fixed-name list.
 
@@ -277,7 +276,7 @@ PROPOSAL: put the verb vocabulary and the 'exactly these names are fixed by an e
 
 **GitHub work.**
 
-- (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139) Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -294,7 +293,7 @@ PROPOSAL: put the verb vocabulary and the 'exactly these names are fixed by an e
 | Investigation class | `HUMAN_DECISION_REQUIRED` |
 | Decision owner (role) | Technical Lead |
 
-**Why these statuses.** ARCHITECTURE.md:41-56 describes, in present tense ('Not "should be" — is, today', :28), which plumbing values vary by portal; it does not state a rule for which capabilities should be reusable across datasets and which need dataset-specific contracts, and this record's own decision gap says that boundary is unrecorded, so UNDECIDED. The reusable layers and the dataset-specific modules were traced in code (CODE_VERIFIED); cross-source identity is missing, so PARTIAL. ARCHITECTURE.md is inaccurate in two places (it omits per-portal tool membership and counts fifteen rmcp references where server.rs has 19); that is a documentation defect tracked as (issue pending: ARCHITECTURE.md lists every place a new portal must be added and its stated counts are reproducible), not a disagreement about the reuse boundary itself. Setting the boundary is a Technical Lead decision.
+**Why these statuses.** ARCHITECTURE.md:41-56 describes, in present tense ('Not "should be" — is, today', :28), which plumbing values vary by portal; it does not state a rule for which capabilities should be reusable across datasets and which need dataset-specific contracts, and this record's own decision gap says that boundary is unrecorded, so UNDECIDED. The reusable layers and the dataset-specific modules were traced in code (CODE_VERIFIED); cross-source identity is missing, so PARTIAL. ARCHITECTURE.md is inaccurate in two places (it omits per-portal tool membership and counts fifteen rmcp references where server.rs has 19); that is a documentation defect tracked as [#207](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/207), not a disagreement about the reuse boundary itself. Setting the boundary is a Technical Lead decision.
 
 **Current state (fact).**
 
@@ -322,7 +321,7 @@ The reuse seam is well placed (shared result shape, windowing, folding, tabular 
 
 **Target recommendation (proposal, not an approved decision).**
 
-PROPOSAL: correct ARCHITECTURE.md to list the three portal-aware places (profile, PORTAL_TOOLS, host-to-portal map) and add the boundary rule to the decision record ((issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas)): generic tools take a `portal`/`cube` argument; a dataset-specific contract needs a pinned map with a validated date and a live revalidation test. Cross-source identity belongs to Q041.
+PROPOSAL: correct ARCHITECTURE.md to list the three portal-aware places (profile, PORTAL_TOOLS, host-to-portal map) and add the boundary rule to the decision record ([#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139)): generic tools take a `portal`/`cube` argument; a dataset-specific contract needs a pinned map with a validated date and a live revalidation test. Cross-source identity belongs to Q041.
 
 **Validation.** ARCHITECTURE.md matches `grep -n PortalId:: crates/tn-ckan-server/src`; the decision record lists reusable layers and pinned-map criteria.
 
@@ -330,10 +329,10 @@ PROPOSAL: correct ARCHITECTURE.md to list the three portal-aware places (profile
 
 **GitHub work.**
 
-- (issue pending: ARCHITECTURE.md lists every place a new portal must be added and its stated counts are reproducible) — Documentation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: Operations and spec documents state the rate limits, caches and measurements the code implements) — Documentation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Reference documents agree on line and variable counts, portal status, fix scope and live-testing claims) — Documentation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#207](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/207) ARCHITECTURE.md lists every place a new portal must be added and its stated counts are reproducible — Documentation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139) Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#251](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/251) Operations and spec documents state the rate limits, caches and measurements the code implements — Documentation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#252](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/252) Reference documents agree on line and variable counts, portal status, fix scope and live-testing claims — Documentation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -382,8 +381,8 @@ PROPOSAL: add a short 'new or changed tool' checklist to CONTRIBUTING.md (which 
 
 **GitHub work.**
 
-- (issue pending: New-tool overlap review and a test that search and fetch return the same facts as the typed tools) — Engineering P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Format-to-tool routing guidance comes from one place instead of three diverging copies) — Engineering P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#217](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/217) New-tool overlap review and a test that search and fetch return the same facts as the typed tools — Engineering P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#266](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/266) Format-to-tool routing guidance comes from one place instead of three diverging copies — Engineering P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -437,7 +436,7 @@ PROPOSAL (Product Owner decision): keep Tools as the only required primitive; ad
 
 **GitHub work.**
 
-- (issue pending: Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions) — Decision P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#140](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/140) Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions — Decision P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -474,7 +473,7 @@ Without criteria, the decision in Q014 will be made ad hoc. Candidate criteria t
 
 **Target recommendation (proposal, not an approved decision).**
 
-PROPOSAL: adopt the three criteria above in the decision record ((issue pending: Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions) covers whether to build) and revisit after one client evaluation. No code change until Q014 is decided.
+PROPOSAL: adopt the three criteria above in the decision record ([#140](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/140) covers whether to build) and revisit after one client evaluation. No code change until Q014 is decided.
 
 **Validation.** Criteria recorded; each existing `list_*`/`get_*` tool classified in a table as 'stays a tool' or 'also a resource'; reviewed with at least two client types.
 
@@ -486,7 +485,7 @@ PROPOSAL: adopt the three criteria above in the decision record ((issue pending:
 
 **GitHub work.**
 
-- (issue pending: Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions) — Decision P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#140](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/140) Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions — Decision P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -574,7 +573,7 @@ The split is sound: tool shape is static (so renames are reviewable and cacheabl
 
 **Target recommendation (proposal, not an approved decision).**
 
-No change proposed to the static/dynamic split. Argument completions are folded into the resources/prompts/completions decision ((issue pending: Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions)).
+No change proposed to the static/dynamic split. Argument completions are folded into the resources/prompts/completions decision ([#140](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/140)).
 
 **Validation.** Keep the cache-hint and golden-surface tests; if completions are accepted under #82, add a conformance test listing completable arguments.
 
@@ -634,7 +633,7 @@ PROPOSAL: generate a reference page per tool from the golden schemas plus a hand
 
 **GitHub work.**
 
-- (issue pending: Normative tool-contract reference: paging, limit, units, null rules and every per-tool exception) — Documentation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#215](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/215) Normative tool-contract reference: paging, limit, units, null rules and every per-tool exception — Documentation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -686,7 +685,7 @@ PROPOSAL: (1) add a determinism line to each tool description (live-data depende
 
 **GitHub work.**
 
-- (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150) Generic search names failed or timed-out portals, signals truncation and errors when every portal fails — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -731,7 +730,7 @@ Naming, errors, provenance and envelope conventions are exemplary and enforced; 
 
 **Target recommendation (proposal, not an approved decision).**
 
-PROPOSAL: write the conventions as one normative page (see (issue pending: Normative tool-contract reference: paging, limit, units, null rules and every per-tool exception)), choose canonical names for date ranges and state per-tool what `limit` counts; fix the paging divergences (offset past the end via `check_offset`, truncation signal on Environment `fetch`, `search` totals); decide separately, under #82, whether bounded aggregates or sorts are in scope. Renames are a major bump (`COMPATIBILITY.md:149-165`), so prefer adding aliases and documenting before removing.
+PROPOSAL: write the conventions as one normative page (see [#215](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/215)), choose canonical names for date ranges and state per-tool what `limit` counts; fix the paging divergences (offset past the end via `check_offset`, truncation signal on Environment `fetch`, `search` totals); decide separately, under #82, whether bounded aggregates or sorts are in scope. Renames are a major bump (`COMPATIBILITY.md:149-165`), so prefer adding aliases and documenting before removing.
 
 **Validation.** A conformance test checks that every tool with offset refuses or flags an offset past the end, that every date-range argument matches the chosen names, and that the reference page lists every convention exception.
 
@@ -739,9 +738,9 @@ PROPOSAL: write the conventions as one normative page (see (issue pending: Norma
 
 **GitHub work.**
 
-- (issue pending: Normative tool-contract reference: paging, limit, units, null rules and every per-tool exception) — Documentation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation) — Bug P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#215](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/215) Normative tool-contract reference: paging, limit, units, null rules and every per-tool exception — Documentation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#154](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/154) Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation — Bug P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150) Generic search names failed or timed-out portals, signals truncation and errors when every portal fails — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -749,13 +748,13 @@ PROPOSAL: write the conventions as one normative page (see (issue pending: Norma
 
 | Issue | Type | Priority | Milestone | Questions in this category |
 |---|---|---|---|---|
-| (issue pending: Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q009](#q009), [Q010](#q010), [Q011](#q011), [Q012](#q012) |
-| (issue pending: ARCHITECTURE.md lists every place a new portal must be added and its stated counts are reproducible) | Documentation | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q012](#q012) |
-| (issue pending: Operations and spec documents state the rate limits, caches and measurements the code implements) | Documentation | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q012](#q012) |
-| (issue pending: Reference documents agree on line and variable counts, portal status, fix scope and live-testing claims) | Documentation | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q012](#q012) |
-| (issue pending: New-tool overlap review and a test that search and fetch return the same facts as the typed tools) | Engineering | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q013](#q013) |
-| (issue pending: Format-to-tool routing guidance comes from one place instead of three diverging copies) | Engineering | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q013](#q013) |
-| (issue pending: Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions) | Decision | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q014](#q014), [Q015](#q015) |
-| (issue pending: Normative tool-contract reference: paging, limit, units, null rules and every per-tool exception) | Documentation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q018](#q018), [Q020](#q020) |
-| (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails) | Bug | P1 | Truthful, complete and faithful results (milestone pending) | [Q019](#q019), [Q020](#q020) |
-| (issue pending: Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation) | Bug | P2 | Truthful, complete and faithful results (milestone pending) | [Q020](#q020) |
+| [#139](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/139) Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q009](#q009), [Q010](#q010), [Q011](#q011), [Q012](#q012) |
+| [#207](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/207) ARCHITECTURE.md lists every place a new portal must be added and its stated counts are reproducible | Documentation | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q012](#q012) |
+| [#251](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/251) Operations and spec documents state the rate limits, caches and measurements the code implements | Documentation | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q012](#q012) |
+| [#252](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/252) Reference documents agree on line and variable counts, portal status, fix scope and live-testing claims | Documentation | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q012](#q012) |
+| [#217](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/217) New-tool overlap review and a test that search and fetch return the same facts as the typed tools | Engineering | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q013](#q013) |
+| [#266](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/266) Format-to-tool routing guidance comes from one place instead of three diverging copies | Engineering | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q013](#q013) |
+| [#140](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/140) Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions | Decision | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q014](#q014), [Q015](#q015) |
+| [#215](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/215) Normative tool-contract reference: paging, limit, units, null rules and every per-tool exception | Documentation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q018](#q018), [Q020](#q020) |
+| [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150) Generic search names failed or timed-out portals, signals truncation and errors when every portal fails | Bug | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q019](#q019), [Q020](#q020) |
+| [#154](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/154) Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation | Bug | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q020](#q020) |

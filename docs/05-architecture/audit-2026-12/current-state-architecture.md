@@ -1,6 +1,5 @@
 # Current-state architecture
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 This document describes the repository as it is at the audit commit `ce34489844a60e6f81ae974727da98f8d1a5994b` (audit date 2026-12-11). It records observed behaviour only. It makes no recommendation and describes no target state.

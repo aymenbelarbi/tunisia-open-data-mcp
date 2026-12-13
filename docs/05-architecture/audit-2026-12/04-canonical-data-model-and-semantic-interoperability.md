@@ -1,6 +1,5 @@
 # 4. Canonical data model and semantic interoperability
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Audit of 2026-12-11 at commit `ce34489`. This document is the single authoritative home of questions Q033 to … (Q033, Q034, Q035, Q036, Q037, Q038, Q039, Q040, Q041, Q042, Q043, Q239, Q240, Q241, Q242, Q243, Q244, Q245, Q246, Q251): 20 questions. Facts, inferences, recommendations and decisions are kept apart: every recommendation here is a proposal until an accountable owner approves it. Index: [README](README.md).
@@ -64,20 +63,20 @@ Whether 264 or 274 delegations is correct, and which code system is authoritativ
 
 Everything here is a proposal for owner approval; none of it is decided.
 
-Proposed overall direction: keep verbatim source values as the default, and add a thin shared reference layer (geography, periods, units, language tags) beside them rather than a full canonical schema. Alternatives considered are pure pass-through (cheapest, leaves interpretation to clients) and a full canonical schema (strongest for cross-source questions, but high curation cost, requires source and legal verification, and risks lossy mapping). The choice is a product decision tracked by (issue pending: Decide the canonical-model strategy and which entity types receive shared identity first).
+Proposed overall direction: keep verbatim source values as the default, and add a thin shared reference layer (geography, periods, units, language tags) beside them rather than a full canonical schema. Alternatives considered are pure pass-through (cheapest, leaves interpretation to clients) and a full canonical schema (strongest for cross-source questions, but high curation cost, requires source and legal verification, and risks lossy mapping). The choice is a product decision tracked by [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122).
 
 Proposed components:
 
-- A versioned gazetteer of governorates, delegations and sectors with INS and ISO 3166-2 codes, validity dates and source, used by INS, Interior and CKAN results: (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results), (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results), (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results), (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results). Its authority is decided first: (issue pending: Decide the authoritative, versioned source for Tunisian administrative geography and reference registries).
-- Replace silent substring matching with code-based resolution, explicit match kinds and a no-false-merge policy; return ambiguity as typed candidates and record superseded identities: (issue pending: Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places), (issue pending: Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places), (issue pending: Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places). Automatic transliteration or probabilistic matching is not proposed.
-- Close the normalisation gaps in `fold` (combining marks, non-breaking space, apostrophe variants, gaf decision) with failing-first tests, and write the policy: (issue pending: Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms), (issue pending: Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms).
-- Parse only unambiguous numbers, caveat the rest, and carry dates, units and currency beside the verbatim value: (issue pending: Numbers and dates in spreadsheets are never silently misread: digit grouping, date serials, integer floats), (issue pending: Periods, units, currency and language tags returned as normalised companions beside verbatim source values).
-- Expose portal-provided labels and units and held reference lists through schema tools and MCP resources, never inventing definitions: (issue pending: Schema tools return portal field labels and units, and reference lists are readable as MCP resources).
-- Preserve unmapped columns when a resource map projects to `Place`: (issue pending: Place results keep the source columns their resource map does not project, or name the tool that returns them).
-- Label language and script of returned text and decide the cross-language query policy: (issue pending: Decide language and script labelling of returned text and the cross-language query policy), (issue pending: Decide language and script labelling of returned text and the cross-language query policy).
-- Standardise terminology by reference to external standards plus a reviewed crosswalk: (issue pending: Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources), (issue pending: Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources); inventory reference registries first: (issue pending: Dated inventory of Tunisian reference registries with authority, licence, format and update status); defer the bilingual institutional vocabulary: (issue pending: Decide the authoritative, versioned source for Tunisian administrative geography and reference registries).
-- Entity types and cross-dataset links: geography first, then institutions; relationships as fields on results rather than a stored index: (issue pending: Decide the canonical-model strategy and which entity types receive shared identity first), (issue pending: Decide how cross-dataset relationships are represented: fields on results or a persisted link index).
-- A localized fixture corpus and semantic-quality tests: (issue pending: Localized Arabic and French fixture corpus with table-driven tests for names, places, numbers and dates).
+- A versioned gazetteer of governorates, delegations and sectors with INS and ISO 3166-2 codes, validity dates and source, used by INS, Interior and CKAN results: [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224), [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224), [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224), [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224). Its authority is decided first: [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125).
+- Replace silent substring matching with code-based resolution, explicit match kinds and a no-false-merge policy; return ambiguity as typed candidates and record superseded identities: [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228), [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228), [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228). Automatic transliteration or probabilistic matching is not proposed.
+- Close the normalisation gaps in `fold` (combining marks, non-breaking space, apostrophe variants, gaf decision) with failing-first tests, and write the policy: [#229](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/229), [#229](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/229).
+- Parse only unambiguous numbers, caveat the rest, and carry dates, units and currency beside the verbatim value: [#196](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/196), [#233](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/233).
+- Expose portal-provided labels and units and held reference lists through schema tools and MCP resources, never inventing definitions: [#235](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/235).
+- Preserve unmapped columns when a resource map projects to `Place`: [#343](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/343).
+- Label language and script of returned text and decide the cross-language query policy: [#126](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/126), [#126](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/126).
+- Standardise terminology by reference to external standards plus a reviewed crosswalk: [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123), [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123); inventory reference registries first: [#223](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/223); defer the bilingual institutional vocabulary: [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125).
+- Entity types and cross-dataset links: geography first, then institutions; relationships as fields on results rather than a stored index: [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#124](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/124).
+- A localized fixture corpus and semantic-quality tests: [#232](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/232).
 
 Trade-off: a gazetteer adds a maintained data asset with a drift risk, which is why its owner and refresh source must be decided before it is built.
 
@@ -85,17 +84,17 @@ Trade-off: a gazetteer adds a maintained data asset with a drift risk, which is 
 
 | Decision needed | Owner role | Questions | Tracked by |
 | --- | --- | --- | --- |
-| Canonical-model strategy: pass-through, thin shared reference layer, or full schema | Product Owner | [Q033](#q033), [Q035](#q035), [Q036](#q036) | (issue pending: Decide the canonical-model strategy and which entity types receive shared identity first), (issue pending: Decide the canonical-model strategy and which entity types receive shared identity first), (issue pending: Decide the canonical-model strategy and which entity types receive shared identity first) |
-| Which entity types get shared identity and in what order | Product Owner | [Q041](#q041) | (issue pending: Decide the canonical-model strategy and which entity types receive shared identity first) |
-| Language and script labelling of text fields, and cross-language query policy | Product Owner | [Q239](#q239), [Q242](#q242) | (issue pending: Decide language and script labelling of returned text and the cross-language query policy), (issue pending: Decide language and script labelling of returned text and the cross-language query policy) |
-| How terminology, taxonomies and code lists are standardised across institutions | Data Steward | [Q037](#q037) | (issue pending: Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources) |
-| Whether to keep a reviewed crosswalk of institutional terminology differences | Data Steward | [Q039](#q039) | (issue pending: Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources) |
-| Authoritative, versioned source for administrative geography and reference registries | Data Steward | [Q243](#q243), [Q244](#q244) | (issue pending: Decide the authoritative, versioned source for Tunisian administrative geography and reference registries), (issue pending: Decide the authoritative, versioned source for Tunisian administrative geography and reference registries) |
-| Whether to ship a bilingual institutional, legal-form, procurement and budget vocabulary | Data Steward | [Q245](#q245) | (issue pending: Decide the authoritative, versioned source for Tunisian administrative geography and reference registries) |
-| Cross-dataset relationship model: fields on results or a persisted link index | Technical Lead | [Q042](#q042) | (issue pending: Decide how cross-dataset relationships are represented: fields on results or a persisted link index) |
-| Representation contract for periods, units, currency, language tags and normalisation policy | Technical Lead | [Q034](#q034), [Q240](#q240), [Q246](#q246) | (issue pending: Periods, units, currency and language tags returned as normalised companions beside verbatim source values), (issue pending: Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms), (issue pending: Numbers and dates in spreadsheets are never silently misread: digit grouping, date serials, integer floats) |
+| Canonical-model strategy: pass-through, thin shared reference layer, or full schema | Product Owner | [Q033](#q033), [Q035](#q035), [Q036](#q036) | [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122) |
+| Which entity types get shared identity and in what order | Product Owner | [Q041](#q041) | [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122) |
+| Language and script labelling of text fields, and cross-language query policy | Product Owner | [Q239](#q239), [Q242](#q242) | [#126](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/126), [#126](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/126) |
+| How terminology, taxonomies and code lists are standardised across institutions | Data Steward | [Q037](#q037) | [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123) |
+| Whether to keep a reviewed crosswalk of institutional terminology differences | Data Steward | [Q039](#q039) | [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123) |
+| Authoritative, versioned source for administrative geography and reference registries | Data Steward | [Q243](#q243), [Q244](#q244) | [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125), [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125) |
+| Whether to ship a bilingual institutional, legal-form, procurement and budget vocabulary | Data Steward | [Q245](#q245) | [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125) |
+| Cross-dataset relationship model: fields on results or a persisted link index | Technical Lead | [Q042](#q042) | [#124](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/124) |
+| Representation contract for periods, units, currency, language tags and normalisation policy | Technical Lead | [Q034](#q034), [Q240](#q240), [Q246](#q246) | [#233](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/233), [#229](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/229), [#196](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/196) |
 
-Questions [Q038](#q038), [Q040](#q040) and [Q251](#q251) (owner: Technical Lead) and [Q043](#q043) and [Q241](#q241) (owner: Data Steward) are also undecided in the records, but they have no decision gap of their own: their open items are engineering or validation work tracked by (issue pending: Schema tools return portal field labels and units, and reference lists are readable as MCP resources), (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results), (issue pending: Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms), (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results), (issue pending: Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places), (issue pending: Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places) and (issue pending: Localized Arabic and French fixture corpus with table-driven tests for names, places, numbers and dates), and the geography items depend on the authority decision in (issue pending: Decide the authoritative, versioned source for Tunisian administrative geography and reference registries). Legal interpretation of identifiers (company, tax) needs qualified legal review ([Q244](#q244)).
+Questions [Q038](#q038), [Q040](#q040) and [Q251](#q251) (owner: Technical Lead) and [Q043](#q043) and [Q241](#q241) (owner: Data Steward) are also undecided in the records, but they have no decision gap of their own: their open items are engineering or validation work tracked by [#235](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/235), [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224), [#229](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/229), [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224), [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228), [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228) and [#232](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/232), and the geography items depend on the authority decision in [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125). Legal interpretation of identifiers (company, tax) needs qualified legal review ([Q244](#q244)).
 
 ## Validation plan
 
@@ -213,7 +212,7 @@ PROPOSAL: have the Product Owner and Technical Lead choose between (a) verbatim 
 
 **GitHub work.**
 
-- (issue pending: Decide the canonical-model strategy and which entity types receive shared identity first) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122) Decide the canonical-model strategy and which entity types receive shared identity first — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -268,8 +267,8 @@ PROPOSAL: define a minimal representation contract per concept and add it increm
 
 **GitHub work.**
 
-- (issue pending: Periods, units, currency and language tags returned as normalised companions beside verbatim source values) — Engineering P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
-- (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results) — Engineering P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#233](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/233) Periods, units, currency and language tags returned as normalised companions beside verbatim source values — Engineering P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
+- [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224) Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results — Engineering P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -317,8 +316,8 @@ PROPOSAL: keep the resource-map workflow as the mapping mechanism and extend it 
 
 **GitHub work.**
 
-- (issue pending: Decide the canonical-model strategy and which entity types receive shared identity first) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: Place results keep the source columns their resource map does not project, or name the tool that returns them) — Engineering P3 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122) Decide the canonical-model strategy and which entity types receive shared identity first — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#343](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/343) Place results keep the source columns their resource map does not project, or name the tool that returns them — Engineering P3 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -365,7 +364,7 @@ PROPOSAL: define a short glossary of the eight terms in the architecture docs, m
 
 **GitHub work.**
 
-- (issue pending: Decide the canonical-model strategy and which entity types receive shared identity first) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122) Decide the canonical-model strategy and which entity types receive shared identity first — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -416,7 +415,7 @@ PROPOSAL: adopt existing external standards by reference where they exist (INS a
 
 **GitHub work.**
 
-- (issue pending: Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources) — Decision P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123) Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources — Decision P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -463,7 +462,7 @@ PROPOSAL: (1) surface any field-level label, unit or notes the portal provides i
 
 **GitHub work.**
 
-- (issue pending: Schema tools return portal field labels and units, and reference lists are readable as MCP resources) — Engineering P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#235](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/235) Schema tools return portal field labels and units, and reference lists are readable as MCP resources — Engineering P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -513,9 +512,9 @@ PROPOSAL: adopt the rule 'never equate, always map explicitly': a reviewed cross
 
 **GitHub work.**
 
-- (issue pending: Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources) — Decision P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
-- (issue pending: Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places) — Engineering P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
-- (issue pending: Coordinate column heuristics and the Tunisia bounding box are checked against real data and sourced) — Investigation P3 — milestone Truthful, complete and faithful results (milestone pending)
+- [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123) Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources — Decision P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
+- [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228) Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places — Engineering P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
+- [#275](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/275) Coordinate column heuristics and the Tunisia bounding box are checked against real data and sourced — Investigation P3 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -574,8 +573,8 @@ PROPOSAL: use authoritative codes as the identity key wherever a source provides
 
 **GitHub work.**
 
-- (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results) — Engineering P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
-- (issue pending: Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms) — Engineering P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224) Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results — Engineering P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
+- [#229](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/229) Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms — Engineering P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -626,7 +625,7 @@ PROPOSAL (in priority order): (1) administrative units with codes and validity p
 
 **GitHub work.**
 
-- (issue pending: Decide the canonical-model strategy and which entity types receive shared identity first) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122) Decide the canonical-model strategy and which entity types receive shared identity first — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -673,7 +672,7 @@ PROPOSAL: do not build a general relationship store. Instead define a small, exp
 
 **GitHub work.**
 
-- (issue pending: Decide how cross-dataset relationships are represented: fields on results or a persisted link index) — Decision P3 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#124](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/124) Decide how cross-dataset relationships are represented: fields on results or a persisted link index — Decision P3 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -725,8 +724,8 @@ PROPOSAL: (1) add a vintage identifier and valid-from/valid-to to the geography 
 
 **GitHub work.**
 
-- (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results) — Engineering P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
-- (issue pending: Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places) — Engineering P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224) Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results — Engineering P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
+- [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228) Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places — Engineering P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -779,7 +778,7 @@ PROPOSAL: adopt and write down a 'source-text-preserved, additive-metadata' poli
 
 **GitHub work.**
 
-- (issue pending: Decide language and script labelling of returned text and the cross-language query policy) — Decision P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#126](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/126) Decide language and script labelling of returned text and the cross-language query policy — Decision P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -831,7 +830,7 @@ PROPOSAL: (1) write the normalisation policy (rule table, what is lossy, what is
 
 **GitHub work.**
 
-- (issue pending: Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms) — Engineering P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#229](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/229) Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms — Engineering P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -885,8 +884,8 @@ PROPOSAL: keep the no-guess principle and make it explicit: (a) matching returns
 
 **GitHub work.**
 
-- (issue pending: Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places) — Engineering P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
-- (issue pending: Coordinate column heuristics and the Tunisia bounding box are checked against real data and sourced) — Investigation P3 — milestone Truthful, complete and faithful results (milestone pending)
+- [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228) Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places — Engineering P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
+- [#275](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/275) Coordinate column heuristics and the Tunisia bounding box are checked against real data and sourced — Investigation P3 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -935,7 +934,7 @@ PROPOSAL: keep model-side translation as the baseline (no hidden machine transla
 
 **GitHub work.**
 
-- (issue pending: Decide language and script labelling of returned text and the cross-language query policy) — Decision P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#126](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/126) Decide language and script labelling of returned text and the cross-language query policy — Decision P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -994,8 +993,8 @@ PROPOSAL: create a versioned gazetteer (data file plus loader) holding governora
 
 **GitHub work.**
 
-- (issue pending: Decide the authoritative, versioned source for Tunisian administrative geography and reference registries) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results) — Engineering P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125) Decide the authoritative, versioned source for Tunisian administrative geography and reference registries — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224) Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results — Engineering P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -1047,8 +1046,8 @@ PROPOSAL: first an investigation, not code: produce a reference-data register (d
 
 **GitHub work.**
 
-- (issue pending: Dated inventory of Tunisian reference registries with authority, licence, format and update status) — Investigation P2 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: Decide the authoritative, versioned source for Tunisian administrative geography and reference registries) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#223](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/223) Dated inventory of Tunisian reference registries with authority, licence, format and update status — Investigation P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125) Decide the authoritative, versioned source for Tunisian administrative geography and reference registries — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -1099,7 +1098,7 @@ PROPOSAL: do not build a general translator. If the owner wants this, curate a s
 
 **GitHub work.**
 
-- (issue pending: Decide the authoritative, versioned source for Tunisian administrative geography and reference registries) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125) Decide the authoritative, versioned source for Tunisian administrative geography and reference registries — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -1152,7 +1151,7 @@ PROPOSAL: (1) treat the thousands-comma case as a bug: parse a number only when 
 
 **GitHub work.**
 
-- (issue pending: Numbers and dates in spreadsheets are never silently misread: digit grouping, date serials, integer floats) — Bug P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#196](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/196) Numbers and dates in spreadsheets are never silently misread: digit grouping, date serials, integer floats — Bug P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -1202,8 +1201,8 @@ PROPOSAL: add a small localized corpus directory with provenance for each file (
 
 **GitHub work.**
 
-- (issue pending: Localized Arabic and French fixture corpus with table-driven tests for names, places, numbers and dates) — Validation P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
-- (issue pending: Recorded real-portal fixtures cover Arabic encodings and the workbook layouts Tunisian publishers use) — Validation P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#232](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/232) Localized Arabic and French fixture corpus with table-driven tests for names, places, numbers and dates — Validation P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
+- [#269](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/269) Recorded real-portal fixtures cover Arabic encodings and the workbook layouts Tunisian publishers use — Validation P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -1211,19 +1210,19 @@ PROPOSAL: add a small localized corpus directory with provenance for each file (
 
 | Issue | Type | Priority | Milestone | Questions in this category |
 |---|---|---|---|---|
-| (issue pending: Decide the canonical-model strategy and which entity types receive shared identity first) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q033](#q033), [Q035](#q035), [Q036](#q036), [Q041](#q041) |
-| (issue pending: Periods, units, currency and language tags returned as normalised companions beside verbatim source values) | Engineering | P2 | Shared semantics and Tunisian reference data (milestone pending) | [Q034](#q034) |
-| (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results) | Engineering | P2 | Shared semantics and Tunisian reference data (milestone pending) | [Q034](#q034), [Q040](#q040), [Q043](#q043), [Q243](#q243) |
-| (issue pending: Place results keep the source columns their resource map does not project, or name the tool that returns them) | Engineering | P3 | Shared semantics and Tunisian reference data (milestone pending) | [Q035](#q035) |
-| (issue pending: Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources) | Decision | P2 | Shared semantics and Tunisian reference data (milestone pending) | [Q037](#q037), [Q039](#q039) |
-| (issue pending: Schema tools return portal field labels and units, and reference lists are readable as MCP resources) | Engineering | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q038](#q038) |
-| (issue pending: Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places) | Engineering | P2 | Shared semantics and Tunisian reference data (milestone pending) | [Q039](#q039), [Q043](#q043), [Q241](#q241) |
-| (issue pending: Coordinate column heuristics and the Tunisia bounding box are checked against real data and sourced) | Investigation | P3 | Truthful, complete and faithful results (milestone pending) | [Q039](#q039), [Q241](#q241) |
-| (issue pending: Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms) | Engineering | P2 | Shared semantics and Tunisian reference data (milestone pending) | [Q040](#q040), [Q240](#q240) |
-| (issue pending: Decide how cross-dataset relationships are represented: fields on results or a persisted link index) | Decision | P3 | Shared semantics and Tunisian reference data (milestone pending) | [Q042](#q042) |
-| (issue pending: Decide language and script labelling of returned text and the cross-language query policy) | Decision | P2 | Shared semantics and Tunisian reference data (milestone pending) | [Q239](#q239), [Q242](#q242) |
-| (issue pending: Decide the authoritative, versioned source for Tunisian administrative geography and reference registries) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q243](#q243), [Q244](#q244), [Q245](#q245) |
-| (issue pending: Dated inventory of Tunisian reference registries with authority, licence, format and update status) | Investigation | P2 | Architecture baseline and owner decisions (milestone pending) | [Q244](#q244) |
-| (issue pending: Numbers and dates in spreadsheets are never silently misread: digit grouping, date serials, integer floats) | Bug | P2 | Truthful, complete and faithful results (milestone pending) | [Q246](#q246) |
-| (issue pending: Localized Arabic and French fixture corpus with table-driven tests for names, places, numbers and dates) | Validation | P2 | Shared semantics and Tunisian reference data (milestone pending) | [Q251](#q251) |
-| (issue pending: Recorded real-portal fixtures cover Arabic encodings and the workbook layouts Tunisian publishers use) | Validation | P2 | Truthful, complete and faithful results (milestone pending) | [Q251](#q251) |
+| [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122) Decide the canonical-model strategy and which entity types receive shared identity first | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q033](#q033), [Q035](#q035), [Q036](#q036), [Q041](#q041) |
+| [#233](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/233) Periods, units, currency and language tags returned as normalised companions beside verbatim source values | Engineering | P2 | [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5) | [Q034](#q034) |
+| [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224) Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results | Engineering | P2 | [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5) | [Q034](#q034), [Q040](#q040), [Q043](#q043), [Q243](#q243) |
+| [#343](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/343) Place results keep the source columns their resource map does not project, or name the tool that returns them | Engineering | P3 | [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5) | [Q035](#q035) |
+| [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123) Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources | Decision | P2 | [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5) | [Q037](#q037), [Q039](#q039) |
+| [#235](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/235) Schema tools return portal field labels and units, and reference lists are readable as MCP resources | Engineering | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q038](#q038) |
+| [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228) Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places | Engineering | P2 | [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5) | [Q039](#q039), [Q043](#q043), [Q241](#q241) |
+| [#275](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/275) Coordinate column heuristics and the Tunisia bounding box are checked against real data and sourced | Investigation | P3 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q039](#q039), [Q241](#q241) |
+| [#229](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/229) Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms | Engineering | P2 | [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5) | [Q040](#q040), [Q240](#q240) |
+| [#124](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/124) Decide how cross-dataset relationships are represented: fields on results or a persisted link index | Decision | P3 | [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5) | [Q042](#q042) |
+| [#126](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/126) Decide language and script labelling of returned text and the cross-language query policy | Decision | P2 | [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5) | [Q239](#q239), [Q242](#q242) |
+| [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125) Decide the authoritative, versioned source for Tunisian administrative geography and reference registries | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q243](#q243), [Q244](#q244), [Q245](#q245) |
+| [#223](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/223) Dated inventory of Tunisian reference registries with authority, licence, format and update status | Investigation | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q244](#q244) |
+| [#196](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/196) Numbers and dates in spreadsheets are never silently misread: digit grouping, date serials, integer floats | Bug | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q246](#q246) |
+| [#232](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/232) Localized Arabic and French fixture corpus with table-driven tests for names, places, numbers and dates | Validation | P2 | [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5) | [Q251](#q251) |
+| [#269](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/269) Recorded real-portal fixtures cover Arabic encodings and the workbook layouts Tunisian publishers use | Validation | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q251](#q251) |

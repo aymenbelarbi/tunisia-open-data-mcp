@@ -1,6 +1,5 @@
 # 5. Data quality, provenance, temporal meaning, and usage rights
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Audit of 2026-12-11 at commit `ce34489`. This document is the single authoritative home of questions Q044 to … (Q044, Q045, Q046, Q047, Q048, Q049, Q050, Q051, Q052, Q053, Q054, Q055, Q056, Q057, Q058, Q059, Q247, Q249, Q250): 19 questions. Facts, inferences, recommendations and decisions are kept apart: every recommendation here is a proposal until an accountable owner approves it. Index: [README](README.md).
@@ -55,29 +54,29 @@ All of the following is observed fact at the audit commit.
 
 Everything in this section is proposed and awaits the owners named in the next section.
 
-1. **A small, explicit quality contract, not a score.** Proposed: the Product Owner chooses a short list of signals the envelope will carry (timeliness, completeness of the returned window, parse validity, cross-source consistency), and states that accuracy and referential integrity are not measured because nothing is stored. Alternative: keep caveats only and document the absence; this is cheaper but leaves model trust uncalibrated. Addresses (issue pending: Decide the quality signals every result envelope commits to and what is explicitly not measured), (issue pending: Decide the quality signals every result envelope commits to and what is explicitly not measured), (issue pending: Decide the quality signals every result envelope commits to and what is explicitly not measured). A numeric confidence score is not proposed.
-2. **No silent alteration.** Proposed: fix the tabular defects first, then adopt one rule that any row or value dropped, coerced or repaired is counted and reported. Alternative: reject on any row defect, which is simpler but lets one bad row block a portal the product does not control. Addresses (issue pending: Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows), (issue pending: Rows dropped by validation are counted and explained in the tool result, not only in logs), (issue pending: Rows dropped by validation are counted and explained in the tool result, not only in logs).
-3. **Truthful and richer dates.** Proposed: report cache age on fresh hits, add source-stated update time and request identifiers to provenance, and add a compact period and cadence to row results with an explicit "not stated" marker. Addresses (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time), (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time), (issue pending: Row-returning results state the covered period, declared update cadence and the source's own update indicator), (issue pending: Row-returning results state the covered period, declared update cadence and the source's own update indicator). The vocabulary itself is a Data Steward decision: (issue pending: Decide a date vocabulary that separates source period, source update time and retrieval time).
-4. **Say plainly what is not tracked.** Proposed: document the product as a current-view reader, with no revisions, as-known-at queries or lineage, until an owner decides otherwise ((issue pending: Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope), (issue pending: Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope), (issue pending: Per-tool inventory of the transformations applied between source and result), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine)). Alternative: a snapshot store, which changes the stateless design and raises retention and licence questions.
-5. **A reviewed terms register that code reads.** Proposed: Legal Counsel reviews each source ((issue pending: Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source)); the Data Steward records terms in a register ((issue pending: A machine-readable reuse-conditions register covers every served source and allowlisted resource host)) and asks publishers with missing or placeholder terms ((issue pending: Written reuse terms requested from publishers whose terms are missing, placeholder or ambiguous)); every data-bearing result then carries licence, producer and last-update date ((issue pending: Data-bearing results carry the producer, the licence as published and the source's last-update date)), propagated through joins and caches ((issue pending: Joined, cached and reshaped results list every contributing source-terms reference and a derived flag)), with language rules decided first ((issue pending: Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source)). Sequence the code after counsel's answers, so wrong rules are not encoded. The README wording is corrected meanwhile ((issue pending: README licence section names the licences actually observed per source instead of 'Licence Ouverte')). Trade-off: the register needs upkeep when portals change terms.
+1. **A small, explicit quality contract, not a score.** Proposed: the Product Owner chooses a short list of signals the envelope will carry (timeliness, completeness of the returned window, parse validity, cross-source consistency), and states that accuracy and referential integrity are not measured because nothing is stored. Alternative: keep caveats only and document the absence; this is cheaper but leaves model trust uncalibrated. Addresses [#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116), [#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116), [#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116). A numeric confidence score is not proposed.
+2. **No silent alteration.** Proposed: fix the tabular defects first, then adopt one rule that any row or value dropped, coerced or repaired is counted and reported. Alternative: reject on any row defect, which is simpler but lets one bad row block a portal the product does not control. Addresses [#194](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/194), [#158](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/158), [#158](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/158).
+3. **Truthful and richer dates.** Proposed: report cache age on fresh hits, add source-stated update time and request identifiers to provenance, and add a compact period and cadence to row results with an explicit "not stated" marker. Addresses [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159), [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159), [#165](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/165), [#165](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/165). The vocabulary itself is a Data Steward decision: [#117](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/117).
+4. **Say plainly what is not tracked.** Proposed: document the product as a current-view reader, with no revisions, as-known-at queries or lineage, until an owner decides otherwise ([#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#185](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/185), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111)). Alternative: a snapshot store, which changes the stateless design and raises retention and licence questions.
+5. **A reviewed terms register that code reads.** Proposed: Legal Counsel reviews each source ([#118](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/118)); the Data Steward records terms in a register ([#168](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/168)) and asks publishers with missing or placeholder terms ([#169](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/169)); every data-bearing result then carries licence, producer and last-update date ([#178](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/178)), propagated through joins and caches ([#179](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/179)), with language rules decided first ([#118](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/118)). Sequence the code after counsel's answers, so wrong rules are not encoded. The README wording is corrected meanwhile ([#182](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/182)). Trade-off: the register needs upkeep when portals change terms.
 
 ## Decisions required and their owners
 
 | Decision needed | Owner role | Questions | Tracked by |
 |---|---|---|---|
-| Which quality signals and levels the envelope commits to | Product Owner | [Q044](#q044), [Q046](#q046), [Q052](#q052) | (issue pending: Decide the quality signals every result envelope commits to and what is explicitly not measured), (issue pending: Decide the quality signals every result envelope commits to and what is explicitly not measured), (issue pending: Decide the quality signals every result envelope commits to and what is explicitly not measured) |
-| Policy for rows dropped, coerced or repaired, and for duplicates, outliers and conflicts | Technical Lead, with the Data Steward | [Q045](#q045), [Q048](#q048) | (issue pending: Rows dropped by validation are counted and explained in the tool result, not only in logs), (issue pending: Rows dropped by validation are counted and explained in the tool result, not only in logs) |
-| Meaning of missing, suppressed, not-applicable and unknown values | Data Steward | [Q047](#q047) | (issue pending: Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources) |
-| Whether results declare applied transformations | Technical Lead | [Q050](#q050) | (issue pending: Per-tool inventory of the transformations applied between source and result) |
-| Whether derived indicators are in scope, and how methodologies would be versioned | Product Owner | [Q051](#q051) | (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) |
-| Date vocabulary separating source dates, periods and retrieval time | Data Steward | [Q053](#q053), [Q056](#q056) | (issue pending: Decide a date vocabulary that separates source period, source update time and retrieval time), (issue pending: Decide a date vocabulary that separates source period, source update time and retrieval time) |
-| Whether history, revisions and as-known-at queries are required, or the product is documented as current-view only | Product Owner | [Q054](#q054), [Q055](#q055) | (issue pending: Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope), (issue pending: Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope) |
-| Legal review of reuse, redistribution and commercial terms per source | Legal Counsel | [Q057](#q057), [Q058](#q058), [Q059](#q059), [Q247](#q247) | (issue pending: Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source), (issue pending: Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source), (issue pending: Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source), (issue pending: Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source) |
-| Rule for combining sources and for any paid capability | Commercial Owner | [Q058](#q058) | (issue pending: Decide the rule for combining sources and for any paid capability before one is built) |
-| Languages and rendering rules for attribution and licence notices | Legal Counsel | [Q250](#q250) | (issue pending: Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source) |
-| Contents and ownership of the per-source reuse-terms register | Data Steward | [Q057](#q057), [Q249](#q249) | (issue pending: A machine-readable reuse-conditions register covers every served source and allowlisted resource host), (issue pending: A machine-readable reuse-conditions register covers every served source and allowlisted resource host) |
+| Which quality signals and levels the envelope commits to | Product Owner | [Q044](#q044), [Q046](#q046), [Q052](#q052) | [#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116), [#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116), [#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116) |
+| Policy for rows dropped, coerced or repaired, and for duplicates, outliers and conflicts | Technical Lead, with the Data Steward | [Q045](#q045), [Q048](#q048) | [#158](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/158), [#158](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/158) |
+| Meaning of missing, suppressed, not-applicable and unknown values | Data Steward | [Q047](#q047) | [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123) |
+| Whether results declare applied transformations | Technical Lead | [Q050](#q050) | [#185](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/185) |
+| Whether derived indicators are in scope, and how methodologies would be versioned | Product Owner | [Q051](#q051) | [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) |
+| Date vocabulary separating source dates, periods and retrieval time | Data Steward | [Q053](#q053), [Q056](#q056) | [#117](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/117), [#117](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/117) |
+| Whether history, revisions and as-known-at queries are required, or the product is documented as current-view only | Product Owner | [Q054](#q054), [Q055](#q055) | [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137) |
+| Legal review of reuse, redistribution and commercial terms per source | Legal Counsel | [Q057](#q057), [Q058](#q058), [Q059](#q059), [Q247](#q247) | [#118](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/118), [#118](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/118), [#118](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/118), [#118](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/118) |
+| Rule for combining sources and for any paid capability | Commercial Owner | [Q058](#q058) | [#119](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/119) |
+| Languages and rendering rules for attribution and licence notices | Legal Counsel | [Q250](#q250) | [#118](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/118) |
+| Contents and ownership of the per-source reuse-terms register | Data Steward | [Q057](#q057), [Q249](#q249) | [#168](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/168), [#168](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/168) |
 
-[Q052](#q052) is recorded as decided for the caveat mechanism itself; it appears in the first row only because which quality signals that mechanism carries is still open ((issue pending: Decide the quality signals every result envelope commits to and what is explicitly not measured)). [Q049](#q049) (owner: Technical Lead) is undecided for record-level provenance but has no decision gap of its own: its open items are engineering work tracked by (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time), (issue pending: Row-returning results state the covered period, declared update cadence and the source's own update indicator) and (issue pending: Search hits identify their portal and retrieval time and carry caveat fields like other tool results).
+[Q052](#q052) is recorded as decided for the caveat mechanism itself; it appears in the first row only because which quality signals that mechanism carries is still open ([#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116)). [Q049](#q049) (owner: Technical Lead) is undecided for record-level provenance but has no decision gap of its own: its open items are engineering work tracked by [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159), [#165](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/165) and [#166](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/166).
 
 ## Validation plan
 
@@ -205,8 +204,8 @@ PROPOSAL: Decide an explicit, small set of quality dimensions the product will r
 
 **GitHub work.**
 
-- (issue pending: Decide the quality signals every result envelope commits to and what is explicitly not measured) — Decision P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116) Decide the quality signals every result envelope commits to and what is explicitly not measured — Decision P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159) Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -258,15 +257,15 @@ PROPOSAL: (1) Fix the silent-alteration defects in tn-tabular first (bug gap). (
 
 **GitHub work.**
 
-- (issue pending: Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Rows dropped by validation are counted and explained in the tool result, not only in logs) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: CSV reading detects Arabic encodings and decimal-comma files and flags cells cut at the size limit) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader) — Engineering P3 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: XLS, XLSX and CSV readers apply the same column, row and text caps) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Place and taxi tools stop silently dropping resources or ignoring location arguments) — Bug P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Tabular row tools resolve column names and formats correctly: control characters, count columns) — Bug P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Interior delegation tables keep their governorate column when the portal uses row-spanned cells) — Bug P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Division join refuses an extra row such as a totals line instead of adding a 25th governorate) — Investigation P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#194](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/194) Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#158](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/158) Rows dropped by validation are counted and explained in the tool result, not only in logs — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#195](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/195) CSV reading detects Arabic encodings and decimal-comma files and flags cells cut at the size limit — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#268](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/268) TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader — Engineering P3 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#270](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/270) XLS, XLSX and CSV readers apply the same column, row and text caps — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#284](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/284) Place and taxi tools stop silently dropping resources or ignoring location arguments — Bug P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#285](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/285) Tabular row tools resolve column names and formats correctly: control characters, count columns — Bug P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#292](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/292) Interior delegation tables keep their governorate column when the portal uses row-spanned cells — Bug P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#295](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/295) Division join refuses an extra row such as a totals line instead of adding a 25th governorate — Investigation P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -313,7 +312,7 @@ PROPOSAL: Define which levels are committed. Suggested: source (portal health, a
 
 **GitHub work.**
 
-- (issue pending: Decide the quality signals every result envelope commits to and what is explicitly not measured) — Decision P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116) Decide the quality signals every result envelope commits to and what is explicitly not measured — Decision P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -361,7 +360,7 @@ PROPOSAL: The Data Steward defines a minimal value-state vocabulary (for example
 
 **GitHub work.**
 
-- (issue pending: Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources) — Decision P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123) Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources — Decision P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -410,11 +409,11 @@ PROPOSAL: Adopt one rule table: structural failure (cannot attribute, shape chan
 
 **GitHub work.**
 
-- (issue pending: Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Rows dropped by validation are counted and explained in the tool result, not only in logs) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: CSV reading detects Arabic encodings and decimal-comma files and flags cells cut at the size limit) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader) — Engineering P3 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: XLS, XLSX and CSV readers apply the same column, row and text caps) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#194](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/194) Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#158](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/158) Rows dropped by validation are counted and explained in the tool result, not only in logs — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#195](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/195) CSV reading detects Arabic encodings and decimal-comma files and flags cells cut at the size limit — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#268](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/268) TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader — Engineering P3 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#270](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/270) XLS, XLSX and CSV readers apply the same column, row and text caps — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -468,10 +467,10 @@ PROPOSAL: (1) Fix the fresh-hit timestamp. (2) Add portal-supplied update indica
 
 **GitHub work.**
 
-- (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Row-returning results state the covered period, declared update cadence and the source's own update indicator) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Search hits identify their portal and retrieval time and carry caveat fields like other tool results) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Catalogue declared period reports an unknown bound as absent, not as year 0) — Bug P3 — milestone Truthful, complete and faithful results (milestone pending)
+- [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159) Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#165](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/165) Row-returning results state the covered period, declared update cadence and the source's own update indicator — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#166](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/166) Search hits identify their portal and retrieval time and carry caveat fields like other tool results — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#282](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/282) Catalogue declared period reports an unknown bound as absent, not as year 0 — Bug P3 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -517,7 +516,7 @@ PROPOSAL: For now document, per tool, the fixed list of transformations in the t
 
 **GitHub work.**
 
-- (issue pending: Per-tool inventory of the transformations applied between source and result) — Documentation P3 — milestone Truthful, complete and faithful results (milestone pending)
+- [#185](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/185) Per-tool inventory of the transformations applied between source and result — Documentation P3 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -563,7 +562,7 @@ PROPOSAL: Record a decision that derived indicators are out of scope for the cur
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -615,8 +614,8 @@ PROPOSAL: Keep the envelope and extend it minimally: (1) caveat on `search` for 
 
 **GitHub work.**
 
-- (issue pending: Search hits identify their portal and retrieval time and carry caveat fields like other tool results) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Decide the quality signals every result envelope commits to and what is explicitly not measured) — Decision P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#166](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/166) Search hits identify their portal and retrieval time and carry caveat fields like other tool results — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116) Decide the quality signals every result envelope commits to and what is explicitly not measured — Decision P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -674,7 +673,7 @@ PROPOSAL (not decided): record a short decision naming which date concepts the p
 
 **GitHub work.**
 
-- (issue pending: Decide a date vocabulary that separates source period, source update time and retrieval time) — Decision P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#117](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/117) Decide a date vocabulary that separates source period, source update time and retrieval time — Decision P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -725,7 +724,7 @@ PROPOSAL (not decided): (1) decide explicitly that the current product is 'curre
 
 **GitHub work.**
 
-- (issue pending: Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137) Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -769,7 +768,7 @@ PROPOSAL (not decided): follow the Q054 decision. If history is out of scope, do
 
 **GitHub work.**
 
-- (issue pending: Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137) Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -820,10 +819,10 @@ PROPOSAL: (1) record the cache entry's fetch time rather than call time for fres
 
 **GitHub work.**
 
-- (issue pending: Row-returning results state the covered period, declared update cadence and the source's own update indicator) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Decide a date vocabulary that separates source period, source update time and retrieval time) — Decision P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Catalogue declared period reports an unknown bound as absent, not as year 0) — Bug P3 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Climate tools state the true UTC bound, the stations left unread and the correct unparseable-value counts) — Bug P3 — milestone Truthful, complete and faithful results (milestone pending)
+- [#165](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/165) Row-returning results state the covered period, declared update cadence and the source's own update indicator — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#117](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/117) Decide a date vocabulary that separates source period, source update time and retrieval time — Decision P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#282](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/282) Catalogue declared period reports an unknown bound as absent, not as year 0 — Bug P3 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#283](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/283) Climate tools state the true UTC bound, the stations left unread and the correct unparseable-value counts — Bug P3 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -885,11 +884,11 @@ PROPOSAL: build a reviewed per-source terms register (licence id, text URL, attr
 
 **GitHub work.**
 
-- (issue pending: Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source) — Decision P1 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: A machine-readable reuse-conditions register covers every served source and allowlisted resource host) — Engineering P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Data-bearing results carry the producer, the licence as published and the source's last-update date) — Engineering P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: README licence section names the licences actually observed per source instead of 'Licence Ouverte') — Documentation P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Written reuse terms requested from publishers whose terms are missing, placeholder or ambiguous) — Investigation P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#118](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/118) Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source — Decision P1 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#168](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/168) A machine-readable reuse-conditions register covers every served source and allowlisted resource host — Engineering P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#178](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/178) Data-bearing results carry the producer, the licence as published and the source's last-update date — Engineering P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#182](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/182) README licence section names the licences actually observed per source instead of 'Licence Ouverte' — Documentation P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#169](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/169) Written reuse terms requested from publishers whose terms are missing, placeholder or ambiguous — Investigation P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -943,9 +942,9 @@ PROPOSAL (not decided): represent terms as a register entry referenced by every 
 
 **GitHub work.**
 
-- (issue pending: Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source) — Decision P1 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: A machine-readable reuse-conditions register covers every served source and allowlisted resource host) — Engineering P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Decide the rule for combining sources and for any paid capability before one is built) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#118](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/118) Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source — Decision P1 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#168](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/168) A machine-readable reuse-conditions register covers every served source and allowlisted resource host — Engineering P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#119](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/119) Decide the rule for combining sources and for any paid capability before one is built — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -997,9 +996,9 @@ PROPOSAL: add a 'reuse status' to each register entry (cleared / conditional / u
 
 **GitHub work.**
 
-- (issue pending: Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source) — Decision P1 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: A machine-readable reuse-conditions register covers every served source and allowlisted resource host) — Engineering P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Data-bearing results carry the producer, the licence as published and the source's last-update date) — Engineering P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#118](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/118) Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source — Decision P1 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#168](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/168) A machine-readable reuse-conditions register covers every served source and allowlisted resource host — Engineering P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#178](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/178) Data-bearing results carry the producer, the licence as published and the source's last-update date — Engineering P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -1058,10 +1057,10 @@ PROPOSAL: commission a legal review that answers the interpretive list above and
 
 **GitHub work.**
 
-- (issue pending: Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source) — Decision P1 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: README licence section names the licences actually observed per source instead of 'Licence Ouverte') — Documentation P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Written reuse terms requested from publishers whose terms are missing, placeholder or ambiguous) — Investigation P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Documentation carries a reviewed table of governing instruments and a not-legal-advice notice) — Documentation P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#118](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/118) Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source — Decision P1 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#182](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/182) README licence section names the licences actually observed per source instead of 'Licence Ouverte' — Documentation P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#169](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/169) Written reuse terms requested from publishers whose terms are missing, placeholder or ambiguous — Investigation P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#183](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/183) Documentation carries a reviewed table of governing instruments and a not-legal-advice notice — Documentation P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -1113,9 +1112,9 @@ PROPOSAL: extend provenance with a list of source-terms references (register ids
 
 **GitHub work.**
 
-- (issue pending: A machine-readable reuse-conditions register covers every served source and allowlisted resource host) — Engineering P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Data-bearing results carry the producer, the licence as published and the source's last-update date) — Engineering P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Joined, cached and reshaped results list every contributing source-terms reference and a derived flag) — Engineering P2 — milestone Truthful, complete and faithful results (milestone pending)
+- [#168](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/168) A machine-readable reuse-conditions register covers every served source and allowlisted resource host — Engineering P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#178](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/178) Data-bearing results carry the producer, the licence as published and the source's last-update date — Engineering P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#179](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/179) Joined, cached and reshaped results list every contributing source-terms reference and a derived flag — Engineering P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -1171,8 +1170,8 @@ PROPOSAL (not decided): the register (Q057) holds the publisher's notice text pe
 
 **GitHub work.**
 
-- (issue pending: Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source) — Decision P1 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: Data-bearing results carry the producer, the licence as published and the source's last-update date) — Engineering P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#118](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/118) Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source — Decision P1 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#178](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/178) Data-bearing results carry the producer, the licence as published and the source's last-update date — Engineering P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -1180,31 +1179,31 @@ PROPOSAL (not decided): the register (Q057) holds the publisher's notice text pe
 
 | Issue | Type | Priority | Milestone | Questions in this category |
 |---|---|---|---|---|
-| (issue pending: Decide the quality signals every result envelope commits to and what is explicitly not measured) | Decision | P2 | Truthful, complete and faithful results (milestone pending) | [Q044](#q044), [Q046](#q046), [Q052](#q052) |
-| (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time) | Bug | P1 | Truthful, complete and faithful results (milestone pending) | [Q044](#q044), [Q049](#q049) |
-| (issue pending: Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows) | Bug | P1 | Truthful, complete and faithful results (milestone pending) | [Q045](#q045), [Q048](#q048) |
-| (issue pending: Rows dropped by validation are counted and explained in the tool result, not only in logs) | Engineering | P2 | Truthful, complete and faithful results (milestone pending) | [Q045](#q045), [Q048](#q048) |
-| (issue pending: CSV reading detects Arabic encodings and decimal-comma files and flags cells cut at the size limit) | Bug | P1 | Truthful, complete and faithful results (milestone pending) | [Q045](#q045), [Q048](#q048) |
-| (issue pending: TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader) | Engineering | P3 | Truthful, complete and faithful results (milestone pending) | [Q045](#q045), [Q048](#q048) |
-| (issue pending: XLS, XLSX and CSV readers apply the same column, row and text caps) | Engineering | P2 | Truthful, complete and faithful results (milestone pending) | [Q045](#q045), [Q048](#q048) |
-| (issue pending: Place and taxi tools stop silently dropping resources or ignoring location arguments) | Bug | P2 | Truthful, complete and faithful results (milestone pending) | [Q045](#q045) |
-| (issue pending: Tabular row tools resolve column names and formats correctly: control characters, count columns) | Bug | P2 | Truthful, complete and faithful results (milestone pending) | [Q045](#q045) |
-| (issue pending: Interior delegation tables keep their governorate column when the portal uses row-spanned cells) | Bug | P2 | Truthful, complete and faithful results (milestone pending) | [Q045](#q045) |
-| (issue pending: Division join refuses an extra row such as a totals line instead of adding a 25th governorate) | Investigation | P2 | Truthful, complete and faithful results (milestone pending) | [Q045](#q045) |
-| (issue pending: Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources) | Decision | P2 | Shared semantics and Tunisian reference data (milestone pending) | [Q047](#q047) |
-| (issue pending: Row-returning results state the covered period, declared update cadence and the source's own update indicator) | Engineering | P2 | Truthful, complete and faithful results (milestone pending) | [Q049](#q049), [Q056](#q056) |
-| (issue pending: Search hits identify their portal and retrieval time and carry caveat fields like other tool results) | Engineering | P2 | Truthful, complete and faithful results (milestone pending) | [Q049](#q049), [Q052](#q052) |
-| (issue pending: Catalogue declared period reports an unknown bound as absent, not as year 0) | Bug | P3 | Truthful, complete and faithful results (milestone pending) | [Q049](#q049), [Q056](#q056) |
-| (issue pending: Per-tool inventory of the transformations applied between source and result) | Documentation | P3 | Truthful, complete and faithful results (milestone pending) | [Q050](#q050) |
-| (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q051](#q051) |
-| (issue pending: Decide a date vocabulary that separates source period, source update time and retrieval time) | Decision | P1 | Truthful, complete and faithful results (milestone pending) | [Q053](#q053), [Q056](#q056) |
-| (issue pending: Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q054](#q054), [Q055](#q055) |
-| (issue pending: Climate tools state the true UTC bound, the stations left unread and the correct unparseable-value counts) | Bug | P3 | Truthful, complete and faithful results (milestone pending) | [Q056](#q056) |
-| (issue pending: Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source) | Decision | P1 | Architecture baseline and owner decisions (milestone pending) | [Q057](#q057), [Q058](#q058), [Q059](#q059), [Q247](#q247), [Q250](#q250) |
-| (issue pending: A machine-readable reuse-conditions register covers every served source and allowlisted resource host) | Engineering | P1 | Truthful, complete and faithful results (milestone pending) | [Q057](#q057), [Q058](#q058), [Q059](#q059), [Q249](#q249) |
-| (issue pending: Data-bearing results carry the producer, the licence as published and the source's last-update date) | Engineering | P1 | Truthful, complete and faithful results (milestone pending) | [Q057](#q057), [Q059](#q059), [Q249](#q249), [Q250](#q250) |
-| (issue pending: README licence section names the licences actually observed per source instead of 'Licence Ouverte') | Documentation | P2 | Truthful, complete and faithful results (milestone pending) | [Q057](#q057), [Q247](#q247) |
-| (issue pending: Written reuse terms requested from publishers whose terms are missing, placeholder or ambiguous) | Investigation | P1 | Truthful, complete and faithful results (milestone pending) | [Q057](#q057), [Q247](#q247) |
-| (issue pending: Decide the rule for combining sources and for any paid capability before one is built) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q058](#q058) |
-| (issue pending: Documentation carries a reviewed table of governing instruments and a not-legal-advice notice) | Documentation | P2 | Truthful, complete and faithful results (milestone pending) | [Q247](#q247) |
-| (issue pending: Joined, cached and reshaped results list every contributing source-terms reference and a derived flag) | Engineering | P2 | Truthful, complete and faithful results (milestone pending) | [Q249](#q249) |
+| [#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116) Decide the quality signals every result envelope commits to and what is explicitly not measured | Decision | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q044](#q044), [Q046](#q046), [Q052](#q052) |
+| [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159) Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time | Bug | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q044](#q044), [Q049](#q049) |
+| [#194](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/194) Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows | Bug | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q045](#q045), [Q048](#q048) |
+| [#158](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/158) Rows dropped by validation are counted and explained in the tool result, not only in logs | Engineering | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q045](#q045), [Q048](#q048) |
+| [#195](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/195) CSV reading detects Arabic encodings and decimal-comma files and flags cells cut at the size limit | Bug | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q045](#q045), [Q048](#q048) |
+| [#268](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/268) TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader | Engineering | P3 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q045](#q045), [Q048](#q048) |
+| [#270](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/270) XLS, XLSX and CSV readers apply the same column, row and text caps | Engineering | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q045](#q045), [Q048](#q048) |
+| [#284](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/284) Place and taxi tools stop silently dropping resources or ignoring location arguments | Bug | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q045](#q045) |
+| [#285](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/285) Tabular row tools resolve column names and formats correctly: control characters, count columns | Bug | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q045](#q045) |
+| [#292](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/292) Interior delegation tables keep their governorate column when the portal uses row-spanned cells | Bug | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q045](#q045) |
+| [#295](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/295) Division join refuses an extra row such as a totals line instead of adding a 25th governorate | Investigation | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q045](#q045) |
+| [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123) Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources | Decision | P2 | [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5) | [Q047](#q047) |
+| [#165](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/165) Row-returning results state the covered period, declared update cadence and the source's own update indicator | Engineering | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q049](#q049), [Q056](#q056) |
+| [#166](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/166) Search hits identify their portal and retrieval time and carry caveat fields like other tool results | Engineering | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q049](#q049), [Q052](#q052) |
+| [#282](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/282) Catalogue declared period reports an unknown bound as absent, not as year 0 | Bug | P3 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q049](#q049), [Q056](#q056) |
+| [#185](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/185) Per-tool inventory of the transformations applied between source and result | Documentation | P3 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q050](#q050) |
+| [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q051](#q051) |
+| [#117](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/117) Decide a date vocabulary that separates source period, source update time and retrieval time | Decision | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q053](#q053), [Q056](#q056) |
+| [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137) Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q054](#q054), [Q055](#q055) |
+| [#283](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/283) Climate tools state the true UTC bound, the stations left unread and the correct unparseable-value counts | Bug | P3 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q056](#q056) |
+| [#118](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/118) Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source | Decision | P1 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q057](#q057), [Q058](#q058), [Q059](#q059), [Q247](#q247), [Q250](#q250) |
+| [#168](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/168) A machine-readable reuse-conditions register covers every served source and allowlisted resource host | Engineering | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q057](#q057), [Q058](#q058), [Q059](#q059), [Q249](#q249) |
+| [#178](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/178) Data-bearing results carry the producer, the licence as published and the source's last-update date | Engineering | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q057](#q057), [Q059](#q059), [Q249](#q249), [Q250](#q250) |
+| [#182](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/182) README licence section names the licences actually observed per source instead of 'Licence Ouverte' | Documentation | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q057](#q057), [Q247](#q247) |
+| [#169](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/169) Written reuse terms requested from publishers whose terms are missing, placeholder or ambiguous | Investigation | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q057](#q057), [Q247](#q247) |
+| [#119](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/119) Decide the rule for combining sources and for any paid capability before one is built | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q058](#q058) |
+| [#183](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/183) Documentation carries a reviewed table of governing instruments and a not-legal-advice notice | Documentation | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q247](#q247) |
+| [#179](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/179) Joined, cached and reshaped results list every contributing source-terms reference and a derived flag | Engineering | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q249](#q249) |

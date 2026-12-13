@@ -1,6 +1,5 @@
 # Technical debt register: whole repository
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Assessment of 2026-12-11 at commit `ce34489`. Each item is scored for impact, risk and effort from 1 to 5; priority is (impact + risk) × (6 − effort), so high-impact, low-effort work comes first. Items were re-checked by a second, adversarial reviewer and refuted items are not listed. Index: [README](README.md).
@@ -29,129 +28,129 @@ Items kept: 123 (47 code, 26 architecture, 18 test, 5 dependency, 21 documentati
 
 | # | Item | Type | Impact | Risk | Effort | Priority | Issue |
 |---|---|---|---:|---:|---:|---:|---|
-| [TD-001](#td-001) | GitHub Actions starts no job: the project has no CI verdict since 5e9ca31 | infrastructure | 5 | 4 | 1 | 45 | (issue pending: GitHub Actions starts jobs again so every guard, scan and drift check yields a verdict) |
-| [TD-002](#td-002) | No data licence inventory, terms-of-use or commercial-use position | documentation | 4 | 4 | 2 | 32 | (issue pending: A machine-readable reuse-conditions register covers every served source and allowlisted resource host) |
-| [TD-003](#td-003) | No privacy or data-protection position | documentation | 3 | 4 | 2 | 28 | (issue pending: Data-handling statement says what the servers keep, log and cache, and which controls operators must provide) |
-| [TD-004](#td-004) | No end-to-end test that cached answers carry their true age | test | 3 | 4 | 2 | 28 | (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time) |
-| [TD-005](#td-005) | First release has never been executed: publish and image jobs untested, no tag, no GitHub Release | infrastructure | 5 | 4 | 3 | 27 | (issue pending: First release: the publish and image jobs have never executed (prerequisites: tag route, visibility for attestations, green CI and security scan)) |
-| [TD-006](#td-006) | TabularTable::needs_caveat ignores dropped_columns and is documented as the one flag callers must check | code | 2 | 3 | 1 | 25 | (issue pending: TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader) |
-| [TD-007](#td-007) | Release and tag documentation contradicts workflow behaviour and carries stale status text | documentation | 2 | 3 | 1 | 25 | (issue pending: Release runbook, shipped examples, survey script and licence comment state nothing false) |
-| [TD-008](#td-008) | Parsed-file cache key tabular-{resource_id} has no portal, URL or format component and the cache is shared across portals | code | 3 | 2 | 1 | 25 | (issue pending: Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version) |
-| [TD-009](#td-009) | No success-path sanitisation backstop: only per-tool opt-in, although dispatch already sees every result | architecture | 4 | 4 | 3 | 24 | (issue pending: Every successful tool result passes through one dispatch-level sanitisation backstop, not per-tool opt-in) |
-| [TD-010](#td-010) | Number and date parsing are re-implemented ad hoc in five crates with different semantics | code | 4 | 4 | 3 | 24 | (issue pending: Numbers and dates parse through one shared function across tabular, climate, INS and place code) |
-| [TD-011](#td-011) | Hand-maintained statistics repeated in tool descriptions, instructions, profile and README | documentation | 3 | 3 | 2 | 24 | (issue pending: Hand-typed statistics in tool text and caveats are bound to dated measurements or removed) |
-| [TD-012](#td-012) | Failure paths of the deep search/fetch door and get_resource_schema are untested; source-text tests stand in for behaviour | test | 3 | 3 | 2 | 24 | (issue pending: Failure paths of the search and fetch door and schema tool are tested by behaviour, not by reading source text) |
-| [TD-013](#td-013) | Format-to-tool routing duplicated in three places | code | 3 | 3 | 2 | 24 | (issue pending: Format-to-tool routing guidance comes from one place instead of three diverging copies) |
-| [TD-014](#td-014) | Plaintext access to openculture.gov.tn and dataportal.ins.tn is the default | infrastructure | 3 | 3 | 2 | 24 | (issue pending: Decide whether plaintext access to the two HTTP-only portals stays the default or is refused unless opted in) |
-| [TD-015](#td-015) | No end-to-end test with a real portal PDF or Arabic PDF in visual order; fixtures hold one XLSX, one CSV and one XLS | test | 3 | 3 | 2 | 24 | (issue pending: Recorded real-portal fixtures cover Arabic encodings and the workbook layouts Tunisian publishers use) |
-| [TD-016](#td-016) | Unit/scale semantics are unspecified: indicator UNIT strings carry scale words and a separate UNITS dimension exists | documentation | 3 | 3 | 2 | 24 | (issue pending: Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source) |
-| [TD-017](#td-017) | Eight Dependabot PRs open since 2026-12-07 with no CI; one is harmful | dependency | 3 | 3 | 2 | 24 | (issue pending: Dependabot pull requests pass the commit-reference check and never bump the MSRV toolchain pin) |
-| [TD-018](#td-018) | No enforced review or required checks: CODEOWNERS names a single owner and rulesets are unavailable | infrastructure | 3 | 3 | 2 | 24 | (issue pending: Decide how changes to security-sensitive files are reviewed: goldens, workflows, allowlist and trust anchors) |
-| [TD-019](#td-019) | No performance objectives or SLOs | documentation | 3 | 3 | 2 | 24 | (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) |
-| [TD-020](#td-020) | No benchmarks, load tests or latency budgets anywhere in the workspace | test | 3 | 3 | 2 | 24 | (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) |
-| [TD-021](#td-021) | tn-tabular has no fixtures for the layouts Tunisian workbooks actually use | test | 3 | 3 | 2 | 24 | (issue pending: Recorded real-portal fixtures cover Arabic encodings and the workbook layouts Tunisian publishers use) |
-| [TD-022](#td-022) | ServerHandler, dispatch, deep search/fetch args, to_failure, note_cleaning and envelope helpers are copied in all four server families (extends [TD-022](tech-debt-register.md#td-022)) | architecture | 3 | 3 | 2 | 24 | (issue pending: Server handler, dispatch, deep search and fetch arguments and error mapping are implemented once) |
-| [TD-023](#td-023) | Frozen contract covers tool names and schemas for four servers only: single-portal binaries by name, no payload or caveat text, no envelope version | test | 3 | 3 | 2 | 24 | (issue pending: Golden contract record pins tool objects, schemas and server instructions of all eight binaries) |
-| [TD-024](#td-024) | Parser crates are on stale pre-1.0 lines, one parser appears in two majors, and security_floors.rs has no floor for any of them | dependency | 3 | 3 | 2 | 24 | (issue pending: Parser crates lopdf, quick-xml, scraper and weezl are current and covered by the advisory scan) |
-| [TD-025](#td-025) | Climate date ranges cannot reach beyond the newest 2,000 rows | architecture | 4 | 3 | 3 | 21 | (issue pending: Climate date windows older than the latest 2,000 rows return rows or state the oldest date read) |
-| [TD-026](#td-026) | No ADR set; decisions scattered in prose and changelog | documentation | 4 | 3 | 3 | 21 | (issue pending: Accepted decisions are recorded in one decision-record directory with status, date and owner) |
-| [TD-027](#td-027) | Governorate matching exists in three non-agreeing implementations plus hardcoded lists | architecture | 3 | 4 | 3 | 21 | (issue pending: Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places) |
-| [TD-028](#td-028) | server.rs mixes tool handlers, deep-search/fetch adapter, report types and 1,000 lines of tests in one 2,797-line file | code | 3 | 2 | 2 | 20 | (issue pending: CKAN server and CKAN client modules split along their concerns without behaviour change) |
-| [TD-029](#td-029) | Survey numbers and dates are baked into per-call caveats and tool descriptions | code | 2 | 3 | 2 | 20 | (issue pending: Hand-typed statistics in tool text and caveats are bound to dated measurements or removed) |
-| [TD-030](#td-030) | SearchQuery strings (fq, q, sort, facet.field) are unvalidated; safety depends on every caller | code | 2 | 3 | 2 | 20 | (issue pending: DataStore sort and field arguments are checked against a grammar and known columns before reaching CKAN) |
-| [TD-031](#td-031) | Column typing and header heuristics misread common French/Tunisian table shapes | code | 3 | 2 | 2 | 20 | (issue pending: Numbers and dates in spreadsheets are never silently misread: digit grouping, date serials, integer floats) |
-| [TD-032](#td-032) | Provenance URL redaction is a caller convention, not enforced | code | 2 | 3 | 2 | 20 | (issue pending: Provenance and hit URLs and authentication modes are enforced by types, not caller convention) |
-| [TD-033](#td-033) | Duplicated test harness helpers | code | 3 | 2 | 2 | 20 | (issue pending: Shared test helpers replace copies and oversized multi-purpose test files are split by property) |
-| [TD-034](#td-034) | security_floors.rs duplicates cargo-audit/cargo-deny with hand-maintained version floors | dependency | 2 | 3 | 2 | 20 | (issue pending: Parser crates lopdf, quick-xml, scraper and weezl are current and covered by the advisory scan) |
-| [TD-035](#td-035) | Duplicate, pointer-stub and overlapping reference documents | documentation | 3 | 2 | 2 | 20 | (issue pending: Pointer stubs, duplicate limitation logs and overstated index claims removed from reference docs) |
-| [TD-036](#td-036) | Client compatibility 'Tested' without recorded evidence | documentation | 2 | 3 | 2 | 20 | (issue pending: Client support claims in COMPATIBILITY.md are backed by a dated client-verification log and a guard) |
-| [TD-037](#td-037) | Dead field, misnamed field and misplaced doc comment in the domain modules | code | 2 | 2 | 1 | 20 | (issue pending: Dead public API, misplaced rustdoc and stale doc comments removed or corrected) |
-| [TD-038](#td-038) | Tunisia bounding box is loose and inconsistent with the live test | code | 2 | 2 | 1 | 20 | (issue pending: Coordinate column heuristics and the Tunisia bounding box are checked against real data and sourced) |
-| [TD-039](#td-039) | Client does not clamp rows, start, limit or offset | code | 2 | 2 | 1 | 20 | (issue pending: Every free-text and list tool argument has an enforced size limit, and clients clamp page arguments) |
-| [TD-040](#td-040) | Crate-level and error documentation still describe the crate as 'XLSX/XLS/CSV only, not PDF' | documentation | 2 | 2 | 1 | 20 | (issue pending: TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader) |
-| [TD-041](#td-041) | Slug contract is enforced by callers, not by the client or the listing parser | code | 2 | 2 | 1 | 20 | (issue pending: Identifiers are validated inside each client, so malformed ids fail before any portal request) |
-| [TD-042](#td-042) | Soft-404 fixture and live behaviour have drifted apart; the 302-to-home behaviour has no fixture | test | 2 | 2 | 1 | 20 | (issue pending: Live and rate-limit evidence is refreshed on a schedule and soft-404 fixtures match current portal behaviour) |
-| [TD-043](#td-043) | Dead public API and duplicated guards | code | 2 | 2 | 1 | 20 | (issue pending: Dead public API, misplaced rustdoc and stale doc comments removed or corrected) |
-| [TD-044](#td-044) | Measured constants are hard-coded and aging | documentation | 3 | 3 | 3 | 18 | (issue pending: Hand-typed statistics in tool text and caveats are bound to dated measurements or removed) |
-| [TD-045](#td-045) | Repeated sanitise-then-check, fold-contains and caveat-assembly patterns across four modules | code | 3 | 3 | 3 | 18 | (issue pending: Domain modules share one sanitise, fold-match and caveat-assembly path) |
-| [TD-046](#td-046) | Concurrency is unbounded join_all with discarded errors in three tools | code | 3 | 3 | 3 | 18 | (issue pending: Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped) |
-| [TD-047](#td-047) | tn-ckan-client has no HTTP-level test harness of its own | test | 3 | 3 | 3 | 18 | (issue pending: CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes) |
-| [TD-048](#td-048) | Live and rate-limit evidence is manual, with two committed runs from different networks | test | 3 | 3 | 3 | 18 | (issue pending: Live and rate-limit evidence is refreshed on a schedule and soft-404 fixtures match current portal behaviour) |
-| [TD-049](#td-049) | Two parallel code paths for sheet reading (XLS dense via worksheet_range, XLSX sparse stream) with different cap semantics | code | 3 | 3 | 3 | 18 | (issue pending: XLS, XLSX and CSV readers apply the same column, row and text caps) |
-| [TD-050](#td-050) | PDF path caches nothing and re-downloads and re-parses on every call, reading all pages for any window | architecture | 3 | 3 | 3 | 18 | (issue pending: Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window) |
-| [TD-051](#td-051) | get_ins_observations is a 370-line function mixing validation, I/O, analysis and caveat assembly | architecture | 3 | 3 | 3 | 18 | (issue pending: INS observations handler separates validation, upstream calls, analysis and caveat assembly) |
-| [TD-052](#td-052) | portable.rs rewrites JSON Schema by string keys tied to schemars output shape | code | 3 | 3 | 3 | 18 | (issue pending: Dispatch policy and portable-schema rewriting are typed and split into focused modules) |
-| [TD-053](#td-053) | Dispatch policy is inferred from schema shape and an rmcp message string | architecture | 3 | 3 | 3 | 18 | (issue pending: Dispatch policy and portable-schema rewriting are typed and split into focused modules) |
-| [TD-054](#td-054) | Test timing and platform sensitivity | test | 3 | 3 | 3 | 18 | (issue pending: Tests use a paused clock and no host-specific shims so results do not depend on timing or platform) |
-| [TD-055](#td-055) | No data dictionary and no quota/billing/tenant documentation | documentation | 3 | 3 | 3 | 18 | (issue pending: Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source) |
-| [TD-056](#td-056) | README is 1,344 lines and the 2,600-line Unreleased changelog is unreadable | documentation | 3 | 3 | 3 | 18 | (issue pending: README and the Unreleased changelog section are split into readable, release-labelled documents) |
-| [TD-057](#td-057) | Hand-written counts and cache/rate numbers lack guards | test | 3 | 3 | 3 | 18 | (issue pending: Documentation guard tests derive counts from code, cover rate and cache figures, and expire revisit triggers) |
-| [TD-058](#td-058) | Bearer tokens are shared and anonymous: no per-client identity, revocation or attribution anywhere on the edge | architecture | 3 | 3 | 3 | 18 | (issue pending: Decide the remote-mode authorization model and when credential revocation and external token validation apply) |
-| [TD-059](#td-059) | No per-portal concurrency cap or queue-depth bound; one slow portal can occupy shared capacity | architecture | 3 | 3 | 3 | 18 | (issue pending: Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot) |
-| [TD-060](#td-060) | Source-text ledgers (sanitisation, provenance, cache freshness) should be replaced by behavioural checks | test | 4 | 4 | 4 | 16 | (issue pending: Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict) |
-| [TD-061](#td-061) | PortalProfile keeps host, base_url and TLS profile as separate sources of truth | architecture | 2 | 2 | 2 | 16 | (issue pending: Adding a portal, tool or source follows one documented path, with portal lists derived from one place) |
-| [TD-062](#td-062) | Column resolver heuristics are tuned to four surveys | code | 2 | 2 | 2 | 16 | (issue pending: Coordinate column heuristics and the Tunisia bounding box are checked against real data and sourced) |
-| [TD-063](#td-063) | Live suites that duplicate or belong to other units sit in this crate's tests/ | test | 2 | 2 | 2 | 16 | (issue pending: Live test suites fail loudly when a portal is unreachable, probe only allowlisted hosts, sit in their crate) |
-| [TD-064](#td-064) | POST requests are retried like idempotent GETs | code | 2 | 2 | 2 | 16 | (issue pending: HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested) |
-| [TD-065](#td-065) | Double decompression and several full copies per workbook | code | 2 | 2 | 2 | 16 | (issue pending: Large JSON bodies are parsed off the async workers and each workbook is decompressed and copied once) |
-| [TD-066](#td-066) | Delegation names are split on ASCII hyphens and never cross-checked against the stated count at runtime | code | 2 | 2 | 2 | 16 | (issue pending: Interior dataset and division tools keep hyphenated names, offer a row window and describe partial failure) |
-| [TD-067](#td-067) | Counts and dates are hard-coded in tool descriptions, instructions and caveats | documentation | 2 | 2 | 2 | 16 | (issue pending: Hand-typed statistics in tool text and caveats are bound to dated measurements or removed) |
-| [TD-068](#td-068) | instrument.rs mixes five concerns in 1180 lines | code | 2 | 2 | 2 | 16 | (issue pending: Dispatch policy and portable-schema rewriting are typed and split into focused modules) |
-| [TD-069](#td-069) | No property-based tests for fold, next_offset, Window | test | 2 | 2 | 2 | 16 | (issue pending: Property tests cover fold, next_offset and the result window) |
-| [TD-070](#td-070) | CATALOGUE_SPELLINGS is a dated snapshot with no refresh procedure | documentation | 2 | 2 | 2 | 16 | (issue pending: Catalogue spelling snapshot has a scripted, documented refresh procedure) |
-| [TD-071](#td-071) | Latency histogram is non-cumulative with String keys that serialise out of numeric order | code | 2 | 2 | 2 | 16 | (issue pending: Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles) |
-| [TD-072](#td-072) | Token handling limits: restart needed to rotate, length counted in bytes, token file has no comment support | code | 2 | 2 | 2 | 16 | (issue pending: Remote edge reloads its token file without restart, so a removed or rotated bearer token is refused at once) |
-| [TD-073](#td-073) | Handbook has unresolved [cite:N] markers and is generic | documentation | 2 | 2 | 2 | 16 | (issue pending: Pointer stubs, duplicate limitation logs and overstated index claims removed from reference docs) |
-| [TD-074](#td-074) | Disk cache and token file are trusted without permission, ownership or size checks | infrastructure | 2 | 2 | 2 | 16 | (issue pending: Disk cache directory and token file are checked for ownership, permissions and size before use) |
-| [TD-075](#td-075) | Cache disk persistence serialises on the async worker and sits on the refresh path | code | 2 | 2 | 2 | 16 | (issue pending: Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel) |
-| [TD-076](#td-076) | Portal-specific knowledge lives in the shared tn-http, tn-mcp-common and tn-ckan-client crates, including config for parked portals no code contacts | architecture | 2 | 2 | 2 | 16 | (issue pending: Per-portal hosts, rates and retries come from one registration; parked portals get a stated lifecycle) |
-| [TD-077](#td-077) | Configuration is read ad hoc in seven files with no single registry; only INS has a disk cache setting | architecture | 2 | 2 | 2 | 16 | (issue pending: All TN_* settings are read through one validated configuration registry and an invalid log filter is reported) |
-| [TD-078](#td-078) | Parked portals (industrie, registre, openbaladiati) persist as code, config, tests and docs without a lifecycle | architecture | 2 | 2 | 2 | 16 | (issue pending: Per-portal hosts, rates and retries come from one registration; parked portals get a stated lifecycle) |
-| [TD-079](#td-079) | Fixtures are schema-only and recorded through an intercepting proxy | test | 3 | 2 | 3 | 15 | (issue pending: CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes) |
-| [TD-080](#td-080) | Per-host tables keyed by exact string with inconsistent normalisation | code | 3 | 2 | 3 | 15 | (issue pending: HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested) |
-| [TD-081](#td-081) | pdf_guard.rs is the workspace's largest file (2,866 lines) holding six separable concerns | code | 3 | 2 | 3 | 15 | (issue pending: The PDF guard is split into separately testable modules without changing its limits) |
-| [TD-082](#td-082) | INS crate has no offline integration tests of its own; its tests/ directory is live-only and one recorder writes into the repo | test | 3 | 2 | 3 | 15 | (issue pending: CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes) |
-| [TD-083](#td-083) | No metrics export path for long-running remote mode beyond /readyz and a shutdown snapshot | architecture | 3 | 2 | 3 | 15 | (issue pending: Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles) |
-| [TD-084](#td-084) | Oversized test files | architecture | 3 | 2 | 3 | 15 | (issue pending: Shared test helpers replace copies and oversized multi-purpose test files are split by property) |
-| [TD-085](#td-085) | Documentation, CI and release policing is 7,900 of the 17,700 conformance-test lines, coupling cargo test to prose (quantifies [TD-085](tech-debt-register.md#td-085)) | test | 3 | 2 | 3 | 15 | (issue pending: Documentation, workflow and release policing is separated from the core conformance tests) |
-| [TD-086](#td-086) | Misplaced rustdoc and four copies of 'can fall back' prose across binaries | documentation | 2 | 1 | 1 | 15 | (issue pending: Dead public API, misplaced rustdoc and stale doc comments removed or corrected) |
-| [TD-087](#td-087) | Case-insensitive filesystems can collide cache keys that memory treats as distinct | code | 1 | 2 | 1 | 15 | (issue pending: Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered) |
-| [TD-088](#td-088) | Catalogue declared period silently becomes 0 when one bound is missing or unparsed | code | 1 | 2 | 1 | 15 | (issue pending: Catalogue declared period reports an unknown bound as absent, not as year 0) |
-| [TD-089](#td-089) | Invalid RUST_LOG silently falls back to info | code | 2 | 1 | 1 | 15 | (issue pending: All TN_* settings are read through one validated configuration registry and an invalid log filter is reported) |
-| [TD-090](#td-090) | Probe and error paths build work for unauthenticated callers | code | 1 | 2 | 1 | 15 | (issue pending: Remote edge throttles failed authentication and counts auth failures and rate-limit refusals per peer) |
-| [TD-091](#td-091) | Policy for the Public enum variant and unused Budget::limit_rows is carried in comments, not types | documentation | 1 | 2 | 1 | 15 | (issue pending: Provenance and hit URLs and authentication modes are enforced by types, not caller convention) |
-| [TD-092](#td-092) | Unused-dependency guard checks only [workspace.dependencies]; three per-crate dependencies are dead | dependency | 2 | 1 | 1 | 15 | (issue pending: Unused per-crate dependencies removed and file-parser crates compiled only into servers that read files) |
-| [TD-093](#td-093) | No load, performance, concurrency or multi-tenant tests | test | 4 | 3 | 4 | 14 | (issue pending: Offline concurrency, soak and multi-token tests exercise the servers under parallel callers) |
-| [TD-094](#td-094) | Hostile third-party bytes are parsed in the same process that serves every remote caller; an allocation failure or long parse takes all sessions down | architecture | 4 | 3 | 4 | 14 | (issue pending: Decide parser isolation for portal files: in-process guards only or a resource-limited child process) |
-| [TD-095](#td-095) | No source-adapter trait or source registry: each family is wired by hand and a new portal touches 15+ places | architecture | 4 | 3 | 4 | 14 | (issue pending: Adding a portal, tool or source follows one documented path, with portal lists derived from one place) |
-| [TD-096](#td-096) | Governorates have no stable code; names are joined by an ad-hoc key and published as free text | architecture | 3 | 3 | 4 | 12 | (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results) |
-| [TD-097](#td-097) | Observations are never cached, so every page and every empty-result diagnosis re-fetches from a slow, fragile portal | architecture | 3 | 3 | 4 | 12 | (issue pending: Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window) |
-| [TD-098](#td-098) | catalog.rs and rows.rs are oversized multi-purpose modules | code | 2 | 2 | 3 | 12 | (issue pending: CKAN server and CKAN client modules split along their concerns without behaviour change) |
-| [TD-099](#td-099) | Cache refresh continues after the request is cancelled | architecture | 2 | 2 | 3 | 12 | (issue pending: Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel) |
-| [TD-100](#td-100) | Search recall for Arabic spelling variants is not extended | code | 2 | 2 | 3 | 12 | (issue pending: Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms) |
-| [TD-101](#td-101) | Capabilities are detected once at connect and never refreshed on a live client | architecture | 2 | 2 | 3 | 12 | (issue pending: Long-running CKAN clients refresh detected portal capabilities instead of keeping the connect-time list) |
-| [TD-102](#td-102) | Disk entries have no schema version, integrity check or size limit | code | 2 | 2 | 3 | 12 | (issue pending: Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered) |
-| [TD-103](#td-103) | client.rs and tls.rs oversized with duplicated sanitisation/limiter logic | code | 2 | 2 | 3 | 12 | (issue pending: HTTP client and TLS modules are split by concern with one shared sanitisation and limiter path) |
-| [TD-104](#td-104) | get_interior_dataset has no row window and the 1 MiB refusal tells callers to use a `limit` it does not have | code | 2 | 2 | 3 | 12 | (issue pending: Interior dataset and division tools keep hyphenated names, offer a row window and describe partial failure) |
-| [TD-105](#td-105) | Division tool degrades on fetch failure but fails entirely on a shape change in one source | code | 2 | 2 | 3 | 12 | (issue pending: Interior dataset and division tools keep hyphenated names, offer a row window and describe partial failure) |
-| [TD-106](#td-106) | Evidence documents too long to reconcile (AUDIT 424 KB, RECON, REVERIFY) | documentation | 2 | 2 | 3 | 12 | (issue pending: Pointer stubs, duplicate limitation logs and overstated index claims removed from reference docs) |
-| [TD-107](#td-107) | File-parser crates (calamine, zip, pdf-extract, lopdf) still compile into servers that never parse a PDF or workbook | dependency | 2 | 2 | 3 | 12 | (issue pending: Unused per-crate dependencies removed and file-parser crates compiled only into servers that read files) |
-| [TD-108](#td-108) | Synchronous file I/O and a blocking std Mutex inside the async portal check callback | code | 1 | 2 | 2 | 12 | (issue pending: Drift baseline writes are race-free across processes and a reported drift is not silently absorbed) |
-| [TD-109](#td-109) | Selectors are compiled inside per-row loops and detail pages are re-parsed on every call | code | 2 | 1 | 2 | 12 | (issue pending: Selectors, parsed coordinates and folded names are prepared once, not on every call and page) |
-| [TD-110](#td-110) | Sanitiser truncation can split a grapheme and does not mark the cut | code | 1 | 2 | 2 | 12 | (issue pending: Sanitiser truncation respects grapheme boundaries, marks the cut and removes line and paragraph separators) |
-| [TD-111](#td-111) | Toolchain installs are redundant and uncached across workflows | infrastructure | 2 | 1 | 2 | 12 | (issue pending: CI installs the Rust toolchain and fuzz tooling once per run, with caches) |
-| [TD-112](#td-112) | CI tooling is thousands of lines of bash/awk that parse YAML and Markdown | code | 3 | 2 | 4 | 10 | (issue pending: Evaluate replacing the awk and bash CI parsers of YAML and Markdown with typed tooling) |
-| [TD-113](#td-113) | Pinned maps are re-parsed on every call and described by stale strings | code | 1 | 1 | 1 | 10 | (issue pending: Selectors, parsed coordinates and folded names are prepared once, not on every call and page) |
-| [TD-114](#td-114) | Duplicated and misplaced doc comments and a dead-by-measurement NOT_FOUND branch with a very long comment | documentation | 1 | 1 | 1 | 10 | (issue pending: Dead public API, misplaced rustdoc and stale doc comments removed or corrected) |
-| [TD-115](#td-115) | Retry jitter seeded from wall-clock nanoseconds | code | 1 | 1 | 1 | 10 | (issue pending: HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested) |
-| [TD-116](#td-116) | Misplaced and stale doc comments in the XML helper and server module | documentation | 1 | 1 | 1 | 10 | (issue pending: Dead public API, misplaced rustdoc and stale doc comments removed or corrected) |
-| [TD-117](#td-117) | Small dead and misplaced items | code | 1 | 1 | 1 | 10 | (issue pending: Dispatch policy and portable-schema rewriting are typed and split into focused modules) |
-| [TD-118](#td-118) | Insert/evict ordering between disk and memory can leave disk disagreeing with memory | code | 1 | 2 | 3 | 9 | (issue pending: Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered) |
-| [TD-119](#td-119) | pdf_guard is a hand-maintained model of two third-party libraries' memory behaviour | architecture | 4 | 4 | 5 | 8 | (issue pending: Version-pin test ties the PDF guard's memory model to the lopdf and pdf-extract versions it was measured on) |
-| [TD-120](#td-120) | Crate names and layering do not match responsibilities: protocol adapters inside 'client' and 'crawl' crates, MCP error mapping in low layers | architecture | 2 | 2 | 4 | 8 | (issue pending: Server handler, dispatch, deep search and fetch arguments and error mapping are implemented once) |
-| [TD-121](#td-121) | Abandoned parses hold parse slots forever; two hostile files starve all parsing | architecture | 3 | 4 | 5 | 7 | (issue pending: A parse that outlives its caller no longer silently holds a parse slot) |
-| [TD-122](#td-122) | Design-level observation (confirmed absent): no query engine, no cross-source join, no tenancy/identity/entitlement/metering | architecture | 2 | 3 | 5 | 5 | (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) |
-| [TD-123](#td-123) | Design-level observation (confirmed absent): no canonical cross-source data model and no entity resolution | architecture | 2 | 2 | 5 | 4 | (issue pending: Decide the canonical-model strategy and which entity types receive shared identity first) |
+| [TD-001](#td-001) | GitHub Actions starts no job: the project has no CI verdict since 5e9ca31 | infrastructure | 5 | 4 | 1 | 45 | [#301](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/301) |
+| [TD-002](#td-002) | No data licence inventory, terms-of-use or commercial-use position | documentation | 4 | 4 | 2 | 32 | [#168](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/168) |
+| [TD-003](#td-003) | No privacy or data-protection position | documentation | 3 | 4 | 2 | 28 | [#226](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/226) |
+| [TD-004](#td-004) | No end-to-end test that cached answers carry their true age | test | 3 | 4 | 2 | 28 | [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159) |
+| [TD-005](#td-005) | First release has never been executed: publish and image jobs untested, no tag, no GitHub Release | infrastructure | 5 | 4 | 3 | 27 | [#55](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/55) |
+| [TD-006](#td-006) | TabularTable::needs_caveat ignores dropped_columns and is documented as the one flag callers must check | code | 2 | 3 | 1 | 25 | [#268](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/268) |
+| [TD-007](#td-007) | Release and tag documentation contradicts workflow behaviour and carries stale status text | documentation | 2 | 3 | 1 | 25 | [#250](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/250) |
+| [TD-008](#td-008) | Parsed-file cache key tabular-{resource_id} has no portal, URL or format component and the cache is shared across portals | code | 3 | 2 | 1 | 25 | [#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153) |
+| [TD-009](#td-009) | No success-path sanitisation backstop: only per-tool opt-in, although dispatch already sees every result | architecture | 4 | 4 | 3 | 24 | [#335](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/335) |
+| [TD-010](#td-010) | Number and date parsing are re-implemented ad hoc in five crates with different semantics | code | 4 | 4 | 3 | 24 | [#314](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/314) |
+| [TD-011](#td-011) | Hand-maintained statistics repeated in tool descriptions, instructions, profile and README | documentation | 3 | 3 | 2 | 24 | [#264](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/264) |
+| [TD-012](#td-012) | Failure paths of the deep search/fetch door and get_resource_schema are untested; source-text tests stand in for behaviour | test | 3 | 3 | 2 | 24 | [#265](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/265) |
+| [TD-013](#td-013) | Format-to-tool routing duplicated in three places | code | 3 | 3 | 2 | 24 | [#266](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/266) |
+| [TD-014](#td-014) | Plaintext access to openculture.gov.tn and dataportal.ins.tn is the default | infrastructure | 3 | 3 | 2 | 24 | [#267](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/267) |
+| [TD-015](#td-015) | No end-to-end test with a real portal PDF or Arabic PDF in visual order; fixtures hold one XLSX, one CSV and one XLS | test | 3 | 3 | 2 | 24 | [#269](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/269) |
+| [TD-016](#td-016) | Unit/scale semantics are unspecified: indicator UNIT strings carry scale words and a separate UNITS dimension exists | documentation | 3 | 3 | 2 | 24 | [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234) |
+| [TD-017](#td-017) | Eight Dependabot PRs open since 2026-12-07 with no CI; one is harmful | dependency | 3 | 3 | 2 | 24 | [#238](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/238) |
+| [TD-018](#td-018) | No enforced review or required checks: CODEOWNERS names a single owner and rulesets are unavailable | infrastructure | 3 | 3 | 2 | 24 | [#133](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/133) |
+| [TD-019](#td-019) | No performance objectives or SLOs | documentation | 3 | 3 | 2 | 24 | [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) |
+| [TD-020](#td-020) | No benchmarks, load tests or latency budgets anywhere in the workspace | test | 3 | 3 | 2 | 24 | [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) |
+| [TD-021](#td-021) | tn-tabular has no fixtures for the layouts Tunisian workbooks actually use | test | 3 | 3 | 2 | 24 | [#269](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/269) |
+| [TD-022](#td-022) | ServerHandler, dispatch, deep search/fetch args, to_failure, note_cleaning and envelope helpers are copied in all four server families (extends [TD-022](tech-debt-register.md#td-022)) | architecture | 3 | 3 | 2 | 24 | [#330](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/330) |
+| [TD-023](#td-023) | Frozen contract covers tool names and schemas for four servers only: single-portal binaries by name, no payload or caveat text, no envelope version | test | 3 | 3 | 2 | 24 | [#201](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/201) |
+| [TD-024](#td-024) | Parser crates are on stale pre-1.0 lines, one parser appears in two majors, and security_floors.rs has no floor for any of them | dependency | 3 | 3 | 2 | 24 | [#304](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/304) |
+| [TD-025](#td-025) | Climate date ranges cannot reach beyond the newest 2,000 rows | architecture | 4 | 3 | 3 | 21 | [#188](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/188) |
+| [TD-026](#td-026) | No ADR set; decisions scattered in prose and changelog | documentation | 4 | 3 | 3 | 21 | [#315](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/315) |
+| [TD-027](#td-027) | Governorate matching exists in three non-agreeing implementations plus hardcoded lists | architecture | 3 | 4 | 3 | 21 | [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228) |
+| [TD-028](#td-028) | server.rs mixes tool handlers, deep-search/fetch adapter, report types and 1,000 lines of tests in one 2,797-line file | code | 3 | 2 | 2 | 20 | [#272](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/272) |
+| [TD-029](#td-029) | Survey numbers and dates are baked into per-call caveats and tool descriptions | code | 2 | 3 | 2 | 20 | [#264](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/264) |
+| [TD-030](#td-030) | SearchQuery strings (fq, q, sort, facet.field) are unvalidated; safety depends on every caller | code | 2 | 3 | 2 | 20 | [#214](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/214) |
+| [TD-031](#td-031) | Column typing and header heuristics misread common French/Tunisian table shapes | code | 3 | 2 | 2 | 20 | [#196](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/196) |
+| [TD-032](#td-032) | Provenance URL redaction is a caller convention, not enforced | code | 2 | 3 | 2 | 20 | [#318](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/318) |
+| [TD-033](#td-033) | Duplicated test harness helpers | code | 3 | 2 | 2 | 20 | [#326](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/326) |
+| [TD-034](#td-034) | security_floors.rs duplicates cargo-audit/cargo-deny with hand-maintained version floors | dependency | 2 | 3 | 2 | 20 | [#304](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/304) |
+| [TD-035](#td-035) | Duplicate, pointer-stub and overlapping reference documents | documentation | 3 | 2 | 2 | 20 | [#316](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/316) |
+| [TD-036](#td-036) | Client compatibility 'Tested' without recorded evidence | documentation | 2 | 3 | 2 | 20 | [#175](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/175) |
+| [TD-037](#td-037) | Dead field, misnamed field and misplaced doc comment in the domain modules | code | 2 | 2 | 1 | 20 | [#273](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/273) |
+| [TD-038](#td-038) | Tunisia bounding box is loose and inconsistent with the live test | code | 2 | 2 | 1 | 20 | [#275](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/275) |
+| [TD-039](#td-039) | Client does not clamp rows, start, limit or offset | code | 2 | 2 | 1 | 20 | [#213](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/213) |
+| [TD-040](#td-040) | Crate-level and error documentation still describe the crate as 'XLSX/XLS/CSV only, not PDF' | documentation | 2 | 2 | 1 | 20 | [#268](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/268) |
+| [TD-041](#td-041) | Slug contract is enforced by callers, not by the client or the listing parser | code | 2 | 2 | 1 | 20 | [#341](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/341) |
+| [TD-042](#td-042) | Soft-404 fixture and live behaviour have drifted apart; the 302-to-home behaviour has no fixture | test | 2 | 2 | 1 | 20 | [#277](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/277) |
+| [TD-043](#td-043) | Dead public API and duplicated guards | code | 2 | 2 | 1 | 20 | [#273](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/273) |
+| [TD-044](#td-044) | Measured constants are hard-coded and aging | documentation | 3 | 3 | 3 | 18 | [#264](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/264) |
+| [TD-045](#td-045) | Repeated sanitise-then-check, fold-contains and caveat-assembly patterns across four modules | code | 3 | 3 | 3 | 18 | [#274](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/274) |
+| [TD-046](#td-046) | Concurrency is unbounded join_all with discarded errors in three tools | code | 3 | 3 | 3 | 18 | [#160](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/160) |
+| [TD-047](#td-047) | tn-ckan-client has no HTTP-level test harness of its own | test | 3 | 3 | 3 | 18 | [#276](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/276) |
+| [TD-048](#td-048) | Live and rate-limit evidence is manual, with two committed runs from different networks | test | 3 | 3 | 3 | 18 | [#277](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/277) |
+| [TD-049](#td-049) | Two parallel code paths for sheet reading (XLS dense via worksheet_range, XLSX sparse stream) with different cap semantics | code | 3 | 3 | 3 | 18 | [#270](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/270) |
+| [TD-050](#td-050) | PDF path caches nothing and re-downloads and re-parses on every call, reading all pages for any window | architecture | 3 | 3 | 3 | 18 | [#157](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/157) |
+| [TD-051](#td-051) | get_ins_observations is a 370-line function mixing validation, I/O, analysis and caveat assembly | architecture | 3 | 3 | 3 | 18 | [#339](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/339) |
+| [TD-052](#td-052) | portable.rs rewrites JSON Schema by string keys tied to schemars output shape | code | 3 | 3 | 3 | 18 | [#333](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/333) |
+| [TD-053](#td-053) | Dispatch policy is inferred from schema shape and an rmcp message string | architecture | 3 | 3 | 3 | 18 | [#333](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/333) |
+| [TD-054](#td-054) | Test timing and platform sensitivity | test | 3 | 3 | 3 | 18 | [#327](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/327) |
+| [TD-055](#td-055) | No data dictionary and no quota/billing/tenant documentation | documentation | 3 | 3 | 3 | 18 | [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234) |
+| [TD-056](#td-056) | README is 1,344 lines and the 2,600-line Unreleased changelog is unreadable | documentation | 3 | 3 | 3 | 18 | [#317](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/317) |
+| [TD-057](#td-057) | Hand-written counts and cache/rate numbers lack guards | test | 3 | 3 | 3 | 18 | [#312](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/312) |
+| [TD-058](#td-058) | Bearer tokens are shared and anonymous: no per-client identity, revocation or attribution anywhere on the edge | architecture | 3 | 3 | 3 | 18 | [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128) |
+| [TD-059](#td-059) | No per-portal concurrency cap or queue-depth bound; one slow portal can occupy shared capacity | architecture | 3 | 3 | 3 | 18 | [#161](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/161) |
+| [TD-060](#td-060) | Source-text ledgers (sanitisation, provenance, cache freshness) should be replaced by behavioural checks | test | 4 | 4 | 4 | 16 | [#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211) |
+| [TD-061](#td-061) | PortalProfile keeps host, base_url and TLS profile as separate sources of truth | architecture | 2 | 2 | 2 | 16 | [#193](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/193) |
+| [TD-062](#td-062) | Column resolver heuristics are tuned to four surveys | code | 2 | 2 | 2 | 16 | [#275](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/275) |
+| [TD-063](#td-063) | Live suites that duplicate or belong to other units sit in this crate's tests/ | test | 2 | 2 | 2 | 16 | [#288](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/288) |
+| [TD-064](#td-064) | POST requests are retried like idempotent GETs | code | 2 | 2 | 2 | 16 | [#278](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/278) |
+| [TD-065](#td-065) | Double decompression and several full copies per workbook | code | 2 | 2 | 2 | 16 | [#336](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/336) |
+| [TD-066](#td-066) | Delegation names are split on ASCII hyphens and never cross-checked against the stated count at runtime | code | 2 | 2 | 2 | 16 | [#279](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/279) |
+| [TD-067](#td-067) | Counts and dates are hard-coded in tool descriptions, instructions and caveats | documentation | 2 | 2 | 2 | 16 | [#264](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/264) |
+| [TD-068](#td-068) | instrument.rs mixes five concerns in 1180 lines | code | 2 | 2 | 2 | 16 | [#333](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/333) |
+| [TD-069](#td-069) | No property-based tests for fold, next_offset, Window | test | 2 | 2 | 2 | 16 | [#329](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/329) |
+| [TD-070](#td-070) | CATALOGUE_SPELLINGS is a dated snapshot with no refresh procedure | documentation | 2 | 2 | 2 | 16 | [#322](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/322) |
+| [TD-071](#td-071) | Latency histogram is non-cumulative with String keys that serialise out of numeric order | code | 2 | 2 | 2 | 16 | [#170](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/170) |
+| [TD-072](#td-072) | Token handling limits: restart needed to rotate, length counted in bytes, token file has no comment support | code | 2 | 2 | 2 | 16 | [#219](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/219) |
+| [TD-073](#td-073) | Handbook has unresolved [cite:N] markers and is generic | documentation | 2 | 2 | 2 | 16 | [#316](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/316) |
+| [TD-074](#td-074) | Disk cache and token file are trusted without permission, ownership or size checks | infrastructure | 2 | 2 | 2 | 16 | [#320](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/320) |
+| [TD-075](#td-075) | Cache disk persistence serialises on the async worker and sits on the refresh path | code | 2 | 2 | 2 | 16 | [#151](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/151) |
+| [TD-076](#td-076) | Portal-specific knowledge lives in the shared tn-http, tn-mcp-common and tn-ckan-client crates, including config for parked portals no code contacts | architecture | 2 | 2 | 2 | 16 | [#331](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/331) |
+| [TD-077](#td-077) | Configuration is read ad hoc in seven files with no single registry; only INS has a disk cache setting | architecture | 2 | 2 | 2 | 16 | [#332](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/332) |
+| [TD-078](#td-078) | Parked portals (industrie, registre, openbaladiati) persist as code, config, tests and docs without a lifecycle | architecture | 2 | 2 | 2 | 16 | [#331](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/331) |
+| [TD-079](#td-079) | Fixtures are schema-only and recorded through an intercepting proxy | test | 3 | 2 | 3 | 15 | [#276](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/276) |
+| [TD-080](#td-080) | Per-host tables keyed by exact string with inconsistent normalisation | code | 3 | 2 | 3 | 15 | [#278](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/278) |
+| [TD-081](#td-081) | pdf_guard.rs is the workspace's largest file (2,866 lines) holding six separable concerns | code | 3 | 2 | 3 | 15 | [#338](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/338) |
+| [TD-082](#td-082) | INS crate has no offline integration tests of its own; its tests/ directory is live-only and one recorder writes into the repo | test | 3 | 2 | 3 | 15 | [#276](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/276) |
+| [TD-083](#td-083) | No metrics export path for long-running remote mode beyond /readyz and a shutdown snapshot | architecture | 3 | 2 | 3 | 15 | [#170](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/170) |
+| [TD-084](#td-084) | Oversized test files | architecture | 3 | 2 | 3 | 15 | [#326](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/326) |
+| [TD-085](#td-085) | Documentation, CI and release policing is 7,900 of the 17,700 conformance-test lines, coupling cargo test to prose (quantifies [TD-085](tech-debt-register.md#td-085)) | test | 3 | 2 | 3 | 15 | [#328](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/328) |
+| [TD-086](#td-086) | Misplaced rustdoc and four copies of 'can fall back' prose across binaries | documentation | 2 | 1 | 1 | 15 | [#273](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/273) |
+| [TD-087](#td-087) | Case-insensitive filesystems can collide cache keys that memory treats as distinct | code | 1 | 2 | 1 | 15 | [#280](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/280) |
+| [TD-088](#td-088) | Catalogue declared period silently becomes 0 when one bound is missing or unparsed | code | 1 | 2 | 1 | 15 | [#282](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/282) |
+| [TD-089](#td-089) | Invalid RUST_LOG silently falls back to info | code | 2 | 1 | 1 | 15 | [#332](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/332) |
+| [TD-090](#td-090) | Probe and error paths build work for unauthenticated callers | code | 1 | 2 | 1 | 15 | [#220](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/220) |
+| [TD-091](#td-091) | Policy for the Public enum variant and unused Budget::limit_rows is carried in comments, not types | documentation | 1 | 2 | 1 | 15 | [#318](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/318) |
+| [TD-092](#td-092) | Unused-dependency guard checks only [workspace.dependencies]; three per-crate dependencies are dead | dependency | 2 | 1 | 1 | 15 | [#305](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/305) |
+| [TD-093](#td-093) | No load, performance, concurrency or multi-tenant tests | test | 4 | 3 | 4 | 14 | [#323](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/323) |
+| [TD-094](#td-094) | Hostile third-party bytes are parsed in the same process that serves every remote caller; an allocation failure or long parse takes all sessions down | architecture | 4 | 3 | 4 | 14 | [#131](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/131) |
+| [TD-095](#td-095) | No source-adapter trait or source registry: each family is wired by hand and a new portal touches 15+ places | architecture | 4 | 3 | 4 | 14 | [#193](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/193) |
+| [TD-096](#td-096) | Governorates have no stable code; names are joined by an ad-hoc key and published as free text | architecture | 3 | 3 | 4 | 12 | [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224) |
+| [TD-097](#td-097) | Observations are never cached, so every page and every empty-result diagnosis re-fetches from a slow, fragile portal | architecture | 3 | 3 | 4 | 12 | [#157](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/157) |
+| [TD-098](#td-098) | catalog.rs and rows.rs are oversized multi-purpose modules | code | 2 | 2 | 3 | 12 | [#272](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/272) |
+| [TD-099](#td-099) | Cache refresh continues after the request is cancelled | architecture | 2 | 2 | 3 | 12 | [#151](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/151) |
+| [TD-100](#td-100) | Search recall for Arabic spelling variants is not extended | code | 2 | 2 | 3 | 12 | [#229](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/229) |
+| [TD-101](#td-101) | Capabilities are detected once at connect and never refreshed on a live client | architecture | 2 | 2 | 3 | 12 | [#281](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/281) |
+| [TD-102](#td-102) | Disk entries have no schema version, integrity check or size limit | code | 2 | 2 | 3 | 12 | [#280](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/280) |
+| [TD-103](#td-103) | client.rs and tls.rs oversized with duplicated sanitisation/limiter logic | code | 2 | 2 | 3 | 12 | [#337](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/337) |
+| [TD-104](#td-104) | get_interior_dataset has no row window and the 1 MiB refusal tells callers to use a `limit` it does not have | code | 2 | 2 | 3 | 12 | [#279](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/279) |
+| [TD-105](#td-105) | Division tool degrades on fetch failure but fails entirely on a shape change in one source | code | 2 | 2 | 3 | 12 | [#279](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/279) |
+| [TD-106](#td-106) | Evidence documents too long to reconcile (AUDIT 424 KB, RECON, REVERIFY) | documentation | 2 | 2 | 3 | 12 | [#316](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/316) |
+| [TD-107](#td-107) | File-parser crates (calamine, zip, pdf-extract, lopdf) still compile into servers that never parse a PDF or workbook | dependency | 2 | 2 | 3 | 12 | [#305](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/305) |
+| [TD-108](#td-108) | Synchronous file I/O and a blocking std Mutex inside the async portal check callback | code | 1 | 2 | 2 | 12 | [#240](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/240) |
+| [TD-109](#td-109) | Selectors are compiled inside per-row loops and detail pages are re-parsed on every call | code | 2 | 1 | 2 | 12 | [#199](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/199) |
+| [TD-110](#td-110) | Sanitiser truncation can split a grapheme and does not mark the cut | code | 1 | 2 | 2 | 12 | [#319](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/319) |
+| [TD-111](#td-111) | Toolchain installs are redundant and uncached across workflows | infrastructure | 2 | 1 | 2 | 12 | [#302](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/302) |
+| [TD-112](#td-112) | CI tooling is thousands of lines of bash/awk that parse YAML and Markdown | code | 3 | 2 | 4 | 10 | [#303](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/303) |
+| [TD-113](#td-113) | Pinned maps are re-parsed on every call and described by stale strings | code | 1 | 1 | 1 | 10 | [#199](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/199) |
+| [TD-114](#td-114) | Duplicated and misplaced doc comments and a dead-by-measurement NOT_FOUND branch with a very long comment | documentation | 1 | 1 | 1 | 10 | [#273](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/273) |
+| [TD-115](#td-115) | Retry jitter seeded from wall-clock nanoseconds | code | 1 | 1 | 1 | 10 | [#278](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/278) |
+| [TD-116](#td-116) | Misplaced and stale doc comments in the XML helper and server module | documentation | 1 | 1 | 1 | 10 | [#273](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/273) |
+| [TD-117](#td-117) | Small dead and misplaced items | code | 1 | 1 | 1 | 10 | [#333](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/333) |
+| [TD-118](#td-118) | Insert/evict ordering between disk and memory can leave disk disagreeing with memory | code | 1 | 2 | 3 | 9 | [#280](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/280) |
+| [TD-119](#td-119) | pdf_guard is a hand-maintained model of two third-party libraries' memory behaviour | architecture | 4 | 4 | 5 | 8 | [#271](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/271) |
+| [TD-120](#td-120) | Crate names and layering do not match responsibilities: protocol adapters inside 'client' and 'crawl' crates, MCP error mapping in low layers | architecture | 2 | 2 | 4 | 8 | [#330](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/330) |
+| [TD-121](#td-121) | Abandoned parses hold parse slots forever; two hostile files starve all parsing | architecture | 3 | 4 | 5 | 7 | [#321](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/321) |
+| [TD-122](#td-122) | Design-level observation (confirmed absent): no query engine, no cross-source join, no tenancy/identity/entitlement/metering | architecture | 2 | 3 | 5 | 5 | [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) |
+| [TD-123](#td-123) | Design-level observation (confirmed absent): no canonical cross-source data model and no entity resolution | architecture | 2 | 2 | 5 | 4 | [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122) |
 
 ## Phased remediation plan
 
@@ -216,7 +215,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | #93, #68 item 2, CI-17 |
-| GitHub issue | (issue pending: GitHub Actions starts jobs again so every guard, scan and drift check yields a verdict) |
+| GitHub issue | [#301](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/301) |
 
 **What it is.** Every run is refused with a payments/spending-limit annotation (issue #93). Every guard, the scheduled security scan, drift checks and Dependabot validation depend on runners, so only ci-local.sh gives a verdict and macOS/Windows legs are unverified.
 
@@ -239,7 +238,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: A machine-readable reuse-conditions register covers every served source and allowlisted resource host) |
+| GitHub issue | [#168](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/168) |
 
 **What it is.** Docs give the code licence (Apache-2.0) but only a vague data statement; no per-portal licence, attribution duty, or commercial reuse position. Grep for licence, commercial, terms found nothing else.
 
@@ -262,7 +261,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Data-handling statement says what the servers keep, log and cache, and which controls operators must provide) |
+| GitHub issue | [#226](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/226) |
 
 **What it is.** Only 'no telemetry' is stated. No statement on what query text is sent to portals, log retention, or remote-mode access logs and tokens.
 
@@ -285,7 +284,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | [CR-016](code-review.md#cr-016) |
-| GitHub issue | (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time) |
+| GitHub issue | [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159) |
 
 **What it is.** Provenance tests cover Stale caveats but not a Fresh hit older than a few seconds, so the retrieved_at fabrication in [CR-016](code-review.md#cr-016) passes every test. No conformance test seeds a cache entry with an old cached_at and checks the envelope.
 
@@ -308,7 +307,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | #55, #77, DOC-07 |
-| GitHub issue | (issue pending: First release: the publish and image jobs have never executed (prerequisites: tag route, visibility for attestations, green CI and security scan)) |
+| GitHub issue | [#55](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/55) |
 
 **What it is.** gh api shows 0 releases and 0 tags. The publish, attest and image paths, the Windows msvc leg and the tag route have never run with the current dependency set. v0.6.0's CHANGELOG notes are 121,383 bytes, near GitHub's release-body limit.
 
@@ -331,7 +330,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader) |
+| GitHub issue | [#268](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/268) |
 
 **What it is.** needs_caveat returns truncated || header != High; a table that lost columns reports false. The production callers use mcp::caveats (which handles dropped_columns), and no caller outside tests uses needs_caveat, but the crate-level documentation and example (lib.rs:31-32, 47-49) present it as the check.
 
@@ -354,7 +353,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CI-06, DOC-29 |
-| GitHub issue | (issue pending: Release runbook, shipped examples, survey script and licence comment state nothing false) |
+| GitHub issue | [#250](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/250) |
 
 **What it is.** RELEASE.md says release.yml takes over from tag.yml's push; examples say no release exists and tell the reader to run with '.env loaded', which no code reads. Several documents record workflow history in prose rather than state.
 
@@ -377,7 +376,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | Related: [CR-016](code-review.md#cr-016) (stale parse reported as fresh) |
-| GitHub issue | (issue pending: Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version) |
+| GitHub issue | [#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153) |
 
 **What it is.** One Cache<TabularTable> per server holds entries for every portal, keyed only by resource id (and a sheet hash). A second portal exposing the same id within the 24 h freshness window is answered with the first portal's parsed rows beneath the second portal's provenance; an edited resource URL or format is likewise not reflected. No cross-caller leak of private data is possible (all content is public and the cache is not per-caller), but the data can be wrong and mislabelled.
 
@@ -400,7 +399,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | SEC-10 / CODE-25 (errors and URLs done; success path still per-tool; behavioural test covers hidden characters only per [CR-062](code-review.md#cr-062)) |
-| GitHub issue | (issue pending: Every successful tool result passes through one dispatch-level sanitisation backstop, not per-tool opt-in) |
+| GitHub issue | [#335](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/335) |
 
 **What it is.** Errors are scrubbed once in ToolFailure::into_tool_response, but successful results rely on every tool assembling its output through a Sanitiser. dispatch_paced runs within_budget on every completed CallToolResponse, so a final walk over the serialised content for hidden-format and control characters is feasible there and would cover a twenty-fourth tool and the known leaks ([CR-105](code-review.md#cr-105), [CR-129](code-review.md#cr-129), and link() returning the whole parsed URL). The sanitiser also removes only invisible characters and caps length; visible instruction text in titles, descriptions and cells passes through, mitigated only by the portal_sourced_text caveat.
 
@@ -423,7 +422,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Numbers and dates parse through one shared function across tabular, climate, INS and place code) |
+| GitHub issue | [#314](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/314) |
 
 **What it is.** Each site does its own replace(',', '.') then parse::<f64>. climate and INS filter non-finite values; tabular and divisions.rs:702 (capital latitude/longitude) do not, so 'NaN'/'inf' becomes a non-finite float that serde writes as null. None handles NBSP/narrow NBSP/space grouping, Arabic-Indic digits (fold() maps them, the parsers do not), '%' or thousands separators. Dates are compared as text in climate.rs:371-389 on the assumption that the portal 'Date' column is 'YYYY-MM-DD HH:MM:SS' in an unstated time zone; no fixture of a real Date value exists in the repository, and a 'T' separator would exclude the whole last day of an inclusive 'to' bound ('T' sorts after ' ').
 
@@ -446,7 +445,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | issue #62 (stale coverage figure); pattern still present |
-| GitHub issue | (issue pending: Hand-typed statistics in tool text and caveats are bound to dated measurements or removed) |
+| GitHub issue | [#264](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/264) |
 
 **What it is.** '3.7%', '62%', '1,452 rows', '10,902 stops', '23 of 35 PDFs', '220/55 organisations' are typed into strings that a model reads as facts, beside a PortalProfile that holds the dated measurement. The profile comment records that a stale figure was repeated across fourteen documents (issue #62).
 
@@ -469,7 +468,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Failure paths of the search and fetch door and schema tool are tested by behaviour, not by reading source text) |
+| GitHub issue | [#265](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/265) |
 
 **What it is.** See [CR-029](code-review.md#cr-029). Additionally, `every_fixed_portal_is_asked_for_through_pinned` greps the file's own source with include_str! and a hard-coded count of nine, which breaks on any rename and passes on any behaviour change that keeps the strings.
 
@@ -492,7 +491,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | TOOL-03 |
-| GitHub issue | (issue pending: Format-to-tool routing guidance comes from one place instead of three diverging copies) |
+| GitHub issue | [#266](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/266) |
 
 **What it is.** Each place decides what to tell the model about CSV/XLSX/PDF/other and they have already diverged ([CR-022](code-review.md#cr-022), [CR-091](code-review.md#cr-091)).
 
@@ -515,7 +514,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | docs/07-reference/AUDIT-2026-11-27.md:164 (plaintext refusal switch, DOC-21); still present as an opt-in |
-| GitHub issue | (issue pending: Decide whether plaintext access to the two HTTP-only portals stays the default or is refused unless opted in) |
+| GitHub issue | [#267](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/267) |
 
 **What it is.** Two portals serve no HTTPS; the client reaches them in clear text unless TN_REFUSE_PLAINTEXT=1. Data integrity depends on the network path. Documented in SECURITY-MODEL and the audit.
 
@@ -538,9 +537,9 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Recorded real-portal fixtures cover Arabic encodings and the workbook layouts Tunisian publishers use) |
+| GitHub issue | [#269](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/269) |
 
-**What it is.** All PDFs are synthesised with lopdf (tests/common/mod.rs:1-6 says so on purpose), so the Arabic assertion at pdf.rs:36-43 compares letters with whitespace stripped against a ToUnicode map the test itself wrote. Real Arabic PDFs frequently store text in visual order and the pdf-extract output order is untested. There is no Windows-1256, semicolon-delimited, TSV or multi-sheet portal fixture, and the one CSV fixture holds no Arabic (its nom_ar column is English).
+**What it is.** All PDFs are synthesised with lopdf (crates/tn-tabular/tests/common/mod.rs:1-6 says so on purpose), so the Arabic assertion at pdf.rs:36-43 compares letters with whitespace stripped against a ToUnicode map the test itself wrote. Real Arabic PDFs frequently store text in visual order and the pdf-extract output order is untested. There is no Windows-1256, semicolon-delimited, TSV or multi-sheet portal fixture, and the one CSV fixture holds no Arabic (its nom_ar column is English).
 
 **Why it matters.** Tunisian data is half Arabic; the failures in [CR-009](code-review.md#cr-009)/F05 would have been caught by two small recorded fixtures.
 
@@ -561,7 +560,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source) |
+| GitHub issue | [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234) |
 
 **What it is.** Indicator units include 'Millions de dinars' (190 elements) and 'Millier'/'Mille' while the cube also has an UNITS dimension (Unité, Milliers, Millions, Milliards, fixtures/ins/dimension_units.xml) returned as an unexplained coordinate (UNITS="1"). Nothing says whether the value is already scaled, nor combines the two into one stated unit. Not shown to be wrong, but not shown right.
 
@@ -584,9 +583,9 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | #84-#91, SEC-14/CI-20 |
-| GitHub issue | (issue pending: Dependabot pull requests pass the commit-reference check and never bump the MSRV toolchain pin) |
+| GitHub issue | [#238](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/238) |
 
-**What it is.** PRs #84-#91 (attest actions v4, buildx/login v4, rust-toolchain 1.120, quick-xml 0.42, scraper 0.29, zip 9.9.0 group) are unreviewed because nothing validates them. 12 crates have duplicate versions (cargo-deny warnings).
+**What it is.** PRs #84-#91 (attest actions v4, buildx/login v4, rust-toolchain 1.120, quick-xml 0.42, scraper 0.29, zip 9.9.0 group) are unreviewed because nothing validates them. 12 dependency crates have duplicate versions (cargo-deny warnings).
 
 **Why it matters.** Unreviewed update PRs are how 28 advisories accumulated before.
 
@@ -607,7 +606,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | #68 item 5, SEC-23 |
-| GitHub issue | (issue pending: Decide how changes to security-sensitive files are reviewed: goldens, workflows, allowlist and trust anchors) |
+| GitHub issue | [#133](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/133) |
 
 **What it is.** The guards exist as CI steps and tests but nothing makes them mandatory, and CODEOWNERS cannot require review without a ruleset or branch protection.
 
@@ -630,7 +629,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Decide workload classes, provisional performance objectives, overload priority and representative workflows) |
+| GitHub issue | [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) |
 
 **What it is.** Load testing is deliberately omitted and no latency or availability targets exist; only first-answer-under-5s and timeouts appear.
 
@@ -653,7 +652,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CODE-28 (benchmarks part; still absent) |
-| GitHub issue | (issue pending: Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures) |
+| GitHub issue | [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147) |
 
 **What it is.** grep for criterion, divan and #[bench] across all .rs and Cargo.toml files finds only prose uses of the word 'criterion'; there is no benches/ directory in the root or any crate; the strategy document records load testing as a deliberate absence. Every performance number in the code (3.04 s sparse workbook, 3.49 s PDF, 28 s 8,000-page PDF) comes from one-off audit runs, so regressions in parse, sanitise or envelope cost, and in cache weigh time, are invisible until a portal file trips the 30 s parse deadline. The slowest existing test takes 63 s (every_document_that_states_a_program_count_states_a_real_one, test_all.log:625), which shows time is not tracked there either. There is also no stated per-tool latency target against which [CR-036](code-review.md#cr-036) could be judged.
 
@@ -676,7 +675,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Recorded real-portal fixtures cover Arabic encodings and the workbook layouts Tunisian publishers use) |
+| GitHub issue | [#269](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/269) |
 
 **What it is.** No fixture exercises merged cells, multi-row headers, year-labelled columns, grouped thousands, percent cells, text-typed numbers or CP850 CSV, so [CR-008](code-review.md#cr-008)..F05 were undetected by 1,289 passing tests.
 
@@ -699,7 +698,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 2 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Server handler, dispatch, deep search and fetch arguments and error mapping are implemented once) |
+| GitHub issue | [#330](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/330) |
 
 **What it is.** [TD-022](tech-debt-register.md#td-022) recorded the copy in two servers; it is in four. list_tools/get_tool/discover/call_tool/tool_router_surface are identical bodies in the CKAN, INS, interior and environment servers (the doc comment on tool_router_surface says 'four servers carry this method with identical bodies ... left that way on purpose'). Each crate also defines its own DeepSearchArgs/DeepFetchArgs, to_failure (INS maps InsError inline in server.rs:1320-1357; the two crawl servers delegate to crate::mcp::to_failure with a different suggestion string; CKAN uses From<CkanError>), note_cleaning/note_portal_text, and a private envelope() that adds caveats (INS adds PlaintextTransport and PortalSourcedText by hand). The stated reason (private tool_router field) is solvable with a macro_rules! or a trait with a provided method.
 
@@ -724,7 +723,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Golden contract record pins tool objects, schemas and server instructions of all eight binaries) |
+| GitHub issue | [#201](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/201) |
 
 **What it is.** Golden files: tool-surface.txt (names), tool-schemas/{tn-opendata-mcp,tn-ins-mcp,tn-interieur-mcp,tn-environnement-mcp}.json (title, description, input/output schema, annotations, compared as JSON), single-portal-surface.txt (names only for the four single-portal binaries). Not covered: the schemas and descriptions as served by tn-datagovtn/agridata/transport/openculture (derived from the same router but with routes removed; instructions() text rewritten per portal, server.rs:251-278), recorded example responses (values, caveat wording, warnings text), the instructions string, and any version marker: ResultEnvelope has no schema/version field, so a client cannot detect an additive or breaking change at runtime. COMPATIBILITY.md defines a breaking-change procedure, but only the schema half is machine-checked.
 
@@ -747,7 +746,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CODE-27 (partly: duplicates, see AUDIT-2026-11-27.md:1781); Dependabot PRs #84-#91 for the bumps |
-| GitHub issue | (issue pending: Parser crates lopdf, quick-xml, scraper and weezl are current and covered by the advisory scan) |
+| GitHub issue | [#304](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/304) |
 
 **What it is.** `cargo update --dry-run --verbose` (Cargo.lock untouched) lists 'Unchanged lopdf v0.42.0 (available: v0.48.0)', 'quick-xml v0.41.0 (available: v0.42.0)', 'scraper v0.27.0 (available: v0.29.0)', 'weezl v0.1.12 (available: v0.2.1)'. lopdf is held by pdf-extract 0.12.1 (the latest; `cargo info pdf-extract` shows no newer), so the PDF parser sits six minor versions behind an actively changing pre-1.0 crate with no upstream route. quick-xml is declared 0.41 for tn-ins-client (untrusted INS XML) while calamine 0.40 brings 0.42, so `cargo tree -d` shows two quick-xml parsers in the tree (cargo-deny duplicate warning); Dependabot PRs for quick-xml 0.42, scraper 0.29 and the zip group are open and unvalidated ([TD-017](tech-debt-register.md#td-017)). security_floors.rs has floors only for calamine, zip, rmcp, rustls, tokio, url, serde_json and the quinn/webpki crates: none for quick-xml, lopdf, pdf-extract, scraper, flate2 or weezl, the very crates that parse portal bytes, so a lock regression there is caught only by the weekly external scan.
 
@@ -770,7 +769,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Climate date windows older than the latest 2,000 rows return rows or state the oldest date read) |
+| GitHub issue | [#188](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/188) |
 
 **What it is.** from/to are applied after a single `Date desc` read of 2,000 rows, because the DataStore has no range filter. At 13 measurements and hourly readings that is roughly the last week for an unfiltered call, and about 83 days with a measurement filter. Older windows return empty, with a caveat that says so, but the tool cannot serve them at all although its description advertises a date range.
 
@@ -793,7 +792,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Accepted decisions are recorded in one decision-record directory with status, date and owner) |
+| GitHub issue | [#315](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/315) |
 
 **What it is.** Approved decisions (no OAuth, no SSE, no env knobs, accepted advisory, MSRV bump) live in several documents without status, date, or owner; precedence between documents is stated three different ways (Claude.md:131, Documentation-Tree-Summary.md:115-125, 00-MCP-FAMILY-MANIFEST.md:55-60).
 
@@ -816,7 +815,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places) |
+| GitHub issue | [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228) |
 
 **What it is.** The shared table (24 entries, hand-maintained 'published' spellings), divisions.rs key_of with its own MISSPELLINGS list and article stripping, and fold().contains() in places/climate/agri each decide what 'the same place' means. Only the table knows Arabic names; only key_of knows the interior ministry's spellings ([CR-133](code-review.md#cr-133) 'Tatouin'). A renamed or split unit, or a new misspelling, must be added in several places and the conformance tests do not enforce agreement. INS regions, delegations and imadas have no table at all, so cross-source joins (INS region id vs CKAN spatial_geoName vs interior row) are by free text.
 
@@ -839,7 +838,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: CKAN server and CKAN client modules split along their concerns without behaviour change) |
+| GitHub issue | [#272](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/272) |
 
 **What it is.** The tool router, the `search`/`fetch` adapter with its renderers, PortalReport, argument structs and test helpers (a loopback HTTP server, clients) all live in server.rs. The `search`/`fetch` adapter has different failure rules from the typed tools and deserves its own module; several findings in this review (F01, F03, F05, F07, F12) sit there.
 
@@ -862,7 +861,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Hand-typed statistics in tool text and caveats are bound to dated measurements or removed) |
+| GitHub issue | [#264](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/264) |
 
 **What it is.** Every agri result carries '309 distinct schemas across 360 resources' and the cooperatives caveat quotes 2026-08-17 counts. Descriptions quote 1,452 rows and 10,902 stops. They are only updated by hand, and the figures are guarded by fixtures in some places and not in others.
 
@@ -885,7 +884,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: DataStore sort and field arguments are checked against a grammar and known columns before reaching CKAN) |
+| GitHub issue | [#214](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/214) |
 
 **What it is.** fq filters are wrapped in parentheses and ANDed without checking that each is a balanced Solr clause; facet.field is built with format!("\"{f}\"") without JSON escaping; q and sort are passed raw. A caller passing a filter with an unbalanced parenthesis or quote can alter the whole query or produce malformed JSON. In-repo callers strip quotes and validate slugs, so nothing is exploitable now (not demonstrated against Solr).
 
@@ -908,7 +907,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Numbers and dates in spreadsheets are never silently misread: digit grouping, date serials, integer floats) |
+| GitHub issue | [#196](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/196) |
 
 **What it is.** (a) A header of years (Gouvernorat,2018,2019,2020) is treated as data: header_confidence None, columns column_1.. and the real labels returned as a row (caveat is honest, usability poor). (b) '1,056' (English thousands) is typed Float and as_f64 returns 1.056; '1 056' with a space or NBSP is Text. (c) Rust's f64 parser accepts 'nan', 'inf', 'infinity' and '1e5' as numbers. Probed with generated files `years_header.csv` and `thousands.csv`.
 
@@ -931,7 +930,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Provenance and hit URLs and authentication modes are enforced by types, not caller convention) |
+| GitHub issue | [#318](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/318) |
 
 **What it is.** for_portal/from_url/SearchHit.url take any string; redact_url is applied at 14 call sites versus 19 for_portal/from_cache callers, with no type that proves it.
 
@@ -954,7 +953,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Shared test helpers replace copies and oversized multi-purpose test files are split by property) |
+| GitHub issue | [#326](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/326) |
 
 **What it is.** `leaks`, `HOSTILE`, loopback upstream loops, `arguments_for`, and `walk`/`repo_path` are copied across files although tn_conformance::rust_sources exists (src/lib.rs:63-91).
 
@@ -977,7 +976,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | rmcp-upgrade item (AUDIT-2026-11-27.md:285) mentions guards blocking upgrade |
-| GitHub issue | (issue pending: Parser crates lopdf, quick-xml, scraper and weezl are current and covered by the advisory scan) |
+| GitHub issue | [#304](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/304) |
 
 **What it is.** Eleven hard-coded minimum versions and two forbidden crates; unparsable version parts compare as 0. They rot on every advisory and duplicate deny.toml.
 
@@ -1000,7 +999,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | DOC-20 |
-| GitHub issue | (issue pending: Pointer stubs, duplicate limitation logs and overstated index claims removed from reference docs) |
+| GitHub issue | [#316](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/316) |
 
 **What it is.** Four 'moved' pointer stubs plus a COMPATIBILITY pointer, limitation-log duplicating KNOWN-LIMITATIONS, and DOCS-INDEX overstating endpoint-catalog as 'every endpoint probed'.
 
@@ -1023,7 +1022,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | DOC-17 |
-| GitHub issue | (issue pending: Client support claims in COMPATIBILITY.md are backed by a dated client-verification log and a guard) |
+| GitHub issue | [#175](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/175) |
 
 **What it is.** Claude Desktop and Cursor are marked Tested without transcript evidence.
 
@@ -1046,7 +1045,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Dead public API, misplaced rustdoc and stale doc comments removed or corrected) |
+| GitHub issue | [#273](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/273) |
 
 **What it is.** Station.observations is documented but always None; a doc comment for a test helper sits on the paging test; taxi `resources_read` means 'attempted'.
 
@@ -1069,7 +1068,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Coordinate column heuristics and the Tunisia bounding box are checked against real data and sourced) |
+| GitHub issue | [#275](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/275) |
 
 **What it is.** Rows are accepted from lat 29.0-38.5 and lon 6.0-12.5, which includes parts of Algeria, Libya, Sicily and the open sea. The live test asserts lon 7.0-12.5. The box is a hand-picked constant with no source.
 
@@ -1092,7 +1091,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Every free-text and list tool argument has an enforced size limit, and clients clamp page arguments) |
+| GitHub issue | [#213](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/213) |
 
 **What it is.** All paging arguments are u32 pass-through. Bounds come from tn-ckan-server's resolvers and the 32 MiB response cap in tn-http, not from this crate, so any new consumer can request enormous pages.
 
@@ -1115,7 +1114,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader) |
+| GitHub issue | [#268](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/268) |
 
 **What it is.** The crate also hosts the PDF reader and its 2,866-line guard, yet the description, the lib.rs module list and the module docs present a spreadsheet crate; the guard's existence is invisible from the crate root documentation.
 
@@ -1138,7 +1137,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Identifiers are validated inside each client, so malformed ids fail before any portal request) |
+| GitHub issue | [#341](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/341) |
 
 **What it is.** InterieurClient::dataset_page_in is pub and interpolates the slug unescaped into the path; safety (no '..', '?', '#') rests on the two callers checking [a-z0-9-]. parse_listing accepts any text after '/catalog/', so search_interior_datasets can return a slug that get_interior_dataset and fetch will refuse. Not exploitable today (the only callers validate).
 
@@ -1161,7 +1160,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Live and rate-limit evidence is refreshed on a schedule and soft-404 fixtures match current portal behaviour) |
+| GitHub issue | [#277](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/277) |
 
 **What it is.** The doc records that on 2026-08-17 an unknown slug answers 302 to a home page with 58 '/pages/' markers, but the only recorded soft-404 has 79 and was captured 2026-08-15. The test that proves the defence (the_home_page_returned_for_an_unknown_route_is_refused) therefore runs on a page the portal no longer returns.
 
@@ -1184,7 +1183,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Dead public API, misplaced rustdoc and stale doc comments removed or corrected) |
+| GitHub issue | [#273](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/273) |
 
 **What it is.** InsClient::checked_data, DimensionElements::resolve and Series::dimensions are used only by tests while the server re-implements the dimension check inline. resolve returns the first exact-name hit even when names repeat (Nord x5, Farhat Hached x6 in the fixtures), so reviving it would reintroduce guessing.
 
@@ -1207,7 +1206,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | #66 (transport unreachable) |
-| GitHub issue | (issue pending: Hand-typed statistics in tool text and caveats are bound to dated measurements or removed) |
+| GitHub issue | [#264](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/264) |
 
 **What it is.** SPARSE_COVERAGE (2026-08-01), ORPHANED_HOSTS (2026-08-17; 5,137 URLs vs 5,157 resources in COMPATIBILITY.md:563) and transport's validated date (2026-10-05, portal unreachable since 2026-10-12) are quoted to the model as facts with dates. They are refreshed by hand.
 
@@ -1230,7 +1229,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Domain modules share one sanitise, fold-match and caveat-assembly path) |
+| GitHub issue | [#274](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/274) |
 
 **What it is.** Each module re-implements the same idioms (clean before emptiness check, `fold(x).contains(fold(needle))`, join_all plus swallowed errors, PartialCoverage text assembly, offset/limit paging). Small differences already exist: climate counts dropped rows, places does not ([CR-019](code-review.md#cr-019)); only some paths use `unsteady_listing`.
 
@@ -1253,7 +1252,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CODE-07 (still present) |
-| GitHub issue | (issue pending: Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped) |
+| GitHub issue | [#160](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/160) |
 
 **What it is.** Station, schema and resource fetches run all at once and rely on the portal client's rate limiter for control; failures are mapped to a count with the error dropped (`Err(_)`). Cancellation and an end-to-end deadline are absent (prior CODE-07).
 
@@ -1276,7 +1275,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes) |
+| GitHub issue | [#276](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/276) |
 
 **What it is.** Both integration test files are live-tests only and #[ignore]. All client behaviour beyond parameter assembly is verified in other crates or against live portals that the audit environment and CI cannot reach reliably.
 
@@ -1299,7 +1298,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Live and rate-limit evidence is refreshed on a schedule and soft-404 fixtures match current portal behaviour) |
+| GitHub issue | [#277](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/277) |
 
 **What it is.** Real-portal behaviour (TLS chains, rate tolerance, plaintext reachability) is proven only by ignored live tests and two dated fixtures (one from a proxied sandbox); no scheduled run refreshes them and the leaf in the chain fixture expires 2026-12-26.
 
@@ -1322,7 +1321,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | #68 (keeping XLS) relates; the semantic differences are not tracked. |
-| GitHub issue | (issue pending: XLS, XLSX and CSV readers apply the same column, row and text caps) |
+| GitHub issue | [#270](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/270) |
 
 **What it is.** Column caps are absolute in XLSX (column index >= max_columns from column A) but relative to the range's first column in XLS and CSV; text budgets exist only for XLSX; row budget counts row positions (including blank interior rows) in XLSX but rows kept in XLS/CSV. A sheet whose data lies only past column 512 reads as empty in XLSX and the next sheet is returned.
 
@@ -1345,7 +1344,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window) |
+| GitHub issue | [#157](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/157) |
 
 **What it is.** read_pdf downloads the file and runs the full guard plus all-page extraction on each request ('caches nothing', rows.rs:786); paging through a 60-page report with pages=10 repeats the whole cost six times and holds a parse slot each time. The tabular path caches parsed tables (rows.rs:416-470).
 
@@ -1368,7 +1367,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: INS observations handler separates validation, upstream calls, analysis and caveat assembly) |
+| GitHub issue | [#339](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/339) |
 
 **What it is.** One handler validates arguments, builds the selection, completes the window, fetches, detects stratification, diagnoses empties, resolves attribution, fetches labels, builds series, pages and assembles caveats. server.rs is 1,934 lines (about 1,450 of them non-test). Several measured portal quirks live only in comments inside it.
 
@@ -1391,7 +1390,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Dispatch policy and portable-schema rewriting are typed and split into focused modules) |
+| GitHub issue | [#333](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/333) |
 
 **What it is.** 692 lines of untyped Value surgery (flatten, nullable collapse, const-union collapse, caveat-union collapse) that assume schemars 1.x output; only conformance tests catch drift after an SDK or schemars upgrade, and recursive refs are unguarded.
 
@@ -1414,7 +1413,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Dispatch policy and portable-schema rewriting are typed and split into focused modules) |
+| GitHub issue | [#333](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/333) |
 
 **What it is.** Which arguments are clamped, how rmcp deserialisation errors are recognised, and what counts as an envelope are heuristics (integer+maximum+default; prefix 'failed to deserialize parameters:'; keys data+source). Each can change without a compile error.
 
@@ -1437,7 +1436,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | AUD-02/03/04 |
-| GitHub issue | (issue pending: Tests use a paused clock and no host-specific shims so results do not depend on timing or platform) |
+| GitHub issue | [#327](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/327) |
 
 **What it is.** Real sleeps, global tracing state, shell shims and writes to target/tmp make results depend on host and parallelism; Windows/macOS legs failed earlier (AUD-02/03/04).
 
@@ -1460,7 +1459,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source) |
+| GitHub issue | [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234) |
 
 **What it is.** DATA-MODEL-REFERENCE is partial (no field-level dictionary for envelopes, climate, taxi, INS records). Tenancy is described only as unsupported; quotas exist only as a global RPS; billing is absent.
 
@@ -1483,7 +1482,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | DOC-25 / DOC-07 |
-| GitHub issue | (issue pending: README and the Unreleased changelog section are split into readable, release-labelled documents) |
+| GitHub issue | [#317](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/317) |
 
 **What it is.** README grew from 1,154 lines at the prior audit; the Unreleased section is ~2,600 lines and the changelog labels never-published versions as releases (v0.6.0 heading vs RELEASE.md:77-86).
 
@@ -1506,7 +1505,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Documentation guard tests derive counts from code, cover rate and cache figures, and expire revisit triggers) |
+| GitHub issue | [#312](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/312) |
 
 **What it is.** documented_counts and derived_docs guard some numerals, but binary line counts, rate figures, drift kinds, spec section 6 cache statements and runbook steps are unguarded, producing the drift in findings F01, F04, F05, F06.
 
@@ -1529,7 +1528,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | #57 (OAuth 2.1), SEC-24; [TD-072](tech-debt-register.md#td-072) |
-| GitHub issue | (issue pending: Decide the remote-mode authorization model and when credential revocation and external token validation apply) |
+| GitHub issue | [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128) |
 
 **What it is.** Confirmed absence: authorisation and tenancy do not exist beyond 'one of N shared tokens matches'. A match does not record which token or peer, so logs, limiter and metrics cannot attribute load or abuse, and a leaked token can only be dropped by restarting with a new list. This is a documented design choice (auth.rs module comment, OAuth 2.1 #57), not a defect, but it is what makes [CR-042](code-review.md#cr-042) unattributable.
 
@@ -1552,7 +1551,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot) |
+| GitHub issue | [#161](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/161) |
 
 **What it is.** Rate limiting is per host (good) but is a rate, not a concurrency bound: until_ready queues without limit or deadline, the reqwest pool has no per-host cap set in the client builder, and the only global bulkheads are 512 connections, 2 parse slots and a global request rate. Calls waiting on a slow portal hold connection slots for up to the 10 minute deadline, so a slow portal can consume the capacity that healthy portals need, softened only by the silence watcher marking a portal unavailable after 3 failed requests (registry.rs:99-110).
 
@@ -1575,7 +1574,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | SEC-10 / CODE-25 |
-| GitHub issue | (issue pending: Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict) |
+| GitHub issue | [#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211) |
 
 **What it is.** Three guards prove properties by substring over include_str! source. Each needs a hand-maintained module-to-tool ledger, and each is satisfiable by comments or unrelated uses.
 
@@ -1598,7 +1597,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Adding a portal, tool or source follows one documented path, with portal lists derived from one place) |
+| GitHub issue | [#193](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/193) |
 
 **What it is.** `host()` is a second set of literals beside `base_url`, and `tls()` looks the host up in tn-http. A new portal or a changed host has to be edited in three places; one test (base_urls_match_their_hosts_and_schemes) guards two of them.
 
@@ -1621,7 +1620,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Coordinate column heuristics and the Tunisia bounding box are checked against real data and sourced) |
+| GitHub issue | [#275](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/275) |
 
 **What it is.** Bare `x`/`y`/`lat`/`lon` are accepted as coordinates (transport level-crossing resources use X/Y, units unverified), `non*` is accepted as a name prefix, and Place omits `gouvernorate`. The pinned maps limit blast radius today.
 
@@ -1644,7 +1643,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Live test suites fail loudly when a portal is unreachable, probe only allowlisted hosts, sit in their crate) |
+| GitHub issue | [#288](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/288) |
 
 **What it is.** format_case_live exercises search_datasets and governorate spatial filters, pdf_survey measures PDFs, and resource_*_live test allowlist and host liveness. They are not tests of climate, places, agri or taxi. Survey scripts write fixtures from #[test] functions (agridata_survey.rs:241-243). pdf_survey slices `&dataset[..dataset.len().min(46)]` by bytes, which would panic on a non-ASCII slug (pdf_survey.rs:95-105).
 
@@ -1667,7 +1666,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested) |
+| GitHub issue | [#278](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/278) |
 
 **What it is.** post_bytes retries on transport errors and 5xx; INS queries are read-only POSTs so this is safe today, but the contract is implicit.
 
@@ -1690,7 +1689,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Large JSON bodies are parsed off the async workers and each workbook is decompressed and copied once) |
+| GitHub issue | [#336](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/336) |
 
 **What it is.** An XLSX is inflated once by check_archive_safety and again by calamine (acknowledged, parse.rs:100-106); the input is copied (data.to_vec()), the header row cloned, and infer_column_type clones every cell of every column. Bounded by the caps, but a 64 MiB input at the limits costs several times its size in transient memory and CPU.
 
@@ -1713,7 +1712,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Interior dataset and division tools keep hyphenated names, offer a row window and describe partial failure) |
+| GitHub issue | [#279](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/279) |
 
 **What it is.** split_delegations splits on en dash, em dash and '-'. A delegation name containing a hyphen would be cut in two, and the equality of names to stated counts (264 = 264) is asserted only in a unit test on the recorded page, not in the tool output. The recorded page happens to contain no hyphenated names.
 
@@ -1736,7 +1735,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Hand-typed statistics in tool text and caveats are bound to dated measurements or removed) |
+| GitHub issue | [#264](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/264) |
 
 **What it is.** 210, 264, 274, 2,085, 262, 140 and 'newest dataset dates from 2022' appear in strings a model reads; only '210' is bound to a constant by a test. They become false silently when the portal moves, and the 'disagree' caveat does not run if the datasets start to agree beyond its own agree-branch.
 
@@ -1759,7 +1758,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Dispatch policy and portable-schema rewriting are typed and split into focused modules) |
+| GitHub issue | [#333](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/333) |
 
 **What it is.** Dispatch, argument policing, numeric clamping, budget measuring, log formatting and 25 tests share one file; one stray doc comment is attached to the wrong function (lines 380-381).
 
@@ -1782,7 +1781,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CODE-31 (AUDIT-2026-11-27.md:1763; still present for this crate) |
-| GitHub issue | (issue pending: Property tests cover fold, next_offset and the result window) |
+| GitHub issue | [#329](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/329) |
 
 **What it is.** Only example tests exist; idempotence is checked on 8 strings. The NFD hole ([CR-041](code-review.md#cr-041)) and limit 0 case ([CR-130](code-review.md#cr-130)) are what properties would have found.
 
@@ -1805,7 +1804,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Catalogue spelling snapshot has a scripted, documented refresh procedure) |
+| GitHub issue | [#322](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/322) |
 
 **What it is.** ~145 words measured on 2026-12-11 from 4,438 datasets, including portal misspellings; there is no script or doc saying how to regenerate it.
 
@@ -1828,7 +1827,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles) |
+| GitHub issue | [#170](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/170) |
 
 **What it is.** Buckets are stored in BTreeMap<String,u64> keyed le_10..., so JSON output order is lexicographic (+Inf, le_10, le_1000, le_250, ...), and counts are per-bucket rather than cumulative, so they are not Prometheus-compatible when the planned exporter arrives (#35).
 
@@ -1851,7 +1850,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | SEC-24 (bearer rotation needs a restart) - still present |
-| GitHub issue | (issue pending: Remote edge reloads its token file without restart, so a removed or rotated bearer token is refused at once) |
+| GitHub issue | [#219](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/219) |
 
 **What it is.** Tokens are read once at startup (rotation = restart), length uses byte length, and a token file line such as a '#' comment or a UTF-8 BOM would be treated as a token and then rejected or accepted as a credential.
 
@@ -1874,7 +1873,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | DOC-26 |
-| GitHub issue | (issue pending: Pointer stubs, duplicate limitation logs and overstated index claims removed from reference docs) |
+| GitHub issue | [#316](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/316) |
 
 **What it is.** About 122 citation markers with no reference list; Parts on resources and prompts describe features this repo does not implement.
 
@@ -1897,7 +1896,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Disk cache directory and token file are checked for ownership, permissions and size before use) |
+| GitHub issue | [#320](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/320) |
 
 **What it is.** DiskStore creates its directory with the process umask and load_all reads every entry file unbounded and deserialises it, trusting the stored freshness timestamp; the INS server uses it via TN_INS_CACHE_DIR. A local user or shared volume with write access can plant a catalogue entry that is served as fresh authoritative portal data. TN_MCP_TOKEN_FILE is read without checking that it is not group or world readable. Both need local access, so risk is low.
 
@@ -1920,7 +1919,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel) |
+| GitHub issue | [#151](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/151) |
 
 **What it is.** insert_complete awaits DiskStore::write before publishing to memory when a disk store exists; write does serde_json::to_vec(entry) inline on the worker and then fsyncs the file and the directory. Waiting callers receive the value only after the refresh task returns, so serialisation and two fsyncs are on their latency path. Today only the INS catalogue cache is opened with a directory (tn-ins-client/src/server.rs:407), so the size is bounded, but the generic type invites reuse for parsed tables. Startup load_all also deserialises every file on the runtime.
 
@@ -1943,7 +1942,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Per-portal hosts, rates and retries come from one registration; parked portals get a stated lifecycle) |
+| GitHub issue | [#331](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/331) |
 
 **What it is.** tn-http, the lowest shared layer, hard-codes hostnames and measured evidence of every portal (agridata, interieur, ins, environnement, registre, openbaladiati, marchespublics) in its allowlist, rate, retry and TLS tables. Parked portals still have live-code configuration: a RetryPolicy for registre.data.gov.tn that its own comment says is 'Unvalidated against the live host. Nothing in this workspace fetches registre', allowlist entries for registre, openbaladiati.tn and app.openbaladiati.tn (the latter documented as NXDOMAIN), catalog.industrie.gov.tn in catalog.rs. tn-http and tn-ckan-client unit tests use registre as their example failing host. Conversely, shared logic sits in portal crates: the INS cache-dir policy and disk-cache wiring are in tn-ins-client/server.rs:396-410, the CKAN-only drift baseline in tn-ckan-server/runtime.rs.
 
@@ -1966,7 +1965,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: All TN_* settings are read through one validated configuration registry and an invalid log filter is reported) |
+| GitHub issue | [#332](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/332) |
 
 **What it is.** 21 TN_*/RUST_LOG variable names are read across tn-mcp-remote (13: TRANSPORT, BIND, AUTH, TOKEN, TOKEN_FILE, PUBLIC_ACK, RPS, BURST, MAX_BODY_BYTES, DRAIN_SECONDS, READYZ_DETAIL, ALLOWED_HOSTS, ALLOWED_ORIGINS), tn-http (TN_REFUSE_PLAINTEXT, a process-wide LazyLock), tn-ins-client (TN_INS_CACHE_DIR), tn-observability (TN_LOG_FORMAT, TN_LOG_UNTRUSTED, TN_DRIFT_BASELINE, RUST_LOG) and test-only variables. Each crate parses its own, with its own empty-string and invalid-value policy ([TD-089](tech-debt-register.md#td-089) records one). Only INS persists a cache across restarts; the CKAN parsed-file cache and the crawl caches have no equivalent setting, so persistence is a per-family accident rather than a property. Feature flags are limited to live-tests (five crates), tn-http/tn-ckan-client/tn-tabular 'mcp'; no runtime feature switches.
 
@@ -1989,9 +1988,9 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Per-portal hosts, rates and retries come from one registration; parked portals get a stated lifecycle) |
+| GitHub issue | [#331](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/331) |
 
-**What it is.** No crate or binary exists for the three parked portals, but 25 .rs and .toml files mention industrie/registre/openbaladiati: allowlist hosts, a retry budget, unmeasured-rate entries, a catalog.rs harvest-origin host, live parked probes (parked_live.rs, 313 lines) and a revisit-trigger guard (revisit_triggers.rs). Revisit triggers are policed by tests, which is a strength (a parked decision cannot rot silently), but the compiled configuration is dead weight in the security-sensitive tn-http tables.
+**What it is.** No crate or binary exists for the three parked portals, but 25 .rs and .toml files mention industrie/registre/openbaladiati: allowlist hosts, a retry budget, unmeasured-rate entries, a catalog.rs harvest-origin host, live parked probes (parked_live.rs, 313 lines) and a revisit-trigger guard (revisit_triggers.rs). Conditions for reopening a decision are policed by tests, which is a strength (a parked decision cannot rot silently), but the compiled configuration is dead weight in the security-sensitive tn-http tables.
 
 **Why it matters.** See [TD-076](tech-debt-register.md#td-076); each dead allowlist host is attack surface ([CR-113](code-review.md#cr-113)) and review noise.
 
@@ -2012,7 +2011,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes) |
+| GitHub issue | [#276](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/276) |
 
 **What it is.** The 807-resource corpus holds field names and types but no row values, so date/number formats, DMS vs decimal coordinates and X/Y units cannot be tested offline; two surveys carry a provenance_caveat that the TLS chain was not authenticated.
 
@@ -2035,7 +2034,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested) |
+| GitHub issue | [#278](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/278) |
 
 **What it is.** rate::for_host normalises case and trailing dot, retry::for_host and why_unmeasured match exactly; allowlist, tls, rate tables each restate the host list with coverage tests as the only glue.
 
@@ -2058,7 +2057,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: The PDF guard is split into separately testable modules without changing its limits) |
+| GitHub issue | [#338](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/338) |
 
 **What it is.** Budget meters, stream decoders, a PDF tokenizer, the raw cross-reference scan, the loaded-document page walk and font-program checks live in one module with shared private types. Unit tests (pdf_guard.rs:2608-2866) cover only the tokenizer, decoders and font checks; scan_raw and check_pages are tested only through tests/pdf_hostile.rs.
 
@@ -2081,7 +2080,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: CKAN and INS client crates have offline HTTP-level tests of their call paths and current portal shapes) |
+| GitHub issue | [#276](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/276) |
 
 **What it is.** All six files in crates/tn-ins-client/tests/ are #![cfg(feature = "live-tests")] and #[ignore]; offline end-to-end coverage lives in tests/conformance. Fixtures hold one annual C_NSO series, one region (0) and a 797-element sample of 7,361 indicators; there is no fixture for a stratified cube (OBJ6943049), a monthly series, a calculated node or Arabic text. record_fixtures overwrites fixtures/ins from the live portal.
 
@@ -2104,7 +2103,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | #35 (remote mode metrics surface) - check status in existing_issues_index.md |
-| GitHub issue | (issue pending: Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles) |
+| GitHub issue | [#170](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/170) |
 
 **What it is.** Per-tool counts and latency buckets appear only in the shutdown log line; /readyz aggregates calls across tools and omits latency and per-tool data, and sits behind the token. A weeks-long remote process has no latency visibility until it exits.
 
@@ -2127,7 +2126,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Shared test helpers replace copies and oversized multi-purpose test files are split by property) |
+| GitHub issue | [#326](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/326) |
 
 **What it is.** Four files hold unrelated guards (read_only.rs also runs ci.yml shell blocks, checks docs paths and cargo install pins). Test names do not map to a single property.
 
@@ -2150,7 +2149,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 2 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Documentation, workflow and release policing is separated from the core conformance tests) |
+| GitHub issue | [#328](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/328) |
 
 **What it is.** tests/conformance/tests holds 17,669 lines. The 14 files that read README.md, docs/, CHANGELOG, workflows or scripts (archive_readme, ci_parity, documented_counts 1,885, documented_tree, drift_report, pinned_intermediate, read_only, revisit_triggers, sbom, workflow_hygiene, derived_docs, derived_docs_refusal, release_tag, dated_figures) total 7,875 lines, about 45%. A wording or table change in any listed document can fail the Rust suite, and the guards are written in Rust but check behaviour of bash scripts (scripts/ is 2,100+ lines). surfaces() is a hand-written list of four servers, so a ninth binary is not exercised by the cross-server suites unless someone edits it (only counts and tree tests enumerate servers/).
 
@@ -2173,7 +2172,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Dead public API, misplaced rustdoc and stale doc comments removed or corrected) |
+| GitHub issue | [#273](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/273) |
 
 **What it is.** The doc block for capability_drift is concatenated onto watchers_for (runtime.rs:143-157) and capability_drift has no docs. The four single-portal binaries repeat the same unimplemented 'fall back between them' paragraph (see [CR-068](code-review.md#cr-068)).
 
@@ -2196,7 +2195,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered) |
+| GitHub issue | [#280](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/280) |
 
 **What it is.** cache_key accepts upper and lower case, so keys 'Foo' and 'foo' are two memory entries but one file on macOS/Windows default filesystems. The validator handles Unicode normalisation and Windows device names but not case.
 
@@ -2219,7 +2218,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Catalogue declared period reports an unknown bound as absent, not as year 0) |
+| GitHub issue | [#282](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/282) |
 
 **What it is.** Start/Finish are written into a DeclaredPeriod initialised to 0/0, so a cube with only one parsed bound reports e.g. start_year 0 (reproduced: DeclaredPeriod { start_year: 0, finish_year: 2020 }). window() treats 0 as 'none' (server.rs:1485-1487) but ObservationResult.declared_period (server.rs:1020) exposes the 0 as a claim.
 
@@ -2242,7 +2241,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: All TN_* settings are read through one validated configuration registry and an invalid log filter is reported) |
+| GitHub issue | [#332](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/332) |
 
 **What it is.** EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")) discards the parse error without a message.
 
@@ -2265,7 +2264,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Remote edge throttles failed authentication and counts auth failures and rate-limit refusals per peer) |
+| GitHub issue | [#220](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/220) |
 
 **What it is.** /readyz builds the full report (metrics snapshot clone plus portal reader callback) before checking whether the caller may see it; probes are intentionally unthrottled.
 
@@ -2288,7 +2287,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Provenance and hit URLs and authentication modes are enforced by types, not caller convention) |
+| GitHub issue | [#318](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/318) |
 
 **What it is.** Authenticator::Public is a pub variant despite documentation saying it is only reachable via public(); Budget::limit_rows is a pub API unused by any tool by declared policy.
 
@@ -2311,7 +2310,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Unused per-crate dependencies removed and file-parser crates compiled only into servers that read files) |
+| GitHub issue | [#305](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/305) |
 
 **What it is.** The guard (documented_counts.rs) fails only when a workspace.dependencies entry is used by no member. It cannot see a member that declares a dependency it never uses. A scripted scan (declared dep name vs word match in the crate's .rs files, src and tests) finds: tracing-subscriber in tn-ckan-server and tn-ins-client (normal [dependencies], zero `tracing_subscriber` uses; tracing_subscriber is used only by tn-observability and tn-cache), and tracing in tn-tabular (zero `tracing` uses in crates/tn-tabular). Commands: python scan over crates/*/Cargo.toml + grep -rn tracing crates/tn-tabular -> no output. Library crates thus advertise subscriber/formatter dependence they do not have, and make dependency-matrix claims untrue by construction.
 
@@ -2334,7 +2333,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | #43 (closed; says TESTING-STRATEGY implies load coverage that does not exist) — gap persists |
-| GitHub issue | (issue pending: Offline concurrency, soak and multi-token tests exercise the servers under parallel callers) |
+| GitHub issue | [#323](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/323) |
 
 **What it is.** Only byte budgets and a few deadline tests exist. No concurrent-client test, no soak, no latency regression, no multi-token/tenant test for remote mode.
 
@@ -2357,7 +2356,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | #68 owner decision on process isolation; [CR-010](code-review.md#cr-010), [CR-007](code-review.md#cr-007), [CR-006](code-review.md#cr-006), [TD-121](tech-debt-register.md#td-121) |
-| GitHub issue | (issue pending: Decide parser isolation for portal files: in-process guards only or a resource-limited child process) |
+| GitHub issue | [#131](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/131) |
 
 **What it is.** blocking.rs states that an abort (stack overflow, failed allocation) is not contained and that only a separate process would contain it. Combined with the allowlist reaching municipal and orphaned domains ([CR-113](code-review.md#cr-113)), the edge's single shared process ([CR-042](code-review.md#cr-042)) and the open [CR-010](code-review.md#cr-010)/[CR-007](code-review.md#cr-007)/[CR-006](code-review.md#cr-006) inputs, one crafted file or one XML document ends every session. The deny.toml ttf-parser exception adds an unmaintained parser to the same path.
 
@@ -2380,7 +2379,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Adding a portal, tool or source follows one documented path, with portal lists derived from one place) |
+| GitHub issue | [#193](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/193) |
 
 **What it is.** Four families (CKAN, INS, Interior, Environment) share only the envelope, dispatch and transport entry point in tn-mcp-common and tn-mcp-remote; there is no trait for 'a source' (search, fetch, health, profile) and no registry. Counting a new CKAN portal by grepping an existing host (catalogue-data.transport.tn): it appears in 22 .rs, .toml and .yml files, including tn-http allowlist.rs, rate.rs, retry.rs, tls.rs, client.rs, mcp.rs, tn-ckan-client capabilities/client/mcp.rs, tn-ckan-server profile.rs, registry.rs, catalog.rs, resources/transport.toml, the drift workflow and tests/conformance/src/drift.rs. A new non-CKAN family needs a new server struct, its own envelope helper, to_failure and note_cleaning, a main.rs, a hand-added entry in tests/conformance/src/lib.rs surfaces(), and golden-file and documented-count updates. Table-driven parts are the HTTP per-host tables and PortalProfile; the tool list is 100% hand-written #[tool] methods (no dynamic registration, by design).
 
@@ -2403,7 +2402,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | TOOL-24 (still present) |
-| GitHub issue | (issue pending: Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results) |
+| GitHub issue | [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224) |
 
 **What it is.** Governorate/GovernorateRow carry name and spellings but no code, so output cannot be joined to INS regions, CKAN spatial fields or taxi governorates except by string matching. The join key (fold, ASCII alphanumerics) is Latin-only; one misspelling is hard-coded.
 
@@ -2426,7 +2425,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window) |
+| GitHub issue | [#157](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/157) |
 
 **What it is.** By policy (policy.rs:185-187, MCP-03) GetData is not cached. Paging through a 9,774-value answer at 500 per page re-downloads and re-parses the whole response (up to 32 MiB) for each page, spending 2 rps budget and a parse slot, and offset paging has no snapshot token: if the portal revises data between pages, pages can repeat or skip values. One tool call can issue up to six sequential requests with a 180 s timeout and default five attempts, and no tool-level deadline was found in this unit.
 
@@ -2449,7 +2448,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: CKAN server and CKAN client modules split along their concerns without behaviour change) |
+| GitHub issue | [#272](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/272) |
 
 **What it is.** catalog.rs holds search, URL builders, resource summarising, harvest provenance and a measured-hosts table; rows.rs holds DataStore queries, file reads, PDFs, download clients and cache construction. Roughly half of each file is tests/comments.
 
@@ -2472,7 +2471,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel) |
+| GitHub issue | [#151](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/151) |
 
 **What it is.** get_or_refresh spawns the download/parse, so cancelling an MCP call does not abort a 32 MiB fetch and parse; PDFs have no single-flight, so repeated calls fan out downloads.
 
@@ -2495,7 +2494,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms) |
+| GitHub issue | [#229](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/229) |
 
 **What it is.** Accent variants are expanded only for a table of Latin catalogue words; fold() normalises Arabic variants (hamza, ta marbuta, digits) but the query sent to CKAN is not folded or expanded, so أريانة and اريانة find different datasets.
 
@@ -2518,7 +2517,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Long-running CKAN clients refresh detected portal capabilities instead of keeping the connect-time list) |
+| GitHub issue | [#281](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/281) |
 
 **What it is.** A CkanClient keeps the Capabilities from its connect-time status_show for its lifetime. openculture changed major version within four months, so a long-running server can keep gating datastore_search or dcat_page on an outdated extension list; only portals that failed to connect are re-probed (client doc, registry out of scope).
 
@@ -2541,7 +2540,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered) |
+| GitHub issue | [#280](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/280) |
 
 **What it is.** A persisted file is deserialised straight into StoredEntry<T>; a compatible-but-semantically-changed T (new serde default) decodes silently, and load_all reads each file whole with no cap. Entries that fail to decode are skipped, which is the only protection.
 
@@ -2564,7 +2563,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: HTTP client and TLS modules are split by concern with one shared sanitisation and limiter path) |
+| GitHub issue | [#337](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/337) |
 
 **What it is.** client.rs is 1203 lines mixing client, retry loop, Retry-After date parsing, ISO date helper and excerpt sanitiser; comments narrate past bugs at length (client.rs:402-415, tls.rs:417-467), which makes the live rules harder to find.
 
@@ -2587,7 +2586,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Interior dataset and division tools keep hyphenated names, offer a row window and describe partial failure) |
+| GitHub issue | [#279](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/279) |
 
 **What it is.** Tables are returned whole (274 rows for one dataset). If any table serialises past 1 MiB, dispatch refuses it with 'Narrow the request - a smaller limit', but the tool has no limit/offset arguments. The size of the largest real table is not established.
 
@@ -2610,7 +2609,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Interior dataset and division tools keep hyphenated names, offer a row window and describe partial failure) |
+| GitHub issue | [#279](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/279) |
 
 **What it is.** The tool description says 'If one of the four source datasets does not answer, the rest are still returned'. A source that answers with a changed header makes assemble return ShapeChanged for the whole call, so the policy differs by failure type and is not described.
 
@@ -2633,7 +2632,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | DOC-23 |
-| GitHub issue | (issue pending: Pointer stubs, duplicate limitation logs and overstated index claims removed from reference docs) |
+| GitHub issue | [#316](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/316) |
 
 **What it is.** Dated evidence files are large and partially superseded; no index maps their findings to current status.
 
@@ -2656,7 +2655,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 2 |
 | Already tracked before this review | CODE-27 (still present); [TD-107](tech-debt-register.md#td-107) |
-| GitHub issue | (issue pending: Unused per-crate dependencies removed and file-parser crates compiled only into servers that read files) |
+| GitHub issue | [#305](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/305) |
 
 **What it is.** Re-measured on this commit: `cargo tree --locked -p tn-interieur-mcp -e normal --prefix none | sed 's/ (\*)//' | sort -u | wc -l` = 269 crates and `cargo tree -p tn-interieur-mcp -e normal | grep -E 'calamine|pdf-extract|zip '` lists calamine, zip and pdf-extract; tn-ins-mcp = 190 with calamine=0. tn-html-crawl depends on tn-tabular unconditionally (environnement XLSX), so the interieur binary inherits the parsers (and the accepted ttf-parser advisory). The ttf-parser acceptance in deny.toml and SECURITY-MODEL.md therefore applies to binaries that cannot reach it; the SBOM and advisory output include it. Also the Cargo.toml:96 comment 'pure Rust, no C toolchain' is true of pdf-extract only: the lock contains aws-lc-sys 0.47 (C build via rustls), as scripts/ci-local.sh:26 already admits.
 
@@ -2679,7 +2678,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Drift baseline writes are race-free across processes and a reported drift is not silently absorbed) |
+| GitHub issue | [#240](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/240) |
 
 **What it is.** `OnAvailable` is a sync `Fn`; the drift closure takes a std mutex and does Baseline::load/save (file reads and writes) on a tokio worker inside `check`. The file is small, so the cost is low, but a slow state directory (network home, full disk) blocks a worker thread for each portal on every recovery.
 
@@ -2702,7 +2701,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Selectors, parsed coordinates and folded names are prepared once, not on every call and page) |
+| GitHub issue | [#199](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/199) |
 
 **What it is.** Selector::parse runs for every row (and td/th per row) of every table, and the cached raw HTML is re-parsed on each get_interior_dataset/get_administrative_divisions call (four pages per call). Work runs on the blocking pool so the async runtime is not blocked, but it competes for the two parse slots.
 
@@ -2725,7 +2724,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Sanitiser truncation respects grapheme boundaries, marks the cut and removes line and paragraph separators) |
+| GitHub issue | [#319](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/319) |
 
 **What it is.** Text is cut at max_text_chars Unicode scalar values; an Arabic base letter can be separated from its combining marks, and no ellipsis or marker is appended inside the string (only the changed flag). U+2028/2029 are not removed.
 
@@ -2748,7 +2747,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | CI-22 (partly) |
-| GitHub issue | (issue pending: CI installs the Rust toolchain and fuzz tooling once per run, with caches) |
+| GitHub issue | [#302](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/302) |
 
 **What it is.** dtolnay/rust-toolchain@stable is installed 11 times although rust-toolchain.toml makes cargo use 1.94 (a second download), and cargo-fuzz is compiled from source in each of 6 matrix jobs; cargo-audit/cyclonedx rely on cache-on-failure tricks.
 
@@ -2771,7 +2770,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Evaluate replacing the awk and bash CI parsers of YAML and Markdown with typed tooling) |
+| GitHub issue | [#303](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/303) |
 
 **What it is.** A 625-line generator, an awk YAML parser that knows only two workflow shapes, and 13 scripts rely on BSD-vs-GNU workarounds (BWK awk, wc padding, SIGPIPE under pipefail). Each is held by tests, but they are costly to change and macOS-specific failures recur.
 
@@ -2794,7 +2793,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Selectors, parsed coordinates and folded names are prepared once, not on every call and page) |
+| GitHub issue | [#199](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/199) |
 
 **What it is.** The compiled-in TOML is parsed per request and the error text lists 5 of 8 field names; columns.rs still references resources.toml.
 
@@ -2817,7 +2816,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Dead public API, misplaced rustdoc and stale doc comments removed or corrected) |
+| GitHub issue | [#273](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/273) |
 
 **What it is.** Package::id and Resource::id carry doubled doc lines; NOT_FOUND_TYPES is documented as classifying nothing on any measurable portal yet keeps a 30-line history; StatusShow keeps error_emails_to though it is 'never surfaced' and derives Debug and Serialize.
 
@@ -2840,7 +2839,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested) |
+| GitHub issue | [#278](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/278) |
 
 **What it is.** Jitter uses subsec nanos of the system clock rather than a PRNG; concurrent clients retrying in the same tick get correlated delays.
 
@@ -2863,7 +2862,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Dead public API, misplaced rustdoc and stale doc comments removed or corrected) |
+| GitHub issue | [#273](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/273) |
 
 **What it is.** The doc line 'Whether a parsed document's status attribute means success.' sits above require_root instead of check_status; elements.rs:100-103 says a measurable node is 'a leaf with a unit' but the code only checks for no children; servers/tn-ins-mcp/src/main.rs:8-9 has a split inner-doc block. Small, but these docs are used as the spec of invariants.
 
@@ -2886,7 +2885,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Dispatch policy and portable-schema rewriting are typed and split into focused modules) |
+| GitHub issue | [#333](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/333) |
 
 **What it is.** failure_content is public and unused; text.rs tests precede later items; catalogue_spellings and governorate() re-fold every entry on each call.
 
@@ -2909,7 +2908,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | PLAUSIBLE |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered) |
+| GitHub issue | [#280](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/280) |
 
 **What it is.** insert_complete writes the file before taking the memory lock, and evicted files are deleted after releasing it. Two concurrent inserts of one key can leave the older value on disk, and a concurrent re-insert of a just-evicted key can have its fresh file deleted. Consequence is one extra fetch after a restart, not wrong data in memory. get_or_refresh serialises per key, so only direct insert_complete callers are exposed.
 
@@ -2932,7 +2931,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | #68 (owner decision, child process) and #70 are the tracked parts; the version-pinning test is not tracked. |
-| GitHub issue | (issue pending: Version-pin test ties the PDF guard's memory model to the lopdf and pdf-extract versions it was measured on) |
+| GitHub issue | [#271](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/271) |
 
 **What it is.** 2,866 lines mirror lopdf 0.42 and pdf-extract 0.12.1 internals (tokenizer rules, per-value byte costs, filter fallbacks, ASCII85 overflow behaviour). Correctness depends on constants measured on one date and on library versions staying fixed; it already missed pdf-extract's output size ([CR-010](code-review.md#cr-010)) and time. A lopdf/pdf-extract bump silently invalidates it, and no test pins the library versions against the model.
 
@@ -2955,7 +2954,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Server handler, dispatch, deep search and fetch arguments and error mapping are implemented once) |
+| GitHub issue | [#330](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/330) |
 
 **What it is.** Claude.md asks for protocol adapter, tool registry, domain services and infrastructure adapters as separate concerns. Actual: tn-ins-client holds the INS client plus a 1,934-line server.rs (rmcp tools, handler, error mapping); tn-html-crawl holds two unrelated MCP servers (interior and environment, the latter pulling in tn-tabular) plus the crawler; tn-ckan-server holds the registry, the 20-tool server, domain modules and the process composition root (runtime.rs: run_binary, init_tracing, drift hook), while the other three composition roots are in servers/*/main.rs. tn-http and tn-ckan-client carry a feature-gated 'mcp' module mapping errors to ToolFailure, and tn-ckan-server depends on tn-mcp-remote. ARCHITECTURE.md acknowledges the asymmetry as deliberate. No dependency cycle exists (cargo metadata: tn-mcp-security, tn-observability are leaves; clients depend only on tn-http/common/security; server crates sit above; servers/* depend on one server crate), so this is cohesion debt, not a layering violation. Production code in the largest modules is smaller than file size suggests (server.rs prod ~1,785 of 2,797 lines; the rest is inline tests).
 
@@ -2978,7 +2977,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | KNOWN-LIMITATIONS.md:243-247; #68 |
-| GitHub issue | (issue pending: A parse that outlives its caller no longer silently holds a parse slot) |
+| GitHub issue | [#321](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/321) |
 
 **What it is.** A thread cannot be cancelled; an abandoned parse keeps its permit until it ends. Two non-terminating parses (pdf-extract can run minutes) make every later parse fail after 30 s until restart; there is no metric for held slots.
 
@@ -3001,7 +3000,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) |
+| GitHub issue | [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) |
 
 **What it is.** Query engine: row access is per-resource filtering and paging in rows.rs and per-cube windows in tn-ins-client observations.rs; grep -rniE 'QueryPlan|query engine' crates servers returns 0 files and no code joins two sources. Identity/tenancy: one shared bearer token (TN_MCP_TOKEN / TN_MCP_TOKEN_FILE) or an explicitly acknowledged public mode; grep for tenant matches one file (docs only, TRANSPORTS.md:78: 'Multi-tenant isolation: Not attempted', the cache design forbids it); grep for api_key/ApiKey/client_id: 0 code files. Entitlements, metering, quota and billing: grep -rniE 'entitlement|metering|quota|billing' crates servers returns 0 files. Metrics (tn-observability) are per process and per tool, not per caller. See [TD-058](tech-debt-register.md#td-058) for the security view and [TD-055](tech-debt-register.md#td-055) for documentation.
 
@@ -3024,7 +3023,7 @@ Phase 3 unblocks: running many untrusted callers on one process, adding sources 
 | Second reviewer | CONFIRMED |
 | Independent reports merged here | 1 |
 | Already tracked before this review | no |
-| GitHub issue | (issue pending: Decide the canonical-model strategy and which entity types receive shared identity first) |
+| GitHub issue | [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122) |
 
 **What it is.** Each family returns its own typed shapes (DatasetSummary, CubeSummary/IndicatorMatch, InteriorDataset, WorkbookSummary) wrapped in the shared ResultEnvelope; there is no shared Dataset/Indicator/Place/Organisation type or trait. The only cross-source identifier is DocumentId (portal-qualified id for search/fetch, DocumentKind = Dataset|Resource|Sheet|Cube). Evidence of absence: grep -rniE 'entity.resolution|canonical' crates servers --include=*.rs finds only path canonicalisation and an ASCII85 comment; the nearest thing is governorates.rs (207 lines) whose names are joined by a hand-written key (see [TD-096](tech-debt-register.md#td-096)). The domain modules reuse the wire types (JsonSchema derives on domain structs: 50 derives across tn-ckan-server), so internal model and public contract are the same types. Not a recommendation to build one; a fact for the architecture record.
 

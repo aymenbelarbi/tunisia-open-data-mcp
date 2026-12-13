@@ -1,6 +1,5 @@
 # 7. Workflow orchestration, results, and failure semantics
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Audit of 2026-12-11 at commit `ce34489`. This document is the single authoritative home of questions Q074 to Q086: 13 questions. Facts, inferences, recommendations and decisions are kept apart: every recommendation here is a proposal until an accountable owner approves it. Index: [README](README.md).
@@ -52,24 +51,24 @@ Retry and fallback ([Q086](#q086)): the HTTP client retries transient failures w
 
 All of the following is proposed and needs owner approval.
 
-1. **Record the orchestration boundary.** Proposed default: client-driven calls, with small deterministic read-only composite tools admitted only when the sequence is common, per-source failure and provenance fit one envelope, and the result stays inside the size budget. Alternative: a general server-side plan executor, which would add state and new failure modes without evidenced demand. Tracked by (issue pending: Decide the orchestration boundary between client-driven tool calls and server-side composite tools), (issue pending: Decide the orchestration boundary between client-driven tool calls and server-side composite tools), (issue pending: Decide the orchestration boundary between client-driven tool calls and server-side composite tools).
-2. **Close the silent omissions first.** Report failed portals in deep search, make an all-portals-failed search an error, and name an absent INS indicator. This is the smallest change that makes the existing contract honest. Tracked by (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails), (issue pending: Multi-indicator INS answers name every requested indicator that returned no series), (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails).
-3. **Define one completeness contract.** States for complete, partial with a machine-readable reason, truncated and reserved sampled or approximate; one vocabulary for totals and continuation; a shared per-source status block for combining tools. Under the compatibility policy a new output field or a new caveat tag is a minor version change, while removing or renaming a tag is a major one (`docs/01-program/COMPATIBILITY.md:149-165`). Tracked by (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results), (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results).
-4. **Fix the paging signals now and decide on handles separately.** One past-the-end rule and a continuation signal on Environment `fetch`. Whether to add result handles, Resources or a continuation token tied to a snapshot is a trade-off between repeatable paging and server state. Tracked by (issue pending: Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation), (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results), (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results), (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results).
-5. **Write the failure-semantics policy** in the compatibility document: retry only transient transport failures, serve complete stale cache with a caveat, return partial results only with named per-source status, and no automatic portal fallback unless an approved decision record accepts the provenance cost. Correct the README and architecture wording. Tracked by (issue pending: Failure-semantics policy written in COMPATIBILITY.md and sibling-portal fallback claims corrected).
-6. **Provenance on cached and searched data.** Show cache age on fresh hits and give search hits provenance. Tracked by (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time).
-7. **Smaller refinements.** Consider a `deadline_exceeded` kind ((issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results)) and machine-readable recovery fields with a truncation marker on error messages ((issue pending: Tool errors carry machine-readable recovery fields and truncated error messages end with a marker)).
+1. **Record the orchestration boundary.** Proposed default: client-driven calls, with small deterministic read-only composite tools admitted only when the sequence is common, per-source failure and provenance fit one envelope, and the result stays inside the size budget. Alternative: a general server-side plan executor, which would add state and new failure modes without evidenced demand. Tracked by [#112](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/112), [#112](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/112), [#112](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/112).
+2. **Close the silent omissions first.** Report failed portals in deep search, make an all-portals-failed search an error, and name an absent INS indicator. This is the smallest change that makes the existing contract honest. Tracked by [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150), [#152](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/152), [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150).
+3. **Define one completeness contract.** States for complete, partial with a machine-readable reason, truncated and reserved sampled or approximate; one vocabulary for totals and continuation; a shared per-source status block for combining tools. Under the compatibility policy a new output field or a new caveat tag is a minor version change, while removing or renaming a tag is a major one (`docs/01-program/COMPATIBILITY.md:149-165`). Tracked by [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120), [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120).
+4. **Fix the paging signals now and decide on handles separately.** One past-the-end rule and a continuation signal on Environment `fetch`. Whether to add result handles, Resources or a continuation token tied to a snapshot is a trade-off between repeatable paging and server state. Tracked by [#154](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/154), [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120), [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120), [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120).
+5. **Write the failure-semantics policy** in the compatibility document: retry only transient transport failures, serve complete stale cache with a caveat, return partial results only with named per-source status, and no automatic portal fallback unless an approved decision record accepts the provenance cost. Correct the README and architecture wording. Tracked by [#156](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/156).
+6. **Provenance on cached and searched data.** Show cache age on fresh hits and give search hits provenance. Tracked by [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159).
+7. **Smaller refinements.** Consider a `deadline_exceeded` kind ([#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120)) and machine-readable recovery fields with a truncation marker on error messages ([#155](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/155)).
 
 ## Decisions required and their owners
 
 | Decision needed | Owner role | Questions | Tracked by (gap tokens) |
 | --- | --- | --- | --- |
-| Client-driven orchestration versus server-side composite tools, and admission criteria for composites or prompts | Product Owner | [Q074](#q074), [Q075](#q075), [Q077](#q077) | (issue pending: Decide the orchestration boundary between client-driven tool calls and server-side composite tools), (issue pending: Decide the orchestration boundary between client-driven tool calls and server-side composite tools), (issue pending: Decide the orchestration boundary between client-driven tool calls and server-side composite tools) |
-| Whether large or reusable results need Resources or result handles, and whether paging needs a stable continuation token | Technical Lead | [Q076](#q076), [Q078](#q078), [Q080](#q080) | (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results), (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results), (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results) |
-| The completeness vocabulary and the shape of totals and continuation fields | Technical Lead | [Q081](#q081) | (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results) |
-| Whether search hits and every answer must show cache age, licence or last-modified (product question) | Product Owner | [Q082](#q082) | (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time) |
-| Whether combining tools must carry a per-source status block, and the all-sources-failed rule | Technical Lead | [Q085](#q085) | (issue pending: Multi-indicator INS answers name every requested indicator that returned no series) |
-| The failure-semantics policy, including whether automatic cross-portal fallback is ever approved | Technical Lead | [Q086](#q086) | (issue pending: Failure-semantics policy written in COMPATIBILITY.md and sibling-portal fallback claims corrected) |
+| Client-driven orchestration versus server-side composite tools, and admission criteria for composites or prompts | Product Owner | [Q074](#q074), [Q075](#q075), [Q077](#q077) | [#112](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/112), [#112](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/112), [#112](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/112) |
+| Whether large or reusable results need Resources or result handles, and whether paging needs a stable continuation token | Technical Lead | [Q076](#q076), [Q078](#q078), [Q080](#q080) | [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120), [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120), [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120) |
+| The completeness vocabulary and the shape of totals and continuation fields | Technical Lead | [Q081](#q081) | [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120) |
+| Whether search hits and every answer must show cache age, licence or last-modified (product question) | Product Owner | [Q082](#q082) | [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159) |
+| Whether combining tools must carry a per-source status block, and the all-sources-failed rule | Technical Lead | [Q085](#q085) | [#152](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/152) |
+| The failure-semantics policy, including whether automatic cross-portal fallback is ever approved | Technical Lead | [Q086](#q086) | [#156](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/156) |
 
 ## Validation plan
 
@@ -188,7 +187,7 @@ PROPOSAL: record in an ADR that the default is client-driven orchestration with 
 
 **GitHub work.**
 
-- (issue pending: Decide the orchestration boundary between client-driven tool calls and server-side composite tools) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#112](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/112) Decide the orchestration boundary between client-driven tool calls and server-side composite tools — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -235,7 +234,7 @@ PROPOSAL: do not build a resolver until Q074 is decided. If composite tools are 
 
 **GitHub work.**
 
-- (issue pending: Decide the orchestration boundary between client-driven tool calls and server-side composite tools) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#112](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/112) Decide the orchestration boundary between client-driven tool calls and server-side composite tools — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -282,7 +281,7 @@ PROPOSAL: keep results self-contained and stateless; if reuse is needed, prefer 
 
 **GitHub work.**
 
-- (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results) — Decision P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120) Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results — Decision P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -327,7 +326,7 @@ PROPOSAL: after the Q074 ADR, assemble a candidate list from the maintainer's ow
 
 **GitHub work.**
 
-- (issue pending: Decide the orchestration boundary between client-driven tool calls and server-side composite tools) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#112](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/112) Decide the orchestration boundary between client-driven tool calls and server-side composite tools — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -376,7 +375,7 @@ PROPOSAL: keep inline as the default for answers that fit a stated, lower per-to
 
 **GitHub work.**
 
-- (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results) — Decision P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120) Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results — Decision P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -426,7 +425,7 @@ PROPOSAL: keep the envelope; add one documented, schema-enforced vocabulary for 
 
 **GitHub work.**
 
-- (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results) — Decision P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120) Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results — Decision P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -476,8 +475,8 @@ PROPOSAL: (1) fix the two inconsistencies now (single past-the-end rule; fetch c
 
 **GitHub work.**
 
-- (issue pending: Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation) — Bug P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results) — Decision P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#154](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/154) Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation — Bug P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120) Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results — Decision P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -525,9 +524,9 @@ PROPOSAL: define the states (complete, partial with reason code, truncated, plus
 
 **GitHub work.**
 
-- (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results) — Decision P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120) Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results — Decision P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150) Generic search names failed or timed-out portals, signals truncation and errors when every portal fails — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#256](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/256) CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -575,7 +574,7 @@ PROPOSAL: keep provenance and caveats in every answer; surface cache age wheneve
 
 **GitHub work.**
 
-- (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159) Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -626,7 +625,7 @@ PROPOSAL: keep the nine kinds; decide whether to add `deadline_exceeded` (retrya
 
 **GitHub work.**
 
-- (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results) — Decision P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120) Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results — Decision P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -676,7 +675,7 @@ PROPOSAL: keep the free-text suggestion and add optional machine-readable fields
 
 **GitHub work.**
 
-- (issue pending: Tool errors carry machine-readable recovery fields and truncated error messages end with a marker) — Engineering P3 — milestone Truthful, complete and faithful results (milestone pending)
+- [#155](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/155) Tool errors carry machine-readable recovery fields and truncated error messages end with a marker — Engineering P3 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -724,7 +723,7 @@ PROPOSAL: add a shared per-source status block (source, state answered/failed/ti
 
 **GitHub work.**
 
-- (issue pending: Multi-indicator INS answers name every requested indicator that returned no series) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
+- [#152](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/152) Multi-indicator INS answers name every requested indicator that returned no series — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
 
 ---
 
@@ -777,10 +776,10 @@ PROPOSAL: write a failure-semantics policy in COMPATIBILITY.md: retry only trans
 
 **GitHub work.**
 
-- (issue pending: Failure-semantics policy written in COMPATIBILITY.md and sibling-portal fallback claims corrected) — Documentation P2 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal) — Bug P1 — milestone Truthful, complete and faithful results (milestone pending)
-- (issue pending: HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested) — Engineering P3 — milestone Measured performance and efficient upstream use (milestone pending)
+- [#156](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/156) Failure-semantics policy written in COMPATIBILITY.md and sibling-portal fallback claims corrected — Documentation P2 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150) Generic search names failed or timed-out portals, signals truncation and errors when every portal fails — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#256](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/256) CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal — Bug P1 — milestone [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3)
+- [#278](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/278) HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested — Engineering P3 — milestone [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6)
 
 ---
 
@@ -788,13 +787,13 @@ PROPOSAL: write a failure-semantics policy in COMPATIBILITY.md: retry only trans
 
 | Issue | Type | Priority | Milestone | Questions in this category |
 |---|---|---|---|---|
-| (issue pending: Decide the orchestration boundary between client-driven tool calls and server-side composite tools) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q074](#q074), [Q075](#q075), [Q077](#q077) |
-| (issue pending: Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results) | Decision | P1 | Truthful, complete and faithful results (milestone pending) | [Q076](#q076), [Q078](#q078), [Q079](#q079), [Q080](#q080), [Q081](#q081), [Q083](#q083) |
-| (issue pending: Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation) | Bug | P2 | Truthful, complete and faithful results (milestone pending) | [Q080](#q080) |
-| (issue pending: Generic search names failed or timed-out portals, signals truncation and errors when every portal fails) | Bug | P1 | Truthful, complete and faithful results (milestone pending) | [Q081](#q081), [Q086](#q086) |
-| (issue pending: CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal) | Bug | P1 | Truthful, complete and faithful results (milestone pending) | [Q081](#q081), [Q086](#q086) |
-| (issue pending: Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time) | Bug | P1 | Truthful, complete and faithful results (milestone pending) | [Q082](#q082) |
-| (issue pending: Tool errors carry machine-readable recovery fields and truncated error messages end with a marker) | Engineering | P3 | Truthful, complete and faithful results (milestone pending) | [Q084](#q084) |
-| (issue pending: Multi-indicator INS answers name every requested indicator that returned no series) | Bug | P1 | Truthful, complete and faithful results (milestone pending) | [Q085](#q085) |
-| (issue pending: Failure-semantics policy written in COMPATIBILITY.md and sibling-portal fallback claims corrected) | Documentation | P2 | Truthful, complete and faithful results (milestone pending) | [Q086](#q086) |
-| (issue pending: HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested) | Engineering | P3 | Measured performance and efficient upstream use (milestone pending) | [Q086](#q086) |
+| [#112](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/112) Decide the orchestration boundary between client-driven tool calls and server-side composite tools | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q074](#q074), [Q075](#q075), [Q077](#q077) |
+| [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120) Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results | Decision | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q076](#q076), [Q078](#q078), [Q079](#q079), [Q080](#q080), [Q081](#q081), [Q083](#q083) |
+| [#154](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/154) Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation | Bug | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q080](#q080) |
+| [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150) Generic search names failed or timed-out portals, signals truncation and errors when every portal fails | Bug | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q081](#q081), [Q086](#q086) |
+| [#256](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/256) CKAN status and schema tools report the true cause: limiter queueing, failed datastore search, refusal | Bug | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q081](#q081), [Q086](#q086) |
+| [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159) Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time | Bug | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q082](#q082) |
+| [#155](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/155) Tool errors carry machine-readable recovery fields and truncated error messages end with a marker | Engineering | P3 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q084](#q084) |
+| [#152](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/152) Multi-indicator INS answers name every requested indicator that returned no series | Bug | P1 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q085](#q085) |
+| [#156](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/156) Failure-semantics policy written in COMPATIBILITY.md and sibling-portal fallback claims corrected | Documentation | P2 | [Truthful, complete and faithful results](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3) | [Q086](#q086) |
+| [#278](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/278) HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested | Engineering | P3 | [Measured performance and efficient upstream use](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6) | [Q086](#q086) |

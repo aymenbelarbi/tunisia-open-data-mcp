@@ -1,6 +1,5 @@
 # 6. Data representation, query model, and analytical execution
 
-<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Audit of 2026-12-11 at commit `ce34489`. This document is the single authoritative home of questions Q060 to Q073: 14 questions. Facts, inferences, recommendations and decisions are kept apart: every recommendation here is a proposal until an accountable owner approves it. Index: [README](README.md).
@@ -51,11 +50,11 @@ Scan cost has never been measured in the repository, so "linear scans are fine" 
 
 All of the following is proposed and awaits an accountable owner.
 
-1. Settle scope before design. Nine records converge on one open choice: whether the product stays a retrieval gateway, adds structured range or aggregate predicates, adds a local engine, or delegates analytics elsewhere ((issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine)). It is the same question as owner item 21 in [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) and the predicate work in [#82](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/82). Until it is made, proposed direction is to add no store, index, planner or engine.
-2. Write down what exists. Publish a per-tool query-capability matrix listing supported operators, what is pushed to the portal versus done locally, bounds, and consistency across adapters ((issue pending: Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap), (issue pending: Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap), (issue pending: Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap)), ideally checked against published tool schemas by a conformance test.
-3. Write a data-semantics contract covering types, null forms, comma and thousands handling, precision and rounding, units and dates, and the split between parse-time, call-time and never-done transformations ((issue pending: Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source), (issue pending: Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source), (issue pending: Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source)). The proposal is to reject ambiguous numbers such as `1,234` rather than guess.
-4. Decide cross-dataset semantics: a shared geography key, entity vocabulary, units and time basis ((issue pending: Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources)). Alternatives are a federation layer (more power, more risk of confident wrong merges) or model-side joins with better metadata (today's behaviour).
-5. Correct the stale `DatastoreQuery` comment ((issue pending: DatastoreQuery documentation states the injection surface, not a stale HTTP 500, as the reason SQL is refused)).
+1. Settle scope before design. Nine records converge on one open choice: whether the product stays a retrieval gateway, adds structured range or aggregate predicates, adds a local engine, or delegates analytics elsewhere ([#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111)). It is the same question as owner item 21 in [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) and the predicate work in [#82](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/82). Until it is made, proposed direction is to add no store, index, planner or engine.
+2. Write down what exists. Publish a per-tool query-capability matrix listing supported operators, what is pushed to the portal versus done locally, bounds, and consistency across adapters ([#216](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/216), [#216](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/216), [#216](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/216)), ideally checked against published tool schemas by a conformance test.
+3. Write a data-semantics contract covering types, null forms, comma and thousands handling, precision and rounding, units and dates, and the split between parse-time, call-time and never-done transformations ([#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234)). The proposal is to reject ambiguous numbers such as `1,234` rather than guess.
+4. Decide cross-dataset semantics: a shared geography key, entity vocabulary, units and time basis ([#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123)). Alternatives are a federation layer (more power, more risk of confident wrong merges) or model-side joins with better metadata (today's behaviour).
+5. Correct the stale `DatastoreQuery` comment ([#218](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/218)).
 
 If the Product Owner decides to add analytics, the proposal is to prototype one embedded engine on derived, rebuildable data against three representative questions and compare it with delegation to a downstream analytical tool. Trade-off: more capability against a larger dependency surface, ingestion limits, cache invalidation (no server call invalidates today) and the project's injection-averse, read-only stance. No infrastructure is proposed.
 
@@ -63,9 +62,9 @@ If the Product Owner decides to add analytics, the proposal is to prototype one 
 
 | Decision needed | Owner role | Questions | Tracked by (gap tokens) |
 |---|---|---|---|
-| Analytical scope: structured range or aggregate predicates, any local engine or store, and what is delegated | Product Owner | [Q060](#q060), [Q061](#q061), [Q064](#q064), [Q065](#q065), [Q067](#q067), [Q069](#q069), [Q070](#q070), [Q071](#q071), [Q072](#q072) | (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine), (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) |
-| Cross-dataset semantics: shared geography key, entity vocabulary, units, time basis (the source of the geography key is also an open item in [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)) | Data Steward | [Q066](#q066) | (issue pending: Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources) |
-| Content of the data-semantics contract: numeric coercion, nulls, precision, units and dates (the records ask the Technical Lead to write it; the Data Steward reviews the unit and schema authority) | Technical Lead | [Q063](#q063), [Q068](#q068), [Q073](#q073) | (issue pending: Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source), (issue pending: Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source), (issue pending: Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source) |
+| Analytical scope: structured range or aggregate predicates, any local engine or store, and what is delegated | Product Owner | [Q060](#q060), [Q061](#q061), [Q064](#q064), [Q065](#q065), [Q067](#q067), [Q069](#q069), [Q070](#q070), [Q071](#q071), [Q072](#q072) | [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) |
+| Cross-dataset semantics: shared geography key, entity vocabulary, units, time basis (the source of the geography key is also an open item in [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)) | Data Steward | [Q066](#q066) | [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123) |
+| Content of the data-semantics contract: numeric coercion, nulls, precision, units and dates (the records ask the Technical Lead to write it; the Data Steward reviews the unit and schema authority) | Technical Lead | [Q063](#q063), [Q068](#q068), [Q073](#q073) | [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234) |
 
 ## Validation plan
 
@@ -174,7 +173,7 @@ PROPOSAL: keep transient row-oriented representations until the analytical-scope
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -221,7 +220,7 @@ PROPOSAL: no index work until the scope decision; if a local engine is adopted, 
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -266,7 +265,7 @@ No change proposed because there is no stored data to partition. If a local stor
 
 **GitHub work.**
 
-No issue: No gap of its own: the question is conditional on introducing a local store, which is decided by the shared gap raised under Q060 ((issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine)); the local-window limitation is already disclosed to callers by a caveat.
+No issue: No gap of its own: the question is conditional on introducing a local store, which is decided by the shared gap raised under Q060 ([#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111)); the local-window limitation is already disclosed to callers by a caveat.
 
 ---
 
@@ -314,7 +313,7 @@ PROPOSAL: record the split in the data-semantics contract: parse-time (typing, b
 
 **GitHub work.**
 
-- (issue pending: Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source) — Documentation P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234) Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source — Documentation P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -365,8 +364,8 @@ PROPOSAL: keep the typed-argument model (no query language) and make it explicit
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap) — Documentation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#216](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/216) Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap — Documentation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -416,8 +415,8 @@ PROPOSAL: classify operations as must (done: filter, project, page, search), sho
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap) — Documentation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#216](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/216) Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap — Documentation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -467,7 +466,7 @@ PROPOSAL: define consistency in tiers: (1) shared place key for governorates and
 
 **GitHub work.**
 
-- (issue pending: Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources) — Decision P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123) Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources — Decision P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -513,7 +512,7 @@ PROPOSAL: write an explicit supported/delegated/out-of-scope table in the docs, 
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -565,7 +564,7 @@ PROPOSAL: specify in the data-semantics contract operators per tool, decimal and
 
 **GitHub work.**
 
-- (issue pending: Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source) — Documentation P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234) Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source — Documentation P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -613,7 +612,7 @@ No change proposed now because no operation needs planning. If the scope decisio
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -659,7 +658,7 @@ No change proposed because no operation involves join or aggregation strategy. R
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -693,7 +692,7 @@ Pushed to CKAN: equality filters (JSON), full text `q`, `sort`, `fields`, `disti
 - code — `crates/tn-ckan-server/src/places.rs:554-560` — Radius filter and distance rounded to two decimals, computed in-process over rows fetched.
 - doc — `docs/01-program/COMPATIBILITY.md:387-391` — States as a rule that datastore_search_sql is never called because arbitrary SQL from a model is an injection surface; the refusal does not depend on the endpoint working.
 - test — `tests/conformance/tests/read_only.rs::no_code_in_this_family_calls_datastore_search_sql` — Passed in test_all.log: no Rust source in the family contains the string literal for datastore_search_sql.
-- code — `crates/tn-ckan-client/src/client.rs:524-529` — Stale doc comment: says SQL returns HTTP 500 on data.gov.tn and exact match is the whole surface because of it.
+- code — `crates/tn-ckan-client/src/client.rs:524-529` — Stale doc comment: says SQL returns HTTP 500 on data.gov.tn and exact match is the whole surface because of it; COMPATIBILITY.md:387-389 records that it was re-tested 2026-08-17 and works, and that the real reason for the refusal is the injection surface.
 - code — `crates/tn-ckan-client/src/lib.rs:17-31` — Crate docs record the ban and that its reason is the injection surface, not an upstream defect.
 
 **Assessment.**
@@ -710,9 +709,9 @@ PROPOSAL: (a) fix the stale DatastoreQuery comment; (b) decide whether compiled 
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
-- (issue pending: DatastoreQuery documentation states the injection surface, not a stale HTTP 500, as the reason SQL is refused) — Documentation P3 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
-- (issue pending: Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap) — Documentation P2 — milestone Stable contracts, client compatibility and developer readiness (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
+- [#218](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/218) DatastoreQuery documentation states the injection surface, not a stale HTTP 500, as the reason SQL is refused — Documentation P3 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
+- [#216](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/216) Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap — Documentation P2 — milestone [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7)
 
 ---
 
@@ -758,7 +757,7 @@ PROPOSAL: defer; if the scope decision accepts analytics, prototype one embedded
 
 **GitHub work.**
 
-- (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) — Decision P2 — milestone Architecture baseline and owner decisions (milestone pending)
+- [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine — Decision P2 — milestone [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1)
 
 ---
 
@@ -806,7 +805,7 @@ PROPOSAL: put numeric precision and rounding rules in the data-semantics contrac
 
 **GitHub work.**
 
-- (issue pending: Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source) — Documentation P2 — milestone Shared semantics and Tunisian reference data (milestone pending)
+- [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234) Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source — Documentation P2 — milestone [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5)
 
 ---
 
@@ -814,8 +813,8 @@ PROPOSAL: put numeric precision and rounding rules in the data-semantics contrac
 
 | Issue | Type | Priority | Milestone | Questions in this category |
 |---|---|---|---|---|
-| (issue pending: Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine) | Decision | P2 | Architecture baseline and owner decisions (milestone pending) | [Q060](#q060), [Q061](#q061), [Q064](#q064), [Q065](#q065), [Q067](#q067), [Q069](#q069), [Q070](#q070), [Q071](#q071), [Q072](#q072) |
-| (issue pending: Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source) | Documentation | P2 | Shared semantics and Tunisian reference data (milestone pending) | [Q063](#q063), [Q068](#q068), [Q073](#q073) |
-| (issue pending: Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap) | Documentation | P2 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q064](#q064), [Q065](#q065), [Q071](#q071) |
-| (issue pending: Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources) | Decision | P2 | Shared semantics and Tunisian reference data (milestone pending) | [Q066](#q066) |
-| (issue pending: DatastoreQuery documentation states the injection surface, not a stale HTTP 500, as the reason SQL is refused) | Documentation | P3 | Stable contracts, client compatibility and developer readiness (milestone pending) | [Q071](#q071) |
+| [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine | Decision | P2 | [Architecture baseline and owner decisions](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1) | [Q060](#q060), [Q061](#q061), [Q064](#q064), [Q065](#q065), [Q067](#q067), [Q069](#q069), [Q070](#q070), [Q071](#q071), [Q072](#q072) |
+| [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234) Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source | Documentation | P2 | [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5) | [Q063](#q063), [Q068](#q068), [Q073](#q073) |
+| [#216](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/216) Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap | Documentation | P2 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q064](#q064), [Q065](#q065), [Q071](#q071) |
+| [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123) Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources | Decision | P2 | [Shared semantics and Tunisian reference data](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5) | [Q066](#q066) |
+| [#218](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/218) DatastoreQuery documentation states the injection surface, not a stale HTTP 500, as the reason SQL is refused | Documentation | P3 | [Stable contracts, client compatibility and developer readiness](https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7) | [Q071](#q071) |
